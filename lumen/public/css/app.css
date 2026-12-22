@@ -623,3 +623,29 @@ h3.sub { margin: 6px 0 0; font: 600 12px var(--mono); letter-spacing: .1em; text
 .boot-half.top .boot-word span { padding-bottom: .13em; transform: translateY(112%); } /* 112 % : le bas des lettres dépasse un peu de leur boîte */
 .boot-half.bot .boot-word span { padding-top: .04em; transform: translateY(-112%); }
 .boot-tag { margin: 1.5em 24px 0; font: 700 clamp(11px, calc(var(--title) * .07), 15px)/1.5 var(--mono); letter-spacing: .22em; text-transform: uppercase; text-align: center; color: var(--dim); opacity: 0; }
+
+/* ---------- japonais, chinois, coréen ----------
+   Ces écritures se coupent n'importe où : on garde les libellés et les boutons d'un seul tenant, sans
+   l'espacement ni l'italique pensés pour les capitales latines, et on réduit les noms les plus longs. */
+:lang(ja) *, :lang(zh) *, :lang(ko) * { letter-spacing: 0 !important; }
+:lang(ja) :is(h1, h2, h3, .btn, .seg button, .wp-tab, .slab b, .pill, .chip, .fire), :lang(zh) :is(h1, h2, h3, .btn, .seg button, .wp-tab, .slab b, .pill, .chip, .fire), :lang(ko) :is(h1, h2, h3, .btn, .seg button, .wp-tab, .slab b, .pill, .chip, .fire) { font-style: normal; font-weight: 700; }
+:lang(ja) :is(.btn, .seg button, .wp-tab, .rowset > span, .rowset > label, .tag, .pill), :lang(zh) :is(.btn, .seg button, .wp-tab, .rowset > span, .rowset > label, .tag, .pill), :lang(ko) :is(.btn, .seg button, .wp-tab, .rowset > span, .rowset > label, .tag, .pill) { white-space: nowrap; }
+:lang(ko) body { word-break: keep-all; }
+:lang(ja) .wp-tab, :lang(ko) .wp-tab { font-size: 12px; }
+:lang(zh) .wp-tab { font-size: 14px; }
+:lang(ja) .seg button, :lang(ko) .seg button { font-size: 12px; padding: 0 4px; }
+:lang(ja) .hangar-card h2, :lang(ko) .hangar-card h2 { font-size: 30px; }
+:lang(ja) .boot-tag, :lang(zh) .boot-tag, :lang(ko) .boot-tag { font-family: system-ui, sans-serif; }
+
+/* ---------- contre la montre : la variante du solo, accrochée juste sous lui ---------- */
+.rush { --cut: 10px; position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 12px; min-height: 54px; margin-top: -4px;
+  padding: 8px 16px 8px 14px; border: 0; text-align: start; color: var(--lumen); background: var(--lumen); transition: transform .08s;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); }
+.rush::before { content: ""; position: absolute; inset: 1.5px; background: #1b170a;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); }
+.rush > * { position: relative; }
+.rush svg { width: 22px; height: 22px; }
+.rush-t { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.rush-t b { font: 700 19px/1 var(--display); text-transform: uppercase; letter-spacing: .03em; }
+.rush-t small { font: 500 12px/1.3 system-ui, -apple-system, sans-serif; color: var(--dim); }
+button.rush:active { transform: translateX(5px); }

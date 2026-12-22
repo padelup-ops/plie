@@ -2,8 +2,8 @@
 import fr from './lang/fr.js';
 import { settings, save } from './settings.js';
 
-export const LANGS = ['fr', 'en', 'es', 'de', 'ru', 'ar'];
-export const LANG_NAMES = { fr: 'Français', en: 'English', es: 'Español', de: 'Deutsch', ru: 'Русский', ar: 'العربية' };
+export const LANGS = ['fr', 'en', 'es', 'de', 'ru', 'ar', 'ja', 'zh', 'ko'];
+export const LANG_NAMES = { fr: 'Français', en: 'English', es: 'Español', de: 'Deutsch', ru: 'Русский', ar: 'العربية', ja: '日本語', zh: '简体中文', ko: '한국어' };
 const cache = { fr };
 let current = fr;
 let code = 'fr';

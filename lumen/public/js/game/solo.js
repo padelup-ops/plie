@@ -1,4 +1,5 @@
 // Mode Invasion : vagues d'ennemis placés tout autour du joueur (360°).
+// Variante « contre la montre » (opts.timed) : un temps fixe, des ennemis qui arrivent sans pause, le plus de points possible.
 // Fonctionne hors ligne. En coop, un « adaptateur » relie les vagues, le score
 // et les vies d'équipe au serveur (voir versus.js / main.js).
 import { WEAPONS, GADGETS } from '/shared/config.js';
@@ -39,7 +40,7 @@ const BASE = {
 };
 
 export class SoloMode {
-  // opts : { weapon, maxHp, coop: adaptateur|null, onEnd(stats) }
+  // opts : { weapon, maxHp, coop: adaptateur|null, timed: durée en secondes (contre la montre) ou 0, onEnd(stats) }
   constructor(stage, opts = {}) {
     this.stage = stage; this.opts = opts; this.coop = opts.coop ?? null;
     this.eco = ecoMode();
@@ -52,6 +53,8 @@ export class SoloMode {
     this.pendKills = 0; this.pendScore = 0; this.syncT = 0;
     this.gadgetAt = {}; this.shieldUntil = 0; this.overUntil = 0;
     this.zoomed = false; this.lowT = 0; this.ended = false; this.clearSent = false;
+    this.timed = this.coop ? 0 : opts.timed || 0; this.left = this.timed; // contre la montre : secondes restantes
+    this.downT = 0; this.spawnT = 0; this.lastTick = 0;
     this.gun = new Gun(opts.weapon ?? settings.weapon, {
       onFire: (w) => this.fire(w),
       onReload: (s) => { if (s === 'start') sfx.play('reload'); },
@@ -191,10 +194,12 @@ export class SoloMode {
     this.setZoom(false);
     sfx.play('death'); vibrate(200);
     if (this.coop) { this.coop.down(); hud.dead(t('hud.eliminatedSelf'), ''); }
+    // contre la montre : on ne perd pas la partie, on perd du temps (et sa série)
+    else if (this.timed) { this.downT = 3; this.combo = 0; this.chain = 0; this.comboT = 0; hud.dead(t('rush.down'), t('rush.back', { n: 3 })); }
     else this.finish();
   }
 
-  // coop : le serveur nous fait réapparaître
+  // coop : le serveur nous fait réapparaître ; contre la montre : on revient après quelques secondes
   revive() {
     this.alive = true; this.hp = this.maxHp; this.gun.enabled = true; this.gun.ammo = this.gun.w.mag;
     this.shieldUntil = performance.now() + 2000;
@@ -206,7 +211,7 @@ export class SoloMode {
     if (this.ended) return;
     this.ended = true;
     this.flushCoop();
-    this.opts.onEnd?.({ wave: this.wave, score: this.score, kills: this.kills, shots: this.shots, hits: this.hits, crits: this.crits, chain: this.bestChain, walked: this.walked, weapon: this.gun.w.id });
+    this.opts.onEnd?.({ timed: this.timed, wave: this.timed ? 0 : this.wave, score: this.score, kills: this.kills, shots: this.shots, hits: this.hits, crits: this.crits, chain: this.bestChain, walked: this.walked, weapon: this.gun.w.id });
   }
 
   // --- gadgets (hors ligne : gérés ici ; coop : idem, le serveur n'arbitre pas les ennemis)
@@ -225,6 +230,46 @@ export class SoloMode {
 
   flushCoop() {
     if (this.coop && (this.pendKills || this.pendScore)) { this.coop.score(this.pendKills, this.pendScore); this.pendKills = 0; this.pendScore = 0; }
+  }
+
+  // --- contre la montre -----------------------------------------------------------
+  // Pas de vagues : les ennemis arrivent sans pause, de plus en plus vite. Le niveau (this.wave, qui règle
+  // leur résistance, leur cadence et l'angle d'où ils viennent) monte toutes les 15 secondes.
+  rush(dt) {
+    if (this.state === 'idle') {
+      hud.timer(this.timed * 1000, 10);
+      if (this.stateT < 0.6) return;
+      this.state = 'rush'; this.stateT = 0; this.wave = 1; this.rng = mulberry(Date.now() & 0xffffffff);
+      hud.banner(t('rush.title'), t('rush.go', { n: this.timed }), 1800);
+      sfx.play('wave');
+      return;
+    }
+    this.left = Math.max(0, this.timed - this.stateT);
+    hud.timer(this.left * 1000, 10);
+    const sec = Math.ceil(this.left);
+    if (sec <= 5 && sec > 0 && sec !== this.lastTick) { this.lastTick = sec; sfx.play('countdown'); }
+    if (this.left <= 0) {
+      this.gun.enabled = false; this.gun.trigger(false); this.setZoom(false);
+      hud.dead(null); hud.banner(t('rush.end'), '', 1200); sfx.play('go');
+      this.finish();
+      return;
+    }
+    if (!this.alive) {
+      this.downT -= dt;
+      if (this.downT <= 0) this.revive(); else hud.deadSub(t('rush.back', { n: Math.ceil(this.downT) }));
+    }
+    const level = 1 + Math.floor(this.stateT / 15);
+    if (level !== this.wave) this.wave = level;
+    const live = this.enemies.reduce((k, e) => k + (BASE[e.type] ? 1 : 0), 0);
+    this.spawnT -= dt;
+    if (!live) this.spawnT = Math.min(this.spawnT, 0.2);   // tout nettoyé : la suite arrive tout de suite
+    if (this.spawnT <= 0 && live < Math.min(this.eco ? 6 : 8, 3 + level)) {
+      const r = this.rng();
+      const type = level >= 3 && r < 0.2 ? 'swarm' : level >= 2 && r < 0.5 ? 'crawler' : 'drone';
+      if (type === 'swarm') { const gy = viewAngles().yaw + (this.rng() * 2 - 1) * 1.6; for (let k = 0; k < 3; k++) this.spawn('swarm', gy + (this.rng() - 0.5) * 0.4); }
+      else this.spawn(type);
+      this.spawnT = Math.max(0.45, 1.25 - level * 0.12) * (0.7 + this.rng() * 0.6);
+    }
   }
 
   // --- boucle -----------------------------------------------------------------
@@ -249,7 +294,8 @@ export class SoloMode {
       if (c && c.wave !== this.wave && this.alive) this.startWave(c.wave, c.seed, this.coop.share());
       if (!this.alive && this.coop.aliveOnServer()) this.revive();
       if (!this.alive) hud.deadSub(this.coop.respawnText());
-    } else if (this.state === 'idle') { if (this.stateT > 0.6) this.startWave(1); }
+    } else if (this.timed) { this.rush(dt); if (this.ended) return; }
+    else if (this.state === 'idle') { if (this.stateT > 0.6) this.startWave(1); }
     else if (this.state === 'clear' && this.stateT > 3) this.startWave(this.wave + 1);
 
     if (this.state === 'fight') {

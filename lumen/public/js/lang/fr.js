@@ -358,4 +358,13 @@ export default {
   'rank.g3': 'Légende',
   'hud.chain': 'Série ×{n}',
   'results.again': 'Encore une',
+  'rush.title': 'Contre la montre',
+  'rush.sub': '90 secondes pour marquer un maximum',
+  'rush.go': '{n} secondes. Marque un maximum.',
+  'rush.end': 'Temps écoulé !',
+  'rush.down': 'Hors combat',
+  'rush.back': 'Retour dans {n} s',
+  'results.chain': 'Série max',
+  'career.rec.rush': 'Record contre la montre',
+  'settings.music': 'Musique',
 };

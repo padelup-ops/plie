@@ -30,16 +30,26 @@ dans **App → Signing & Capabilities**.
 
 ## De TestFlight à la production
 
-1. TestFlight : ajoute-toi comme testeur interne, installe l'app, joue une partie en Solo et
-   une partie à deux téléphones.
-2. Fiche de l'app (textes ci-dessous), captures d'écran **6,9 pouces** (1320 × 2868) obligatoires.
-3. Confidentialité de l'app → voir plus bas. URL de la politique :
-   `https://web-production-39cec913.up.railway.app/privacy.html` (elle donne l'adresse de contact).
-   URL d'assistance : `https://web-production-39cec913.up.railway.app/site/#questions` ;
-   URL marketing : `https://web-production-39cec913.up.railway.app/site/`.
-4. Classification par âge : questionnaire Apple — violence « de dessin animé ou fantastique :
-   peu fréquente/légère », rien d'autre.
-5. **Soumettre pour vérification.** Apple répond en général sous 24 à 48 h.
+Tout ce qu'Apple accepte par son API est fait par `tools/release.py` (workflow « Lumen Clash - fiche et
+envoi », rapport dans la branche `ci-lumen-release`). L'outil est relançable sans risque : chaque étape
+regarde d'abord ce qui existe.
+
+1. TestFlight : installe l'app, joue une partie en Solo et une partie à deux téléphones.
+2. La fiche : catégories (Jeux → Action, Famille), app gratuite, classification par âge (violence
+   « de dessin animé ou fantastique » et armes : peu fréquent/léger, rien d'autre), droits sur le
+   contenu, disponibilité dans tous les pays, textes, adresses, copyright, contact et notes pour la
+   vérification, captures d'écran. Adresses :
+   `https://web-production-39cec913.up.railway.app/privacy.html` (politique, avec l'adresse de contact),
+   `…/site/#questions` (assistance), `…/site/` (marketing).
+3. Les captures d'écran viennent de `store/shots` ; `node tools/shots/shots.mjs` les refait : le vrai
+   jeu, piloté dans un navigateur devant une pièce dessinée (aucune photo, aucune personne).
+   iPhone 6,7 pouces (1290 × 2796) et iPad 13 pouces (2048 × 2732), quatre par langue.
+4. **Confidentialité de l'app : à remplir à la main** dans App Store Connect (Apple ne l'ouvre pas à
+   l'API) → voir plus bas.
+5. L'envoi : dans `store/release.json`, `"build"` (numéro du build, vide = le plus récent validé) et
+   `"submit": true`. `"release": "manual"` : après l'accord d'Apple, l'app n'est publiée que quand tu
+   appuies sur « Publier cette version » ; `"auto"` la publie dès l'accord. `"withdraw": true` retire
+   l'app de la file de vérification. Apple répond en général sous 24 à 48 h.
 
 ### Notes pour l'équipe de vérification (champ « Notes »)
 
@@ -64,50 +74,17 @@ d'Apple au moment de répondre, c'est toi qui engages ta responsabilité sur cet
 
 ### Textes de la fiche
 
-| Champ | Français | English |
-|---|---|---|
-| Nom | Lumen Clash | Lumen Clash |
-| Sous-titre (30 car.) | Laser game en réalité augmentée | AR laser tag with friends |
-| Catégorie | Jeux → Action | Games → Action |
-| Mots-clés | laser,tag,réalité augmentée,AR,amis,soirée,multijoueur,blaster,duel,pliable | laser,tag,augmented reality,AR,friends,party,multiplayer,blaster,duel,foldable |
+Dix langues, quinze déclinaisons locales : français (France, Canada), anglais (États-Unis, Royaume-Uni,
+Australie, Canada), espagnol (Espagne, Mexique), allemand, russe, arabe, japonais, chinois simplifié,
+chinois traditionnel, coréen. Un fichier par langue dans `tools/fiche/` (nom, sous-titre, texte
+promotionnel, mots-clés, description) ; `python tools/listing.py` vérifie les longueurs imposées par
+Apple. Le nom est « Lumen Clash » partout ; le genre n'apparaît que dans le sous-titre.
 
-**Description (FR)**
+Ces textes n'ont pas été relus par des personnes dont c'est la langue maternelle.
 
-Ton téléphone devient un blaster. Vise tes amis à travers la caméra, tire, esquive.
-
-• Solo : des vagues de drones envahissent ta pièce. Jouable seul, même sans réseau.
-• À plusieurs : de 2 à 12 joueurs, chacun pour soi, en équipes ou en coopération.
-  Un code de 4 lettres ou un QR code suffit pour rejoindre.
-• Huit blasters : Pulse, Gerbe, Aiguille, Lance, Arc, Écho, Vortex, Nova.
-• Une carrière : 12 rangs, un contrat du jour, tes records.
-• Chaque joueur fait scanner sa tenue : le jeu sait qui est touché.
-• Écran pliable : déplié, l'écran se partage entre la visée et une console tactique ;
-  posé sur une table, le téléphone devient une Balise qui défend une zone.
-• Gratuit, sans compte et sans publicité : le solo, le duel à 2 et trois blasters.
-  Le Pass Arène (achat unique, sans abonnement) ouvre les parties de 3 à 12 joueurs, tous les
-  modes et tous les blasters. Seul l'hôte en a besoin : ses invités jouent avec tout.
-• Les images de la caméra ne quittent jamais ton téléphone.
-
-Joue dans un espace dégagé et regarde où tu marches.
-
-**Description (EN)**
-
-Your phone is the blaster. Aim at your friends through the camera, fire, dodge.
-
-• Solo: waves of drones invade your room. Playable alone, even offline.
-• Multiplayer: 2 to 12 players, free-for-all, teams or co-op. Join with a 4-letter code
-  or a QR code.
-• Eight blasters: Pulse, Scatter, Needle, Lance, Arc, Echo, Vortex, Nova.
-• A career: 12 ranks, a daily contract, your records.
-• Each player scans their outfit so the game knows who was hit.
-• Foldables: unfolded, the screen splits between the sight and a tactical console;
-  laid on a table, the phone becomes a Sentinel defending an area.
-• Free, no account, no ads: solo, 2-player duels and three blasters. The Arena Pass (one-time
-  purchase, no subscription) opens 3-12 player matches, every mode and every blaster. Only the
-  host needs it: guests play with everything.
-• Camera images never leave your phone.
-
-Play in a clear space and watch where you walk.
+En Chine continentale, un jeu n'est distribué qu'avec un numéro d'agrément (版号) : sans lui, Apple ne
+publie pas le jeu là-bas. Le chinois simplifié sert donc les lecteurs hors de Chine continentale, le
+chinois traditionnel Taïwan, Hong Kong et Macao.
 
 ## Point d'attention pour la vérification
 
@@ -133,7 +110,7 @@ L'application est universelle (iPhone + iPad, `TARGETED_DEVICE_FAMILY = "1,2"`).
 | Partage familial | Activé |
 
 L'outil `tools/iap.py` (lancé par le workflow « Lumen Clash - préparation ») crée le produit, ses
-textes dans six langues, son prix et sa disponibilité, et envoie la capture demandée par la vérification.
+textes dans chaque langue de la fiche, son prix et sa disponibilité, et envoie la capture demandée par la vérification.
 Il ne soumet rien.
 
 À faire à la main sur App Store Connect, parce que l'API ne le permet pas ou que cela t'engage :
@@ -141,8 +118,8 @@ Il ne soumet rien.
 1. **Contrat « Apps payantes »** (Accords, fiscalité et opérations bancaires) : il doit être signé et
    les coordonnées bancaires et fiscales renseignées. Sans lui, le produit ne se charge pas dans l'app,
    même en test, et le bouton d'achat n'apparaît pas.
-2. **Premier achat intégré** : Apple demande de le joindre à une version de l'app. Sur la page de la
-   version, section « Achats intégrés et abonnements », ajoute le Pass Arène avant de soumettre.
+2. **Premier achat intégré** : Apple demande de le joindre à une version de l'app. `tools/release.py`
+   le joint à l'envoi de la première version ; rien à faire à la main.
 3. **Essai** : dans TestFlight, les achats sont gratuits (bac à sable). Vérifie l'achat, la
    restauration, puis un remboursement simulé.
 

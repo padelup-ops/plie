@@ -229,7 +229,7 @@ await test('accueil + réglages + langues', async () => {
   await shot(p, 'home-iphone');
   await p.click('#btn-settings');
   await sleep(200); await shot(p, 'settings');
-  for (const lang of ['en', 'es', 'de', 'ru', 'ar']) {
+  for (const lang of ['en', 'es', 'de', 'ru', 'ja', 'zh', 'ko', 'ar']) {
     await p.selectOption('#st-lang', lang);
     await p.waitForFunction((l) => document.documentElement.lang === l, lang);
     const missing = await p.evaluate(() => [...document.querySelectorAll('[data-i18n]')].filter((e) => e.textContent === e.dataset.i18n || !e.textContent.trim()).map((e) => e.dataset.i18n));
@@ -280,6 +280,52 @@ await test('solo : viser, tirer, éliminer, mourir, résultats, rejouer', async 
   await p.click('#btn-rematch');
   await waitScreen(p, 'game');
   check(await state(p, () => window.__lumen.mode.hp) === 100, 'nouvelle partie immédiate, PV pleins');
+  noErrors([p]); await closeAll([p]);
+});
+
+await test('solo contre la montre : temps qui file, hors combat puis retour, fin au chrono, record, rejouer', async () => {
+  const p = await page(IPHONE);
+  await p.fill('#in-name', 'Nova');
+  check(await p.textContent('#btn-rush b') === 'Contre la montre' && await p.textContent('#home-rush-best') === '', 'accueil : entrée « Contre la montre », pas encore de record');
+  await p.click('#btn-rush');
+  await waitScreen(p, 'game');
+  await p.waitForFunction(() => window.__lumen.mode?.state === 'rush' && window.__lumen.mode.enemies.length > 0, null, { timeout: 8000 });
+  const start = await state(p, () => ({ timed: window.__lumen.mode.timed, timer: document.getElementById('hud-timer').textContent, wave: window.__lumen.mode.wave }));
+  check(start.timed === 90 && /^1:[23]\d$/.test(start.timer) && start.wave === 1, 'départ : 90 secondes au chrono ' + JSON.stringify(start));
+  const box = await p.locator('#btn-fire').boundingBox();
+  await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await p.mouse.down();
+  let kills = 0;
+  for (let i = 0; i < 140 && kills < 2; i++) { await aimAtEnemy(p); await sleep(60); kills = await state(p, () => window.__lumen.mode.kills); }
+  await p.mouse.up();
+  check(kills >= 2, `au moins 2 éliminations (obtenu ${kills})`);
+  await shot(p, 'rush-iphone');
+  // le niveau monte avec le temps, sans pause entre des vagues
+  await p.evaluate(() => { window.__lumen.mode.stateT = 46; });
+  await p.waitForFunction(() => window.__lumen.mode.wave === 4, null, { timeout: 4000 });
+  // touché à mort : pas de fin de partie, trois secondes hors combat, puis retour avec toute la vie
+  await p.evaluate(() => { const m = window.__lumen.mode; m.shieldUntil = 0; m.hurt(999); });
+  const down = await state(p, () => ({ alive: window.__lumen.mode.alive, ended: window.__lumen.mode.ended, shown: !document.getElementById('hud-dead').hidden, title: document.getElementById('hud-dead-title').textContent }));
+  check(!down.alive && !down.ended && down.shown && down.title === 'Hors combat', 'hors combat sans fin de partie ' + JSON.stringify(down));
+  await p.waitForFunction(() => window.__lumen.mode.alive && window.__lumen.mode.hp === 100 && document.getElementById('hud-dead').hidden, null, { timeout: 6000 });
+  // fin au chrono
+  const score = await state(p, () => { const m = window.__lumen.mode; m.score += 400; m.stateT = 89.2; return m.score; });
+  await waitScreen(p, 'results', 15000);
+  await shot(p, 'rush-results');
+  const res = await state(p, () => ({ title: document.getElementById('results-title').textContent, sub: document.getElementById('results-sub').textContent,
+    stats: [...document.querySelectorAll('#results-stats small')].map((e) => e.textContent), rush: window.__lumen.career.records.rush, solo: window.__lumen.settings.best.score, wave: window.__lumen.career.records.wave }));
+  check(res.title === 'Contre la montre' && res.sub === 'Nouveau record !' && res.stats.includes('Série max') && !res.stats.includes('Vague atteinte'), 'résultats du contre la montre ' + JSON.stringify(res));
+  check(res.rush === score && res.solo === 0 && res.wave === 0, 'record à part : celui de l’Invasion ne bouge pas ' + JSON.stringify(res));
+  await p.click('#btn-rematch');
+  await waitScreen(p, 'game');
+  check(await state(p, () => window.__lumen.mode.timed) === 90, 'rejouer relance un contre la montre');
+  await p.click('#btn-pause'); await p.click('#btn-quit'); await waitScreen(p, 'home');
+  check((await p.textContent('#home-rush-best')).includes(String(score)), 'accueil : le record s’affiche');
+  // la musique se règle à part des sons
+  await p.click('#btn-settings');
+  check(await p.isChecked('#st-music'), 'musique activée par défaut');
+  await p.locator('label.switch:has(#st-music)').click();
+  check(await state(p, () => window.__lumen.settings.music) === false && await state(p, () => window.__lumen.settings.sound) === true, 'couper la musique laisse les sons');
   noErrors([p]); await closeAll([p]);
 });
 

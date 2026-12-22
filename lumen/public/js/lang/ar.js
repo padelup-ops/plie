@@ -356,4 +356,13 @@ export default {
   'rank.g3': 'أسطورة',
   'hud.chain': 'سلسلة ×{n}',
   'results.again': 'مرة أخرى',
+  'rush.title': 'ضد الساعة',
+  'rush.sub': '90 ثانية لتسجيل أكبر عدد من النقاط',
+  'rush.go': '{n} ثانية. سجّل أكبر عدد من النقاط.',
+  'rush.end': 'انتهى الوقت!',
+  'rush.down': 'خارج القتال',
+  'rush.back': 'العودة بعد {n} ث',
+  'results.chain': 'أفضل سلسلة',
+  'career.rec.rush': 'الرقم القياسي ضد الساعة',
+  'settings.music': 'الموسيقى',
 };

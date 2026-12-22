@@ -12,6 +12,7 @@ export const DEFAULTS = {
   autoReload: true,
   haptics: true,
   sound: true,
+  music: true,
   flashes: false,      // true = réduire les flashs
   perf: 'auto',        // auto | eco | high
   duo: 'auto',         // auto | single | dual
