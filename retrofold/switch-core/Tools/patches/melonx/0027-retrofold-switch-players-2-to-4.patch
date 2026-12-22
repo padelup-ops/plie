@@ -1,0 +1,118 @@
+From: RetroFold
+Subject: [PATCH] RetroFold: two to four players, each with a controller
+
+The engine had one pad (texel_switch_input). texel_switch_players(count) says how many players hold a controller
+(1 to 4) and texel_switch_input_player(player, buttons, lx, ly, rx, ry) feeds each one (player 0 is the same pad as
+texel_switch_input). Players 2 to 4 are Pro Controllers; NpadDevices.Remap connects them when the game takes that
+many players and that kind of controller. The count can change during a game.
+---
+diff --git a/src/Ryujinx.HLE/HOS/Services/Hid/HidDevices/NpadDevices.cs b/src/Ryujinx.HLE/HOS/Services/Hid/HidDevices/NpadDevices.cs
+index b3abdc9..7d0e452 100644
+--- a/src/Ryujinx.HLE/HOS/Services/Hid/HidDevices/NpadDevices.cs
++++ b/src/Ryujinx.HLE/HOS/Services/Hid/HidDevices/NpadDevices.cs
+@@ -159,6 +159,18 @@ namespace Ryujinx.HLE.HOS.Services.Hid
+             }
+         }
+ 
++        // Texel: players 2 to 4 (count 0 to 3), each on a Pro Controller beside Texel's own pad. Remap connects them
++        // when the game takes that many players and that kind of controller, and unplugs them when the count drops.
++        public void TexelSetExtraPlayers(int count)
++        {
++            for (int i = 1; i <= 3; i++)
++            {
++                _configuredTypes[(int)PlayerIndex.Player1 + i] = i <= count ? ControllerType.ProController : ControllerType.None;
++            }
++
++            Logger.Info?.Print(LogClass.Hid, $"Texel: {count + 1} player(s).");
++        }
++
+         public void Update(IList<GamepadInput> states)
+         {
+             Remap();
+diff --git a/src/Texel.Switch/Core.cs b/src/Texel.Switch/Core.cs
+index f870e4f..b9513d8 100644
+--- a/src/Texel.Switch/Core.cs
++++ b/src/Texel.Switch/Core.cs
+@@ -34,6 +34,9 @@ namespace Texel.SwitchCore
+         private static volatile bool _stop;
+         private static bool _paused;
+         private static GamepadInput _pad;
++        // Players 2 to 4 (texel_switch_input_player) and how many players hold a controller (texel_switch_players).
++        private static readonly GamepadInput[] _extraPads = new GamepadInput[3];
++        private static int _players = 1;
+         private static VirtualFileSystem _fs;
+         private static LibHacHorizonManager _horizon;
+         private static AccountManager _accounts;
+@@ -128,6 +131,7 @@ namespace Texel.SwitchCore
+                 _reserved = false;
+                 _active = true;
+                 _pad = new GamepadInput { PlayerId = PlayerIndex.Player1 };
++                for (int i = 0; i < _extraPads.Length; i++) _extraPads[i] = new GamepadInput { PlayerId = PlayerIndex.Player2 + i };
+                 Interlocked.Exchange(ref _frames, 0);
+             }
+             try
+@@ -233,7 +237,9 @@ namespace Texel.SwitchCore
+                     device.Gpu.SetGpuThread();
+                     device.Gpu.InitializeShaderCache(CancellationToken.None);
+                     bool paused = false;
+-                    GamepadInput[] samples = new GamepadInput[1];
++                    // One array per number of players: Npads.Update unplugs every player it isn't given.
++                    GamepadInput[][] sampleSets = new GamepadInput[][] { new GamepadInput[1], new GamepadInput[2], new GamepadInput[3], new GamepadInput[4] };
++                    int connectedPlayers = 1;
+                     TouchPoint[] touches = new TouchPoint[_touches.Length];
+                     TouchPoint[] lastTouches = new TouchPoint[_touches.Length];
+                     int lastTouchCount = 0;
+@@ -242,18 +248,25 @@ namespace Texel.SwitchCore
+                     {
+                         bool requestedPause;
+                         float volume = -1f;
++                        GamepadInput[] samples;
++                        int players;
+                         lock (Sync)
+                         {
++                            players = Math.Clamp(_players, 1, 4);
++                            samples = sampleSets[players - 1];
+                             // A game that refuses the Pro Controller is played handheld (NpadDevices.Remap).
+                             _pad.PlayerId = device.Hid.Npads.TexelPlaysHandheld ? PlayerIndex.Handheld : player;
+                             samples[0] = _pad;
++                            for (int i = 1; i < players; i++) samples[i] = _extraPads[i - 1];
+                             requestedPause = _paused;
+                             if (_volumeChanged) { volume = _volume; _volumeChanged = false; }
+                         }
+                         if (volume >= 0f) device.SetVolume(volume);
+                         if (requestedPause != paused) device.System.TogglePauseEmulation(paused = requestedPause);
+                         if (paused) { Thread.Sleep(8); continue; }
+-                        samples[0].Buttons |= device.Hid.UpdateStickButtons(samples[0].LStick, samples[0].RStick);
++                        if (players != connectedPlayers) device.Hid.Npads.TexelSetExtraPlayers((connectedPlayers = players) - 1);
++                        for (int i = 0; i < players; i++)
++                            samples[i].Buttons |= device.Hid.UpdateStickButtons(samples[i].LStick, samples[i].RStick);
+                         device.Hid.Npads.Update(samples);
+                         // Touch screen: a new finger starts (Start), stays (None) and lifts (End) as on hardware.
+                         int touchCount;
+@@ -445,5 +458,26 @@ namespace Texel.SwitchCore
+                 _pad.RStick = new JoystickPosition { Dx = rx, Dy = ry };
+             }
+         }
++
++        /// How many players hold a controller, 1 to 4: players 2 to 4 each get a Pro Controller, fed by
++        /// texel_switch_input_player. It can change during a game (a controller connects or is switched off).
++        [UnmanagedCallersOnly(EntryPoint = "texel_switch_players")]
++        public static void Players(int count) { lock (Sync) _players = Math.Clamp(count, 1, 4); }
++
++        /// A player's buttons and sticks, as texel_switch_input: player 0 is the first one (the same pad as
++        /// texel_switch_input), 1 to 3 the others.
++        [UnmanagedCallersOnly(EntryPoint = "texel_switch_input_player")]
++        public static void InputPlayer(int player, long buttons, int lx, int ly, int rx, int ry)
++        {
++            if (player < 0 || player > _extraPads.Length) return;
++            lock (Sync)
++            {
++                ref GamepadInput pad = ref _pad;
++                if (player > 0) pad = ref _extraPads[player - 1];
++                pad.Buttons = (ControllerKeys)buttons;
++                pad.LStick = new JoystickPosition { Dx = lx, Dy = ly };
++                pad.RStick = new JoystickPosition { Dx = rx, Dy = ry };
++            }
++        }
+     }
+ }

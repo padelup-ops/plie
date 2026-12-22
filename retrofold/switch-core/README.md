@@ -5,8 +5,9 @@ RetroFold fait tourner la Switch sans JIT, avec le moteur de **Texel** (logiciel
 place du JIT. Rien n'est généré pendant la partie : c'est ce qui permet de distribuer l'app sur l'App Store.
 
 Ce dossier reprend tel quel les outils de compilation et les correctifs de Texel (`Tools/`), pris dans la copie
-publique https://github.com/kestrellab/switch-interp-lab (commit dans `UPSTREAM`). Seule modification : le nom et
-l'identifiant du framework produit (`RFSwitchCore`, `com.padelup.retrofold.core.switch`).
+publique https://github.com/kestrellab/switch-interp-lab (commit dans `UPSTREAM`). Modifications de RetroFold : le nom et
+l'identifiant du framework produit (`RFSwitchCore`, `com.padelup.retrofold.core.switch`), et le correctif
+`0027-retrofold-switch-players-2-to-4.patch` (22 décembre 2026 : deux à quatre joueurs, une manette chacun).
 
 RetroFold est basé sur Texel pour ce moteur ; il n'est ni fait, ni approuvé, ni soutenu par les auteurs de Texel
 (IntraPixel), et n'utilise ni le nom ni le logo de Texel.
