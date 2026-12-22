@@ -402,7 +402,7 @@ jobs:
             jeu jeu-haut 11 -gamepakTouchPad YES -gamePak.coverToTop YES $COUCHE
             jeu jeu-manette 11 -gamepakController YES $COUCHE
             # Tenu dans l'autre sens (caméra en haut à gauche) : − et + en haut, l'image en bas.
-            [ "$O" = "landscapeLeft" ] && jeu jeu-inverse 11 -gamepakTouchPad YES -coverFlipped YES $COUCHE
+            [ "$O" = "landscapeLeft" ] && jeu jeu-inverse 11 -gamepakTouchPad YES -coverFlipped YES -gamePak.coverToTop NO $COUCHE
             jeu jeu-manette-haut 11 -gamepakController YES -gamePak.coverToTop YES $COUCHE
             # Le réglage changé pendant le jeu : une prise avant (7 s), une après (9 s + 3).
             xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1

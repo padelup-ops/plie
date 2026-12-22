@@ -51,7 +51,10 @@ public struct CoverScreenLayout: View {
                 
                 VStack(alignment: .leading, spacing: 0) {
                     Spacer()
+                    // A width of its own: the page pill beside it is wider than the room, and the column would
+                    // take that width (a long subtitle then runs under the toolbar instead of taking two lines).
                     details(alignment: .leading, wraps: true)
+                        .frame(width: max(120, geo.size.width * 0.52 - 26 - 12), alignment: .leading)
                     pageIndicator
                         .padding(.vertical, Self.pillGap)
                     playHereButton
@@ -59,9 +62,9 @@ public struct CoverScreenLayout: View {
                     Spacer()
                 }
                 .padding(.vertical, 24)
-                // A little away from the cartridge, and clear of the toolbar's column on the right.
+                // A little away from the cartridge.
                 .padding(.leading, 26)
-                .padding(.trailing, 84)
+                .padding(.trailing, 12)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             }
