@@ -8,6 +8,11 @@ on:
       - "lumen/tools/iap.py"
       - ".github/workflows/lumen-setup.yml"
   workflow_dispatch:
+    inputs:
+      emails:
+        description: "Adresses de testeurs internes à inviter (lues par le script, jamais affichées)"
+        required: false
+        default: ""
 jobs:
   setup:
     runs-on: ubuntu-latest
@@ -20,6 +25,8 @@ jobs:
       BUNDLE_ID: ${{ secrets.BUNDLE_ID }}
       # Testeurs internes à inscrire : empreintes du début de leur prénom (aucun nom en clair dans ce dépôt public).
       LUMEN_TESTERS_SHA: "5:4cefa6b13a8f592f,3:cc65845aabb14b5f"
+      # Testeurs désignés par leur adresse : empreinte seulement (voir lumen/tools/setup.py).
+      LUMEN_TESTERS_MAIL_SHA: "0370ef60dd7ebd02"
     steps:
       - uses: actions/checkout@v5
       - run: |
