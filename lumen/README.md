@@ -10,7 +10,7 @@ Jeu original (nom, règles, graphismes, sons et code), dans le genre « AR laser
   les modes Équipes, Invasion coop et Balise. Seul l'hôte en a besoin : chez lui, tout est débloqué pour ses invités.
 - **Carrière** : expérience à chaque partie, 12 rangs, contrat du jour à trois objectifs, série de jours, records. Tout reste sur l'appareil.
 - **Solo hors ligne**, duel, équipes et coop de 2 à 12 joueurs.
-- 6 langues : français, anglais, espagnol, allemand, russe, arabe.
+- 9 langues : français, anglais, espagnol, allemand, russe, arabe, japonais, chinois simplifié, coréen.
 
 ## Lancer
 

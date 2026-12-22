@@ -8,6 +8,7 @@ const SEEN_KEY = 'lumen.boot.v1';
 const TAGS = {
   fr: 'Laser game en réalité augmentée', en: 'Augmented reality laser tag', es: 'Laser tag en realidad aumentada',
   de: 'Lasertag in Augmented Reality', ru: 'Лазертаг в дополненной реальности', ar: 'ليزر تاغ بالواقع المعزّز',
+  ja: 'ARレーザータグ', zh: 'AR 激光对战', ko: 'AR 레이저 태그',
 };
 
 const el = typeof document === 'undefined' ? null : document.getElementById('boot');

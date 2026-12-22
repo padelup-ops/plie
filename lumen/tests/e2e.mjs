@@ -229,7 +229,7 @@ await test('accueil + réglages + langues', async () => {
   await shot(p, 'home-iphone');
   await p.click('#btn-settings');
   await sleep(200); await shot(p, 'settings');
-  for (const lang of ['en', 'es', 'de', 'ru', 'ar']) {
+  for (const lang of ['en', 'es', 'de', 'ru', 'ja', 'zh', 'ko', 'ar']) {
     await p.selectOption('#st-lang', lang);
     await p.waitForFunction((l) => document.documentElement.lang === l, lang);
     const missing = await p.evaluate(() => [...document.querySelectorAll('[data-i18n]')].filter((e) => e.textContent === e.dataset.i18n || !e.textContent.trim()).map((e) => e.dataset.i18n));
