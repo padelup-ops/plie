@@ -1,0 +1,18 @@
+BUNDLE_APP com.padelup.lumenclash
+ok     identifiant déjà là : com.padelup.lumenclash
+ok     identifiant déjà là : com.padelup.lumenclash.watchkitapp
+FICHE  ok 6850408406
+GROUPE Lumen Clash interne | interne
+ÉQUIPE 21 membres | 3 déjà dans le groupe interne
+ok     testeur 1 déjà dans le groupe interne
+ÉCHEC  testeur 2 : pas membre de l'équipe App Store Connect | 0 invitation(s) en attente | 0 testeur(s) externe(s) connu(s) sur 30
+       testeur par adresse 1 : invitation dans l'équipe déjà envoyée (…@icloud.com), en attente d'acceptation ; expire le 2026-12-24
+PRODUIT com.padelup.lumenclash.pass
+ok     produit déjà là, état : WAITING_FOR_REVIEW
+ok     textes déjà là : 15 langues
+ok     prix déjà fixé
+ok     disponibilité déjà réglée
+       capture de vérification chez Apple : COMPLETE | 1242 × 2688 | identique au dépôt 
+ok     capture de vérification gardée
+ÉTAT    WAITING_FOR_REVIEW
+RESTE  le produit part à la vérification avec la première version de l'app (tools/release.py).
