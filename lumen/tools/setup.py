@@ -9,10 +9,10 @@ sur App Store Connect (l'API d'Apple ne le permet pas).
 import hashlib
 import json
 import os
-import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 import jwt
@@ -78,40 +78,76 @@ def digest(text):
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
+def pages(path):
+    """Toutes les pages d'une liste."""
+    while path:
+        r = call("GET", path)
+        if "error" in r:
+            print("       lecture impossible", path.split("?")[0], r["error"])
+            return
+        yield from r.get("data", [])
+        nxt = r.get("links", {}).get("next")
+        path = nxt[len(API):] if nxt else None
+
+
+def matches(size, sha, *texts):
+    """Vrai si un morceau de `size` lettres d'un des textes a l'empreinte cherchée."""
+    for text in texts:
+        low = (text or "").lower()
+        if any(digest(low[i:i + size]) == sha for i in range(max(0, len(low) - size + 1))):
+            return True
+    return False
+
+
+def why(r):
+    try:
+        return " | ".join(f"{x.get('code')}: {x.get('detail')}" for x in json.loads(r["detail"]).get("errors", []))
+    except Exception:
+        return (r.get("detail") or "")[:300]
+
+
 wanted = [(len(w.strip()), digest(w.strip().lower())) for w in (os.environ.get("LUMEN_TESTERS") or "").split(",") if w.strip()]
 wanted += [(int(w.split(":")[0]), w.split(":")[1]) for w in (os.environ.get("LUMEN_TESTERS_SHA") or "").split(",") if ":" in w]
 internal = next((g for g in groups if g["attributes"].get("isInternalGroup")), None)
 if wanted and internal:
-    people = {}  # adresse -> (prénom, nom, id de testeur s'il existe déjà)
-    users = call("GET", "/v1/users?limit=200")
-    for u in users.get("data", []):
-        at = u["attributes"]
-        people[(at.get("username") or "").lower()] = [at.get("firstName"), at.get("lastName"), None]
-    testers = call("GET", "/v1/betaTesters?limit=200")
-    for t in testers.get("data", []):
-        at = t["attributes"]
-        if at.get("email"):
-            people.setdefault(at["email"].lower(), [at.get("firstName"), at.get("lastName"), None])[2] = t["id"]
-    members = {t["id"] for t in call("GET", f"/v1/betaGroups/{internal['id']}/betaTesters?limit=200").get("data", [])}
-    print("ÉQUIPE", len(users.get("data", [])) if "error" not in users else "illisible (%s)" % users["error"], "membres |",
-          len(testers.get("data", [])), "testeurs connus |", len(members), "déjà dans le groupe interne")
-
-    def tokens(mail, first, last):
-        return [w for w in re.split(r"[^a-z0-9à-ÿ]+", " ".join([first or "", last or "", mail.split("@")[0]]).lower()) if w]
-
+    # Un testeur interne est forcément un membre de l'équipe App Store Connect.
+    users = list(pages("/v1/users?limit=200"))
+    in_group = {(t["attributes"].get("email") or "").lower() for t in pages(f"/v1/betaGroups/{internal['id']}/betaTesters?limit=200")}
+    print("ÉQUIPE", len(users), "membres |", len(in_group), "déjà dans le groupe interne")
+    invitations = testers = None
     for n, (size, sha) in enumerate(wanted, 1):
-        hits = [(mail, v) for mail, v in people.items() if mail and any(digest(w[:size]) == sha for w in tokens(mail, v[0], v[1]))]
-        if len(hits) != 1:
-            print(f"ÉCHEC  testeur {n} :", "introuvable dans l'équipe App Store Connect" if not hits else f"{len(hits)} personnes correspondent, précise")
+        def fits(at, mail):
+            return matches(size, sha, f"{at.get('firstName') or ''} {at.get('lastName') or ''}", (mail or "").split("@")[0])
+        hits = [u for u in users if fits(u["attributes"], u["attributes"].get("username"))]
+        if len(hits) > 1:
+            print(f"ÉCHEC  testeur {n} : {len(hits)} membres de l'équipe correspondent, précise")
             continue
-        mail, (first, last, tid) = hits[0]
-        hide = lambda r: ("%s %s" % (r.get("error"), r.get("detail") or ""))[:400].replace(mail, "…")  # noqa: E731
-        if tid in members:
+        if not hits:
+            # Pas dans l'équipe : on dit seulement où cette personne est connue, sans l'inviter d'office.
+            invitations = list(pages("/v1/userInvitations?limit=200")) if invitations is None else invitations
+            if testers is None:
+                testers = {}
+                for t in pages("/v1/betaTesters?limit=200"):
+                    testers[(t["attributes"].get("email") or "").lower()] = t["attributes"]
+            pending = sum(1 for i in invitations if fits(i["attributes"], i["attributes"].get("email")))
+            known = sum(1 for mail, at in testers.items() if fits(at, mail))
+            print(f"ÉCHEC  testeur {n} : pas membre de l'équipe App Store Connect |",
+                  f"{pending} invitation(s) en attente | {known} testeur(s) externe(s) connu(s) sur {len(testers)}")
+            continue
+        user, at = hits[0], hits[0]["attributes"]
+        mail = at.get("username") or ""
+        if mail.lower() in in_group:
             print(f"ok     testeur {n} déjà dans le groupe interne")
-        elif tid:
-            r = call("POST", f"/v1/betaGroups/{internal['id']}/relationships/betaTesters", {"data": [{"type": "betaTesters", "id": tid}]})
-            print(f"ok     testeur {n} ajouté au groupe interne" if "error" not in r else f"ÉCHEC  testeur {n} : " + hide(r))
-        else:
-            r = call("POST", "/v1/betaTesters", {"data": {"type": "betaTesters", "attributes": {"email": mail, "firstName": first, "lastName": last},
-                                                    "relationships": {"betaGroups": {"data": [{"type": "betaGroups", "id": internal["id"]}]}}}})
-            print(f"ok     testeur {n} créé et ajouté au groupe interne" if "data" in r else f"ÉCHEC  testeur {n} : " + hide(r))
+            continue
+        print(f"       testeur {n} : membre de l'équipe | rôles {at.get('roles')} | voit toutes les apps : {at.get('allAppsVisible')}")
+        if not at.get("allAppsVisible"):
+            r = call("POST", f"/v1/users/{user['id']}/relationships/visibleApps", {"data": [{"type": "apps", "id": cid}]})
+            print(f"ok     testeur {n} : accès à l'app donné" if "error" not in r else f"ÉCHEC  testeur {n}, accès à l'app : " + why(r).replace(mail, "…"))
+        r = call("POST", "/v1/betaTesters", {"data": {"type": "betaTesters", "attributes": {
+            "email": mail, "firstName": at.get("firstName"), "lastName": at.get("lastName")},
+            "relationships": {"betaGroups": {"data": [{"type": "betaGroups", "id": internal["id"]}]}}}})
+        if "error" in r:
+            old = call("GET", f"/v1/betaTesters?limit=5&filter[email]={urllib.parse.quote(mail)}").get("data", [])
+            if old:
+                r = call("POST", f"/v1/betaGroups/{internal['id']}/relationships/betaTesters", {"data": [{"type": "betaTesters", "id": old[0]["id"]}]})
+        print(f"ok     testeur {n} ajouté au groupe interne" if "error" not in r else f"ÉCHEC  testeur {n}, groupe interne : " + why(r).replace(mail, "…"))
