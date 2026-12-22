@@ -23,7 +23,7 @@ const pad = (n) => String(n).padStart(4, '0');
 
 const seed = ({ weapon, name, xp, rush }) => {
   window.__LUMEN_DAY = '2026-12-21';
-  localStorage.setItem('lumen.settings.v1', JSON.stringify({ safetySeen: true, onboarded: true, name, weapon, music: false, sound: false }));
+  localStorage.setItem('lumen.settings.v1', JSON.stringify({ safetySeen: true, zone: 'around', onboarded: true, name, weapon, music: false, sound: false }));
   localStorage.setItem('lumen.boot.v1', '2026-12-21');
   localStorage.setItem('lumen.career.v1', JSON.stringify({ xp, games: 14, streak: 3, lastDay: '2026-12-20', rec: { score: 2480, wave: 6, rush, chain: 9, kills: 212, walked: 38, wins: 5 } }));
   window.__LUMEN_PASS_DEV = 'dev'; window.__LUMEN_PASS_OWNED = true;

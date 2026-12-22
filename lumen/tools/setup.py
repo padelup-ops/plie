@@ -171,6 +171,23 @@ except Exception:
     pass
 mail_shas = [w.strip() for w in (os.environ.get("LUMEN_TESTERS_MAIL_SHA") or "").split(",") if w.strip()]
 mail_shas += [digest(m) for m in typed if digest(m) not in mail_shas]
+# Une invitation partie vers une mauvaise adresse s'annule tant qu'elle n'est pas acceptée (champ « revoke »).
+revoked = []
+try:
+    revoked = [m.strip().lower() for m in ((event.get("inputs") or {}).get("revoke") or "").replace(",", " ").split() if "@" in m]
+except Exception:
+    pass
+for n, mail in enumerate(revoked, 1):
+    old = [i for i in pages("/v1/userInvitations?limit=200") if (i["attributes"].get("email") or "").lower() == mail]
+    if not old:
+        print(f"       annulation {n} : aucune invitation en attente pour cette adresse ({masked(mail)})")
+    for i in old:
+        r = call("DELETE", f"/v1/userInvitations/{i['id']}")
+        print(f"ok     annulation {n} : invitation dans l'équipe annulée ({masked(mail)})" if "error" not in r
+              else f"ÉCHEC  annulation {n} : " + why(r).replace(mail, "…"))
+    if any((u["attributes"].get("username") or "").lower() == mail for u in pages("/v1/users?limit=200")):
+        print(f"ATTENTION annulation {n} : cette adresse est déjà membre de l'équipe ; à retirer dans Utilisateurs et accès")
+mail_shas = [s for s in mail_shas if s not in {digest(m) for m in revoked}]
 if mail_shas and internal:
     users = list(pages("/v1/users?limit=200"))
     invitations = list(pages("/v1/userInvitations?limit=200"))

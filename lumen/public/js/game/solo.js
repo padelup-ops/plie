@@ -13,6 +13,15 @@ import { drawEnemy, drawHpBar, drawRadar, WEAK, ENEMY_COLOR } from './sprites.js
 import * as wrist from '../watch.js';
 
 const EYE = 1.5; // hauteur des yeux du joueur (m)
+// Zone de jeu « devant moi » : pour jouer assis ou dans peu de place. Les ennemis restent dans un secteur
+// devant le joueur (demi-largeur « half », balancement compris) et autour de la hauteur où il tient son
+// téléphone, bornée entre « low » et « high ». Le centre suit lentement son regard moyen (« follow », en secondes).
+// « Tout autour » (settings.zone === 'around') : ils viennent de partout, il faut pouvoir tourner sur soi.
+export const FRONT = { half: 0.5, sway: 0.2, follow: 10, low: -0.45, high: 0.15, floor: -0.3 };
+// Ce que chaque type d'ennemi s'écarte de sa place (rad) : on lui garde cette marge à l'intérieur du secteur.
+const SWAY = { drone: FRONT.sway, crawler: 0.12, boss: 0.3 };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const DODGE = 0.5; // pas de côté (m) qui fait rater un tir ennemi, quand la marche est suivie
 
 // Le joueur s'est déplacé de mv (mètres, repère du jeu) : on ré-exprime la position de l'ennemi vue de
@@ -23,7 +32,7 @@ function reanchor(e, mv) {
   const dist = Math.max(0.3, Math.hypot(x, y, z));
   let dy = Math.atan2(x, y) - orient.yaw0 - e.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
   const dp = Math.asin(Math.max(-1, Math.min(1, z / dist))) - e.pitch;
-  e.yaw += dy; if (e.baseYaw !== undefined) e.baseYaw += dy;
+  e.yaw += dy; if (e.baseYaw !== undefined) e.baseYaw += dy; if (e.homeYaw !== undefined) e.homeYaw += dy;
   e.pitch += dp; if (e.basePitch !== undefined) e.basePitch += dp;
   e.dist = dist;
 }
@@ -56,6 +65,8 @@ export class SoloMode {
     this.zoomed = false; this.lowT = 0; this.ended = false; this.clearSent = false;
     this.timed = this.coop ? 0 : opts.timed || 0; this.left = this.timed; // contre la montre : secondes restantes
     this.downT = 0; this.spawnT = 0; this.lastTick = 0;
+    this.front = (opts.zone ?? settings.zone) !== 'around';
+    this.zone = { yaw: 0, pitch: 0 }; this.anchor(1);
     this.gun = new Gun(opts.weapon ?? settings.weapon, {
       onFire: (w) => this.fire(w),
       onReload: (s) => { if (s === 'start') sfx.play('reload'); },
@@ -66,9 +77,43 @@ export class SoloMode {
     hud.hp(this.hp, this.maxHp);
   }
 
+  // --- zone de jeu ------------------------------------------------------------
+  // Recale le centre de la zone sur le regard du joueur (k = 1 : tout de suite ; 0,5 : à moitié).
+  anchor(k) {
+    const v = viewAngles();
+    // téléphone pointé vers le sol (geste de rechargement) ou le plafond : le cap n'a plus de sens, on attend
+    if (k < 1 && Math.abs(v.pitch) > 0.9) return;
+    this.zone.yaw += wrap(v.yaw - this.zone.yaw) * k;
+    this.zone.pitch += (clamp(v.pitch, FRONT.low, FRONT.high) - this.zone.pitch) * k;
+  }
+
+  // « Recentrer » (menu pause) : le joueur s'est réinstallé. Toute la zone, ennemis compris, vient devant lui,
+  // à la hauteur où il tient maintenant son téléphone.
+  recentre() {
+    if (!this.front) return;
+    const y0 = this.zone.yaw, p0 = this.zone.pitch;
+    this.anchor(1);
+    const dy = wrap(this.zone.yaw - y0), dp = this.zone.pitch - p0;
+    for (const e of this.enemies) {
+      e.yaw += dy; e.pitch += dp;
+      for (const k of ['baseYaw', 'homeYaw']) if (e[k] !== undefined) e[k] += dy;
+      for (const k of ['basePitch', 'lift']) if (e[k] !== undefined) e[k] += dp;
+    }
+  }
+
+  // Changement de zone en cours de partie (Réglages) : vaut pour les prochains ennemis ; ceux déjà là finissent leur course.
+  setZone(z) { this.front = z !== 'around'; if (this.front) this.anchor(1); }
+
+  // Un cap d'apparition : dans la zone devant le joueur, ou à « spread » radians autour de son regard.
+  around(spread) {
+    const r = this.rng() * 2 - 1;
+    return this.front ? this.zone.yaw + r * Math.min(FRONT.half - 0.2, spread) : viewAngles().yaw + r * spread;
+  }
+
   // --- vagues -----------------------------------------------------------------
   startWave(n, seed, share = 1) {
     this.wave = n; this.clearSent = false; wrist.pulse('wave');
+    this.anchor(n <= 1 ? 1 : 0.5);   // le joueur vient de souffler : c'est là qu'il est à l'aise
     this.rng = mulberry(seed ?? (Date.now() & 0xffffffff));
     const rng = this.rng, q = [];
     if (n % 5 === 0) q.push({ type: 'boss', at: 1.2 });
@@ -92,19 +137,27 @@ export class SoloMode {
   spawn(type, groupYaw) {
     const rng = this.rng, n = this.wave, b = BASE[type];
     const view = viewAngles();
-    // Premières vagues : devant le joueur. Ensuite : de partout.
-    const arc = Math.min(Math.PI, 0.35 + n * 0.3);
-    const yaw = groupYaw ?? view.yaw + (rng() * 2 - 1) * arc;
+    // Premières vagues : devant le joueur. Ensuite : de partout — sauf en zone « devant moi ».
+    const arc = this.front ? Math.min(FRONT.half, 0.3 + n * 0.04) : Math.min(Math.PI, 0.35 + n * 0.3);
+    let yaw = groupYaw ?? (this.front ? this.zone.yaw : view.yaw) + (rng() * 2 - 1) * arc;
+    const edge = FRONT.half - (SWAY[type] ?? 0);
+    if (this.front) yaw = this.zone.yaw + clamp(wrap(yaw - this.zone.yaw), -edge, edge);
+    const lift = this.front ? this.zone.pitch : 0;   // hauteur de référence : l'horizon, ou celle du téléphone
     const hpMul = 1 + 0.07 * (n - 1);
     const e = {
-      type, yaw, pitch: 0, dist: 8, r: b.r, hp: b.hp * hpMul, maxHp: b.hp * hpMul, score: b.score,
+      type, yaw, pitch: lift, dist: 8, r: b.r, hp: b.hp * hpMul, maxHp: b.hp * hpMul, score: b.score,
       seed: rng() * 100, age: 0, charge: 0, flash: 0, lunge: 0, cool: 2 + rng() * 2.5, hpFrac: 1,
-      baseYaw: yaw, basePitch: 0, born: 0,
+      baseYaw: yaw, basePitch: lift, born: 0, lift, homeYaw: yaw,
     };
-    if (type === 'drone') { e.dist = 5.5 + rng() * 3.5; e.basePitch = 0.08 + rng() * 0.32; }
+    const high = this.front ? 0.6 : 1;   // devant moi : les volants restent plus bas, près de la ligne de visée
+    if (type === 'drone') { e.dist = 5.5 + rng() * 3.5; e.basePitch = lift + (this.front ? 0.02 : 0.08) + rng() * 0.32 * high; }
     if (type === 'crawler') { e.dist = 9 + rng() * 3; e.speed = (0.75 + rng() * 0.35) * (1 + 0.03 * n); }
-    if (type === 'swarm') { e.dist = 9 + rng() * 2; e.basePitch = 0.1 + rng() * 0.3; e.speed = 2.1 + rng() * 0.6; e.baseYaw += (rng() - 0.5) * 0.5; }
-    if (type === 'boss') { e.dist = 8.5; e.basePitch = 0.22; e.hp = e.maxHp = b.hp + 160 * (n / 5 - 1); e.cool = 3; e.summon = 8; e.volley = 0; }
+    if (type === 'swarm') {
+      e.dist = 9 + rng() * 2; e.basePitch = lift + (this.front ? 0.05 : 0.1) + rng() * 0.3 * high; e.speed = 2.1 + rng() * 0.6;
+      e.baseYaw += (rng() - 0.5) * 0.5;
+      if (this.front) e.baseYaw = this.zone.yaw + clamp(wrap(e.baseYaw - this.zone.yaw), -FRONT.half + 0.16, FRONT.half - 0.16);
+    }
+    if (type === 'boss') { e.dist = 8.5; e.basePitch = lift + (this.front ? 0.14 : 0.22); e.hp = e.maxHp = b.hp + 160 * (n / 5 - 1); e.cool = 3; e.summon = 8; e.volley = 0; }
     this.enemies.push(e);
     return e;
   }
@@ -164,7 +217,7 @@ export class SoloMode {
     if (e.type === 'boss') { st.whiteFlash(0.5); sfx.play('kill'); }
     // parfois, une capsule de soin apparaît à la place
     if (this.rng() < (e.type === 'boss' ? 1 : 0.1) && e.type !== 'swarm') {
-      this.enemies.push({ type: 'orb', yaw: e.yaw, pitch: Math.max(0, e.pitch), dist: Math.min(5, e.dist), r: 0.3, hp: 1, maxHp: 1, hpFrac: 1, seed: e.seed, age: 0, flash: 0, charge: 0, life: 9 });
+      this.enemies.push({ type: 'orb', yaw: e.yaw, pitch: Math.max(e.lift ?? 0, e.pitch), dist: Math.min(5, e.dist), r: 0.3, hp: 1, maxHp: 1, hpFrac: 1, seed: e.seed, age: 0, flash: 0, charge: 0, life: 9 });
     }
     return true;
   }
@@ -243,6 +296,7 @@ export class SoloMode {
       hud.timer(this.timed * 1000, 10);
       if (this.stateT < 0.6) return;
       this.state = 'rush'; this.stateT = 0; this.wave = 1; this.rng = mulberry(Date.now() & 0xffffffff);
+      this.anchor(1);
       hud.banner(t('rush.title'), t('rush.go', { n: this.timed }), 1800);
       sfx.play('wave'); wrist.pulse('wave');
       return;
@@ -269,7 +323,7 @@ export class SoloMode {
     if (this.spawnT <= 0 && live < Math.min(this.eco ? 6 : 8, 3 + level)) {
       const r = this.rng();
       const type = level >= 3 && r < 0.2 ? 'swarm' : level >= 2 && r < 0.5 ? 'crawler' : 'drone';
-      if (type === 'swarm') { const gy = viewAngles().yaw + (this.rng() * 2 - 1) * 1.6; for (let k = 0; k < 3; k++) this.spawn('swarm', gy + (this.rng() - 0.5) * 0.4); }
+      if (type === 'swarm') { const gy = this.around(1.6); for (let k = 0; k < 3; k++) this.spawn('swarm', gy + (this.rng() - 0.5) * 0.4); }
       else this.spawn(type);
       this.spawnT = Math.max(0.45, 1.25 - level * 0.12) * (0.7 + this.rng() * 0.6);
     }
@@ -286,6 +340,9 @@ export class SoloMode {
     hud.shielded(now < this.shieldUntil);
     if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) { this.combo = 0; this.chain = 0; } }
     hud.combo(this.combo, this.chain, Math.max(0, this.comboT / 3));
+
+    // devant moi : le centre de la zone suit doucement le regard moyen du joueur (il se réinstalle, la zone suit)
+    if (this.front && this.alive) this.anchor(1 - Math.exp(-dt / FRONT.follow));
 
     // geste : baisser le téléphone vers le sol = recharger
     if (orient.source === 'sensor' && pitchOf(orient.fwd) < -1.05) { this.lowT += dt; if (this.lowT > 0.25) this.gun.reload(now); } else this.lowT = 0;
@@ -308,7 +365,7 @@ export class SoloMode {
         const q = this.queue.shift();
         if (q.type === 'swarm') {
           this._gy ??= {};
-          this._gy[q.group] ??= viewAngles().yaw + (this.rng() * 2 - 1) * 2.2;
+          this._gy[q.group] ??= this.around(2.2);
           this.spawn('swarm', this._gy[q.group] + (this.rng() - 0.5) * 0.4);
         } else this.spawn(q.type);
       }
@@ -349,7 +406,7 @@ export class SoloMode {
     const n = this.wave, tt = e.age + e.seed;
     switch (e.type) {
       case 'drone':
-        e.yaw = e.baseYaw + Math.sin(tt * 0.55) * 0.38;
+        e.yaw = e.baseYaw + Math.sin(tt * 0.55) * (this.front ? FRONT.sway : 0.38);
         e.pitch = e.basePitch + Math.sin(tt * 0.9) * 0.05;
         this.shooter(e, dt, 3.2 + 2 * (e.seed % 1), 0.9, 10);
         break;
@@ -357,17 +414,20 @@ export class SoloMode {
         if (e.dist > 1.3) { e.dist = Math.max(1.3, e.dist - e.speed * dt); e.yaw = e.baseYaw + Math.sin(tt * 1.3) * 0.12 * Math.min(1, e.dist / 6); }
         else { e.cool -= dt; if (e.cool <= 0) { e.cool = 1.1; e.lunge = 1; if (this.alive) this.hurt(12, e); } }
         e.lunge *= Math.exp(-dt * 6);
-        e.pitch = Math.atan2(e.r - EYE, e.dist);
+        // au sol ; devant moi, on borne la plongée : inutile de viser ses pieds depuis un canapé
+        e.pitch = this.front ? e.lift + Math.max(FRONT.floor, Math.atan2(e.r - EYE, e.dist)) : Math.atan2(e.r - EYE, e.dist);
         break;
       }
       case 'swarm':
         e.dist -= e.speed * dt;
         e.yaw = e.baseYaw + Math.sin(tt * 3) * 0.16 * Math.min(1, e.dist / 4);
-        e.pitch = e.basePitch * Math.min(1, e.dist / 6) + Math.sin(tt * 4) * 0.04;
+        e.pitch = e.lift + (e.basePitch - e.lift) * Math.min(1, e.dist / 6) + Math.sin(tt * 4) * 0.04;
         if (e.dist <= 0.8) { e.gone = true; if (this.alive) { this.hurt(8, e); if (e.p) this.stage.spark(e.p.x, e.p.y, '#ff9d3f', 10); } }
         break;
       case 'boss':
-        e.baseYaw += 0.13 * dt; e.yaw = e.baseYaw;
+        // tout autour : il tourne lentement autour du joueur ; devant moi : il va et vient dans le secteur
+        if (this.front) e.baseYaw = e.homeYaw + Math.sin(tt * 0.3) * SWAY.boss; else e.baseYaw += 0.13 * dt;
+        e.yaw = e.baseYaw;
         e.pitch = e.basePitch + Math.sin(tt * 0.6) * 0.06;
         if (e.volley > 0) {
           e.vt -= dt;

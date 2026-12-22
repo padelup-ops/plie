@@ -2,7 +2,7 @@
 // après la première visite. Stratégie : réseau d'abord pour le code (mises à
 // jour immédiates), cache en secours ; cache d'abord pour les gros fichiers
 // de détection, qui ne changent pas.
-const VERSION = 'lumen-v8';
+const VERSION = 'lumen-v9';
 const SHELL = [
   '/', '/css/app.css', '/manifest.webmanifest', '/icons/icon.svg',
   '/js/main.js', '/js/settings.js', '/js/i18n.js', '/js/layout.js', '/js/orient.js', '/js/camera.js',

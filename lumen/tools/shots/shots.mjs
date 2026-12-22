@@ -46,7 +46,7 @@ async function room() {
 // Un joueur de démonstration : pseudo inventé, carrière entamée, contrat du jour en cours.
 const seed = ({ weapon, xp, free, name = 'Nova' }) => {
   window.__LUMEN_DAY = '2026-12-21';
-  localStorage.setItem('lumen.settings.v1', JSON.stringify({ safetySeen: true, name, weapon }));
+  localStorage.setItem('lumen.settings.v1', JSON.stringify({ safetySeen: true, zone: 'around', name, weapon }));
   // Un téléphone tenu debout donne une image de caméra debout : on prend l'image telle que la caméra la fournit.
   const gum = navigator.mediaDevices?.getUserMedia?.bind(navigator.mediaDevices);
   if (gum) navigator.mediaDevices.getUserMedia = () => gum({ video: true, audio: false });

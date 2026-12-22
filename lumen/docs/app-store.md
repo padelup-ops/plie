@@ -107,8 +107,12 @@ App Store Connect, l'identifiant est enregistré par `tools/setup.py` et la sign
 - **TestFlight** : dès qu'un build la contient, elle s'installe depuis l'app Watch de l'iPhone (« Apps disponibles »).
 - **Fiche App Store** : une version dont le build contient l'app de la montre demande des **captures d'écran Apple Watch**.
   La compilation des branches en produit sur le simulateur (dossier `montre/` de la branche `ci-lumen-logs`, 416 × 496
-  pour la grande montre) ; il reste à les déposer sur la fiche avant d'envoyer cette version en vérification.
-- La version 1.0 partie en vérification (build 6) ne contient pas la montre : elle n'est pas concernée.
+  pour la grande montre). Trois d'entre elles sont dans `store/shots/watch-<n>.png` ; `tools/release.py` les dépose
+  dans chaque langue (type `APP_WATCH_SERIES_10`).
+- La version 1.0 a d'abord été envoyée avec le build 6 (sans la montre), puis retirée et renvoyée avec le **build 14**,
+  qui contient la montre, les nouveaux sons, la musique et le contre la montre. Les notes pour l'équipe de vérification
+  expliquent comment essayer l'app de la montre.
+- `STATUS=1` (champ « status » du workflow) lit où en sont la version, la vérification et les builds, sans rien modifier.
 
 ## Achat intégré : Pass Arène
 

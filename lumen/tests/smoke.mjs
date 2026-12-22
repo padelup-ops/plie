@@ -18,6 +18,9 @@ await p.click('#btn-solo');
 await p.waitForTimeout(300);
 await p.screenshot({ path: out + '/02-safety.png' });
 await p.click('#btn-safety-go');
+await p.waitForTimeout(300);
+await p.screenshot({ path: out + '/02b-zone.png' });
+await p.click('.zone-pick[data-zone=front]'); // première partie : où joue-t-on ?
 await p.waitForTimeout(5000);
 await p.screenshot({ path: out + '/03-solo.png' });
 console.log('screen', await p.evaluate(() => window.__lumen.screen), 'enemies', await p.evaluate(() => window.__lumen.mode?.enemies.length), 'orient', await p.evaluate(() => window.__lumen.mode && 1));

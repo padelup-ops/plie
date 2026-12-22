@@ -110,7 +110,7 @@ L'app iPhone embarque une app de montre (`ios/App/LumenWatch`, SwiftUI, watchOS 
 | Zones | Tête (dégâts majorés), torse, membres (dégâts réduits). Les dégâts baissent avec la distance (taille apparente). |
 | Serveur | Node + `ws`, autorité sur les PV, les cadences de tir, les éliminations. Salons à code de 4 lettres + QR code. |
 | Coupures réseau | Reconnexion automatique, reprise de siège par jeton, bouton « Reprendre la partie », passation d'hôte. |
-| Solo / coop | Ennemis placés à 360° autour du joueur grâce au gyroscope (ou au doigt sans capteurs). |
+| Solo / coop | Deux zones de jeu, demandées avant la première partie et modifiables dans Réglages. **Devant moi** (par défaut) : les ennemis restent dans un secteur de ±29° face au joueur, à la hauteur où il tient son téléphone — jouable assis, sans se retourner ; le secteur suit lentement son regard et « Pause › Recentrer » ramène tout devant lui. **Tout autour** : ennemis à 360°, il faut tourner sur soi. Repérage par le gyroscope (ou au doigt sans capteurs). |
 | Suivi entre deux détections | `public/js/game/tracks.js` : chaque personne détectée est ancrée dans la pièce grâce au gyroscope, lissée par un filtre One Euro et garde un numéro stable. Le cadre reste sur la personne quand on tourne le téléphone, au lieu de glisser jusqu'à la détection suivante. |
 | Rendu 3D | three.js par-dessus l'image de la caméra. Tous les modèles (8 blasters, drones, créatures, boss) sont construits par le code : aucun fichier 3D à télécharger. Sans WebGL, le jeu retombe sur un dessin 2D. |
 
@@ -152,7 +152,10 @@ public/js/orient.js  capteurs -> repère caméra
 ## Limites connues
 
 - Testé dans Chromium (émulation des tailles d'écran de l'iPhone, de l'iPad et du Duo, caméra
-  factice, capteurs simulés). **Pas encore essayé sur un iPhone, un iPad ni un iPhone Duo réels.**
+  factice, capteurs simulés). Sur appareil réel, un seul retour pour l'instant (TestFlight, iPhone) :
+  « c'est marrant, mais il faut se tordre ». D'où la zone « devant moi », devenue le réglage par
+  défaut — elle-même vérifiée dans Chromium seulement, pas encore rejouée sur un iPhone.
+  **Rien n'a été essayé sur un iPad ni un iPhone Duo réels.**
 - **Suivi de la marche** : écrit pour l'app iOS (ARKit) et testé ici avec un module natif simulé ;
   le code Swift est compilé par la CI mais n'a jamais tourné sur un appareil. Il ne sert qu'au solo
   et à la coop : dans les modes où l'on vise des joueurs, la caméra reste à la page pour la détection.

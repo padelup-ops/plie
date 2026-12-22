@@ -25,7 +25,7 @@ const params = new URLSearchParams(location.search);
 const MOCK = params.has('mock');
 
 let stage = null, mode = null, gameKind = null, activeRound = -1, paused = false;
-let visionPromise = null, wakeLock = null, toastTimer = 0, pendingAction = null, lastSolo = null;
+let visionPromise = null, wakeLock = null, toastTimer = 0, pendingAction = null, pendingZone = null, lastSolo = null;
 const RUSH_SECONDS = 90; // durée d'une partie contre la montre
 let soloTimed = 0;       // durée de la partie solo en cours ou de la dernière (0 = Invasion)
 
@@ -111,13 +111,26 @@ function withSafety(action) {
   openSheet('sheet-safety');
 }
 
+// Solo : avant la toute première partie, on demande où le joueur joue. « Devant moi » (assis, peu de place) garde
+// les ennemis face à lui ; « tout autour » les fait venir de partout. Modifiable ensuite dans Réglages.
+function withZone(action) {
+  if (settings.zone) return action();
+  pendingZone = action;
+  for (const b of document.querySelectorAll('.zone-pick')) b.classList.toggle('on', b.dataset.zone === 'front');
+  openSheet('sheet-zone');
+}
+
 // ---------------------------------------------------------------- accueil
 function initHome() {
   const name = $('in-name');
   name.value = settings.name;
   name.addEventListener('input', () => save({ name: name.value.slice(0, LIMITS.nameMax) }));
-  $('btn-solo').addEventListener('click', () => withSafety(() => startSolo()));
-  $('btn-rush').addEventListener('click', () => withSafety(() => startSolo(RUSH_SECONDS)));
+  $('btn-solo').addEventListener('click', () => withSafety(() => withZone(() => startSolo())));
+  $('btn-rush').addEventListener('click', () => withSafety(() => withZone(() => startSolo(RUSH_SECONDS))));
+  for (const b of document.querySelectorAll('.zone-pick')) b.addEventListener('click', () => {
+    sfx.play('ui'); save({ zone: b.dataset.zone }); closeSheet('sheet-zone');
+    const a = pendingZone; pendingZone = null; a?.();
+  });
   $('home-weapons').addEventListener('click', (e) => {
     const b = e.target.closest('[data-w]'); if (!b) return;
     sfx.unlock(); pickWeapon(b.dataset.w); sfx.play('ui');
@@ -756,7 +769,7 @@ function initGameControls() {
   $('hud-gadgets').addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (b && !b.disabled) mode?.useGadget?.(b.dataset.g); });
   $('btn-pause').addEventListener('click', () => setPaused(true));
   $('btn-resume').addEventListener('click', () => setPaused(false));
-  $('btn-recenter').addEventListener('click', () => { recenter(); stage?.recenterAim(); setPaused(false); });
+  $('btn-recenter').addEventListener('click', () => { recenter(); stage?.recenterAim(); mode?.recentre?.(); setPaused(false); });
   $('btn-pause-settings').addEventListener('click', () => openSettings());
   $('btn-endgame').addEventListener('click', () => { send({ t: 'stop' }); setPaused(false); });
   $('btn-quit').addEventListener('click', () => {
@@ -805,6 +818,8 @@ function renderSettings() {
   $('st-aim-desc').textContent = t(`settings.aim.${settings.aim}Desc`);
   seg('st-hand', settings.hand, (v) => { save({ hand: v }); document.body.dataset.hand = v; renderSettings(); });
   seg('st-perf', settings.perf, (v) => { save({ perf: v }); stage?.resize(); renderSettings(); });
+  seg('st-zone', settings.zone || 'front', (v) => { save({ zone: v }); mode?.setZone?.(v); renderSettings(); });
+  $('st-zone-desc').textContent = t(settings.zone === 'around' ? 'zone.aroundDesc' : 'zone.frontDesc');
   seg('st-walk', settings.walk, (v) => { save({ walk: v }); renderSettings(); });
   arSupported().then((ok) => { $('row-walk').hidden = !ok; });
   seg('st-duo', settings.duo, (v) => { save({ duo: v }); renderSettings(); });
