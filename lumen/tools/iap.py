@@ -1,6 +1,6 @@
 """LUMEN CLASH : prépare l'achat intégré « Pass Arène » sur App Store Connect.
 
-Crée, s'ils manquent : le produit (non consommable, partage familial), ses textes dans six langues,
+Crée, s'ils manquent : le produit (non consommable, partage familial), ses textes dans chaque langue de la fiche,
 son prix (4,99 EUR en France, équivalents ailleurs), sa disponibilité dans tous les pays et la capture
 d'écran demandée par l'équipe de vérification. Ne soumet rien : le produit reste en brouillon.
 Relançable sans risque : chaque étape regarde d'abord ce qui existe.
@@ -20,7 +20,8 @@ import jwt
 API = "https://api.appstoreconnect.apple.com"
 PRICE_EUR = "4.99"
 HERE = os.path.dirname(os.path.abspath(__file__))
-SCREENSHOT = os.path.join(HERE, "..", "docs", "captures", "04-pass-arene.jpg")
+# La feuille du Pass Arène telle qu'elle s'affiche dans l'app, à une taille d'écran d'iPhone (1242 × 2688).
+SCREENSHOT = os.path.join(HERE, "..", "store", "iap-review.png")
 TEXTS = {  # nom : 30 caractères au plus ; description : 45 au plus
     "fr-FR": ("Pass Arène", "8 blasters, 12 joueurs, tous les modes."),
     "en-US": ("Arena Pass", "8 blasters, 12 players, every mode."),
@@ -28,7 +29,13 @@ TEXTS = {  # nom : 30 caractères au plus ; description : 45 au plus
     "de-DE": ("Arena-Pass", "8 Blaster, 12 Spieler, alle Modi."),
     "ru": ("Пропуск Арены", "8 бластеров, 12 игроков, все режимы."),
     "ar-SA": ("تذكرة الساحة", "8 بلاسترات، 12 لاعبًا، كل الأطوار."),
+    "ja": ("アリーナパス", "ブラスター8種、最大12人、全モード解放。"),
+    "zh-Hans": ("竞技场通行证", "8 把爆能枪、12 人对局、全部模式。"),
+    "zh-Hant": ("競技場通行證", "8 把爆能槍、12 人對局、全部模式。"),
+    "ko": ("아레나 패스", "블래스터 8종, 12인 경기, 모든 모드."),
 }
+for _same, _as in (("fr-CA", "fr-FR"), ("en-GB", "en-US"), ("en-AU", "en-US"), ("en-CA", "en-US"), ("es-MX", "es-ES")):
+    TEXTS[_same] = TEXTS[_as]
 REVIEW_NOTE = ("One-time unlock. Free tier: solo, 2-player duels, blasters Pulse and Scatter. "
                "To reach the paywall: on the home screen tap a blaster tagged PASS, then the yellow Unlock bar. "
                "The Pass unlocks all 8 blasters, 3-12 player matches and the Teams, Co-op and Sentinel modes. "
@@ -129,33 +136,51 @@ else:
             "inAppPurchase": rel("inAppPurchases", pid),
             "availableTerritories": {"data": [{"type": "territories", "id": t} for t in lands]}}}}))
 
-# 5. la capture d'écran pour l'équipe de vérification
-shot = call("GET", "/v2/inAppPurchases/%s/appStoreReviewScreenshot" % pid)
-if "data" in shot and shot["data"]:
-    print("ok     capture de vérification déjà là")
-elif not os.path.exists(SCREENSHOT):
-    print("ÉCHEC  capture absente du dépôt :", os.path.relpath(SCREENSHOT, os.path.join(HERE, "..")))
-else:
-    blob = open(SCREENSHOT, "rb").read()
-    r = call("POST", "/v1/inAppPurchaseAppStoreReviewScreenshots", {"data": {
-        "type": "inAppPurchaseAppStoreReviewScreenshots", "attributes": {"fileName": "pass-arene.jpg", "fileSize": len(blob)},
-        "relationships": {"inAppPurchaseV2": rel("inAppPurchases", pid)}}})
-    if step("capture de vérification réservée", r):
-        sent = True
-        for op in r["data"]["attributes"].get("uploadOperations") or []:
-            part = blob[op["offset"]:op["offset"] + op["length"]]
-            req = urllib.request.Request(op["url"], method=op["method"], data=part,
-                                         headers={h["name"]: h["value"] for h in op.get("requestHeaders") or []})
-            try:
-                urllib.request.urlopen(req).read()
-            except urllib.error.HTTPError as e:
-                sent = False
-                print("ÉCHEC  envoi de la capture :", e.code)
-        if sent:
-            step("capture de vérification envoyée", call("PATCH", "/v1/inAppPurchaseAppStoreReviewScreenshots/" + r["data"]["id"], {"data": {
-                "type": "inAppPurchaseAppStoreReviewScreenshots", "id": r["data"]["id"],
-                "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(blob).hexdigest()}}}))
+# 5. la capture d'écran pour l'équipe de vérification : remplacée si Apple ne l'a pas acceptée ou si le fichier a changé
+shot = call("GET", "/v2/inAppPurchases/%s/appStoreReviewScreenshot" % pid).get("data")
+blob = open(SCREENSHOT, "rb").read() if os.path.exists(SCREENSHOT) else None
+if shot:
+    at = shot["attributes"]
+    delivery = at.get("assetDeliveryState") or {}
+    same = blob is not None and at.get("sourceFileChecksum") == hashlib.md5(blob).hexdigest()
+    print("       capture de vérification chez Apple :", delivery.get("state"), "| %s × %s" % (at.get("imageAsset", {}).get("width"), at.get("imageAsset", {}).get("height")),
+          "| identique au dépôt" if same else "| différente du dépôt",
+          "| " + "; ".join("%s %s" % (e.get("code"), e.get("description")) for e in delivery.get("errors") or []) if delivery.get("errors") else "")
+    if blob is not None and (not same or delivery.get("state") not in ("COMPLETE", "UPLOAD_COMPLETE")):
+        step("ancienne capture de vérification retirée", call("DELETE", "/v1/inAppPurchaseAppStoreReviewScreenshots/" + shot["id"]))
+        shot = None
+    else:
+        print("ok     capture de vérification gardée")
+if not shot:
+    if blob is None:
+        print("ÉCHEC  capture absente du dépôt :", os.path.relpath(SCREENSHOT, os.path.join(HERE, "..")))
+    else:
+        r = call("POST", "/v1/inAppPurchaseAppStoreReviewScreenshots", {"data": {
+            "type": "inAppPurchaseAppStoreReviewScreenshots", "attributes": {"fileName": os.path.basename(SCREENSHOT), "fileSize": len(blob)},
+            "relationships": {"inAppPurchaseV2": rel("inAppPurchases", pid)}}})
+        if step("capture de vérification réservée", r):
+            sent = True
+            for op in r["data"]["attributes"].get("uploadOperations") or []:
+                part = blob[op["offset"]:op["offset"] + op["length"]]
+                req = urllib.request.Request(op["url"], method=op["method"], data=part,
+                                             headers={h["name"]: h["value"] for h in op.get("requestHeaders") or []})
+                try:
+                    urllib.request.urlopen(req).read()
+                except urllib.error.HTTPError as e:
+                    sent = False
+                    print("ÉCHEC  envoi de la capture :", e.code)
+            if sent:
+                step("capture de vérification envoyée", call("PATCH", "/v1/inAppPurchaseAppStoreReviewScreenshots/" + r["data"]["id"], {"data": {
+                    "type": "inAppPurchaseAppStoreReviewScreenshots", "id": r["data"]["id"],
+                    "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(blob).hexdigest()}}}))
+                for _ in range(12):
+                    time.sleep(5)
+                    d = (call("GET", "/v2/inAppPurchases/%s/appStoreReviewScreenshot" % pid).get("data") or {}).get("attributes", {}).get("assetDeliveryState") or {}
+                    if d.get("state") in ("COMPLETE", "FAILED"):
+                        break
+                print("       capture de vérification, verdict d'Apple :", d.get("state"),
+                      "; ".join("%s %s" % (e.get("code"), e.get("description")) for e in d.get("errors") or []))
 
 state = call("GET", "/v2/inAppPurchases/" + pid).get("data", {}).get("attributes", {}).get("state")
 print("ÉTAT   ", state)
-print("RESTE  à la main : contrat « Apps payantes » signé, puis joindre le produit à la version de l'app avant de soumettre.")
+print("RESTE  le produit part à la vérification avec la première version de l'app (tools/release.py).")

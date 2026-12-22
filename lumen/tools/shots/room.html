@@ -1,0 +1,117 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Décor des captures : une pièce dessinée</title>
+<style>html, body { margin: 0; background: #000; } canvas { display: block; }</style>
+<canvas id="c"></canvas>
+<script type="module">
+// Une pièce dessinée de toutes pièces (aucune photo) : elle tient lieu d'image de caméra dans les captures de la fiche.
+const q = new URLSearchParams(location.search);
+const THREE = await import('/vendor/three/three.min.mjs');
+const W = +(q.get('w') || 1080), H = +(q.get('h') || 1920);
+const canvas = document.getElementById('c');
+const r = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+r.setSize(W, H, false); canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+r.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#d9d3c8');
+const cam = new THREE.PerspectiveCamera(W > H ? 52 : 64, W / H, 0.1, 40);
+cam.position.set(0.3, 1.5, 3.6); cam.lookAt(-0.1, 0.98, -1.2);
+
+function tex(w, h, draw, rx = 1, ry = 1) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t;
+}
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0, ...o });
+function box(w, h, d, m, x, y, z, o = {}) {
+  const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = o.cast !== false; b.receiveShadow = true;
+  if (o.ry) b.rotation.y = o.ry; scene.add(b); return b;
+}
+// parquet
+const wood = tex(1024, 1024, (g, w, h) => {
+  g.fillStyle = '#b08a63'; g.fillRect(0, 0, w, h);
+  const pw = w / 8;
+  for (let i = 0; i < 8; i++) {
+    let y = -rnd() * 300;
+    while (y < h) {
+      const len = 260 + rnd() * 320, l = 38 + rnd() * 9;
+      g.fillStyle = `hsl(${27 + rnd() * 5}, ${27 + rnd() * 7}%, ${l + 6}%)`; g.fillRect(i * pw, y, pw, len);
+      g.strokeStyle = 'rgba(40,22,10,.35)'; g.lineWidth = 2; g.strokeRect(i * pw + 1, y + 1, pw - 2, len - 2);
+      for (let k = 0; k < 6; k++) { g.strokeStyle = `rgba(60,34,16,${0.05 + rnd() * 0.07})`; g.beginPath(); const x = i * pw + rnd() * pw; g.moveTo(x, y); g.lineTo(x + (rnd() - .5) * 8, y + len); g.stroke(); }
+      y += len;
+    }
+  }
+}, 7, 7);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), mat('#ffffff', { map: wood, roughness: 0.55 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+// murs et plafond
+const wall = mat('#e9e3d8', { roughness: 0.95 });
+box(12, 3, 0.2, wall, 0, 1.5, -3.1, { cast: false });
+box(0.2, 3, 12, mat('#e3dccf', { roughness: 0.95 }), -3.3, 1.5, 0, { cast: false });
+box(0.2, 3, 12, mat('#ded7ca', { roughness: 0.95 }), 3.3, 1.5, 0, { cast: false });
+box(12, 0.2, 12, new THREE.MeshStandardMaterial({ color: '#f3efe8', emissive: '#e9e2d6', emissiveIntensity: 0.62, roughness: 1 }), 0, 3.05, 0, { cast: false });
+box(12, 0.12, 0.05, mat('#f7f4ee'), 0, 0.06, -2.98, { cast: false });   // plinthe
+// fenêtre sur le mur de gauche : un panneau lumineux et son cadre
+const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.6), new THREE.MeshBasicMaterial({ color: '#fdf6e6' }));
+glow.position.set(-3.19, 1.65, -0.9); glow.rotation.y = Math.PI / 2; scene.add(glow);
+const frame = mat('#f8f6f1', { roughness: 0.6 });
+box(0.08, 0.07, 2.04, frame, -3.17, 2.48, -0.9); box(0.08, 0.07, 2.04, frame, -3.17, 0.82, -0.9);
+box(0.08, 1.7, 0.07, frame, -3.17, 1.65, -1.9); box(0.08, 1.7, 0.07, frame, -3.17, 1.65, 0.1); box(0.06, 1.7, 0.05, frame, -3.17, 1.65, -0.9);
+box(0.22, 0.05, 2.2, frame, -3.1, 0.78, -0.9);
+// rideau
+box(0.06, 2.3, 0.5, mat('#c9b8a0', { roughness: 1 }), -3.12, 1.55, 0.55);
+// canapé
+const sofa = mat('#3f5d6e', { roughness: 0.95 }), cushion = mat('#4a6c7f', { roughness: 1 });
+box(2.3, 0.34, 0.95, sofa, -0.55, 0.3, -2.35); box(2.3, 0.62, 0.24, sofa, -0.55, 0.72, -2.78);
+box(0.24, 0.6, 0.95, sofa, -1.72, 0.45, -2.35); box(0.24, 0.6, 0.95, sofa, 0.62, 0.45, -2.35);
+box(0.98, 0.16, 0.8, cushion, -1.06, 0.55, -2.3); box(0.98, 0.16, 0.8, cushion, -0.04, 0.55, -2.3);
+box(0.5, 0.42, 0.14, mat('#e0b23f', { roughness: 1 }), -1.3, 0.83, -2.52, { ry: 0.25 });
+box(0.46, 0.4, 0.14, mat('#e9e4da', { roughness: 1 }), 0.18, 0.82, -2.5, { ry: -0.3 });
+for (const x of [-1.6, 0.5]) for (const z of [-2.7, -2.0]) box(0.06, 0.13, 0.06, mat('#2a211a'), x, 0.065, z);
+// tapis et table basse
+const rug = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.7), mat('#d9cfbf', { roughness: 1, map: tex(256, 256, (g, w, h) => {
+  g.fillStyle = '#e4dccd'; g.fillRect(0, 0, w, h); g.strokeStyle = '#b7a78d'; g.lineWidth = 6;
+  for (let i = 16; i < w; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); }
+}, 4, 1) }));
+rug.rotation.x = -Math.PI / 2; rug.position.set(-0.45, 0.012, -0.9); rug.receiveShadow = true; scene.add(rug);
+const top = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.05, 48), mat('#8a5a35', { roughness: 0.4 }));
+top.position.set(-0.4, 0.42, -0.95); top.castShadow = top.receiveShadow = true; scene.add(top);
+for (const a of [0.4, 2.5, 4.6]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.4, 12), mat('#22201e')); leg.position.set(-0.4 + Math.cos(a) * 0.36, 0.2, -0.95 + Math.sin(a) * 0.36); leg.castShadow = true; scene.add(leg); }
+box(0.26, 0.03, 0.19, mat('#b9483a'), -0.52, 0.46, -0.9, { ry: 0.4 }); box(0.24, 0.03, 0.17, mat('#f0ece4'), -0.5, 0.49, -0.9, { ry: 0.2 });
+const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.038, 0.09, 24), mat('#f4f1ea', { roughness: 0.3 })); cup.position.set(-0.2, 0.49, -1.05); cup.castShadow = true; scene.add(cup);
+// plante
+const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.4, 28), mat('#c6b9a5', { roughness: 0.7 })); pot.position.set(1.75, 0.2, -2.45); pot.castShadow = true; scene.add(pot);
+const leaf = mat('#3f7a4c', { roughness: 0.8, side: THREE.DoubleSide });
+for (let i = 0; i < 16; i++) {
+  const l = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), i % 3 ? leaf : mat('#4f8f58', { roughness: 0.8 }));
+  const a = i * 2.4, rad = 0.12 + rnd() * 0.22, hgt = 0.6 + i * 0.06;
+  l.scale.set(0.34, 1.25, 0.12); l.position.set(1.75 + Math.cos(a) * rad, hgt, -2.45 + Math.sin(a) * rad);
+  l.rotation.set((rnd() - .5) * 1.1, a, (rnd() - .5) * 1.2); l.castShadow = true; scene.add(l);
+}
+// lampadaire
+const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.6, 12), mat('#2b2927', { roughness: 0.4, metalness: 0.6 })); pole.position.set(-2.55, 0.8, -2.55); scene.add(pole);
+const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.03, 24), mat('#2b2927', { roughness: 0.4, metalness: 0.6 })); base.position.set(-2.55, 0.015, -2.55); scene.add(base);
+const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 0.3, 28, 1, true), new THREE.MeshStandardMaterial({ color: '#f3e6c8', emissive: '#f2c777', emissiveIntensity: 0.55, side: THREE.DoubleSide, roughness: 1 }));
+shade.position.set(-2.55, 1.68, -2.55); scene.add(shade);
+// étagère et livres sur le mur de droite
+const shelfM = mat('#6d4a2e', { roughness: 0.6 });
+for (const y of [0.9, 1.45, 2.0]) box(0.3, 0.04, 1.7, shelfM, 3.05, y, -1.6);
+const cols = ['#b9483a', '#e0b23f', '#3f5d6e', '#ece7dd', '#4f8f58', '#2a2f3a', '#c77b4a', '#8d99a8'];
+for (const y of [0.92, 1.47, 2.02]) { let z = -2.38; while (z < -0.95) { const w = 0.035 + rnd() * 0.05, h = 0.2 + rnd() * 0.13; if (rnd() > 0.18) box(0.2, h, w, mat(cols[(rnd() * cols.length) | 0], { roughness: 0.8 }), 3.05, y + h / 2, z + w / 2); z += w + 0.006 + (rnd() > 0.85 ? 0.16 : 0); } }
+// cadres au mur du fond
+const art = (x, y, w, h, c1, c2) => { box(w + 0.08, h + 0.08, 0.03, mat('#1f1d1b', { roughness: 0.5 }), x, y, -2.98); const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ roughness: 1, map: tex(128, 128, (g, W2, H2) => { g.fillStyle = c1; g.fillRect(0, 0, W2, H2); g.fillStyle = c2; g.beginPath(); g.arc(W2 * .55, H2 * .6, W2 * .3, 0, 7); g.fill(); }) })); p.position.set(x, y, -2.96); scene.add(p); };
+art(-1.2, 1.85, 0.5, 0.66, '#efe9dd', '#d98a4e'); art(-0.45, 1.95, 0.36, 0.46, '#e9e2d3', '#3f5d6e'); art(0.25, 1.82, 0.58, 0.42, '#f1ecdf', '#b9483a');
+// meuble bas à droite
+box(1.3, 0.5, 0.42, mat('#ebe6dc', { roughness: 0.6 }), 2.3, 0.3, -2.75); for (const x of [1.75, 2.85]) box(0.04, 0.1, 0.04, mat('#2a211a'), x, 0.05, -2.75);
+box(0.05, 0.36, 0.3, mat('#1c1c1e', { roughness: 0.3 }), 2.3, 0.75, -2.8, { ry: Math.PI / 2 });
+// lumières
+scene.add(new THREE.HemisphereLight('#fff6e8', '#b9a78f', 1.05));
+const sun = new THREE.DirectionalLight('#ffe9c9', 2.6); sun.position.set(-6, 4.6, 0.6); sun.target.position.set(0.2, 0, -1.6); scene.add(sun.target);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 7; sun.shadow.bias = -0.0005;
+Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 0.5, far: 20 }); scene.add(sun);
+const warm = new THREE.PointLight('#ffc983', 1.6, 5, 1.6); warm.position.set(-2.55, 1.6, -2.4); scene.add(warm);
+const fill = new THREE.PointLight('#dfe9ff', 0.8, 9, 1.4); fill.position.set(1.5, 2.2, 2.5); scene.add(fill);
+r.render(scene, cam);
+window.__ready = true;
+</script>
