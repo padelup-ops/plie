@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<style>
+/* Promo RetroFold, 1920×1080 : typographie qui claque, coupes franches sur le temps, consoles de l'app.
+   Tout est placé à l'instant voulu par window.seek(t) ; le minutage vient de montage.py (window.EXP). */
+@font-face { font-family:"Outfit"; src:url("Outfit.ttf"); font-weight:100 900; }
+@font-face { font-family:"Silk"; src:url("../../../RetroCartridge/Resources/Silkscreen-Regular.ttf"); font-weight:400; }
+@font-face { font-family:"Silk"; src:url("../../../RetroCartridge/Resources/Silkscreen-Bold.ttf"); font-weight:700; }
+:root { --ink:#FFFFFF; --night:#0A0714; --coral:#FF5C7C; --violet:#7A4DFF; --dim:#9C97B4; --paper:#F5F4F8; --black:#0E0C14; }
+* { box-sizing:border-box; margin:0; }
+html, body { width:1920px; height:1080px; overflow:hidden; background:var(--night); font-family:"Outfit", sans-serif; color:var(--ink); }
+#root { position:absolute; inset:0; transform-origin:50% 50%; }
+.bg { position:absolute; inset:0; display:none; }
+#bgLight { background:var(--paper); }
+#bgLight i { position:absolute; width:1300px; height:1300px; border-radius:50%; filter:blur(120px); opacity:.5; }
+#bgDark { background:var(--night); overflow:hidden; }
+#bgDark i { position:absolute; width:1400px; height:1400px; border-radius:50%; filter:blur(140px); }
+#grid { position:absolute; left:-40%; right:-40%; bottom:-40px; height:520px; transform-origin:50% 100%; transform:perspective(500px) rotateX(64deg);
+  background-image:linear-gradient(rgba(170,130,255,.55) 3px, transparent 3px), linear-gradient(90deg, rgba(170,130,255,.55) 3px, transparent 3px);
+  background-size:120px 120px; -webkit-mask-image:linear-gradient(transparent, #000 75%); mask-image:linear-gradient(transparent, #000 75%); opacity:.3; }
+.scene { position:absolute; inset:0; display:none; }
+#flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; }
+.h { position:absolute; font-weight:800; font-size:132px; line-height:1.04; letter-spacing:-.025em; white-space:nowrap; }
+.h span, .w { display:inline-block; opacity:0; will-change:transform, opacity, filter; }
+.accent { color:var(--coral); }
+.tag { position:absolute; font-family:"Silk"; font-weight:700; font-size:30px; letter-spacing:.14em; color:var(--coral); display:flex; align-items:center; gap:16px; opacity:0; }
+.tag i { width:16px; height:16px; background:var(--coral); border-radius:50%; box-shadow:0 0 18px var(--coral); }
+.pill { display:inline-block; border-radius:999px; padding:.02em .32em .08em; }
+.dev { position:absolute; left:0; top:0; width:1188px; height:1678px; transform-origin:0 0; opacity:0; filter:drop-shadow(0 50px 70px rgba(0,0,0,.55)); }
+.dev img { position:absolute; left:0; top:0; display:block; -webkit-mask-image:linear-gradient(#000 93%, transparent 99.5%); mask-image:linear-gradient(#000 93%, transparent 99.5%); }
+.dev canvas { position:absolute; left:0; top:0; transform-origin:0 0; border-radius:16px; image-rendering:pixelated; }
+.halo { position:absolute; width:1100px; height:1100px; border-radius:50%; filter:blur(110px); opacity:0; }
+
+/* A : fond clair */
+#sA .h { color:var(--black); left:0; right:0; text-align:center; font-size:140px; }
+#sA .pill { background:var(--black); color:var(--coral); }
+#fold { position:absolute; left:50%; top:120px; width:170px; margin-left:-85px; height:300px; perspective:900px; }
+#fold b { position:absolute; left:0; width:170px; height:150px; background:var(--black); display:block; }
+#fold b.lo { top:150px; border-radius:6px 6px 30px 30px; }
+#fold b.up { top:0; border-radius:30px 30px 6px 6px; transform-origin:50% 100%; backface-visibility:visible; }
+#fold b.up::after { content:""; position:absolute; right:16px; top:16px; width:26px; height:26px; border-radius:50%; background:#3A3550; }
+#bubble { position:absolute; left:410px; top:306px; background:#fff; border-radius:26px; padding:18px 30px 22px; box-shadow:0 20px 50px rgba(30,10,60,.18); transform-origin:0 100%; opacity:0; color:var(--black); }
+#bubble small { display:block; font-size:22px; font-weight:700; color:var(--coral); }
+#bubble span { font-size:36px; font-weight:500; }
+
+/* E : les 12 jeux */
+#big12 { position:absolute; left:120px; top:215px; font-weight:900; font-size:470px; line-height:1; letter-spacing:-.05em; opacity:0; }
+#big12 em { font-style:normal; color:var(--coral); }
+#sub12 { position:absolute; left:132px; top:690px; font-weight:700; font-size:76px; opacity:0; }
+#games { position:absolute; left:860px; top:420px; width:960px; display:grid; grid-template-columns:repeat(3, 1fr); gap:22px 22px; }
+#games div { height:104px; border-radius:52px; border:3px solid rgba(255,255,255,.14); background:rgba(255,255,255,.05); display:grid; place-items:center; font-size:38px; font-weight:600; color:#E6E2F5; opacity:0; }
+#games div.on { border-color:var(--coral); color:#fff; box-shadow:0 0 0 3px rgba(255,92,124,.25), 0 0 50px rgba(255,92,124,.45); background:rgba(255,92,124,.14); }
+.toast { position:absolute; display:flex; align-items:center; gap:24px; background:#1B1630; border:2px solid rgba(255,255,255,.1); border-radius:30px; padding:22px 40px 22px 24px; box-shadow:0 30px 60px rgba(0,0,0,.5); opacity:0; }
+.toast .ic { width:84px; height:84px; border-radius:22px; background:var(--coral); display:grid; place-items:center; font-size:64px; font-weight:800; color:var(--night); line-height:1; }
+.toast b { display:block; font-size:42px; font-weight:700; }
+.toast small { display:block; font-size:30px; color:var(--dim); font-weight:500; }
+
+/* F : les options */
+.opt { position:absolute; top:450px; width:520px; height:420px; border-radius:48px; border:3px solid rgba(255,255,255,.12); background:rgba(255,255,255,.045); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:44px; opacity:0; }
+.opt svg { width:170px; height:170px; }
+.opt b { font-size:54px; font-weight:700; }
+.opt .fillc { fill:#CFC9E6; } .opt.on .fillc { fill:var(--night); } .opt .cutc { fill:#4A4466; } .opt.on .cutc { fill:var(--coral); }
+.opt.on { background:var(--coral); border-color:var(--coral); color:var(--night); box-shadow:0 0 90px rgba(255,92,124,.5); }
+
+/* H : sans pub */
+#sH .h { left:0; right:0; text-align:center; font-size:170px; }
+.chips { position:absolute; left:0; right:0; top:760px; display:flex; justify-content:center; gap:26px; }
+.chips div { font-size:40px; font-weight:600; padding:16px 40px 20px; border-radius:999px; border:3px solid rgba(255,255,255,.16); background:rgba(255,255,255,.05); opacity:0; }
+
+/* I : la fin */
+#icon { position:absolute; left:50%; top:150px; width:230px; height:230px; margin-left:-115px; border-radius:52px; opacity:0; box-shadow:0 30px 80px rgba(0,0,0,.6), 0 0 120px rgba(255,92,124,.35); }
+#word { position:absolute; left:0; right:0; top:420px; text-align:center; font-family:"Silk"; font-size:150px; letter-spacing:.06em; opacity:0; }
+#word b { font-weight:400; } #word span { font-weight:400; color:var(--coral); }
+#cta { position:absolute; left:50%; top:660px; transform-origin:50% 50%; background:var(--coral); color:var(--night); font-weight:700; font-size:50px; border-radius:999px; padding:20px 30px 24px 54px; display:flex; align-items:center; gap:26px; white-space:nowrap; opacity:0; box-shadow:0 0 80px rgba(255,92,124,.5); }
+#cta i { width:66px; height:66px; border-radius:50%; background:var(--night); display:grid; place-items:center; }
+#cta svg { width:34px; height:34px; }
+#where { position:absolute; left:0; right:0; top:830px; text-align:center; font-size:38px; font-weight:600; color:#E9E5F7; opacity:0; }
+#tap { position:absolute; width:150px; height:150px; margin:-75px 0 0 -75px; border-radius:50%; border:8px solid #fff; opacity:0; }
+</style></head><body>
+<div id="root">
+ <div class="bg" id="bgLight"><i id="l1" style="background:#FFB3C3"></i><i id="l2" style="background:#CDBBFF"></i></div>
+ <div class="bg" id="bgDark"><i id="d1"></i><i id="d2"></i><div id="grid"></div></div>
+
+ <div class="scene" id="sA">
+  <div id="fold"><b class="lo"></b><b class="up"></b></div>
+  <div id="bubble"><small>Sam</small><span>ok… and?</span></div>
+  <div class="h" id="a1" style="top:470px"></div>
+  <div class="h" id="a2" style="top:650px; font-size:112px"></div>
+ </div>
+
+ <div class="scene" id="sB">
+  <div class="halo" id="haloB" style="left:1040px; top:0; background:var(--violet)"></div>
+  <div class="tag" id="tagB" style="left:124px; top:236px"><i></i>RETROFOLD</div>
+  <div class="h" id="b1" style="left:120px; top:310px; font-size:112px"></div>
+  <div class="h" id="b2" style="left:120px; top:430px; font-size:112px"></div>
+  <div class="h accent" id="b3" style="left:116px; top:570px; font-size:150px"></div>
+  <div class="dev" id="devB"><img src="img/gris-c.png"><canvas width="444" height="400"></canvas></div>
+ </div>
+
+ <div class="scene" id="sC">
+  <div class="halo" id="haloC" style="left:900px; top:-10px; background:#A45CFF"></div>
+  <div class="h" id="c1" style="left:120px; top:330px"></div>
+  <div class="h accent" id="c2" style="left:120px; top:470px"></div>
+  <div class="h" id="c3" style="left:124px; top:660px; font-size:56px; font-weight:600; letter-spacing:0; color:#E9E5F7"></div>
+  <div class="dev" id="devC" style="width:1256px; height:925px"><img src="img/couv-c.png"><div id="tap"></div></div>
+ </div>
+
+ <div class="scene" id="sD">
+  <div class="halo" id="haloD" style="left:1000px; top:0; background:var(--coral)"></div>
+  <div class="h" id="d1t" style="left:0; right:0; top:380px; text-align:center; font-size:300px"></div>
+  <div class="h accent" id="d2t" style="left:0; right:0; top:360px; text-align:center; font-size:340px"></div>
+  <div class="dev" id="devD"><img src="img/gris-c.png"><canvas width="444" height="400"></canvas></div>
+  <div class="h accent" id="d3t" style="left:120px; top:420px; font-size:230px"></div>
+ </div>
+
+ <div class="scene" id="sE">
+  <div id="big12">1<em>2</em></div>
+  <div id="sub12">games built in.</div>
+  <div id="games"></div>
+  <div class="toast" id="toastE" style="left:860px; top:210px"><div class="ic">+</div><div><b>Game Pak</b><small>Or load your own game files</small></div></div>
+ </div>
+
+ <div class="scene" id="sF">
+  <div class="h" id="f1" style="left:120px; top:190px"></div>
+  <div class="opt" id="o1" style="left:120px"><svg viewBox="0 0 16 16"><path class="fillc" d="M1 1h11l3 3v11H1z"/><path class="cutc" d="M4 2h6v4H4zM4 9h8v5H4z"/></svg><b>Save anywhere</b></div>
+  <div class="opt" id="o2" style="left:700px"><svg viewBox="0 0 16 16"><path class="fillc" d="M8 3v10L1 8zM15 3v10L8 8z"/></svg><b>Rewind</b></div>
+  <div class="opt" id="o3" style="left:1280px"><svg viewBox="0 0 16 16"><path class="fillc" d="M1 3l7 5-7 5zM8 3l7 5-7 5z"/></svg><b>Fast forward</b></div>
+ </div>
+
+ <div class="scene" id="sG">
+  <div class="halo" id="haloG" style="left:1010px; top:0"></div>
+  <div class="h" id="g1" style="left:120px; top:340px"></div>
+  <div class="h accent" id="g2" style="left:120px; top:500px; font-size:150px"></div>
+  <div class="dev" id="devG"><img id="shell" src="img/gris-c.png"></div>
+ </div>
+
+ <div class="scene" id="sH">
+  <div class="h" id="h1" style="top:300px"></div>
+  <div class="h accent" id="h2" style="top:490px"></div>
+  <div class="chips"><div>No account</div><div>Works offline</div><div>One-time purchase</div></div>
+ </div>
+
+ <div class="scene" id="sI">
+  <div class="halo" id="haloI" style="left:410px; top:620px; background:var(--coral)"></div>
+  <img id="icon" src="img/icon.png">
+  <div id="word"><b>RETRO</b><span>FOLD</span></div>
+  <div id="cta">Get it on the App Store<i><svg viewBox="0 0 16 16"><path fill="none" stroke="#FF5C7C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M3 8h10M9 4l4 4-4 4"/></svg></i></div>
+  <div id="where">iPhone · iPhone Duo · iPad</div>
+ </div>
+ <div id="flash"></div>
+</div>
+<script>
+const P = window.EXP, C = P.cuts, V = P.vo;
+const $ = id => document.getElementById(id);
+const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const pr = (t, a, d) => cl((t - a) / d);
+const eo = x => 1 - Math.pow(1 - x, 3);
+const eio = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const back = x => { const c = 1.9, c3 = c + 1; return 1 + c3 * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const lerp = (a, b, p) => a + (b - a) * p;
+
+// Chaque mot d'un titre : un span qui apparaît à son instant (réparti sur la durée de la phrase lue).
+function words(el, text, accent) {
+  el.innerHTML = '';
+  return text.split(' ').map(w => { const s = document.createElement('span'); s.textContent = w; if (accent && accent.includes(w)) s.className = 'accent'; el.appendChild(s); el.appendChild(document.createTextNode(' ')); return s; });
+}
+function slam(spans, t, at, step, d = .26) {
+  spans.forEach((s, i) => { const p = pr(t, at + i * step, d); s.style.opacity = cl(p * 2.5); s.style.transform = `translateY(${(1 - eo(p)) * 46}px) scale(${lerp(1.18, 1, eo(p))})`; });
+}
+function pop(el, t, at, d = .32, extra = '') { const p = pr(t, at, d); el.style.opacity = cl(p * 3); el.style.transform = `${extra} scale(${lerp(.55, 1, back(p))})`; }
+function rise(el, t, at, d = .4, dy = 50) { const p = eo(pr(t, at, d)); el.style.opacity = p; el.style.transform = `translateY(${(1 - p) * dy}px)`; }
+function blurIn(el, t, at, d = .42) { const p = eo(pr(t, at, d)); el.style.opacity = p; el.style.filter = `blur(${(1 - p) * 30}px)`; el.style.transform = `scale(${lerp(1.3, 1, p)})`; }
+function place(el, x, y, s, rot = 0, o = 1) { el.style.opacity = o; el.style.transform = `translate(${x}px, ${y}px) rotate(${rot}deg) scale(${s})`; }
+
+// L'écran de jeu de la console grise : un casse-briques posé sur le quadrilatère de l'écran (homographie).
+function homography(w, h, q) {
+  const src = [[0, 0], [w, 0], [w, h], [0, h]], A = [], b = [];
+  for (let i = 0; i < 4; i++) { const [x, y] = src[i], [u, v] = q[i]; A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u); A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v); }
+  for (let i = 0; i < 8; i++) { let m = i; for (let r = i + 1; r < 8; r++) if (Math.abs(A[r][i]) > Math.abs(A[m][i])) m = r;
+    [A[i], A[m]] = [A[m], A[i]]; [b[i], b[m]] = [b[m], b[i]];
+    for (let r = i + 1; r < 8; r++) { const f = A[r][i] / A[i][i]; for (let c = i; c < 8; c++) A[r][c] -= f * A[i][c]; b[r] -= f * b[i]; } }
+  const x = Array(8).fill(0);
+  for (let i = 7; i >= 0; i--) { let s = b[i]; for (let c = i + 1; c < 8; c++) s -= A[i][c] * x[c]; x[i] = s / A[i][i]; }
+  const [a, bb, c, d, e, f, g, hh] = x;
+  return `matrix3d(${a},${d},0,${g}, ${bb},${e},0,${hh}, 0,0,1,0, ${c},${f},0,1)`;
+}
+const QUAD = [[362, 267], [806, 272], [821, 671], [371, 673]];
+document.querySelectorAll('.dev canvas').forEach(c => { c.style.transform = homography(444, 400, QUAD); });
+
+const ROWS = ['#E5484D', '#F08A24', '#F2C811', '#2EB84F', '#2BB3D6'], GW = 222, GH = 200, BW = 25, BH = 9;
+let G = null;
+function newGame() { const bricks = []; for (let r = 0; r < 5; r++) for (let c = 0; c < 8; c++) bricks.push({ x: 4 + c * 27, y: 26 + r * 12, r, on: true }); return { t: 0, bricks, bx: 60, by: 150, vx: 120, vy: -175, px: 60 }; }
+function stepGame(g, dt) {
+  g.t += dt; g.bx += g.vx * dt; g.by += g.vy * dt;
+  if (g.bx < 3) { g.bx = 3; g.vx = Math.abs(g.vx); } if (g.bx > GW - 8) { g.bx = GW - 8; g.vx = -Math.abs(g.vx); }
+  if (g.by < 4) { g.by = 4; g.vy = Math.abs(g.vy); }
+  const target = g.bx - 15 + 9 * Math.sin(g.t * 2.3); g.px += cl(target - g.px, -260 * dt, 260 * dt); g.px = cl(g.px, 3, GW - 37);
+  if (g.vy > 0 && g.by + 5 >= 182 && g.by < 188) { g.by = 177; g.vy = -Math.abs(g.vy); g.vx = cl(g.vx + (g.bx + 2.5 - (g.px + 17)) * 5, -150, 150); if (Math.abs(g.vx) < 50) g.vx = 50 * Math.sign(g.vx || 1); }
+  for (const b of g.bricks) if (b.on && g.bx + 5 > b.x && g.bx < b.x + BW && g.by + 5 > b.y && g.by < b.y + BH) { b.on = false; g.vy = -g.vy; break; }
+  if (!g.bricks.some(b => b.on)) g.bricks.forEach(b => b.on = true);
+}
+function drawGame(canvas, gt) {
+  if (!G || gt < G.t) G = newGame();
+  while (G.t < gt) stepGame(G, 1 / 240);
+  const x = canvas.getContext('2d'); x.setTransform(2, 0, 0, 2, 0, 0); x.fillStyle = '#000'; x.fillRect(0, 0, GW, GH);
+  x.shadowBlur = 6;
+  for (const b of G.bricks) if (b.on) { x.fillStyle = ROWS[b.r]; x.shadowColor = ROWS[b.r]; x.fillRect(b.x, b.y, BW, BH); }
+  x.fillStyle = '#35C2E8'; x.shadowColor = '#35C2E8'; x.fillRect(G.px, 184, 34, 4);
+  x.fillStyle = '#fff'; x.shadowColor = '#fff'; x.fillRect(G.bx, G.by, 5, 5);
+  x.shadowBlur = 0; x.fillStyle = 'rgba(0,0,0,.22)'; for (let y = 0; y < GH; y += 2) x.fillRect(0, y, GW, .7);
+}
+
+// Les textes
+const T = {
+  a1: words($('a1'), 'Your phone folds.'), b1: words($('b1'), 'Turns your iPhone'), b2: words($('b2'), 'into a'), b3: words($('b3'), '90s handheld.'),
+  c1: words($('c1'), 'Pick a'), c2: words($('c2'), 'cartridge.'), c3: words($('c3'), 'Right on the cover screen.'),
+  d1: words($('d1t'), 'Unfold.'), d2: words($('d2t'), 'Play.'), d3: words($('d3t'), 'Play.'),
+  f1: words($('f1'), 'Play it your way.', ['your', 'way.']), g1: words($('g1'), 'Swap the shell.'), g2: words($('g2'), 'Make it yours.'),
+  h1: words($('h1'), 'No ads.'), h2: words($('h2'), 'No subscription.'),
+};
+$('a2').innerHTML = '<span>So</span> <span>why</span> <span>isn\'t</span> <span>it</span> <span>a</span> <span class="pill">game console</span><span>?</span>';
+T.a2 = [...$('a2').children];
+const NAMES = ['Brick Breaker', 'Retro Racer', 'Snake', 'Falling Blocks', 'Pixel Invaders', 'Mine Sweep', 'Paddle Duel', 'Tower Stack', 'Maze Muncher', 'Frog Hop', 'Astro Drift', 'Lunar Hinge'];
+const PILLS = NAMES.map(n => { const d = document.createElement('div'); d.textContent = n; $('games').appendChild(d); return d; });
+const SHELLS = [['gris', '#8D7CFF'], ['jaune', '#FFC83A'], ['creme', '#FF5C5C'], ['noir', '#3BE0D0'], ['gris', '#8D7CFF'], ['jaune', '#FFC83A']];
+const shellImgs = SHELLS.map(([n]) => { const i = new Image(); i.src = `img/${n}-c.png`; return i; });
+
+const S = {
+  A(l) {
+    const v1 = V.hook.t - C.A, v2 = V.hook2.t - C.A;
+    $('l1').style.transform = `translate(${-500 + 60 * Math.sin(l * .7)}px, ${-600 + 40 * Math.cos(l * .5)}px)`;
+    $('l2').style.transform = `translate(${1150 + 50 * Math.cos(l * .6)}px, ${350 + 50 * Math.sin(l * .8)}px)`;
+    // le téléphone qui se plie
+    const f = eio(pr(l, v1 + .25, .7)) - eio(pr(l, v2 - .35, .5)) * .0;
+    $('fold').style.opacity = pr(l, .05, .2);
+    $('fold').querySelector('.up').style.transform = `rotateX(${-168 * f}deg)`;
+    $('fold').style.transform = `translateY(${-10 * Math.sin(pr(l, 0, 4) * Math.PI)}px)`;
+    slam(T.a1, l, v1, V.hook.d * .3);
+    pop($('bubble'), l, v1 + V.hook.d + .15, .3, 'rotate(-5deg)');
+    slam(T.a2, l, v2, V.hook2.d * .11);
+    const pill = T.a2[5], pp = pr(l, v2 + V.hook2.d * .55, .3); pill.style.opacity = cl(pp * 3); pill.style.transform = `scale(${lerp(.5, 1, back(pp))}) rotate(${lerp(-6, -2, pp)}deg)`;
+  },
+  B(l) {
+    const v = V.nom.t - C.B, d = V.nom.d;
+    rise($('tagB'), l, .1, .3, 20);
+    slam(T.b1, l, v + d * .22, d * .09); slam(T.b2, l, v + d * .52, d * .07);
+    blurIn($('b3'), l, v + d * .66); T.b3.forEach(s => s.style.opacity = 1);
+    const p = eo(pr(l, .05, .7));
+    place($('devB'), 1150, lerp(1100, 60, p) - 14 * Math.sin(l * 1.2), .61, lerp(10, -3, p), 1);
+    $('haloB').style.opacity = .55 * p;
+    drawGame($('devB').querySelector('canvas'), l + .2);
+  },
+  C(l) {
+    const v = V.pick.t - C.C, d = V.pick.d;
+    slam(T.c1, l, v, d * .1); blurIn($('c2'), l, v + d * .25); T.c2.forEach(s => s.style.opacity = 1);
+    slam(T.c3, l, v + d * .55, .05);
+    const p = eo(pr(l, 0, .6)), z = 1 + .07 * pr(l, 0, C.D - C.C);
+    place($('devC'), lerp(1300, 880, p) - 1256 * .78 * (z - 1) * .3, 180 - 925 * .78 * (z - 1) * .5, .78 * z, lerp(6, 2, p), 1);
+    $('haloC').style.opacity = .5 * p;
+    // un appui sur la cartouche
+    const tp = pr(l, v + d * .45, .5), tap = $('tap'); tap.style.left = '305px'; tap.style.top = '495px';
+    tap.style.opacity = tp > 0 && tp < 1 ? 1 - tp : 0; tap.style.transform = `scale(${lerp(.4, 1.5, eo(tp))})`;
+  },
+  D(l) {
+    const v = V.play.t - C.D, d = V.play.d, t2 = v + d * .58, t3 = 1.5;   // la console revient sur le temps, avec la batterie
+    const a = l < t2, b = l >= t2 && l < t3, c = l >= t3;
+    $('d1t').style.display = a ? '' : 'none'; $('d2t').style.display = b ? '' : 'none'; $('d3t').style.display = c ? '' : 'none';
+    T.d1[0].style.opacity = 1; T.d2[0].style.opacity = 1; T.d3[0].style.opacity = 1;
+    const p1 = eo(pr(l, 0, .3)); $('d1t').style.opacity = 1; $('d1t').style.transform = `scale(${lerp(1.5, 1, p1)})`; $('d1t').style.filter = `blur(${(1 - p1) * 26}px)`;
+    const p2 = eo(pr(l, t2, .3)); $('d2t').style.transform = `scale(${lerp(1.6, 1, p2)})`; $('d2t').style.filter = `blur(${(1 - p2) * 30}px)`;
+    const p3 = eo(pr(l, t3, .5));
+    $('d3t').style.opacity = c ? 1 : 0; $('d3t').style.transform = `translateX(${(1 - p3) * 260}px)`;
+    const z = 1.04 + .1 * pr(l, t3, C.E - C.D - t3);
+    place($('devD'), 880 - (z - 1.04) * 500, lerp(700, -70, p3) - (z - 1.04) * 500, z, lerp(8, -2, p3), c ? 1 : 0);
+    $('haloD').style.opacity = c ? .5 * p3 : 0;
+    drawGame($('devD').querySelector('canvas'), (C.D - C.B) + l + .2);
+  },
+  E(l) {
+    const v = V.jeux.t - C.E, d = V.jeux.d;
+    const p = pr(l, v - .05, .35); $('big12').style.opacity = cl(p * 3); $('big12').style.transform = `scale(${lerp(.6, 1, back(p))})`; $('big12').style.transformOrigin = '20% 70%';
+    rise($('sub12'), l, v + d * .2, .3, 30);
+    const SEQ = [0, 4, 8, 3, 10, 1, 7, 5, 11, 2], hot = SEQ[Math.min(9, Math.floor(pr(l, v + .3, C.F - C.E - v - .3) * 10))];
+    PILLS.forEach((el, i) => { pop(el, l, v + .12 + i * .075, .26); el.className = i === hot && l > v + .3 ? 'on' : ''; });
+    const tp = pr(l, v + d * .58, .35); $('toastE').style.opacity = cl(tp * 3); $('toastE').style.transform = `translateY(${(1 - back(tp)) * -70}px)`;
+  },
+  F(l) {
+    const v = V.opts.t - C.F, d = V.opts.d;
+    slam(T.f1, l, .08, .07);
+    const at = [v, v + d * .46, v + d * .7];
+    ['o1', 'o2', 'o3'].forEach((id, i) => { const el = $(id), p = pr(l, .2 + i * .1, .35), on = l >= at[i] && (i === 2 || l < at[i + 1]), k = eo(pr(l, at[i], .2));
+      el.style.opacity = cl(p * 3); el.className = 'opt' + (on ? ' on' : ''); el.style.transform = `translateY(${(1 - eo(p)) * 80}px) scale(${on ? lerp(1.12, 1.05, k) : 1})`; });
+  },
+  G(l) {
+    const v = V.skins.t - C.G, d = V.skins.d;
+    slam(T.g1, l, v, d * .1); blurIn($('g2'), l, v + d * .55); T.g2.forEach(s => s.style.opacity = 1);
+    const k = Math.min(SHELLS.length - 1, Math.floor(l / .5)), kl = l - k * .5, punch = eo(pr(kl, 0, .22));
+    if ($('shell').src !== shellImgs[k].src) $('shell').src = shellImgs[k].src;
+    place($('devG'), 1100 - 1188 * .61 * (lerp(1.08, 1, punch) - 1) / 2, 60, .61 * lerp(1.08, 1, punch), (k % 2 ? 3 : -3) * lerp(1.6, 1, punch), 1);
+    $('haloG').style.background = SHELLS[k][1]; $('haloG').style.opacity = .5;
+  },
+  H(l) {
+    const v = V.prix.t - C.H, d = V.prix.d;
+    blurIn($('h1'), l, v - .03, .3); T.h1.forEach(s => s.style.opacity = 1);
+    blurIn($('h2'), l, v + d * .45, .3); T.h2.forEach(s => s.style.opacity = 1);
+    document.querySelectorAll('.chips div').forEach((el, i) => pop(el, l, v + d * .8 + i * .12, .3));
+  },
+  I(l) {
+    const v = V.fin.t - C.I, d = V.fin.d;
+    pop($('icon'), l, .05, .4);
+    blurIn($('word'), l, Math.max(.15, v - .05), .4);
+    const p = pr(l, v + d * .45, .35); $('cta').style.opacity = cl(p * 3); $('cta').style.transform = `translateX(-50%) scale(${lerp(.6, 1, back(p)) * (1 + .025 * Math.sin(Math.max(0, l - v - d) * 5))})`;
+    rise($('where'), l, v + d * .7, .4, 24);
+    $('haloI').style.opacity = .55 * eo(pr(l, 0, .8));
+  },
+};
+const ORDER = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'];
+window.seek = t => {
+  let cur = 'A'; for (const k of ORDER) if (t >= C[k]) cur = k;
+  for (const k of ORDER) $('s' + k).style.display = k === cur ? 'block' : 'none';
+  $('bgLight').style.display = cur === 'A' ? 'block' : 'none'; $('bgDark').style.display = cur === 'A' ? 'none' : 'block';
+  const l = t - C[cur];
+  $('d1').style.cssText = `background:#5B2BE0; opacity:.38; transform:translate(${-600 + 80 * Math.sin(t * .5)}px, ${300 + 60 * Math.cos(t * .4)}px)`;
+  $('d2').style.cssText = `background:#FF3D6E; opacity:.16; transform:translate(${1100 + 90 * Math.cos(t * .45)}px, ${-900 + 50 * Math.sin(t * .6)}px)`;
+  $('grid').style.backgroundPosition = `0 ${t * 150}px`;
+  $('grid').style.display = cur === 'I' || cur === 'H' || cur === 'E' || cur === 'F' ? 'none' : 'block';
+  S[cur](l);
+  // la coupe : un éclair et un léger coup de zoom
+  const k = cur === 'A' ? 1 : pr(l, 0, .28);
+  $('flash').style.opacity = cur === 'A' ? 0 : .42 * (1 - pr(l, 0, .16));
+  $('root').style.transform = `scale(${lerp(1.045, 1, eo(k))})`;
+  const end = pr(t, P.total - .5, .5); $('root').style.opacity = 1 - end;
+};
+Promise.all([document.fonts.load('800 100px Outfit'), document.fonts.load('700 30px Silk'), document.fonts.load('400 30px Silk'),
+  ...[...document.images, ...shellImgs].map(i => i.decode ? i.decode().catch(() => {}) : null)]).then(() => { window.seek(0); window.ready = true; });
+</script></body></html>

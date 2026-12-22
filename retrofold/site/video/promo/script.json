@@ -1,0 +1,14 @@
+{
+ "segs": [
+  {"id": "hook",  "dit": "Your phone folds."},
+  {"id": "hook2", "dit": "So why isn't it a game console?"},
+  {"id": "nom",   "dit": "Retro Fold turns your iPhone into a nineties handheld."},
+  {"id": "pick",  "dit": "Pick a cartridge on the cover screen."},
+  {"id": "play",  "dit": "Unfold. And play."},
+  {"id": "jeux",  "dit": "Twelve games built in. Or load your own."},
+  {"id": "opts",  "dit": "Save anywhere. Rewind. Fast forward."},
+  {"id": "skins", "dit": "Swap the shell. Make it yours."},
+  {"id": "prix",  "dit": "No ads. No subscription."},
+  {"id": "fin",   "dit": "Retro Fold. On the App Store now."}
+ ]
+}
