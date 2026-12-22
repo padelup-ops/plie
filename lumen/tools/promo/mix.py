@@ -89,6 +89,23 @@ for clip, sid in (("solo", "solo"), ("wrist", "watch"), ("rush", "rush")):
             put(noise, sfx("hit"), s["start"] + k, 0.5)
         if ev["hurt"]:
             put(noise, sfx("hurt"), s["start"] + k, 0.6)
+# le coup au poignet de la montre : deux battements sourds, quand une menace apparaît hors du champ de vision
+# (même règle que l'app et que l'image : RadarState.dangerBehind, promo.html)
+def danger(pk):
+    return bool(pk) and any(abs(p[0]) > 60 and (p[3] == 1 or p[1] < 22) and p[2] != 5 for p in pk["b"])
+
+
+tt = np.arange(int(0.085 * SR)) / SR
+thud = (np.sin(2 * np.pi * 155 * tt) + 0.35 * np.sin(2 * np.pi * 310 * tt)) * np.exp(-tt * 38) * np.minimum(1, tt / 0.004)
+buzz = np.zeros(int(0.3 * SR), np.float32)
+for at in (0.0, 0.13):
+    buzz[int(at * SR):int(at * SR) + len(thud)] += thud.astype(np.float32)
+buzz = np.stack([buzz, buzz], axis=1) * 0.5
+wl = [ev.get("w") for ev in json.load(open(f"{out}/clips/{lang}/wrist.json"))]
+for i, pk in enumerate(wl):
+    k = 0.25 + i / plan["fps"]
+    if danger(pk) and not (i and danger(wl[i - 1])) and 0.9 < k < scene["watch"]["dur"] - 0.3:
+        put(noise, buzz, scene["watch"]["start"] + k, 1.6)
 put(noise, sfx("hit"), scene["hook"]["start"] + 0.2, 1.3)
 for i in range(3):                                         # les trois « sans »
     put(noise, sfx("hit"), scene["no"]["start"] + scene["no"]["voiceAt"] + scene["no"]["voice"] * (i / 3) * 0.94, 0.9)

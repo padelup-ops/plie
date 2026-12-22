@@ -24,7 +24,9 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
 
     override init() {
         super.init()
-        if let demo = UserDefaults.standard.string(forKey: "demo") {
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-demo"), i + 1 < args.count {
+            let demo = args[i + 1]
             if let text = PhoneLink.demos[demo], let data = text.data(using: .utf8),
                let sample = try? JSONDecoder().decode(RadarState.self, from: data) {
                 state = sample

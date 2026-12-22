@@ -103,7 +103,7 @@ jobs:
             echo "FRAMEWORKS $(ls "$APP/Frameworks" 2>/dev/null | tr '\n' ' ')"
             for W in "$APP"/Watch/*.app; do
               [ -e "$W" ] || continue
-              echo "MONTRE $(basename "$W") | $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$W/Info.plist") | $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$W/Info.plist") ($(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$W/Info.plist")) | watchOS $(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$W/Info.plist") | compagnon $(/usr/libexec/PlistBuddy -c 'Print :WKCompanionAppBundleIdentifier' "$W/Info.plist")"
+              echo "MONTRE $(basename "$W") | $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$W/Info.plist") | $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$W/Info.plist") ($(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$W/Info.plist")) | watchOS $(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$W/Info.plist") | compagnon $(/usr/libexec/PlistBuddy -c 'Print :WKCompanionAppBundleIdentifier' "$W/Info.plist") | processeurs $(lipo -archs "$W/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$W/Info.plist")" 2>/dev/null)"
             done
           } | tee contenu.txt
           # l'app de la montre voyage dans celle de l'iPhone : sans elle, le radar au poignet n'existe pas

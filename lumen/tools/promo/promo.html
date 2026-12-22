@@ -94,7 +94,7 @@ body[lang=ja] .note, body[lang=zh] .note { letter-spacing: .08em; }
 /* la montre : son écran est redessiné ici à partir des mêmes nombres que ceux envoyés à la vraie app (drawWrist) */
 body.v { --ww: 330px; } body.h { --ww: 270px; }
 .wrist { position: absolute; z-index: 3; width: var(--ww); }
-body.v .wrist { right: 34px; top: 1130px; }
+body.v .wrist { right: 76px; top: 1130px; }
 body.h .wrist { left: 935px; top: calc(50% - var(--ww) * .61); }
 body.h #sc-watch .copy { width: 740px; }   /* le titre laisse la place à la montre, entre lui et le téléphone */
 .wrist .case { position: relative; width: 100%; aspect-ratio: 208 / 248; box-sizing: border-box; padding: 7.5%; border-radius: 27%;
@@ -178,6 +178,10 @@ window.__setup = async (conf) => {
   };
   document.getElementById('scenes').innerHTML = conf.scenes.map((s) => `<section class="sc" id="sc-${s.id}" style="--s0:${s.start}">${html[s.id]}</section>`).join('');
   for (const id of ['phone', 'solo', 'wrist', 'lobby', 'home', 'rush']) img[id] = document.getElementById('img-' + id);
+  // Les coups au poignet : même règle que l'app (RadarState.dangerBehind), au moment où la menace apparaît.
+  // Instants dans la scène ; rien pendant que la montre entre à l'image.
+  const danger = (pk) => !!pk && pk.b.some((p) => Math.abs(p[0]) > 60 && (p[3] === 1 || p[1] < 22) && p[2] !== 5);
+  S.taps = S.wrist.map((pk, i) => (danger(pk) && !danger(S.wrist[i - 1]) ? 0.25 + i / 30 : -1)).filter((x) => x > 0.9);
   await document.fonts.load('italic 700 100px Oswald'); await document.fonts.ready;
   document.documentElement.style.setProperty('--t', 9999);   // toutes les animations à leur état final : on mesure le texte posé
   // chaque titre tient dans sa largeur, toutes ses lignes à la même taille
@@ -244,11 +248,10 @@ window.__seek = async (t) => {
     await show('wrist', frame('wrist'));
     const pk = S.wrist[Math.max(0, Math.min(S.wrist.length - 1, Math.floor((k - 0.25) * 30)))];
     if (pk) drawWrist(document.getElementById('wrist-screen'), pk);
-    // la montre vibre quand une menace est hors du champ de vision : même règle que dans l'app (RadarState.dangerBehind)
-    const danger = !!pk && pk.b.some((p) => Math.abs(p[0]) > 60 && (p[3] === 1 || p[1] < 22) && p[2] !== 5);
-    const el = document.getElementById('wrist');
-    el.classList.toggle('on', danger);
-    el.querySelector('.case').style.transform = danger ? `translateX(${(Math.sin(t * 90) * 3).toFixed(2)}px)` : '';
+    // la montre donne un coup au poignet quand une menace apparaît hors du champ de vision (voir taps, plus bas)
+    const tap = S.taps.find((x) => k >= x && k < x + 0.7), el = document.getElementById('wrist');
+    el.classList.toggle('on', tap !== undefined);
+    el.querySelector('.case').style.transform = tap !== undefined ? `translateX(${(Math.sin((k - tap) * 95) * 4 * (1 - (k - tap) / 0.7)).toFixed(2)}px)` : '';
   }
   if (cur.id === 'blasters') await show('home', frame('home', 0.1));
   if (cur.id === 'lobby') {
