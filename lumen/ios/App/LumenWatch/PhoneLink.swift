@@ -12,8 +12,26 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
     private var wasDanger = false
     private var timer: Timer?
 
+    // Lancée avec « -demo solo | rush | danger | down | lost | idle », l'app affiche une partie figée :
+    // c'est ainsi que sont faites les captures d'écran, sur le simulateur, sans iPhone.
+    private static let demos: [String: String] = [
+        "solo": #"{"v":1,"s":"game","m":"solo","hp":90,"sc":"1250","t":-1,"l":"12","a":1,"b":[[-12,58,0,0],[21,34,1,0],[64,71,0,0],[118,46,1,0],[-150,83,2,0],[-158,86,2,0],[-143,88,2,0],[176,62,0,0]]}"#,
+        "rush": #"{"v":1,"s":"game","m":"rush","hp":64,"sc":"2380","t":9,"l":"","a":1,"b":[[8,41,0,0],[-33,66,1,0],[52,30,2,0],[47,36,2,0],[-96,74,0,0],[141,57,1,0]]}"#,
+        "danger": #"{"v":1,"s":"game","m":"solo","hp":38,"sc":"3410","t":-1,"l":"15","a":1,"b":[[4,52,3,0],[-28,44,0,0],[35,61,1,0],[128,18,1,0],[-112,49,0,1],[163,77,2,0],[171,80,2,0]]}"#,
+        "down": #"{"v":1,"s":"game","m":"versus","hp":0,"sc":"3","t":95,"l":"","a":0,"b":[]}"#,
+        "lost": #"{"v":1,"s":"game","m":"solo","hp":70,"sc":"480","t":-1,"l":"4","a":1,"b":[[10,50,0,0],[-70,64,1,0]]}"#
+    ]
+
     override init() {
         super.init()
+        if let demo = UserDefaults.standard.string(forKey: "demo") {
+            if let text = PhoneLink.demos[demo], let data = text.data(using: .utf8),
+               let sample = try? JSONDecoder().decode(RadarState.self, from: data) {
+                state = sample
+                live = demo != "lost"
+            }
+            return
+        }
         if WCSession.isSupported() {
             let s = WCSession.default
             s.delegate = self

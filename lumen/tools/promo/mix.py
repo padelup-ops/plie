@@ -75,7 +75,7 @@ music *= (1.9 * (1 - 0.62 * duck))[:, None]
 
 # les bruitages : ceux du jeu, là où l'image les montre
 noise = np.zeros((N, 2), np.float32)
-for clip, sid in (("solo", "solo"), ("rush", "rush")):
+for clip, sid in (("solo", "solo"), ("wrist", "watch"), ("rush", "rush")):
     s, log = scene[sid], json.load(open(f"{out}/clips/{lang}/{clip}.json"))
     for i, ev in enumerate(log):
         k = 0.25 + i / plan["fps"]

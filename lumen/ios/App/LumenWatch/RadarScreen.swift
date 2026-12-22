@@ -141,6 +141,7 @@ struct RadarView: View {
                     context.stroke(life, with: .color(tone), style: StrokeStyle(lineWidth: 4, lineCap: .round))
                 }
             }
+            .padding(.bottom, 14)
 
             // en bas : le temps (ou la vague) à gauche, le score à droite
             VStack {
@@ -158,7 +159,9 @@ struct RadarView: View {
                         .foregroundColor(lumen)
                 }
                 .font(.system(size: 17, weight: .heavy, design: .rounded).monospacedDigit())
-                .padding(.horizontal, 4)
+                // l'écran a des coins arrondis : au ras des bords, le premier chiffre serait rogné
+                .padding(.horizontal, 20)
+                .padding(.bottom, 8)
             }
 
             if state.a == 0 {

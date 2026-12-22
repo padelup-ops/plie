@@ -19,7 +19,7 @@ const SIZE = { v: [1080, 1920], h: [1920, 1080] }[FORMAT];
 const NAME = { v: 'vertical', h: 'paysage' }[FORMAT];
 
 // Les scènes : durée minimale en temps de musique, et instant où la voix démarre dans la scène.
-const SCENES = [['hook', 3, 0.2], ['no', 5, 0.2], ['phone', 3, 0.25], ['logo', 4, 0.45], ['solo', 10, 0.35], ['lobby', 7, 0.35], ['blasters', 6, 0.35], ['rush', 7, 0.35], ['end', 8, 0.4]];
+const SCENES = [['hook', 3, 0.2], ['no', 5, 0.2], ['phone', 3, 0.25], ['logo', 4, 0.45], ['solo', 10, 0.35], ['watch', 7, 0.35], ['lobby', 7, 0.35], ['blasters', 6, 0.35], ['rush', 7, 0.35], ['end', 8, 0.4]];
 const texts = JSON.parse(readFileSync(path.join(HERE, 'textes.json'), 'utf8'))[LANG];
 const voice = JSON.parse(readFileSync(path.join(OUT, 'voix', LANG, 'durees.json'), 'utf8'));
 let at = 0;
@@ -30,7 +30,7 @@ const scenes = SCENES.map(([id, min, voiceAt]) => {
   return s;
 });
 const total = +at.toFixed(4);
-const clips = Object.fromEntries(['solo', 'rush', 'home', 'lobby'].map((c) => [c, readdirSync(path.join(OUT, 'clips', LANG, c)).filter((f) => f.endsWith('.jpg')).length]));
+const clips = Object.fromEntries(['solo', 'rush', 'wrist', 'home', 'lobby'].map((c) => [c, readdirSync(path.join(OUT, 'clips', LANG, c)).filter((f) => f.endsWith('.jpg')).length]));
 writeFileSync(path.join(OUT, `plan-${LANG}.json`), JSON.stringify({ lang: LANG, fps: FPS, beat: BEAT, total, scenes, clips }, null, 1));
 console.log(`${LANG} : ${total.toFixed(1)} s, ${scenes.map((s) => `${s.id} ${s.dur.toFixed(1)}`).join(' | ')}`);
 if (ONLY === 'plan') process.exit(0);
@@ -41,7 +41,9 @@ p.on('pageerror', (e) => console.log('[page]', e.message));
 await p.route('**/__promo/promo.html', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: readFileSync(path.join(HERE, 'promo.html')) }));
 await p.route('**/__promo/clips/**', (r) => r.fulfill({ contentType: 'image/jpeg', body: readFileSync(path.join(OUT, 'clips', decodeURIComponent(new globalThis.URL(r.request().url()).pathname.split('/__promo/clips/')[1]))) }));
 await p.goto(URL + '/__promo/promo.html');
-await p.evaluate((conf) => window.__setup(conf), { lang: LANG, format: FORMAT, texts, scenes, clips, total });
+// ce que la montre recevrait pendant le clip : un paquet par image (capture.mjs)
+const wrist = JSON.parse(readFileSync(path.join(OUT, 'clips', LANG, 'wrist.json'), 'utf8')).map((e) => e.w);
+await p.evaluate((conf) => window.__setup(conf), { lang: LANG, format: FORMAT, texts, scenes, clips, total, wrist });
 
 // Quelques images seulement, pour regarder (STILLS=1.2,4.5,…) : pas de vidéo.
 if (process.env.STILLS) {

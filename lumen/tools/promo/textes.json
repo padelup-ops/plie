@@ -49,6 +49,14 @@
      "Dodge"
     ]
    },
+   "watch": {
+    "say": "With Apple Watch, the radar is on your wrist.",
+    "kicker": "Apple Watch",
+    "big": [
+     "Radar on",
+     "your wrist."
+    ]
+   },
    "lobby": {
     "say": "Share one code, and up to twelve friends jump in.",
     "kicker": "2 to 12 players · no account",
@@ -84,7 +92,8 @@
     "sub": "No account · No ads · iPhone & iPad"
    }
   },
-  "note": "Real gameplay · simulated room"
+  "note": "Real gameplay · simulated room",
+  "noteWatch": "Real gameplay · simulated room and watch screen"
  },
  "ja": {
   "voice": "jf_alpha",
@@ -132,6 +141,14 @@
      "かわす"
     ]
    },
+   "watch": {
+    "say": "アップルウォッチなら、レーダーは手首に。",
+    "kicker": "Apple Watch",
+    "big": [
+     "レーダーは",
+     "手首に。"
+    ]
+   },
    "lobby": {
     "say": "コードひとつで、最大十二人の友だちが参加できる。",
     "kicker": "2〜12人 · アカウント不要",
@@ -167,7 +184,8 @@
     "sub": "アカウント不要 · 広告なし · iPhone / iPad"
    }
   },
-  "note": "実際のゲーム画面 · 部屋はCG"
+  "note": "実際のゲーム画面 · 部屋はCG",
+  "noteWatch": "実際のゲーム画面 · 部屋とウォッチ画面はCG"
  },
  "zh": {
   "voice": "zm_yunjian",
@@ -224,6 +242,23 @@
      "闪避"
     ]
    },
+   "watch": {
+    "say": [
+     [
+      "a",
+      "Apple Watch."
+     ],
+     [
+      "z",
+      "雷达就在你的手腕上。"
+     ]
+    ],
+    "kicker": "Apple Watch",
+    "big": [
+     "雷达就在",
+     "你的手腕上。"
+    ]
+   },
    "lobby": {
     "say": "一个代码，最多十二位朋友一起加入。",
     "kicker": "2 到 12 人 · 无需账号",
@@ -268,6 +303,7 @@
     "sub": "无需账号 · 无广告 · iPhone / iPad"
    }
   },
-  "note": "真实游戏画面 · 房间为模拟"
+  "note": "真实游戏画面 · 房间为模拟",
+  "noteWatch": "真实游戏画面 · 房间与手表画面为模拟"
  }
 }
