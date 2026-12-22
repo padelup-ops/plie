@@ -8,6 +8,7 @@
 
 import CoreGraphics
 import Foundation
+import GameController
 import UIKit
 
 /// How the picture fills the screen.
@@ -58,18 +59,66 @@ enum GamePakScreens: String, CaseIterable, Sendable {
     }
 }
 
-/// How a game controller's face buttons reach the game.
-enum GamePakButtonLayout: String, CaseIterable, Sendable {
-    /// By position, as on Nintendo hardware: the right button is A, the bottom one B.
+/// The kind of game controller in the player's hands: it says which of its face buttons is the game's A.
+enum GamePakPadType: String, CaseIterable, Sendable {
+    /// Told from the controller itself (each one on its own when several are connected).
+    case auto
+    /// A, B, X and Y where a Nintendo console has them: A is A.
     case nintendo
-    /// By the letter printed on the controller (Xbox, most iOS controllers): the button marked A is A.
+    /// The same letters at other places: the button marked A is A.
     case xbox
+    /// Shapes instead of letters: each button is the one at the same place on a Nintendo console
+    /// (circle, on the right, is A; cross, at the bottom, is B).
+    case playstation
 
     var title: String {
         switch self {
-        case .nintendo: return String(localized: "NINTENDO", comment: "Controller layout: buttons by position")
-        case .xbox: return String(localized: "XBOX", comment: "Controller layout: buttons by their letter")
+        case .auto: return String(localized: "AUTO", comment: "A player's controller is picked automatically")
+        case .nintendo: return String(localized: "NINTENDO", comment: "Controller type")
+        case .xbox: return String(localized: "XBOX", comment: "Controller type")
+        case .playstation: return String(localized: "PLAYSTATION", comment: "Controller type")
         }
+    }
+
+    /// What this controller is (nil: none of the three, a generic one).
+    static func told(by controller: GCController?) -> GamePakPadType? {
+        guard let controller else { return nil }
+        let pad = controller.extendedGamepad
+        let name = (controller.productCategory + " " + (controller.vendorName ?? "")).lowercased()
+        if pad is GCDualSenseGamepad || pad is GCDualShockGamepad { return .playstation }
+        if pad is GCXboxGamepad { return .xbox }
+        if name.contains("dualsense") || name.contains("dualshock") || name.contains("playstation") { return .playstation }
+        if name.contains("xbox") { return .xbox }
+        if name.contains("switch") || name.contains("joy-con") || name.contains("nintendo") { return .nintendo }
+        return nil
+    }
+
+    /// The setting's value: the chosen type, or AUTO with what the connected controller is.
+    static var label: String {
+        let chosen = GamePakSettings.padType
+        guard chosen == .auto else { return chosen.title }
+        let controller = GCController.current ?? GCController.controllers().first
+        guard let found = told(by: controller) else { return chosen.title }
+        return chosen.title + " · " + found.title
+    }
+
+    /// The controller's face buttons go to the game by their place (its right button is A, its bottom one B)
+    /// instead of by their name. iOS names a controller's buttons A, B, X and Y after what is printed on them
+    /// for a Nintendo or an Xbox controller, and after their place (bottom, right, left, top) for the others.
+    static func byPlace(_ pad: GCExtendedGamepad) -> Bool {
+        let chosen = GamePakSettings.padType
+        switch chosen == .auto ? told(by: pad.controller) : chosen {
+        case .nintendo?, .xbox?: return false
+        default: return true
+        }
+    }
+
+    /// The four face buttons held on a controller, as the game's own.
+    static func faces(of pad: GCExtendedGamepad) -> (a: Bool, b: Bool, x: Bool, y: Bool) {
+        if byPlace(pad) {
+            return (pad.buttonB.isPressed, pad.buttonA.isPressed, pad.buttonY.isPressed, pad.buttonX.isPressed)
+        }
+        return (pad.buttonA.isPressed, pad.buttonB.isPressed, pad.buttonX.isPressed, pad.buttonY.isPressed)
     }
 }
 
@@ -186,9 +235,20 @@ enum GamePakSettings {
         set { defaults.set(newValue, forKey: "gamePak.libraryList") }
     }
 
-    static var buttonLayout: GamePakButtonLayout {
-        get { GamePakButtonLayout(rawValue: defaults.string(forKey: "gamePak.buttons") ?? "") ?? .nintendo }
-        set { defaults.set(newValue.rawValue, forKey: "gamePak.buttons") }
+    /// The kind of controller in the player's hands (PHYSICAL CONTROLLER TYPE). The setting before it was
+    /// NINTENDO or XBOX: a player who had picked XBOX keeps it.
+    static var padType: GamePakPadType {
+        get {
+            if let stored = GamePakPadType(rawValue: defaults.string(forKey: "gamePak.padType") ?? "") { return stored }
+            return defaults.string(forKey: "gamePak.buttons") == "xbox" ? .xbox : .auto
+        }
+        set { defaults.set(newValue.rawValue, forKey: "gamePak.padType") }
+    }
+
+    /// The on-screen buttons stay while a controller is connected.
+    static var touchWithPad: Bool {
+        get { defaults.bool(forKey: "gamePak.touchWithPad") }
+        set { defaults.set(newValue, forKey: "gamePak.touchWithPad") }
     }
 
     /// Fast-forward speed when it's switched on from the menu (2 to 4); holding the fast-forward button uses it too.

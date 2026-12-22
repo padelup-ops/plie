@@ -9,6 +9,7 @@
 // `LibraryOverlays` on both displays (never as a sheet).
 //
 
+import GameController
 import SwiftUI
 
 struct RecordsView: View {
@@ -287,6 +288,19 @@ struct AppSettingsView: View {
                         GamePakSettings.fastSpeed = all[(i + 1) % all.count]
                     }
                     row(String(localized: "REWIND"), GamePakSettings.rewind ? on : off) { GamePakSettings.rewind.toggle() }
+                    // What only matters with a controller in hand shows with one connected.
+                    if GamePakGame.hasController {
+                        row(String(localized: "PHYSICAL CONTROLLER TYPE"), GamePakPadType.label,
+                            note: String(localized: "Nintendo, Xbox or PlayStation: A, B, X and Y on the controller are the game's own")) {
+                            let all = GamePakPadType.allCases
+                            let i = all.firstIndex(of: GamePakSettings.padType) ?? 0
+                            GamePakSettings.padType = all[(i + 1) % all.count]
+                        }
+                        row(String(localized: "ON-SCREEN CONTROLS"), GamePakSettings.touchWithPad ? on : off,
+                            note: String(localized: "Keep the buttons on screen while a controller is connected")) {
+                            GamePakSettings.touchWithPad.toggle()
+                        }
+                    }
                 }
                 section("SWITCH") {
                     row(String(localized: "VSYNC"), GamePakSettings.switchVSync ? on : off) { GamePakSettings.switchVSync.toggle() }
@@ -311,7 +325,7 @@ struct AppSettingsView: View {
                     section(String(localized: "SWITCH PLAYERS")) {
                         ForEach(0..<SwitchPlayers.count, id: \.self) { player in
                             row(SwitchPlayers.title(player), SwitchPlayers.label(player),
-                                note: player == 0 ? String(localized: "Connect two to four controllers: one for each player") : nil) {
+                                note: player == 0 ? String(localized: "One controller for each player. TOUCH gives a player the buttons on screen") : nil) {
                                 SwitchPlayers.cycle(player, by: 1)
                             }
                         }
@@ -339,6 +353,9 @@ struct AppSettingsView: View {
         .sheet(isPresented: $editingShelf) {
             ShelfEditor(hiddenStored: $hiddenStored)
         }
+        // A controller connects or goes: its settings come and go with it.
+        .onReceive(NotificationCenter.default.publisher(for: .GCControllerDidConnect)) { _ in tick += 1 }
+        .onReceive(NotificationCenter.default.publisher(for: .GCControllerDidDisconnect)) { _ in tick += 1 }
     }
 
     private func close() {

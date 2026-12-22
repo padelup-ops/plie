@@ -81,9 +81,9 @@ final class SwitchEngine: @unchecked Sendable {
 /// players 2 to 4, OFF. Player 1 without a controller plays on the screen's buttons.
 enum SwitchPlayers {
     static let count = 4
-    static let auto = 0, off = -1
+    static let auto = 0, off = -1, touch = -2
 
-    /// The player's choice: `auto`, `off`, or n for the nth connected controller.
+    /// The player's choice: `auto`, `off`, `touch` (the on-screen buttons), or n for the nth connected controller.
     static func choice(_ player: Int) -> Int {
         let value = UserDefaults.standard.integer(forKey: "switch.player\(player + 1)")
         return player == 0 && value == off ? auto : value
@@ -103,7 +103,7 @@ enum SwitchPlayers {
             if let at = free.firstIndex(of: picked) { result[player] = all[picked]; free.remove(at: at) }
         }
         // Then the players on AUTO, in order (as is a player whose controller is gone, or was picked twice).
-        for player in 0..<count where result[player] == nil && choice(player) != off {
+        for player in 0..<count where result[player] == nil && choice(player) != off && choice(player) != touch {
             guard let next = free.first else { break }
             result[player] = all[next]
             free.removeFirst()
@@ -113,6 +113,16 @@ enum SwitchPlayers {
 
     /// The first player's controller in a Switch game (nil: the screen's buttons).
     static var first: GCExtendedGamepad? { assigned()[0]?.extendedGamepad }
+
+    /// The player who picked the on-screen buttons (TOUCH), if any.
+    static var touchPlayer: Int? { (0..<count).first { choice($0) == touch } }
+
+    /// The player the on-screen buttons belong to: the one who picked them, else the first player (who plays
+    /// with them alone without a controller, and with both when ON-SCREEN CONTROLS is on).
+    static var screenPlayer: Int { touchPlayer ?? 0 }
+
+    /// The on-screen buttons are a player's controller: one picked them, or the first player has no other.
+    static var usesScreen: Bool { touchPlayer != nil || assigned()[0] == nil }
 
     /// A controller's name, short: "DUALSENSE", "XBOX", "PRO CONTROLLER"…
     static func name(_ controller: GCController) -> String {
@@ -127,9 +137,10 @@ enum SwitchPlayers {
     static func label(_ player: Int) -> String {
         let all = controllers(), picked = choice(player)
         if picked == off { return String(localized: "OFF") }
+        if picked == touch { return String(localized: "TOUCH", comment: "Player 1 has no controller: the on-screen buttons") }
         if picked >= 1, picked <= all.count { return "\(picked) · \(name(all[picked - 1]))" }
         let held = assigned()[player].map(name)
-            ?? (player == 0 ? String(localized: "TOUCH", comment: "Player 1 has no controller: the on-screen buttons")
+            ?? (player == 0 && touchPlayer == nil ? String(localized: "TOUCH", comment: "Player 1 has no controller: the on-screen buttons")
                             : String(localized: "NONE", comment: "This player has no controller"))
         return String(localized: "AUTO", comment: "A player's controller is picked automatically") + " · " + held
     }
@@ -139,13 +150,19 @@ enum SwitchPlayers {
         String(localized: "PLAYER \(player + 1)", comment: "Settings: which controller this Switch player holds")
     }
 
-    /// The next choice (or the one before): AUTO, each connected controller, then OFF for players 2 to 4.
+    /// The next choice (or the one before): AUTO, TOUCH, each connected controller, then OFF for players 2 to 4.
+    /// The screen has one set of buttons: the player who takes it takes it from whoever had it.
     static func cycle(_ player: Int, by step: Int) {
         let connected = controllers().count
-        let options = [auto] + (connected > 0 ? Array(1...connected) : []) + (player > 0 ? [off] : [])
+        let options = [auto, touch] + (connected > 0 ? Array(1...connected) : []) + (player > 0 ? [off] : [])
         let at = options.firstIndex(of: choice(player)) ?? 0
-        UserDefaults.standard.set(options[((at + step) % options.count + options.count) % options.count],
-                                  forKey: "switch.player\(player + 1)")
+        let next = options[((at + step) % options.count + options.count) % options.count]
+        if next == touch {
+            for other in 0..<count where other != player && choice(other) == touch {
+                UserDefaults.standard.set(auto, forKey: "switch.player\(other + 1)")
+            }
+        }
+        UserDefaults.standard.set(next, forKey: "switch.player\(player + 1)")
     }
 }
 
@@ -631,6 +648,8 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
     /// in the menu), and what players 2 to 4 last sent.
     private var playerPads = [GCExtendedGamepad?](repeating: nil, count: SwitchPlayers.count)
     private var playerTick = 0
+    /// The player the on-screen buttons and sticks belong to.
+    private var screenPlayer = 0
     private var toldPlayers: Int32 = -1
     private var lastExtra = [[Int64]](repeating: [], count: SwitchPlayers.count)
 
@@ -638,18 +657,20 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
         guard let tell = engine.players, engine.inputPlayer != nil else {
             // An engine with one player: the controller in use.
             playerPads[0] = GCController.current?.extendedGamepad ?? GCController.controllers().first?.extendedGamepad
+            screenPlayer = 0
             return
         }
         let assigned = SwitchPlayers.assigned()
+        screenPlayer = SwitchPlayers.screenPlayer
         for (player, controller) in assigned.enumerated() {
             playerPads[player] = controller?.extendedGamepad
             // The controller's own player light.
             let index = GCControllerPlayerIndex(rawValue: player) ?? .indexUnset
             if let controller, controller.playerIndex != index { controller.playerIndex = index }
         }
-        // As many players as the last one who holds a controller (« -switchPlayersTest 2 »: at least that many,
-        // for the simulator tests, which have no controller).
-        let last = assigned.lastIndex { $0 != nil } ?? 0
+        // As many players as the last one who holds a controller or the screen (« -switchPlayersTest 2 »: at
+        // least that many, for the simulator tests, which have no controller).
+        let last = max(assigned.lastIndex { $0 != nil } ?? 0, screenPlayer)
         let count = Int32(min(SwitchPlayers.count, max(last + 1, UserDefaults.standard.integer(forKey: "switchPlayersTest"))))
         if count != toldPlayers {
             toldPlayers = count
@@ -664,12 +685,12 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
         var mask: Int64 = 0
         func bit(_ index: Int, _ on: Bool) { if on { mask |= 1 << index } }
         func axis(_ v: Float) -> Int64 { Int64(max(-1, min(1, v)) * 32767) }
-        // The face buttons by their letter (XBOX) or by their place, as on Nintendo hardware.
-        let byLetter = GamePakSettings.buttonLayout == .xbox
-        bit(0, byLetter ? pad.buttonA.isPressed : pad.buttonB.isPressed)
-        bit(1, byLetter ? pad.buttonB.isPressed : pad.buttonA.isPressed)
-        bit(2, byLetter ? pad.buttonX.isPressed : pad.buttonY.isPressed)
-        bit(3, byLetter ? pad.buttonY.isPressed : pad.buttonX.isPressed)
+        // A, B, X and Y as the game's own, whatever the controller (PHYSICAL CONTROLLER TYPE).
+        let faces = GamePakPadType.faces(of: pad)
+        bit(0, faces.a)
+        bit(1, faces.b)
+        bit(2, faces.x)
+        bit(3, faces.y)
         bit(4, pad.leftThumbstickButton?.isPressed == true)
         bit(5, pad.rightThumbstickButton?.isPressed == true)
         bit(6, pad.leftShoulder.isPressed)
@@ -686,45 +707,48 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
                 axis(pad.rightThumbstick.xAxis.value), axis(pad.rightThumbstick.yAxis.value)]
     }
 
+    /// What is held on screen, as the engine takes it: every button as printed, the two sticks as drawn.
+    private func screenState() -> [Int64] {
+        var mask: Int64 = 0
+        let held = down()
+        for (i, b) in Self.order.enumerated() { if let b, held.contains(b) { mask |= 1 << i } }
+        func axis(_ v: CGFloat) -> Int64 { Int64(max(-1, min(1, Float(v))) * 32767) }
+        return [mask, axis(touchLeft.x), axis(touchLeft.y), axis(touchRight.x), axis(touchRight.y)]
+    }
+
     private func sendInput() {
         guard !stopped else { return }
         if playerTick % 20 == 0 { refreshPlayers() }
         playerTick &+= 1
-        // Players 2 to 4, each from their own controller (nothing held for a player without one).
+        let screen = screenState()
+        // Players 2 to 4, each from their own controller, or from the screen for the one who picked it (nothing
+        // held for a player without either).
         if let send = engine.inputPlayer, toldPlayers > 1 {
             for player in 1..<Int(toldPlayers) {
-                let state = playerPads[player].map(Self.state(of:)) ?? [0, 0, 0, 0, 0]
+                let state = player == screenPlayer ? screen : playerPads[player].map(Self.state(of:)) ?? [0, 0, 0, 0, 0]
                 guard state != lastExtra[player] else { continue }
                 lastExtra[player] = state
                 send(Int32(player), state[0], Int32(state[1]), Int32(state[2]), Int32(state[3]), Int32(state[4]))
             }
         }
-        let pad = playerPads[0]
-        var mask: Int64 = 0
-        var axes: [Int32] = [0, 0, 0, 0]
-        let held = down()
-        func axis(_ v: Float) -> Int32 { Int32(max(-1, min(1, v)) * 32767) }
-        if let pad {
-            // A real controller: its sticks are the Switch's sticks, its D-Pad the D-Pad, the triggers ZL and ZR,
-            // the stick clicks LS and RS.
-            for (i, b) in Self.order.enumerated() { if let b, held.contains(b) { mask |= 1 << i } }
-            if pad.leftTrigger.isPressed { mask |= 1 << 8 }
-            if pad.rightTrigger.isPressed { mask |= 1 << 9 }
-            if pad.leftThumbstickButton?.isPressed == true { mask |= 1 << 4 }
-            if pad.rightThumbstickButton?.isPressed == true { mask |= 1 << 5 }
-            // The Game Pak folds the left stick into the D-Pad: the D-Pad bits come from the pad's own D-Pad here.
-            mask &= ~(0b1111 << 12)
-            if pad.dpad.left.isPressed { mask |= 1 << 12 }
-            if pad.dpad.up.isPressed { mask |= 1 << 13 }
-            if pad.dpad.right.isPressed { mask |= 1 << 14 }
-            if pad.dpad.down.isPressed { mask |= 1 << 15 }
-            axes = [axis(pad.leftThumbstick.xAxis.value), axis(pad.leftThumbstick.yAxis.value),
-                    axis(pad.rightThumbstick.xAxis.value), axis(pad.rightThumbstick.yAxis.value)]
-        } else {
-            // On screen: every button as printed (the D-Pad is the D-Pad), the two sticks as drawn.
-            for (i, b) in Self.order.enumerated() { if let b, held.contains(b) { mask |= 1 << i } }
-            axes = [axis(Float(touchLeft.x)), axis(Float(touchLeft.y)), axis(Float(touchRight.x)), axis(Float(touchRight.y))]
+        var first = screen
+        if screenPlayer != 0 {
+            // The screen is another player's: the first one plays from the controller alone.
+            first = playerPads[0].map(Self.state(of:)) ?? [0, 0, 0, 0, 0]
+        } else if let pad = playerPads[0] {
+            // A controller, and the screen with it when its buttons are shown: the Game Pak sends the buttons
+            // of both (A B X Y, the D-Pad, L R ZL ZR, + and −); the sticks and their clicks are read here.
+            if pad.leftTrigger.isPressed { first[0] |= 1 << 8 }
+            if pad.rightTrigger.isPressed { first[0] |= 1 << 9 }
+            if pad.leftThumbstickButton?.isPressed == true { first[0] |= 1 << 4 }
+            if pad.rightThumbstickButton?.isPressed == true { first[0] |= 1 << 5 }
+            // A stick held on screen wins over the controller's.
+            let own = Self.state(of: pad)
+            if touchLeft == .zero { first[1] = own[1]; first[2] = own[2] }
+            if touchRight == .zero { first[3] = own[3]; first[4] = own[4] }
         }
+        let mask = first[0]
+        let axes = first[1...].map { Int32($0) }
         guard mask != lastMask || axes != lastAxes else { return }
         lastMask = mask; lastAxes = axes
         engine.input(mask, axes[0], axes[1], axes[2], axes[3])

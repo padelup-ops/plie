@@ -174,8 +174,12 @@ struct GamePakDSScreen: View {
         let padTop = high ? 26 : (low ? 14 : max(cover.top, 30))
         let padBottom = low || high ? 14 : cover.bottom
         let unit = min(size.width / 14, max(0, size.height - padTop - padBottom) / tallness)
+        // The picture's top left corner is the display's: what is written there (the frames per second) keeps
+        // clear of the rounded corner, and of the camera when the display is held the other way round.
+        let inCorner = y < 24 && size.width - width < 48
+        let corner = !inCorner ? CGSize.zero : (high ? CGSize(width: CoverMargins.camera + 4, height: 14) : CGSize(width: 22, height: 20))
         return ZStack(alignment: .top) {
-            gameScreen
+            gameScreen(corner: corner)
                 .frame(width: width, height: height)
                 .padding(.top, y)
             if showsButtons {
@@ -289,11 +293,14 @@ struct GamePakDSScreen: View {
     }
 
     /// The running game, at its console's shape, without smoothing.
-    private var gameScreen: some View {
+    private var gameScreen: some View { gameScreen(corner: .zero) }
+
+    /// `corner`: what the frames per second keep clear of, from the picture's top left corner.
+    private func gameScreen(corner: CGSize) -> some View {
         TimelineView(.animation) { timeline in
-            Canvas { [date = timeline.date] context, size in
+            Canvas { [date = timeline.date, corner] context, size in
                 _ = date
-                game.render(context: &context, size: size)
+                game.render(context: &context, size: size, corner: corner)
             }
         }
         // The Switch's touch screen: fingers on the picture.

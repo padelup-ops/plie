@@ -133,6 +133,16 @@ final class GamePakGame: PixelGameProtocol {
         return !GCController.controllers().isEmpty
     }
 
+    /// The game is played with the controller alone: nothing to touch on screen, the game full screen. Not when
+    /// the player keeps the screen's buttons with a controller (ON-SCREEN CONTROLS), nor in a Switch game where
+    /// a player has the screen for controller (PLAYERS).
+    var controllerOnly: Bool {
+        guard Self.hasController else { return false }
+        if GamePakSettings.touchWithPad { return false }
+        if current?.system == .ns, SwitchEngine.isInstalled, SwitchPlayers.usesScreen { return false }
+        return true
+    }
+
     init(type: GameType = .gamePak) {
         gameType = type
         palette = type == .switchPak ? .switchPak : type == .threeDSPak ? .threeDSPak : .gamePak
@@ -503,7 +513,8 @@ final class GamePakGame: PixelGameProtocol {
         var controls: [PauseMenuItem] = []
         if fillsDisplay { controls += [.pad, .opacity] }
         if current?.system == .ns { controls.append(.stickLayout) }
-        controls.append(.buttons)
+        // What only matters with a controller in hand shows with one connected.
+        if Self.hasController { controls += [.buttons, .touchWithPad] }
         if cheatsSupported { controls.append(.cheats) }
         // Switch: which controller each of the four players holds.
         let players: [PauseMenuItem] = (machine as? SwitchMachine)?.takesPlayers == true ? PauseMenuItem.players : []
@@ -551,7 +562,8 @@ final class GamePakGame: PixelGameProtocol {
             .opacity: "< \(GamePakSettings.padOpacity)% >",
             .gameSound: "< \(GamePakSettings.gameSound ? on : off) >",
             .fps: "< \(GamePakSettings.showFPS ? on : off) >",
-            .buttons: "< \(GamePakSettings.buttonLayout.title) >",
+            .buttons: "< \(GamePakPadType.label) >",
+            .touchWithPad: "< \(GamePakSettings.touchWithPad ? on : off) >",
             .importSave: String(localized: "FILES"),
             .stickLayout: "< \(GamePakSettings.dpadOnTop ? String(localized: "D-PAD FIRST") : String(localized: "STICK FIRST")) >",
             .coverPicture: "< \(GamePakSettings.coverToTop ? String(localized: "TO THE TOP") : String(localized: "BELOW CAMERA")) >",
@@ -633,7 +645,11 @@ final class GamePakGame: PixelGameProtocol {
             GamePakSettings.n3dsClock = all[(i + (confirm ? 1 : step) + all.count) % all.count]
             nextStartToast()
         case .buttons:
-            GamePakSettings.buttonLayout = GamePakSettings.buttonLayout == .nintendo ? .xbox : .nintendo
+            let all = GamePakPadType.allCases
+            let i = all.firstIndex(of: GamePakSettings.padType) ?? 0
+            GamePakSettings.padType = all[(i + (confirm ? 1 : step) + all.count) % all.count]
+        case .touchWithPad:
+            GamePakSettings.touchWithPad.toggle()
         case .player1, .player2, .player3, .player4:
             SwitchPlayers.cycle(PauseMenuItem.players.firstIndex(of: item) ?? 0, by: confirm ? 1 : step)
         default:
@@ -732,7 +748,9 @@ final class GamePakGame: PixelGameProtocol {
         return CGRect(x: (size.width - w) / 2, y: (size.height - h) / 2, width: w, height: h)
     }
 
-    func render(context: inout GraphicsContext, size: CGSize) {
+    /// `corner`: how far from the top left corner what is written over the picture must stay (a rounded corner
+    /// of the display, the camera).
+    func render(context: inout GraphicsContext, size: CGSize, corner: CGSize = .zero) {
         context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black))
         if gameState != .menu, let image {
             let rect = pictureRect(in: size)
@@ -745,7 +763,7 @@ final class GamePakGame: PixelGameProtocol {
                 cg.draw(image, in: rect)
                 cg.restoreGState()
             }
-            drawOverlay(context: &context, size: size)
+            drawOverlay(context: &context, size: size, picture: rect, corner: corner)
             return
         }
         if gameState != .menu, let current {
@@ -774,12 +792,14 @@ final class GamePakGame: PixelGameProtocol {
     }
 
     /// Over the picture while playing: fast-forward / rewind marks, frames per second and the last save message.
-    private func drawOverlay(context: inout GraphicsContext, size: CGSize) {
+    private func drawOverlay(context: inout GraphicsContext, size: CGSize, picture: CGRect, corner: CGSize) {
         guard gameState == .playing else { return }
         let u = min(size.width, size.height) / 20
         if GamePakSettings.showFPS {
             let text = Text("\(fps) FPS").font(.pixel(u * 0.6, bold: true)).foregroundColor(.white)
-            let box = CGRect(x: u * 0.3, y: u * 0.3, width: u * 3.6, height: u * 1.1)
+            // In the picture's own corner, and clear of the display's (rounded, or the camera's).
+            let box = CGRect(x: max(picture.minX + u * 0.3, corner.width), y: max(picture.minY + u * 0.3, corner.height),
+                             width: u * 3.6, height: u * 1.1)
             context.fill(Path(roundedRect: box, cornerRadius: u * 0.2), with: .color(.black.opacity(0.55)))
             context.draw(text, at: CGPoint(x: box.midX, y: box.midY))
         }
@@ -1058,7 +1078,8 @@ final class GamePakGame: PixelGameProtocol {
     }
 
     /// SELECT once: the game's Select. Twice quickly: RetroFold's pause menu.
-    func selectTapped() {
+    /// `sends`: a single tap goes to the game as SELECT / − (not when the game reads that button by itself).
+    func selectTapped(sends: Bool = true) {
         let now = Date()
         if let last = lastSelectTap, now.timeIntervalSince(last) < 0.4 {
             lastSelectTap = nil
@@ -1067,7 +1088,7 @@ final class GamePakGame: PixelGameProtocol {
             return
         }
         lastSelectTap = now
-        pendingSelect = now.addingTimeInterval(0.4)
+        pendingSelect = sends ? now.addingTimeInterval(0.4) : nil
     }
 
     private func releaseAll() {
@@ -1087,35 +1108,47 @@ final class GamePakGame: PixelGameProtocol {
         // In a Switch game the first player's own controller (the others have theirs: SwitchPlayers); anywhere
         // else, whichever controller is in use.
         let inSwitchGame = gameState == .playing && current?.system == .ns && SwitchEngine.isInstalled
-        guard let pad = inSwitchGame ? SwitchPlayers.first
-            : GCController.current?.extendedGamepad ?? GCController.controllers().first?.extendedGamepad else {
+        var found: GCExtendedGamepad?
+        // The machine reads this controller by itself: here it only opens and drives the menus.
+        var menusOnly = false
+        if inSwitchGame, (machine as? SwitchMachine)?.takesPlayers == true {
+            let assigned = SwitchPlayers.assigned()
+            found = assigned[0]?.extendedGamepad
+            // The screen's buttons are another player's: the first player's controller must not mix with them.
+            if SwitchPlayers.screenPlayer != 0 { menusOnly = true }
+            // The first player has the screen: any player's controller pauses the game.
+            if found == nil {
+                found = assigned.compactMap { $0?.extendedGamepad }.first
+                menusOnly = true
+            }
+        } else if inSwitchGame {
+            found = SwitchPlayers.first
+        } else {
+            found = GCController.current?.extendedGamepad ?? GCController.controllers().first?.extendedGamepad
+        }
+        guard let pad = found else {
             if !padHeld.isEmpty { padHeld.removeAll() }
             padStick = .zero
             return
         }
         var held = Set<PakButton>()
-        // 3DS in play: the left stick is the circle pad, apart from the D-Pad.
+        // 3DS in play: the left stick is the circle pad, apart from the D-Pad. Switch: the machine takes the
+        // sticks from the controller itself, and the D-Pad stays the D-Pad.
         let stickApart = gameState == .playing && current?.system == .n3ds
+        let folded = !(stickApart || inSwitchGame)
         padStick = stickApart ? CGPoint(x: CGFloat(pad.leftThumbstick.xAxis.value), y: CGFloat(pad.leftThumbstick.yAxis.value)) : .zero
-        let dx = pad.dpad.xAxis.value + (stickApart ? 0 : pad.leftThumbstick.xAxis.value)
-        let dy = pad.dpad.yAxis.value + (stickApart ? 0 : pad.leftThumbstick.yAxis.value)
+        let dx = pad.dpad.xAxis.value + (folded ? pad.leftThumbstick.xAxis.value : 0)
+        let dy = pad.dpad.yAxis.value + (folded ? pad.leftThumbstick.yAxis.value : 0)
         if dy > 0.5 { held.insert(.up) }
         if dy < -0.5 { held.insert(.down) }
         if dx < -0.5 { held.insert(.left) }
         if dx > 0.5 { held.insert(.right) }
-        if GamePakSettings.buttonLayout == .xbox {
-            // By the letters printed on the controller.
-            if pad.buttonA.isPressed { held.insert(.a) }
-            if pad.buttonB.isPressed { held.insert(.b) }
-            if pad.buttonX.isPressed { held.insert(.x) }
-            if pad.buttonY.isPressed { held.insert(.y) }
-        } else {
-            // By position, as on Nintendo hardware.
-            if pad.buttonB.isPressed { held.insert(.a) }
-            if pad.buttonA.isPressed { held.insert(.b) }
-            if pad.buttonY.isPressed { held.insert(.x) }
-            if pad.buttonX.isPressed { held.insert(.y) }
-        }
+        // A, B, X and Y as the game's own, whatever the controller (PHYSICAL CONTROLLER TYPE).
+        let faces = GamePakPadType.faces(of: pad)
+        if faces.a { held.insert(.a) }
+        if faces.b { held.insert(.b) }
+        if faces.x { held.insert(.x) }
+        if faces.y { held.insert(.y) }
         // Pressing the sticks: the right one fast-forwards, the left one rewinds, while held.
         let r3 = pad.rightThumbstickButton?.isPressed ?? false
         let l3 = pad.leftThumbstickButton?.isPressed ?? false
@@ -1130,8 +1163,8 @@ final class GamePakGame: PixelGameProtocol {
 
         switch gameState {
         case .playing:
-            if options && !padMenuHeld.contains(.select) { selectTapped() }
-            padHeld = held
+            if options && !padMenuHeld.contains(.select) { selectTapped(sends: !menusOnly) }
+            padHeld = menusOnly ? [] : held
             holdFastForward(r3)
             holdRewinding(l3)
         case .paused:

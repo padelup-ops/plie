@@ -53,10 +53,10 @@ struct GamePakFullScreenHost: View {
                pak.current != nil, !postureManager.isCompactWidth, !appState.isEjecting {
                 if pak.fillsDisplay {
                     // DS: both screens over the whole open Duo. Super Nintendo, Mega Drive, PlayStation: one screen
-                    // with a full pad. On-screen buttons unless a controller is connected.
-                    GamePakDSScreen(game: pak, showsButtons: !GamePakGame.hasController, revision: GamePakSettings.revision)
+                    // with a full pad. On-screen buttons unless the game is played with a controller alone.
+                    GamePakDSScreen(game: pak, showsButtons: !pak.controllerOnly, revision: GamePakSettings.revision)
                         .transition(.opacity)
-                } else if GamePakGame.hasController {
+                } else if pak.controllerOnly {
                     GamePakFullScreen(game: pak)
                         .transition(.opacity)
                 }

@@ -1044,7 +1044,7 @@
       }
     },
     "CONTROLLER": {
-      "comment": "Settings: game controller button layout",
+      "comment": "A controller without a name",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -1203,16 +1203,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "CRT couleur"
-          }
-        }
-      }
-    },
-    "Connect two to four controllers: one for each player": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connecte deux à quatre manettes : une par joueur"
           }
         }
       }
@@ -2230,6 +2220,16 @@
         }
       }
     },
+    "Keep the buttons on screen while a controller is connected": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garde les boutons à l'écran quand une manette est connectée"
+          }
+        }
+      }
+    },
     "LABEL DESIGNER": {
       "localizations": {
         "fr": {
@@ -2632,7 +2632,7 @@
       }
     },
     "NINTENDO": {
-      "comment": "Controller layout: buttons by position",
+      "comment": "Controller type",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -2783,6 +2783,16 @@
         }
       }
     },
+    "Nintendo, Xbox or PlayStation: A, B, X and Y on the controller are the game's own": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nintendo, Xbox ou PlayStation : A, B, X et Y de la manette sont ceux du jeu"
+          }
+        }
+      }
+    },
     "Not earned": {
       "localizations": {
         "fr": {
@@ -2829,6 +2839,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "OUI"
+          }
+        }
+      }
+    },
+    "ON-SCREEN CONTROLS": {
+      "comment": "Settings: the on-screen buttons stay while a controller is connected",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "COMMANDES À L'ÉCRAN"
           }
         }
       }
@@ -2923,6 +2944,16 @@
         }
       }
     },
+    "One controller for each player. TOUCH gives a player the buttons on screen": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une manette par joueur. TACTILE donne à un joueur les boutons à l'écran"
+          }
+        }
+      }
+    },
     "One-time purchase, billed through the App Store.": {
       "localizations": {
         "fr": {
@@ -2980,6 +3011,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "PAUSE"
+          }
+        }
+      }
+    },
+    "PHYSICAL CONTROLLER TYPE": {
+      "comment": "Settings: Nintendo, Xbox or PlayStation controller",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TYPE DE MANETTE PHYSIQUE"
           }
         }
       }
@@ -3095,6 +3137,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "JOUEURS"
+          }
+        }
+      }
+    },
+    "PLAYSTATION": {
+      "comment": "Controller type",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PLAYSTATION"
           }
         }
       }
@@ -4794,7 +4847,7 @@
       }
     },
     "XBOX": {
-      "comment": "Controller layout: buttons by their letter",
+      "comment": "Controller type",
       "localizations": {
         "fr": {
           "stringUnit": {

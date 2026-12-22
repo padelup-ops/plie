@@ -48,6 +48,7 @@ enum PauseMenuItem: Int, CaseIterable, Sendable {
     case gameSound
     case fps
     case buttons
+    case touchWithPad
     case cheats
     case importSave
     case vsync
@@ -82,7 +83,8 @@ enum PauseMenuItem: Int, CaseIterable, Sendable {
         case .screens: return String(localized: "DS SCREENS", comment: "Settings: how the DS screens share the display")
         case .pad: return String(localized: "BUTTONS", comment: "Settings: on-screen buttons over the game or beside it")
         case .opacity: return String(localized: "BUTTON OPACITY", comment: "Settings: how see-through the on-screen buttons are")
-        case .buttons: return String(localized: "CONTROLLER", comment: "Settings: game controller button layout")
+        case .buttons: return String(localized: "PHYSICAL CONTROLLER TYPE", comment: "Settings: Nintendo, Xbox or PlayStation controller")
+        case .touchWithPad: return String(localized: "ON-SCREEN CONTROLS", comment: "Settings: the on-screen buttons stay while a controller is connected")
         case .cheats: return String(localized: "CHEATS", comment: "Settings row")
         case .gameSound: return String(localized: "GAME SOUND", comment: "Settings: the game's own sound")
         case .sound: return String(localized: "SOUND EFFECTS", comment: "Settings: the app's clicks and chimes")
@@ -420,7 +422,7 @@ struct PauseMenuOverlay: View {
     /// The game under the menu takes the whole display (a Game Pak game full screen, or on the outer display).
     private var coversDisplay: Bool {
         guard let pak = appState.activeGame as? GamePakGame, pak.current != nil else { return false }
-        return pak.fillsDisplay || GamePakGame.hasController || appState.playsOnCover
+        return pak.fillsDisplay || pak.controllerOnly || appState.playsOnCover
     }
 
     private func header(settings: Bool) -> some View {

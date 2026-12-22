@@ -271,7 +271,7 @@ struct CoverConsole: View {
                     // holds nothing but the game is the same closure at every pass, and is not run again, so a
                     // setting changed from the pause menu would wait for the next game to apply.
                     let toTop = (pak.current?.system == .ns || pak.hasTouchSticks) && GamePakSettings.coverToTop
-                    let buttons = !GamePakGame.hasController
+                    let buttons = !pak.controllerOnly
                     let revision = GamePakSettings.revision
                     let flipped = CoverMargins.displayIsFlipped
                     GeometryReader { geo in

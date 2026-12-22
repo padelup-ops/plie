@@ -404,6 +404,12 @@ jobs:
             # Tenu dans l'autre sens (caméra en haut à gauche) : − et + en haut, l'image en bas.
             [ "$O" = "landscapeLeft" ] && jeu jeu-inverse 11 -gamepakTouchPad YES -coverFlipped YES -gamePak.coverToTop NO $COUCHE
             jeu jeu-manette-haut 11 -gamepakController YES -gamePak.coverToTop YES $COUCHE
+            # Le compteur FPS dégagé du coin arrondi (et de la caméra, écran tenu dans l'autre sens).
+            jeu jeu-fps 11 -gamepakTouchPad YES -gamePak.showFPS YES -gamePak.coverToTop NO $COUCHE
+            jeu jeu-fps-haut 11 -gamepakTouchPad YES -gamePak.showFPS YES -gamePak.coverToTop YES $COUCHE
+            [ "$O" = "landscapeLeft" ] && jeu jeu-fps-inverse-haut 11 -gamepakTouchPad YES -gamePak.showFPS YES -coverFlipped YES -gamePak.coverToTop YES $COUCHE
+            # Une manette connectée, les boutons gardés à l'écran (COMMANDES À L'ÉCRAN).
+            jeu jeu-manette-boutons 11 -gamepakController YES -gamePak.touchWithPad YES -gamePak.coverToTop NO $COUCHE
             # Le réglage changé pendant le jeu : une prise avant (7 s), une après (9 s + 3).
             xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
             xcrun simctl spawn "$UDID" defaults delete "$BID" gamePak.coverToTop > /dev/null 2>&1
@@ -423,6 +429,13 @@ jobs:
               attends "options: paused"; sleep 0.8; photo "pause-$L-$O"
               attends "options: settings"; sleep 0.8; photo "pause-reglages-$L-$O"
             done
+            # La même page avec une manette : TYPE DE MANETTE PHYSIQUE et COMMANDES À L'ÉCRAN s'ajoutent.
+            xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
+            rm -f "$DATA/Documents/gamepak-log.txt"
+            xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -coverPlay YES -gamepakController YES -gamePak.touchWithPad YES -shot gamepak \
+              -gamepakType "Game Boy Pak" -gamepakROM "$DATA/Documents/couverture.gb" -gamepakSticks YES -gamepakAspect 1.7778 \
+              -gamepakOptions YES $COUCHE > /dev/null 2>&1
+            attends "options: settings"; sleep 0.8; photo "pause-reglages-manette-$O"
           done
           xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
           tourne portrait
