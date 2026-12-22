@@ -469,44 +469,56 @@ if "error" in r and "already" not in r.get("detail", ""):
     print("\nPAS ENVOYÉ : Apple refuse la version en l'état (voir ci-dessus ce qui manque)")
     sys.exit(1)
 
-# Le premier achat intégré d'une app part avec sa première version.
-late = []
+# Le premier achat intégré d'une app part dans la même demande que sa première version : sans lui, Apple
+# testerait une app dont l'achat n'existe pas. La demande prend la « version » de l'achat, pas l'achat lui-même.
+IN_SUBMISSION = ("READY_FOR_REVIEW", "WAITING_FOR_REVIEW", "IN_REVIEW")
+DONE = ("APPROVED", "ACCEPTED", "READY_FOR_SALE", "READY_FOR_DISTRIBUTION")
 for x in iaps:
     pid, state = x["attributes"].get("productId"), x["attributes"].get("state")
-    if state not in ("READY_TO_SUBMIT", "DEVELOPER_ACTION_NEEDED", "REJECTED"):
-        if state == "MISSING_METADATA":
-            problems.append(f"achat {pid} incomplet")
-            print(f"ÉCHEC  achat {pid} : Apple le dit encore incomplet")
+    if state in IN_SUBMISSION or state in DONE:
+        print(f"ok     achat {pid} déjà dans une demande ou accepté ({state})")
         continue
-    label = f"achat {pid} envoyé avec la version"
+    if state not in ("READY_TO_SUBMIT", "DEVELOPER_ACTION_NEEDED", "REJECTED"):
+        problems.append(f"achat {pid} incomplet")
+        print(f"ÉCHEC  achat {pid} : Apple le dit {state}")
+        continue
+    listed = call("GET", f"/v2/inAppPurchases/{x['id']}/versions?limit=20")
+    found = sorted(listed.get("data", []), key=lambda v: v["attributes"].get("version") or 0)
+    if found:
+        v = found[-1]
+        vstate = v["attributes"].get("state")
+        if vstate in IN_SUBMISSION or vstate in DONE:
+            print(f"ok     achat {pid} déjà dans une demande ou accepté ({vstate})")
+            continue
+        r = call("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
+            "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub_id}},
+            "inAppPurchaseVersion": {"data": {"type": "inAppPurchaseVersions", "id": v["id"]}}}}})
+        if "error" not in r or "already" in r.get("detail", ""):
+            print(f"ok     achat {pid} joint à la demande (version de l'achat : {vstate})")
+            continue
+        print(f"       achat {pid} : version de l'achat refusée dans la demande -> HTTP {r['error']} {clean(r['detail'])[:500]}")
+    else:
+        print(f"       achat {pid} : Apple ne liste aucune version de l'achat", listed.get("error", ""), clean(listed.get("detail", ""))[:300])
+    # Ancienne voie : l'achat s'envoie seul, ce qu'Apple n'accepte que s'il n'est pas le premier de l'app.
     r = call("POST", "/v1/inAppPurchaseSubmissions", {"data": {"type": "inAppPurchaseSubmissions", "relationships": {
         "inAppPurchaseV2": {"data": {"type": "inAppPurchases", "id": x["id"]}}}}})
     if "error" not in r or "already" in r.get("detail", ""):
-        print(f"ok     {label}")
-    elif "no pending version" in r.get("detail", ""):
-        print(f"ok     achat {pid} déjà joint à la version")
-    elif "FIRST_" in r.get("detail", ""):
-        r2 = call("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
-            "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub_id}},
-            "inAppPurchaseV2": {"data": {"type": "inAppPurchases", "id": x["id"]}}}}})
-        if "error" in r2 and "already" not in r2.get("detail", ""):
-            print(f"       achat {pid} : pas ajouté à la demande ({r2['detail'][:300]}), envoi juste après la version")
-            late.append(x)
-        else:
-            print(f"ok     achat {pid} ajouté à la demande")
+        print(f"ok     achat {pid} envoyé à la vérification")
     else:
-        step(label, r)
+        problems.append(f"achat {pid} à joindre à la version")
+        print(f"ÉCHEC  achat {pid} : ne peut pas partir avec la version -> HTTP {r['error']} {clean(r['detail'])[:500]}")
 if problems:
-    print("\nPAS ENVOYÉ : l'achat intégré ne peut pas partir avec la version :", ", ".join(problems))
+    print("\nPAS ENVOYÉ : " + ", ".join(problems))
+    print("À la main : page de la version > « Achats intégrés et abonnements » > cocher le Pass Arène, puis « Ajouter pour vérification ».")
     sys.exit(1)
 
 step("ENVOI À LA VÉRIFICATION D'APPLE", call("PATCH", f"/v1/reviewSubmissions/{sub_id}", {"data": {
     "type": "reviewSubmissions", "id": sub_id, "attributes": {"submitted": True}}}))
-for x in late:
-    step(f"achat {x['attributes'].get('productId')} envoyé juste après la version", call("POST", "/v1/inAppPurchaseSubmissions", {
-        "data": {"type": "inAppPurchaseSubmissions", "relationships": {
-            "inAppPurchaseV2": {"data": {"type": "inAppPurchases", "id": x["id"]}}}}}), tolerate=("already",))
-time.sleep(5)
+time.sleep(8)
+for item in call("GET", f"/v1/reviewSubmissions/{sub_id}/items?limit=20").get("data", []):
+    print("       dans la demande :", item["attributes"].get("state"))
+for x in call("GET", f"/v1/apps/{app_id}/inAppPurchasesV2?limit=50").get("data", []):
+    print("ACHAT  ", x["attributes"].get("productId"), "|", x["attributes"].get("state"))
 print("ÉTAT   version :", call("GET", f"/v1/appStoreVersions/{vid}").get("data", {}).get("attributes", {}).get("appStoreState"))
 print("\nENVOYÉ" if not problems else "\nÀ REVOIR : " + ", ".join(problems))
 sys.exit(1 if problems else 0)
