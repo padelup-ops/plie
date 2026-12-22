@@ -51,7 +51,7 @@ public struct CoverScreenLayout: View {
                 
                 VStack(alignment: .leading, spacing: 0) {
                     Spacer()
-                    details(alignment: .leading)
+                    details(alignment: .leading, wraps: true)
                     pageIndicator
                         .padding(.vertical, Self.pillGap)
                     playHereButton
@@ -59,9 +59,9 @@ public struct CoverScreenLayout: View {
                     Spacer()
                 }
                 .padding(.vertical, 24)
-                // A little away from the cartridge.
+                // A little away from the cartridge, and clear of the toolbar's column on the right.
                 .padding(.leading, 26)
-                .padding(.trailing, 20)
+                .padding(.trailing, 84)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             }
@@ -128,7 +128,8 @@ public struct CoverScreenLayout: View {
         .tabViewStyle(.page(indexDisplayMode: .never))
     }
 
-    private func details(alignment: HorizontalAlignment) -> some View {
+    /// - Parameter wraps: the subtitle takes two lines when one is too long (sideways, beside the cartridge).
+    private func details(alignment: HorizontalAlignment, wraps: Bool = false) -> some View {
         let selected = appState.selectedGameType
 
         return VStack(alignment: alignment, spacing: 8) {
@@ -140,6 +141,9 @@ public struct CoverScreenLayout: View {
             Text(selected.subtitle)
                 .retroFont(14, weight: .medium, maxScale: 1.35, wraps: false)
                 .foregroundStyle(consoleTheme.textColor.opacity(0.9))
+                .lineLimit(wraps ? 2 : nil)
+                .multilineTextAlignment(alignment == .leading ? .leading : .center)
+                .fixedSize(horizontal: false, vertical: wraps)
 
             let best = appState.highScore(for: selected)
             if best > 0 {

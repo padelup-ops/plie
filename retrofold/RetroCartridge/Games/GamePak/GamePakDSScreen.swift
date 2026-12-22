@@ -169,7 +169,9 @@ struct GamePakDSScreen: View {
         // The buttons: clear of the rounded corners; a column never reaches the camera's corner at the bottom
         // (its last button, START, is in the middle of the column's width). At the top the first row (L) would:
         // there the buttons start under the camera.
-        let padTop = high ? CoverMargins.camera : (low ? 14 : max(cover.top, 30))
+        // Held the other way round, − and + (and the menu button between them) go in the strip the picture leaves
+        // at the top, beside the camera; the rest of each column starts under the camera.
+        let padTop = high ? 26 : (low ? 14 : max(cover.top, 30))
         let padBottom = low || high ? 14 : cover.bottom
         let unit = min(size.width / 14, max(0, size.height - padTop - padBottom) / tallness)
         return ZStack(alignment: .top) {
@@ -178,9 +180,9 @@ struct GamePakDSScreen: View {
                 .padding(.top, y)
             if showsButtons {
                 HStack(alignment: .center) {
-                    leftButtons(unit: unit).frame(width: unit * 4.4)
+                    leftButtons(unit: unit, pillOnTop: high).frame(width: unit * 4.4)
                     Spacer(minLength: 0)
-                    rightButtons(unit: unit).frame(width: unit * 4.4)
+                    rightButtons(unit: unit, pillOnTop: high).frame(width: unit * 4.4)
                 }
                 .padding(.horizontal, low || high ? unit * 0.5 : max(cover.side, unit * 0.5))
                 .padding(.top, padTop)
@@ -390,8 +392,9 @@ struct GamePakDSScreen: View {
     // MARK: - Buttons
 
     /// Under the top screen: L (and L2), the D-Pad, SELECT and pause.
-    private func leftButtons(unit: CGFloat) -> some View {
+    private func leftButtons(unit: CGFloat, pillOnTop: Bool = false) -> some View {
         VStack(spacing: unit * 0.35) {
+            if pillOnTop { pill(name(.select), .select, unit: unit) }
             HStack {
                 if game.currentSystem != .md {
                     pill(name(.l), .l, unit: unit)
@@ -412,14 +415,15 @@ struct GamePakDSScreen: View {
                     .accessibilityLabel("Left stick")
             }
             if !(game.hasTouchSticks && GamePakSettings.dpadOnTop) { dpad(unit: unit) }
-            pill(name(.select), .select, unit: unit)
+            if !pillOnTop { pill(name(.select), .select, unit: unit) }
         }
         .frame(maxWidth: unit * 4.2)
     }
 
     /// Under the touch screen: R (and R2), the face buttons and START.
-    private func rightButtons(unit: CGFloat) -> some View {
+    private func rightButtons(unit: CGFloat, pillOnTop: Bool = false) -> some View {
         VStack(spacing: unit * 0.35) {
+            if pillOnTop { pill(name(.start), .start, unit: unit) }
             HStack {
                 if game.currentSystem != .ns {
                     PakHoldIcon(symbol: "forward.fill", unit: unit) { game.holdFastForward($0) }
@@ -451,7 +455,7 @@ struct GamePakDSScreen: View {
                 PakStick(label: "R", unit: unit, onMove: { game.setTouchStick(1, $0) }, onClick: { click(.r3) })
                     .accessibilityLabel("Right stick")
             }
-            pill(name(.start), .start, unit: unit)
+            if !pillOnTop { pill(name(.start), .start, unit: unit) }
         }
         .frame(maxWidth: unit * 4.2)
     }
