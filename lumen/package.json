@@ -1,0 +1,32 @@
+{
+  "name": "lumen-clash",
+  "version": "1.0.0",
+  "description": "Laser game en réalité augmentée, dans le navigateur",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test server/rooms.test.js server/pass.test.js server/sig.test.js tests/tracks.test.js tests/career.test.js",
+    "e2e": "node tests/e2e.mjs",
+    "app:build": "node scripts/build-app.mjs && cap sync ios",
+    "app:open": "cap open ios"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.5.0",
+    "qrcode-generator": "^2.0.4",
+    "three": "^0.187.0",
+    "ws": "^8.23.4"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.1",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/haptics": "^8.0.3",
+    "@capacitor/ios": "^8.7.1",
+    "@capacitor/splash-screen": "^8.0.3",
+    "@fontsource-variable/oswald": "^5.3.1"
+  }
+}

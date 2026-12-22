@@ -1,0 +1,44 @@
+# LUMEN CLASH : identifiant de l'app, fiche, groupe de testeurs internes et achat intégré (sans compiler).
+name: Lumen Clash - préparation
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "lumen/tools/setup.py"
+      - "lumen/tools/iap.py"
+      - ".github/workflows/lumen-setup.yml"
+  workflow_dispatch:
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      BUNDLE_ID: ${{ secrets.BUNDLE_ID }}
+      # Testeurs internes à inscrire : empreintes du début de leur prénom (aucun nom en clair dans ce dépôt public).
+      LUMEN_TESTERS_SHA: "5:4cefa6b13a8f592f,3:cc65845aabb14b5f"
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          python3 -m pip install --quiet pyjwt cryptography
+          python3 lumen/tools/setup.py 2>&1 | tee setup.txt
+          # Achat intégré « Pass Arène » : produit en brouillon, textes, prix, disponibilité (ne soumet rien)
+          python3 lumen/tools/iap.py 2>&1 | tee -a setup.txt
+      # Le rapport est publié sans la liste des autres apps du compte.
+      - name: Publier le rapport dans la branche ci-lumen-setup
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/ci" && cd "$RUNNER_TEMP/ci"
+          git init -q -b ci-lumen-setup
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          grep -v "^APP " "$GITHUB_WORKSPACE/setup.txt" > setup.txt || true
+          echo "commit ${{ github.sha }} - $(date -u)" > run.txt
+          git add -A
+          git commit -qm "Rapport de préparation Lumen Clash"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-lumen-setup || echo "::warning::Impossible de publier le rapport"

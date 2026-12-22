@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lumen Clash — laser game en réalité augmentée</title>
+<meta name="description" content="Ton téléphone est le blaster. Laser game en réalité augmentée, de 1 à 12 joueurs, sans compte et sans pub. iPhone, iPad et navigateur.">
+<meta name="theme-color" content="#0b0d12">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Lumen Clash — laser game en réalité augmentée">
+<meta property="og:description" content="Ton téléphone est le blaster. De 1 à 12 joueurs, sans compte et sans pub.">
+<meta property="og:image" content="img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="preload" href="/vendor/fonts/oswald-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<header class="bar">
+  <a class="brand" href="#top" aria-label="Lumen Clash">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="29" fill="none" stroke="currentColor" stroke-width="8"/><path d="M50 6v16M50 78v16M6 50h16M78 50h16" stroke="currentColor" stroke-width="8"/><path d="M57 24 36 55h12l-5 22 21-31H52z" fill="#ffd23f" stroke="#0b0d12" stroke-width="3" paint-order="stroke"/></svg>
+    <span>Lumen <b>Clash</b></span>
+  </a>
+  <nav class="nav" aria-label="Sections">
+    <a href="#principe" data-en="How it works">Le principe</a>
+    <a href="#modes" data-en="Modes">Modes</a>
+    <a href="#ecrans" data-en="Duo &amp; iPad">Duo &amp; iPad</a>
+    <a href="#prix" data-en="Pricing">Prix</a>
+    <a href="#questions" data-en="FAQ">Questions</a>
+  </nav>
+  <div class="bar-end">
+    <button class="lang" id="lang" type="button" aria-label="Language"><span data-l="fr">FR</span><i>/</i><span data-l="en">EN</span></button>
+    <a class="btn btn-y btn-s" data-play href="/" data-en="Play">Jouer</a>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- ───────────── Ouverture ───────────── -->
+<section class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow"><span data-en="Laser tag">Laser game</span><i></i><span data-en="Augmented reality">Réalité augmentée</span><i></i><span data-en="1 to 12 players">1 à 12 joueurs</span></p>
+    <h1>
+      <span data-en="Your phone">Ton téléphone</span>
+      <span data-en="is the">est le</span>
+      <span class="y">Blaster.</span>
+    </h1>
+    <p class="lede" data-en="The camera shows your living room. The game puts drones in it, and paints a target on your friends. Aim with the phone, fire with your thumb.">La caméra montre ton salon. Le jeu y pose des drones, et dessine une cible sur tes amis. Tu vises avec le téléphone, tu tires avec le pouce.</p>
+    <div class="cta">
+      <a class="btn btn-y" data-play href="/"><span data-en="Play in the browser">Jouer dans le navigateur</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></a>
+      <span class="soon"><b>iPhone · iPad</b><span data-en="App Store: coming soon">App Store : bientôt</span></span>
+    </div>
+    <ul class="specs">
+      <li><b>0</b><span data-en="ads">pub</span></li>
+      <li><b>0</b><span data-en="account">compte</span></li>
+      <li><b>35</b><span data-en="MB">Mo</span></li>
+      <li><b>6</b><span data-en="languages">langues</span></li>
+    </ul>
+  </div>
+
+  <div class="armory" id="armory">
+    <div class="ghost" id="ghost" aria-hidden="true">Pulse</div>
+    <div class="floor" aria-hidden="true"></div>
+    <canvas id="showcase" aria-label="Blaster en 3D"></canvas>
+    <p class="drag" data-en="Drag to rotate">Fais tourner du doigt</p>
+    <div class="sheet">
+      <div class="sheet-head">
+        <div>
+          <small><span data-en="Blaster">Blaster</span><b class="tag" id="w-tag" hidden>Pass Arène</b></small>
+          <h2 id="w-name">Pulse</h2>
+          <p id="w-desc">Automatique, polyvalent.</p>
+        </div>
+        <dl class="stats">
+          <div><dt data-en="Damage">Dégâts</dt><dd><i id="s-dmg"></i></dd><b id="v-dmg">12</b></div>
+          <div><dt data-en="Rate">Cadence</dt><dd><i id="s-rate"></i></dd><b id="v-rate">7.1/s</b></div>
+          <div><dt data-en="Magazine">Chargeur</dt><dd><i id="s-mag"></i></dd><b id="v-mag">24</b></div>
+        </dl>
+      </div>
+      <div class="tabs" id="tabs" role="tablist">
+        <button data-w="pulse" class="on" role="tab">Pulse</button>
+        <button data-w="scatter" role="tab" data-en="Scatter">Gerbe</button>
+        <button data-w="needle" role="tab" class="r" data-en="Needle">Aiguille</button>
+        <button data-w="lance" role="tab" class="p">Lance</button>
+        <button data-w="arc" role="tab" class="p">Arc</button>
+        <button data-w="echo" role="tab" class="p" data-en="Echo">Écho</button>
+        <button data-w="vortex" role="tab" class="p">Vortex</button>
+        <button data-w="nova" role="tab" class="p">Nova</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="tape" aria-hidden="true"><div><span>Pas de pub</span><span>Pas de compte</span><span>Pas de minuteur</span><span>Pas de coffres</span><span>Pas de scan de ta pièce</span><span>Pas de pub</span><span>Pas de compte</span><span>Pas de minuteur</span><span>Pas de coffres</span><span>Pas de scan de ta pièce</span></div></div>
+
+<!-- ───────────── Le principe ───────────── -->
+<section class="sec" id="principe">
+  <header class="sec-head">
+    <span class="num">01</span>
+    <h2 data-en="Thirty seconds to understand">Trente secondes pour comprendre</h2>
+  </header>
+  <ol class="steps">
+    <li>
+      <figure class="phone"><img src="img/home-iphone.jpg" alt="" loading="lazy" width="660" height="1431"></figure>
+      <div>
+        <span class="k">A</span>
+        <h3 data-en="Pick a blaster">Choisis un blaster</h3>
+        <p data-en="Two are yours from the first second, two more come with the Arena Pass. No levels to grind, no weapon to earn by playing for hours.">Deux sont à toi dès la première seconde, deux autres arrivent avec le Pass Arène. Aucun niveau à gravir, aucune arme à mériter à force d'heures de jeu.</p>
+      </div>
+    </li>
+    <li>
+      <figure class="phone"><img src="img/solo-iphone.jpg" alt="" loading="lazy" width="660" height="1431"></figure>
+      <div>
+        <span class="k">B</span>
+        <h3 data-en="Aim at the room">Vise la pièce</h3>
+        <p data-en="Drones and creatures stay where they are when you turn around. Alone, the game works offline: on a train, in a garden, anywhere.">Drones et créatures restent à leur place quand tu tournes sur toi-même. En solo, le jeu marche hors ligne : dans un train, un jardin, partout.</p>
+      </div>
+    </li>
+    <li>
+      <figure class="phone wide"><img src="img/versus-duo.jpg" alt="" loading="lazy" width="1500" height="1055"></figure>
+      <div>
+        <span class="k">C</span>
+        <h3 data-en="Tag your friends">Touche tes amis</h3>
+        <p data-en="The game spots people in the picture and frames them. Head, torso, limbs: each zone counts differently. Detection runs on your device; no image is ever sent.">Le jeu repère les personnes à l'image et les encadre. Tête, torse, membres : chaque zone compte différemment. La détection tourne sur ton appareil ; aucune image n'est envoyée.</p>
+      </div>
+    </li>
+  </ol>
+</section>
+
+<!-- ───────────── Modes ───────────── -->
+<section class="sec" id="modes">
+  <header class="sec-head">
+    <span class="num">02</span>
+    <h2 data-en="Five ways to play">Cinq façons de jouer</h2>
+  </header>
+  <div class="board" role="table">
+    <div role="row"><span class="n">1</span><b data-en="Solo invasion">Invasion solo</b><em><span data-en="1 player · offline">1 joueur · hors ligne</span><i class="free" data-en="Free">Gratuit</i></em><p data-en="Waves of drones, crawlers, swarms, then a boss. For the bus, or to warm up.">Des vagues de drones, de rampants, d'essaims, puis un boss. Pour le bus, ou pour s'échauffer.</p></div>
+    <div role="row"><span class="n">2</span><b data-en="Free-for-all">Chacun pour soi</b><em><span data-en="2 to 12 players">2 à 12 joueurs</span><i class="free" data-en="Free with 2">Gratuit à 2</i><i class="pass" data-en="3+ with Pass">3 et + avec le Pass</i></em><p data-en="A 4-letter code or a QR code, and everyone is in. Instant rematch: no waiting timer.">Un code de 4 lettres ou un QR code, et tout le monde est dedans. Revanche immédiate : aucun minuteur d'attente.</p></div>
+    <div role="row"><span class="n">3</span><b data-en="Teams">Équipes</b><em><span data-en="4 to 12 players">4 à 12 joueurs</span><i class="pass">Pass</i></em><p data-en="Two sides, balanced automatically. The host sets health, lives, duration, friendly fire.">Deux camps, équilibrés automatiquement. L'hôte règle les points de vie, les vies, la durée, le tir allié.</p></div>
+    <div role="row"><span class="n">4</span><b data-en="Co-op invasion">Invasion coop</b><em><span data-en="2 players and up">2 joueurs et plus</span><i class="pass">Pass</i></em><p data-en="Same waves as solo, shared between the whole room. You win or lose together.">Les mêmes vagues qu'en solo, partagées par toute la pièce. On gagne ou on perd ensemble.</p></div>
+    <div role="row"><span class="n">5</span><b data-en="Beacon">Balise</b><em><span data-en="A spare device">Un appareil en plus</span><i class="pass">Pass</i></em><p data-en="Stand an old phone or a tablet on a table: it becomes a turret that guards a zone, and a scoreboard for the whole room.">Pose un vieux téléphone ou une tablette sur une table : il devient une tourelle qui garde une zone, et un tableau des scores pour toute la pièce.</p></div>
+  </div>
+</section>
+
+<!-- ───────────── Grands écrans ───────────── -->
+<section class="sec" id="ecrans">
+  <header class="sec-head">
+    <span class="num">03</span>
+    <h2 data-en="Built for the fold, and for iPad">Pensé pour le pliable, et pour l'iPad</h2>
+  </header>
+  <figure class="tablet"><img src="img/console-ipad.jpg" alt="" loading="lazy" width="1600" height="1112"></figure>
+  <div class="duo">
+    <article>
+      <small data-en="Unfolded">Déplié</small>
+      <h3 data-en="Console mode">Mode Console</h3>
+      <p data-en="One half of the screen is the camera, with nothing on top of it. The trigger, ammo, gadgets, radar and scoreboard move to the other half, under your thumbs.">Une moitié de l'écran, c'est la caméra, sans rien par-dessus. La gâchette, les munitions, les gadgets, le radar et le classement passent sur l'autre moitié, sous les pouces.</p>
+    </article>
+    <article>
+      <small data-en="Folded at 90°">Plié à 90°</small>
+      <h3 data-en="Beacon mode">Mode Balise</h3>
+      <p data-en="Stand the phone on a table like a tiny laptop. It watches a doorway on its own and shows the score to everyone.">Pose le téléphone sur une table comme un petit ordinateur. Il surveille seul une porte et affiche le score à tout le monde.</p>
+    </article>
+    <article>
+      <small>iPad</small>
+      <h3 data-en="Same layout, bigger">La même chose, en grand</h3>
+      <p data-en="On a tablet the two-pane layout turns on by itself. The layout is recomputed on every fold and every rotation.">Sur tablette, la mise en page à deux panneaux s'active toute seule. Elle est recalculée à chaque pliage et à chaque rotation.</p>
+    </article>
+  </div>
+</section>
+
+<!-- ───────────── Prix ───────────── -->
+<section class="sec" id="prix">
+  <header class="sec-head">
+    <span class="num">04</span>
+    <h2 data-en="The host pays, everyone plays">L'hôte paie, tout le monde joue</h2>
+  </header>
+  <div class="price">
+    <article class="slab">
+      <small data-en="Forever">Pour toujours</small>
+      <h3 data-en="Free">Gratuit</h3>
+      <ul>
+        <li data-en="The full solo invasion, offline">Toute l'invasion solo, hors ligne</li>
+        <li data-en="Two-player duels">Le duel à 2 joueurs</li>
+        <li data-en="Three blasters: Pulse, Scatter, and the Needle you earn at rank 3">Trois blasters : Pulse, Gerbe, et l'Aiguille gagnée au rang 3</li>
+        <li data-en="A career: 12 ranks, a daily contract, your records">Une carrière : 12 rangs, un contrat du jour, tes records</li>
+        <li data-en="No ads, no account, no waiting timer">Ni pub, ni compte, ni minuteur</li>
+      </ul>
+    </article>
+    <article class="slab slab-y">
+      <small data-en="One-time purchase · iPhone and iPad app">Achat unique · app iPhone et iPad</small>
+      <h3 data-en="Arena Pass">Pass Arène</h3>
+      <ul>
+        <li data-en="All eight blasters: Lance, Arc, Echo, Vortex and Nova join in">Les huit blasters : Lance, Arc, Écho, Vortex et Nova en plus</li>
+        <li data-en="Games of 3 to 12 players">Des parties de 3 à 12 joueurs</li>
+        <li data-en="Teams, co-op invasion and Beacon">Les modes Équipes, Invasion coop et Balise</li>
+        <li data-en="Only the host needs it: in their game, everything is unlocked for the guests">Seul l'hôte en a besoin : chez lui, tout est débloqué pour ses invités</li>
+        <li data-en="Paid once, kept forever. Family Sharing included">Payé une fois, gardé pour toujours. Partage familial inclus</li>
+      </ul>
+    </article>
+    <article class="never">
+      <small data-en="What you will never find here">Ce que tu ne trouveras jamais ici</small>
+      <ul>
+        <li data-en="Ads">De la pub</li>
+        <li data-en="A subscription">Un abonnement</li>
+        <li data-en="Coins, gems or loot boxes">Des pièces, des gemmes ou des coffres</li>
+        <li data-en="Purchases to repeat">Des achats à refaire</li>
+        <li data-en="An account to create">Un compte à créer</li>
+      </ul>
+    </article>
+  </div>
+</section>
+
+<!-- ───────────── Questions ───────────── -->
+<section class="sec" id="questions">
+  <header class="sec-head">
+    <span class="num">05</span>
+    <h2 data-en="Questions">Questions</h2>
+  </header>
+  <div class="faq">
+    <details>
+      <summary data-en="What do I need to play?">De quoi ai-je besoin pour jouer ?</summary>
+      <p data-en="A phone or tablet with a rear camera. On iPhone and iPad: iOS 15 or later. In the browser it also runs on Android. Playing with others needs an internet connection; solo does not.">Un téléphone ou une tablette avec une caméra arrière. Sur iPhone et iPad : iOS 15 ou plus récent. Dans le navigateur, le jeu tourne aussi sur Android. Jouer à plusieurs demande une connexion ; le solo, non.</p>
+    </details>
+    <details>
+      <summary data-en="Where do the camera images go?">Où vont les images de la caméra ?</summary>
+      <p data-en="Nowhere. People are detected on your device and the picture never leaves it. The server only receives your nickname, your score and, with 3 players or more, a short colour summary of the outfits in view (a few dozen numbers, not a picture) so it knows who was hit.">Nulle part. La détection des personnes se fait sur ton appareil et l'image ne le quitte pas. Le serveur ne reçoit que ton pseudo, ton score et, à 3 joueurs ou plus, un court résumé des couleurs des tenues à l'image (quelques dizaines de nombres, pas une photo) pour savoir qui a été touché.</p>
+    </details>
+    <details>
+      <summary data-en="How do my friends join?">Comment mes amis me rejoignent-ils ?</summary>
+      <p data-en="You create a game and get a 4-letter code and a QR code. They scan it or type the code. No account, on their side either.">Tu crées une partie et tu obtiens un code de 4 lettres et un QR code. Ils le scannent ou tapent le code. Aucun compte, de leur côté non plus.</p>
+    </details>
+    <details>
+      <summary data-en="What if the connection drops mid-game?">Et si la connexion saute en pleine partie ?</summary>
+      <p data-en="The game reconnects by itself and gives you your seat back, score included. If the host leaves, someone else becomes host and the game goes on.">Le jeu se reconnecte tout seul et te rend ta place, score compris. Si l'hôte s'en va, quelqu'un d'autre devient hôte et la partie continue.</p>
+    </details>
+    <details>
+      <summary data-en="Is it safe to play indoors?">Peut-on jouer à l'intérieur sans risque ?</summary>
+      <p data-en="You look at the room through the screen, so clear the floor first: no stairs, no furniture corners, no roads. The game reminds you before the first match.">Tu regardes la pièce à travers l'écran, alors dégage le sol avant : pas d'escalier, pas de coin de meuble, pas de route. Le jeu te le rappelle avant la première partie.</p>
+    </details>
+    <details>
+      <summary data-en="What are its limits?">Quelles sont ses limites ?</summary>
+      <p data-en="In the iPhone and iPad app, virtual enemies hold their place in the room when you walk: step forward and they get closer. In the browser they only follow the rotation of your phone. In both cases they do not hide behind furniture yet. In dim light a night mode brightens the picture for detection, but a truly dark room stays hard. And two players dressed exactly alike cannot be told apart by a camera: the lobby warns you and tells you who should change.">Dans l'app iPhone et iPad, les ennemis virtuels gardent leur place dans la pièce quand tu marches : avance, ils se rapprochent. Dans le navigateur, ils suivent seulement la rotation du téléphone. Dans les deux cas, ils ne passent pas encore derrière les meubles. Dans la pénombre, un mode nuit éclaircit l'image pour la détection, mais une pièce vraiment noire reste difficile. Et deux joueurs habillés exactement pareil ne peuvent pas être distingués par une caméra : le salon te prévient et te dit qui doit se changer.</p>
+    </details>
+  </div>
+</section>
+
+<section class="end">
+  <h2><span data-en="Clear the couch.">Pousse le canapé.</span> <span class="y" data-en="We start.">On commence.</span></h2>
+  <a class="btn btn-y" data-play href="/"><span data-en="Play now">Jouer maintenant</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></a>
+</section>
+
+</main>
+
+<footer class="foot">
+  <span>Lumen Clash · 2026</span>
+  <nav>
+    <a href="/privacy.html" data-en="Privacy">Confidentialité</a>
+    <a href="#questions" data-en="Help">Aide</a>
+    <a href="mailto:hfreecsapple@gmail.com" data-en="Contact">Contact</a>
+    <a data-play href="/" data-en="Open the game">Ouvrir le jeu</a>
+  </nav>
+</footer>
+
+<script type="module" src="site.js"></script>
+</body>
+</html>

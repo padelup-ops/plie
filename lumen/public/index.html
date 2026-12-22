@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Lumen Clash</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="description" content="Laser game en réalité augmentée : ton téléphone est le blaster. Gratuit, sans compte, sans pub.">
+<meta name="theme-color" content="#0b0d12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lumen Clash">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body data-layout="single" data-posture="continuous">
+
+<!-- ====================== OUVERTURE ====================== -->
+<!-- Première image identique à l'écran de lancement de l'app (logo centré, 15 % du grand côté). Animée par js/boot.js. -->
+<div id="boot" class="boot" aria-hidden="true">
+  <div class="boot-half top">
+    <i class="boot-br tl"></i><i class="boot-br tr"></i>
+    <div class="boot-word"><span>Lumen</span></div>
+    <i class="boot-edge"></i>
+  </div>
+  <div class="boot-half bot">
+    <i class="boot-br bl"></i><i class="boot-br br"></i>
+    <i class="boot-edge"></i>
+    <div class="boot-word"><span>Clash</span></div>
+    <p class="boot-tag"></p>
+  </div>
+  <i class="boot-beam"></i>
+  <svg class="boot-mark" viewBox="0 0 100 100"><circle cx="50" cy="50" r="29" fill="none" stroke="#f4f6fa" stroke-width="8"/><path d="M50 6v16M50 78v16M6 50h16M78 50h16" stroke="#f4f6fa" stroke-width="8"/><path d="M57 24 36 55h12l-5 22 21-31H52z" fill="#ffd23f" stroke="#0b0d12" stroke-width="3" stroke-linejoin="miter" paint-order="stroke"/></svg>
+</div>
+
+<!-- ====================== ACCUEIL ====================== -->
+<main id="screen-home" class="screen home">
+  <div class="home-pane brand-pane">
+    <header class="topbar">
+      <div class="wordmark" role="img" aria-label="Lumen Clash">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="29" fill="none" stroke="currentColor" stroke-width="8"/><path d="M50 6v16M50 78v16M6 50h16M78 50h16" stroke="currentColor" stroke-width="8"/><path d="M57 24 36 55h12l-5 22 21-31H52z" fill="currentColor" stroke="var(--ink)" stroke-width="3" stroke-linejoin="miter" paint-order="stroke"/></svg>
+        <span><b>Lumen</b><b>Clash</b></span>
+      </div>
+      <label class="callsign">
+        <span data-i18n="home.name"></span>
+        <input id="in-name" type="text" maxlength="14" autocomplete="nickname" autocapitalize="words" spellcheck="false" data-i18n-ph="home.namePlaceholder">
+      </label>
+      <button id="btn-settings" class="tool" data-i18n-label="home.settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" stroke="currentColor" stroke-width="2" stroke-linecap="square"/><path d="M13 4.5h4v5h-4zM7 14.5h4v5H7z" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      </button>
+    </header>
+
+    <section id="hangar" class="hangar">
+      <div id="hangar-name" class="hangar-name" aria-hidden="true"></div>
+      <canvas id="showcase" class="showcase"></canvas>
+      <img id="showcase-img" class="showcase" alt="" hidden>
+      <button id="wp-prev" class="hangar-nav prev" data-i18n-label="home.prevWeapon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></button>
+      <button id="wp-next" class="hangar-nav next" data-i18n-label="home.nextWeapon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></button>
+      <div class="hangar-card">
+        <small data-i18n="lobby.loadout"></small>
+        <h2 id="wp-name"></h2>
+        <p id="wp-desc"></p>
+        <dl id="wp-stats" class="wp-stats"></dl>
+        <button id="wp-lock" class="wp-lock" hidden></button>
+      </div>
+    </section>
+    <div id="home-weapons" class="wp-tabs" role="tablist"></div>
+  </div>
+
+  <div class="home-pane menu-pane">
+    <button id="career-strip" class="career-strip">
+      <span class="cs-rank"><small id="cs-num"></small><b id="cs-rank"></b></span>
+      <span class="cs-meter"><i id="cs-fill"></i></span>
+      <em id="cs-xp"></em>
+      <span class="cs-row"><span class="cs-contract"><span data-i18n="career.contract"></span><span id="cs-pips" class="cs-pips"></span></span><span id="cs-streak" class="cs-streak" hidden></span></span>
+    </button>
+    <nav class="menu">
+      <button id="btn-resume-room" class="slab slab-resume" hidden></button>
+      <button id="btn-solo" class="slab slab-primary">
+        <i class="slab-n">01</i>
+        <span class="slab-t"><b data-i18n="home.solo"></b><small data-i18n="home.soloSub"></small></span>
+        <em id="home-best" class="slab-x"></em>
+      </button>
+      <button id="btn-create" class="slab">
+        <i class="slab-n">02</i>
+        <span class="slab-t"><b data-i18n="home.create"></b><small data-i18n="home.createSub"></small></span>
+        <svg class="slab-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>
+      </button>
+      <form id="join-form" class="slab slab-join" autocomplete="off">
+        <i class="slab-n">03</i>
+        <span class="slab-t"><b data-i18n="home.join"></b><small data-i18n="home.joinSub"></small></span>
+        <div class="join-row">
+          <input id="in-code" type="text" inputmode="text" maxlength="4" autocapitalize="characters" spellcheck="false" data-i18n-ph="home.joinPlaceholder" data-i18n-label="home.joinSub">
+          <button class="join-go" type="submit" data-i18n-label="home.join"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></button>
+        </div>
+        <label class="check"><input id="in-sentinel" type="checkbox"><span data-i18n="lobby.sentinel"></span></label>
+      </form>
+    </nav>
+    <p id="home-error" class="error" hidden></p>
+    <section id="contract" class="contract">
+      <header><b data-i18n="career.contract"></b><em id="contract-state"></em></header>
+      <ul id="contract-goals"></ul>
+    </section>
+    <div id="duo-card" class="duo-card" hidden>
+      <b data-i18n="duo.baseTitle"></b>
+      <p id="duo-card-text"></p>
+    </div>
+    <footer class="home-foot">
+      <button id="btn-howto" class="link" data-i18n="home.howto"></button>
+      <a class="link" href="/privacy.html" data-i18n="home.privacy"></a>
+    </footer>
+    <p class="fine" data-i18n="home.free"></p>
+    <p class="fine install-tip" id="install-tip" data-i18n="home.install" hidden></p>
+  </div>
+</main>
+
+<!-- ====================== INTRODUCTION (première ouverture) ====================== -->
+<div id="onboarding" class="onb" hidden>
+  <header class="onb-top">
+    <div id="onb-ticks" class="onb-ticks" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <button id="onb-skip" class="link" data-i18n="onb.skip"></button>
+  </header>
+  <div class="onb-body">
+    <section class="onb-step" data-step="0">
+      <div class="onb-art onb-art-weapon"><img id="onb-weapon" alt=""></div>
+      <small>01 / 04</small>
+      <h2 data-i18n="onb.s1Title"></h2>
+      <p data-i18n="onb.s1Text"></p>
+    </section>
+    <section class="onb-step" data-step="1" hidden>
+      <div class="onb-art">
+        <svg class="onb-target" viewBox="0 0 220 200" aria-hidden="true">
+          <g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" opacity=".55">
+            <circle cx="110" cy="38" r="20"/><path d="M78 70h64l10 62h-84z"/><path d="M78 74 52 128M142 74l26 54M92 132l-8 60M128 132l8 60"/>
+          </g>
+          <circle class="z-head" cx="110" cy="38" r="26"/><rect class="z-body" x="72" y="64" width="76" height="74"/>
+          <g class="reticle" stroke-width="3" fill="none"><circle cx="110" cy="100" r="22"/><path d="M110 70v12M110 118v12M80 100h12M128 100h12"/></g>
+        </svg>
+        <ul class="onb-zones">
+          <li class="z1" data-i18n="onb.zoneHead"></li><li class="z2" data-i18n="onb.zoneBody"></li><li class="z3" data-i18n="onb.zoneLimb"></li>
+        </ul>
+      </div>
+      <small>02 / 04</small>
+      <h2 data-i18n="onb.s2Title"></h2>
+      <p data-i18n="onb.s2Text"></p>
+    </section>
+    <section class="onb-step" data-step="2" hidden>
+      <div class="onb-art onb-art-hazard"><span></span></div>
+      <small>03 / 04</small>
+      <h2 data-i18n="safety.title"></h2>
+      <ul class="onb-list"><li data-i18n="safety.space"></li><li data-i18n="safety.people"></li><li data-i18n="safety.flash"></li></ul>
+    </section>
+    <section class="onb-step" data-step="3" hidden>
+      <div class="onb-art">
+        <svg class="onb-phone" viewBox="0 0 220 180" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+          <g transform="rotate(-14 110 90)"><rect x="72" y="18" width="76" height="144" rx="8"/><circle class="hl" cx="110" cy="46" r="11"/><circle class="hl" cx="110" cy="46" r="3.5"/><path d="M98 148h24" opacity=".5"/></g>
+          <path class="hl" d="M34 62a84 84 0 0 0 0 58M22 50a104 104 0 0 0 0 82M186 62a84 84 0 0 1 0 58M198 50a104 104 0 0 1 0 82"/>
+        </svg>
+      </div>
+      <small>04 / 04</small>
+      <h2 data-i18n="onb.s4Title"></h2>
+      <p data-i18n="onb.s4Text"></p>
+      <ul class="onb-perms">
+        <li id="onb-cam"><b data-i18n="onb.cam"></b><span data-perm="perm.camera"></span><em></em></li>
+        <li id="onb-motion"><b data-i18n="onb.motion"></b><span data-perm="perm.motion"></span><em></em></li>
+      </ul>
+      <label class="callsign callsign-big">
+        <span data-i18n="home.name"></span>
+        <input id="onb-name" type="text" maxlength="14" autocomplete="nickname" autocapitalize="words" spellcheck="false" data-i18n-ph="home.namePlaceholder">
+      </label>
+    </section>
+  </div>
+  <footer class="onb-foot">
+    <button id="onb-back" class="btn btn-ghost" data-i18n="common.back"></button>
+    <button id="onb-next" class="btn btn-accent"></button>
+  </footer>
+</div>
+
+<!-- ====================== SALON ====================== -->
+<main id="screen-lobby" class="screen lobby" hidden>
+  <header class="bar">
+    <button id="btn-leave" class="btn btn-ghost btn-small" data-i18n="lobby.leave"></button>
+    <h2 data-i18n="lobby.title"></h2>
+    <span id="lobby-conn" class="conn"></span>
+  </header>
+  <div class="lobby-grid">
+    <section class="panel invite">
+      <div class="invite-code">
+        <small data-i18n="lobby.code"></small>
+        <b id="lobby-code">····</b>
+        <div class="row">
+          <button id="btn-copy" class="btn btn-small" data-i18n="common.copy"></button>
+          <button id="btn-share" class="btn btn-small" data-i18n="common.share"></button>
+        </div>
+      </div>
+      <div class="qr"><canvas id="lobby-qr" width="148" height="148" aria-hidden="true"></canvas></div>
+      <p class="fine" data-i18n="lobby.invite"></p>
+    </section>
+
+    <section class="panel players">
+      <h3 id="lobby-count"></h3>
+      <ul id="lobby-players" class="plist"></ul>
+      <div class="row" id="team-row" hidden>
+        <button id="btn-team" class="btn btn-small" data-i18n="lobby.switchTeam"></button>
+        <button id="btn-shuffle" class="btn btn-small" data-i18n="lobby.shuffle" hidden></button>
+      </div>
+      <div class="scan-box">
+        <b data-i18n="lobby.scanTitle"></b>
+        <p class="fine" data-i18n="lobby.scanHelp"></p>
+        <p id="lobby-twins" class="fine twins" hidden></p>
+        <button id="btn-scan" class="btn btn-small" data-i18n="lobby.scanBtn"></button>
+      </div>
+    </section>
+
+    <section class="panel rules">
+      <h3 data-i18n="lobby.settings"></h3>
+      <p id="rules-note" class="fine" data-i18n="lobby.hostOnly"></p>
+      <div id="lobby-pass" class="pass-note"><span id="lobby-pass-text"></span><button id="btn-lobby-pass" class="btn btn-small" data-i18n="pass.roomUnlock" hidden></button></div>
+      <div class="seg" id="set-mode" role="group">
+        <button data-v="ffa" data-i18n="lobby.mode.ffa"></button>
+        <button data-v="teams" data-i18n="lobby.mode.teams"></button>
+        <button data-v="coop" data-i18n="lobby.mode.coop"></button>
+      </div>
+      <div class="rule-grid">
+        <label><span data-i18n="lobby.hp"></span><select id="set-hp"></select></label>
+        <label><span data-i18n="lobby.lives"></span><select id="set-lives"></select></label>
+        <label><span data-i18n="lobby.duration"></span><select id="set-duration"></select></label>
+        <label><span data-i18n="lobby.respawn"></span><select id="set-respawn"></select></label>
+        <label><span data-i18n="lobby.damage"></span><select id="set-dmgMul"></select></label>
+      </div>
+      <label class="switch"><input id="set-friendlyFire" type="checkbox"><span data-i18n="lobby.friendlyFire"></span></label>
+      <label class="switch"><input id="set-gadgets" type="checkbox"><span data-i18n="lobby.gadgets"></span></label>
+    </section>
+
+    <section class="panel loadout" id="loadout-panel">
+      <h3 data-i18n="lobby.loadout"></h3>
+      <div id="weapon-list" class="weapons"></div>
+    </section>
+
+    <section class="panel loadout" id="sentinel-panel" hidden>
+      <h3 data-i18n="duo.baseTitle"></h3>
+      <p class="fine" data-i18n="duo.baseHelp"></p>
+      <p class="fine ok" id="sentinel-posture" data-i18n="duo.basePosture" hidden></p>
+      <small data-i18n="duo.baseOwner"></small>
+      <div class="seg" id="sentinel-team" role="group">
+        <button data-v="" data-i18n="duo.baseNeutral"></button>
+        <button data-v="A" data-i18n="lobby.teamA"></button>
+        <button data-v="B" data-i18n="lobby.teamB"></button>
+      </div>
+    </section>
+  </div>
+  <footer class="lobby-actions">
+    <p id="lobby-hint" class="fine"></p>
+    <button id="btn-ready" class="btn btn-big" data-i18n="lobby.imReady"></button>
+    <button id="btn-start" class="btn btn-big btn-accent" data-i18n="lobby.start" hidden></button>
+  </footer>
+</main>
+
+<!-- ====================== JEU ====================== -->
+<main id="screen-game" class="screen game" hidden>
+  <div id="stage" class="stage">
+    <div class="virtual-bg" aria-hidden="true"></div>
+    <video id="cam" playsinline muted></video>
+    <canvas id="gl" class="fx gl"></canvas>
+    <canvas id="fx" class="fx"></canvas>
+    <div class="hud" id="hud">
+      <div class="hud-top">
+        <div class="hud-left">
+          <div class="hp" role="status"><div class="hp-bar"><i id="hud-hp-fill"></i></div><b id="hud-hp-num">100</b></div>
+          <span id="hud-shield" class="chip chip-shield" data-i18n="hud.shielded" hidden></span>
+          <canvas id="mini-radar" class="mini-radar" aria-hidden="true"></canvas>
+        </div>
+        <div class="hud-center"><div id="hud-timer" class="chip chip-timer">0:00</div><div id="hud-sub" class="chip chip-sub" hidden></div></div>
+        <div class="hud-right"><div id="hud-score" class="chip">0</div>
+          <button id="btn-pause" class="icon-btn" data-i18n-label="hud.pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button>
+        </div>
+      </div>
+      <div id="hud-feed" class="feed" aria-live="polite"></div>
+      <div id="hud-banner" class="banner" hidden><b></b><span></span></div>
+      <div id="hud-toast" class="toast" role="status" hidden></div>
+      <div id="hud-count" class="count" hidden></div>
+      <div id="hud-dead" class="dead" hidden><b id="hud-dead-title"></b><span id="hud-dead-sub"></span></div>
+      <div class="hud-bottom" id="hud-bottom">
+        <div class="gadgets" id="hud-gadgets">
+          <button id="gadget-shield" class="gadget" data-g="shield" data-i18n-label="gadget.shield"><em data-i18n="gadget.shield"></em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg><i></i></button>
+          <button id="gadget-overcharge" class="gadget" data-g="overcharge" data-i18n-label="gadget.overcharge"><em data-i18n="gadget.overcharge"></em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L5 14h6l-1 8 8-12h-6z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg><i></i></button>
+          <button id="gadget-medkit" class="gadget" data-g="medkit" data-i18n-label="gadget.medkit"><em data-i18n="gadget.medkit"></em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg><i></i></button>
+        </div>
+        <div class="triggers">
+          <button id="btn-zoom" class="pill" data-i18n="hud.zoom" hidden></button>
+          <button id="btn-lamp" class="pill" data-i18n="hud.lamp" hidden></button>
+          <button id="btn-reload" class="ammo" data-i18n-label="hud.reload"><b id="hud-ammo">0</b><span id="hud-mag">/0</span></button>
+          <button id="btn-fire" class="fire" data-i18n="hud.fire"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <aside id="tactical" class="tactical">
+    <div class="tac-info">
+      <h3 data-i18n="duo.tactical"></h3>
+      <div class="tac-radar-wrap" id="tac-radar-wrap"><canvas id="tac-radar" aria-hidden="true"></canvas><small data-i18n="duo.radar"></small></div>
+      <div class="tac-block" id="tac-board-wrap"><small data-i18n="duo.scoreboard"></small><ul id="tac-board" class="board"></ul></div>
+      <div class="tac-block"><small data-i18n="duo.feed"></small><div id="tac-feed" class="feed feed-static"></div></div>
+    </div>
+    <!-- écran déplié : les commandes quittent la vue caméra et viennent ici -->
+    <div id="tac-controls" class="tac-controls"></div>
+  </aside>
+
+  <div id="pause" class="sheet" hidden>
+    <div class="sheet-card">
+      <h2 data-i18n="hud.pause"></h2>
+      <ul id="pause-board" class="board"></ul>
+      <button id="btn-resume" class="btn btn-big btn-accent" data-i18n="hud.resume"></button>
+      <button id="btn-recenter" class="btn" data-i18n="hud.recenter"></button>
+      <button id="btn-pause-settings" class="btn" data-i18n="home.settings"></button>
+      <button id="btn-endgame" class="btn" data-i18n="hud.endGame" hidden></button>
+      <button id="btn-quit" class="btn btn-danger" data-i18n="hud.quit"></button>
+    </div>
+  </div>
+</main>
+
+<!-- ====================== RÉSULTATS ====================== -->
+<main id="screen-results" class="screen results" hidden>
+  <div class="results-head">
+    <small data-i18n="results.title"></small>
+    <h2 id="results-title"></h2>
+    <p id="results-sub"></p>
+  </div>
+  <div id="results-stats" class="stats"></div>
+  <section id="results-career" class="rc" hidden>
+    <header><b id="rc-rank"></b><em id="rc-gain"></em></header>
+    <div class="rc-meter"><i id="rc-fill"></i></div>
+    <p id="rc-next" class="fine"></p>
+    <ul id="rc-lines"></ul>
+  </section>
+  <ul id="results-board" class="board board-big"></ul>
+  <footer class="lobby-actions">
+    <p id="results-hint" class="fine"></p>
+    <button id="btn-rematch" class="btn btn-big btn-accent" data-i18n="results.rematch"></button>
+    <div class="row">
+      <button id="btn-to-lobby" class="btn" data-i18n="results.lobby" hidden></button>
+      <button id="btn-to-home" class="btn" data-i18n="results.home"></button>
+    </div>
+  </footer>
+</main>
+
+<!-- ====================== FEUILLES ====================== -->
+<div id="sheet-pass" class="sheet" hidden>
+  <div class="sheet-card sheet-scroll pass-card">
+    <header class="bar"><h2 data-i18n="pass.title"></h2><button class="btn btn-small" data-close data-i18n="common.close"></button></header>
+    <p class="pass-tag" data-i18n="pass.tag"></p>
+    <div id="pass-guns" class="pass-guns"></div>
+    <ul class="pass-list">
+      <li><b data-i18n="pass.b1"></b><span id="pass-b1d"></span></li>
+      <li><b data-i18n="pass.b2"></b></li>
+      <li><b id="pass-b3"></b></li>
+      <li><b data-i18n="pass.b4"></b></li>
+      <li><b data-i18n="pass.b5"></b></li>
+    </ul>
+    <button id="btn-pass-buy" class="btn btn-big btn-accent"></button>
+    <p id="pass-msg" class="fine" role="status"></p>
+    <button id="btn-pass-restore" class="link" data-i18n="pass.restore"></button>
+  </div>
+</div>
+
+<div id="sheet-career" class="sheet" hidden>
+  <div class="sheet-card sheet-scroll">
+    <header class="bar"><h2 data-i18n="career.title"></h2><button class="btn btn-small" data-close data-i18n="common.close"></button></header>
+    <div class="rc cr-top">
+      <header><b id="cr-rank"></b><em id="cr-xp"></em></header>
+      <div class="rc-meter"><i id="cr-fill"></i></div>
+      <p id="cr-next" class="fine"></p>
+    </div>
+    <p id="cr-streak" class="fine"></p>
+    <h3 class="sub" data-i18n="career.rewards"></h3>
+    <ul id="cr-rewards" class="cr-rewards"></ul>
+    <h3 class="sub" data-i18n="career.trail"></h3>
+    <div id="cr-trails" class="cr-trails"></div>
+    <h3 class="sub" data-i18n="career.records"></h3>
+    <div id="cr-records" class="stats"></div>
+    <p class="fine" data-i18n="career.note"></p>
+  </div>
+</div>
+
+<div id="sheet-settings" class="sheet" hidden>
+  <div class="sheet-card sheet-scroll">
+    <header class="bar"><h2 data-i18n="settings.title"></h2><button class="btn btn-small" data-close data-i18n="common.close"></button></header>
+    <label class="rowset"><span data-i18n="settings.language"></span><select id="st-lang"></select></label>
+    <div class="rowset col"><span data-i18n="settings.aim"></span>
+      <div class="seg" id="st-aim"><button data-v="fixed" data-i18n="settings.aim.fixed"></button><button data-v="gyro" data-i18n="settings.aim.gyro"></button><button data-v="touch" data-i18n="settings.aim.touch"></button></div>
+      <p class="fine" id="st-aim-desc"></p>
+    </div>
+    <label class="rowset"><span data-i18n="settings.reticleY"></span><input id="st-reticleY" type="range" min="0.3" max="0.6" step="0.01"></label>
+    <label class="rowset"><span data-i18n="settings.sensitivity"></span><input id="st-sensitivity" type="range" min="0.4" max="2" step="0.1"></label>
+    <div class="rowset"><span data-i18n="settings.hand"></span>
+      <div class="seg" id="st-hand"><button data-v="left" data-i18n="settings.hand.left"></button><button data-v="right" data-i18n="settings.hand.right"></button></div></div>
+    <label class="switch"><input id="st-autoReload" type="checkbox"><span data-i18n="settings.autoReload"></span></label>
+    <label class="switch"><input id="st-sound" type="checkbox"><span data-i18n="settings.sound"></span></label>
+    <label class="switch"><input id="st-haptics" type="checkbox"><span data-i18n="settings.haptics"></span></label>
+    <p class="fine" data-i18n="settings.hapticsNote"></p>
+    <label class="switch"><input id="st-flashes" type="checkbox"><span data-i18n="settings.flashes"></span></label>
+    <div class="rowset"><span data-i18n="settings.perf"></span>
+      <div class="seg" id="st-perf"><button data-v="auto" data-i18n="settings.perf.auto"></button><button data-v="eco" data-i18n="settings.perf.eco"></button><button data-v="high" data-i18n="settings.perf.high"></button></div></div>
+    <div class="rowset" id="row-walk" hidden><span data-i18n="settings.walk"></span>
+      <div class="seg" id="st-walk"><button data-v="auto" data-i18n="settings.walk.on"></button><button data-v="off" data-i18n="settings.walk.off"></button></div></div>
+    <div class="rowset"><span data-i18n="settings.duo"></span>
+      <div class="seg" id="st-duo"><button data-v="auto" data-i18n="settings.duo.auto"></button><button data-v="single" data-i18n="settings.duo.single"></button><button data-v="dual" data-i18n="settings.duo.dual"></button></div></div>
+    <div class="rowset"><span data-i18n="settings.duoSide"></span>
+      <div class="seg" id="st-duoSide"><button data-v="start" data-i18n="settings.duoSide.start"></button><button data-v="end" data-i18n="settings.duoSide.end"></button></div></div>
+    <div class="rowset col"><span data-i18n="settings.viewRot"></span>
+      <div class="seg" id="st-viewRot"><button data-v="0">0°</button><button data-v="90">90°</button><button data-v="180">180°</button><button data-v="270">270°</button></div>
+      <p class="fine" data-i18n="settings.viewRotDesc"></p>
+    </div>
+    <button id="st-intro" class="btn" data-i18n="settings.replayIntro"></button>
+    <button id="st-reset" class="btn" data-i18n="settings.reset"></button>
+  </div>
+</div>
+
+<div id="sheet-howto" class="sheet" hidden>
+  <div class="sheet-card sheet-scroll">
+    <header class="bar"><h2 data-i18n="howto.title"></h2><button class="btn btn-small" data-close data-i18n="common.close"></button></header>
+    <ol class="howto">
+      <li data-i18n="howto.1"></li><li data-i18n="howto.2"></li><li data-i18n="howto.3"></li><li data-i18n="howto.4"></li><li data-i18n="howto.5"></li>
+    </ol>
+    <div class="duo-card"><b data-i18n="duo.consoleTitle"></b><p data-i18n="duo.consoleHelp"></p></div>
+    <div class="duo-card"><b data-i18n="duo.baseTitle"></b><p data-i18n="duo.baseHelp"></p></div>
+  </div>
+</div>
+
+<div id="sheet-safety" class="sheet" hidden>
+  <div class="sheet-card">
+    <h2 data-i18n="safety.title"></h2>
+    <ul class="howto">
+      <li data-i18n="safety.space"></li><li data-i18n="safety.people"></li><li data-i18n="safety.flash"></li>
+      <li data-i18n="perm.camera"></li><li data-i18n="perm.motion"></li>
+    </ul>
+    <button id="btn-safety-go" class="btn btn-big btn-accent" data-i18n="safety.go"></button>
+  </div>
+</div>
+
+<div id="sheet-scan" class="sheet sheet-full" hidden>
+  <div class="scan-view">
+    <video id="scan-video" playsinline muted></video>
+    <canvas id="scan-fx" class="fx"></canvas>
+    <div class="scan-ui">
+      <header class="bar"><h2 data-i18n="lobby.scanPick"></h2><button class="btn btn-small" data-close data-i18n="common.close"></button></header>
+      <div id="scan-players" class="scan-players"></div>
+      <p id="scan-msg" class="toast toast-static"></p>
+      <button id="btn-scan-capture" class="btn btn-big btn-accent" data-i18n="lobby.scanCapture" disabled></button>
+    </div>
+  </div>
+</div>
+
+<div id="app-toast" class="toast toast-app" role="status" hidden></div>
+<div id="loading" class="loading" hidden><div class="spinner"></div><span id="loading-text"></span></div>
+
+<script type="module" src="/js/boot.js"></script>
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>

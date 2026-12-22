@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Lumen Clash — Confidentialité / Privacy</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<style>
+  @font-face { font-family: "Oswald"; src: url(/vendor/fonts/oswald-latin-wght-normal.woff2) format("woff2"); font-weight: 200 700; font-display: swap; }
+  body { margin: 0; background: #0b0d12; color: #eef1f6; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: calc(env(safe-area-inset-top, 0px) + 20px) 22px calc(env(safe-area-inset-bottom, 0px) + 40px); }
+  a.back { display: inline-block; padding: 10px 0; font: 600 12px ui-monospace, Menlo, monospace; letter-spacing: .09em; text-transform: uppercase; color: #eef1f6; text-decoration: underline; text-decoration-color: #ffd23f; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+  h1 { font: 700 40px/1 "Oswald", "Arial Narrow", sans-serif; text-transform: uppercase; margin: 18px 0 6px; }
+  h2 { font: 600 20px/1.2 "Oswald", "Arial Narrow", sans-serif; text-transform: uppercase; letter-spacing: .04em; color: #ffd23f; margin: 28px 0 6px; }
+  p, li { color: #c9cfdb; } ul { padding-inline-start: 20px; }
+  p a { color: #ffd23f; }
+  hr { border: 0; border-top: 1px solid #2c3344; margin: 36px 0; }
+  small { color: #9aa3b5; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="/">← Lumen Clash</a>
+
+  <h1>Confidentialité</h1>
+  <small>Dernière mise à jour : 22 décembre 2026</small>
+
+  <h2>En bref</h2>
+  <p>Lumen Clash ne demande aucun compte, n'affiche aucune publicité, ne contient aucun traceur et ne vend aucune donnée.</p>
+
+  <h2>Caméra</h2>
+  <p>La caméra sert à afficher la pièce et à repérer les joueurs. L'analyse de l'image se fait sur ton appareil. Les images ne sont ni enregistrées ni envoyées à nos serveurs.</p>
+
+  <h2>Capteurs de mouvement</h2>
+  <p>Ils servent à viser en bougeant l'appareil. Leurs mesures restent sur ton appareil.</p>
+
+  <h2>Parties à plusieurs</h2>
+  <p>Pendant une partie en ligne, le serveur reçoit et garde en mémoire, le temps de la partie :</p>
+  <ul>
+    <li>le pseudo que tu as choisi ;</li>
+    <li>les événements de jeu (tirs, points de vie, scores) ;</li>
+    <li>des « signatures de tenue » : 22 nombres au plus, qui résument les couleurs du haut et du bas d'une tenue (celle d'un joueur scanné dans le salon, ou celles des personnes à l'image au moment d'un tir), pour savoir qui est touché. Ce n'est pas une image et cela ne permet pas de reconnaître une personne.</li>
+  </ul>
+  <p>Ces informations disparaissent quand la partie se termine. Elles ne sont écrites dans aucune base de données. Comme tout serveur web, l'hébergeur peut conserver des journaux techniques (adresse IP, heure) pendant une durée limitée.</p>
+
+  <h2>Sur ton appareil</h2>
+  <p>Tes réglages, ton pseudo, tes records et ta progression de carrière (rang, contrat du jour, série) sont enregistrés sur ton appareil uniquement. Tu peux les effacer en supprimant l'application ou les données du site.</p>
+  <p>Dans l'application, le suivi de la marche (ARKit) calcule la position du téléphone dans la pièce. Ce calcul se fait sur l'appareil ; ni la position ni la forme de la pièce ne sont enregistrées ou envoyées.</p>
+
+  <h2>Achat du Pass Arène</h2>
+  <p>Le jeu est gratuit. Le Pass Arène est un achat unique, fait dans l'application par l'App Store d'Apple : nous ne recevons ni ton nom, ni ton adresse, ni ton moyen de paiement. Pour ouvrir une partie, l'application présente au serveur la preuve d'achat signée par Apple (un jeton technique, sans ton identité). Le serveur la vérifie, la garde en mémoire une heure au plus et ne l'écrit dans aucune base de données. Il n'y a ni publicité, ni abonnement, ni traceur.</p>
+
+  <h2>Enfants</h2>
+  <p>Le jeu ne collecte volontairement aucune donnée personnelle, quel que soit l'âge du joueur.</p>
+
+  <h2 id="contact">Contact</h2>
+  <p>Une question sur cette page, sur le jeu ou sur un achat ? Écris à <a href="mailto:hfreecsapple@gmail.com">hfreecsapple@gmail.com</a>.</p>
+
+  <hr>
+
+  <h1 lang="en">Privacy</h1>
+  <small lang="en">Last updated: 22 December 2026</small>
+  <div lang="en">
+    <h2>In short</h2>
+    <p>Lumen Clash needs no account, shows no ads, contains no trackers and sells no data.</p>
+    <h2>Camera</h2>
+    <p>The camera shows the room and spots players. Image analysis runs on your device. Images are never recorded or sent to our servers.</p>
+    <h2>Motion sensors</h2>
+    <p>They let you aim by moving the device. Their readings stay on your device.</p>
+    <h2>Multiplayer</h2>
+    <p>During an online match the server receives and keeps in memory, for the length of the match: the nickname you chose, game events (shots, health, scores) and “outfit signatures” — at most 22 numbers summarising the colours of the top and bottom of an outfit (a player scanned in the lobby, or the people in view when a shot is fired), used to tell who was hit. They are not images and cannot identify a person.</p>
+    <p>This information is discarded when the match ends and is not written to any database. Like any web server, the host may keep technical logs (IP address, time) for a limited period.</p>
+    <h2>On your device</h2>
+    <p>Your settings, nickname, records and career progress (rank, daily contract, streak) are stored on your device only. You can erase them by deleting the app or the site's data.</p>
+    <p>In the app, walk tracking (ARKit) works out where the phone is in the room. This happens on the device; neither the position nor the shape of the room is recorded or sent.</p>
+    <h2>Arena Pass purchase</h2>
+    <p>The game is free. The Arena Pass is a one-time purchase made in the app through Apple's App Store: we receive neither your name, your address nor your payment method. To open a match, the app shows the server the proof of purchase signed by Apple (a technical token, without your identity). The server checks it, keeps it in memory for one hour at most and writes it to no database. There are no ads, no subscription and no trackers.</p>
+    <h2>Children</h2>
+    <p>The game does not knowingly collect personal data from anyone, whatever their age.</p>
+    <h2>Contact</h2>
+    <p>A question about this page, the game or a purchase? Write to <a href="mailto:hfreecsapple@gmail.com">hfreecsapple@gmail.com</a>.</p>
+  </div>
+</main>
+</body>
+</html>
