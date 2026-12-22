@@ -57,6 +57,9 @@ réponses de confidentialité sont dans [docs/app-store.md](docs/app-store.md).
 La compilation et l'envoi à TestFlight passent par les workflows `lumen-setup.yml` et
 `lumen-testflight.yml` du dépôt. **L'app n'a pas encore été essayée sur un iPhone réel.**
 
+La vidéo promo (anglais, japonais, chinois ; vertical et paysage) se refait avec [tools/promo](tools/promo/README.md) :
+le vrai jeu, un joueur simulé, une pièce dessinée à la place de la caméra.
+
 ## Menu et première ouverture
 
 - Direction artistique « signalétique d'arène » : titres en Oswald, étiquettes en

@@ -1,0 +1,273 @@
+{
+ "en": {
+  "voice": "am_michael",
+  "code": "a",
+  "ui": "en",
+  "font": "",
+  "lines": {
+   "hook": {
+    "say": "Laser tag.",
+    "big": [
+     "Laser tag."
+    ],
+    "bigV": [
+     "Laser",
+     "tag."
+    ]
+   },
+   "no": {
+    "say": "No vests. No arena. No gear.",
+    "big": [
+     "No vests.",
+     "No arena.",
+     "No gear."
+    ]
+   },
+   "phone": {
+    "say": "Just your phone.",
+    "big": [
+     "Just your",
+     "phone."
+    ]
+   },
+   "logo": {
+    "say": "This is Lumen Clash.",
+    "big": [
+     "Lumen Clash"
+    ]
+   },
+   "solo": {
+    "say": "Your living room becomes the arena. Aim. Fire. Dodge.",
+    "kicker": "Solo · works offline",
+    "big": [
+     "Your living room",
+     "is the arena."
+    ],
+    "chips": [
+     "Aim",
+     "Fire",
+     "Dodge"
+    ]
+   },
+   "lobby": {
+    "say": "Share one code, and up to twelve friends jump in.",
+    "kicker": "2 to 12 players · no account",
+    "big": [
+     "One code.",
+     "Everyone's in."
+    ],
+    "joined": "{name} joined",
+    "players": "players"
+   },
+   "blasters": {
+    "say": "Eight blasters. Twelve ranks to climb.",
+    "kicker": "8 blasters · 12 ranks",
+    "big": [
+     "Pick your",
+     "blaster."
+    ]
+   },
+   "rush": {
+    "say": "And ninety seconds to beat your record.",
+    "kicker": "Time Attack",
+    "big": [
+     "90 seconds.",
+     "Beat your record."
+    ]
+   },
+   "end": {
+    "say": "Lumen Clash. Free on the App Store.",
+    "big": [
+     "Lumen Clash"
+    ],
+    "cta": "Free on the App Store",
+    "sub": "No account · No ads · iPhone & iPad"
+   }
+  },
+  "note": "Real gameplay · simulated room"
+ },
+ "ja": {
+  "voice": "jf_alpha",
+  "code": "j",
+  "ui": "ja",
+  "font": "Noto Sans JP",
+  "lines": {
+   "hook": {
+    "say": "レーザータグ。",
+    "big": [
+     "レーザータグ。"
+    ]
+   },
+   "no": {
+    "say": "ベストも、アリーナも、専用の機材も、いらない。",
+    "big": [
+     "ベスト不要。",
+     "アリーナ不要。",
+     "機材不要。"
+    ]
+   },
+   "phone": {
+    "say": "必要なのは、スマホだけ。",
+    "big": [
+     "必要なのは",
+     "スマホだけ。"
+    ]
+   },
+   "logo": {
+    "say": "これが、ルーメン・クラッシュ。",
+    "big": [
+     "Lumen Clash"
+    ]
+   },
+   "solo": {
+    "say": "リビングが、アリーナになる。狙って、撃って、かわせ。",
+    "kicker": "ソロ · オフラインOK",
+    "big": [
+     "リビングが",
+     "アリーナになる。"
+    ],
+    "chips": [
+     "狙う",
+     "撃つ",
+     "かわす"
+    ]
+   },
+   "lobby": {
+    "say": "コードひとつで、最大十二人の友だちが参加できる。",
+    "kicker": "2〜12人 · アカウント不要",
+    "big": [
+     "コードひとつで",
+     "みんな参加。"
+    ],
+    "joined": "{name} が参加",
+    "players": "人"
+   },
+   "blasters": {
+    "say": "ブラスターは八種類。ランクは十二段階。",
+    "kicker": "ブラスター8種 · 12ランク",
+    "big": [
+     "ブラスターを",
+     "選べ。"
+    ]
+   },
+   "rush": {
+    "say": "そして九十秒で、自己ベストに挑め。",
+    "kicker": "タイムアタック",
+    "big": [
+     "90秒。",
+     "自己ベストに挑め。"
+    ]
+   },
+   "end": {
+    "say": "ルーメン・クラッシュ。アップストアで、無料。",
+    "big": [
+     "Lumen Clash"
+    ],
+    "cta": "App Storeで無料",
+    "sub": "アカウント不要 · 広告なし · iPhone / iPad"
+   }
+  },
+  "note": "実際のゲーム画面 · 部屋はCG"
+ },
+ "zh": {
+  "voice": "zm_yunjian",
+  "code": "z",
+  "ui": "zh",
+  "font": "Noto Sans SC",
+  "lines": {
+   "hook": {
+    "say": "激光对战。",
+    "big": [
+     "激光对战。"
+    ]
+   },
+   "no": {
+    "say": "不用背心，不用场地，不用装备。",
+    "big": [
+     "不用背心。",
+     "不用场地。",
+     "不用装备。"
+    ]
+   },
+   "phone": {
+    "say": "只要一部手机。",
+    "big": [
+     "只要",
+     "一部手机。"
+    ]
+   },
+   "logo": {
+    "say": [
+     [
+      "z",
+      "这就是"
+     ],
+     [
+      "a",
+      "Lumen Clash."
+     ]
+    ],
+    "big": [
+     "Lumen Clash"
+    ]
+   },
+   "solo": {
+    "say": "你的客厅，就是竞技场。瞄准，开火，闪避。",
+    "kicker": "单人 · 可离线",
+    "big": [
+     "你的客厅",
+     "就是竞技场。"
+    ],
+    "chips": [
+     "瞄准",
+     "开火",
+     "闪避"
+    ]
+   },
+   "lobby": {
+    "say": "一个代码，最多十二位朋友一起加入。",
+    "kicker": "2 到 12 人 · 无需账号",
+    "big": [
+     "一个代码，",
+     "大家一起玩。"
+    ],
+    "joined": "{name} 已加入",
+    "players": "人"
+   },
+   "blasters": {
+    "say": "八把爆能枪，十二级军衔。",
+    "kicker": "8 把爆能枪 · 12 级军衔",
+    "big": [
+     "选好你的",
+     "爆能枪。"
+    ]
+   },
+   "rush": {
+    "say": "还有九十秒，挑战你的纪录。",
+    "kicker": "限时挑战",
+    "big": [
+     "90 秒。",
+     "挑战你的纪录。"
+    ]
+   },
+   "end": {
+    "say": [
+     [
+      "a",
+      "Lumen Clash."
+     ],
+     [
+      "z",
+      "现在就能免费下载。"
+     ]
+    ],
+    "big": [
+     "Lumen Clash"
+    ],
+    "cta": "App Store 免费下载",
+    "sub": "无需账号 · 无广告 · iPhone / iPad"
+   }
+  },
+  "note": "真实游戏画面 · 房间为模拟"
+ }
+}
