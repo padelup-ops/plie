@@ -244,10 +244,14 @@ struct AppSettingsView: View {
     /// The Game Pak's settings aren't observed: bumped on each change so the values redraw.
     @State private var tick = 0
     @AppStorage(AppIconChoice.key) private var appIcon = AppIconChoice.yellow.rawValue
+    /// Which cartridges are on the shelf: the same editor as the CARTRIDGES button of the open display.
+    @AppStorage(GameType.hiddenKey) private var hiddenStored = ""
+    @State private var editingShelf = false
 
     var body: some View {
         let _ = tick
         let on = String(localized: "ON"), off = String(localized: "OFF")
+        let hidden = GameType.hidden(in: hiddenStored).count
         OverlayPanel(title: "SETTINGS", subtitle: "THE APP AND EACH CONSOLE", onClose: close) {
             VStack(alignment: .leading, spacing: 18) {
                 section(String(localized: "APP")) {
@@ -256,6 +260,12 @@ struct AppSettingsView: View {
                         appState.previewsCartridge.toggle()
                     }
                     row(String(localized: "SOUND EFFECTS"), appState.isSoundOn ? on : off) { appState.isSoundOn.toggle() }
+                    row(String(localized: "CARTRIDGES"),
+                        hidden == 0 ? String(localized: "ALL SHOWN", comment: "Settings: no cartridge is hidden")
+                                    : String(localized: "\(hidden) HIDDEN", comment: "Settings: how many cartridges are hidden"),
+                        note: String(localized: "Hide the cartridges you don't play, or bring them back")) {
+                        editingShelf = true
+                    }
                 }
                 if UIApplication.shared.supportsAlternateIcons {
                     section(String(localized: "APP ICON")) { iconChoices }
@@ -296,6 +306,17 @@ struct AppSettingsView: View {
                         }
                     }
                 }
+                if SwitchEngine.isInstalled {
+                    // Two to four players: one controller each.
+                    section(String(localized: "SWITCH PLAYERS")) {
+                        ForEach(0..<SwitchPlayers.count, id: \.self) { player in
+                            row(SwitchPlayers.title(player), SwitchPlayers.label(player),
+                                note: player == 0 ? String(localized: "Connect two to four controllers: one for each player") : nil) {
+                                SwitchPlayers.cycle(player, by: 1)
+                            }
+                        }
+                    }
+                }
                 section("3DS") {
                     row(String(localized: "3DS CPU SPEED"), "\(GamePakSettings.n3dsClock)%") {
                         let all = [50, 75, 100]
@@ -314,6 +335,9 @@ struct AppSettingsView: View {
                     .retroFont(11, weight: .medium)
                     .foregroundStyle(.white.opacity(0.5))
             }
+        }
+        .sheet(isPresented: $editingShelf) {
+            ShelfEditor(hiddenStored: $hiddenStored)
         }
     }
 

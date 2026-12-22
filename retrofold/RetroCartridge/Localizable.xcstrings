@@ -166,6 +166,17 @@
         }
       }
     },
+    "%lld HIDDEN": {
+      "comment": "Settings: how many cartridges are hidden",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld MASQUÉES"
+          }
+        }
+      }
+    },
     "%lld KM/H": {
       "localizations": {
         "fr": {
@@ -541,6 +552,17 @@
         }
       }
     },
+    "ALL SHOWN": {
+      "comment": "Settings: no cartridge is hidden",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TOUTES"
+          }
+        }
+      }
+    },
     "APP": {
       "localizations": {
         "fr": {
@@ -588,6 +610,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "ARCADE"
+          }
+        }
+      }
+    },
+    "AUTO": {
+      "comment": "A player's controller is picked automatically",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AUTO"
           }
         }
       }
@@ -1010,16 +1043,6 @@
         }
       }
     },
-    "CONTINUE HERE": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CONTINUER ICI"
-          }
-        }
-      }
-    },
     "CONTROLLER": {
       "comment": "Settings: game controller button layout",
       "localizations": {
@@ -1180,6 +1203,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "CRT couleur"
+          }
+        }
+      }
+    },
+    "Connect two to four controllers: one for each player": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecte deux à quatre manettes : une par joueur"
           }
         }
       }
@@ -2086,6 +2119,16 @@
         }
       }
     },
+    "Hide the cartridges you don't play, or bring them back": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masque les cartouches que tu n'utilises pas, ou remets-les"
+          }
+        }
+      }
+    },
     "Highlight color": {
       "localizations": {
         "fr": {
@@ -2639,6 +2682,17 @@
         }
       }
     },
+    "NONE": {
+      "comment": "This player has no controller",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AUCUNE"
+          }
+        }
+      }
+    },
     "NOT ENOUGH FREE SPACE TO UNPACK THIS NSZ GAME": {
       "localizations": {
         "fr": {
@@ -2983,12 +3037,12 @@
         }
       }
     },
-    "PLAY HERE": {
+    "PLAY": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "JOUER ICI"
+            "value": "JOUER"
           }
         }
       }
@@ -3019,6 +3073,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "JOUE À TES JEUX SWITCH"
+          }
+        }
+      }
+    },
+    "PLAYER %lld": {
+      "comment": "Settings: which controller this Switch player holds",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JOUEUR %lld"
+          }
+        }
+      }
+    },
+    "PLAYERS": {
+      "comment": "Settings section: Switch players' controllers",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JOUEURS"
           }
         }
       }
@@ -3903,6 +3979,16 @@
         }
       }
     },
+    "SWITCH PLAYERS": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JOUEURS SWITCH"
+          }
+        }
+      }
+    },
     "SWITCH UPDATE ADDED: %@": {
       "localizations": {
         "fr": {
@@ -4358,6 +4444,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "HAUT SEUL"
+          }
+        }
+      }
+    },
+    "TOUCH": {
+      "comment": "Player 1 has no controller: the on-screen buttons",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TACTILE"
           }
         }
       }

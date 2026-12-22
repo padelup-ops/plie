@@ -46,6 +46,10 @@ final class SwitchEngine: @unchecked Sendable {
     /// The game's text entry: the engine calls the handler registered here, RetroFold answers with the reply.
     let keyboardHandler: (@convention(c) (UnsafeMutableRawPointer?) -> Void)?
     let keyboardReply: (@convention(c) (UnsafePointer<CChar>?, Int32) -> Void)?
+    /// Two to four players (engines built before them lack both): how many hold a controller, and each one's
+    /// buttons and sticks (player 0 is the first, the same pad as `input`).
+    let players: (@convention(c) (Int32) -> Void)?
+    let inputPlayer: (@convention(c) (Int32, Int64, Int32, Int32, Int32, Int32) -> Void)?
 
     private init() throws {
         guard let image = dlopen(Self.path, RTLD_NOW | RTLD_LOCAL) else { throw CocoaError(.executableLoad) }
@@ -65,6 +69,83 @@ final class SwitchEngine: @unchecked Sendable {
         gameFps = optional("texel_switch_game_fps")
         keyboardHandler = optional("texel_switch_keyboard_handler")
         keyboardReply = optional("texel_switch_keyboard_reply")
+        players = optional("texel_switch_players")
+        inputPlayer = optional("texel_switch_input_player")
+    }
+}
+
+// MARK: - Players (two to four controllers)
+
+/// Which controller each player of a Switch game holds. A player is on AUTO (the connected controllers in the
+/// order iOS lists them, after those picked for another player), on a controller picked from that list, or, for
+/// players 2 to 4, OFF. Player 1 without a controller plays on the screen's buttons.
+enum SwitchPlayers {
+    static let count = 4
+    static let auto = 0, off = -1
+
+    /// The player's choice: `auto`, `off`, or n for the nth connected controller.
+    static func choice(_ player: Int) -> Int {
+        let value = UserDefaults.standard.integer(forKey: "switch.player\(player + 1)")
+        return player == 0 && value == off ? auto : value
+    }
+
+    /// The connected controllers a Switch game can be played with.
+    static func controllers() -> [GCController] { GCController.controllers().filter { $0.extendedGamepad != nil } }
+
+    /// Each player's controller (nil: none), from the choices and what is connected now.
+    static func assigned() -> [GCController?] {
+        let all = controllers()
+        var result = [GCController?](repeating: nil, count: count)
+        var free = Array(all.indices)
+        // The controllers picked for a player first.
+        for player in 0..<count {
+            let picked = choice(player) - 1
+            if let at = free.firstIndex(of: picked) { result[player] = all[picked]; free.remove(at: at) }
+        }
+        // Then the players on AUTO, in order (as is a player whose controller is gone, or was picked twice).
+        for player in 0..<count where result[player] == nil && choice(player) != off {
+            guard let next = free.first else { break }
+            result[player] = all[next]
+            free.removeFirst()
+        }
+        return result
+    }
+
+    /// The first player's controller in a Switch game (nil: the screen's buttons).
+    static var first: GCExtendedGamepad? { assigned()[0]?.extendedGamepad }
+
+    /// A controller's name, short: "DUALSENSE", "XBOX", "PRO CONTROLLER"…
+    static func name(_ controller: GCController) -> String {
+        var name = (controller.vendorName ?? "").uppercased()
+        for end in [" WIRELESS CONTROLLER", " CONTROLLER"] where name.hasSuffix(end) && name.count > end.count {
+            name.removeLast(end.count)
+        }
+        return name.isEmpty ? String(localized: "CONTROLLER") : String(name.prefix(14))
+    }
+
+    /// What a player's row shows: "AUTO · DUALSENSE", "2 · XBOX", "AUTO · TOUCH", "OFF"…
+    static func label(_ player: Int) -> String {
+        let all = controllers(), picked = choice(player)
+        if picked == off { return String(localized: "OFF") }
+        if picked >= 1, picked <= all.count { return "\(picked) · \(name(all[picked - 1]))" }
+        let held = assigned()[player].map(name)
+            ?? (player == 0 ? String(localized: "TOUCH", comment: "Player 1 has no controller: the on-screen buttons")
+                            : String(localized: "NONE", comment: "This player has no controller"))
+        return String(localized: "AUTO", comment: "A player's controller is picked automatically") + " · " + held
+    }
+
+    /// The row's title: PLAYER 1 to PLAYER 4.
+    static func title(_ player: Int) -> String {
+        String(localized: "PLAYER \(player + 1)", comment: "Settings: which controller this Switch player holds")
+    }
+
+    /// The next choice (or the one before): AUTO, each connected controller, then OFF for players 2 to 4.
+    static func cycle(_ player: Int, by step: Int) {
+        let connected = controllers().count
+        let options = [auto] + (connected > 0 ? Array(1...connected) : []) + (player > 0 ? [off] : [])
+        let at = options.firstIndex(of: choice(player)) ?? 0
+        UserDefaults.standard.set(options[((at + step) % options.count + options.count) % options.count],
+                                  forKey: "switch.player\(player + 1)")
     }
 }
 
@@ -370,6 +451,8 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
     let pixelSize = CGSize(width: 1280, height: 720)
     let displayAspect: CGFloat = 16 / 9
     let hasTouch: Bool
+    /// The engine takes two to four players (one built before that has a single pad).
+    var takesPlayers: Bool { engine.players != nil && engine.inputPlayer != nil }
     private(set) var failure: String?
     private(set) var finished = false
 
@@ -544,9 +627,79 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
     private static let order: [PakButton?] = [.a, .b, .x, .y, .l3, .r3, .l, .r, .l2, .r2, .start, .select,
                                               .left, .up, .right, .down]
 
+    /// Who holds which controller, looked up again a few times a second (a controller connects, a choice changes
+    /// in the menu), and what players 2 to 4 last sent.
+    private var playerPads = [GCExtendedGamepad?](repeating: nil, count: SwitchPlayers.count)
+    private var playerTick = 0
+    private var toldPlayers: Int32 = -1
+    private var lastExtra = [[Int64]](repeating: [], count: SwitchPlayers.count)
+
+    private func refreshPlayers() {
+        guard let tell = engine.players, engine.inputPlayer != nil else {
+            // An engine with one player: the controller in use.
+            playerPads[0] = GCController.current?.extendedGamepad ?? GCController.controllers().first?.extendedGamepad
+            return
+        }
+        let assigned = SwitchPlayers.assigned()
+        for (player, controller) in assigned.enumerated() {
+            playerPads[player] = controller?.extendedGamepad
+            // The controller's own player light.
+            let index = GCControllerPlayerIndex(rawValue: player) ?? .indexUnset
+            if let controller, controller.playerIndex != index { controller.playerIndex = index }
+        }
+        // As many players as the last one who holds a controller (« -switchPlayersTest 2 »: at least that many,
+        // for the simulator tests, which have no controller).
+        let last = assigned.lastIndex { $0 != nil } ?? 0
+        let count = Int32(min(SwitchPlayers.count, max(last + 1, UserDefaults.standard.integer(forKey: "switchPlayersTest"))))
+        if count != toldPlayers {
+            toldPlayers = count
+            tell(count)
+            lastExtra = [[Int64]](repeating: [], count: SwitchPlayers.count)
+            GamePakLog.write("switch players: \(count)")
+        }
+    }
+
+    /// A controller's buttons and sticks, as the engine takes them (players 2 to 4: straight from the controller).
+    private static func state(of pad: GCExtendedGamepad) -> [Int64] {
+        var mask: Int64 = 0
+        func bit(_ index: Int, _ on: Bool) { if on { mask |= 1 << index } }
+        func axis(_ v: Float) -> Int64 { Int64(max(-1, min(1, v)) * 32767) }
+        // The face buttons by their letter (XBOX) or by their place, as on Nintendo hardware.
+        let byLetter = GamePakSettings.buttonLayout == .xbox
+        bit(0, byLetter ? pad.buttonA.isPressed : pad.buttonB.isPressed)
+        bit(1, byLetter ? pad.buttonB.isPressed : pad.buttonA.isPressed)
+        bit(2, byLetter ? pad.buttonX.isPressed : pad.buttonY.isPressed)
+        bit(3, byLetter ? pad.buttonY.isPressed : pad.buttonX.isPressed)
+        bit(4, pad.leftThumbstickButton?.isPressed == true)
+        bit(5, pad.rightThumbstickButton?.isPressed == true)
+        bit(6, pad.leftShoulder.isPressed)
+        bit(7, pad.rightShoulder.isPressed)
+        bit(8, pad.leftTrigger.isPressed)
+        bit(9, pad.rightTrigger.isPressed)
+        bit(10, pad.buttonMenu.isPressed)
+        bit(11, pad.buttonOptions?.isPressed == true)
+        bit(12, pad.dpad.left.isPressed)
+        bit(13, pad.dpad.up.isPressed)
+        bit(14, pad.dpad.right.isPressed)
+        bit(15, pad.dpad.down.isPressed)
+        return [mask, axis(pad.leftThumbstick.xAxis.value), axis(pad.leftThumbstick.yAxis.value),
+                axis(pad.rightThumbstick.xAxis.value), axis(pad.rightThumbstick.yAxis.value)]
+    }
+
     private func sendInput() {
         guard !stopped else { return }
-        let pad = GCController.current?.extendedGamepad ?? GCController.controllers().first?.extendedGamepad
+        if playerTick % 20 == 0 { refreshPlayers() }
+        playerTick &+= 1
+        // Players 2 to 4, each from their own controller (nothing held for a player without one).
+        if let send = engine.inputPlayer, toldPlayers > 1 {
+            for player in 1..<Int(toldPlayers) {
+                let state = playerPads[player].map(Self.state(of:)) ?? [0, 0, 0, 0, 0]
+                guard state != lastExtra[player] else { continue }
+                lastExtra[player] = state
+                send(Int32(player), state[0], Int32(state[1]), Int32(state[2]), Int32(state[3]), Int32(state[4]))
+            }
+        }
+        let pad = playerPads[0]
         var mask: Int64 = 0
         var axes: [Int32] = [0, 0, 0, 0]
         let held = down()
@@ -592,7 +745,17 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
     func setPaused(_ paused: Bool) {
         guard !stopped else { return }
         engine.pause(paused ? 1 : 0)
-        if paused { engine.input(0, 0, 0, 0, 0); lastMask = -1 }
+        if paused {
+            engine.input(0, 0, 0, 0, 0); lastMask = -1
+            releaseExtraPlayers()
+        }
+    }
+
+    /// Players 2 to 4 let go of everything (the game is paused or closes).
+    private func releaseExtraPlayers() {
+        guard let send = engine.inputPlayer, toldPlayers > 1 else { return }
+        for player in 1..<Int(toldPlayers) { send(Int32(player), 0, 0, 0, 0, 0) }
+        lastExtra = [[Int64]](repeating: [], count: SwitchPlayers.count)
     }
 
     func readAudio(_ out: UnsafeMutablePointer<Int16>, _ maxFrames: Int) -> Int { 0 }
@@ -606,6 +769,7 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
         guard !stopped else { return }
         stopped = true
         engine.input(0, 0, 0, 0, 0)
+        releaseExtraPlayers()
         engine.stop()
     }
 }

@@ -41,6 +41,9 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.overrideUserInterfaceStyle = .dark
         window.makeKeyAndVisible()
         self.window = window
+        // The system's own Light or Dark, read above the window (which is always dark): in Dark the library, the
+        // cover and the panels take darker tones of the equipped skin (SkinTheme.dark).
+        SystemAppearance.shared.follow(windowScene)
         for context in connectionOptions.urlContexts { SwitchBridge.handle(context.url) }
     }
 
@@ -51,13 +54,37 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func sceneDidBecomeActive(_ scene: UIScene) {
         SwitchBridge.refresh()
+        if let windowScene = scene as? UIWindowScene { SystemAppearance.shared.read(windowScene) }
+    }
+}
+
+/// Whether the system is in Dark Mode. The app's window is always dark (the console is designed that way), so
+/// SwiftUI's `colorScheme` never changes inside it: this reads the scene's own trait instead, and the menus
+/// observe it.
+@MainActor @Observable final class SystemAppearance {
+    static let shared = SystemAppearance()
+    /// « -systemDark YES » / « -systemDark NO »: fixed for a simulator test.
+    private let forced: Bool? = UserDefaults.standard.object(forKey: "systemDark") == nil
+        ? nil : UserDefaults.standard.bool(forKey: "systemDark")
+    private(set) var isDark = false
+
+    func read(_ scene: UIWindowScene) {
+        let dark = forced ?? (scene.traitCollection.userInterfaceStyle == .dark)
+        if dark != isDark { isDark = dark }
+    }
+
+    func follow(_ scene: UIWindowScene) {
+        read(scene)
+        scene.registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (scene: UIWindowScene, _: UITraitCollection) in
+            SystemAppearance.shared.read(scene)
+        }
     }
 }
 
 /// Hosts the SwiftUI root.
 ///
 /// The outer display honors supported orientations like any iPhone: upright, or
-/// the landscape orientation that puts the hinge on top. The inner
+/// sideways either way round. The inner
 /// display ignores supported orientations (Apple: "Prepare your app for
 /// iPhone Duo"), so there the layout adapts to whatever orientation the
 /// system picks and always splits at the fold. See DESIGN.md §4.
@@ -66,8 +93,8 @@ final class ConsoleHostingController: UIHostingController<RootView> {
     
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
         guard let screen = view.window?.windowScene?.screen else { return .all }
-        // Outer display: upright like any phone, or sideways with the hinge on top.
-        if DuoDisplay(size: screen.bounds.size) == .outer { return [.portrait, .landscapeLeft] }
+        // Outer display: upright like any phone, or sideways either way round (hinge on top or at the bottom).
+        if DuoDisplay(size: screen.bounds.size) == .outer { return [.portrait, .landscapeLeft, .landscapeRight] }
         return ShotMode.forcedOrientation ?? .all
     }
 

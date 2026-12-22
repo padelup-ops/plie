@@ -143,7 +143,7 @@ jobs:
             # Après le jeu, l'app revient à la bibliothèque et lance dmg-acid2 : le cœur doit se fermer proprement.
             cp roms/dmg-acid2.gb "$DATA/Documents/suivant.gb"
             xcrun simctl launch --console-pty "$UDID" "$BID" -AppleLanguages "(en)" -shot gamepak -gamepakROM "$DATA/Documents/$NAME" \
-              -gamepakNext "$DATA/Documents/suivant.gb" -gamepakTouchPad YES -gamepakSticks YES -gamePak.fps YES > "out/$(printf %02d $N)-$NAME-console.txt" 2>&1 &
+              -gamepakNext "$DATA/Documents/suivant.gb" -gamepakTouchPad YES -gamepakSticks YES -gamePak.fps YES -switchPlayersTest 2 > "out/$(printf %02d $N)-$NAME-console.txt" 2>&1 &
             LP=$!
             sleep 8
             xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "out/$(printf %02d $N)-$NAME-jeu.png" > /dev/null 2>&1 || true
@@ -253,6 +253,37 @@ jobs:
             sleep 11
             xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "out/couverture-jeu-${V%%:*}.png" > /dev/null 2>&1
           done
+          # Couché dans l'autre sens (charnière en bas : la caméra est en haut à gauche) : l'image en bas, sous la
+          # caméra ; boutons à l'écran (le bouton menu entre − et +), puis manette.
+          for V in "inverse:-gamepakTouchPad YES" "inverse-manette:-gamepakController YES"; do
+            xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
+            xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" -emulateCover YES -coverPlay YES -shot gamepak \
+              -gamepakType "Game Boy Pak" -gamepakROM "$DATA/Documents/couverture.gb" -gamepakSticks YES -gamepakAspect 1.7778 \
+              -coverFlipped YES ${V#*:} > /dev/null 2>&1
+            sleep 11
+            xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "out/couverture-jeu-${V%%:*}.png" > /dev/null 2>&1
+          done
+          # Mode sombre (tons plus sombres de la coque) : le carrousel et les onglets sur l'écran extérieur simulé,
+          # l'étagère de l'écran ouvert ; puis le vrai réglage du système (sombre, puis clair).
+          for P in cover skins settings labels screen; do
+            xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
+            xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" -emulateCover YES -systemDark YES -shot $P > /dev/null 2>&1
+            sleep 8
+            xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "out/sombre-$P.png" > /dev/null 2>&1
+          done
+          for V in "sombre-etagere:-systemDark YES" "clair-etagere:-systemDark NO"; do
+            xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
+            xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" -shot library ${V#*:} > /dev/null 2>&1
+            sleep 8
+            xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "out/${V%%:*}.png" > /dev/null 2>&1
+          done
+          for A in dark light; do
+            xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
+            xcrun simctl ui "$UDID" appearance $A
+            xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" -shot library > /dev/null 2>&1
+            sleep 8
+            xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "out/systeme-$A-etagere.png" > /dev/null 2>&1
+          done
           # Le menu pause et sa page RÉGLAGES sur l'écran extérieur (couché puis debout) : rien de coupé.
           attends() { for i in $(seq 1 200); do grep -q "$1" "$DATA/Documents/gamepak-log.txt" 2>/dev/null && return 0; sleep 0.25; done; }
           for V in "couche:" "debout:-emulateCoverUpright YES"; do
@@ -358,6 +389,14 @@ jobs:
               vue ecran-$L 7 -AppleLanguages "($L)" -shot screen $COUCHE
               vue etiquettes-$L 7 -AppleLanguages "($L)" -shot labels $COUCHE
             done
+            if [ "$O" = "portrait" ]; then
+              # Mode sombre sur le vrai écran extérieur : forcé, puis par le réglage du système.
+              vue carrousel-sombre 7 -AppleLanguages "(en)" -shot cover -systemDark YES
+              vue coques-sombre 7 -AppleLanguages "(en)" -shot skins -systemDark YES
+              xcrun simctl ui "$UDID" appearance dark
+              vue carrousel-systeme-sombre 7 -AppleLanguages "(en)" -shot cover
+              xcrun simctl ui "$UDID" appearance light
+            fi
             vue grille 9 -AppleLanguages "(en)" -coverPlay YES -shot gamepak $COUCHE
             jeu jeu 11 -gamepakTouchPad YES $COUCHE
             jeu jeu-haut 11 -gamepakTouchPad YES -gamePak.coverToTop YES $COUCHE

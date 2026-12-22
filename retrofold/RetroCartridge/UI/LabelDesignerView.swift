@@ -271,36 +271,44 @@ struct LabelDesignerView: View {
                 swatches
             }
 
+            // Each on one row that slides sideways, like the sound packs in the cartridge shop.
             section("TOOL") {
-                HStack(spacing: 8) {
+                slidingRow {
                     toolButton(.pencil, title: String(localized: "DRAW"), symbol: "pencil")
                     toolButton(.fill, title: String(localized: "FILL"), symbol: "drop.fill")
+                    Button {
+                        hapticManager.playHaptic(.buttonPress)
+                        isMirrored.toggle()
+                    } label: {
+                        RetroCapsuleLabel(
+                            title: String(localized: "MIRROR"),
+                            systemImage: "arrow.left.and.right.righttriangle.left.righttriangle.right",
+                            tint: menuTheme.accent,
+                            filled: isMirrored
+                        )
+                    }
+                    .buttonStyle(CartridgePressStyle())
+                    .accessibilityLabel("Mirror drawing")
+                    .accessibilityValue(isMirrored ? String(localized: "On") : String(localized: "Off"))
                 }
-                Button {
-                    hapticManager.playHaptic(.buttonPress)
-                    isMirrored.toggle()
-                } label: {
-                    RetroCapsuleLabel(
-                        title: String(localized: "MIRROR"),
-                        systemImage: "arrow.left.and.right.righttriangle.left.righttriangle.right",
-                        tint: menuTheme.accent,
-                        filled: isMirrored
-                    )
-                }
-                .buttonStyle(CartridgePressStyle())
-                .accessibilityLabel("Mirror drawing")
-                .accessibilityValue(isMirrored ? String(localized: "On") : String(localized: "Off"))
             }
 
             section("EDIT") {
-                HStack(spacing: 8) {
+                slidingRow {
                     actionButton(String(localized: "UNDO"), symbol: "arrow.uturn.backward", isEnabled: !history.isEmpty, action: undo)
                     actionButton(String(localized: "CLEAR"), symbol: "trash", isEnabled: art != .blank, action: clear)
+                    actionButton(String(localized: "ORIGINAL"), symbol: "arrow.counterclockwise", isEnabled: game.map { art != PixelArt.label(for: $0) } ?? false, action: restoreOriginal)
                 }
-                actionButton(String(localized: "ORIGINAL"), symbol: "arrow.counterclockwise", isEnabled: game.map { art != PixelArt.label(for: $0) } ?? false, action: restoreOriginal)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func slidingRow<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) { content() }
+                .padding(.vertical, 2)
+        }
     }
 
     private func section<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {

@@ -56,6 +56,13 @@ enum PauseMenuItem: Int, CaseIterable, Sendable {
     case stickLayout
     case coverPicture
     case back
+    // Switch: which controller each player holds.
+    case player1
+    case player2
+    case player3
+    case player4
+
+    static let players: [PauseMenuItem] = [.player1, .player2, .player3, .player4]
 
     var title: String {
         switch self {
@@ -89,6 +96,10 @@ enum PauseMenuItem: Int, CaseIterable, Sendable {
         case .cpuClock: return String(localized: "3DS CPU SPEED", comment: "Settings: emulated 3DS processor speed")
         case .stickLayout: return String(localized: "STICK & D-PAD", comment: "Settings: Switch on-screen left stick above or below the D-Pad")
         case .coverPicture: return String(localized: "OUTER SCREEN", comment: "Settings: where a Switch game's picture sits on the Duo's outer display")
+        case .player1: return SwitchPlayers.title(0)
+        case .player2: return SwitchPlayers.title(1)
+        case .player3: return SwitchPlayers.title(2)
+        case .player4: return SwitchPlayers.title(3)
         }
     }
 

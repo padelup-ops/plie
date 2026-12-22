@@ -161,19 +161,15 @@ struct SkinPickerView: View {
                 .tracking(2.5)
                 .foregroundStyle(menuTheme.accent.opacity(0.85))
 
-            // One row when they fit; on the narrow outer display, as many rows as needed (none cut off).
-            ViewThatFits(in: .horizontal) {
+            // One row that slides sideways, like the sound packs in the cartridge shop.
+            ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(SoundPack.allCases) { pack in
                         soundPackChip(pack)
                     }
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 8, alignment: .leading)],
-                          alignment: .leading, spacing: 8) {
-                    ForEach(SoundPack.allCases) { pack in
-                        soundPackChip(pack)
-                    }
-                }
+                // Room for a pressed chip's scale and the selected one's edge.
+                .padding(.vertical, 2)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

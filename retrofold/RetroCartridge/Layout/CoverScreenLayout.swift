@@ -22,6 +22,9 @@ public struct CoverScreenLayout: View {
     @AppStorage(GameType.hiddenKey) private var hiddenStored = ""
     private var shelf: [GameType] { GameType.shelf.filter { !GameType.hidden(in: hiddenStored).contains($0) } }
 
+    /// The room above the page pill and below it (between the details and PLAY).
+    private static let pillGap: CGFloat = 16
+
     public init() {}
 
     public var body: some View {
@@ -32,13 +35,12 @@ public struct CoverScreenLayout: View {
                     carousel(cartridgeWidth: min(geo.size.width * 0.62, geo.size.height * 0.46 * CartridgeView.aspectRatio))
                         .frame(height: geo.size.height * 0.56)
                     details(alignment: .center)
+                    // The page pill, then PLAY right under it: as much room above the pill as below it.
                     pageIndicator
-                        .padding(.top, 14)
-                    Spacer(minLength: 12)
+                        .padding(.vertical, Self.pillGap)
                     playHereButton
-                        .padding(.bottom, 10)
                     unfoldPrompt
-                        .padding(.bottom, 20)
+                    Spacer(minLength: 12)
                 }
                 .frame(maxWidth: .infinity)
             } else {
@@ -51,13 +53,14 @@ public struct CoverScreenLayout: View {
                     Spacer()
                     details(alignment: .leading)
                     pageIndicator
-                        .padding(.top, 16)
-                    Spacer()
+                        .padding(.vertical, Self.pillGap)
                     playHereButton
-                        .padding(.bottom, 10)
                     unfoldPrompt
+                    Spacer()
                 }
                 .padding(.vertical, 24)
+                // A little away from the cartridge.
+                .padding(.leading, 26)
                 .padding(.trailing, 20)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -115,7 +118,7 @@ public struct CoverScreenLayout: View {
                 )
                 .frame(width: cartridgeWidth)
                 .padding(.vertical, 20)
-                // A tap on the cartridge opens it, as PLAY HERE does (a locked one opens the store on its pack).
+                // A tap on the cartridge opens it, as PLAY does (a locked one opens the store on its pack).
                 .contentShape(Rectangle())
                 .onTapGesture { open(game) }
                 .accessibilityAddTraits(.isButton)
@@ -181,7 +184,7 @@ public struct CoverScreenLayout: View {
         withAnimation(.easeInOut(duration: 0.25)) { appState.playsOnCover = true }
     }
 
-    /// PLAY HERE under the selected cartridge: the same as a tap on it.
+    /// PLAY under the page pill: the same as a tap on the selected cartridge.
     @ViewBuilder
     private var playHereButton: some View {
         let game = appState.selectedGameType
@@ -189,7 +192,7 @@ public struct CoverScreenLayout: View {
             Button {
                 open(game)
             } label: {
-                Label(appState.activeGame?.gameType == game ? String(localized: "CONTINUE HERE") : String(localized: "PLAY HERE"),
+                Label(appState.activeGame?.gameType == game ? String(localized: "CONTINUE") : String(localized: "PLAY"),
                       systemImage: "play.fill")
                     .retroFont(15, weight: .heavy, maxScale: 1.35, wraps: false)
                     .tracking(2)
@@ -203,7 +206,7 @@ public struct CoverScreenLayout: View {
         }
     }
 
-    /// Only for a cartridge that can't be played yet (which pack unlocks it): the others have PLAY HERE.
+    /// Only for a cartridge that can't be played yet (which pack unlocks it), in PLAY's place.
     @ViewBuilder private var unfoldPrompt: some View {
         if !storeManager.isPlayable(appState.selectedGameType) { lockedPrompt }
     }
@@ -263,12 +266,14 @@ struct CoverConsole: View {
                     let toTop = (pak.current?.system == .ns || pak.hasTouchSticks) && GamePakSettings.coverToTop
                     let buttons = !GamePakGame.hasController
                     let revision = GamePakSettings.revision
+                    let flipped = CoverMargins.displayIsFlipped
                     GeometryReader { geo in
                         let insets = geo.safeAreaInsets
                         let full = CGSize(width: geo.size.width + insets.leading + insets.trailing,
                                           height: geo.size.height + insets.top + insets.bottom)
                         let margins = CoverMargins(top: insets.top, bottom: insets.bottom,
-                                                   leading: insets.leading, trailing: insets.trailing, toTop: toTop)
+                                                   leading: insets.leading, trailing: insets.trailing, toTop: toTop,
+                                                   flipped: flipped)
                         GamePakDSScreen(game: pak, showsButtons: buttons, revision: revision, edgeToEdge: false, cover: margins)
                             .frame(width: full.width, height: full.height)
                             .offset(x: -insets.leading, y: -insets.top)

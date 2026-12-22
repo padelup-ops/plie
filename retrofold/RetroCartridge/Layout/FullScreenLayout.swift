@@ -546,7 +546,7 @@ struct FoldSplit {
 // MARK: - Choosing the cartridges on the shelf
 
 /// Every cartridge with a switch: off takes it off the shelf and out of the cover carousel.
-private struct ShelfEditor: View {
+struct ShelfEditor: View {
     @Binding var hiddenStored: String
     @Environment(\.dismiss) private var dismiss
 

@@ -56,6 +56,17 @@ struct GamePakDSScreen: View {
                     PakMenuCorner(game: game, top: corner?.top, trailing: corner?.trailing)
                 }
             }
+            // A Switch game's on-screen buttons: the menu button midway between − and +, wherever the layout
+            // puts those two.
+            .overlayPreferenceValue(PakPillPlaces.self) { places in
+                GeometryReader { proxy in
+                    if showsButtons, menuBetween, let minus = places[.select], let plus = places[.start] {
+                        let a = proxy[minus], b = proxy[plus]
+                        menuButton(size: a.height * 1.3)
+                            .position(x: (a.midX + b.midX) / 2, y: (a.midY + b.midY) / 2)
+                    }
+                }
+            }
         }
         .ignoresSafeArea(.all, edges: edgeToEdge ? .all : [])
         .statusBarHidden()
@@ -134,27 +145,32 @@ struct GamePakDSScreen: View {
         .frame(width: size.width, height: size.height)
     }
 
-    /// The Duo's outer display held sideways (hinge on top), one screen with the buttons over it: the picture
-    /// runs from the left edge to the right one. The camera's hole is then in the bottom right corner, so the
-    /// picture starts at the top edge and stops above it (or takes the whole height when the player asks for
-    /// it). The buttons are larger than on the open display and keep to the middle of the height, clear of the
-    /// corners.
+    /// The Duo's outer display held sideways, one screen with the buttons over it: the picture runs from the
+    /// left edge to the right one. Hinge on top, the camera's hole is in the bottom right corner: the picture
+    /// starts at the top edge and stops above it. The other way round (hinge at the bottom) the hole is in the
+    /// top left corner: the picture sits at the bottom edge, under it. Either way it takes the whole height
+    /// when the player asks for it. The buttons are larger than on the open display and keep to the middle of
+    /// the height, clear of the corners.
     private func coverSingle(size: CGSize, cover: CoverMargins) -> some View {
         let aspect = max(game.screenAspect, 0.1)
         let low = cover.cameraIsLow
+        let high = cover.flipped
         // What the picture keeps clear of, above and below.
-        let clearTop = cover.toTop || low ? 0 : max(cover.top, 30)
-        let clearBottom = cover.toTop ? 0 : (low ? CoverMargins.camera : cover.bottom)
+        let clearTop = cover.toTop || low ? 0 : (high ? CoverMargins.camera : max(cover.top, 30))
+        let clearBottom = cover.toTop || high ? 0 : (low ? CoverMargins.camera : cover.bottom)
         let room = max(0, size.height - clearTop - clearBottom)
         let stretched = GamePakSettings.scale == .stretch
         let height = stretched ? room : min(size.width / aspect, room)
         let width = stretched ? size.width : min(size.width, height * aspect)
-        // Camera at the top (the system says so): as low as the bottom margin lets it.
-        let y = cover.toTop || low ? 0 : max(clearTop, size.height - max(cover.bottom, 12) - height)
-        // The buttons: clear of the rounded corners; a column never reaches the camera's corner (its last
-        // button, START, is in the middle of the column's width).
-        let padTop = low ? 14 : max(cover.top, 30)
-        let padBottom = low ? 14 : cover.bottom
+        // Camera at the top: the picture as low as it goes (down to the bottom edge when the display is held
+        // the other way round, to the bottom margin when the system keeps one).
+        let y = cover.toTop || low ? 0
+            : (high ? size.height - height : max(clearTop, size.height - max(cover.bottom, 12) - height))
+        // The buttons: clear of the rounded corners; a column never reaches the camera's corner at the bottom
+        // (its last button, START, is in the middle of the column's width). At the top the first row (L) would:
+        // there the buttons start under the camera.
+        let padTop = high ? CoverMargins.camera : (low ? 14 : max(cover.top, 30))
+        let padBottom = low || high ? 14 : cover.bottom
         let unit = min(size.width / 14, max(0, size.height - padTop - padBottom) / tallness)
         return ZStack(alignment: .top) {
             gameScreen
@@ -166,7 +182,7 @@ struct GamePakDSScreen: View {
                     Spacer(minLength: 0)
                     rightButtons(unit: unit).frame(width: unit * 4.4)
                 }
-                .padding(.horizontal, low ? unit * 0.5 : max(cover.side, unit * 0.5))
+                .padding(.horizontal, low || high ? unit * 0.5 : max(cover.side, unit * 0.5))
                 .padding(.top, padTop)
                 .padding(.bottom, padBottom)
                 .frame(maxHeight: .infinity)
@@ -386,18 +402,8 @@ struct GamePakDSScreen: View {
                     PakHoldIcon(symbol: "backward.fill", unit: unit) { game.holdRewinding($0) }
                         .accessibilityLabel("Rewind")
                 }
-                Button {
-                    game.pause()
-                } label: {
-                    // The symbol alone, centered in its bubble.
-                    Image(systemName: "line.3.horizontal")
-                        .font(.system(size: unit * 0.26, weight: .bold))
-                        .foregroundStyle(.white.opacity(0.8))
-                        .frame(width: unit * 0.7, height: unit * 0.7)
-                        .background(Circle().fill(Color.white.opacity(0.14)))
-                        .contentShape(Circle())
-                }
-                .accessibilityLabel("Menu")
+                // The Switch's menu button is midway between − and + instead (see the body).
+                if !menuBetween { menuButton(size: unit * 0.7) }
             }
             // The Switch: the left stick over the D-Pad, or the other way round (GAME OPTIONS).
             if game.hasTouchSticks && GamePakSettings.dpadOnTop { dpad(unit: unit) }
@@ -448,6 +454,25 @@ struct GamePakDSScreen: View {
             pill(name(.start), .start, unit: unit)
         }
         .frame(maxWidth: unit * 4.2)
+    }
+
+    /// A Switch game: the menu button sits midway between the − and + buttons, not in the left column.
+    private var menuBetween: Bool { game.hasTouchSticks }
+
+    /// The on-screen menu button: opens the pause menu.
+    private func menuButton(size: CGFloat) -> some View {
+        Button {
+            game.pause()
+        } label: {
+            // The symbol alone, centered in its bubble.
+            Image(systemName: "line.3.horizontal")
+                .font(.system(size: size * 0.37, weight: .bold))
+                .foregroundStyle(.white.opacity(0.8))
+                .frame(width: size, height: size)
+                .background(Circle().fill(Color.white.opacity(0.14)))
+                .contentShape(Circle())
+        }
+        .accessibilityLabel("Menu")
     }
 
     private func dpad(unit: CGFloat) -> some View {
@@ -503,7 +528,17 @@ struct GamePakDSScreen: View {
                     .overlay(Text(title).font(.pixel(unit * 0.22, bold: true)).foregroundStyle(PadInk.label))
             }
             .accessibilityLabel(title)
+            // Where − and + are: the Switch's menu button goes midway between them.
+            .anchorPreference(key: PakPillPlaces.self, value: .bounds) { b == .select || b == .start ? [b: $0] : [:] }
         }
+    }
+}
+
+/// Where the SELECT (−) and START (+) buttons are on screen.
+private struct PakPillPlaces: PreferenceKey {
+    static var defaultValue: [PakButton: Anchor<CGRect>] { [:] }
+    static func reduce(value: inout [PakButton: Anchor<CGRect>], nextValue: () -> [PakButton: Anchor<CGRect>]) {
+        value.merge(nextValue()) { _, new in new }
     }
 }
 
@@ -511,8 +546,8 @@ struct GamePakDSScreen: View {
 /// right for the clock and the toolbar; during a game those are hidden, so the game is laid out on the display
 /// itself and keeps clear of the camera alone: a round hole in the top right corner of the display held upright,
 /// 29 to 67 points from the top edge and from the right one (measured on the folded simulator). Held sideways,
-/// hinge on top, that corner is the bottom right one. `toTop`: the player asked for the picture right up to the
-/// top edge, camera or not.
+/// hinge on top, that corner is the bottom right one; the other way round (`flipped`, hinge at the bottom) it is
+/// the top left one. `toTop`: the player asked for the picture right up to the top edge, camera or not.
 struct CoverMargins: Equatable {
     /// The display's safe area, as the system gives it.
     var top: CGFloat
@@ -520,6 +555,15 @@ struct CoverMargins: Equatable {
     var leading: CGFloat
     var trailing: CGFloat
     var toTop: Bool
+    /// Held sideways with the hinge at the bottom: the camera is in the top left corner.
+    var flipped = false
+
+    /// The outer display is held sideways the other way round (« -coverFlipped YES » in the simulator tests).
+    @MainActor static var displayIsFlipped: Bool {
+        if UserDefaults.standard.bool(forKey: "coverFlipped") { return true }
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        return scene?.effectiveGeometry.interfaceOrientation == .landscapeRight
+    }
 
     /// How far from its edge the camera's hole reaches, with a little air.
     static let camera: CGFloat = 72
@@ -529,12 +573,13 @@ struct CoverMargins: Equatable {
     var side: CGFloat { max(leading, trailing) }
 
     /// Held sideways: the camera is in the bottom corner, unless the system keeps the top for it.
-    var cameraIsLow: Bool { top <= bottom + 20 }
+    var cameraIsLow: Bool { !flipped && top <= bottom + 20 }
 
     /// What the layouts that are not made for this display (two screens, buttons beside the picture) stay inside.
     func keep(upright: Bool) -> EdgeInsets {
         if upright { return EdgeInsets(top: Self.camera, leading: 0, bottom: Self.uprightBottom, trailing: 0) }
         if cameraIsLow { return EdgeInsets(top: 12, leading: 12, bottom: Self.camera, trailing: 12) }
+        if flipped { return EdgeInsets(top: Self.camera, leading: 12, bottom: 12, trailing: 12) }
         return EdgeInsets(top: max(top, 30), leading: side, bottom: bottom, trailing: side)
     }
 
@@ -542,7 +587,7 @@ struct CoverMargins: Equatable {
     /// upright, just under the camera; sideways, in the free top corner.
     func menuCorner(upright: Bool) -> (top: CGFloat, trailing: CGFloat) {
         if upright { return (Self.camera + 4, 29) }
-        if cameraIsLow { return (14, 14) }
+        if cameraIsLow || flipped { return (14, 14) }
         return (max(top, 30) + 8, max(side, 6) + 8)
     }
 }

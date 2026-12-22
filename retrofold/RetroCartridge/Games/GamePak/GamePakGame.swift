@@ -505,6 +505,8 @@ final class GamePakGame: PixelGameProtocol {
         if current?.system == .ns { controls.append(.stickLayout) }
         controls.append(.buttons)
         if cheatsSupported { controls.append(.cheats) }
+        // Switch: which controller each of the four players holds.
+        let players: [PauseMenuItem] = (machine as? SwitchMachine)?.takesPlayers == true ? PauseMenuItem.players : []
         var more: [PauseMenuItem] = []
         if current?.system != .ns { more.append(.speed) }
         if machine?.rewindable ?? false { more.append(.rewind) }
@@ -518,9 +520,10 @@ final class GamePakGame: PixelGameProtocol {
         return [
             PauseMenuSection(title: String(localized: "DISPLAY", comment: "Settings section"), items: display),
             PauseMenuSection(title: String(localized: "CONTROLS", comment: "Settings section"), items: controls),
+            PauseMenuSection(title: String(localized: "PLAYERS", comment: "Settings section: Switch players' controllers"), items: players),
             PauseMenuSection(title: String(localized: "SOUND", comment: "Settings section"), items: [.gameSound]),
             PauseMenuSection(title: String(localized: "MORE", comment: "Settings section"), items: more),
-        ]
+        ].filter { !$0.items.isEmpty }
     }
 
     /// Every settings row, in order.
@@ -531,6 +534,10 @@ final class GamePakGame: PixelGameProtocol {
         let on = String(localized: "ON"), off = String(localized: "OFF")
         let cheats = current.map { GamePakCheats.list($0.id) } ?? []
         return [
+            .player1: "< \(SwitchPlayers.label(0)) >",
+            .player2: "< \(SwitchPlayers.label(1)) >",
+            .player3: "< \(SwitchPlayers.label(2)) >",
+            .player4: "< \(SwitchPlayers.label(3)) >",
             .saveState: "< " + String(localized: "SLOT \(slot)", comment: "Game Pak save slot") + " >",
             .loadState: "< \(GamePakSlots.label(current, slot)) >",
             .speed: "< \(fastForward ? "\(GamePakSettings.fastSpeed)X" : off) >",
@@ -627,6 +634,8 @@ final class GamePakGame: PixelGameProtocol {
             nextStartToast()
         case .buttons:
             GamePakSettings.buttonLayout = GamePakSettings.buttonLayout == .nintendo ? .xbox : .nintendo
+        case .player1, .player2, .player3, .player4:
+            SwitchPlayers.cycle(PauseMenuItem.players.firstIndex(of: item) ?? 0, by: confirm ? 1 : step)
         default:
             return false
         }
@@ -1075,7 +1084,11 @@ final class GamePakGame: PixelGameProtocol {
     /// layouts: the bottom face button is B and the right one A, as on Nintendo hardware positions);
     /// in the library, the D-Pad and A / B pick a game. Double-tapping the Options / Select button pauses.
     private func pollController() {
-        guard let pad = GCController.current?.extendedGamepad ?? GCController.controllers().first?.extendedGamepad else {
+        // In a Switch game the first player's own controller (the others have theirs: SwitchPlayers); anywhere
+        // else, whichever controller is in use.
+        let inSwitchGame = gameState == .playing && current?.system == .ns && SwitchEngine.isInstalled
+        guard let pad = inSwitchGame ? SwitchPlayers.first
+            : GCController.current?.extendedGamepad ?? GCController.controllers().first?.extendedGamepad else {
             if !padHeld.isEmpty { padHeld.removeAll() }
             padStick = .zero
             return

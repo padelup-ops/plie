@@ -178,9 +178,11 @@ public struct AdaptiveConsoleLayout: View {
         }
     }
 
-    /// The skin the console shows, which the library and overlays follow.
+    /// The skin the console shows, which the library and overlays follow: as it is in Light Mode, in darker
+    /// tones in Dark Mode. (The console itself and the grids of games keep their own colors.)
     private var equippedTheme: SkinTheme {
-        SkinManager.theme(for: storeManager.effectiveSkin(appState.selectedSkin))
+        let theme = SkinManager.theme(for: storeManager.effectiveSkin(appState.selectedSkin))
+        return SystemAppearance.shared.isDark ? theme.dark : theme
     }
 
     /// A running console on the inner display is immersive: no bars.
@@ -231,7 +233,7 @@ public struct AdaptiveConsoleLayout: View {
         }
     }
 
-    /// A running console is immersive on both displays: no bars, no app icon (on the cover, PLAY HERE).
+    /// A running console is immersive on both displays: no bars, no app icon (on the cover, PLAY).
     private var showsConsole: Bool {
         if postureManager.isCompactWidth { return appState.playsOnCover && appState.activeGame != nil }
         return appState.isGameActive
@@ -305,16 +307,14 @@ public struct AdaptiveConsoleLayout: View {
         audioManager.playCartridgeClick()
         hapticManager.playHaptic(.buttonPress)
         withAnimation(LibraryOverlays.animation) {
-            // Skins, Screen, Labels and Records replace each other; the store stacks on top.
-            if flag != \AppState.isStoreVisible {
-                appState.isSkinSelectorVisible = false
-                appState.isScreenSettingsVisible = false
-                appState.isRecordsVisible = false
-                appState.isLabelDesignerVisible = false
-                appState.isSettingsVisible = false
-            } else {
-                appState.storeHighlight = nil
-            }
+            // A tab closes whichever one was open, the store included (opened from inside a panel, on a locked
+            // item, the store still stacks on top of it).
+            let tabs: [ReferenceWritableKeyPath<AppState, Bool>] = [
+                \.isSkinSelectorVisible, \.isScreenSettingsVisible, \.isRecordsVisible, \.isLabelDesignerVisible,
+                \.isSettingsVisible, \.isStoreVisible,
+            ]
+            for tab in tabs where tab != flag && appState[keyPath: tab] { appState[keyPath: tab] = false }
+            if flag == \AppState.isStoreVisible { appState.storeHighlight = nil }
             appState[keyPath: flag] = true
         }
     }

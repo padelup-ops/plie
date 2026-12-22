@@ -98,6 +98,28 @@ struct ScreenSettingsView: View {
 
     // MARK: - Mode cards
 
+    /// A mode's name and what it looks like. `reserves`: the room of two lines for the name and three for the
+    /// description, whatever their length.
+    private func nameAndSummary(_ mode: ScreenMode, reserves: Bool) -> some View {
+        VStack(spacing: 5) {
+            Text(mode.uppercasedTitle)
+                .retroFont(13, weight: .heavy)
+                .tracking(tight ? 0.5 : 1.5)
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.center)
+                .lineLimit(tight ? 2 : 1, reservesSpace: reserves)
+                .minimumScaleFactor(tight ? 0.8 : 0.6)
+
+            Text(mode.summary)
+                .retroFont(tight ? 10 : 11, weight: .medium)
+                .foregroundStyle(.white.opacity(0.5))
+                .multilineTextAlignment(.center)
+                .lineLimit(tight ? 3 : 1, reservesSpace: reserves)
+                .minimumScaleFactor(tight ? 0.85 : 0.7)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
     private func modeCard(_ mode: ScreenMode) -> some View {
         let isSelected = mode == effectiveSettings.mode
         let isUnlocked = storeManager.isUnlocked(mode)
@@ -118,20 +140,13 @@ struct ScreenSettingsView: View {
                     .padding(.top, 4)
 
                 VStack(spacing: 5) {
-                    Text(mode.uppercasedTitle)
-                        .retroFont(13, weight: .heavy)
-                        .tracking(tight ? 0.5 : 1.5)
-                        .foregroundStyle(.white)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(tight ? 2 : 1, reservesSpace: tight)
-                        .minimumScaleFactor(tight ? 0.8 : 0.6)
-
-                    Text(mode.summary)
-                        .retroFont(tight ? 10 : 11, weight: .medium)
-                        .foregroundStyle(.white.opacity(0.5))
-                        .multilineTextAlignment(.center)
-                        .lineLimit(tight ? 3 : 1, reservesSpace: tight)
-                        .minimumScaleFactor(tight ? 0.85 : 0.7)
+                    // The description sits right under the name, on one line or two. On the outer display the
+                    // room for the longest name and description is still kept (the hidden copy), so the cards
+                    // of a row are the same height; what is left over goes under the description.
+                    ZStack(alignment: .top) {
+                        if tight { nameAndSummary(mode, reserves: true).hidden().accessibilityHidden(true) }
+                        nameAndSummary(mode, reserves: false)
+                    }
 
                     status(isSelected: isSelected, isUnlocked: isUnlocked)
                 }
