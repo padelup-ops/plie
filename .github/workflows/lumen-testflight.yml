@@ -101,12 +101,22 @@ jobs:
             echo "JEU $(ls "$APP/public" | tr '\n' ' ')"
             echo "TAILLE $(du -sh "$APP" | cut -f1)"
             echo "FRAMEWORKS $(ls "$APP/Frameworks" 2>/dev/null | tr '\n' ' ')"
+            for W in "$APP"/Watch/*.app; do
+              [ -e "$W" ] || continue
+              echo "MONTRE $(basename "$W") | $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$W/Info.plist") | $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$W/Info.plist") ($(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$W/Info.plist")) | watchOS $(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$W/Info.plist") | compagnon $(/usr/libexec/PlistBuddy -c 'Print :WKCompanionAppBundleIdentifier' "$W/Info.plist")"
+            done
           } | tee contenu.txt
+          # l'app de la montre voyage dans celle de l'iPhone : sans elle, le radar au poignet n'existe pas
+          ls -d "$APP"/Watch/*.app >/dev/null
           test -f "$APP/public/index.html"
           test -f "$APP/public/vendor/three/three.min.mjs"
           for F in "$APP"/Frameworks/*.framework "$APP"/Frameworks/*.dylib; do
             [ -e "$F" ] || continue
             codesign -f -s - "$F"
+          done
+          for W in "$APP"/Watch/*.app; do
+            [ -e "$W" ] || continue
+            codesign -f -s - "$W"
           done
           codesign -f -s - "$APP"
 

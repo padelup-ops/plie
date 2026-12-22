@@ -365,4 +365,7 @@ export default {
   'results.chain': 'Mejor racha',
   'career.rec.rush': 'Récord contrarreloj',
   'settings.music': 'Música',
+  'watch.on': 'Radar activo en tu muñeca',
+  'watch.open': 'Abre Lumen Clash en tu reloj',
+  'watch.install': 'Instálala desde la app Watch del iPhone',
 };

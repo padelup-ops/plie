@@ -329,6 +329,46 @@ await test('solo contre la montre : temps qui file, hors combat puis retour, fin
   noErrors([p]); await closeAll([p]);
 });
 
+await test('Apple Watch : le radar part vers la montre pendant la partie, les coups aussi, et tout s’arrête au menu', async () => {
+  const p = await page(IPHONE);
+  await p.fill('#in-name', 'Nova');
+  check(await state(p, () => document.getElementById('row-watch').hidden), 'sans montre, les réglages n’en parlent pas');
+  // une montre jumelée, l'app ouverte au poignet : on écoute ce que le jeu lui envoie
+  await p.evaluate(async () => {
+    window.__sent = [];
+    window.Capacitor = { nativePromise: (plugin, method, opts) => { window.__sent.push({ plugin, method, opts, at: performance.now() }); return Promise.resolve({}); } };
+    const w = await import('/js/watch.js');
+    Object.assign(w.watch, { supported: true, paired: true, installed: true, reachable: true }); w.watch.onChange(w.watch);
+  });
+  check(await state(p, () => !document.getElementById('row-watch').hidden && document.getElementById('st-watch').textContent) === 'Radar actif au poignet', 'réglages : radar actif');
+  await p.click('#btn-solo');
+  await waitScreen(p, 'game');
+  await p.waitForFunction(() => window.__lumen.mode?.enemies.length > 0 && window.__sent.some((m) => m.method === 'update' && JSON.parse(m.opts.p).b.length > 0), null, { timeout: 10000 });
+  await sleep(1200);
+  const seen = await state(p, () => {
+    const m = window.__lumen.mode, ups = window.__sent.filter((x) => x.method === 'update');
+    const last = JSON.parse(ups[ups.length - 1].opts.p), gaps = ups.slice(1).map((x, i) => x.at - ups[i].at);
+    return { n: ups.length, minGap: Math.min(...gaps), last, enemies: m.enemies.filter((e) => ['drone', 'crawler', 'swarm', 'boss', 'bolt', 'orb'].includes(e.type)).length, hp: m.hp, wave: m.wave,
+      all: window.__sent.every((x) => x.plugin === 'LumenWatch'), waves: window.__sent.filter((x) => x.method === 'event' && x.opts.name === 'wave').length };
+  });
+  check(seen.all && seen.n >= 4 && seen.minGap >= 190, 'cinq envois par seconde au plus ' + JSON.stringify({ n: seen.n, minGap: seen.minGap }));
+  check(seen.last.s === 'game' && seen.last.m === 'solo' && seen.last.hp === 100 && seen.last.l === String(seen.wave) && seen.last.a === 1, 'paquet de partie ' + JSON.stringify(seen.last));
+  check(seen.last.b.length > 0 && seen.last.b.length <= seen.enemies + 2 && seen.last.b.every((b) => b.length === 4 && Math.abs(b[0]) <= 180 && b[1] >= 0 && b[1] <= 100), 'points du radar ' + JSON.stringify(seen.last.b));
+  check(seen.waves === 1, 'début de vague annoncé au poignet');
+  // touché : un coup au poignet, et la vie suit
+  await p.evaluate(() => { const m = window.__lumen.mode; m.shieldUntil = 0; m.hurt(30); });
+  await p.waitForFunction(() => window.__sent.some((x) => x.method === 'event' && x.opts.name === 'hit') && window.__sent.filter((x) => x.method === 'update').some((x) => JSON.parse(x.opts.p).hp === 70), null, { timeout: 4000 });
+  // montre baissée : plus rien ne part
+  const before = await state(p, async () => { const w = await import('/js/watch.js'); w.watch.reachable = false; return window.__sent.length; });
+  await sleep(700);
+  check(await state(p, () => window.__sent.length) === before, 'montre au repos : aucun envoi');
+  await p.evaluate(async () => { const w = await import('/js/watch.js'); w.watch.reachable = true; });
+  // retour au menu : la montre repasse en attente
+  await p.click('#btn-pause'); await p.click('#btn-quit'); await waitScreen(p, 'home');
+  check(await state(p, () => window.__sent[window.__sent.length - 1].method) === 'idle', 'au menu, la montre repasse en attente');
+  noErrors([p]); await closeAll([p]);
+});
+
 await test('palier gratuit : blasters verrouillés, aperçu, achat du Pass Arène, restauration', async () => {
   const p = await page(IPHONE, { free: true });
   await p.fill('#in-name', 'Nova');

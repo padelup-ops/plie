@@ -18,6 +18,7 @@ import { WEAPONS, SETTING_CHOICES, LIMITS, PASS, weaponUnlocked } from '/shared/
 import { career, rankLabel, TRAILS, RANK_XP } from './career.js';
 import qrcode from '/vendor/qrcode.mjs';
 import { bootReady } from './boot.js';
+import { watch as wrist, initWatch, idle as wristIdle } from './watch.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -35,7 +36,7 @@ function show(name) {
   current = name;
   if (name === 'home') { renderResume(); renderHomeWeapons(); renderCareer(); }
   for (const s of SCREENS) $(`screen-${s}`).hidden = s !== name;
-  if (name !== 'game') { document.body.dataset.role = ''; releaseWake(); }
+  if (name !== 'game') { document.body.dataset.role = ''; releaseWake(); wristIdle(); }
   // le présentoir 3D ne tourne que lorsqu'on le voit
   if (name === 'home' && $('onboarding').hidden) { showcase?.resize(); showcase?.start(); } else showcase?.stop();
   syncAudio();
@@ -872,6 +873,12 @@ function initNet() {
 async function boot() {
   await initLang();
   initPass(); // sans attendre : l'accueil ne doit pas dépendre de l'App Store
+  // Apple Watch : la ligne des réglages n'apparaît que si une montre est jumelée
+  wrist.onChange = (w) => {
+    $('row-watch').hidden = !(w.supported && w.paired);
+    $('st-watch').textContent = t(!w.installed ? 'watch.install' : w.reachable ? 'watch.on' : 'watch.open');
+  };
+  initWatch();
   resetAR();
   initLayout();
   syncAudio();

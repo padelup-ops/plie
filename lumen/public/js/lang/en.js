@@ -365,4 +365,7 @@ export default {
   'results.chain': 'Best streak',
   'career.rec.rush': 'Time Attack record',
   'settings.music': 'Music',
+  'watch.on': 'Radar live on your wrist',
+  'watch.open': 'Open Lumen Clash on your watch',
+  'watch.install': 'Install it from the Watch app on your iPhone',
 };

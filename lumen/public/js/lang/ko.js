@@ -365,4 +365,7 @@ export default {
   'results.chain': '최고 연속',
   'career.rec.rush': '타임 어택 기록',
   'settings.music': '음악',
+  'watch.on': '손목 레이더 작동 중',
+  'watch.open': '워치에서 Lumen Clash를 여세요',
+  'watch.install': 'iPhone의 Watch 앱에서 설치하세요',
 };

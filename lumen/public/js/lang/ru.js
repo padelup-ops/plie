@@ -365,4 +365,7 @@ export default {
   'results.chain': 'Лучшая серия',
   'career.rec.rush': 'Рекорд на время',
   'settings.music': 'Музыка',
+  'watch.on': 'Радар на запястье включён',
+  'watch.open': 'Откройте Lumen Clash на часах',
+  'watch.install': 'Установите через приложение Watch на iPhone',
 };

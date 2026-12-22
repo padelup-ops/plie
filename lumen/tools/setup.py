@@ -42,7 +42,8 @@ app_id = base + "." + suffix
 print("BUNDLE_APP", app_id)
 
 existing = {b["attributes"]["identifier"]: b["id"] for b in call("GET", "/v1/bundleIds?limit=200&filter[platform]=IOS").get("data", [])}
-for ident, name in [(app_id, os.environ.get("APP_NAME") or "Lumen Clash")]:
+# l'app de la montre a son propre identifiant, préfixé par celui de l'app iPhone
+for ident, name in [(app_id, os.environ.get("APP_NAME") or "Lumen Clash"), (app_id + ".watchkitapp", "Lumen Clash Watch")]:
     if ident in existing:
         print("ok     identifiant déjà là :", ident)
         continue

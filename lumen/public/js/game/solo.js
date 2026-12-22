@@ -10,6 +10,7 @@ import { Gun } from './gun.js';
 import { career } from '../career.js';
 import { hud, vibrate, sfx } from './hud.js';
 import { drawEnemy, drawHpBar, drawRadar, WEAK, ENEMY_COLOR } from './sprites.js';
+import * as wrist from '../watch.js';
 
 const EYE = 1.5; // hauteur des yeux du joueur (m)
 const DODGE = 0.5; // pas de côté (m) qui fait rater un tir ennemi, quand la marche est suivie
@@ -67,7 +68,7 @@ export class SoloMode {
 
   // --- vagues -----------------------------------------------------------------
   startWave(n, seed, share = 1) {
-    this.wave = n; this.clearSent = false;
+    this.wave = n; this.clearSent = false; wrist.pulse('wave');
     this.rng = mulberry(seed ?? (Date.now() & 0xffffffff));
     const rng = this.rng, q = [];
     if (n % 5 === 0) q.push({ type: 'boss', at: 1.2 });
@@ -185,6 +186,7 @@ export class SoloMode {
     sfx.play('hurt', e?.p ? { pan: Math.max(-1, Math.min(1, e.p.vx * 2)) } : undefined);
     vibrate([30, 30, 30]);
     hud.hp(this.hp, this.maxHp);
+    if (this.hp > 0) wrist.pulse('hit');
     if (this.hp <= 0) this.die();
     else this.coop?.hp(this.hp);
   }
@@ -192,7 +194,7 @@ export class SoloMode {
   die() {
     this.alive = false; this.hp = 0; this.gun.enabled = false; this.gun.trigger(false);
     this.setZoom(false);
-    sfx.play('death'); vibrate(200);
+    sfx.play('death'); vibrate(200); wrist.pulse('down');
     if (this.coop) { this.coop.down(); hud.dead(t('hud.eliminatedSelf'), ''); }
     // contre la montre : on ne perd pas la partie, on perd du temps (et sa série)
     else if (this.timed) { this.downT = 3; this.combo = 0; this.chain = 0; this.comboT = 0; hud.dead(t('rush.down'), t('rush.back', { n: 3 })); }
@@ -210,6 +212,7 @@ export class SoloMode {
   finish() {
     if (this.ended) return;
     this.ended = true;
+    wrist.pulse('end');
     this.flushCoop();
     this.opts.onEnd?.({ timed: this.timed, wave: this.timed ? 0 : this.wave, score: this.score, kills: this.kills, shots: this.shots, hits: this.hits, crits: this.crits, chain: this.bestChain, walked: this.walked, weapon: this.gun.w.id });
   }
@@ -241,7 +244,7 @@ export class SoloMode {
       if (this.stateT < 0.6) return;
       this.state = 'rush'; this.stateT = 0; this.wave = 1; this.rng = mulberry(Date.now() & 0xffffffff);
       hud.banner(t('rush.title'), t('rush.go', { n: this.timed }), 1800);
-      sfx.play('wave');
+      sfx.play('wave'); wrist.pulse('wave');
       return;
     }
     this.left = Math.max(0, this.timed - this.stateT);
@@ -436,6 +439,12 @@ export class SoloMode {
     const mini = document.getElementById('mini-radar'), tac = document.getElementById('tac-radar');
     if (mini.offsetParent) drawRadar(mini, this.enemies, yaw);
     if (tac.offsetParent) drawRadar(tac, this.enemies, yaw);
+    // le même radar, au poignet
+    wrist.feed(() => wrist.packet({
+      mode: this.timed ? 'rush' : this.coop ? 'coop' : 'solo', things: this.enemies, viewYaw: yaw,
+      hp: this.hp, hpMax: this.maxHp, score: this.score, left: this.timed ? this.left : -1,
+      label: this.timed ? '' : String(this.wave), alive: this.alive,
+    }), now);
   }
 
   destroy() { this.ended = true; this.stage.lookDrag = false; this.stage.zoomTarget = 1; }
