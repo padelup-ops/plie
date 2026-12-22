@@ -410,6 +410,10 @@
     <label class="switch"><input id="st-flashes" type="checkbox"><span data-i18n="settings.flashes"></span></label>
     <div class="rowset"><span data-i18n="settings.perf"></span>
       <div class="seg" id="st-perf"><button data-v="auto" data-i18n="settings.perf.auto"></button><button data-v="eco" data-i18n="settings.perf.eco"></button><button data-v="high" data-i18n="settings.perf.high"></button></div></div>
+    <div class="rowset col"><span data-i18n="zone.setting"></span>
+      <div class="seg" id="st-zone"><button data-v="front" data-i18n="zone.front"></button><button data-v="around" data-i18n="zone.around"></button></div>
+      <p class="fine" id="st-zone-desc"></p>
+    </div>
     <div class="rowset" id="row-watch" hidden><span>Apple Watch</span><em id="st-watch" class="fine"></em></div>
     <div class="rowset" id="row-walk" hidden><span data-i18n="settings.walk"></span>
       <div class="seg" id="st-walk"><button data-v="auto" data-i18n="settings.walk.on"></button><button data-v="off" data-i18n="settings.walk.off"></button></div></div>
@@ -445,6 +449,15 @@
       <li data-i18n="perm.camera"></li><li data-i18n="perm.motion"></li>
     </ul>
     <button id="btn-safety-go" class="btn btn-big btn-accent" data-i18n="safety.go"></button>
+  </div>
+</div>
+
+<div id="sheet-zone" class="sheet" hidden>
+  <div class="sheet-card">
+    <h2 data-i18n="zone.title"></h2>
+    <button class="zone-pick" data-zone="front"><b data-i18n="zone.front"></b><small data-i18n="zone.frontDesc"></small></button>
+    <button class="zone-pick" data-zone="around"><b data-i18n="zone.around"></b><small data-i18n="zone.aroundDesc"></small></button>
+    <p class="fine" data-i18n="zone.later"></p>
   </div>
 </div>
 

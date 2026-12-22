@@ -31,7 +31,7 @@ async function page(viewport = IPHONE, { query = '?mock=1', locale = 'fr-FR', in
   p.on('pageerror', (e) => p.errs.push('PAGEERROR ' + e.message));
   // « fresh » : tout premier lancement, rien en mémoire (l'onboarding doit s'ouvrir)
   // (posé une seule fois : un rechargement de page garde ce que le joueur a fait entre-temps)
-  if (!fresh) await p.addInitScript(() => { try { if (!localStorage.getItem('lumen.settings.v1')) localStorage.setItem('lumen.settings.v1', JSON.stringify({ safetySeen: true })); } catch {} });
+  if (!fresh) await p.addInitScript(() => { try { if (!localStorage.getItem('lumen.settings.v1')) localStorage.setItem('lumen.settings.v1', JSON.stringify({ safetySeen: true, zone: 'around' })); } catch {} });
   // Par défaut les scénarios jouent le jeu complet : Pass Arène simulé (le serveur de test accepte le jeton « dev »).
   if (!free) await p.addInitScript(() => { window.__LUMEN_PASS_DEV = 'dev'; window.__LUMEN_PASS_OWNED = true; });
   else await p.addInitScript(() => { window.__LUMEN_PASS_DEV = 'dev'; });
@@ -131,8 +131,15 @@ await test('premier lancement : onboarding complet, puis « Passer »', async ()
   await p.waitForSelector('#onboarding', { state: 'hidden' });
   let s = await state(p, () => ({ ...window.__lumen.settings, field: document.getElementById('in-name').value }));
   check(s.onboarded && s.safetySeen && s.name === 'Nova' && s.field === 'Nova', 'onboarding terminé : pseudo et sécurité enregistrés ' + JSON.stringify(s));
-  // une partie se lance alors sans repasser par la fiche sécurité
-  await p.click('#btn-solo'); await waitScreen(p, 'game');
+  // une partie se lance alors sans repasser par la fiche sécurité ; la toute première demande où l'on joue
+  await p.click('#btn-solo');
+  await p.waitForSelector('#sheet-zone:not([hidden])');
+  check(await state(p, () => window.__lumen.screen) === 'home' && await state(p, () => document.getElementById('sheet-safety').hidden), 'première partie : choix de la zone avant de lancer, sans fiche sécurité');
+  check(await state(p, () => document.querySelector('.zone-pick.on')?.dataset.zone) === 'front', '« devant moi » est le choix mis en avant');
+  await shot(p, 'zone-choix');
+  await p.click('.zone-pick[data-zone=front]'); await waitScreen(p, 'game');
+  await p.waitForFunction(() => window.__lumen.mode, null, { timeout: 8000 });
+  check(await state(p, () => window.__lumen.settings.zone === 'front' && window.__lumen.mode.front === true), 'zone « devant moi » enregistrée et appliquée à la partie');
   noErrors([p]); await closeAll([p]);
 
   // « Passer » : pas d'onboarding au retour, mais la fiche sécurité reste obligatoire avant de jouer
@@ -144,7 +151,11 @@ await test('premier lancement : onboarding complet, puis « Passer »', async ()
   check(s.onboarded && !s.safetySeen, 'passer : onboarded sans safetySeen');
   await q.click('#btn-solo');
   await q.waitForSelector('#sheet-safety:not([hidden])');
-  await q.click('#btn-safety-go'); await waitScreen(q, 'game');
+  await q.click('#btn-safety-go');
+  await q.waitForSelector('#sheet-zone:not([hidden])');
+  await q.click('.zone-pick[data-zone=around]'); await waitScreen(q, 'game');
+  await q.waitForFunction(() => window.__lumen.mode, null, { timeout: 8000 });
+  check(await state(q, () => window.__lumen.settings.zone === 'around' && window.__lumen.mode.front === false), 'zone « tout autour » enregistrée et appliquée');
   // et on peut le revoir depuis les réglages
   await q.reload(); await q.waitForFunction(() => window.__lumen);
   check(await state(q, () => document.getElementById('onboarding').hidden), 'pas d\'onboarding au second lancement');
@@ -327,6 +338,91 @@ await test('solo contre la montre : temps qui file, hors combat puis retour, fin
   await p.locator('label.switch:has(#st-music)').click();
   check(await state(p, () => window.__lumen.settings.music) === false && await state(p, () => window.__lumen.settings.sound) === true, 'couper la musique laisse les sons');
   noErrors([p]); await closeAll([p]);
+});
+
+// Retour d'un vrai joueur : « il faut se tordre ». En zone « devant moi », personne ne doit avoir à se retourner
+// ni à lever le téléphone à hauteur des yeux : on fait défiler des vagues entières sans bouger et on mesure.
+await test('zone de jeu : « devant moi » garde tout face au joueur à sa hauteur, « tout autour » encercle, Recentrer ramène tout', async () => {
+  // Joue les vagues « waves » sans que le joueur ne bouge ; relève, image par image, l'écart de chaque ennemi au regard.
+  const survey = (p, waves) => p.evaluate(async (waves) => {
+    const o = await import('/js/orient.js');
+    const m = window.__lumen.mode, kinds = ['drone', 'crawler', 'swarm', 'boss', 'bolt', 'orb'];
+    const r = { n: 0, maxYaw: 0, minPitch: 9, maxPitch: -9, behind: 0, types: {} };
+    const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+    for (const w of waves) {
+      m.enemies = []; m.hp = m.maxHp; m.alive = true; m.startWave(w, 1000 + w);
+      // en plus de la vague normale : plusieurs ennemis de chaque type, dont un rampant et un essaim déjà tout près
+      for (let k = 0; k < 4; k++) { m.spawn('drone'); m.spawn('crawler'); const gy = m.around(2.2); for (let j = 0; j < 3; j++) m.spawn('swarm', gy); }
+      m.enemies.find((e) => e.type === 'crawler').dist = 2.2; m.enemies.find((e) => e.type === 'swarm').dist = 3;
+      if (w % 5 === 0) m.spawn('boss');
+      for (const e of m.enemies) if (e.type === 'drone' || e.type === 'boss') e.cool = 0.2;   // ils tirent pendant l'observation
+      const until = performance.now() + 2600;
+      while (performance.now() < until) {
+        m.hp = m.maxHp; m.shieldUntil = performance.now() + 500;   // on observe, on ne meurt pas
+        const v = o.viewAngles();
+        for (const e of m.enemies) {
+          if (!kinds.includes(e.type)) continue;
+          const dy = Math.abs(wrap(e.yaw - v.yaw)), dp = e.pitch - v.pitch;
+          r.n++; r.types[e.type] = 1;
+          r.maxYaw = Math.max(r.maxYaw, dy); r.minPitch = Math.min(r.minPitch, dp); r.maxPitch = Math.max(r.maxPitch, dp);
+          if (dy > Math.PI / 2) r.behind++;
+        }
+        await new Promise((ok) => requestAnimationFrame(ok));
+      }
+    }
+    r.types = Object.keys(r.types).sort().join(',');
+    return r;
+  }, waves);
+  const start = async (zone, pitch = 0) => {
+    const p = await page(IPHONE, { init: `localStorage.setItem('lumen.settings.v1', JSON.stringify({ safetySeen: true, zone: '${zone}' }))` });
+    await p.click('#btn-solo'); await waitScreen(p, 'game');
+    check(await state(p, () => document.getElementById('sheet-zone').hidden), 'zone déjà choisie : pas de question au lancement');
+    if (pitch) await p.evaluate(async (d) => { (await import('/js/orient.js')).dragView(0, d); }, pitch);
+    await p.waitForFunction(() => window.__lumen.mode?.state === 'fight', null, { timeout: 8000 });
+    return p;
+  };
+  const WAVES = [1, 3, 6, 9, 10, 14];   // la 10 a un boss ; à partir de la 9, « tout autour » couvre 360°
+
+  // 1. Devant moi, téléphone tenu droit : tout reste dans un secteur de ±0,5 rad (29°) et près de la ligne de visée.
+  const p = await start('front');
+  const f = await survey(p, WAVES);
+  check(f.n > 400 && ['bolt', 'boss', 'crawler', 'drone', 'swarm'].every((k) => f.types.split(',').includes(k)), 'tous les types d’ennemis et leurs tirs observés ' + JSON.stringify(f));
+  check(f.maxYaw <= 0.56 && f.behind === 0, `devant moi : aucun ennemi à plus de 32° du regard (max ${(f.maxYaw * 57.3).toFixed(0)}°)`);
+  check(f.minPitch >= -0.36 && f.maxPitch <= 0.34, `devant moi : hauteur contenue (de ${(f.minPitch * 57.3).toFixed(0)}° à ${(f.maxPitch * 57.3).toFixed(0)}°)`);
+  await shot(p, 'zone-devant');
+
+  // 2. Recentrer : le joueur se tourne d'un quart de tour (il change de place) ; tout revient devant lui.
+  await p.evaluate(async () => { const o = await import('/js/orient.js'); const m = window.__lumen.mode; m.enemies = []; m.startWave(6, 77); o.dragView(1.5, 0); });
+  await sleep(1500);
+  const wrapYaw = () => state(p, async () => { const o = await import('/js/orient.js'); const v = o.viewAngles(), m = window.__lumen.mode;
+    const l = m.enemies.filter((e) => ['drone', 'crawler', 'swarm'].includes(e.type)).map((e) => Math.abs(Math.atan2(Math.sin(e.yaw - v.yaw), Math.cos(e.yaw - v.yaw))));
+    return { n: l.length, max: Math.max(0, ...l), min: Math.min(9, ...l) }; });
+  const away = await wrapYaw();
+  check(away.n > 0 && away.min > 0.6, 'après un quart de tour, les ennemis sont restés là où ils étaient ' + JSON.stringify(away));
+  await p.click('#btn-pause'); await p.click('#btn-recenter'); await sleep(200);
+  const back = await wrapYaw();
+  check(back.n > 0 && back.max <= 0.56, 'Recentrer ramène tous les ennemis devant le joueur ' + JSON.stringify(back));
+  noErrors([p]); await closeAll([p]);
+
+  // 3. Joueur assis, téléphone incliné vers le bas (-0,4 rad) : les ennemis viennent à CETTE hauteur, pas à l'horizon.
+  const low = await start('front', -0.4);
+  const g = await survey(low, [1, 3, 6]);
+  check(g.maxYaw <= 0.56 && g.minPitch >= -0.36 && g.maxPitch <= 0.34, 'téléphone incliné : les ennemis suivent la hauteur du téléphone ' + JSON.stringify(g));
+  const lift = await state(low, () => window.__lumen.mode.zone.pitch);
+  check(Math.abs(lift + 0.4) < 0.03, `la zone s'est calée sur l'inclinaison du téléphone (${lift.toFixed(2)} rad)`);
+  // réglage changé en pleine partie (Pause › Réglages) : pris en compte tout de suite, et gardé
+  await low.click('#btn-pause'); await low.click('#btn-pause-settings');
+  await low.click('#st-zone [data-v=around]');
+  check(await state(low, () => window.__lumen.mode.front === false && window.__lumen.settings.zone === 'around'), 'Réglages : passage à « tout autour » en cours de partie');
+  check((await low.textContent('#st-zone-desc')).length > 20, 'Réglages : la zone choisie est expliquée');
+  await shot(low, 'zone-reglages');
+  noErrors([low]); await closeAll([low]);
+
+  // 4. Tout autour (comportement d'origine) : dès les vagues hautes, il y a du monde derrière le joueur.
+  const q = await start('around');
+  const a = await survey(q, WAVES);
+  check(a.behind > 0 && a.maxYaw > 2, `tout autour : des ennemis arrivent dans le dos (max ${(a.maxYaw * 57.3).toFixed(0)}°)`);
+  noErrors([q]); await closeAll([q]);
 });
 
 await test('Apple Watch : le radar part vers la montre pendant la partie, les coups aussi, et tout s’arrête au menu', async () => {

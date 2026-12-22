@@ -19,7 +19,7 @@ for (const [name, vp] of VIEWS) {
   const p = await ctx.newPage();
   p.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log('  [' + m.type() + ']', m.text().slice(0, 300)); });
   p.on('pageerror', (e) => console.log('  [pageerror]', e.message));
-  await p.addInitScript((w) => localStorage.setItem('lumen.settings.v1', JSON.stringify({ safetySeen: true, weapon: w, name: 'Nova' })), weapon);
+  await p.addInitScript((w) => localStorage.setItem('lumen.settings.v1', JSON.stringify({ safetySeen: true, zone: 'around', weapon: w, name: 'Nova' })), weapon);
   await p.goto(URL + '/?mock=1');
   await p.waitForFunction(() => window.__lumen);
   await sleep(1500);
