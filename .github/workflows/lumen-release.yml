@@ -25,6 +25,10 @@ on:
         description: "1 = retirer la version de la vérification (rien d'autre)"
         required: false
         default: ""
+      status:
+        description: "1 = seulement lire où en sont la version, la vérification et les builds (rien n'est modifié)"
+        required: false
+        default: ""
 concurrency:
   group: lumen-release
   cancel-in-progress: false
@@ -42,6 +46,7 @@ jobs:
       RELEASE_BUILD: ${{ inputs.build }}
       SUBMIT: ${{ inputs.submit }}
       WITHDRAW: ${{ inputs.withdraw }}
+      STATUS: ${{ inputs.status }}
     steps:
       - uses: actions/checkout@v5
       - run: |

@@ -9,7 +9,8 @@ Peut être relancé sans risque : ce qui est déjà en place est gardé. Le rapp
 ni nom, ni adresse, ni téléphone.
 
 Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY ; BUNDLE_ID (une autre app du compte, pour reprendre
-le copyright et les coordonnées de vérification) ; RELEASE_BUILD, SUBMIT, WITHDRAW pour forcer store/release.json.
+le copyright et les coordonnées de vérification) ; RELEASE_BUILD, SUBMIT, WITHDRAW pour forcer store/release.json ;
+STATUS=1 pour seulement lire où en sont la version, la vérification, les builds et l'achat (rien n'est modifié).
 """
 import hashlib
 import json
@@ -33,11 +34,13 @@ PLAN = json.load(open(os.path.join(STORE, "release.json"), encoding="utf-8"))
 BUILD = (os.environ.get("RELEASE_BUILD") or str(PLAN.get("build") or "")).strip()
 SUBMIT = (os.environ.get("SUBMIT") or ("1" if PLAN.get("submit") else "0")) == "1"
 WITHDRAW = (os.environ.get("WITHDRAW") or ("1" if PLAN.get("withdraw") else "0")) == "1"
+STATUS = (os.environ.get("STATUS") or "0") == "1"
 # "manual" : la version approuvée attend que tu appuies sur « Publier ». "auto" : elle sort dès l'accord d'Apple.
 RELEASE_TYPE = "AFTER_APPROVAL" if PLAN.get("release") == "auto" else "MANUAL"
 EDITABLE = ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY")
-# Types de captures d'écran : fichiers <langue>-<n>.jpg et ipad-<langue>-<n>.jpg dans store/shots.
-SHOT_SETS = (("APP_IPHONE_67", ""), ("APP_IPAD_PRO_3GEN_129", "ipad-"))
+# Types de captures d'écran : fichiers <langue>-<n>.jpg et ipad-<langue>-<n>.jpg dans store/shots. Celles de la montre
+# (watch-<n>.png, 416 × 496, prises sur le simulateur) n'ont pas de texte : les mêmes servent dans toutes les langues.
+SHOT_SETS = (("APP_IPHONE_67", ""), ("APP_IPAD_PRO_3GEN_129", "ipad-"), ("APP_WATCH_SERIES_10", "watch-"))
 
 problems = []
 hidden = set()   # valeurs personnelles à ne jamais laisser passer dans un message d'erreur
@@ -119,6 +122,22 @@ if not apps.get("data"):
     sys.exit(1)
 app_id = apps["data"][0]["id"]
 print("FICHE  ", app_id, "| langue principale", apps["data"][0]["attributes"].get("primaryLocale"))
+
+# ---------------------------------------------------------------- lecture seule : où en est-on ?
+if STATUS:
+    for v in versions():
+        a = v["attributes"]
+        print("VERSION", a.get("versionString"), a.get("appStoreState"), "| sortie", a.get("releaseType"))
+        b = call("GET", f"/v1/appStoreVersions/{v['id']}/build").get("data") or {}
+        print("        build choisi :", (b.get("attributes") or {}).get("version") or "aucun")
+    for sub in call("GET", f"/v1/reviewSubmissions?filter[app]={app_id}&limit=10").get("data", []):
+        print("VÉRIFICATION", sub["attributes"].get("state"), "| envoyée le", sub["attributes"].get("submittedDate"))
+    for b in call("GET", f"/v1/builds?filter[app]={app_id}&sort=-uploadedDate&limit=6").get("data", []):
+        a = b["attributes"]
+        print("BUILD  ", a.get("version"), "|", a.get("processingState"), "| reçu le", a.get("uploadedDate"), "| expiré" if a.get("expired") else "")
+    for x in call("GET", f"/v1/apps/{app_id}/inAppPurchasesV2?limit=50").get("data", []):
+        print("ACHAT  ", x["attributes"].get("productId"), "|", x["attributes"].get("state"))
+    sys.exit(0)
 
 # ---------------------------------------------------------------- retrait de la vérification
 if WITHDRAW:
@@ -323,11 +342,10 @@ else:
 def shot_files(prefix, lang):
     out = []
     for i in range(1, 11):
-        for ext in ("jpg", "png"):
-            f = os.path.join(SHOTS, f"{prefix}{lang}-{i}.{ext}")
-            if os.path.exists(f):
-                out.append(f)
-                break
+        found = next((f for stem in (f"{prefix}{lang}-{i}", f"{prefix}{i}") for ext in ("jpg", "png")
+                      if os.path.exists(f := os.path.join(SHOTS, f"{stem}.{ext}"))), None)
+        if found:
+            out.append(found)
     return out
 
 

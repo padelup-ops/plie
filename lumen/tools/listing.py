@@ -45,10 +45,13 @@ for _code, (_file, _shots) in _FILES.items():
 
 # Ce que les testeurs TestFlight lisent sous « À tester ».
 BETA_NOTES = {
-    "fr-FR": "Première version de test. À essayer : une partie en Solo (caméra, visée, esquive d'un pas de côté), "
-             "un duel à deux téléphones avec le scan des tenues, et l'achat du Pass Arène (gratuit en test).",
-    "en-US": "First test build. Please try: a Solo game (camera, aiming, sidestep dodge), a duel on two phones "
-             "with the outfit scan, and buying the Arena Pass (free while testing).",
+    "fr-FR": "À essayer : une partie en Solo (caméra, visée, esquive d'un pas de côté), le Contre la montre, "
+             "un duel à deux téléphones avec le scan des tenues, et l'achat du Pass Arène (gratuit en test). "
+             "Nouveau : sons et musique refaits, et le radar sur Apple Watch (ouvre l'app sur la montre, puis lance "
+             "un Solo sur l'iPhone).",
+    "en-US": "Please try: a Solo game (camera, aiming, sidestep dodge), Time Attack, a duel on two phones with the "
+             "outfit scan, and buying the Arena Pass (free while testing). New: reworked sounds and music, and the "
+             "radar on Apple Watch (open the app on the watch, then start a Solo game on the iPhone).",
 }
 
 REVIEW = (
@@ -68,7 +71,12 @@ REVIEW = (
     "sheet. Only the host of a match needs the Pass.\n\n"
     "DEVICE SUPPORT: iPhone and iPad. On devices with ARKit world tracking the game also follows the player's steps "
     "(sidestep to dodge a shot). The app asks for the camera (to show the arena and detect players) and motion "
-    "(to aim by moving the device). It shows a safety reminder before the first game: play in a clear space."
+    "(to aim by moving the device). It shows a safety reminder before the first game: play in a clear space.\n\n"
+    "APPLE WATCH (optional companion): the watch app is a second screen for the game on the iPhone, it does nothing "
+    "on its own. Open Lumen Clash on the paired watch (it says \"Start a game on your iPhone\"), then start a SOLO "
+    "game on the iPhone: the watch shows the radar (enemies around the player), health, wave or time left and "
+    "score, and taps the wrist when the player is hit or when an enemy closes in outside the phone's view. "
+    "Settings on the iPhone show an \"Apple Watch\" line when a watch is paired. No data is collected on the watch."
 )
 
 
