@@ -1,4 +1,4 @@
-"""Crée l'achat de Fireplace : « Fireplace+ », achat unique (non consommable) à 2,99 €.
+"""Crée l'achat de Fireplace : « Fireplace+ », achat unique (non consommable) à 0,99 €.
 Peut être relancé sans risque : ce qui existe déjà est conservé et complété. Ne soumet rien à Apple.
 """
 import hashlib
@@ -13,7 +13,7 @@ import jwt
 
 API = "https://api.appstoreconnect.apple.com"
 BUNDLE = "com.padelup.fireplace"
-PRICE_EUR = os.environ.get("PRICE", "2.99")
+PRICE_EUR = os.environ.get("PRICE", "0.99")
 LATER_PRICE = ""
 LATER_DATE = ""
 SCREENSHOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "store", "iap-review.png")

@@ -36,7 +36,7 @@ final class Shop {
     deinit { updates?.cancel() }
 
     /// Le prix à afficher : celui de l'App Store, ou à défaut celui qu'on vise.
-    var price: String { pass?.displayPrice ?? "2,99 €" }
+    var price: String { pass?.displayPrice ?? "0,99 €" }
 
     @MainActor
     func start() async {
