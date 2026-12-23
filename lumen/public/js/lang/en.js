@@ -148,6 +148,7 @@ export default {
   'hud.youHit': 'Hit: {name}',
   'hud.youKilled': 'Eliminated: {name}',
   'hud.headshot': 'Headshot',
+  'hud.headTip': 'Aim for the creatures’ heads and the drones’ eyes: instant kill.',
   'hud.kill': '{a} eliminated {b}',
   'hud.joined': '{name} joined',
   'hud.left': '{name} left',
@@ -256,7 +257,7 @@ export default {
   'howto.2': 'Tap FIRE. Headshots deal more damage than body shots.',
   'howto.3': 'Reload by tapping the ammo counter or lowering the phone.',
   'howto.4': 'Hide behind furniture: if they can’t see you, they can’t hit you.',
-  'howto.5': 'In Solo, spin around: enemies come from everywhere.',
+  'howto.5': 'In Solo, aim for the weak spot: the creatures’ heads, the drones’ eyes. The reticle turns yellow and the enemy drops in one shot.',
 
   // Erreurs
   'error.generic': 'An error occurred. The match continues.',

@@ -148,6 +148,7 @@ export default {
   'hud.youHit': '命中：{name}',
   'hud.youKilled': '淘汰：{name}',
   'hud.headshot': '爆头',
+  'hud.headTip': '瞄准怪物的头部和无人机的眼睛：一击必杀。',
   'hud.kill': '{a} 淘汰了 {b}',
   'hud.joined': '{name} 已加入',
   'hud.left': '{name} 已离开',
@@ -256,7 +257,7 @@ export default {
   'howto.2': '点“开火”。打头部比打身体伤害更高。',
   'howto.3': '点一下弹药数，或把手机放低，就能换弹。',
   'howto.4': '躲到家具后面：别人看不见你，就打不中你。',
-  'howto.5': '单人模式下，要原地转身：敌人会从四面八方袭来。',
+  'howto.5': '单人模式下，瞄准弱点：怪物的头部、无人机的眼睛。准星变黄，一枪解决敌人。',
 
   // Erreurs
   'error.generic': '出错了。对局继续。',
