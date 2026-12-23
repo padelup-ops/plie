@@ -43,7 +43,11 @@ try {
   const { createLetters } = await import('./letters/app.js');
   const lettersSettings = lettersConfig();
   letters = Object.assign(
-    createLetters(lettersSettings, { pusher, chatBan: (deviceId) => moderation.bannedUntil(hash(`d:${deviceId}`)) }),
+    createLetters(lettersSettings, {
+      pusher,
+      chatBan: (deviceId) => moderation.bannedUntil(hash(`d:${deviceId}`)),
+      seen: (deviceId, ip) => markPresent(hash(`d:${deviceId}`), hash(`i:${ip}`)),
+    }),
     { settings: lettersSettings },
   );
 } catch (err) {
@@ -61,6 +65,41 @@ const isPlus = (client) => client.plusUntil > Date.now();
 const sessions = new Map();
 /** @type {Set<object>} every open socket, whether or not it has said hello */
 const conns = new Set();
+/**
+ * People with the app open outside a chat (home, letters), by device hash: an open app checks its
+ * mailbox every twenty seconds or so, and whoever did so lately is here. Kept in memory only.
+ * @type {Map<string, { at: number, ip: string }>}
+ */
+const present = new Map();
+const PRESENT_MS = 50_000;
+const PRESENT_MAX = 200_000;
+function markPresent(device, ip) {
+  if (!present.has(device) && present.size >= PRESENT_MAX) return;
+  present.set(device, { at: Date.now(), ip });
+}
+/**
+ * How many people are here: those in the chat, plus those elsewhere in the app. One address counts
+ * for no more people outside the chat than it may open sockets, so the figure cannot be inflated.
+ */
+let onlineNow = 0;
+function countOnline() {
+  const limit = Date.now() - PRESENT_MS;
+  const perAddress = new Map();
+  let elsewhere = 0;
+  for (const [device, seen] of present) {
+    if (seen.at < limit) {
+      present.delete(device);
+      continue;
+    }
+    if (sessions.has(device)) continue;
+    const n = perAddress.get(seen.ip) ?? 0;
+    if (n >= config.maxPerIp) continue;
+    perAddress.set(seen.ip, n + 1);
+    elsewhere += 1;
+  }
+  onlineNow = sessions.size + elsewhere;
+  return onlineNow;
+}
 /** How many files, sockets included, the system lets this process open (Linux); null when unknown. */
 const FILE_LIMIT = (() => {
   try {
@@ -564,7 +603,7 @@ function onHello(conn, msg) {
   raw(conn.ws, {
     t: 'ready',
     v: PROTOCOL_VERSION,
-    online: sessions.size,
+    online: countOnline(),
     country: client.country,
     session: resumed ? 'resumed' : 'new',
     sid: client.id,
@@ -859,7 +898,7 @@ const server = http.createServer((req, res) => {
     return res.end(
       JSON.stringify({
         ok: true,
-        online: sessions.size,
+        online: countOnline(),
         // Open sockets, the most this server accepts, and how many files (sockets) the system lets it open.
         sockets: { open: conns.size, max: config.maxConnections, system: FILE_LIMIT },
         push: pusher.enabled,
@@ -1003,8 +1042,8 @@ let lastOnline = -1;
 const timers = [
   setInterval(sweepQueues, 2_000),
   setInterval(() => {
-    if (sessions.size === lastOnline) return;
-    lastOnline = sessions.size;
+    if (countOnline() === lastOnline) return;
+    lastOnline = onlineNow;
     for (const c of sessions.values()) send(c, { t: 'online', n: lastOnline });
   }, 4_000),
   setInterval(() => {

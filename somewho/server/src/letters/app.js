@@ -38,8 +38,11 @@ function readJson(req) {
  *
  * `chatBan(deviceId)` says until when the chat has suspended this device, or 0: someone
  * suspended there cannot write letters either.
+ *
+ * `seen(deviceId, ip)` is told of every request an app makes: an open app checks its mailbox every
+ * few seconds, wherever the person is in it, which is how the chat knows who is around.
  */
-export function createLetters(config, { pusher, chatBan = () => 0, log = console, now } = {}) {
+export function createLetters(config, { pusher, chatBan = () => 0, seen = () => {}, log = console, now } = {}) {
   const post = createPostOffice({ config, filter: createFilter({ allowLinks: config.allowLinks }), pusher, log, now });
   /** @type {Map<string, Bucket>} one per IP address, forgotten when idle */
   const buckets = new Map();
@@ -64,6 +67,7 @@ export function createLetters(config, { pusher, chatBan = () => 0, log = console
     if (typeof deviceId !== 'string' || deviceId.length < 8 || deviceId.length > 128) {
       return json(res, 400, { error: 'device' });
     }
+    seen(deviceId, ip);
     const body = req.method === 'POST' ? await readJson(req) : {};
     if (body === null) return json(res, 400, { error: 'body' });
 
