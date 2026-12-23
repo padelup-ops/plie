@@ -56,6 +56,12 @@
     "period": "ONE_MONTH",
     "price": "1.99",
     "priceTerritory": "USA",
+    "intro": {
+      "price": "0.99",
+      "mode": "PAY_AS_YOU_GO",
+      "duration": "ONE_MONTH",
+      "periods": 1
+    },
     "reviewNote": "Somewho Plus (monthly). Open the app, tap the \"Plus\" pill at the top right of the home screen: the sheet lists the options and both purchases. After buying, the same sheet shows the language room and country choices. No account is needed: the purchase is tied to the Apple Account and \"Restore purchases\" is in the same sheet.",
     "screenshot": "purchases/plus.png",
     "localizations": {

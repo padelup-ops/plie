@@ -88,29 +88,40 @@ def subscription_points(sid, price, where):
     return points, shown
 
 
-def send_subscription_prices(sid, points, start=None):
-    """Pose un prix par pays sur l'abonnement, d'un seul envoi ; si Apple le refuse, pays par pays.
-    Rend le nombre de pays refusés."""
-    def price(t, rid=None):
-        return {"type": "subscriptionPrices", **({"id": rid} if rid else {}), "attributes": {"startDate": start}, "relationships": {
+def send_per_country(sid, relation, kind, path, points, attributes):
+    """Pose sur l'abonnement un élément par pays (un prix, une offre de lancement), d'un seul envoi ; si Apple le
+    refuse, pays par pays. Rend la liste des pays refusés."""
+    def item(t, rid=None):
+        return {"type": kind, **({"id": rid} if rid else {}), "attributes": attributes, "relationships": {
             "subscription": {"data": {"type": "subscriptions", "id": sid}},
             "territory": {"data": {"type": "territories", "id": t}},
             "subscriptionPricePoint": {"data": {"type": "subscriptionPricePoints", "id": points[t]}}}}
 
     r = call("PATCH", f"/v1/subscriptions/{sid}", {
-        "data": {"type": "subscriptions", "id": sid, "relationships": {"prices": {"data": [
-            {"type": "subscriptionPrices", "id": "${" + t + "}"} for t in points]}}},
-        "included": [price(t, "${" + t + "}") for t in points]})
-    failed = 0
+        "data": {"type": "subscriptions", "id": sid, "relationships": {relation: {"data": [
+            {"type": kind, "id": "${" + t + "}"} for t in points]}}},
+        "included": [item(t, "${" + t + "}") for t in points]})
+    failed = []
     if "error" in r:
-        print("info    abonnement : prix groupés refusés (", r["error"], r["detail"][:160], ") : envoi pays par pays")
+        print("info    abonnement : envoi groupé refusé (", r["error"], r["detail"][:160], ") : envoi pays par pays")
         for t in points:
-            one = call("POST", "/v1/subscriptionPrices", {"data": price(t)})
+            one = call("POST", path, {"data": item(t)})
             if "error" in one:
-                failed += 1
-                if failed <= 3:
-                    print("ÉCHEC   prix", t, "->", one["error"], one["detail"][:200])
+                failed.append(t)
+                if len(failed) <= 3:
+                    print("ÉCHEC  ", t, "->", one["error"], one["detail"][:200])
     return failed
+
+
+def send_subscription_prices(sid, points, start=None):
+    """Un prix par pays sur l'abonnement. Rend la liste des pays refusés."""
+    return send_per_country(sid, "prices", "subscriptionPrices", "/v1/subscriptionPrices", points, {"startDate": start})
+
+
+def send_intro_offers(sid, points, offer, start=None):
+    """Une offre de lancement par pays (par exemple le premier mois à prix réduit). Rend la liste des pays refusés."""
+    return send_per_country(sid, "introductoryOffers", "subscriptionIntroductoryOffers", "/v1/subscriptionIntroductoryOffers", points, {
+        "duration": offer["duration"], "offerMode": offer["mode"], "numberOfPeriods": offer["periods"], "startDate": start, "endDate": None})
 
 
 listing = json.load(open(os.path.join(STORE, "listing.json"), encoding="utf8"))
@@ -253,25 +264,68 @@ if PRICE:
             print(tag, t, "|", " ; ".join(f"{c} ({d})" for d, c in sorted(found.get(t, []), key=lambda e: e[0] if e[0][:1].isdigit() else "0")) or "aucun prix")
         return found
 
+    def retry_tomorrow(what, failed, send):
+        """Apple peut refuser un effet immédiat : les pays refusés repartent à la date du lendemain."""
+        if not failed:
+            return failed
+        tomorrow = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 86400))
+        print("info   ", what, ": effet immédiat refusé dans", len(failed), "pays, nouvel essai avec effet le", tomorrow)
+        return send(failed, tomorrow)
+
     before = current("AVANT  ")
     points, shown = subscription_points(sid, wanted["price"], where)
     if not points:
         print("ÉCHEC   aucun palier de prix à", wanted["price"], "pour", where)
         sys.exit(1)
     print("VOULU  ", " ; ".join(f"{t} {shown.get(t)}" for t in watch if t in shown), f"| {len(points)} pays")
-    last = {t: v[-1][1] for t, v in before.items() if v}
-    if all(len(before.get(t, [])) == 1 and str(last.get(t)) == str(shown.get(t)) for t in watch if t in shown):
-        print("ok      l'abonnement est déjà à ce prix : rien n'est changé")
-        sys.exit(0)
-    failed = send_subscription_prices(sid, points)
-    if failed:
-        # Apple peut refuser un changement immédiat : il part alors à la date du lendemain.
-        tomorrow = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 86400))
-        print("info    changement immédiat refusé dans", failed, "pays : nouvel essai avec effet le", tomorrow)
-        failed = send_subscription_prices(sid, points, tomorrow)
-    current("APRÈS  ")
-    print("\nBILAN  ", f"à revoir : prix refusé dans {failed} pays" if failed else f"prix de l'abonnement : {wanted['price']} ({where}) et son équivalent ailleurs")
-    sys.exit(1 if failed else 0)
+    # Le dernier prix posé (celui qui a la date d'effet la plus tardive) est celui qui compte.
+    last = {t: sorted(v, key=lambda e: e[0] if e[0][:1].isdigit() else "0")[-1][1] for t, v in before.items() if v}
+    failed = []
+    if all(str(last.get(t)) == str(shown.get(t)) for t in watch if t in shown):
+        print("ok      l'abonnement est déjà à ce prix (ou le sera à la date indiquée) : prix inchangé")
+    else:
+        failed = send_subscription_prices(sid, points)
+        failed = retry_tomorrow("prix", failed, lambda ts, day: send_subscription_prices(sid, {t: points[t] for t in ts}, day))
+        current("APRÈS  ")
+
+    # -------- offre de lancement (purchases.json, "intro") : un premier paiement à prix réduit pour les nouveaux abonnés
+    offer, offer_failed = wanted.get("intro"), []
+    if offer:
+        def offers(tag):
+            r = call("GET", f"/v1/subscriptions/{sid}/introductoryOffers?filter[territory]={','.join(watch)}&include=subscriptionPricePoint,territory&limit=200")
+            if "error" in r:
+                print(tag, "lecture refusée ->", r["error"], r["detail"][:200])
+                return {}
+            cost = {i["id"]: i["attributes"].get("customerPrice") for i in r.get("included", []) if i["type"] == "subscriptionPricePoints"}
+            found = {}
+            for x in r.get("data", []):
+                rel, at = x.get("relationships", {}), x["attributes"]
+                t = (rel.get("territory", {}).get("data") or {}).get("id")
+                pt = (rel.get("subscriptionPricePoint", {}).get("data") or {}).get("id")
+                found.setdefault(t, []).append((cost.get(pt), at.get("offerMode"), at.get("duration"), at.get("numberOfPeriods"), at.get("startDate"), at.get("endDate")))
+            for t in watch:
+                print(tag, t, "|", " ; ".join(f"{c} {m} {d} x{n} (du {a or 'début'} au {z or 'sans fin'})" for c, m, d, n, a, z in found.get(t, [])) or "aucune offre")
+            return found
+
+        had = offers("OFFRE AVANT")
+        ipoints, ishown = subscription_points(sid, offer["price"], where)
+        same = lambda t: any(str(c) == str(ishown.get(t)) and m == offer["mode"] and d == offer["duration"] and n == offer["periods"]
+                             for c, m, d, n, _, _ in had.get(t, []))
+        if not ipoints:
+            offer_failed = [where]
+            print("ÉCHEC   offre de lancement : aucun palier de prix à", offer["price"], "pour", where)
+        elif all(same(t) for t in watch if t in ishown):
+            print("ok      offre de lancement déjà en place : rien n'est changé")
+        else:
+            print("VOULU   offre", offer["mode"], offer["duration"], f"x{offer['periods']} :", " ; ".join(f"{t} {ishown.get(t)}" for t in watch if t in ishown), f"| {len(ipoints)} pays")
+            offer_failed = send_intro_offers(sid, ipoints, offer)
+            offer_failed = retry_tomorrow("offre de lancement", offer_failed, lambda ts, day: send_intro_offers(sid, {t: ipoints[t] for t in ts}, offer, day))
+            offers("OFFRE APRÈS")
+
+    bad = [f"prix refusé dans {len(failed)} pays"] * bool(failed) + [f"offre de lancement refusée dans {len(offer_failed)} pays"] * bool(offer_failed)
+    print("\nBILAN  ", "à revoir : " + ", ".join(bad) if bad else f"abonnement : {wanted['price']} ({where}) et son équivalent ailleurs"
+          + (f" ; offre de lancement {offer['price']} ({where})" if offer else ""))
+    sys.exit(1 if bad else 0)
 
 # ---------------------------------------------------------------- retrait de la vérification (mode withdraw seulement)
 if WITHDRAW:
