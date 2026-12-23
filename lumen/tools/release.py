@@ -24,7 +24,7 @@ import jwt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from listing import AGE, BETA_NOTES, CATEGORIES, LOCALES, MARKETING, PRIVACY, REVIEW, SUPPORT  # noqa: E402
+from listing import AGE, BETA_NOTES, CATEGORIES, LOCALES, MARKETING, PRIVACY, REVIEW, SUPPORT, WHATS_NEW  # noqa: E402
 
 API = "https://api.appstoreconnect.apple.com"
 BUNDLE = "com.padelup.lumenclash"
@@ -32,6 +32,9 @@ STORE = os.path.join(HERE, "..", "store")
 SHOTS = os.path.join(STORE, "shots")
 PLAN = json.load(open(os.path.join(STORE, "release.json"), encoding="utf-8"))
 BUILD = (os.environ.get("RELEASE_BUILD") or str(PLAN.get("build") or "")).strip()
+# Numéro de la version à préparer (« 1.0.1 »). Si aucune version n'est modifiable et que celle-ci n'existe pas
+# encore, elle est créée : c'est ainsi qu'on ouvre une mise à jour une fois la version précédente en vente.
+VERSION = str(PLAN.get("version") or "").strip()
 SUBMIT = (os.environ.get("SUBMIT") or ("1" if PLAN.get("submit") else "0")) == "1"
 WITHDRAW = (os.environ.get("WITHDRAW") or ("1" if PLAN.get("withdraw") else "0")) == "1"
 STATUS = (os.environ.get("STATUS") or "0") == "1"
@@ -156,6 +159,18 @@ if WITHDRAW:
         print("VERSION", v["attributes"].get("versionString"), v["attributes"].get("appStoreState"))
     sys.exit(1 if problems else 0)
 
+# ---------------------------------------------------------------- mise à jour : ouvrir la nouvelle version
+# Avant le reste : tant qu'aucune version n'est modifiable, la fiche d'une app en vente est figée elle aussi.
+existing = versions()
+if VERSION and not any(v["attributes"].get("appStoreState") in EDITABLE for v in existing) \
+        and not any(v["attributes"].get("versionString") == VERSION for v in existing):
+    r = step(f"version {VERSION} créée", call("POST", "/v1/appStoreVersions", {"data": {
+        "type": "appStoreVersions", "attributes": {"platform": "IOS", "versionString": VERSION, "releaseType": RELEASE_TYPE},
+        "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}}))
+    if "error" in r:
+        sys.exit(1)
+    time.sleep(10)   # la fiche modifiable qui accompagne la nouvelle version met quelques secondes à apparaître
+
 # ---------------------------------------------------------------- fiche de l'app
 infos = call("GET", f"/v1/apps/{app_id}/appInfos").get("data", [])
 info = next((i for i in infos if (i["attributes"].get("appStoreState") or i["attributes"].get("state"))
@@ -248,6 +263,10 @@ if not version:
     sys.exit(0 if not problems else 1)
 vid = version["id"]
 print("VERSION", version["attributes"].get("versionString"), version["attributes"].get("appStoreState"))
+# Une mise à jour (il existe déjà une autre version) doit dire ce qu'elle apporte ; la toute première ne le peut pas.
+UPDATE = len(all_versions) > 1
+if UPDATE:
+    print("       mise à jour : le texte « Nouveautés » sera rempli dans chaque langue")
 
 # ---------------------------------------------------------------- textes dans chaque langue
 have_i = {l["attributes"]["locale"]: l for l in get_all(f"/v1/appInfos/{info_id}/appInfoLocalizations?limit=50")}
@@ -269,6 +288,8 @@ for loc, (m, _) in LOCALES.items():
         step(f"nom et sous-titre {loc}", r)
     attrs_v = {"description": m["description"], "keywords": m["keywords"], "promotionalText": m["promo"],
                "supportUrl": SUPPORT, "marketingUrl": MARKETING}
+    if UPDATE:
+        attrs_v["whatsNew"] = WHATS_NEW[loc]
     if loc not in have_v:
         # Ajouter une langue à la fiche l'ajoute aussi à la version : on relit.
         have_v = {l["attributes"]["locale"]: l for l in get_all(f"/v1/appStoreVersions/{vid}/appStoreVersionLocalizations?limit=50")}
@@ -406,6 +427,8 @@ def find_build():
     path = f"/v1/builds?filter[app]={app_id}&sort=-uploadedDate&limit=10"
     if BUILD:
         path += f"&filter[version]={BUILD}"
+    # seulement les builds compilés avec le numéro de CETTE version (un build 1.0 ne va pas dans la 1.0.1)
+    path += f"&filter[preReleaseVersion.version]={version['attributes'].get('versionString')}"
     return call("GET", path).get("data", [])
 
 

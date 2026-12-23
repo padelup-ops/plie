@@ -40,7 +40,7 @@ else
     s['TARGETED_DEVICE_FAMILY'] = '4'
     s['WATCHOS_DEPLOYMENT_TARGET'] = '10.0'
     s['SWIFT_VERSION'] = '5.0'
-    s['MARKETING_VERSION'] = '1.0'          # doit rester celle de l'app iPhone
+    s['MARKETING_VERSION'] = '1.0.1'          # doit rester celle de l'app iPhone
     s['CURRENT_PROJECT_VERSION'] = '1'       # remplacé à la compilation, comme pour l'app iPhone
     s['GENERATE_INFOPLIST_FILE'] = 'YES'
     s['INFOPLIST_KEY_CFBundleDisplayName'] = 'Lumen Clash'
