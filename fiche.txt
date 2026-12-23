@@ -1,0 +1,5 @@
+BUNDLE_APP com.padelup.lumenclash
+ok     identifiant déjà là : com.padelup.lumenclash
+ok     identifiant déjà là : com.padelup.lumenclash.watchkitapp
+FICHE  ok 6850408406
+GROUPE Lumen Clash interne | interne

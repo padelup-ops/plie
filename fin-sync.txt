@@ -1,0 +1,16 @@
+
+> lumen-clash@1.0.0 app:build
+> node scripts/build-app.mjs && cap sync ios
+
+app-build prêt — serveur : https://web-production-39cec913.up.railway.app 
+✔ Copying web assets from app-build to ios/App/App/public in 76.85ms
+✔ Creating capacitor.config.json in ios/App/App in 2.14ms
+✔ copy ios in 99.72ms
+✔ Updating iOS plugins in 1.69ms
+[info] All Capacitor plugins have a Package.swift file and will be included in Package.swift
+[info] Writing Package.swift
+[info] Found 2 Capacitor plugins for ios:
+       @capacitor/haptics@8.0.3
+       @capacitor/splash-screen@8.0.3
+✔ update ios in 31.39ms
+[info] Sync finished in 0.154s
