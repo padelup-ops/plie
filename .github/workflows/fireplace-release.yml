@@ -1,0 +1,68 @@
+# FIREPLACE : remplit la fiche App Store (textes dans chaque langue, catégories, âge, prix, pages, captures,
+# coordonnées, build) et, seulement si fireplace/store/release.json le demande, envoie la version à la vérification d'Apple.
+# Rapport : branche ci-fireplace-release (release.txt). Il ne contient ni nom, ni adresse, ni téléphone.
+name: Fireplace - mise en production
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths:
+      - "fireplace/tools/release.py"
+      - "fireplace/tools/listing.py"
+      - "fireplace/store/**"
+      - ".github/workflows/fireplace-release.yml"
+  workflow_dispatch:
+    inputs:
+      build:
+        description: "Numéro du build à publier (vide = celui de fireplace/store/release.json, sinon le plus récent)"
+        required: false
+        default: ""
+      submit:
+        description: "1 = envoyer à la vérification d'Apple (0 = tout préparer et dire ce qui manque)"
+        required: false
+        default: ""
+      withdraw:
+        description: "1 = retirer la version de la vérification (rien d'autre)"
+        required: false
+        default: ""
+      status:
+        description: "1 = seulement lire où en sont la version, la vérification et les builds (rien n'est modifié)"
+        required: false
+        default: ""
+concurrency:
+  group: fireplace-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      contents: write
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      BUNDLE_ID: ${{ secrets.BUNDLE_ID }}
+      RELEASE_BUILD: ${{ inputs.build }}
+      SUBMIT: ${{ inputs.submit }}
+      WITHDRAW: ${{ inputs.withdraw }}
+      STATUS: ${{ inputs.status }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          python3 -m pip install --quiet pyjwt cryptography
+          python3 fireplace/tools/listing.py
+          python3 fireplace/tools/release.py 2>&1 | tee release.txt || true
+      - name: Publier le rapport dans la branche ci-fireplace-release
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/ci" && cd "$RUNNER_TEMP/ci"
+          git init -q -b ci-fireplace-release
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          cp "$GITHUB_WORKSPACE/release.txt" release.txt || true
+          echo "commit ${{ github.sha }} - $(date -u)" > run.txt
+          git add -A
+          git commit -qm "Rapport de mise en production Fireplace"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-fireplace-release || echo "::warning::Impossible de publier le rapport"

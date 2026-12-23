@@ -189,7 +189,7 @@ vec3 firebox(vec2 w, float px, float glow, float level) {
     float under = exp(-dot(fromFire.xz * vec2(4.6, 8.0), fromFire.xz * vec2(4.6, 8.0)));
     float coal = smoothstep(0.56, 0.90, vnoise(pos.xz * 170.0) * 0.6 + vnoise(pos.xz * 380.0) * 0.5);
     float pulse = 0.60 + 0.40 * noise1(uTime * 1.3 + hash21(floor(pos.xz * 170.0)) * 20.0);
-    ember = coal * (0.10 + under) * pulse * (0.55 + 0.6 * level);
+    ember = coal * (0.035 + under) * pulse * (0.55 + 0.6 * level);
   } else if (d == dSide) {
     float s = sign(w.x);
     n = normalize(vec3(-s, 0.0, k));
@@ -225,7 +225,7 @@ vec3 firebox(vec2 w, float px, float glow, float level) {
   }
 
   vec3 col;
-  float level2 = 0.25 + 0.75 * min(level, 1.4);
+  float level2 = 0.09 + 0.91 * min(level, 1.4);
   vec3 lightColour = vec3(1.0, 0.35, 0.09) * glow * level2;
   if (what == 1) {
     vec3 p = ro + rd * tHit;
@@ -244,8 +244,10 @@ vec3 firebox(vec2 w, float px, float glow, float level) {
       float crack = smoothstep(0.40, 0.26, bark) * smoothstep(0.35, 0.60, plates);
       float heart = exp(-3.2 * length((p - vec3(0.0, GY + 0.065, -0.205)) * vec3(2.6, 9.0, 7.0)));
       float breath = 0.6 + 0.4 * noise1(uTime * 1.7 + along);
-      col += vec3(1.7, 0.42, 0.05) * crack * (0.25 + 2.2 * heart) * breath * (0.4 + 0.6 * level2);
-      col += vec3(1.3, 0.30, 0.04) * heart * 0.35 * level2;
+      // The wood glows where the fire eats it: in the cracks near the heart of the pile, and underneath.
+      float below = smoothstep(0.1, -0.7, nn.y) * smoothstep(0.24, 0.05, abs(p.x));
+      col += vec3(1.8, 0.36, 0.04) * crack * (0.03 + 2.6 * heart + 0.9 * below) * breath * (0.4 + 0.6 * level2);
+      col += vec3(1.3, 0.26, 0.03) * (heart * 0.40 + below * 0.22 * plates) * level2;
     } else {
       // Cast iron: nearly black, with a hard shine.
       vec3 h = normalize(l - rd);
@@ -340,7 +342,7 @@ vec3 wallFront(vec2 w, float sd, float px, float glow, float level) {
   vec3 l = bounce - vec3(w, 0.0);
   float r2 = dot(l, l);
   float ndl = max(dot(n, normalize(l)), 0.0);
-  float lv = 0.30 + 0.70 * min(level, 1.3);
+  float lv = 0.13 + 0.87 * min(level, 1.3);
   vec3 lightColour = vec3(1.0, 0.23, 0.10) * (0.55 + 0.45 * glow) * lv;
   vec3 col = albedo * (vec3(0.020, 0.012, 0.012) + lightColour * ndl * 0.150 / (r2 + 0.10));
   // The edge of the opening catches the light.
@@ -530,7 +532,7 @@ vec3 floorPanel(vec2 f, float px, float glow, float level) {
   float vis = overSill * through;
   vec3 n = normalize(vec3(relief.x * 0.8, 1.0, relief.y * 0.8));
   float ndl = max(dot(n, l), 0.0);
-  float lv = 0.22 + 0.78 * min(level, 1.4);
+  float lv = 0.10 + 0.90 * min(level, 1.4);
   vec3 lightColour = vec3(1.0, 0.33, 0.10) * glow * lv;
   float lit = mix(1.0, ndl, 0.5) * 0.70 / (r2 + 0.45) * vis;
   // A sheen on the boards, toward the fire.
@@ -635,7 +637,7 @@ void main() {
     col = mix(inside, outside, smoothstep(-px, px, sd));
     // The haze of the fire spills over the bricks around it.
     vec2 c = (w - vec2(0.0, Y0 + 0.19)) * vec2(1.0, 1.25);
-    float lv = 0.25 + 0.75 * min(level, 1.4);
+    float lv = 0.10 + 0.90 * min(level, 1.4);
     col += vec3(1.0, 0.30, 0.07) * 0.060 * glow * lv * exp(-dot(c, c) * 9.0);
     col *= 1.0 - uCorner * 0.45 * exp(-w.y * 26.0);
   } else {
