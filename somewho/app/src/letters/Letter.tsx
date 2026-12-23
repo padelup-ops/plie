@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Paper } from '../components/Paper';
 import { Postmark } from '../components/Postmark';
 import { Screen } from '../components/Screen';
@@ -10,6 +10,7 @@ import { formatDay, placeLabel, t } from '../i18n';
 import { colors, fonts, MAX_WIDTH } from '../theme';
 import type { Received, ReportReason, Sent } from './api';
 import { LetterReportSheet } from './LetterReportSheet';
+import { Sendoff } from './Sendoff';
 import { ShareSheet } from './ShareSheet';
 import type { Mailbox } from './useBox';
 import { refusalText } from './Write';
@@ -52,6 +53,8 @@ export function ReceivedLetter({ letter, mailbox, onBack, onNews }: Common & { l
   const [error, setError] = useState<string | null>(null);
   const [reporting, setReporting] = useState(false);
   const [sharing, setSharing] = useState(false);
+  /** The reply has been taken: its envelope is flying away. */
+  const [flying, setFlying] = useState(false);
 
   // Opening the screen is opening the envelope.
   useEffect(() => {
@@ -64,7 +67,11 @@ export function ReceivedLetter({ letter, mailbox, onBack, onNews }: Common & { l
     setBusy(true);
     const result = await mailbox.reply(letter.id, text);
     setBusy(false);
-    if (result.ok) return setText('');
+    if (result.ok) {
+      Keyboard.dismiss();
+      setFlying(true);
+      return setText('');
+    }
     if (result.error === 'gone') return onBack();
     setError(refusalText(result.error, 1, result.until));
   };
@@ -163,6 +170,7 @@ export function ReceivedLetter({ letter, mailbox, onBack, onNews }: Common & { l
       </KeyboardAvoidingView>
       <LetterReportSheet visible={reporting} kind="letter" onCancel={() => setReporting(false)} onSubmit={report} />
       <ShareSheet visible={sharing} text={letter.text} from={{ country: letter.country, at: letter.at }} onClose={() => setSharing(false)} onNews={onNews} />
+      {flying && <Sendoff stays onDone={() => setFlying(false)} />}
     </Screen>
   );
 }

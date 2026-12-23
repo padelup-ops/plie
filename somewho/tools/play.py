@@ -36,6 +36,8 @@ API = f"https://androidpublisher.googleapis.com/androidpublisher/v3/applications
 UPLOAD = f"https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/{PACKAGE}"
 HERE = os.path.dirname(os.path.abspath(__file__))
 STORE = os.path.join(HERE, "..", "store")
+# Le numéro de version montré dans la console Play est celui de l'app (app.json).
+APP_VERSION = json.load(open(os.path.join(HERE, "..", "app", "app.json"), encoding="utf8"))["expo"]["version"]
 MODE = os.environ.get("MODE") or "check"
 TRACK = os.environ.get("TRACK") or "internal"
 AAB = os.environ.get("AAB", "")
@@ -126,7 +128,7 @@ if MODE == "promote":
     wanted = [os.environ["RELEASE_STATUS"]] if os.environ.get("RELEASE_STATUS") else ["completed", "draft"]
     for status in wanted:
         eid = call("POST", f"{API}/edits", {}).get("id")
-        r = call("PUT", f"{API}/edits/{eid}/tracks/{TRACK}", {"track": TRACK, "releases": [{"name": f"1.0.0 ({code})", "versionCodes": [str(code)], "status": status}]})
+        r = call("PUT", f"{API}/edits/{eid}/tracks/{TRACK}", {"track": TRACK, "releases": [{"name": f"{APP_VERSION} ({code})", "versionCodes": [str(code)], "status": status}]})
         sent = True
         if "error" not in r:
             r = call("POST", f"{API}/edits/{eid}:commit")
@@ -249,7 +251,7 @@ else:
         print("ok      fichier envoyé, version", code)
         # Une app jamais publiée n'accepte que des brouillons ; la mise en ligne se termine dans la console.
         status = os.environ.get("RELEASE_STATUS") or "draft"
-        r = call("PUT", f"{API}/edits/{eid}/tracks/{TRACK}", {"track": TRACK, "releases": [{"name": f"1.0.0 ({code})", "versionCodes": [str(code)], "status": status}]})
+        r = call("PUT", f"{API}/edits/{eid}/tracks/{TRACK}", {"track": TRACK, "releases": [{"name": f"{APP_VERSION} ({code})", "versionCodes": [str(code)], "status": status}]})
         if "error" in r:
             problems.append("piste")
             print("ÉCHEC   piste", TRACK, "->", r["error"], r["detail"])
