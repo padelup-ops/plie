@@ -7,6 +7,8 @@ Tout est calculé : aucun échantillon venu d'ailleurs.
 - fire.wav     le feu, 32 secondes qui se rejouent sans couture (le début enchaîne exactement sur la fin)
 - crackle1..3  une gerbe de craquements, quand on attise le feu
 - purr.wav     le ronronnement, une respiration entière qui se rejoue sans couture
+- musicbox.wav la boîte à musique de Fireplace+ : « Douce nuit » (Franz Gruber, 1818, domaine public), le début et
+               la fin du couplet, jouées lame par lame, avec la fin qui ralentit comme un ressort qui se détend
 """
 import os
 import wave
@@ -171,7 +173,89 @@ def purr(seed=3):
     return (grain * 0.55 + tone * 0.30 + air * 0.05) * pulse * swell
 
 
+# ---------------------------------------------------------------- la boîte à musique
+
+SEMITONES = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+
+
+def pitch(name):
+    """« G5 » -> sa fréquence (la 4 = 440 Hz)."""
+    return 440.0 * 2 ** ((SEMITONES[name[0]] + 12 * (int(name[1:]) - 4) - 9) / 12)
+
+
+def tine(freq, loud, rng, seconds=3.2):
+    """Une lame du peigne : un son presque pur, une pointe métallique très brève à l'attaque (la lame est une barre
+    encastrée, son deuxième mode est à 6,27 fois le premier), et une résonance qui dure plus longtemps dans le grave."""
+    n = int(seconds * RATE)
+    x = np.arange(n) / RATE
+    ring = 1.9 * (523.25 / freq) ** 0.45
+    out = np.sin(2 * np.pi * (freq - 0.4) * x) * np.exp(-x / ring) * 0.5
+    out += np.sin(2 * np.pi * (freq + 0.5) * x + 0.4) * np.exp(-x / (ring * 0.9)) * 0.5
+    out += np.sin(2 * np.pi * 2 * freq * x) * np.exp(-x / (ring * 0.30)) * 0.16
+    out += np.sin(2 * np.pi * 3 * freq * x) * np.exp(-x / (ring * 0.14)) * 0.05
+    if 6.27 * freq < RATE * 0.45:
+        out += np.sin(2 * np.pi * 6.27 * freq * x) * np.exp(-x / 0.045) * 0.11
+    pluck = rng.standard_normal(n) * np.exp(-x / 0.0016) * 0.10
+    out += pluck
+    out[:48] *= np.linspace(0, 1, 48)
+    out[-RATE // 8:] *= np.linspace(1, 0, RATE // 8)
+    return out * loud
+
+
+def room(samples, mix=0.22):
+    """Un peu de bois autour : quatre échos qui se répètent en s'éteignant, comme dans une petite boîte."""
+    wet = np.zeros(len(samples))
+    for delay_ms, gain in ((29.7, 0.72), (37.1, 0.70), (41.1, 0.68), (43.7, 0.66)):
+        d = int(RATE * delay_ms / 1000)
+        echo = samples.copy()
+        for start in range(d, len(echo), d):
+            end = min(start + d, len(echo))
+            echo[start:end] += gain * echo[start - d:start - d + (end - start)]
+        wet += echo
+    wet -= 4 * samples
+    return samples + mix * wet / 4
+
+
+def music_box(seed=11):
+    """« Douce nuit » : « Douce nuit, sainte nuit » puis « dors en paix, dors en paix ». Durées en doubles croches."""
+    rng = np.random.default_rng(seed)
+    melody = [("G5", 3), ("A5", 1), ("G5", 2), ("E5", 6),
+              ("G5", 3), ("A5", 1), ("G5", 2), ("E5", 6),
+              ("D6", 4), ("D6", 2), ("F6", 3), ("D6", 1), ("B5", 2),
+              ("C6", 6), ("E6", 6),
+              ("C6", 3), ("G5", 1), ("E5", 2), ("G5", 3), ("F5", 1), ("D5", 2),
+              ("C5", 12)]
+    # La main gauche : la basse sur le temps, une note de l'accord entre deux.
+    bass = [("C4", 6), ("G4", 6), ("C4", 6), ("G4", 6),
+            ("G4", 6), ("B4", 6), ("C4", 6), ("G4", 6),
+            ("C4", 6), ("G4", 6), ("C4", 4), ("E4", 4), ("G4", 4)]
+    step = 0.172   # une double croche : un tempo de berceuse
+    total = sum(d for _, d in melody)
+    assert total == 72 and sum(d for _, d in bass) == 72, (total, sum(d for _, d in bass))
+
+    def when(tick):
+        """Le mécanisme ralentit sur la dernière mesure et demie."""
+        slow_from = 54
+        if tick <= slow_from:
+            return tick * step
+        k = tick - slow_from
+        return slow_from * step + step * (k + 0.022 * k * k)
+
+    out = np.zeros(int((when(total) + 4.0) * RATE))
+    for voice, loud in ((melody, 1.0), (bass, 0.42)):
+        tick = 0
+        for name, length in voice:
+            start = int((0.25 + when(tick) + rng.uniform(-0.006, 0.006)) * RATE)
+            note = tine(pitch(name), loud * rng.uniform(0.86, 1.0), rng)
+            out[start:start + len(note)] += note[: len(out) - start]
+            tick += length
+    out = room(out)
+    out[-RATE:] *= np.linspace(1, 0, RATE)
+    return out
+
+
 def main():
+    save("musicbox", music_box(), peak=0.8)
     save("fire", fire(), peak=0.92)
     for i in range(3):
         save("crackle%d" % (i + 1), crackle_burst(40 + i), peak=0.8)

@@ -2,9 +2,11 @@ import SwiftUI
 
 // MARK: - L'écran extérieur
 //
-// Duo fermé, l'app est sur le petit écran du dehors. Le feu n'a rien à y faire coupé en deux : cet écran dit
-// seulement, sans hâte, d'ouvrir le téléphone à moitié et de le poser. Une lueur de braise respire en bas,
-// quelques étincelles montent, et un petit dessin montre le geste : le Duo vu de côté, qui s'ouvre.
+// Duo fermé, l'app est sur le petit écran du dehors. Le feu n'a rien à y faire coupé en deux : la scène y montre
+// un petit Duo posé sur une table, qui s'ouvre tout seul, à moitié plié, et dans lequel le feu prend (c'est le
+// shader de Web/index.html qui le dessine, en relief : tourner le téléphone tourne la caméra, toucher l'écran
+// fait jaillir des étincelles). Ici, il n'y a que les mots, posés sur la table sous le petit Duo : ils arrivent
+// l'un après l'autre, et se réchauffent quand le feu prend.
 //
 // Sur un autre iPhone, c'est le même écran : il dit pour quel appareil l'app est faite et propose un aperçu.
 
@@ -13,9 +15,12 @@ struct CoverView: View {
     @Environment(Shop.self) private var shop
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let insets: EdgeInsets
+    /// Les lignes sont arrivées (elles montent l'une après l'autre à l'apparition de l'écran).
+    @State private var arrived = false
 
     static let ember = Color(red: 1.0, green: 0.56, blue: 0.24)
     static let night = Color(red: 0.043, green: 0.027, blue: 0.024)
+    static let bone = Color(red: 0.98, green: 0.94, blue: 0.89)
 
     private var title: String {
         hearth.foreign ? T("Fait pour l'iPhone Duo", "Made for iPhone Duo")
@@ -31,80 +36,105 @@ struct CoverView: View {
     }
 
     private static var whispers: [String] {
-        [T("Touchez les flammes pour les attiser.", "Tap the flames to stoke them."),
-         T("Caressez le chat, il ronronne.", "Stroke the cat and it purrs."),
+        [T("Touchez l'écran : le feu répond.", "Tap the screen: the fire answers."),
+         T("Tournez le téléphone pour en faire le tour.", "Turn the phone to look around it."),
+         T("Une fois ouvert, caressez le chat : il ronronne.", "Once it is open, stroke the cat: it purrs."),
          T("Une veille laisse le feu mourir doucement.", "A sleep timer lets the fire die down gently.")]
     }
 
+    /// Immobile pour les captures et pour qui a demandé moins d'animations.
+    private var still: Bool { reduceMotion || !hearth.shot.isEmpty }
+
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion || !hearth.shot.isEmpty)) { timeline in
-            // Immobile pour les captures et pour qui a demandé moins d'animations : le Duo est dessiné ouvert.
-            let still = reduceMotion || !hearth.shot.isEmpty
-            let t = still ? 8.0 : timeline.date.timeIntervalSinceReferenceDate
-            let breath = 0.5 + 0.5 * sin(t * 2 * .pi / 7.0)
-            let open = Self.opening(at: t)
+        GeometryReader { proxy in
+            let size = proxy.size
+            let wide = size.width > size.height
+            ZStack {
+                // Sous les mots, la table s'assombrit : ils doivent se lire sans effort.
+                LinearGradient(stops: [.init(color: .clear, location: wide ? 0.30 : 0.42),
+                                       .init(color: Self.night.opacity(0.50), location: wide ? 0.56 : 0.64),
+                                       .init(color: Self.night.opacity(0.82), location: 1)],
+                               startPoint: wide ? .leading : .top, endPoint: wide ? .trailing : .bottom)
+                    .allowsHitTesting(false)
 
-            GeometryReader { proxy in
-                let size = proxy.size
-                let wide = size.width > size.height
-                ZStack {
-                    // La nuit, et la braise qui respire tout en bas.
-                    LinearGradient(colors: [Self.night, Color(red: 0.086, green: 0.039, blue: 0.027)], startPoint: .top, endPoint: .bottom)
-                    RadialGradient(colors: [Self.ember.opacity(0.30 + 0.10 * breath), Self.ember.opacity(0.07), .clear],
-                                   center: UnitPoint(x: 0.5, y: 1.12), startRadius: 0, endRadius: max(size.width, size.height) * 0.72)
-                    Sparks(time: t)
-                        .allowsHitTesting(false)
-
-                    VStack(spacing: 0) {
-                        Spacer(minLength: 12)
-                        FoldGlyph(open: open, breath: breath)
-                            .frame(width: wide ? 150 : 176, height: wide ? 104 : 124)
-                            .padding(.bottom, wide ? 14 : 30)
-                            .accessibilityHidden(true)
-                        Text("FIREPLACE")
-                            .font(.system(size: 11, weight: .semibold))
-                            .tracking(4.2)
-                            .foregroundStyle(Self.ember.opacity(0.85))
-                            .padding(.bottom, 12)
-                        Text(title)
-                            .font(.system(size: wide ? 25 : 30, weight: .regular, design: .serif))
-                            .multilineTextAlignment(.center)
-                            .foregroundStyle(Color(red: 0.98, green: 0.94, blue: 0.89))
-                            .minimumScaleFactor(0.7)
-                            .padding(.bottom, 12)
-                        Text(message)
-                            .font(.system(size: 16, weight: .regular, design: .serif))
-                            .lineSpacing(4)
-                            .multilineTextAlignment(.center)
-                            .foregroundStyle(Color(red: 0.98, green: 0.94, blue: 0.89).opacity(0.62))
-                            .frame(maxWidth: 320)
-                            .fixedSize(horizontal: false, vertical: true)
-                        if hearth.foreign {
-                            Button { hearth.preview() } label: {
-                                Text(T("Voir un aperçu", "See a preview"))
-                                    .font(.system(size: 15, weight: .medium, design: .serif))
-                                    .foregroundStyle(Self.ember)
-                                    .padding(.horizontal, 22)
-                                    .padding(.vertical, 11)
-                                    .overlay(Capsule().strokeBorder(Self.ember.opacity(0.45), lineWidth: 1))
-                                    .contentShape(Capsule())
-                            }
-                            .buttonStyle(.plain)
-                            .padding(.top, 26)
-                        }
-                        Spacer(minLength: 12)
-                        Whisper(lines: Self.whispers, time: t)
-                            .padding(.bottom, 18)
-                        support
-                    }
-                    .padding(.horizontal, 30)
-                    .padding(.top, insets.top + 10)
-                    .padding(.bottom, max(26, insets.bottom + 14))
-                }
+                words(wide: wide, top: wide ? max(12, insets.top) : size.height * 0.545)
+                    .padding(.horizontal, 28)
+                    .padding(.bottom, max(24, insets.bottom + 12))
+                    .frame(maxWidth: wide ? size.width * 0.48 : .infinity)
+                    .frame(maxWidth: .infinity, alignment: wide ? .trailing : .center)
+                    .padding(.trailing, wide ? max(12, insets.trailing) : 0)
             }
         }
         .ignoresSafeArea()
         .accessibilityElement(children: .contain)
+        .onAppear { arrived = true }
+    }
+
+    /// Les mots. Le petit Duo est au-dessus d'eux (à gauche, écran couché) : `top` lui laisse la place.
+    /// Seuls les boutons prennent le doigt : partout ailleurs, il va au dessin, qui répond par des étincelles.
+    private func words(wide: Bool, top: CGFloat) -> some View {
+        let lit = hearth.coverLit
+        return VStack(spacing: 0) {
+            Color.clear
+                .frame(height: top)
+                .allowsHitTesting(false)
+            if wide {
+                Spacer(minLength: 0)
+                    .allowsHitTesting(false)
+            }
+            Text("FIREPLACE")
+                .font(.system(size: 11, weight: .semibold))
+                .tracking(4.2)
+                .foregroundStyle(Self.ember.opacity(lit ? 0.95 : 0.62))
+                .padding(.bottom, 12)
+                .allowsHitTesting(false)
+                .arrives(arrived, after: 0.5, still: still)
+            Text(title)
+                .font(.system(size: wide ? 25 : 30, weight: .regular, design: .serif))
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
+                .foregroundStyle(Self.bone.opacity(lit ? 1 : 0.80))
+                .shadow(color: Self.ember.opacity(lit ? 0.50 : 0), radius: 18)
+                .padding(.bottom, 12)
+                .allowsHitTesting(false)
+                .arrives(arrived, after: 0.9, still: still)
+            Text(message)
+                .font(.system(size: 16, weight: .regular, design: .serif))
+                .lineSpacing(4)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(Self.bone.opacity(lit ? 0.72 : 0.56))
+                .frame(maxWidth: 320)
+                .fixedSize(horizontal: false, vertical: true)
+                .allowsHitTesting(false)
+                .arrives(arrived, after: 1.4, still: still)
+            if hearth.foreign {
+                Button { hearth.preview() } label: {
+                    Text(T("Voir un aperçu", "See a preview"))
+                        .font(.system(size: 15, weight: .medium, design: .serif))
+                        .foregroundStyle(Self.ember)
+                        .padding(.horizontal, 22)
+                        .padding(.vertical, 11)
+                        .background(Self.night.opacity(0.45), in: Capsule())
+                        .overlay(Capsule().strokeBorder(Self.ember.opacity(0.45), lineWidth: 1))
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 20)
+                .arrives(arrived, after: 1.9, still: still)
+            }
+            Spacer(minLength: 10)
+                .allowsHitTesting(false)
+            TimelineView(.animation(minimumInterval: 1.0 / 12.0, paused: still)) { timeline in
+                Whisper(lines: Self.whispers, time: still ? 2.0 : timeline.date.timeIntervalSinceReferenceDate)
+            }
+            .allowsHitTesting(false)
+            .padding(.bottom, 16)
+            .arrives(arrived, after: 2.6, still: still)
+            support
+                .arrives(arrived, after: 3.0, still: still)
+        }
+        .animation(still ? nil : .easeInOut(duration: 2.4), value: lit)
     }
 
     /// Un mot de la personne qui a fait l'app. Tant que Fireplace+ n'est pas acheté, il ouvre la carte de l'achat.
@@ -120,7 +150,7 @@ struct CoverView: View {
                     Text(T("Merci de me soutenir en achetant l'application.", "Thank you for supporting me by buying the app."))
                         .font(.system(size: 14, weight: .regular, design: .serif).italic())
                         .multilineTextAlignment(.center)
-                        .foregroundStyle(Color(red: 0.98, green: 0.94, blue: 0.89).opacity(0.80))
+                        .foregroundStyle(Self.bone.opacity(0.80))
                         .fixedSize(horizontal: false, vertical: true)
                     Text("Fireplace+ · \(shop.price)")
                         .font(.system(size: 13, weight: .semibold, design: .rounded))
@@ -133,116 +163,26 @@ struct CoverView: View {
         }
     }
 
-    /// Le Duo du dessin s'ouvre, reste ouvert un moment devant son feu, puis se referme : dix secondes en tout.
-    static func opening(at t: Double) -> Double {
-        let u = t.truncatingRemainder(dividingBy: 10)
-        return smooth(1.2, 3.8, u) * (1 - smooth(8.4, 9.8, u))
-    }
-
     static func smooth(_ a: Double, _ b: Double, _ x: Double) -> Double {
         let k = min(1, max(0, (x - a) / (b - a)))
         return k * k * (3 - 2 * k)
     }
 }
 
-// MARK: - Le geste
+// MARK: - L'arrivée des mots
 
-/// L'iPhone Duo vu de côté : un volet posé sur la table, l'autre qui se lève. Entre les deux, le feu.
-struct FoldGlyph: View {
-    /// 0 fermé, 1 ouvert à moitié.
-    let open: Double
-    let breath: Double
-
-    var body: some View {
-        Canvas { context, size in
-            let w = size.width, h = size.height
-            let length = w * 0.60
-            let thick = 6.5
-            let base = CGPoint(x: w * 0.20, y: h * 0.86)
-            let top = CGPoint(x: base.x, y: base.y - thick - 1.5)
-            let angle = (4 + 98 * open) * .pi / 180
-            let bone = Color(red: 0.98, green: 0.94, blue: 0.89)
-
-            // La lueur du feu, dans le creux de l'appareil ouvert.
-            if open > 0.02 {
-                let centre = CGPoint(x: base.x + length * 0.36, y: base.y - length * 0.34)
-                let radius = length * (0.86 + 0.06 * breath)
-                let glow = Gradient(stops: [.init(color: CoverView.ember.opacity(0.62 * open), location: 0),
-                                            .init(color: CoverView.ember.opacity(0.16 * open), location: 0.45),
-                                            .init(color: CoverView.ember.opacity(0), location: 1)])
-                context.fill(Path(ellipseIn: CGRect(x: centre.x - radius, y: centre.y - radius, width: radius * 2, height: radius * 2)),
-                             with: .radialGradient(glow, center: centre, startRadius: 0, endRadius: radius))
-            }
-
-            // La table.
-            var table = Path()
-            table.move(to: CGPoint(x: w * 0.04, y: base.y + thick / 2 + 3.5))
-            table.addLine(to: CGPoint(x: w * 0.96, y: base.y + thick / 2 + 3.5))
-            context.stroke(table, with: .color(bone.opacity(0.14)), lineWidth: 1)
-
-            // Le volet couché, puis le volet qui se lève.
-            var flat = Path()
-            flat.move(to: base)
-            flat.addLine(to: CGPoint(x: base.x + length, y: base.y))
-            context.stroke(flat, with: .color(bone.opacity(0.92)), style: StrokeStyle(lineWidth: thick, lineCap: .round))
-
-            var raised = Path()
-            raised.move(to: top)
-            raised.addLine(to: CGPoint(x: top.x + cos(angle) * length, y: top.y - sin(angle) * length))
-            context.stroke(raised, with: .color(bone.opacity(0.92)), style: StrokeStyle(lineWidth: thick, lineCap: .round))
-
-            // Une flamme, toute petite, qui danse sur le volet couché.
-            if open > 0.3 {
-                let alpha = (open - 0.3) / 0.7
-                let foot = CGPoint(x: base.x + length * 0.50, y: base.y - thick / 2 - 2)
-                let tall = length * (0.30 + 0.035 * breath)
-                let half = length * 0.105
-                var flame = Path()
-                flame.move(to: CGPoint(x: foot.x, y: foot.y - tall))
-                flame.addCurve(to: CGPoint(x: foot.x, y: foot.y),
-                               control1: CGPoint(x: foot.x + half * 0.5, y: foot.y - tall * 0.55),
-                               control2: CGPoint(x: foot.x + half * 1.9, y: foot.y - tall * 0.10))
-                flame.addCurve(to: CGPoint(x: foot.x, y: foot.y - tall),
-                               control1: CGPoint(x: foot.x - half * 1.9, y: foot.y - tall * 0.10),
-                               control2: CGPoint(x: foot.x - half * 0.9, y: foot.y - tall * 0.50))
-                context.fill(flame, with: .linearGradient(Gradient(colors: [Color(red: 1.0, green: 0.84, blue: 0.55).opacity(alpha),
-                                                                           CoverView.ember.opacity(alpha)]),
-                                                          startPoint: CGPoint(x: foot.x, y: foot.y - tall), endPoint: foot))
-            }
-        }
-    }
-}
-
-// MARK: - Les étincelles
-
-/// Quelques étincelles qui montent de la braise et s'éteignent en route. Toujours les mêmes, jamais ensemble.
-struct Sparks: View {
-    let time: Double
-
-    var body: some View {
-        Canvas { context, size in
-            for index in 0..<14 {
-                let seed = Double(index)
-                let period = 7.0 + (seed * 1.73).truncatingRemainder(dividingBy: 6.0)
-                let life = (time / period + seed * 0.37).truncatingRemainder(dividingBy: 1.0)
-                let lane = (seed * 0.618 + 0.11).truncatingRemainder(dividingBy: 1.0)
-                let sway = sin(life * 6.0 + seed) * 14 + sin(life * 2.3 + seed * 2.0) * 22
-                let x = size.width * (0.12 + 0.76 * lane) + sway
-                let y = size.height * (1.02 - life * (0.42 + 0.22 * lane))
-                let fade = min(1, life / 0.12) * pow(1 - life, 1.6)
-                let radius = 0.9 + 1.1 * (seed * 0.41).truncatingRemainder(dividingBy: 1.0)
-                let dot = CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2)
-                context.fill(Path(ellipseIn: dot.insetBy(dx: -radius * 2.2, dy: -radius * 2.2)),
-                             with: .color(CoverView.ember.opacity(0.10 * fade)))
-                context.fill(Path(ellipseIn: dot), with: .color(Color(red: 1.0, green: 0.74, blue: 0.42).opacity(0.85 * fade)))
-            }
-        }
+private extension View {
+    /// La ligne monte de quelques points en apparaissant, après un délai : les lignes arrivent l'une après l'autre.
+    func arrives(_ on: Bool, after delay: Double, still: Bool) -> some View {
+        opacity(on ? 1 : 0)
+            .offset(y: on || still ? 0 : 14)
+            .animation(still ? nil : .easeOut(duration: 1.2).delay(delay), value: on)
     }
 }
 
 // MARK: - Ce qu'on fera une fois ouvert
 
-/// Trois phrases, l'une après l'autre, qui se fondent : ce qui attend derrière l'écran.
+/// Quelques phrases, l'une après l'autre, qui se fondent : ce qu'on peut faire ici, et ce qui attend derrière l'écran.
 struct Whisper: View {
     let lines: [String]
     let time: Double
@@ -255,7 +195,7 @@ struct Whisper: View {
         Text(lines.isEmpty ? "" : lines[turn])
             .font(.system(size: 13, weight: .regular, design: .serif).italic())
             .multilineTextAlignment(.center)
-            .foregroundStyle(Color(red: 0.98, green: 0.94, blue: 0.89).opacity(0.46 * alpha))
+            .foregroundStyle(CoverView.bone.opacity(0.50 * alpha))
             .frame(maxWidth: 300)
             .fixedSize(horizontal: false, vertical: true)
     }

@@ -17,6 +17,8 @@ final class Shop {
     var working = false
     /// Ce qu'il faut dire après un achat ou une restauration.
     var message: String?
+    /// Le nombre d'achats aboutis depuis le lancement : chacun vaut un merci (la boîte à musique).
+    private(set) var thanks = 0
 
     @ObservationIgnored private var updates: Task<Void, Never>?
     @ObservationIgnored private let defaults = UserDefaults.standard
@@ -77,6 +79,7 @@ final class Shop {
                     await transaction.finish()
                     await refresh()
                     message = T("Merci ! Fireplace+ est à vous.", "Thank you! Fireplace+ is yours.")
+                    thanks += 1
                 } else {
                     message = T("L'achat n'a pas abouti.", "The purchase didn't go through.")
                 }

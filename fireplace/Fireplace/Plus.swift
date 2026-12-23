@@ -40,7 +40,7 @@ struct PlusCard: View {
                     .padding(.bottom, 16)
 
                 line("gift.fill", T("Le décor de Noël", "The Christmas décor"),
-                     T("Guirlande lumineuse, cadeaux, et un bonnet pour le chat.", "Fairy lights, presents, and a hat for the cat."))
+                     T("Guirlande lumineuse, cadeaux, bonnet pour le chat, et une boîte à musique.", "Fairy lights, presents, a hat for the cat, and a music box."))
                 line("moon.zzz.fill", T("Les veilles longues", "Long sleep timers"),
                      T("30 minutes, 1 heure ou 2 heures avant les braises.", "30 minutes, 1 hour or 2 hours before the embers."))
                 line("sparkles", T("Les ambiances à venir", "The ambiences to come"),

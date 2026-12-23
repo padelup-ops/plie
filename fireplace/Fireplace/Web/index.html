@@ -33,6 +33,8 @@ uniform float uBurst;   // time since the fire was last poked
 uniform float uCorner;  // 0..1 how much the corner between wall and floor is shaded
 uniform float uXmas;   // 0..1 the Christmas decorations are up
 uniform vec2 uTilt;     // -1..1 where the eye went, right and up, as the phone is turned in the hand
+uniform float uCover;   // 0..1 the phone is closed: the outer screen shows a small Duo opening on a table
+uniform float uCoverT;  // seconds since that picture came up
 out vec4 fragColor;
 
 // ---------------------------------------------------------------- the room
@@ -777,34 +779,281 @@ vec3 floorPanel(vec2 f, float px, float glow, float level) {
 }
 
 // ---------------------------------------------------------------- the picture
+// ---------------------------------------------------------------- the whole picture
+// `s` is in U from the hinge: above 0 the wall, below 0 the floor.
+vec3 room(vec2 s, float px, float glow, float level, float corner) {
+  vec3 col;
+  if (s.y >= 0.0) {
+    float sd = opening(s);
+    vec3 inside = sd < px ? firebox(s, px, glow, level) : vec3(0.0);
+    vec3 outside = sd > -px ? wallFront(s, max(sd, 0.0), px, glow, level) : vec3(0.0);
+    col = mix(inside, outside, smoothstep(-px, px, sd));
+    // The haze of the fire spills over the bricks around it.
+    vec2 c = (s - vec2(0.0, Y0 + 0.19)) * vec2(1.0, 1.25);
+    float lv = 0.10 + 0.90 * min(level, 1.4);
+    col += vec3(1.0, 0.30, 0.07) * 0.060 * glow * lv * exp(-dot(c, c) * 9.0);
+    col *= 1.0 - corner * 0.45 * exp(-s.y * 26.0);
+  } else {
+    vec2 f = vec2(s.x, -s.y);
+    col = floorPanel(f, px, glow, level);
+    col *= 1.0 - corner * 0.45 * exp(-f.y * 26.0);
+  }
+  return col;
+}
+
+// ---------------------------------------------------------------- the outer screen
+// Phone closed, the app is on the outer screen, and the fire has no business there cut in two. The screen shows
+// what to do instead: on a table in the dark, a small Duo opens by itself, half folded, and the fire takes inside
+// it; later it closes again on a line of light. The two small screens show the real picture, the table and the
+// glass take its light, sparks leave the screen, and turning the phone turns the camera around the scene.
+const float TH = 0.036;      // thickness of one half of the small phone
+const float HALF = 0.70;     // length of one half, from the hinge
+const float RND = 0.078;     // its rounded outer corners
+const float BEZEL = 0.020;   // the black around its screen
+const float FOCAL = 2.6;
+// The raised half: the direction along it from the hinge, and the direction its screen faces.
+vec3 HV = vec3(0.0, 1.0, 0.0);
+vec3 HN = vec3(0.0, 0.0, 1.0);
+
+// A rectangle that starts at the hinge (q.y = 0) and has only its far corners rounded.
+float plate(vec2 q, vec2 size, float r) {
+  vec2 c = abs(vec2(q.x, q.y - size.y)) - size;
+  float k = q.y > size.y ? r : 0.010;
+  c += k;
+  return length(max(c, 0.0)) + min(max(c.x, c.y), 0.0) - k;
+}
+// One half of the phone: q.x across, q.y from the hinge outward, q.z through it (screen at 0, back at -TH).
+float slab(vec3 q) {
+  vec2 w = vec2(plate(q.xy, vec2(0.5, 0.5 * HALF), RND), abs(q.z + 0.5 * TH) - 0.5 * TH) + 0.006;
+  return min(max(w.x, w.y), 0.0) + length(max(w, 0.0)) - 0.006;
+}
+float duo(vec3 p) {
+  vec3 o = p - vec3(0.0, TH, 0.0);
+  float d = min(slab(vec3(p.x, p.z, p.y - TH)), slab(vec3(o.x, dot(o, HV), dot(o, HN))));
+  // The spine, behind the hinge.
+  vec3 spine = vec3(clamp(p.x, -0.455, 0.455), 0.5 * TH, -0.40 * TH);
+  return min(d, length(p - spine) - 0.5 * TH);
+}
+vec3 duoNormal(vec3 p) {
+  vec2 e = vec2(0.0012, 0.0);
+  return normalize(vec3(duo(p + e.xyy) - duo(p - e.xyy), duo(p + e.yxy) - duo(p - e.yxy), duo(p + e.yyx) - duo(p - e.yyx)));
+}
+float marchDuo(vec3 ro, vec3 rd) {
+  vec3 t0 = (vec3(-0.53, -0.01, -0.24) - ro) / rd, t1 = (vec3(0.53, 0.76, 0.73) - ro) / rd;
+  vec3 a = min(t0, t1), b = max(t0, t1);
+  float near = max(max(a.x, a.y), a.z), far = min(min(b.x, b.y), b.z);
+  if (near > far || far < 0.0) return -1.0;
+  float t = max(near, 0.0);
+  for (int i = 0; i < 72; i++) {
+    float d = duo(ro + rd * t);
+    if (d < 0.0005) return t;
+    t += d;
+    if (t > far) break;
+  }
+  return -1.0;
+}
+// Roughly what the raised screen shows, for what mirrors it: warm bricks, and the fire in the middle.
+vec3 hearthGlow(vec2 s, float glow, float level) {
+  vec2 c = (s - vec2(0.0, 0.25)) * vec2(1.0, 1.15);
+  float lv = min(level, 1.3);
+  vec3 col = vec3(0.30, 0.10, 0.04) * (0.30 + 0.70 * exp(-dot(c, c) * 5.0)) * glow * (0.25 + 0.75 * lv);
+  return col + vec3(1.7, 0.72, 0.16) * exp(-dot(c, c) * 30.0) * glow * lv;
+}
+
+vec3 coverScene(vec2 p, float glow) {
+  float W = uRes.x, H = uRes.y;
+  bool wide = W > H;
+  vec2 centre = wide ? vec2(0.27 * W, 0.47 * H) : vec2(0.5 * W, 0.672 * H);
+  float S = wide ? min(0.46 * W, 0.86 * H) : min(0.92 * W, 0.50 * H);
+  float t = uCoverT;
+
+  // Seventeen seconds: closed on its line of light, opening, a long while open, closing.
+  float u = mod(t, 17.0);
+  float a = smoothstep(1.4, 4.4, u) * (1.0 - smoothstep(14.0, 16.2, u));
+  float settle = u > 4.4 && u < 14.0 ? 0.030 * sin((u - 4.4) * 7.0) * exp(-(u - 4.4) * 2.2) : 0.0;
+  float theta = radians(101.0) * a + settle;
+  HV = vec3(0.0, sin(theta), cos(theta));
+  HN = vec3(0.0, -cos(theta), sin(theta));
+  float on = smoothstep(0.03, 0.30, a);
+  float burst = step(0.0, uBurst) * exp(-max(uBurst, 0.0) * 1.2);
+  float level = (0.04 + 0.96 * smoothstep(0.30, 1.0, a)) * (0.94 + 0.12 * noise1(uTime * 0.35)) * (1.0 + 0.40 * burst);
+
+  // The camera: in front, above, a little to the side; it comes closer as the phone opens, and the gyroscope turns it.
+  vec2 tilt = clamp(uTilt, -1.0, 1.0);
+  float az = 0.40 + 0.09 * sin(t * 0.23) + tilt.x * 0.34;
+  float el = mix(0.66, 0.50, a) + 0.02 * sin(t * 0.31 + 1.0) + tilt.y * 0.16;
+  vec3 target = vec3(0.0, mix(0.05, 0.24, a), mix(0.36, 0.24, a));
+  vec3 cam = target + mix(3.55, 3.25, a) * vec3(sin(az) * cos(el), sin(el), cos(az) * cos(el));
+  vec3 fw = normalize(target - cam), rt = normalize(cross(fw, vec3(0.0, 1.0, 0.0))), up = cross(rt, fw);
+  vec2 q = (p - centre) / S;
+  vec3 rd = normalize(fw * FOCAL + rt * q.x + up * q.y + 1e-5);
+  // The small firebox is a real recess too: it is seen from where the camera stands.
+  EYE = vec3(clamp(1.40 * tan(az), -0.80, 0.80), 0.92 + (el - 0.50) * 0.5, 1.55);
+
+  vec3 O = vec3(0.0, TH, 0.0);
+  vec3 fireAt = O + HV * 0.27 + HN * 0.06;
+  vec3 warm = vec3(1.0, 0.40, 0.11) * glow * min(level, 1.3) * on;        // the light the raised screen throws
+  float seam = (1.0 - smoothstep(0.0, 0.14, a)) * (0.62 + 0.38 * sin(uTime * 1.1));
+  vec3 ember = vec3(1.0, 0.43, 0.11);
+  vec3 cool = vec3(0.60, 0.75, 1.0);                                      // what little night there is in the room
+  vec2 glass = vec2(0.5 - BEZEL, 0.5 * (HALF - BEZEL));
+  float k = 1.0 / (1.0 - 2.0 * BEZEL);
+  float pixel = 1.0 / (FOCAL * S);
+
+  vec3 col = vec3(0.0);
+  float tp = marchDuo(cam, rd);
+  if (tp > 0.0) {
+    vec3 pos = cam + rd * tp;
+    vec3 N = duoNormal(pos);
+    vec3 o = pos - O;
+    vec3 ql = vec3(pos.x, pos.z, pos.y - TH);
+    vec3 qu = vec3(o.x, dot(o, HV), dot(o, HN));
+    float wpx = tp * pixel;
+    float facing = max(dot(N, -rd), 0.0);
+
+    // The body: dark metal, a cold light from behind for its edges, the fire for the rest.
+    vec3 L = fireAt - pos;
+    float d2 = dot(L, L);
+    vec3 l = L / sqrt(d2);
+    vec3 rim = normalize(vec3(-0.55, 0.70, -0.46));
+    vec3 R = reflect(rd, N);
+    float thrown = max(dot(HN, -l), 0.0) / (d2 + 0.03);
+    vec3 body = vec3(0.050, 0.051, 0.056) * (warm * 0.9 * max(dot(N, l), 0.0) * thrown + cool * (0.035 + 0.17 * max(dot(N, rim), 0.0)));
+    body += cool * 0.16 * pow(max(dot(R, rim), 0.0), 18.0);
+    body += cool * 0.045 * pow(1.0 - facing, 3.0);
+    body += warm * 0.030 * pow(max(dot(R, l), 0.0), 10.0) * thrown;
+    // Closed, the fire shows as a line of light between the two halves.
+    body += ember * seam * 1.7 * exp(-abs(pos.y - TH) / 0.0034) * (1.0 - abs(N.y)) * smoothstep(0.02, 0.16, pos.z);
+    // On the back of the raised half, the two lenses.
+    if (qu.z < -TH + 0.004) {
+      for (int i = 0; i < 2; i++) {
+        vec2 c = qu.xy - vec2(-0.335, 0.575 - 0.115 * float(i));
+        float d = length(c);
+        vec3 lens = vec3(0.004) + cool * 0.10 * exp(-dot(c - vec2(-0.012, 0.012), c - vec2(-0.012, 0.012)) * 9000.0);
+        body = mix(body, vec3(0.022), smoothstep(0.048 + wpx, 0.048 - wpx, d));
+        body = mix(body, lens, smoothstep(0.036 + wpx, 0.036 - wpx, d));
+      }
+    }
+    col = body;
+
+    float pxm = 0.80 * wpx * k / max(facing, 0.30);
+    float gl = max(plate(ql.xy, glass, RND - BEZEL), abs(ql.z) - 0.004);
+    float gu = max(plate(qu.xy, glass, RND - BEZEL), abs(qu.z) - 0.004);
+    if (gl < wpx && N.y > 0.5) {
+      // The flat half: the floor of the room. Its glass mirrors the fire of the raised half.
+      vec3 e = room(vec2(ql.x, -max(ql.y, 0.0)) * k, pxm, glow, level, 0.18) * on;
+      vec3 r = reflect(rd, vec3(0.0, 1.0, 0.0));
+      float den = dot(r, HN);
+      if (den < -0.001) {
+        vec3 h = pos + r * (-qu.z / den) - O;
+        vec2 hs = vec2(h.x, dot(h, HV));
+        float fres = 0.05 + 0.60 * pow(1.0 - max(-rd.y, 0.0), 4.0);
+        e += hearthGlow(hs * k, glow, level) * on * fres * smoothstep(0.03, -0.03, plate(hs, glass, RND - BEZEL));
+      }
+      col = mix(col, e, smoothstep(wpx, -wpx, gl));
+    } else if (gu < wpx && dot(N, HN) > 0.5) {
+      // The raised half: the wall and the fire.
+      vec3 e = room(vec2(qu.x, max(qu.y, 0.0)) * k, pxm, glow, level, 0.18) * on;
+      e *= 0.80 + 0.20 * facing;
+      col = mix(col, e, smoothstep(wpx, -wpx, gu));
+    }
+  } else if (rd.y < -1e-4) {
+    // The table: dark boards running toward us.
+    vec3 pos = cam - rd * (cam.y / rd.y);
+    float board = pos.x / 0.46 + 0.37;
+    float id = floor(board), fx = fract(board);
+    float grain = fbm(vec2(pos.x * 30.0 + id * 7.3, pos.z * 2.4 + id * 3.1));
+    float veins = fbm(vec2(pos.x * 9.0 + id * 2.9 + 0.35 * sin(pos.z * 1.7 + id), pos.z * 0.9));
+    vec3 wood = mix(vec3(0.17, 0.085, 0.042), vec3(0.34, 0.185, 0.090), 0.55 * grain + 0.45 * veins) * (0.80 + 0.22 * hash11(id + 3.0));
+    wood *= mix(0.40, 1.0, smoothstep(0.0, 0.014, min(fx, 1.0 - fx) * 0.46));
+    float foot = plate(vec2(pos.x, pos.z), vec2(0.5, 0.5 * HALF), RND);
+    float ao = 0.22 + 0.78 * smoothstep(0.0, 0.17, foot);
+    vec3 L = fireAt - pos;
+    float d2 = dot(L, L);
+    vec3 l = L / sqrt(d2);
+    vec3 light = warm * 1.25 * max(l.y, 0.0) * max(dot(HN, -l), 0.0) / (d2 + 0.05);
+    light += cool * 0.014;
+    // Closed: the line of light spills a little on the wood, in front and on the sides.
+    light += ember * seam * 0.34 * exp(-max(foot, 0.0) * 8.5) * smoothstep(-0.02, 0.22, pos.z);
+    col = wood * light * ao;
+    // The varnish mirrors the raised screen, blurred.
+    vec3 r = vec3(rd.x, -rd.y, rd.z);
+    float den = dot(r, HN);
+    if (den < -0.001) {
+      float tr = dot(O - pos, HN) / den;
+      vec3 h = pos + r * tr - O;
+      vec2 hs = vec2(h.x, dot(h, HV));
+      float blur = 0.03 + 0.11 * tr;
+      float fres = 0.05 + 0.50 * pow(1.0 - max(-rd.y, 0.0), 3.0);
+      col += hearthGlow(hs * k, glow, level) * on * fres * (0.55 + 0.45 * grain) * ao
+           * smoothstep(blur, -blur, plate(hs, glass, RND - BEZEL)) * step(0.0, tr);
+    }
+  }
+
+  // The haze of the fire around the small screen, and of the line of light when it is closed.
+  vec3 rel = fireAt - cam;
+  vec2 at = centre + vec2(dot(rel, rt), dot(rel, up)) * FOCAL / dot(rel, fw) * S;
+  vec2 d = (p - at) / S;
+  col += vec3(1.0, 0.36, 0.09) * 0.085 * glow * min(level, 1.3) * on * exp(-dot(d, d) * 7.0);
+  rel = vec3(0.0, TH, HALF) - cam;
+  at = centre + vec2(dot(rel, rt), dot(rel, up)) * FOCAL / dot(rel, fw) * S;
+  d = (p - at) / S * vec2(0.55, 1.6);
+  col += ember * 0.16 * seam * exp(-dot(d, d) * 26.0);
+
+  // Sparks leave the small screen and rise in the room.
+  float alive = smoothstep(0.55, 1.0, a);
+  for (int i = 0; i < 12; i++) {
+    float fi = float(i);
+    float burstOne = i < 5 ? 0.0 : 1.0;                    // the last seven only fly when the fire is poked
+    float period = 2.8 + 2.6 * hash11(fi * 7.31 + 1.7);
+    float turnAt = uTime / period + hash11(fi * 3.17);
+    float age = mix(fract(turnAt), clamp(uBurst / (1.3 + 0.9 * hash11(fi * 5.3)), 0.0, 1.0), burstOne);
+    float cycle = mix(floor(turnAt), 0.0, burstOne);
+    float r1 = hash11(fi * 12.9 + cycle * 3.1), r2 = hash11(fi * 4.7 + cycle * 9.7 + 2.0);
+    float seconds = age * mix(period, 2.2, burstOne);
+    vec3 sp = O + HV * (0.20 + 0.10 * r2) + HN * (0.05 + (0.20 + 0.35 * r2) * age) + vec3((r1 - 0.5) * 0.30, 0.0, 0.0);
+    sp.y += seconds * (0.20 + 0.16 * r1) * (1.0 - 0.35 * age) * mix(1.0, 1.7, burstOne);
+    sp.x += 0.05 * sin(seconds * 2.3 + fi * 1.9) + (r1 - 0.5) * 0.25 * age * burstOne;
+    sp.z += 0.04 * sin(seconds * 1.7 + fi);
+    rel = sp - cam;
+    float depth = dot(rel, fw);
+    at = centre + vec2(dot(rel, rt), dot(rel, up)) * FOCAL / depth * S;
+    float size = (0.0075 + 0.0065 * r2) * FOCAL / depth * S;
+    float dist = length(p - at);
+    float fade = smoothstep(0.0, 0.07, age) * pow(1.0 - age, 1.4) * alive * mix(1.0, step(0.0, uBurst), burstOne);
+    col += mix(vec3(1.0, 0.62, 0.22), vec3(1.0, 0.30, 0.06), age) * fade
+         * (1.6 * exp(-dist * dist / (size * size)) + 0.22 * exp(-dist / (size * 2.6)));
+  }
+  // Embers out of focus, close to the eye: they drift up slowly and slide the most when the phone turns.
+  for (int i = 0; i < 5; i++) {
+    float fi = float(i);
+    float period = 19.0 + 9.0 * hash11(fi * 2.3 + 5.0);
+    float life = fract(uTime / period + hash11(fi * 8.1));
+    vec2 base = vec2(hash11(fi * 3.7 + 1.0) - 0.5, life * 1.5 - 0.75);
+    base.x += 0.06 * sin(life * 9.0 + fi * 2.0);
+    vec2 c = vec2(0.5 * W, 0.5 * H) + base * vec2(W, H) - tilt * (26.0 + 14.0 * fi) * S / 360.0;
+    float radius = (15.0 + 15.0 * hash11(fi * 6.1)) * S / 360.0;
+    float disc = smoothstep(radius, radius * 0.72, length(p - c));
+    col += ember * 0.020 * disc * sin(life * 3.14159) * (0.5 + 0.5 * on);
+  }
+  return col;
+}
+
 void main() {
   vec2 p = gl_FragCoord.xy;
   float W = uRes.x, H = uRes.y;
-  float hinge = H * (1.0 - uSplit);
-  float U = min(W, H * min(uSplit, 1.0 - uSplit) / 0.70);
-  float px = 0.75 / U;
   float glow = flicker(uTime) * (1.0 + 0.25 * exp(-max(uBurst, 0.0) * 1.2) * step(0.0, uBurst));
-  float level = uLevel * (0.94 + 0.12 * noise1(uTime * 0.35));
-  // Turning the phone moves the eye: to the side to look along a cheek of the firebox, up to look down on the logs.
-  EYE.xy += clamp(uTilt, -1.0, 1.0) * vec2(0.62, 0.20);
 
-  vec3 col;
-  if (p.y >= hinge) {
-    vec2 w = vec2((p.x - 0.5 * W) / U, (p.y - hinge) / U);
-    float sd = opening(w);
-    vec3 inside = sd < px ? firebox(w, px, glow, level) : vec3(0.0);
-    vec3 outside = sd > -px ? wallFront(w, max(sd, 0.0), px, glow, level) : vec3(0.0);
-    col = mix(inside, outside, smoothstep(-px, px, sd));
-    // The haze of the fire spills over the bricks around it.
-    vec2 c = (w - vec2(0.0, Y0 + 0.19)) * vec2(1.0, 1.25);
-    float lv = 0.10 + 0.90 * min(level, 1.4);
-    col += vec3(1.0, 0.30, 0.07) * 0.060 * glow * lv * exp(-dot(c, c) * 9.0);
-    col *= 1.0 - uCorner * 0.45 * exp(-w.y * 26.0);
-  } else {
-    vec2 f = vec2((p.x - 0.5 * W) / U, (hinge - p.y) / U);
-    col = floorPanel(f, px, glow, level);
-    col *= 1.0 - uCorner * 0.45 * exp(-f.y * 26.0);
+  vec3 col = vec3(0.0);
+  if (uCover < 0.999) {
+    float hinge = H * (1.0 - uSplit);
+    float U = min(W, H * min(uSplit, 1.0 - uSplit) / 0.70);
+    float level = uLevel * (0.94 + 0.12 * noise1(uTime * 0.35));
+    // Turning the phone moves the eye: to the side to look along a cheek of the firebox, up to look down on the logs.
+    EYE = vec3(clamp(uTilt, -1.0, 1.0) * vec2(0.62, 0.20) + vec2(0.0, 0.92), 1.55);
+    col = room(vec2((p.x - 0.5 * W) / U, (p.y - hinge) / U), 0.75 / U, glow, level, uCorner);
   }
+  if (uCover > 0.001) { col = mix(col, coverScene(p, glow), uCover); }
 
   // Darker toward the corners, then onto the screen.
   vec2 v = (p / uRes - 0.5) * vec2(1.0, 1.0);
@@ -855,7 +1104,7 @@ void main() {
     var at = gl.getAttribLocation(program, "a");
     gl.enableVertexAttribArray(at);
     gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-    ["uRes", "uTime", "uSplit", "uLevel", "uCat", "uPet", "uBurst", "uCorner", "uTilt", "uXmas"].forEach(function (name) {
+    ["uRes", "uTime", "uSplit", "uLevel", "uCat", "uPet", "uBurst", "uCorner", "uTilt", "uXmas", "uCover", "uCoverT"].forEach(function (name) {
       uniforms[name] = gl.getUniformLocation(program, name);
     });
   }
@@ -872,6 +1121,9 @@ void main() {
     corner: 0.55,
     xmas: 0, xmasShown: 0,            // the Christmas decorations
     tilt: [0, 0], tiltShown: [0, 0],   // where the eye is heading as the phone turns, and where it is
+    cover: 0, coverShown: 0,           // the phone is closed: the picture of the outer screen
+    coverAt: 0,                        // when that picture came up (scene time)
+    coverHold: null,                   // a fixed instant of its seventeen seconds, for pictures and for less motion
     fps: 60,
     scale: Math.min(window.devicePixelRatio || 1, 2),
     paused: false
@@ -882,6 +1134,8 @@ void main() {
   if (params.has("split")) { state.split = parseFloat(params.get("split")); }
   if (params.has("scale")) { state.scale = parseFloat(params.get("scale")); }
   if (params.has("xmas")) { state.xmas = state.xmasShown = parseFloat(params.get("xmas")); }
+  if (params.has("cover")) { state.cover = state.coverShown = parseFloat(params.get("cover")); }
+  if (params.has("ct")) { state.coverHold = parseFloat(params.get("ct")); }
   if (params.has("tilt")) { state.tilt = params.get("tilt").split(",").map(parseFloat); state.tiltShown = state.tilt.slice(); }
 
   function resize() {
@@ -895,7 +1149,7 @@ void main() {
   // The scene has its own clock, so that it never jumps after the app was in the background.
   // It starts at a different instant each time: the fire is never twice the same.
   var clock = frozen !== null ? frozen : 40 + Math.random() * 500;
-  var last = 0, lastDrawn = 0, slow = 0, counted = 0;
+  var last = 0, lastDrawn = 0, slow = 0, counted = 0, lit = false;
 
   function draw(now) {
     requestAnimationFrame(draw);
@@ -913,6 +1167,8 @@ void main() {
       state.catShown += (state.cat - state.catShown) * Math.min(1, dt * 3.0);
       state.petShown += (state.pet - state.petShown) * Math.min(1, dt * 4.0);
       state.xmasShown += (state.xmas - state.xmasShown) * Math.min(1, dt * 2.5);
+      state.coverShown += (state.cover - state.coverShown) * Math.min(1, dt * 3.5);
+      if (Math.abs(state.cover - state.coverShown) < 0.002) { state.coverShown = state.cover; }
       // The eye follows the phone without a jolt.
       state.tiltShown[0] += (state.tilt[0] - state.tiltShown[0]) * Math.min(1, dt * 14.0);
       state.tiltShown[1] += (state.tilt[1] - state.tiltShown[1]) * Math.min(1, dt * 14.0);
@@ -937,6 +1193,12 @@ void main() {
     gl.uniform1f(uniforms.uCorner, state.corner);
     gl.uniform1f(uniforms.uXmas, state.xmasShown);
     gl.uniform2f(uniforms.uTilt, state.tiltShown[0], state.tiltShown[1]);
+    var coverT = state.coverHold !== null ? state.coverHold : Math.max(0, clock - state.coverAt);
+    // The app is told when the small Duo is open and its fire has taken: the words warm up with it.
+    var litNow = state.cover > 0.5 && coverT % 17 > 3.0 && coverT % 17 < 14.6;
+    if (litNow !== lit) { lit = litNow; tell({ type: "lit", on: lit }); }
+    gl.uniform1f(uniforms.uCover, state.coverShown);
+    gl.uniform1f(uniforms.uCoverT, coverT);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   requestAnimationFrame(draw);
@@ -947,6 +1209,7 @@ void main() {
   // ---- what a finger touches
   // The same measures as in the shader.
   function where(x, y) {
+    if (state.cover > 0.5) { return "cover"; }
     var W = canvas.clientWidth, H = canvas.clientHeight;
     var hinge = H * state.split;
     var U = Math.min(W, H * Math.min(state.split, 1 - state.split) / 0.70);
@@ -961,6 +1224,8 @@ void main() {
       var cx = fx - 0.175, cz = fz - 0.375;
       if (cx * cx / (0.19 * 0.19) + cz * cz / (0.12 * 0.12) < 1) { return "cat"; }
     }
+    // The presents by the rug.
+    if (state.xmas > 0.5 && fx > -0.51 && fx < -0.35 && fz > 0.27 && fz < 0.55) { return "gift"; }
     return "floor";
   }
   var stroking = false, petUntil = 0;
@@ -988,7 +1253,8 @@ void main() {
     var d = down;
     down = null;
     if (d.moved || performance.now() - d.at > 600) { return; }
-    if (d.what === "fire") { api.poke(); tell({ type: "poke" }); }
+    if (d.what === "fire" || d.what === "cover") { api.poke(); tell({ type: "poke" }); }
+    else if (d.what === "gift") { tell({ type: "gift" }); }
     else if (d.what !== "cat") { tell({ type: "tap" }); }
   }
   canvas.addEventListener("pointerup", up);
@@ -1007,8 +1273,20 @@ void main() {
     // The phone was turned: `x` is how far the eye went to the right, `y` upward, both from -1 to 1.
     setTilt: function (x, y) { state.tilt = [x, y]; if (frozen !== null) { state.tiltShown = [x, y]; } },
     setPaused: function (paused) { state.paused = !!paused; },
+    // The phone is closed: the outer screen shows the small Duo that opens. `hold` keeps it open and still.
+    setCover: function (on, hold) {
+      if (on && state.cover < 0.5) { state.coverAt = clock; }
+      state.cover = on ? 1 : 0;
+      state.coverHold = hold ? 9.0 : null;
+      if (frozen !== null) { state.coverShown = state.cover; }
+    },
     // For pictures: stop the clock at one instant, with the fire at one height.
-    still: function (t, level) { frozen = t; clock = t; state.level = state.shown = level; state.catShown = state.cat; },
+    // `coverT`, when given, is the instant of the outer screen's seventeen seconds.
+    still: function (t, level, coverT) {
+      frozen = t; clock = t; state.level = state.shown = level; state.catShown = state.cat;
+      state.xmasShown = state.xmas; state.coverShown = state.cover;
+      if (coverT !== undefined) { state.coverHold = coverT; }
+    },
     // A poke: the flames jump and sparks fly.
     poke: function () {
       state.burst = clock;

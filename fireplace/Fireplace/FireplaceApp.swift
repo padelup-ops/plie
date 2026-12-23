@@ -5,8 +5,9 @@ import AVFoundation
 //
 // Un feu de cheminée pour l'iPhone Duo, et pour lui seul. Posé à moitié plié sur une table, le volet debout
 // devient le mur (la cheminée, le feu) et le volet couché devient le sol (l'âtre, le parquet, le tapis, le chat
-// qui dort). Duo fermé, l'écran extérieur invite à l'ouvrir (Cover.swift) ; un autre iPhone voit la même
-// invitation, qui dit pour quel appareil l'app est faite, avec un aperçu du feu coupé au milieu de l'écran.
+// qui dort). Duo fermé, l'écran extérieur montre un petit Duo qui s'ouvre sur une table et invite à en faire
+// autant (Cover.swift) ; un autre iPhone voit la même invitation, qui dit pour quel appareil l'app est faite,
+// avec un aperçu du feu coupé au milieu de l'écran.
 //
 // Le dessin lui-même est dans Web/index.html (un seul shader). Ici : la coque, la charnière, les sons,
 // les vibrations, la veille et les trois réglages.
@@ -32,6 +33,7 @@ struct FireplaceApp: App {
                     await shop.start()
                 }
                 .onChange(of: shop.owned) { _, owned in hearth.plusChanged(owned) }
+                .onChange(of: shop.thanks) { _, _ in hearth.thank() }
                 .preferredColorScheme(.dark)
                 .statusBarHidden()
                 .persistentSystemOverlays(.hidden)

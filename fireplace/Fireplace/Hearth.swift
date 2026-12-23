@@ -33,6 +33,8 @@ final class Hearth {
     private(set) var cover = false
     /// Cet appareil n'a pas l'air d'être un iPhone Duo : l'écran le dit, et propose un aperçu.
     private(set) var foreign = false
+    /// Sur l'écran extérieur, le petit Duo du dessin est ouvert et son feu a pris : le texte se réchauffe avec lui.
+    private(set) var coverLit = false
 
     /// L'angle de la pliure, en degrés, quand l'appareil sait le dire.
     @ObservationIgnored private var hinge: Double?
@@ -40,6 +42,8 @@ final class Hearth {
     @ObservationIgnored private var closed: Bool?
     /// Le plus petit côté de l'écran où l'app est affichée, en points.
     @ObservationIgnored private var shortSide: Double = 0
+    /// L'app est sur l'écran intérieur du Duo (le seul écran d'iPhone aussi large).
+    @ObservationIgnored private var innerScreen = false
     /// Sur un autre iPhone, on a demandé à voir le feu quand même.
     @ObservationIgnored private var previewing = false
     /// Fireplace+ est acheté (dit par la boutique).
@@ -117,6 +121,7 @@ final class Hearth {
             js("setCat(\(catOn))")
             js("setXmas(\(xmasOn))")
             js("setLevel(\(asleep ? 0 : 1))")
+            pushCover()
             pushPaused()
             updateMotion()
             updateWake()
@@ -130,6 +135,11 @@ final class Hearth {
             petting(on)
         case "tap":
             tapped()
+        case "gift":
+            // Un doigt sur les cadeaux : la boîte à musique.
+            if plus && xmasOn { playMusic() }
+        case "lit":
+            coverLit = on
         default:
             break
         }
@@ -160,6 +170,10 @@ final class Hearth {
         let phone = UIDevice.current.userInterfaceIdiom == .phone
         let inner = phone && shortSide >= 600
         if inner, !defaults.bool(forKey: "duo") { defaults.set(true, forKey: "duo") }
+        if inner != innerScreen {
+            innerScreen = inner
+            updateMotion()
+        }
         var now = cover
         var other = false
         if shot == "cover" {
@@ -193,10 +207,17 @@ final class Hearth {
             petting(false)
         }
         if showPlus { setPlus(false) }
-        pushPaused()
+        if now { sounds.stopMusic() }
+        pushCover()
         updateMotion()
         updateSound(over: 0.8)
         updateWake()
+    }
+
+    /// Duo fermé, le dessin change : un petit Duo s'ouvre tout seul sur une table, et le feu prend dedans.
+    /// Pour les captures, et pour qui a demandé moins d'animations, il reste ouvert.
+    private func pushCover() {
+        js("setCover(\(cover), \(!shot.isEmpty || UIAccessibility.isReduceMotionEnabled))")
     }
 
     /// Sur un autre iPhone : voir le feu quand même, coupé au milieu de l'écran.
@@ -205,14 +226,16 @@ final class Hearth {
         updateCover()
     }
 
-    /// Le dessin s'arrête quand personne ne le voit : app derrière, ou Duo fermé.
+    /// Le dessin s'arrête quand personne ne le voit : l'app est derrière.
     private func pushPaused() {
-        js("setPaused(\(!active || cover))")
+        js("setPaused(\(!active))")
     }
 
-    /// Le gyroscope ne tourne que devant le feu.
+    /// Le gyroscope tourne tant qu'on regarde : devant le feu, et devant le petit Duo de l'écran extérieur.
     private func updateMotion() {
-        if active && !cover && shot.isEmpty { motion.start() } else { motion.stop() }
+        // Sur l'écran intérieur, ses axes ne sont pas ceux de l'image (voir Motion).
+        motion.inner = !cover && (innerScreen || hinge != nil)
+        if active && shot.isEmpty { motion.start() } else { motion.stop() }
     }
 
     /// Plié sur une table, la pliure fait elle-même le coin entre le mur et le sol. À plat, c'est une ombre qui le dessine.
@@ -238,6 +261,7 @@ final class Hearth {
             updateSound(over: 0.6)
         } else {
             sounds.setFire(0, over: 0.15)
+            sounds.stopMusic()
             petting(false)
         }
         updateWake()
@@ -257,7 +281,7 @@ final class Hearth {
     // MARK: Les doigts
 
     private func poked() {
-        if asleep { wake() }
+        if asleep && !cover { wake() }
         Haptics.poke()
         if soundOn { sounds.crackle() }
         hideHint()
@@ -303,6 +327,7 @@ final class Hearth {
     func toggleSound() {
         soundOn.toggle()
         defaults.set(soundOn, forKey: "sound")
+        if !soundOn { sounds.stopMusic() }
         updateSound(over: 0.4)
         setControls(true)
     }
@@ -320,7 +345,21 @@ final class Hearth {
     /// La boutique dit si Fireplace+ est acheté : au lancement, puis après un achat ou une restauration.
     func plusChanged(_ owned: Bool) {
         plus = owned
+        // Acheté depuis le bouton Noël : le décor qu'on regardait reste, même hors saison.
+        if owned && tasting { defaults.set(true, forKey: "xmas") }
         updateXmas()
+    }
+
+    /// L'achat vient d'aboutir : la boîte à musique joue pour dire merci.
+    func thank() {
+        Haptics.thanks()
+        playMusic()
+    }
+
+    /// « Douce nuit », sur une boîte à musique : à l'achat, quand on met le décor de Noël, quand on touche les cadeaux.
+    private func playMusic() {
+        guard soundOn, active else { return }
+        sounds.playMusic()
     }
 
     /// Le décor de Noël : choisi à la main, sinon mis tout seul du 1er décembre au 6 janvier.
@@ -354,6 +393,7 @@ final class Hearth {
         }
         defaults.set(!xmasOn, forKey: "xmas")
         updateXmas()
+        if xmasOn { playMusic() } else { sounds.stopMusic() }
         setControls(true)
     }
 
@@ -503,9 +543,11 @@ final class Sounds {
     private let fire = Sounds.player("fire", loops: true)
     private let purr = Sounds.player("purr", loops: true)
     private let crackles = ["crackle1", "crackle2", "crackle3"].compactMap { Sounds.player($0, loops: false) }
+    private let music = Sounds.player("musicbox", loops: false)
     private var next = 0
     private var fireTurn = 0
     private var purrTurn = 0
+    private var musicTurn = 0
 
     private static func player(_ name: String, loops: Bool) -> AVAudioPlayer? {
         guard let url = Bundle.main.url(forResource: name, withExtension: "wav"),
@@ -552,6 +594,26 @@ final class Sounds {
         }
     }
 
+    /// La boîte à musique de Fireplace+, depuis le début.
+    func playMusic() {
+        guard let music else { return }
+        musicTurn += 1
+        music.currentTime = 0
+        music.volume = 0.8
+        music.play()
+    }
+
+    func stopMusic() {
+        guard let music, music.isPlaying else { return }
+        music.setVolume(0, fadeDuration: 0.5)
+        musicTurn += 1
+        let turn = musicTurn
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+            guard let self, self.musicTurn == turn else { return }
+            music.stop()
+        }
+    }
+
     /// Une gerbe de craquements, jamais deux fois la même de suite.
     func crackle() {
         guard !crackles.isEmpty else { return }
@@ -567,6 +629,11 @@ final class Sounds {
 enum Haptics {
     private static let soft = UIImpactFeedbackGenerator(style: .soft)
     private static let medium = UIImpactFeedbackGenerator(style: .medium)
+
+    /// Un merci, après l'achat.
+    static func thanks() {
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+    }
 
     /// Un coup de tisonnier.
     static func poke() {
@@ -596,6 +663,15 @@ final class Motion {
     private var sentY = 0.0
     private var orientation: UIInterfaceOrientation = .portrait
     private var orientationAt: TimeInterval = -10
+    /// L'image est sur l'écran intérieur du Duo. Le gyroscope, lui, parle dans le repère du téléphone fermé : vu de
+    /// l'intérieur, ses axes sont retournés et croisés (essayé sur l'appareil : pencher à gauche faisait descendre).
+    var inner = false {
+        didSet {
+            guard inner != oldValue else { return }
+            turn = 0
+            nod = 0
+        }
+    }
 
     func start() {
         guard manager.isDeviceMotionAvailable, !manager.isDeviceMotionActive else { return }
@@ -628,8 +704,10 @@ final class Motion {
             let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             orientation = (scenes.first { $0.activationState == .foregroundActive } ?? scenes.first)?.interfaceOrientation ?? .portrait
         }
-        // La rotation autour de l'axe horizontal de l'image, et autour de son axe vertical.
-        let rate = motion.rotationRate
+        // La rotation dans le repère de l'écran qu'on regarde : autour de son axe horizontal, de son axe vertical,
+        // et autour de la perpendiculaire à l'écran.
+        var rate = (x: motion.rotationRate.x, y: motion.rotationRate.y, z: motion.rotationRate.z)
+        if inner { rate = (x: -rate.y, y: -rate.x, z: -rate.z) }
         var across = rate.x
         var along = rate.y
         switch orientation {
