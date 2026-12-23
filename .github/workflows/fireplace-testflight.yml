@@ -2,7 +2,7 @@
 # Projet Xcode généré par XcodeGen depuis fireplace/project.yml.
 #
 # Sur main : compile, signe et envoie. Sur une branche claude/** : vérifie seulement que l'app compile,
-# sans toucher au compte Apple.
+# sans toucher au compte Apple, sauf si le message du commit contient [testflight] (envoi demandé exprès).
 
 name: Fireplace - TestFlight
 
@@ -32,8 +32,8 @@ jobs:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       BUNDLE_ID: ${{ secrets.BUNDLE_ID }}
       BUILD_NUMBER: ${{ github.run_number }}
-      # Seule la branche main signe et envoie.
-      SEND: ${{ github.ref == 'refs/heads/main' }}
+      # La branche main signe et envoie ; une autre branche seulement quand le commit le demande ([testflight]).
+      SEND: ${{ github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, '[testflight]') }}
 
     steps:
       - name: Récupérer le code
