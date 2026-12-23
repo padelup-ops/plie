@@ -54,7 +54,8 @@
     "productId": "com.padelup.somewho.plus.monthly",
     "name": "Somewho Plus - monthly",
     "period": "ONE_MONTH",
-    "price": "3.99",
+    "price": "1.99",
+    "priceTerritory": "USA",
     "reviewNote": "Somewho Plus (monthly). Open the app, tap the \"Plus\" pill at the top right of the home screen: the sheet lists the options and both purchases. After buying, the same sheet shows the language room and country choices. No account is needed: the purchase is tied to the Apple Account and \"Restore purchases\" is in the same sheet.",
     "screenshot": "purchases/plus.png",
     "localizations": {
