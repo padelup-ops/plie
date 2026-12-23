@@ -1,0 +1,79 @@
+30561-   |                                  `- note: insert '_Nonnull' if the pointer should never be null
+30562-15 | 
+30563:16 | - (void)URLSession:(NSURLSession *)session task:(NSURLSessionTask *)task didCompleteWithError:(NSError *)error;
+30564-
+30565-<module-includes>:1:9: note: in file included from <module-includes>:1:
+30566-1 | #import "Headers/ExpoFileSystem_umbrella.h"
+30567-  |         `- note: in file included from <module-includes>:1:
+30568-2 | #import "Headers/ExpoFileSystem-Swift.h"
+30569-3 | 
+--
+30601-   |                                                                                   `- note: insert '_Nonnull' if the pointer should never be null
+30602-15 | 
+30603:16 | - (void)URLSession:(NSURLSession *)session task:(NSURLSessionTask *)task didCompleteWithError:(NSError *)error;
+30604-
+30605-<module-includes>:1:9: note: in file included from <module-includes>:1:
+30606-1 | #import "Headers/ExpoFileSystem_umbrella.h"
+30607-  |         `- note: in file included from <module-includes>:1:
+30608-2 | #import "Headers/ExpoFileSystem-Swift.h"
+30609-3 | 
+--
+30641-   |                                                                                                                                   `- note: insert '_Nonnull' if the pointer should never be null
+30642-15 | 
+30643:16 | - (void)URLSession:(NSURLSession *)session task:(NSURLSessionTask *)task didCompleteWithError:(NSError *)error;
+30644-
+30645-<module-includes>:1:9: note: in file included from <module-includes>:1:
+30646-1 | #import "Headers/ExpoFileSystem_umbrella.h"
+30647-  |         `- note: in file included from <module-includes>:1:
+30648-2 | #import "Headers/ExpoFileSystem-Swift.h"
+30649-3 | 
+--
+30676-14 | - (void)URLSession:(NSURLSession *)session downloadTask:(NSURLSessionDownloadTask *)downloadTask didFinishDownloadingToURL:(NSURL *)location;
+30677-15 | 
+30678:16 | - (void)URLSession:(NSURLSession *)session task:(NSURLSessionTask *)task didCompleteWithError:(NSError *)error;
+30679-   |                                  |- warning: pointer is missing a nullability type specifier (_Nonnull, _Nullable, or _Null_unspecified)
+30680-   |                                  |- note: insert '_Nullable' if the pointer may be null
+30681-   |                                  `- note: insert '_Nonnull' if the pointer should never be null
+30682-17 | 
+30683-18 | - (void)URLSession:(NSURLSession *)session downloadTask:(NSURLSessionDownloadTask *)downloadTask
+30684-
+--
+30716-14 | - (void)URLSession:(NSURLSession *)session downloadTask:(NSURLSessionDownloadTask *)downloadTask didFinishDownloadingToURL:(NSURL *)location;
+30717-15 | 
+30718:16 | - (void)URLSession:(NSURLSession *)session task:(NSURLSessionTask *)task didCompleteWithError:(NSError *)error;
+30719-   |                                                                   |- warning: pointer is missing a nullability type specifier (_Nonnull, _Nullable, or _Null_unspecified)
+30720-   |                                                                   |- note: insert '_Nullable' if the pointer may be null
+30721-   |                                                                   `- note: insert '_Nonnull' if the pointer should never be null
+30722-17 | 
+30723-18 | - (void)URLSession:(NSURLSession *)session downloadTask:(NSURLSessionDownloadTask *)downloadTask
+30724-
+--
+30756-14 | - (void)URLSession:(NSURLSession *)session downloadTask:(NSURLSessionDownloadTask *)downloadTask didFinishDownloadingToURL:(NSURL *)location;
+30757-15 | 
+30758:16 | - (void)URLSession:(NSURLSession *)session task:(NSURLSessionTask *)task didCompleteWithError:(NSError *)error;
+30759-   |                                                                                                        |- warning: pointer is missing a nullability type specifier (_Nonnull, _Nullable, or _Null_unspecified)
+30760-   |                                                                                                        |- note: insert '_Nullable' if the pointer may be null
+30761-   |                                                                                                        `- note: insert '_Nonnull' if the pointer should never be null
+30762-17 | 
+30763-18 | - (void)URLSession:(NSURLSession *)session downloadTask:(NSURLSessionDownloadTask *)downloadTask
+30764-
+--
+30794-
+30795-/Users/runner/Library/Developer/Xcode/DerivedData/Somewho-bvlzbgrcwrrwavattypoociqcfso/Build/Intermediates.noindex/ArchiveIntermediates/Somewho/BuildProductsPath/Release-iphoneos/XCFrameworkIntermediates/ExpoFileSystem/ExpoFileSystem.framework/Headers/EXSessionTaskDelegate.h:18:34: warning: pointer is missing a nullability type specifier (_Nonnull, _Nullable, or _Null_unspecified)
+30796:16 | - (void)URLSession:(NSURLSession *)session task:(NSURLSessionTask *)task didCompleteWithError:(NSError *)error;
+30797-17 | 
+30798-18 | - (void)URLSession:(NSURLSession *)session downloadTask:(NSURLSessionDownloadTask *)downloadTask
+30799-   |                                  |- warning: pointer is missing a nullability type specifier (_Nonnull, _Nullable, or _Null_unspecified)
+30800-   |                                  |- note: insert '_Nullable' if the pointer may be null
+30801-   |                                  `- note: insert '_Nonnull' if the pointer should never be null
+30802-19 |                                            didWriteData:(int64_t)bytesWritten
+--
+30834-
+30835-/Users/runner/Library/Developer/Xcode/DerivedData/Somewho-bvlzbgrcwrrwavattypoociqcfso/Build/Intermediates.noindex/ArchiveIntermediates/Somewho/BuildProductsPath/Release-iphoneos/XCFrameworkIntermediates/ExpoFileSystem/ExpoFileSystem.framework/Headers/EXSessionTaskDelegate.h:18:83: warning: pointer is missing a nullability type specifier (_Nonnull, _Nullable, or _Null_unspecified)
+30836:16 | - (void)URLSession:(NSURLSession *)session task:(NSURLSessionTask *)task didCompleteWithError:(NSError *)error;
+30837-17 | 
+30838-18 | - (void)URLSession:(NSURLSession *)session downloadTask:(NSURLSessionDownloadTask *)downloadTask
+30839-   |                                                                                   |- warning: pointer is missing a nullability type specifier (_Nonnull, _Nullable, or _Null_unspecified)
+30840-   |                                                                                   |- note: insert '_Nullable' if the pointer may be null
+30841-   |                                                                                   `- note: insert '_Nonnull' if the pointer should never be null
+30842-19 |                                            didWriteData:(int64_t)bytesWritten
