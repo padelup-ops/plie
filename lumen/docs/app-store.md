@@ -113,9 +113,12 @@ App Store Connect, l'identifiant est enregistré par `tools/setup.py` et la sign
   qui contient la montre, les nouveaux sons, la musique et le contre la montre. Les notes pour l'équipe de vérification
   expliquent comment essayer l'app de la montre.
 - La **version 1.0 (build 14) a été approuvée et mise en vente** le 22 décembre 2026, avec le Pass Arène.
-- **Mise à jour 1.0.1 (build 18)** : la zone de jeu « devant moi » en solo, après le premier retour d'un joueur sur un
-  vrai iPhone. Envoyée à la vérification le 23 décembre 2026, avec sortie automatique dès l'accord d'Apple
-  (`"release": "auto"` dans `store/release.json` ; `"manual"` pour garder la main sur le bouton « Publier »).
+- **Mise à jour 1.0.1** : la zone de jeu « devant moi » en solo et le tir à la tête qui élimine d'un coup, après les
+  premiers retours de joueurs sur de vrais iPhone. Envoyée une première fois avec le build 18 (zone seule), puis retirée
+  et renvoyée le 23 décembre 2026 avec le **build 20** (les deux correctifs), avec sortie automatique dès l'accord
+  d'Apple (`"release": "auto"` dans `store/release.json` ; `"manual"` pour garder la main sur le bouton « Publier »).
+- Tant qu'une version attend la vérification, on peut y remplacer le build sans changer de numéro : fusionner vers
+  `main` (nouveau build), lancer le workflow avec « withdraw », puis avec le nouveau build et « submit ».
 - Ouvrir une mise à jour : changer `MARKETING_VERSION` dans le projet Xcode (app iPhone **et** app de la montre),
   mettre le même numéro dans `store/release.json` (`"version"`), écrire le texte « Nouveautés » dans
   `tools/listing.py`, fusionner vers `main` pour produire le build, puis lancer le workflow avec ce build et « submit ».
