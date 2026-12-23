@@ -3,7 +3,7 @@
 //   node fireplace/tools/storeshots.js <dossier des images> <dossier des polices> [dossier de sortie]
 //
 // Les images viennent de la scène elle-même (tools/preview.js, la même page que dans l'app) :
-//   full.jpg, embers.jpg   l'écran entier du Duo ouvert, 535 x 760 points, feu vif puis braises
+//   full.jpg, embers.jpg, xmas.jpg   l'écran entier du Duo ouvert, 535 x 760 points : feu vif, braises, décor de Noël
 //   left.jpg, right.jpg    le même écran, l'œil parti à gauche puis à droite (?tilt=-1,0.2 et ?tilt=1,0.2)
 //   floor.jpg              la moitié basse seule (le sol), en plus grand
 // Les polices (Fraunces et Instrument Sans, licence OFL) ne sont pas dans le dépôt : `npm install
@@ -29,8 +29,10 @@ const TEXT = {
     three: ["Il ronronne", "sous le <em>doigt</em>."],
     threeSub: "Il respire, remue une oreille, rêve d'une patte. Caressez-le : on le sent ronronner.",
     four: ["Une veille,", "et il s'endort", "avec <em>vous</em>."],
-    fourSub: "De quinze minutes à deux heures. Le feu retombe en braises, puis l'écran s'éteint.",
-    foot: "Ni compte, ni publicité, ni réseau.",
+    fourSub: "Quinze minutes offertes, jusqu'à deux heures avec Fireplace+. Le feu retombe en braises, puis l'écran s'éteint.",
+    five: ["À Noël,", "il se <em>décore</em>."],
+    fiveSub: "Guirlande lumineuse, cadeaux, bonnet pour le chat : le décor de Noël, avec l'achat unique Fireplace+.",
+    foot: "Ni compte, ni publicité, ni abonnement.",
   },
   en: {
     kicker: "Fireplace · for iPhone Duo",
@@ -42,8 +44,10 @@ const TEXT = {
     three: ["It purrs", "under your <em>finger</em>."],
     threeSub: "It breathes, flicks an ear, dreams with one paw. Stroke it: you can feel it purr.",
     four: ["A sleep timer,", "and it dozes off", "with <em>you</em>."],
-    fourSub: "From fifteen minutes to two hours. The fire dies down to embers, then the screen goes dark.",
-    foot: "No account, no ads, no network.",
+    fourSub: "Fifteen minutes free, up to two hours with Fireplace+. The fire dies down to embers, then the screen goes dark.",
+    five: ["At Christmas,", "it dresses <em>up</em>."],
+    fiveSub: "Fairy lights, presents, a hat for the cat: the Christmas décor, with the one-time Fireplace+ purchase.",
+    foot: "No account, no ads, no subscription.",
   },
 };
 
@@ -94,7 +98,7 @@ const duo = (image, top) => `
   </div></div>`;
 const frame = (n, t, body) => `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body>
   ${body}
-  <div class="folio">0${n} — 04</div><div class="foot">${n === 4 ? t.foot : "Fireplace"}</div>${grain}</body></html>`;
+  <div class="folio">0${n} — 05</div><div class="foot">${n === 5 ? t.foot : "Fireplace"}</div>${grain}</body></html>`;
 
 function pages(t) {
   return [
@@ -125,6 +129,11 @@ function pages(t) {
       <div class="kicker" style="top:1560px">${t.kicker}</div>
       <h1 style="top:1656px;font-size:150px">${title(t.four)}</h1>
       <div class="sub" style="top:2190px">${t.fourSub}</div>`),
+    frame(5, t, `
+      <div class="kicker" style="top:196px">${t.kicker}</div>
+      <h1 style="top:292px">${title(t.five)}</h1>
+      <div class="sub" style="top:700px">${t.fiveSub}</div>
+      ${duo("xmas.jpg", 1230)}`),
   ];
 }
 
