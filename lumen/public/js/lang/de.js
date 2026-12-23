@@ -148,6 +148,7 @@ export default {
   'hud.youHit': 'Getroffen: {name}',
   'hud.youKilled': 'Eliminiert: {name}',
   'hud.headshot': 'Kopftreffer',
+  'hud.headTip': 'Ziel auf den Kopf der Kreaturen und das Auge der Drohnen: sofort erledigt.',
   'hud.kill': '{a} hat {b} eliminiert',
   'hud.joined': '{name} ist beigetreten',
   'hud.left': '{name} ist gegangen',
@@ -256,7 +257,7 @@ export default {
   'howto.2': 'Auf FEUER tippen. Kopfschüsse machen mehr Schaden als Körpertreffer.',
   'howto.3': 'Nachladen, indem du den Munitionszähler antipst oder das Handy senkst.',
   'howto.4': 'Verstecke dich hinter Möbeln: Wer dich nicht sieht, kann dich nicht treffen.',
-  'howto.5': 'Im Solo-Modus dreh dich um dich selbst: Gegner kommen von überall.',
+  'howto.5': 'Im Solo-Modus ziel auf die Schwachstelle: den Kopf der Kreaturen, das Auge der Drohnen. Das Visier wird gelb und der Gegner fällt mit einem Schuss.',
 
   // Erreurs
   'error.generic': 'Ein Fehler ist aufgetreten. Das Spiel geht weiter.',

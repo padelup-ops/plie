@@ -4,7 +4,7 @@
 // et les vies d'équipe au serveur (voir versus.js / main.js).
 import { WEAPONS, GADGETS } from '/shared/config.js';
 import { orient, dirFrom, viewAngles, pitchOf } from '../orient.js';
-import { settings, ecoMode } from '../settings.js';
+import { settings, save, ecoMode } from '../settings.js';
 import { t } from '../i18n.js';
 import { Gun } from './gun.js';
 import { career } from '../career.js';
@@ -152,6 +152,10 @@ export class SoloMode {
     const high = this.front ? 0.6 : 1;   // devant moi : les volants restent plus bas, près de la ligne de visée
     if (type === 'drone') { e.dist = 5.5 + rng() * 3.5; e.basePitch = lift + (this.front ? 0.02 : 0.08) + rng() * 0.32 * high; }
     if (type === 'crawler') { e.dist = 9 + rng() * 3; e.speed = (0.75 + rng() * 0.35) * (1 + 0.03 * n); }
+    if (type === 'crawler' && !this.headTold && (settings.headTips | 0) < 3) {
+      this.headTold = true; save({ headTips: (settings.headTips | 0) + 1 });
+      hud.toast(t('hud.headTip'), 4200);
+    }
     if (type === 'swarm') {
       e.dist = 9 + rng() * 2; e.basePitch = lift + (this.front ? 0.05 : 0.1) + rng() * 0.3 * high; e.speed = 2.1 + rng() * 0.6;
       e.baseYaw += (rng() - 0.5) * 0.5;
@@ -180,27 +184,55 @@ export class SoloMode {
     if (!cands.length) return;
     cands.sort((a, b) => a.dist - b.dist);
     const targets = w.pierce ? cands : [cands[0]];
-    let any = false, kill = false, crit = false;
+    let any = false, kill = false, crit = false, headKill = false;
     for (const e of targets) {
       let mul = 1;
       if (w.near) mul = Math.max(0.3, Math.min(1, 1.3 - e.dist / 7));
-      const weak = WEAK[e.type];
-      const isCrit = weak && Math.hypot(e.p.x - rx, e.p.y + weak.dy * e.rs - ry) <= weak.r * e.rs + tol * 0.4;
+      const isCrit = this.onWeakSpot(e, tol);
+      // Point faible = élimination directe (tête du rampant, œil du drone), quel que soit le blaster.
+      // Le boss, lui, encaisse : son œil ne fait « que » multiplier les dégâts.
+      const fatal = isCrit && e.type !== 'boss';
       const dmg = Math.round(w.dmg * (isCrit ? w.head : 1) * mul * (over ? 2 : 1));
       any = true; crit ||= isCrit;
-      if (this.damageEnemy(e, dmg, isCrit)) kill = true;
+      if (this.damageEnemy(e, fatal ? Math.max(dmg, Math.ceil(e.hp)) : dmg, isCrit, fatal)) { kill = true; headKill ||= fatal; }
     }
     if (any) {
       this.hits++; if (crit) this.crits++;
-      st.markHit(kill ? 'kill' : crit ? 'head' : 'hit');
+      st.markHit(headKill ? 'headkill' : kill ? 'kill' : crit ? 'head' : 'hit');
       sfx.play(kill ? 'explode' : crit ? 'headshot' : 'hit');
+      if (headKill) { sfx.play('headshot'); vibrate(22); }
     }
   }
 
-  damageEnemy(e, dmg, crit) {
+  // Point faible de l'ennemi à l'écran : { x, y, r } en pixels, ou null s'il n'en a pas.
+  weakSpot(e) {
+    const k = WEAK[e.type], st = this.stage;
+    if (!k || !e.p) return null;
+    if (!k.head) return { x: e.p.x, y: e.p.y, r: k.r * e.rs };
+    if (!st.gfx?.ok) return { x: e.p.x, y: e.p.y - k.up2d * e.rs, r: k.r2d * e.rs };   // dessin 2D de secours
+    // Modèle 3D : on reprend sa base (Z vers le joueur, X horizontal, Y = Z × X, voir gfx3d) et la tête suit le
+    // corps, penché vers l'avant. Viser la tête que l'on VOIT doit suffire, de près comme de loin.
+    const d = dirFrom(e.yaw, e.pitch), h = Math.hypot(d[0], d[1]) || 1e-6;
+    const a = k.lean + (e.lunge || 0) * k.lunge, ca = Math.cos(a), sa = Math.sin(a);
+    const s = e.r * (0.35 + 0.65 * Math.min(1, e.age * 3.5));
+    const up = (k.head[0] * ca - k.head[1] * sa + k.bob) * s, fwd = (k.head[0] * sa + k.head[1] * ca) * s;
+    const y = [d[2] * d[0] / h, d[2] * d[1] / h, -h].map((v) => -v);   // Y du modèle = (-zz·zx/h, -zz·zy/h, h) avec Z = -d
+    const P = [0, 1, 2].map((i) => d[i] * (e.dist - fwd) + y[i] * up);
+    const p = st.project(P);
+    if (p.z <= 0) return null;
+    return { x: p.x, y: p.y, r: st.focal * k.r * s / Math.max(0.3, Math.hypot(P[0], P[1], P[2])) };
+  }
+
+  // Le viseur est-il sur le point faible ? La marge ne dépend presque pas du blaster : c'est la visée qui compte.
+  onWeakSpot(e, tol) {
+    const spot = this.weakSpot(e), st = this.stage;
+    return !!spot && Math.hypot(spot.x - st.reticle.x, spot.y - st.reticle.y) <= spot.r + Math.min(tol * 0.4, 0.012 * st.longSide);
+  }
+
+  damageEnemy(e, dmg, crit, fatal = false) {
     const st = this.stage;
     e.hp -= dmg; e.flash = 1; e.hpFrac = Math.max(0, e.hp / e.maxHp);
-    if (e.type !== 'bolt' && e.type !== 'orb') st.floater(e.p.x, e.p.y - e.rs, String(dmg), crit ? '#ffd23f' : '#fff', crit);
+    if (e.type !== 'bolt' && e.type !== 'orb') st.floater(e.p.x, e.p.y - e.rs, fatal ? t('hud.headshot') : String(dmg), crit ? '#ffd23f' : '#fff', crit);
     st.spark(e.p.x, e.p.y, ENEMY_COLOR[e.type], 5);
     if (e.hp > 0) return false;
     e.dead = true;
@@ -211,7 +243,7 @@ export class SoloMode {
     this.combo = Math.min(5, this.combo + 1); this.comboT = 3;
     this.chain++; this.bestChain = Math.max(this.bestChain, this.chain);
     if (this.chain % 5 === 0) { st.floater(st.reticle.x, st.reticle.y - 70, t('hud.chain', { n: this.chain }), '#ffd23f', true); vibrate(18); }
-    const gain = e.score * this.combo;
+    const gain = Math.round(e.score * this.combo * (fatal ? 1.5 : 1));   // la précision paie : +50 %
     this.addScore(gain, 1);
     st.floater(e.p.x, e.p.y, `+${gain}`, '#ffd23f', true);
     if (e.type === 'boss') { st.whiteFlash(0.5); sfx.play('kill'); }
@@ -493,8 +525,11 @@ export class SoloMode {
     const now = performance.now(), w = this.gun.w;
     // une cible est-elle sous le viseur ?
     const tol = w.spread * st.longSide;
-    const lock = this.enemies.some((e) => e.p && e.p.z > 0 && Math.hypot(e.p.x - st.reticle.x, e.p.y - st.reticle.y) <= e.rs + tol);
-    st.drawReticle(ctx, { lock, spread: tol, reload: this.gun.reloadProgress(now), disabled: !this.alive, color: now < this.overUntil ? '#ff9d3f' : '#fff' });
+    const under = this.enemies.filter((e) => !e.dead && e.p && e.p.z > 0 && Math.hypot(e.p.x - st.reticle.x, e.p.y - st.reticle.y) <= e.rs + tol);
+    const lock = under.length > 0;
+    // le viseur passe au jaune sur un point faible : on sait AVANT de tirer que le coup sera décisif
+    const weak = this.alive && under.some((e) => this.onWeakSpot(e, tol));
+    st.drawReticle(ctx, { lock, weak, spread: tol, reload: this.gun.reloadProgress(now), disabled: !this.alive, color: now < this.overUntil ? '#ff9d3f' : '#fff' });
     const yaw = viewAngles().yaw;
     const mini = document.getElementById('mini-radar'), tac = document.getElementById('tac-radar');
     if (mini.offsetParent) drawRadar(mini, this.enemies, yaw);

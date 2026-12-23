@@ -265,19 +265,22 @@ export class Stage {
   }
 
   // Viseur : anneau de dispersion + croix + état (verrouillé, rechargement).
-  drawReticle(ctx, { lock = false, spread = 20, reload = -1, color = '#fff', disabled = false } = {}) {
+  drawReticle(ctx, { lock = false, weak = false, spread = 20, reload = -1, color = '#fff', disabled = false } = {}) {
     const { x, y } = this.reticle;
     const r = Math.max(12, spread);
     ctx.save();
     ctx.translate(x, y);
     ctx.globalAlpha = disabled ? 0.35 : 1;
-    const c = lock ? '#6dff9a' : color;
+    const c = weak ? '#ffd23f' : lock ? '#6dff9a' : color;
     ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.45)';
     ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.stroke();
     ctx.lineWidth = 2; ctx.strokeStyle = c;
     if (lock) { ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.stroke(); }
     else for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(0, 0, r, i * 1.571 + 0.35, i * 1.571 + 1.22); ctx.stroke(); }
     ctx.fillStyle = c; ctx.beginPath(); ctx.arc(0, 0, 2.2, 0, 6.283); ctx.fill();
+    if (weak) { // point faible sous le viseur : un losange autour du point central
+      ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(8, 0); ctx.lineTo(0, 8); ctx.lineTo(-8, 0); ctx.closePath(); ctx.stroke();
+    }
     ctx.lineCap = 'round';
     for (let i = 0; i < 4; i++) {
       const a = i * 1.571, c1 = Math.cos(a), s1 = Math.sin(a);
@@ -288,11 +291,11 @@ export class Stage {
       ctx.beginPath(); ctx.arc(0, 0, r + 17, -1.571, -1.571 + 6.283 * reload); ctx.stroke();
     }
     if (this.hitmark > 0.02) {
-      const k = this.hitmarkKind, m = 9 + (1 - this.hitmark) * 6;
-      ctx.strokeStyle = k === 'kill' ? '#ff5a4a' : k === 'head' ? '#ffd23f' : '#fff';
-      ctx.lineWidth = k === 'hit' ? 3 : 4; ctx.globalAlpha = this.hitmark;
+      const k = this.hitmarkKind, big = k === 'headkill', m = 9 + (1 - this.hitmark) * (big ? 12 : 6);
+      ctx.strokeStyle = k === 'kill' ? '#ff5a4a' : k === 'head' || big ? '#ffd23f' : '#fff';
+      ctx.lineWidth = k === 'hit' ? 3 : big ? 5 : 4; ctx.globalAlpha = this.hitmark;
       for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-        ctx.beginPath(); ctx.moveTo(sx * m, sy * m); ctx.lineTo(sx * (m + 9), sy * (m + 9)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(sx * m, sy * m); ctx.lineTo(sx * (m + (big ? 14 : 9)), sy * (m + (big ? 14 : 9))); ctx.stroke();
       }
       this.hitmark *= 0.9;
     }

@@ -148,6 +148,7 @@ export default {
   'hud.youHit': 'Impacto: {name}',
   'hud.youKilled': 'Eliminado: {name}',
   'hud.headshot': 'Disparo a la cabeza',
+  'hud.headTip': 'Apunta a la cabeza de las criaturas y al ojo de los drones: eliminación directa.',
   'hud.kill': '{a} eliminó a {b}',
   'hud.joined': '{name} se ha unido',
   'hud.left': '{name} se ha ido',
@@ -256,7 +257,7 @@ export default {
   'howto.2': 'Pulsa FUEGO. Los disparos a la cabeza hacen más daño que los del cuerpo.',
   'howto.3': 'Recarga tocando el contador de munición o bajando el teléfono.',
   'howto.4': 'Escóndete detrás de los muebles: si no te ven, no pueden alcanzarte.',
-  'howto.5': 'En Individual, gírate: los enemigos vienen de todas partes.',
+  'howto.5': 'En Individual, apunta al punto débil: la cabeza de las criaturas, el ojo de los drones. La mira se pone amarilla y el enemigo cae de un disparo.',
 
   // Erreurs
   'error.generic': 'Ha ocurrido un error. La partida continúa.',

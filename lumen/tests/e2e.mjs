@@ -425,6 +425,92 @@ await test('zone de jeu : « devant moi » garde tout face au joueur à sa haute
   noErrors([q]); await closeAll([q]);
 });
 
+// Retour d'un joueur : « quand tu vises bien la tête ça change rien ». La tête doit éliminer d'un coup, et la zone
+// de tête doit être celle du modèle 3D que l'on voit : on la compare à la vraie position de la tête dans la scène.
+await test('point faible : la tête de la créature et l’œil du drone éliminent d’un coup, pas le corps ni les pieds', async () => {
+  const p = await page(IPHONE);
+  await p.click('#btn-solo'); await waitScreen(p, 'game');
+  await p.waitForFunction(() => window.__lumen.mode?.state === 'fight', null, { timeout: 8000 });
+  check(await state(p, () => window.__lumen.stage.gfx?.ok === true), 'rendu 3D actif dans le navigateur de test');
+  // on fige la partie : plus de vagues, plus de déplacements, un seul ennemi à la fois, placé à la main
+  await p.evaluate(() => { const m = window.__lumen.mode; m.queue = []; m.enemies = []; m.behave = () => {}; m.state = 'essai'; });
+  const put = (type, dist, pitch, lunge = 0) => p.evaluate(async ([type, dist, pitch, lunge]) => {
+    const m = window.__lumen.mode; m.enemies = []; m.combo = 0; m.comboT = 0; m.hp = m.maxHp;
+    m.spawn(type); const e = m.enemies[m.enemies.length - 1];
+    Object.assign(e, { dist, yaw: 0, baseYaw: 0, pitch, basePitch: pitch, lunge, charge: 0, cool: 99 });
+    await new Promise((ok) => setTimeout(ok, 700));   // le temps qu'il finisse d'apparaître
+    return { hp: e.hp, score: e.score };
+  }, [type, dist, pitch, lunge]);
+  // Où est VRAIMENT la tête du modèle 3D à l'écran (lue dans la scène three.js), et où le jeu place-t-il la zone ?
+  const head = () => p.evaluate(() => {
+    const L = window.__lumen, m = L.mode, st = L.stage, e = m.enemies[0], g = st.gfx.enemies.get(e);
+    g.g.updateMatrixWorld(true);
+    let h = null;
+    g.inner.traverse((o) => { if (!h && o.isGroup && Math.abs(o.position.y - 0.72) < 1e-6 && Math.abs(o.position.z - 0.2) < 1e-6) h = o; });
+    const v = h.localToWorld(h.position.clone().set(0, 0.07, 0));
+    const seen = st.project([v.x, v.y, v.z]), zone = m.weakSpot(e);
+    return { seen: { x: seen.x, y: seen.y }, zone, rs: e.rs, cx: e.p.x, cy: e.p.y };
+  });
+  // Amène le viseur sur un point de l'écran donné par « pick(e, zone) » (quelques corrections successives), puis tire une fois.
+  const shootAt = async (pick) => {
+    for (let i = 0; i < 6; i++) {
+      await p.evaluate(async (src) => {
+        const o = await import('/js/orient.js'); const L = window.__lumen, m = L.mode, st = L.stage, e = m.enemies[0];
+        const t = (0, eval)('(' + src + ')')(e, m.weakSpot(e));
+        o.dragView(Math.atan((t.x - st.reticle.x) / st.focal), -Math.atan((t.y - st.reticle.y) / st.focal));
+        await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+      }, pick.toString());
+    }
+    return p.evaluate((src) => {
+      const L = window.__lumen, m = L.mode, st = L.stage, e = m.enemies[0];
+      const t = (0, eval)('(' + src + ')')(e, m.weakSpot(e));
+      const off = Math.hypot(t.x - st.reticle.x, t.y - st.reticle.y), weak = m.onWeakSpot(e, m.gun.w.spread * st.longSide);
+      const before = { hp: e.hp, score: m.score, kills: m.kills, crits: m.crits };
+      m.fire(m.gun.w);
+      return { off, weak, dead: !!e.dead, lost: before.hp - Math.max(0, e.hp), gain: m.score - before.score, kills: m.kills - before.kills, crits: m.crits - before.crits, mark: st.hitmarkKind };
+    }, pick.toString());
+  };
+
+  // 1. La zone de tête colle à la tête visible, de loin, de près, et quand la créature se jette en avant.
+  for (const [dist, pitch, lunge, label] of [[9, -0.12, 0, 'loin'], [4, -0.2, 0, 'à 4 m'], [1.6, -0.3, 1, 'au contact, en pleine attaque']]) {
+    await put('crawler', dist, pitch, lunge);
+    const h = await head();
+    const gap = Math.hypot(h.seen.x - h.zone.x, h.seen.y - h.zone.y);
+    check(gap <= h.zone.r * 0.35, `${label} : la zone de tête est centrée sur la tête visible (écart ${gap.toFixed(1)} px pour un rayon de ${h.zone.r.toFixed(1)} px)`);
+    check(h.zone.y < h.cy - h.rs * 0.35, `${label} : la tête est bien au-dessus du torse`);
+  }
+
+  // 2. Créature (45 PV) avec le blaster de départ (12 dégâts) : tête = éliminée d'un coup, +50 % de score.
+  const c = await put('crawler', 5, -0.15);
+  let r = await shootAt((e, z) => ({ x: z.x, y: z.y }));
+  check(r.off < 3 && r.weak, 'viseur posé sur la tête ' + JSON.stringify(r));
+  check(r.dead && r.kills === 1 && r.crits === 1 && r.mark === 'headkill', 'tir à la tête : éliminée d’un seul coup ' + JSON.stringify(r));
+  check(r.gain === Math.round(c.score * 1.5), `tir à la tête : score majoré de 50 % (${r.gain} pour ${c.score})`);
+  await shot(p, 'tete-elimination');
+  // torse, puis pieds : dégâts normaux, elle reste debout
+  await put('crawler', 5, -0.15);
+  r = await shootAt((e) => ({ x: e.p.x, y: e.p.y }));
+  check(!r.weak && !r.dead && r.lost === 12 && r.crits === 0 && r.mark === 'hit', 'tir au torse : dégâts normaux, pas d’élimination ' + JSON.stringify(r));
+  r = await shootAt((e) => ({ x: e.p.x, y: e.p.y + e.rs * 0.8 }));
+  check(!r.weak && !r.dead && r.lost === 12, 'tir aux pieds : dégâts normaux ' + JSON.stringify(r));
+  // juste au-dessus de l'épaule, à côté de la tête : ce n'est pas la tête
+  r = await shootAt((e, z) => ({ x: z.x + z.r + 0.02 * window.__lumen.stage.longSide, y: z.y }));
+  check(!r.weak && r.crits === 0, 'à côté de la tête : pas de tir à la tête ' + JSON.stringify(r));
+
+  // 3. Drone (30 PV) : l'œil élimine d'un coup, la coque non.
+  await put('drone', 6, 0.1);
+  r = await shootAt((e) => ({ x: e.p.x + e.rs * 0.7, y: e.p.y }));
+  check(!r.weak && !r.dead && r.lost === 12, 'drone touché sur la coque : dégâts normaux ' + JSON.stringify(r));
+  r = await shootAt((e) => ({ x: e.p.x, y: e.p.y }));
+  check(r.weak && r.dead && r.mark === 'headkill', 'drone touché dans l’œil : éliminé d’un coup ' + JSON.stringify(r));
+
+  // 4. Boss : l'œil fait plus mal (×1,5 avec ce blaster) mais ne l'élimine pas.
+  await put('boss', 8.5, 0.2);
+  r = await shootAt((e) => ({ x: e.p.x, y: e.p.y }));
+  check(r.weak && !r.dead && r.lost === 18 && r.mark === 'head', 'boss : dégâts renforcés, pas d’élimination directe ' + JSON.stringify(r));
+  noErrors([p]); await closeAll([p]);
+});
+
 await test('Apple Watch : le radar part vers la montre pendant la partie, les coups aussi, et tout s’arrête au menu', async () => {
   const p = await page(IPHONE);
   await p.fill('#in-name', 'Nova');

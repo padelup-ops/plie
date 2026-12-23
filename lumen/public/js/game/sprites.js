@@ -151,11 +151,14 @@ const DRAW = {
   },
 };
 
-// Point faible (coups critiques) : décalage et rayon relatifs au rayon de l'ennemi.
+// Point faible : l'œil du drone et du boss (au centre), la tête du rampant. Rayon « r » relatif au rayon de l'ennemi.
+// Rampant : en 3D, la tête du modèle est en (0 ; 0,79 ; 0,2) dans le corps, lui-même penché vers le joueur
+// (« lean » rad, plus « lunge » quand il frappe) : solo.js en déduit sa vraie place à l'écran. Le dessin 2D de
+// secours, lui, a la tête à 0,62 rayon au-dessus du centre.
 export const WEAK = {
-  drone: { dy: 0, r: 0.34 },
-  crawler: { dy: -0.62, r: 0.32 },
-  boss: { dy: 0, r: 0.3 },
+  drone: { r: 0.25 },
+  crawler: { r: 0.25, head: [0.79, 0.2], lean: 0.12, lunge: 0.35, bob: 0.02, up2d: 0.62, r2d: 0.3 },
+  boss: { r: 0.3 },
 };
 
 export const ENEMY_COLOR = { drone: '#4cc9ff', crawler: '#b6ff5a', swarm: '#ff9d3f', boss: '#ff5a4a', bolt: '#ff7a3f', orb: '#6dff9a' };

@@ -19,6 +19,7 @@ export const DEFAULTS = {
   duoSide: 'end',      // côté du panneau tactique
   viewRot: 0,          // correction manuelle d'orientation AR (0/90/180/270)
   walk: 'auto',        // suivi de la marche dans l'app (ARKit) : auto | off
+  headTips: 0,         // nombre de parties où le conseil « vise la tête » a déjà été affiché
   zone: null,          // zone de jeu en solo : front (devant moi) | around (tout autour) ; null = pas encore choisi
   safetySeen: false,
   onboarded: false,    // introduction déjà vue

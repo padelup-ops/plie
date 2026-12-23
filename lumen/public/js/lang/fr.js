@@ -149,6 +149,7 @@ export default {
   'hud.youHit': 'Touché : {name}',
   'hud.youKilled': 'Éliminé : {name}',
   'hud.headshot': 'Tir à la tête',
+  'hud.headTip': 'Vise la tête des créatures et l’œil des drones : élimination directe.',
   'hud.kill': '{a} a éliminé {b}',
   'hud.joined': '{name} a rejoint',
   'hud.left': '{name} est parti',
@@ -257,7 +258,7 @@ export default {
   'howto.2': 'Appuie sur TIR. La tête fait plus de dégâts que le corps.',
   'howto.3': 'Recharge en touchant le compteur de munitions ou en baissant le téléphone.',
   'howto.4': 'Cache-toi derrière les meubles : si on ne te voit pas, on ne peut pas te toucher.',
-  'howto.5': 'En Solo, tourne sur toi-même : les ennemis arrivent de partout.',
+  'howto.5': 'En Solo, vise le point faible : la tête des créatures, l’œil des drones. Le viseur passe au jaune, et l’ennemi tombe d’un coup.',
 
   // Erreurs
   'error.generic': 'Une erreur est survenue. La partie continue.',
