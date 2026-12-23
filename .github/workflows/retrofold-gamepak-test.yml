@@ -405,9 +405,9 @@ jobs:
             [ "$O" = "landscapeLeft" ] && jeu jeu-inverse 11 -gamepakTouchPad YES -coverFlipped YES -gamePak.coverToTop NO $COUCHE
             jeu jeu-manette-haut 11 -gamepakController YES -gamePak.coverToTop YES $COUCHE
             # Le compteur FPS dégagé du coin arrondi (et de la caméra, écran tenu dans l'autre sens).
-            jeu jeu-fps 11 -gamepakTouchPad YES -gamePak.showFPS YES -gamePak.coverToTop NO $COUCHE
-            jeu jeu-fps-haut 11 -gamepakTouchPad YES -gamePak.showFPS YES -gamePak.coverToTop YES $COUCHE
-            [ "$O" = "landscapeLeft" ] && jeu jeu-fps-inverse-haut 11 -gamepakTouchPad YES -gamePak.showFPS YES -coverFlipped YES -gamePak.coverToTop YES $COUCHE
+            jeu jeu-fps 11 -gamepakTouchPad YES -gamePak.fps YES -gamePak.coverToTop NO $COUCHE
+            jeu jeu-fps-haut 11 -gamepakTouchPad YES -gamePak.fps YES -gamePak.coverToTop YES $COUCHE
+            [ "$O" = "landscapeLeft" ] && jeu jeu-fps-inverse-haut 11 -gamepakTouchPad YES -gamePak.fps YES -coverFlipped YES -gamePak.coverToTop YES $COUCHE
             # Une manette connectée, les boutons gardés à l'écran (COMMANDES À L'ÉCRAN).
             jeu jeu-manette-boutons 11 -gamepakController YES -gamePak.touchWithPad YES -gamePak.coverToTop NO $COUCHE
             # Le réglage changé pendant le jeu : une prise avant (7 s), une après (9 s + 3).
