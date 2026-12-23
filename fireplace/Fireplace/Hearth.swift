@@ -191,8 +191,8 @@ final class Hearth {
             showControls = false
             hideHint()
             petting(false)
-            if showPlus { setPlus(false) }
         }
+        if showPlus { setPlus(false) }
         pushPaused()
         updateMotion()
         updateSound(over: 0.8)

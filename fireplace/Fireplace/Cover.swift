@@ -10,6 +10,7 @@ import SwiftUI
 
 struct CoverView: View {
     @Environment(Hearth.self) private var hearth
+    @Environment(Shop.self) private var shop
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let insets: EdgeInsets
 
@@ -93,7 +94,8 @@ struct CoverView: View {
                         }
                         Spacer(minLength: 12)
                         Whisper(lines: Self.whispers, time: t)
-                            .padding(.bottom, 6)
+                            .padding(.bottom, 18)
+                        support
                     }
                     .padding(.horizontal, 30)
                     .padding(.top, insets.top + 10)
@@ -103,6 +105,32 @@ struct CoverView: View {
         }
         .ignoresSafeArea()
         .accessibilityElement(children: .contain)
+    }
+
+    /// Un mot de la personne qui a fait l'app. Tant que Fireplace+ n'est pas acheté, il ouvre la carte de l'achat.
+    @ViewBuilder
+    private var support: some View {
+        if shop.owned {
+            Text(T("Merci de votre soutien.", "Thank you for your support."))
+                .font(.system(size: 14, weight: .regular, design: .serif).italic())
+                .foregroundStyle(Self.ember.opacity(0.85))
+        } else {
+            Button { hearth.setPlus(true) } label: {
+                VStack(spacing: 7) {
+                    Text(T("Merci de me soutenir en achetant l'application.", "Thank you for supporting me by buying the app."))
+                        .font(.system(size: 14, weight: .regular, design: .serif).italic())
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(Color(red: 0.98, green: 0.94, blue: 0.89).opacity(0.80))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("Fireplace+ · \(shop.price)")
+                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        .foregroundStyle(Self.ember)
+                }
+                .frame(maxWidth: 300)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
     }
 
     /// Le Duo du dessin s'ouvre, reste ouvert un moment devant son feu, puis se referme : dix secondes en tout.

@@ -84,16 +84,16 @@ struct RootView: View {
                 .padding(.bottom, max(22, insets.bottom + 10))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                // Fireplace+ : la carte de l'achat, devant le feu.
-                if hearth.showPlus && !hearth.cover {
-                    PlusCard(insets: insets)
-                        .transition(.opacity.combined(with: .move(edge: .bottom)))
-                }
-
                 // Duo fermé (ou autre iPhone) : l'invitation à l'ouvrir prend toute la place.
                 if hearth.cover {
                     CoverView(insets: insets)
                         .transition(.opacity)
+                }
+
+                // Fireplace+ : la carte de l'achat, devant le feu ou devant l'invitation.
+                if hearth.showPlus {
+                    PlusCard(insets: insets)
+                        .transition(.opacity.combined(with: .move(edge: .bottom)))
                 }
             }
             .onChange(of: proxy.size, initial: true) { _, size in
