@@ -36,11 +36,13 @@ Le script reprend les coordonnées du contact et le titulaire du copyright d'une
 5. **Relire** la fiche, les notes pour la vérification et les pages `/legal` et `/support`.
 6. **Envoyer à la vérification.**
 
+Pour une mise à jour de l'app en ligne : changer `version` dans `app/app.json`, écrire le texte « Nouveautés » (`whatsNew` dans `listing.json`), envoyer le code sur `main` (nouveau build), puis lancer le workflow en mode `submit` avec ce build : il ouvre la nouvelle version sur la fiche.
+
 Pour remplacer une version déjà envoyée (nouveau build avant l'accord d'Apple) : lancer le workflow en mode `withdraw`, qui la retire de la vérification, puis en mode `submit` avec le numéro du nouveau build.
 
 ## Somewho Plus
 
-Le script crée, s'ils manquent : le groupe d'abonnements « Somewho Plus », l'abonnement `com.padelup.somewhoapp.plus.monthly` et l'achat à l'unité `com.padelup.somewhoapp.plus.pass24` (consommable, 24 h d'options), avec leurs textes, leurs pays, leur prix et la capture pour la vérification. Le prix est fixé une seule fois, à la création : ensuite il se change sur App Store Connect. En mode submit, les deux achats partent dans le même envoi que la version.
+Le script crée, s'ils manquent : le groupe d'abonnements « Somewho Plus », l'abonnement `com.padelup.somewho.plus.monthly` et l'achat à l'unité `com.padelup.somewho.plus.pass24` (consommable, 24 h d'options), avec leurs textes, leurs pays, leur prix et la capture pour la vérification. Le prix est fixé une seule fois, à la création : ensuite il se change sur App Store Connect. En mode submit, les deux achats partent dans le même envoi que la version.
 
 Côté serveur : `PLUS_BUNDLE_ID`, `PLUS_SUBSCRIPTIONS`, `PLUS_PASS` et `PLUS_PASS_HOURS` ont déjà les bonnes valeurs par défaut ; rien n'est à régler.
 

@@ -177,14 +177,22 @@ if WITHDRAW:
     print("\nBILAN  ", "à revoir : retrait de la vérification" if failed else "retirée de la vérification ; relancer en mode submit avec le nouveau build")
     sys.exit(1 if failed else 0)
 
+# Le numéro de version de la fiche doit être celui du build (app.json), sinon le build ne peut pas y être rattaché.
+app_version = json.load(open(os.path.join(HERE, "..", "app", "app.json"), encoding="utf8"))["expo"]["version"]
+# Une app déjà publiée : la version suivante est une mise à jour (elle porte un texte « Nouveautés »).
+LIVE = ("READY_FOR_SALE", "READY_FOR_DISTRIBUTION", "REPLACED_WITH_NEW_VERSION", "REMOVED_FROM_SALE", "DEVELOPER_REMOVED_FROM_SALE")
+update = any(v["attributes"].get("appStoreState") in LIVE for v in versions)
 # READY_FOR_REVIEW : la version est déjà dans un envoi ouvert, pas encore validé ; le mode submit le termine.
 version = next((v for v in versions if v["attributes"].get("appStoreState") in EDITABLE + (("READY_FOR_REVIEW",) if SUBMIT else ())), None)
 if not version:
-    if versions:
+    if any(v["attributes"].get("appStoreState") not in LIVE for v in versions):
         print("aucune version modifiable : rien n'est changé")
         sys.exit(0)
-    r = change("version 1.0.0 créée", "POST", "/v1/appStoreVersions", {"data": {
-        "type": "appStoreVersions", "attributes": {"platform": "IOS", "versionString": "1.0.0", "releaseType": "MANUAL"},
+    if any(v["attributes"].get("versionString") == app_version for v in versions):
+        print(f"la version {app_version} est déjà en ligne : rien à préparer (une mise à jour demande un nouveau numéro dans app.json)")
+        sys.exit(0)
+    r = change(f"version {app_version} créée" + (" (mise à jour de l'app en ligne)" if update else ""), "POST", "/v1/appStoreVersions", {"data": {
+        "type": "appStoreVersions", "attributes": {"platform": "IOS", "versionString": app_version, "releaseType": "MANUAL"},
         "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}})
     version = r.get("data")
     if not version:
@@ -192,8 +200,6 @@ if not version:
         sys.exit(1 if APPLY else 0)
 vid = version["id"]
 
-# Le numéro de version de la fiche doit être celui du build (1.0.0), sinon le build ne peut pas y être rattaché.
-app_version = json.load(open(os.path.join(HERE, "..", "app", "app.json"), encoding="utf8"))["expo"]["version"]
 va = version["attributes"]
 attrs = {}
 if va.get("versionString") != app_version:
@@ -228,6 +234,9 @@ else:
 locs = {l["attributes"]["locale"]: l for l in call("GET", f"/v1/appStoreVersions/{vid}/appStoreVersionLocalizations?limit=50").get("data", [])}
 for locale, text in listing["locales"].items():
     wanted = {k: text.get(k) for k in ("description", "keywords", "promotionalText", "supportUrl", "marketingUrl")}
+    if update:
+        # « Nouveautés de cette version » : demandé par Apple pour une mise à jour, refusé pour une première version.
+        wanted["whatsNew"] = listing.get("whatsNew", {}).get(locale)
     if locale not in locs:
         r = change(f"textes {locale} (langue ajoutée)", "POST", "/v1/appStoreVersionLocalizations", {"data": {
             "type": "appStoreVersionLocalizations", "attributes": {"locale": locale, **{k: v for k, v in wanted.items() if v}},
