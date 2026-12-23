@@ -125,8 +125,10 @@ struct GamePakDSScreen: View {
         let width = stretched ? size.width : min(size.width, height * aspect)
         // The columns are 7.8 units tall with the sticks, 5 without.
         let unit = max(0, min(size.width / 9.4, (room - height) / (game.hasTouchSticks ? 8.3 : 5.6)))
+        // Right up to the top edge, the picture's top left corner is the display's rounded one.
+        let corner = cover.toTop && size.width - width < 48 ? CGSize(width: 20, height: 20) : CGSize.zero
         return VStack(spacing: 0) {
-            gameScreen
+            gameScreen(corner: corner)
                 .frame(width: width, height: height)
             if showsButtons {
                 HStack(alignment: .bottom) {
