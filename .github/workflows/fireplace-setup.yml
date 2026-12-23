@@ -1,6 +1,11 @@
 # FIREPLACE : identifiant de l'app et groupe de testeurs internes sur App Store Connect. Rapport : branche ci-fireplace-setup.
 name: Fireplace - préparation
 on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "fireplace/tools/setup.py"
+      - ".github/workflows/fireplace-setup.yml"
   workflow_dispatch:
 jobs:
   setup:
