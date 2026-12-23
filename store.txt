@@ -1,0 +1,5 @@
+MODE check 
+APP     6845779365 | Somewho: Meet Strangers | langue principale en-US
+VERSION 1.0.1 READY_FOR_SALE
+VERSION 1.0.0 READY_FOR_SALE
+la version 1.0.1 est déjà en ligne : rien à préparer (une mise à jour demande un nouveau numéro dans app.json)
