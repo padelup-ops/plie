@@ -43,7 +43,7 @@ RELEASE_TYPE = "AFTER_APPROVAL" if PLAN.get("release") == "auto" else "MANUAL"
 EDITABLE = ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY")
 # Types de captures d'écran : fichiers <langue>-<n>.jpg (ou <n>.jpg, sans texte, pour toutes les langues) et
 # ipad-<langue>-<n>.jpg (ou ipad-<n>.jpg) dans store/shots.
-SHOT_SETS = (("APP_IPHONE_67", ""), ("APP_IPAD_PRO_3GEN_129", "ipad-"))
+SHOT_SETS = (("APP_IPHONE_67", ""),)   # iPhone seulement : l'app n'existe pas sur iPad
 
 problems = []
 hidden = set()   # valeurs personnelles à ne jamais laisser passer dans un message d'erreur

@@ -11,13 +11,13 @@ on:
   workflow_dispatch:
     inputs:
       routes:
-        description: "Écrans à capturer (fire controls embers alone hint)"
+        description: "Écrans à capturer (fire controls embers alone hint cover foreign)"
         required: false
         default: "fire controls embers alone"
       devices:
         description: "Simulateurs (duo iphone ipad)"
         required: false
-        default: "iphone ipad duo"
+        default: "duo iphone"
       lang:
         description: "Langues, séparées par des espaces (fr en)"
         required: false
@@ -34,10 +34,10 @@ jobs:
     permissions:
       contents: write
     env:
-      ROUTES: ${{ inputs.routes || 'fire controls embers alone' }}
+      ROUTES: ${{ inputs.routes || 'fire controls embers alone cover foreign' }}
       LANG_CODE: ${{ inputs.lang || 'fr en' }}
       # Chaque simulateur met un bon quart d'heure à démarrer : ils démarrent tous en même temps, puis on les prend un par un.
-      DEVICES: ${{ inputs.devices || 'iphone ipad duo' }}
+      DEVICES: ${{ inputs.devices || 'duo iphone' }}
     steps:
       - uses: actions/checkout@v5
       - name: Choisir Xcode 27.1

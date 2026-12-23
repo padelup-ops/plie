@@ -31,6 +31,9 @@ FR = {
         "• Les flammes, les étincelles et la lueur sur les briques sont dessinées en direct : on ne voit jamais deux fois le même feu.\n"
         "• Touchez le feu pour l'attiser : les flammes bondissent, des étincelles montent, les bûches craquent.\n"
         "• Le crépitement se mêle à la musique qui joue déjà, et respecte le bouton silence.\n\n"
+        "DU RELIEF\n"
+        "• Tournez un peu le téléphone : le foyer se creuse. On voit une joue de la cheminée, puis l'autre, "
+        "les bûches devant les flammes, comme dans une vraie niche.\n\n"
         "LE CHAT\n"
         "• Il respire, remue une oreille, rêve en bougeant une patte.\n"
         "• Caressez-le : il ronronne, et on le sent sous le doigt.\n"
@@ -39,8 +42,9 @@ FR = {
         "• L'écran reste allumé tant que le feu brûle.\n"
         "• Veille de 15 minutes à 2 heures : le feu retombe en braises, puis l'écran peut s'éteindre.\n"
         "• Rien devant le feu : les trois réglages n'apparaissent que si on touche l'écran, et s'effacent seuls.\n\n"
-        "PENSÉ POUR L'IPHONE DUO\n"
-        "Fonctionne aussi sur tous les iPhone et sur iPad : sans pliure, la même image se coupe au milieu de l'écran.\n\n"
+        "FAIT POUR L'IPHONE DUO, ET POUR LUI SEUL\n"
+        "Fireplace se regarde Duo ouvert, à moitié plié. Duo fermé, l'écran extérieur vous invite simplement à l'ouvrir. "
+        "Sur un autre iPhone, l'app ne montre qu'un aperçu : sans pliure, il n'y a pas de coin du feu.\n\n"
         "VOTRE VIE PRIVÉE\n"
         "Aucune donnée collectée, aucun compte, aucune publicité. L'app ne se connecte à rien."
     ),
@@ -61,6 +65,9 @@ EN = {
         "• Flames, sparks and the glow on the bricks are drawn live: you will not see the same fire twice.\n"
         "• Tap the fire to stoke it: the flames jump, sparks fly up, the logs crackle.\n"
         "• The crackling mixes with the music you are already playing, and follows the silent switch.\n\n"
+        "REAL DEPTH\n"
+        "• Turn the phone a little: the firebox opens up. You see one cheek of the fireplace, then the other, "
+        "the logs in front of the flames, as in a real recess.\n\n"
         "THE CAT\n"
         "• It breathes, flicks an ear, twitches a paw in its dreams.\n"
         "• Stroke it: it purrs, and you can feel it under your finger.\n"
@@ -69,8 +76,9 @@ EN = {
         "• The screen stays on as long as the fire burns.\n"
         "• Sleep timer from 15 minutes to 2 hours: the fire dies down to embers, then the screen may turn off.\n"
         "• Nothing in front of the fire: the three settings only appear when you tap the screen, and fade on their own.\n\n"
-        "MADE FOR IPHONE DUO\n"
-        "Also works on every iPhone and on iPad: without a fold, the same picture splits in the middle of the screen.\n\n"
+        "MADE FOR IPHONE DUO, AND ONLY FOR IT\n"
+        "Fireplace is meant to be watched with the Duo open, half folded. With the Duo closed, the outer screen simply "
+        "invites you to open it. On any other iPhone the app only shows a preview: without a fold, there is no fireside.\n\n"
         "YOUR PRIVACY\n"
         "No data collected, no account, no ads. The app does not connect to anything."
     ),
@@ -90,9 +98,11 @@ WHATS_NEW = {code: _NEWS[lang] for code, (_, lang) in LOCALES.items()}
 BETA_NOTES = {
     "fr-FR": "À essayer : sur iPhone Duo, pliez-le à moitié et posez-le comme un ordinateur portable (le mur en haut, le sol en bas). "
              "Touchez le feu pour l'attiser, caressez le chat, touchez ailleurs pour les réglages (son, chat, veille). "
+             "Tournez un peu le téléphone : le foyer doit prendre du relief. Fermez le Duo : l'écran extérieur invite à le rouvrir. "
              "Dites-nous si le crépitement et le ronronnement sonnent juste, et si l'app chauffe ou consomme trop.",
     "en-US": "Please try: on iPhone Duo, half-fold it and set it down like a laptop (wall on top, floor below). "
              "Tap the fire to stoke it, stroke the cat, tap elsewhere for the settings (sound, cat, sleep timer). "
+             "Turn the phone a little: the firebox should gain depth. Close the Duo: the outer screen invites you to open it again. "
              "Tell us whether the crackling and the purring sound right, and whether the app runs hot or drains the battery.",
 }
 
@@ -110,9 +120,14 @@ REVIEW = (
     "The app is designed for iPhone Duo half folded and set on a table like a laptop: the picture is cut exactly at "
     "the hinge, the upright half shows the wall and the fireplace (the firebox is drawn in perspective), the half "
     "lying flat shows the floor seen from above (hearth, boards, rug, cat). It reads the hinge angle with "
-    "onHingeChange only to shade the corner between wall and floor when the device is flat.\n\n"
-    "OTHER DEVICES\n"
-    "On every other iPhone and on iPad the same picture is split in the middle of the screen. The screen stays "
+    "onHingeChange to shade the corner between wall and floor when the device is flat, and to know when the Duo is "
+    "closed: the outer screen then shows a quiet page inviting the user to open the phone, instead of the fire.\n"
+    "Turning the phone moves the point of view inside the firebox (parallax). This uses the gyroscope through "
+    "CMMotionManager device motion only; nothing is recorded or sent.\n\n"
+    "OTHER IPHONES\n"
+    "The app is iPhone only and made for iPhone Duo. On an iPhone without a hinge the app opens on the same quiet "
+    "page, which says it is made for iPhone Duo and offers a button, See a preview: the fire then plays with the "
+    "picture split in the middle of the screen, and everything above can be tried there. The screen stays "
     "awake while the fire burns (isIdleTimerDisabled), which is the purpose of the app; the sleep timer releases it."
 )
 

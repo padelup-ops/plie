@@ -1,6 +1,7 @@
 import SwiftUI
 import WebKit
 import AVFoundation
+import CoreMotion
 import UIKit
 
 // MARK: - Le foyer
@@ -23,14 +24,25 @@ final class Hearth {
     /// Le feu est dessiné : on peut lever le noir du lancement.
     private(set) var lit = false
 
+    /// Le feu n'est pas à sa place : on est sur l'écran extérieur du Duo fermé (ou sur un autre iPhone),
+    /// et un écran calme invite à ouvrir le Duo.
+    private(set) var cover = false
+    /// Cet appareil n'a pas l'air d'être un iPhone Duo : l'écran le dit, et propose un aperçu.
+    private(set) var foreign = false
+
     /// L'angle de la pliure, en degrés, quand l'appareil sait le dire.
-    @ObservationIgnored var hinge: Double? {
-        didSet { if oldValue != hinge { pushFold() } }
-    }
+    @ObservationIgnored private var hinge: Double?
+    /// Ce que la charnière dit d'elle-même : fermée, ouverte, ou rien.
+    @ObservationIgnored private var closed: Bool?
+    /// Le plus petit côté de l'écran où l'app est affichée, en points.
+    @ObservationIgnored private var shortSide: Double = 0
+    /// Sur un autre iPhone, on a demandé à voir le feu quand même.
+    @ObservationIgnored private var previewing = false
 
     @ObservationIgnored private let defaults = UserDefaults.standard
     @ObservationIgnored private let bridge = Bridge()
     @ObservationIgnored private let sounds = Sounds()
+    @ObservationIgnored private let motion = Motion()
     @ObservationIgnored private weak var web: WKWebView?
     @ObservationIgnored private var ready = false
     @ObservationIgnored private var active = true
@@ -48,6 +60,9 @@ final class Hearth {
         soundOn = saved.object(forKey: "sound") as? Bool ?? true
         catOn = saved.object(forKey: "cat") as? Bool ?? true
         bridge.hearth = self
+        motion.onTilt = { [weak self] x, y in
+            self?.js(String(format: "setTilt(%.3f, %.3f)", x, y))
+        }
         powerWatch = NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { [weak self] _ in
             self?.pushRate()
         }
@@ -93,7 +108,9 @@ final class Hearth {
             pushRate()
             js("setCat(\(catOn))")
             js("setLevel(\(asleep ? 0 : 1))")
-            js("setPaused(\(!active))")
+            pushPaused()
+            updateMotion()
+            updateWake()
             staged()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in self?.lit = true }
             firstHint()
@@ -106,6 +123,85 @@ final class Hearth {
         default:
             break
         }
+    }
+
+    // MARK: La charnière
+
+    /// La charnière a bougé (ou l'appareil n'en a pas : tout est `nil`).
+    func hingeChanged(angle: Double?, closed: Bool?) {
+        if angle != nil, !defaults.bool(forKey: "duo") { defaults.set(true, forKey: "duo") }
+        let moved = angle != hinge
+        hinge = angle
+        self.closed = closed
+        if moved { pushFold() }
+        updateCover()
+    }
+
+    /// L'écran a changé de taille : le Duo vient peut-être de s'ouvrir ou de se fermer.
+    func screenChanged(shortSide: Double) {
+        self.shortSide = shortSide
+        updateCover()
+    }
+
+    /// Le feu se regarde Duo ouvert, à moitié plié. Fermé, l'app est sur l'écran extérieur : on y met une invitation
+    /// à l'ouvrir, pas le feu coupé en deux. Sur un autre iPhone, la même invitation dit pour quel appareil l'app est faite.
+    private func updateCover() {
+        // L'écran intérieur du Duo est le seul écran d'iPhone dont le petit côté dépasse 600 points.
+        let phone = UIDevice.current.userInterfaceIdiom == .phone
+        let inner = phone && shortSide >= 600
+        if inner, !defaults.bool(forKey: "duo") { defaults.set(true, forKey: "duo") }
+        var now = cover
+        var other = false
+        if shot == "cover" {
+            now = true
+        } else if shot == "foreign" {
+            now = true
+            other = true
+        } else if !shot.isEmpty {
+            now = false
+        } else if let closed {
+            now = closed
+        } else if let hinge {
+            now = hinge < 35
+        } else if shortSide > 0 {
+            if inner {
+                now = false
+            } else if defaults.bool(forKey: "duo") {
+                // La charnière n'a encore rien dit, mais ce Duo a déjà été vu ouvert : un écran étroit, c'est l'extérieur.
+                now = true
+            } else {
+                other = true
+                now = !previewing
+            }
+        }
+        if other != foreign { foreign = other }
+        guard now != cover else { return }
+        cover = now
+        if now {
+            showControls = false
+            hideHint()
+            petting(false)
+        }
+        pushPaused()
+        updateMotion()
+        updateSound(over: 0.8)
+        updateWake()
+    }
+
+    /// Sur un autre iPhone : voir le feu quand même, coupé au milieu de l'écran.
+    func preview() {
+        previewing = true
+        updateCover()
+    }
+
+    /// Le dessin s'arrête quand personne ne le voit : app derrière, ou Duo fermé.
+    private func pushPaused() {
+        js("setPaused(\(!active || cover))")
+    }
+
+    /// Le gyroscope ne tourne que devant le feu.
+    private func updateMotion() {
+        if active && !cover && shot.isEmpty { motion.start() } else { motion.stop() }
     }
 
     /// Plié sur une table, la pliure fait elle-même le coin entre le mur et le sol. À plat, c'est une ombre qui le dessine.
@@ -123,7 +219,8 @@ final class Hearth {
 
     func setActive(_ now: Bool) {
         active = now
-        js("setPaused(\(!now))")
+        pushPaused()
+        updateMotion()
         if now {
             // La veille a pu sonner pendant l'absence.
             if let end = timerEnd, end <= Date() { fallAsleep() }
@@ -137,11 +234,12 @@ final class Hearth {
 
     /// Tant que le feu brûle, l'écran reste allumé.
     private func updateWake() {
-        UIApplication.shared.isIdleTimerDisabled = active && !asleep
+        UIApplication.shared.isIdleTimerDisabled = active && !asleep && !cover
     }
 
     private func updateSound(over seconds: TimeInterval) {
-        let volume: Float = !soundOn || !active ? 0 : (asleep ? 0.10 : 0.85)
+        // Duo fermé : on entend déjà le feu, de loin.
+        let volume: Float = !soundOn || !active ? 0 : (asleep ? 0.10 : (cover ? 0.30 : 0.85))
         sounds.setFire(volume, over: seconds)
     }
 
@@ -157,8 +255,8 @@ final class Hearth {
     private func petting(_ on: Bool) {
         purrClock?.invalidate()
         purrClock = nil
-        sounds.setPurr(on && soundOn && active ? 0.9 : 0)
-        guard on, active else { return }
+        sounds.setPurr(on && soundOn && active && !cover ? 0.9 : 0)
+        guard on, active, !cover else { return }
         hideHint()
         // Le ronronnement se sent aussi sous le doigt.
         Haptics.purr()
@@ -256,7 +354,7 @@ final class Hearth {
         guard seen < 2 else { return }
         defaults.set(seen + 1, forKey: "hints")
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in
-            guard let self, !self.showControls else { return }
+            guard let self, !self.showControls, !self.cover else { return }
             self.showHint = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in self?.showHint = false }
         }
@@ -283,6 +381,8 @@ final class Hearth {
         case "hint":
             js("still(12.0, 1)")
             showHint = true
+        case "cover", "foreign":
+            js("still(31.4, 1)")
         default:
             js("still(31.4, 1)")
         }
@@ -395,18 +495,114 @@ enum Haptics {
     static func purr() { soft.impactOccurred(intensity: 0.42) }
 }
 
+// MARK: - Le relief
+//
+// Quand on tourne le téléphone, l'œil se déplace devant le mur : on voit une joue du foyer, puis l'autre, comme
+// dans une vraie niche. Le gyroscope donne la rotation ; elle revient doucement à zéro, pour que la pose de
+// repos, quelle qu'elle soit, redevienne la vue de face.
+
+final class Motion {
+    /// Où l'œil est parti : vers la droite et vers le haut, de -1 à 1.
+    var onTilt: ((Double, Double) -> Void)?
+
+    private let manager = CMMotionManager()
+    private var turn = 0.0
+    private var nod = 0.0
+    private var last: TimeInterval = 0
+    private var sentX = 0.0
+    private var sentY = 0.0
+    private var orientation: UIInterfaceOrientation = .portrait
+    private var orientationAt: TimeInterval = -10
+
+    func start() {
+        guard manager.isDeviceMotionAvailable, !manager.isDeviceMotionActive else { return }
+        manager.deviceMotionUpdateInterval = 1.0 / 60.0
+        last = 0
+        manager.startDeviceMotionUpdates(to: .main) { [weak self] motion, _ in
+            guard let self, let motion else { return }
+            self.read(motion)
+        }
+    }
+
+    func stop() {
+        guard manager.isDeviceMotionActive else { return }
+        manager.stopDeviceMotionUpdates()
+        turn = 0
+        nod = 0
+        last = 0
+        if sentX != 0 || sentY != 0 {
+            sentX = 0
+            sentY = 0
+            onTilt?(0, 0)
+        }
+    }
+
+    private func read(_ motion: CMDeviceMotion) {
+        let dt = last > 0 ? min(max(motion.timestamp - last, 0), 0.1) : 0
+        last = motion.timestamp
+        if motion.timestamp - orientationAt > 0.5 {
+            orientationAt = motion.timestamp
+            let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            orientation = (scenes.first { $0.activationState == .foregroundActive } ?? scenes.first)?.interfaceOrientation ?? .portrait
+        }
+        // La rotation autour de l'axe horizontal de l'image, et autour de son axe vertical.
+        let rate = motion.rotationRate
+        var across = rate.x
+        var along = rate.y
+        switch orientation {
+        case .landscapeRight:
+            across = -rate.y
+            along = rate.x
+        case .landscapeLeft:
+            across = rate.y
+            along = -rate.x
+        case .portraitUpsideDown:
+            across = -rate.x
+            along = -rate.y
+        default:
+            break
+        }
+        // Posé à plat sur la table (le volet couché du Duo, par exemple), tourner l'appareil sur lui-même
+        // revient au même geste : on regarde le feu depuis le côté.
+        let around = along + rate.z * abs(motion.gravity.z)
+        let ease = exp(-dt / 6.0)
+        turn = max(-0.6, min(0.6, (turn + around * dt) * ease))
+        nod = max(-0.6, min(0.6, (nod + across * dt) * ease))
+        // Tourner l'écran vers la droite, c'est se retrouver à sa gauche.
+        let x = max(-1, min(1, -turn / 0.30))
+        let y = max(-1, min(1, nod / 0.30))
+        if abs(x - sentX) > 0.004 || abs(y - sentY) > 0.004 {
+            sentX = x
+            sentY = y
+            onTilt?(x, y)
+        }
+    }
+}
+
 // MARK: - La charnière de l'iPhone Duo
 
-/// La charnière du Duo : son angle en degrés (180 = à plat), ou `nil` sur un appareil qui n'en a pas.
+/// La charnière du Duo : son angle en degrés (180 = à plat) et si elle se dit fermée ; `nil` sur un appareil qui n'en a pas.
 struct HingeReader: ViewModifier {
-    let action: (Double?) -> Void
+    let action: (Double?, Bool?) -> Void
 
     @ViewBuilder
     func body(content: Content) -> some View {
         #if DUO_SDK
         if #available(iOS 27.1, *) {
             content.onHingeChange { _, context in
-                action(context.hinge?.angle.degrees)
+                guard let hinge = context.hinge else {
+                    action(nil, nil)
+                    return
+                }
+                let closed: Bool?
+                if hinge.status == .closed {
+                    closed = true
+                } else if hinge.status == .fullyOpen || hinge.status == .partiallyOpen {
+                    closed = false
+                } else {
+                    closed = nil
+                }
+                action(hinge.angle.degrees, closed)
             }
         } else {
             content
@@ -418,5 +614,5 @@ struct HingeReader: ViewModifier {
 }
 
 extension View {
-    func onHinge(_ action: @escaping (Double?) -> Void) -> some View { modifier(HingeReader(action: action)) }
+    func onHinge(_ action: @escaping (Double?, Bool?) -> Void) -> some View { modifier(HingeReader(action: action)) }
 }

@@ -1,4 +1,4 @@
-# FIREPLACE : un feu de cheminée pour l'iPhone Duo. Posé à moitié plié, le volet debout est le mur (la cheminée),
+# FIREPLACE : un feu de cheminée pour l'iPhone Duo, et pour lui seul (iPhone uniquement, pas d'iPad). Posé à moitié plié, le volet debout est le mur (la cheminée),
 # le volet couché est le sol (l'âtre, le tapis, le chat qui dort). Le dessin est dans Fireplace/Web/index.html.
 # Projet généré par XcodeGen : `xcodegen generate` dans ce dossier.
 name: Fireplace
@@ -13,7 +13,7 @@ settings:
     MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
-    TARGETED_DEVICE_FAMILY: "1,2"
+    TARGETED_DEVICE_FAMILY: "1"
     LOCALIZATION_PREFERS_STRING_CATALOGS: NO
 targets:
   Fireplace:
@@ -34,13 +34,12 @@ targets:
           UIColorName: LaunchBackground
         UIStatusBarHidden: true
         UIViewControllerBasedStatusBarAppearance: false
-        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         ITSAppUsesNonExemptEncryption: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.padelup.fireplace
-        TARGETED_DEVICE_FAMILY: "1,2"
+        TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DUO_SDK"
     scheme: {}

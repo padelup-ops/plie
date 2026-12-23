@@ -3,9 +3,10 @@ import AVFoundation
 
 // MARK: - Fireplace
 //
-// Un feu de cheminée pour l'iPhone Duo. Posé à moitié plié sur une table, le volet debout devient le mur
-// (la cheminée, le feu) et le volet couché devient le sol (l'âtre, le parquet, le tapis, le chat qui dort).
-// Sur les autres iPhone et sur iPad, la même image se coupe au milieu de l'écran.
+// Un feu de cheminée pour l'iPhone Duo, et pour lui seul. Posé à moitié plié sur une table, le volet debout
+// devient le mur (la cheminée, le feu) et le volet couché devient le sol (l'âtre, le parquet, le tapis, le chat
+// qui dort). Duo fermé, l'écran extérieur invite à l'ouvrir (Cover.swift) ; un autre iPhone voit la même
+// invitation, qui dit pour quel appareil l'app est faite, avec un aperçu du feu coupé au milieu de l'écran.
 //
 // Le dessin lui-même est dans Web/index.html (un seul shader). Ici : la coque, la charnière, les sons,
 // les vibrations, la veille et les trois réglages.
@@ -75,14 +76,24 @@ struct RootView: View {
                 }
                 .padding(.bottom, max(22, insets.bottom + 10))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                // Duo fermé (ou autre iPhone) : l'invitation à l'ouvrir prend toute la place.
+                if hearth.cover {
+                    CoverView(insets: insets)
+                        .transition(.opacity)
+                }
             }
+            .onChange(of: proxy.size, initial: true) { _, size in
+                hearth.screenChanged(shortSide: Double(min(size.width, size.height)))
+            }
+            .animation(.easeInOut(duration: 0.9), value: hearth.cover)
             .animation(.easeOut(duration: 0.9), value: hearth.lit)
             .animation(.easeInOut(duration: 0.3), value: hearth.showControls)
             .animation(.easeInOut(duration: 0.6), value: hearth.showHint)
         }
         .ignoresSafeArea()
         .background(Color.black)
-        .onHinge { angle in hearth.hinge = angle }
+        .onHinge { angle, closed in hearth.hingeChanged(angle: angle, closed: closed) }
     }
 }
 

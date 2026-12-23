@@ -2,7 +2,7 @@
 
 Un feu de cheminée pour l'iPhone Duo. Posé à moitié plié sur une table, le volet debout devient le mur
 (la cheminée en briques, le foyer, les bûches, les flammes) et le volet couché devient le sol (l'âtre, le parquet,
-le tapis, un chat qui dort). Sur les autres iPhone et sur iPad, la même image se coupe au milieu de l'écran.
+le tapis, un chat qui dort). L'app est faite pour l'iPhone Duo seulement (iPhone uniquement, pas d'iPad) : Duo fermé, l'écran extérieur invite à l'ouvrir ; un autre iPhone voit la même invitation et un aperçu. Tourner le téléphone donne du relief au foyer (gyroscope).
 
 Reconstruit d'après une vidéo de l'app d'origine, dont le dépôt a été perdu.
 

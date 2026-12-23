@@ -60,7 +60,7 @@ TEXT = {
             ("The cat", "It breathes, flicks an ear, dreams. Stroke it and it purrs. You can feel it under your finger."),
             ("Crackling, over your music", "The sound of the fire mixes with whatever is already playing, and follows the silent switch."),
             ("Sleep timer", "15 minutes to 2 hours. The fire dies down to embers, then the screen is allowed to sleep."),
-            ("Every iPhone and iPad", "Without a fold, the same picture simply splits in the middle of the screen."),
+            ("Only on iPhone Duo", "Fireplace needs the fold. Closed, the outer screen invites you to open it; another iPhone only gets a preview."),
         ],
         "help": "Help",
         "faq": [
@@ -99,7 +99,7 @@ TEXT = {
             ("Le chat", "Il respire, remue une oreille, rêve. Caressez-le, il ronronne. On le sent sous le doigt."),
             ("Le crépitement, par-dessus votre musique", "Le son du feu se mêle à ce qui joue déjà, et respecte le bouton silence."),
             ("Veille", "De 15 minutes à 2 heures. Le feu retombe en braises, puis l'écran a le droit de s'éteindre."),
-            ("Tous les iPhone et iPad", "Sans pliure, la même image se coupe simplement au milieu de l'écran."),
+            ("Seulement sur iPhone Duo", "Fireplace a besoin de la pliure. Fermé, l'écran extérieur invite à l'ouvrir ; un autre iPhone n'a qu'un aperçu."),
         ],
         "help": "Aide",
         "faq": [
