@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Paper } from '../components/Paper';
 import { Screen } from '../components/Screen';
 import { ShadowButton } from '../components/ShadowButton';
@@ -11,6 +11,7 @@ import { formatDateTime, t } from '../i18n';
 import { saveDraft, saveShareLetters } from '../storage';
 import { colors, fonts, MAX_WIDTH } from '../theme';
 import type { Refusal } from './api';
+import { Sendoff } from './Sendoff';
 import type { Mailbox } from './useBox';
 
 /** The sentence shown when the server turns a text down. */
@@ -40,6 +41,8 @@ export function Write({ mailbox, draft, onDraft, share, onShare, onBack, onSent 
   const [error, setError] = useState<string | null>(null);
   const [care, setCare] = useState(false);
   const [idea, setIdea] = useState<number | null>(null);
+  /** The letter has been taken: the envelope is flying away. */
+  const [leaving, setLeaving] = useState(false);
   const saver = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // The draft is saved a moment after the last keystroke, and handed back to the app at once.
@@ -56,7 +59,7 @@ export function Write({ mailbox, draft, onDraft, share, onShare, onBack, onSent 
   const missing = limits.min - length;
 
   const send = async () => {
-    if (busy) return;
+    if (busy || leaving) return;
     setBusy(true);
     const result = await mailbox.send(text, share);
     setBusy(false);
@@ -64,9 +67,9 @@ export function Write({ mailbox, draft, onDraft, share, onShare, onBack, onSent 
       if (saver.current) clearTimeout(saver.current);
       saveDraft('');
       onDraft('');
-      // The moment to offer notifications: a letter is now owed to this person.
-      mailbox.enablePush(true);
-      return onSent();
+      // The envelope leaves first; the mailbox comes back when it is gone.
+      Keyboard.dismiss();
+      return setLeaving(true);
     }
     if (result.error === 'care') return setCare(true);
     setError(refusalText(result.error, limits.min, result.until));
@@ -132,7 +135,7 @@ export function Write({ mailbox, draft, onDraft, share, onShare, onBack, onSent 
               </View>
             </Pressable>
             <Txt style={styles.hint}>{t.letters.writeHint}</Txt>
-            <ShadowButton label={t.letters.send} onPress={send} disabled={busy || missing > 0} style={styles.cta} testID="send" />
+            <ShadowButton label={t.letters.send} onPress={send} disabled={busy || leaving || missing > 0} style={styles.cta} testID="send" />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -145,6 +148,15 @@ export function Write({ mailbox, draft, onDraft, share, onShare, onBack, onSent 
           <ShadowButton label={t.letters.careCta} size="md" testID="care-help" onPress={() => Linking.openURL(HELPLINES_URL)} />
         </SheetActions>
       </Sheet>
+      {leaving && (
+        <Sendoff
+          onDone={() => {
+            // The moment to offer notifications: a letter is now owed to this person.
+            mailbox.enablePush(true);
+            onSent();
+          }}
+        />
+      )}
     </Screen>
   );
 }
