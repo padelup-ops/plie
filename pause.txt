@@ -1,0 +1,20 @@
+APP 6800102466 PADELUP (FR) | mode : PAUSE
+
+— Codes d'offre —
+offre 'Testeurs PadelUp - 2 semaines offertes' | active True | padelup.plus.mensuel
+  code PADELUPTEST | utilisations 500 | expire 2027-03-09 | actif True
+ok     code PADELUPTEST désactivé
+ok     offre 'Testeurs PadelUp - 2 semaines offertes' désactivée
+
+— Vente des abonnements —
+padelup.plus.annuel | état APPROVED | pays de vente : 175
+ÉCHEC  padelup.plus.annuel retiré de la vente -> HTTP 409 STATE_ERROR.INVALID_REQUEST_SUBSCRIPTION_AVAILABILITY_REMOVAL_NOT_ALLOWED: Only account holder can remove availability for subscription with state (IAP_STATE_READY_FOR_SALE).
+padelup.plus.mensuel | état APPROVED | pays de vente : 175
+ÉCHEC  padelup.plus.mensuel retiré de la vente -> HTTP 409 STATE_ERROR.INVALID_REQUEST_SUBSCRIPTION_AVAILABILITY_REMOVAL_NOT_ALLOWED: Only account holder can remove availability for subscription with state (IAP_STATE_READY_FOR_SALE).
+
+— État après —
+padelup.plus.annuel | état APPROVED | pays de vente : 175
+padelup.plus.mensuel | état APPROVED | pays de vente : 175
+  code PADELUPTEST | actif False
+
+À REVOIR : padelup.plus.annuel retiré de la vente, padelup.plus.mensuel retiré de la vente, padelup.plus.annuel encore en vente, padelup.plus.mensuel encore en vente
