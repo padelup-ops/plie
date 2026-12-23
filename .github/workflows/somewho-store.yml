@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "check = lire sans rien changer, apply = remplir le brouillon, submit = remplir puis envoyer à la vérification d'Apple (build obligatoire), withdraw = retirer de la vérification la version en attente, release = publier la version acceptée par Apple"
+        description: "check = lire sans rien changer, apply = remplir le brouillon, submit = remplir puis envoyer à la vérification d'Apple (build obligatoire), withdraw = retirer de la vérification la version en attente, release = publier la version acceptée par Apple, price = changer le prix de l'abonnement pour celui de store/purchases.json"
         required: true
         default: "check"
       force:

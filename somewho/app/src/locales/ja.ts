@@ -129,6 +129,8 @@ export const ja: Strings = {
     ],
     monthly: (price) => `月額${price}`,
     monthlyNote: '月額サブスクリプション（自動更新）。いつでも解約できます。',
+    intro: (price) => `初月${price}`,
+    introNote: (price) => `その後は月額${price}（自動更新）。いつでも解約できます。`,
     pass: (price) => `24時間パス · ${price}`,
     passNote: '支払いは1回のみ。更新はありません。',
     subscribe: '登録する',
@@ -139,6 +141,8 @@ export const ja: Strings = {
     privacy: 'プライバシー',
     legal:
       'お支払いはAppleアカウントに請求されます。サブスクリプションは、期間終了の24時間以上前にAppleアカウントの設定で解約しない限り、同じ価格で自動的に更新されます。',
+    legalIntro: (price) =>
+      `お支払いはAppleアカウントに請求されます。サブスクリプションは、期間終了の24時間以上前にAppleアカウントの設定で解約しない限り、初月の後は月額${price}で自動的に更新されます。`,
     activeTitle: 'Somewho Plusが有効です',
     activeUntil: (date) => `${date}まで`,
     unavailable: '現在、購入はできません。あとでもう一度お試しください。',

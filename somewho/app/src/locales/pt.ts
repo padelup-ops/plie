@@ -132,6 +132,8 @@ export const pt: Strings = {
     ],
     monthly: (price) => `${price} por mês`,
     monthlyNote: 'Assinatura mensal, renovada automaticamente. Cancele quando quiser.',
+    intro: (price) => `${price} no primeiro mês`,
+    introNote: (price) => `Depois ${price} por mês, renovada automaticamente. Cancele quando quiser.`,
     pass: (price) => `Passe de 24 h · ${price}`,
     passNote: 'Um único pagamento, sem renovação.',
     subscribe: 'Assinar',
@@ -142,6 +144,8 @@ export const pt: Strings = {
     privacy: 'Privacidade',
     legal:
       'O pagamento é cobrado na sua conta Apple. A assinatura é renovada automaticamente pelo mesmo preço, a menos que seja cancelada pelo menos 24 horas antes do fim do período, nos ajustes da sua conta Apple.',
+    legalIntro: (price) =>
+      `O pagamento é cobrado na sua conta Apple. A assinatura é renovada automaticamente por ${price} por mês após o primeiro mês, a menos que seja cancelada pelo menos 24 horas antes do fim do período, nos ajustes da sua conta Apple.`,
     activeTitle: 'O Somewho Plus está ativo',
     activeUntil: (date) => `Até ${date}`,
     unavailable: 'As compras não estão disponíveis no momento. Tente de novo mais tarde.',

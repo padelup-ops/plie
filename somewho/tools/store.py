@@ -6,7 +6,8 @@ N'envoie la version à la vérification d'Apple qu'en mode submit, demandé à l
 Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY.
   MODE   check (par défaut : lit et rapporte, ne change rien), apply (remplit le brouillon),
          withdraw (retire de la vérification d'Apple la version en attente, pour pouvoir en envoyer une autre),
-         release (publie sur l'App Store la version qu'Apple a acceptée et qui attend la sortie manuelle ; ne fait rien sinon)
+         release (publie sur l'App Store la version qu'Apple a acceptée et qui attend la sortie manuelle ; ne fait rien sinon),
+         price (change le prix de l'abonnement déjà créé pour celui de store/purchases.json ; ne touche à rien d'autre)
          ou submit (remplit le brouillon, ouvre la vente dans tous les pays sauf la Chine continentale si aucun
          pays n'est choisi, puis envoie la version et les deux achats à la vérification d'Apple ; BUILD est alors obligatoire)
   FORCE  1 = remplace aussi les textes déjà saisis à la main (sinon ils sont laissés tels quels)
@@ -33,11 +34,95 @@ SUBMIT = os.environ.get("MODE", "check") == "submit"
 APPLY = SUBMIT or os.environ.get("MODE", "check") == "apply"
 WITHDRAW = os.environ.get("MODE", "check") == "withdraw"
 RELEASE = os.environ.get("MODE", "check") == "release"
+PRICE = os.environ.get("MODE", "check") == "price"
 FORCE = os.environ.get("FORCE") == "1"
 BUILD = os.environ.get("BUILD", "").strip()
 EDITABLE = ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY")
 # Type de jeu de captures chez Apple -> préfixe des fichiers dans store/shots (ex. iphone-fr-1.jpg)
 SHOT_SETS = [("APP_IPHONE_67", "iphone"), ("APP_IPAD_PRO_3GEN_129", "ipad")]
+
+def pages(url):
+    """Toutes les pages d'une liste."""
+    out = []
+    while url:
+        page = call("GET", url)
+        if "error" in page:
+            print("ÉCHEC  ", url.split("?")[0], "->", page["error"], page["detail"])
+            break
+        out += page.get("data", [])
+        url = page.get("links", {}).get("next")
+    return out
+
+
+def price_point(url, price):
+    """Le palier de prix d'Apple qui vaut exactement ce prix dans le pays de référence."""
+    for p in pages(url):
+        if abs(float(p["attributes"].get("customerPrice") or -1) - float(price)) < 0.001:
+            return p
+    return None
+
+
+def territory_of(point):
+    t = ((point.get("relationships") or {}).get("territory") or {}).get("data")
+    if t:
+        return t["id"]
+    try:  # l'identifiant d'un palier contient son pays
+        import base64
+        raw = point["id"] + "=" * (-len(point["id"]) % 4)
+        return json.loads(base64.urlsafe_b64decode(raw)).get("t")
+    except Exception:
+        return None
+
+
+def subscription_points(sid, price, where):
+    """Le palier de prix d'Apple qui vaut ce prix dans le pays `where`, et son équivalent dans chaque autre pays.
+    Rend ({pays: identifiant du palier}, {pays: prix affiché}) ; vides si aucun palier ne vaut ce prix."""
+    point = price_point(f"/v1/subscriptions/{sid}/pricePoints?filter[territory]={where}&limit=200", price)
+    if not point:
+        return {}, {}
+    points, shown = {where: point["id"]}, {where: point["attributes"].get("customerPrice")}
+    for q in pages(f"/v1/subscriptionPricePoints/{point['id']}/equalizations?include=territory&limit=200"):
+        if territory_of(q) and territory_of(q) not in points:
+            points[territory_of(q)] = q["id"]
+            shown[territory_of(q)] = q["attributes"].get("customerPrice")
+    return points, shown
+
+
+def send_per_country(sid, relation, kind, path, points, attributes):
+    """Pose sur l'abonnement un élément par pays (un prix, une offre de lancement), d'un seul envoi ; si Apple le
+    refuse, pays par pays. Rend la liste des pays refusés."""
+    def item(t, rid=None):
+        return {"type": kind, **({"id": rid} if rid else {}), "attributes": attributes, "relationships": {
+            "subscription": {"data": {"type": "subscriptions", "id": sid}},
+            "territory": {"data": {"type": "territories", "id": t}},
+            "subscriptionPricePoint": {"data": {"type": "subscriptionPricePoints", "id": points[t]}}}}
+
+    r = call("PATCH", f"/v1/subscriptions/{sid}", {
+        "data": {"type": "subscriptions", "id": sid, "relationships": {relation: {"data": [
+            {"type": kind, "id": "${" + t + "}"} for t in points]}}},
+        "included": [item(t, "${" + t + "}") for t in points]})
+    failed = []
+    if "error" in r:
+        print("info    abonnement : envoi groupé refusé (", r["error"], r["detail"][:160], ") : envoi pays par pays")
+        for t in points:
+            one = call("POST", path, {"data": item(t)})
+            if "error" in one:
+                failed.append(t)
+                if len(failed) <= 3:
+                    print("ÉCHEC  ", t, "->", one["error"], one["detail"][:200])
+    return failed
+
+
+def send_subscription_prices(sid, points, start=None):
+    """Un prix par pays sur l'abonnement. Rend la liste des pays refusés."""
+    return send_per_country(sid, "prices", "subscriptionPrices", "/v1/subscriptionPrices", points, {"startDate": start})
+
+
+def send_intro_offers(sid, points, offer, start=None):
+    """Une offre de lancement par pays (par exemple le premier mois à prix réduit). Rend la liste des pays refusés."""
+    return send_per_country(sid, "introductoryOffers", "subscriptionIntroductoryOffers", "/v1/subscriptionIntroductoryOffers", points, {
+        "duration": offer["duration"], "offerMode": offer["mode"], "numberOfPeriods": offer["periods"], "startDate": start, "endDate": None})
+
 
 listing = json.load(open(os.path.join(STORE, "listing.json"), encoding="utf8"))
 todo = []      # ce qui reste à faire à la main
@@ -110,7 +195,7 @@ def fill(kind, rid, current, wanted, label):
     change(f"{label} : {', '.join(attrs)}", "PATCH", f"/v1/{kind}/{rid}", {"data": {"type": kind, "id": rid, "attributes": attrs}})
 
 
-print("MODE", "release" if RELEASE else "withdraw" if WITHDRAW else "submit" if SUBMIT else "apply" if APPLY else "check", "| FORCE" if FORCE else "")
+print("MODE", "price" if PRICE else "release" if RELEASE else "withdraw" if WITHDRAW else "submit" if SUBMIT else "apply" if APPLY else "check", "| FORCE" if FORCE else "")
 if SUBMIT and not BUILD:
     print("ÉCHEC   le mode submit demande le numéro du build à envoyer (BUILD)")
     sys.exit(1)
@@ -148,6 +233,99 @@ if RELEASE:
     print("ok      version", accepted["attributes"].get("versionString"), "publiée sur l'App Store :", after)
     print("\nBILAN   publiée (l'app met jusqu'à quelques heures à apparaître dans tous les pays)")
     sys.exit(0)
+
+# ---------------------------------------------------------------- prix de l'abonnement (mode price seulement)
+if PRICE:
+    shop = json.load(open(os.path.join(STORE, "purchases.json"), encoding="utf8"))
+    wanted = shop["subscription"]
+    where = wanted.get("priceTerritory") or shop["baseTerritory"]
+    watch = list(dict.fromkeys([where, shop["baseTerritory"], "USA", "FRA", "GBR", "CAN"]))
+    sub = None
+    for g in pages(f"/v1/apps/{app_id}/subscriptionGroups?limit=50"):
+        sub = sub or next((x for x in pages(f"/v1/subscriptionGroups/{g['id']}/subscriptions?limit=50")
+                           if x["attributes"].get("productId") == wanted["productId"]), None)
+    if not sub:
+        print("ÉCHEC   abonnement introuvable :", wanted["productId"])
+        sys.exit(1)
+    sid = sub["id"]
+    print("ok      abonnement", wanted["productId"], "|", sub["attributes"].get("state"))
+
+    def current(tag):
+        """Les prix posés sur l'abonnement dans quelques pays, avec leur date d'effet."""
+        r = call("GET", f"/v1/subscriptions/{sid}/prices?filter[territory]={','.join(watch)}&include=subscriptionPricePoint,territory&limit=200")
+        cost = {i["id"]: i["attributes"].get("customerPrice") for i in r.get("included", []) if i["type"] == "subscriptionPricePoints"}
+        found = {}
+        for x in r.get("data", []):
+            rel = x.get("relationships", {})
+            t = (rel.get("territory", {}).get("data") or {}).get("id")
+            pt = (rel.get("subscriptionPricePoint", {}).get("data") or {}).get("id")
+            found.setdefault(t, []).append((x["attributes"].get("startDate") or "dès maintenant", cost.get(pt)))
+        for t in watch:
+            print(tag, t, "|", " ; ".join(f"{c} ({d})" for d, c in sorted(found.get(t, []), key=lambda e: e[0] if e[0][:1].isdigit() else "0")) or "aucun prix")
+        return found
+
+    def retry_tomorrow(what, failed, send):
+        """Apple peut refuser un effet immédiat : les pays refusés repartent à la date du lendemain."""
+        if not failed:
+            return failed
+        tomorrow = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 86400))
+        print("info   ", what, ": effet immédiat refusé dans", len(failed), "pays, nouvel essai avec effet le", tomorrow)
+        return send(failed, tomorrow)
+
+    before = current("AVANT  ")
+    points, shown = subscription_points(sid, wanted["price"], where)
+    if not points:
+        print("ÉCHEC   aucun palier de prix à", wanted["price"], "pour", where)
+        sys.exit(1)
+    print("VOULU  ", " ; ".join(f"{t} {shown.get(t)}" for t in watch if t in shown), f"| {len(points)} pays")
+    # Le dernier prix posé (celui qui a la date d'effet la plus tardive) est celui qui compte.
+    last = {t: sorted(v, key=lambda e: e[0] if e[0][:1].isdigit() else "0")[-1][1] for t, v in before.items() if v}
+    failed = []
+    if all(str(last.get(t)) == str(shown.get(t)) for t in watch if t in shown):
+        print("ok      l'abonnement est déjà à ce prix (ou le sera à la date indiquée) : prix inchangé")
+    else:
+        failed = send_subscription_prices(sid, points)
+        failed = retry_tomorrow("prix", failed, lambda ts, day: send_subscription_prices(sid, {t: points[t] for t in ts}, day))
+        current("APRÈS  ")
+
+    # -------- offre de lancement (purchases.json, "intro") : un premier paiement à prix réduit pour les nouveaux abonnés
+    offer, offer_failed = wanted.get("intro"), []
+    if offer:
+        def offers(tag):
+            r = call("GET", f"/v1/subscriptions/{sid}/introductoryOffers?filter[territory]={','.join(watch)}&include=subscriptionPricePoint,territory&limit=200")
+            if "error" in r:
+                print(tag, "lecture refusée ->", r["error"], r["detail"][:200])
+                return {}
+            cost = {i["id"]: i["attributes"].get("customerPrice") for i in r.get("included", []) if i["type"] == "subscriptionPricePoints"}
+            found = {}
+            for x in r.get("data", []):
+                rel, at = x.get("relationships", {}), x["attributes"]
+                t = (rel.get("territory", {}).get("data") or {}).get("id")
+                pt = (rel.get("subscriptionPricePoint", {}).get("data") or {}).get("id")
+                found.setdefault(t, []).append((cost.get(pt), at.get("offerMode"), at.get("duration"), at.get("numberOfPeriods"), at.get("startDate"), at.get("endDate")))
+            for t in watch:
+                print(tag, t, "|", " ; ".join(f"{c} {m} {d} x{n} (du {a or 'début'} au {z or 'sans fin'})" for c, m, d, n, a, z in found.get(t, [])) or "aucune offre")
+            return found
+
+        had = offers("OFFRE AVANT")
+        ipoints, ishown = subscription_points(sid, offer["price"], where)
+        same = lambda t: any(str(c) == str(ishown.get(t)) and m == offer["mode"] and d == offer["duration"] and n == offer["periods"]
+                             for c, m, d, n, _, _ in had.get(t, []))
+        if not ipoints:
+            offer_failed = [where]
+            print("ÉCHEC   offre de lancement : aucun palier de prix à", offer["price"], "pour", where)
+        elif all(same(t) for t in watch if t in ishown):
+            print("ok      offre de lancement déjà en place : rien n'est changé")
+        else:
+            print("VOULU   offre", offer["mode"], offer["duration"], f"x{offer['periods']} :", " ; ".join(f"{t} {ishown.get(t)}" for t in watch if t in ishown), f"| {len(ipoints)} pays")
+            offer_failed = send_intro_offers(sid, ipoints, offer)
+            offer_failed = retry_tomorrow("offre de lancement", offer_failed, lambda ts, day: send_intro_offers(sid, {t: ipoints[t] for t in ts}, offer, day))
+            offers("OFFRE APRÈS")
+
+    bad = [f"prix refusé dans {len(failed)} pays"] * bool(failed) + [f"offre de lancement refusée dans {len(offer_failed)} pays"] * bool(offer_failed)
+    print("\nBILAN  ", "à revoir : " + ", ".join(bad) if bad else f"abonnement : {wanted['price']} ({where}) et son équivalent ailleurs"
+          + (f" ; offre de lancement {offer['price']} ({where})" if offer else ""))
+    sys.exit(1 if bad else 0)
 
 # ---------------------------------------------------------------- retrait de la vérification (mode withdraw seulement)
 if WITHDRAW:
@@ -543,19 +721,6 @@ def all_territories():
     return _territories
 
 
-def pages(url):
-    """Toutes les pages d'une liste."""
-    out = []
-    while url:
-        page = call("GET", url)
-        if "error" in page:
-            print("ÉCHEC  ", url.split("?")[0], "->", page["error"], page["detail"])
-            break
-        out += page.get("data", [])
-        url = page.get("links", {}).get("next")
-    return out
-
-
 def not_ready(label):
     global purchases_ready
     purchases_ready = False
@@ -652,26 +817,6 @@ def review_shot(label, read_path, kind, rel, file):
         print("ok     ", f"{label} : capture pour la vérification envoyée")
 
 
-def price_point(url, price):
-    """Le palier de prix d'Apple qui vaut exactement ce prix dans le pays de référence."""
-    for p in pages(url):
-        if abs(float(p["attributes"].get("customerPrice") or -1) - float(price)) < 0.001:
-            return p
-    return None
-
-
-def territory_of(point):
-    t = ((point.get("relationships") or {}).get("territory") or {}).get("data")
-    if t:
-        return t["id"]
-    try:  # l'identifiant d'un palier contient son pays
-        import base64
-        raw = point["id"] + "=" * (-len(point["id"]) % 4)
-        return json.loads(base64.urlsafe_b64decode(raw)).get("t")
-    except Exception:
-        return None
-
-
 purchases_file = os.path.join(STORE, "purchases.json")
 if os.path.exists(purchases_file):
     shop = json.load(open(purchases_file, encoding="utf8"))
@@ -721,46 +866,21 @@ if os.path.exists(purchases_file):
         if pages(f"/v1/subscriptions/{sid}/prices?limit=200"):
             print("ok      abonnement : prix déjà défini")
         else:
-            point = price_point(f"/v1/subscriptions/{sid}/pricePoints?filter[territory]={base}&limit=200", wanted_sub["price"])
-            if not point:
+            where = wanted_sub.get("priceTerritory") or base
+            points, _ = subscription_points(sid, wanted_sub["price"], where)
+            if not points:
                 not_ready("abonnement : prix")
-                print("ÉCHEC   abonnement : aucun palier de prix à", wanted_sub["price"], "pour", base)
+                print("ÉCHEC   abonnement : aucun palier de prix à", wanted_sub["price"], "pour", where)
             else:
                 # Le même prix converti par Apple dans la monnaie de chaque pays.
-                points = {base: point["id"]}
-                for q in pages(f"/v1/subscriptionPricePoints/{point['id']}/equalizations?include=territory&limit=200"):
-                    if territory_of(q):
-                        points.setdefault(territory_of(q), q["id"])
-
-                def price(t, rid=None):
-                    return {"type": "subscriptionPrices", **({"id": rid} if rid else {}), "attributes": {"startDate": None}, "relationships": {
-                        "subscription": {"data": {"type": "subscriptions", "id": sid}},
-                        "territory": {"data": {"type": "territories", "id": t}},
-                        "subscriptionPricePoint": {"data": {"type": "subscriptionPricePoints", "id": points[t]}}}}
-
-                title = f"abonnement : prix {wanted_sub['price']} ({base}) et son équivalent dans {len(points) - 1} autres pays"
+                title = f"abonnement : prix {wanted_sub['price']} ({where}) et son équivalent dans {len(points) - 1} autres pays"
                 if not APPLY:
                     print("à faire", title)
+                elif send_subscription_prices(sid, points):
+                    not_ready("abonnement : prix")
+                    print("ÉCHEC  ", title)
                 else:
-                    r = call("PATCH", f"/v1/subscriptions/{sid}", {
-                        "data": {"type": "subscriptions", "id": sid, "relationships": {"prices": {"data": [
-                            {"type": "subscriptionPrices", "id": "${" + t + "}"} for t in points]}}},
-                        "included": [price(t, "${" + t + "}") for t in points]})
-                    failed = 0
-                    if "error" in r:
-                        # Refus de l'envoi groupé : un pays à la fois.
-                        print("info    abonnement : prix groupés refusés (", r["error"], r["detail"][:160], ") : envoi pays par pays")
-                        for t in points:
-                            one = call("POST", "/v1/subscriptionPrices", {"data": price(t)})
-                            if "error" in one:
-                                failed += 1
-                                if failed <= 3:
-                                    print("ÉCHEC   prix", t, "->", one["error"], one["detail"][:200])
-                    if failed:
-                        not_ready("abonnement : prix")
-                        print("ÉCHEC  ", title, f"({failed} pays refusés)")
-                    else:
-                        print("ok     ", title)
+                    print("ok     ", title)
         review_shot(label, f"/v1/subscriptions/{sid}/appStoreReviewScreenshot", "subscriptionAppStoreReviewScreenshots",
                     {"subscription": {"data": {"type": "subscriptions", "id": sid}}}, wanted_sub["screenshot"])
 

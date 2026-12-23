@@ -129,6 +129,8 @@ export const ko: Strings = {
     ],
     monthly: (price) => `월 ${price}`,
     monthlyNote: '월간 구독이며 자동으로 갱신돼요. 언제든지 취소할 수 있어요.',
+    intro: (price) => `첫 달 ${price}`,
+    introNote: (price) => `이후 월 ${price}, 자동으로 갱신돼요. 언제든지 취소할 수 있어요.`,
     pass: (price) => `24시간 이용권 · ${price}`,
     passNote: '한 번만 결제하며 갱신되지 않아요.',
     subscribe: '구독하기',
@@ -139,6 +141,8 @@ export const ko: Strings = {
     privacy: '개인정보 보호',
     legal:
       '결제 금액은 Apple 계정으로 청구돼요. 구독은 현재 기간이 끝나기 최소 24시간 전에 Apple 계정 설정에서 취소하지 않으면 같은 가격으로 자동 갱신돼요.',
+    legalIntro: (price) =>
+      `결제 금액은 Apple 계정으로 청구돼요. 구독은 현재 기간이 끝나기 최소 24시간 전에 Apple 계정 설정에서 취소하지 않으면 첫 달 이후에는 월 ${price}에 자동 갱신돼요.`,
     activeTitle: 'Somewho Plus 이용 중',
     activeUntil: (date) => `${date}까지`,
     unavailable: '지금은 구매할 수 없어요. 나중에 다시 시도해 주세요.',

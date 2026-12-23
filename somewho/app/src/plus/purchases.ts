@@ -1,5 +1,5 @@
 // Purchases only exist in the iPhone app (see purchases.ios.ts). Elsewhere there is nothing to buy.
-export type Offer = { id: string; kind: 'sub' | 'pass'; price: string };
+export type Offer = { id: string; kind: 'sub' | 'pass'; price: string; intro?: string };
 
 export const canPurchase = false;
 

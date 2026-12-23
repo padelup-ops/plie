@@ -129,6 +129,8 @@ export const zh: Strings = {
     ],
     monthly: (price) => `每月 ${price}`,
     monthlyNote: '按月订阅，自动续期。可随时取消。',
+    intro: (price) => `首月 ${price}`,
+    introNote: (price) => `之后每月 ${price}，自动续期。可随时取消。`,
     pass: (price) => `24 小时通行证 · ${price}`,
     passNote: '一次性付款，不会续期。',
     subscribe: '订阅',
@@ -139,6 +141,8 @@ export const zh: Strings = {
     privacy: '隐私',
     legal:
       '款项将从你的 Apple 账户扣除。除非在当前周期结束前至少 24 小时在 Apple 账户的设置中取消，否则订阅将按相同价格自动续期。',
+    legalIntro: (price) =>
+      `款项将从你的 Apple 账户扣除。除非在当前周期结束前至少 24 小时在 Apple 账户的设置中取消，否则订阅将在首月之后按每月 ${price} 自动续期。`,
     activeTitle: 'Somewho Plus 已开通',
     activeUntil: (date) => `有效期至 ${date}`,
     unavailable: '暂时无法购买，请稍后再试。',

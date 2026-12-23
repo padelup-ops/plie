@@ -130,6 +130,8 @@ export const en: Strings = {
     ],
     monthly: (price) => `${price} per month`,
     monthlyNote: 'Monthly subscription, renews automatically. Cancel anytime.',
+    intro: (price) => `${price} the first month`,
+    introNote: (price) => `Then ${price} per month, renews automatically. Cancel anytime.`,
     pass: (price) => `24-hour pass · ${price}`,
     passNote: 'One payment, no renewal.',
     subscribe: 'Subscribe',
@@ -140,6 +142,8 @@ export const en: Strings = {
     privacy: 'Privacy',
     legal:
       'Payment is charged to your Apple account. The subscription renews automatically at the same price unless it is cancelled at least 24 hours before the end of the period, in the settings of your Apple account.',
+    legalIntro: (price) =>
+      `Payment is charged to your Apple account. The subscription renews automatically at ${price} per month after the first month unless it is cancelled at least 24 hours before the end of the period, in the settings of your Apple account.`,
     activeTitle: 'Somewho Plus is on',
     activeUntil: (date) => `Until ${date}`,
     unavailable: 'Purchases are not available right now. Try again later.',

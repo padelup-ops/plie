@@ -5,16 +5,19 @@ import {
   finishTransaction,
   getAvailablePurchases,
   initConnection,
+  isEligibleForIntroOfferIOS,
   isUserCancelledError,
   purchaseErrorListener,
   purchaseUpdatedListener,
   requestPurchase,
   restorePurchases,
+  type ProductOrSubscription,
   type Purchase,
 } from 'expo-iap';
 import { isPlusNow, MONTHLY, PASS, remember } from './proofs';
 
-export type Offer = { id: string; kind: 'sub' | 'pass'; price: string };
+/** `intro`: the price of the first month, when Apple offers this person a cheaper first month. */
+export type Offer = { id: string; kind: 'sub' | 'pass'; price: string; intro?: string };
 
 export const canPurchase = true;
 
@@ -65,6 +68,25 @@ function connect(): Promise<boolean> {
   return connection;
 }
 
+/**
+ * The price of the first month when the subscription has a launch offer ("one month at a lower price") and this
+ * person can still have it. Any other kind of offer is left to Apple's own payment sheet, which always states it.
+ */
+async function firstMonth(product: ProductOrSubscription): Promise<string | undefined> {
+  if (product.platform !== 'ios' || product.type !== 'subs') return undefined;
+  const mode = product.introductoryPricePaymentModeIOS;
+  if (!product.introductoryPriceIOS || (mode !== 'pay-as-you-go' && mode !== 'pay-up-front')) return undefined;
+  const oneMonth =
+    String(product.introductoryPriceSubscriptionPeriodIOS ?? '').toLowerCase() === 'month' &&
+    String(product.introductoryPriceNumberOfPeriodsIOS ?? '') === '1';
+  if (!oneMonth || !product.subscriptionGroupIdIOS) return undefined;
+  try {
+    return (await isEligibleForIntroOfferIOS(product.subscriptionGroupIdIOS)) ? (product.introductoryPriceIOS ?? undefined) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** What can be bought, with the price Apple shows in this person's country. */
 export async function loadOffers(): Promise<Offer[]> {
   if (!(await connect())) return [];
@@ -73,7 +95,9 @@ export async function loadOffers(): Promise<Offer[]> {
     const offers: Offer[] = [];
     for (const id of [MONTHLY, PASS]) {
       const product = products.find((p) => p.id === id);
-      if (product) offers.push({ id, kind: id === MONTHLY ? 'sub' : 'pass', price: product.displayPrice });
+      if (!product) continue;
+      if (id === MONTHLY) offers.push({ id, kind: 'sub', price: product.displayPrice, intro: await firstMonth(product) });
+      else offers.push({ id, kind: 'pass', price: product.displayPrice });
     }
     return offers;
   } catch {

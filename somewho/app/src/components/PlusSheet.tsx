@@ -215,12 +215,14 @@ export function PlusSheet({ visible, onClose, onBought, choices }: Props) {
                     {sub && (
                       <View>
                         <ShadowButton
-                          label={`${t.plus.subscribe} · ${t.plus.monthly(sub.price)}`}
+                          label={`${t.plus.subscribe} · ${sub.intro ? t.plus.intro(sub.intro) : t.plus.monthly(sub.price)}`}
                           onPress={() => purchase(sub)}
                           disabled={busy}
                           testID="plus-subscribe"
                         />
-                        <Txt style={styles.offerNote}>{t.plus.monthlyNote}</Txt>
+                        <Txt style={styles.offerNote} testID="plus-subscribe-note">
+                          {sub.intro ? t.plus.introNote(sub.price) : t.plus.monthlyNote}
+                        </Txt>
                       </View>
                     )}
                     {pass && (
@@ -247,7 +249,7 @@ export function PlusSheet({ visible, onClose, onBought, choices }: Props) {
                     {message}
                   </Txt>
                 )}
-                {canPurchase && <Txt style={styles.legal}>{t.plus.legal}</Txt>}
+                {canPurchase && <Txt style={styles.legal}>{sub?.intro ? t.plus.legalIntro(sub.price) : t.plus.legal}</Txt>}
                 <View style={styles.links}>
                   {canPurchase && (
                     <Pressable onPress={restorePurchases} hitSlop={8} disabled={busy} testID="plus-restore">
