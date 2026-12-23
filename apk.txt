@@ -1,0 +1,4 @@
+total 73576
+drwxr-xr-x 2 runner runner     4096 Dec 23 13:06 .
+drwxr-xr-x 3 runner runner     4096 Dec 23 13:06 ..
+-rw-r--r-- 1 runner runner 75332254 Dec 23 13:06 app-release.apk
