@@ -61,3 +61,28 @@ if not any(g["attributes"].get("isInternalGroup") for g in groups):
                                                                                         "hasAccessToAllBuilds": True},
                                                  "relationships": {"app": {"data": {"type": "apps", "id": cid}}}}})
     print("ok     groupe interne créé" if "data" in r else "ÉCHEC  groupe interne " + json.dumps(r)[:400])
+
+# Les membres du compte App Store Connect peuvent toujours tester en interne : on les met dans le groupe,
+# pour que le build arrive dans leur app TestFlight sans rien cocher à la main. Aucune adresse n'est écrite ici.
+internal = [g for g in call("GET", f"/v1/apps/{cid}/betaGroups?limit=50").get("data", []) if g["attributes"].get("isInternalGroup")]
+if internal:
+    gid = internal[0]["id"]
+    have = {(t["attributes"].get("email") or "").lower() for t in call("GET", f"/v1/betaGroups/{gid}/betaTesters?limit=200").get("data", [])}
+    added = kept = failed = 0
+    for u in call("GET", "/v1/users?limit=50").get("data", []):
+        ua = u["attributes"]
+        email = ua.get("username") or ua.get("email")
+        if not email:
+            continue
+        if email.lower() in have:
+            kept += 1
+            continue
+        r = call("POST", "/v1/betaTesters", {"data": {"type": "betaTesters",
+                 "attributes": {"email": email, "firstName": ua.get("firstName") or "", "lastName": ua.get("lastName") or ""},
+                 "relationships": {"betaGroups": {"data": [{"type": "betaGroups", "id": gid}]}}}})
+        if "data" in r:
+            added += 1
+        else:
+            failed += 1
+            print("       membre du compte non ajouté : erreur", r.get("error"))
+    print(f"TESTEURS {added} ajouté(s), {kept} déjà là, {failed} refusé(s)")

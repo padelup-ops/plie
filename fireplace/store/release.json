@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "build": "",
+  "build": "3",
   "submit": false,
   "withdraw": false,
   "release": "manual"
