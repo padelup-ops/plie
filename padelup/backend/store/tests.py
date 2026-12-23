@@ -24,6 +24,7 @@ def tx(user=None, **extra):
 
 
 @override_settings(REST_FRAMEWORK=NO_THROTTLE, STATS_RESET_PRODUCT_ID=PRODUCT)
+@override_settings(PADELUP_PLUS=True)
 class StatsResetTests(TestCase):
     def setUp(self):
         self.api = APIClient()
@@ -115,6 +116,7 @@ class StatsResetTests(TestCase):
         self.assertFalse(StorePurchase.objects.exists())
 
 
+@override_settings(PADELUP_PLUS=True)
 class AppleVerificationTests(TestCase):
     def jws(self, payload):
         import base64
@@ -178,6 +180,7 @@ def sub_tx(user=None, days=30, **extra):
 
 
 @override_settings(REST_FRAMEWORK=NO_THROTTLE, AUTOBOOK_PRODUCTS=PRODUCTS, AUTOBOOK_FREE=3)
+@override_settings(PADELUP_PLUS=True)
 class AutoBookingPaywallTests(TestCase):
     def setUp(self):
         self.api = APIClient()

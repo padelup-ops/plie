@@ -305,3 +305,6 @@ for _pair in os.environ.get('AUTOBOOK_PRODUCTS', 'com.padelup.padelup-test=padel
         _bundle, _ids = _pair.split('=', 1)
         AUTOBOOK_PRODUCTS[_bundle.strip()] = [p.strip() for p in _ids.split('|') if p.strip()]
 AUTOBOOK_FREE = int(os.environ.get('AUTOBOOK_FREE', '3'))
+# PadelUp+ en pause (comme en production) : les routes store/autobook/ répondent 404, l'app n'affiche plus l'abonnement
+# et la réservation auto est sans limite. PADELUP_PLUS=True pour le remettre.
+PADELUP_PLUS = os.environ.get('PADELUP_PLUS', 'False').lower() == 'true'
