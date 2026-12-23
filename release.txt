@@ -1,0 +1,12 @@
+FICHE   6850408406 | langue principale en-US
+ok     catégories GAMES / GAMES_ACTION / GAMES_FAMILY
+ok     app gratuite
+ok     classification par âge (violenceCartoonOrFantasy=INFREQUENT_OR_MILD, gunsOrOtherWeapons=INFREQUENT_OR_MILD)
+ok     droits sur le contenu (aucun contenu tiers)
+ok     disponibilité déjà définie
+       aucune version modifiable : [('1.0.1', 'WAITING_FOR_REVIEW'), ('1.0', 'READY_FOR_SALE')]
+       demande de vérification : WAITING_FOR_REVIEW
+       demande de vérification : COMPLETE
+       demande de vérification : COMPLETE
+       demande de vérification : COMPLETE
+       demande de vérification : COMPLETE
