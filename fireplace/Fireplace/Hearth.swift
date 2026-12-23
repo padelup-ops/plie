@@ -13,6 +13,10 @@ final class Hearth {
     // Les réglages, gardés d'un lancement à l'autre.
     private(set) var soundOn: Bool
     private(set) var catOn: Bool
+    /// Le décor de Noël est mis (il fait partie de Fireplace+).
+    private(set) var xmasOn = false
+    /// La carte de Fireplace+ est affichée.
+    private(set) var showPlus = false
 
     /// L'heure à laquelle le feu s'éteindra, si une veille est réglée.
     private(set) var timerEnd: Date?
@@ -38,6 +42,10 @@ final class Hearth {
     @ObservationIgnored private var shortSide: Double = 0
     /// Sur un autre iPhone, on a demandé à voir le feu quand même.
     @ObservationIgnored private var previewing = false
+    /// Fireplace+ est acheté (dit par la boutique).
+    @ObservationIgnored private var plus = false
+    /// La carte de Fireplace+ a été ouverte par le bouton Noël : le décor se montre derrière, le temps de choisir.
+    @ObservationIgnored private var tasting = false
 
     @ObservationIgnored private let defaults = UserDefaults.standard
     @ObservationIgnored private let bridge = Bridge()
@@ -107,10 +115,12 @@ final class Hearth {
             pushFold()
             pushRate()
             js("setCat(\(catOn))")
+            js("setXmas(\(xmasOn))")
             js("setLevel(\(asleep ? 0 : 1))")
             pushPaused()
             updateMotion()
             updateWake()
+            updateXmas()
             staged()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in self?.lit = true }
             firstHint()
@@ -181,6 +191,7 @@ final class Hearth {
             showControls = false
             hideHint()
             petting(false)
+            if showPlus { setPlus(false) }
         }
         pushPaused()
         updateMotion()
@@ -268,6 +279,10 @@ final class Hearth {
             wake()
             return
         }
+        if showPlus {
+            if shot.isEmpty { setPlus(false) }
+            return
+        }
         if shot.isEmpty { setControls(!showControls) }
     }
 
@@ -300,11 +315,74 @@ final class Hearth {
         setControls(true)
     }
 
-    /// La veille : rien, puis 15, 30, 60 ou 120 minutes.
+    // MARK: Fireplace+
+
+    /// La boutique dit si Fireplace+ est acheté : au lancement, puis après un achat ou une restauration.
+    func plusChanged(_ owned: Bool) {
+        plus = owned
+        updateXmas()
+    }
+
+    /// Le décor de Noël : choisi à la main, sinon mis tout seul du 1er décembre au 6 janvier.
+    private var wantsXmas: Bool {
+        if let chosen = defaults.object(forKey: "xmas") as? Bool { return chosen }
+        let day = Calendar.current.dateComponents([.month, .day], from: Date())
+        return day.month == 12 || (day.month == 1 && (day.day ?? 31) <= 6)
+    }
+
+    private func updateXmas() {
+        let now: Bool
+        if shot == "xmas" || shot == "plus" {
+            now = true
+        } else if !shot.isEmpty {
+            now = false
+        } else {
+            now = (plus && wantsXmas) || tasting
+        }
+        guard now != xmasOn else { return }
+        xmasOn = now
+        js("setXmas(\(now))")
+    }
+
+    func toggleXmas() {
+        guard plus else {
+            // Pas encore acheté : on montre le décor derrière la carte, pour donner envie.
+            tasting = true
+            updateXmas()
+            setPlus(true)
+            return
+        }
+        defaults.set(!xmasOn, forKey: "xmas")
+        updateXmas()
+        setControls(true)
+    }
+
+    func setPlus(_ shown: Bool) {
+        showPlus = shown
+        if shown {
+            showControls = false
+            hideHint()
+        } else if tasting {
+            tasting = false
+            updateXmas()
+        }
+    }
+
+    /// La veille : rien, puis 15 minutes ; avec Fireplace+, 30, 60 ou 120 minutes aussi.
     func cycleTimer() {
         let steps = [0, 15, 30, 60, 120]
         let index = steps.firstIndex(of: timerMinutes) ?? 0
-        timerMinutes = steps[(index + 1) % steps.count]
+        let next = steps[(index + 1) % steps.count]
+        if next > 15 && !plus {
+            // Les veilles longues font partie de Fireplace+ : on propose l'achat, et la veille repart de zéro.
+            timerMinutes = 0
+            timerClock?.invalidate()
+            timerClock = nil
+            timerEnd = nil
+            setPlus(true)
+            return
+        }
+        timerMinutes = next
         timerClock?.invalidate()
         timerClock = nil
         if timerMinutes > 0 {
@@ -383,6 +461,11 @@ final class Hearth {
             showHint = true
         case "cover", "foreign":
             js("still(31.4, 1)")
+        case "xmas":
+            js("still(31.4, 1)")
+        case "plus":
+            js("still(31.4, 1)")
+            showPlus = true
         default:
             js("still(31.4, 1)")
         }

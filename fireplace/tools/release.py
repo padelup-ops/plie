@@ -3,7 +3,7 @@
 Fait, dans l'ordre : catégories, prix (gratuit), classification par âge, droits sur le contenu, disponibilité,
 textes de la fiche dans chaque langue (tools/listing.py), pages d'assistance et de confidentialité, copyright,
 coordonnées et notes pour la vérification, captures d'écran (store/shots), choix du build, texte « À tester ».
-Puis, seulement si store/release.json dit "submit": true, envoie la version. L'app est gratuite, sans achat intégré.
+Puis, seulement si store/release.json dit "submit": true, envoie la version, avec l'achat intégré Fireplace+ (créé par tools/iap.py). L'app est gratuite.
 
 Peut être relancé sans risque : ce qui est déjà en place est gardé. Le rapport est public : il ne contient
 ni nom, ni adresse, ni téléphone.
@@ -463,6 +463,11 @@ else:
     if SUBMIT:
         problems.append("build")
 
+# ---------------------------------------------------------------- où en est l'achat intégré
+iaps = call("GET", f"/v1/apps/{app_id}/inAppPurchasesV2?limit=50").get("data", [])
+for x in iaps:
+    print("ACHAT  ", x["attributes"].get("productId"), "|", x["attributes"].get("state"))
+
 # ---------------------------------------------------------------- envoi à Apple
 if not SUBMIT:
     print("\nPRÊT (pas d'envoi demandé)" if not problems else "\nÀ REVOIR : " + ", ".join(problems))
@@ -501,6 +506,49 @@ r = step("version ajoutée à la demande", call("POST", "/v1/reviewSubmissionIte
         "appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}}), tolerate=("already",))
 if "error" in r and "already" not in r.get("detail", ""):
     print("\nPAS ENVOYÉ : Apple refuse la version en l'état (voir ci-dessus ce qui manque)")
+    sys.exit(1)
+
+# Le premier achat intégré d'une app part dans la même demande que sa première version : sans lui, Apple
+# testerait une app dont l'achat n'existe pas. La demande prend la « version » de l'achat, pas l'achat lui-même.
+IN_SUBMISSION = ("READY_FOR_REVIEW", "WAITING_FOR_REVIEW", "IN_REVIEW")
+DONE = ("APPROVED", "ACCEPTED", "READY_FOR_SALE", "READY_FOR_DISTRIBUTION")
+for x in iaps:
+    pid, state = x["attributes"].get("productId"), x["attributes"].get("state")
+    if state in IN_SUBMISSION or state in DONE:
+        print(f"ok     achat {pid} déjà dans une demande ou accepté ({state})")
+        continue
+    if state not in ("READY_TO_SUBMIT", "DEVELOPER_ACTION_NEEDED", "REJECTED"):
+        problems.append(f"achat {pid} incomplet")
+        print(f"ÉCHEC  achat {pid} : Apple le dit {state}")
+        continue
+    listed = call("GET", f"/v2/inAppPurchases/{x['id']}/versions?limit=20")
+    found = sorted(listed.get("data", []), key=lambda v: v["attributes"].get("version") or 0)
+    if found:
+        v = found[-1]
+        vstate = v["attributes"].get("state")
+        if vstate in IN_SUBMISSION or vstate in DONE:
+            print(f"ok     achat {pid} déjà dans une demande ou accepté ({vstate})")
+            continue
+        r = call("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
+            "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub_id}},
+            "inAppPurchaseVersion": {"data": {"type": "inAppPurchaseVersions", "id": v["id"]}}}}})
+        if "error" not in r or "already" in r.get("detail", ""):
+            print(f"ok     achat {pid} joint à la demande (version de l'achat : {vstate})")
+            continue
+        print(f"       achat {pid} : version de l'achat refusée dans la demande -> HTTP {r['error']} {clean(r['detail'])[:500]}")
+    else:
+        print(f"       achat {pid} : Apple ne liste aucune version de l'achat", listed.get("error", ""), clean(listed.get("detail", ""))[:300])
+    # Ancienne voie : l'achat s'envoie seul, ce qu'Apple n'accepte que s'il n'est pas le premier de l'app.
+    r = call("POST", "/v1/inAppPurchaseSubmissions", {"data": {"type": "inAppPurchaseSubmissions", "relationships": {
+        "inAppPurchaseV2": {"data": {"type": "inAppPurchases", "id": x["id"]}}}}})
+    if "error" not in r or "already" in r.get("detail", ""):
+        print(f"ok     achat {pid} envoyé à la vérification")
+    else:
+        problems.append(f"achat {pid} à joindre à la version")
+        print(f"ÉCHEC  achat {pid} : ne peut pas partir avec la version -> HTTP {r['error']} {clean(r['detail'])[:500]}")
+if problems:
+    print("\nPAS ENVOYÉ : " + ", ".join(problems))
+    print("À la main : page de la version > « Achats intégrés et abonnements » > cocher Fireplace+, puis « Ajouter pour vérification ».")
     sys.exit(1)
 
 step("ENVOI À LA VÉRIFICATION D'APPLE", call("PATCH", f"/v1/reviewSubmissions/{sub_id}", {"data": {

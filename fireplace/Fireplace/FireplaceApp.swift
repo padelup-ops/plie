@@ -14,6 +14,7 @@ import AVFoundation
 @main
 struct FireplaceApp: App {
     @State private var hearth = Hearth()
+    @State private var shop = Shop()
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -25,6 +26,12 @@ struct FireplaceApp: App {
         WindowGroup {
             RootView()
                 .environment(hearth)
+                .environment(shop)
+                .task {
+                    hearth.plusChanged(shop.owned)
+                    await shop.start()
+                }
+                .onChange(of: shop.owned) { _, owned in hearth.plusChanged(owned) }
                 .preferredColorScheme(.dark)
                 .statusBarHidden()
                 .persistentSystemOverlays(.hidden)
@@ -77,6 +84,12 @@ struct RootView: View {
                 .padding(.bottom, max(22, insets.bottom + 10))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
+                // Fireplace+ : la carte de l'achat, devant le feu.
+                if hearth.showPlus && !hearth.cover {
+                    PlusCard(insets: insets)
+                        .transition(.opacity.combined(with: .move(edge: .bottom)))
+                }
+
                 // Duo fermé (ou autre iPhone) : l'invitation à l'ouvrir prend toute la place.
                 if hearth.cover {
                     CoverView(insets: insets)
@@ -89,6 +102,7 @@ struct RootView: View {
             .animation(.easeInOut(duration: 0.9), value: hearth.cover)
             .animation(.easeOut(duration: 0.9), value: hearth.lit)
             .animation(.easeInOut(duration: 0.3), value: hearth.showControls)
+            .animation(.easeInOut(duration: 0.35), value: hearth.showPlus)
             .animation(.easeInOut(duration: 0.6), value: hearth.showHint)
         }
         .ignoresSafeArea()
@@ -99,7 +113,7 @@ struct RootView: View {
 
 // MARK: - Les réglages
 //
-// Trois boutons, qui n'apparaissent que si on touche l'écran ailleurs que sur le feu ou le chat,
+// Quatre boutons, qui n'apparaissent que si on touche l'écran ailleurs que sur le feu ou le chat,
 // et qui s'effacent seuls : rien ne doit rester devant le feu.
 
 struct Controls: View {
@@ -111,6 +125,7 @@ struct Controls: View {
                           label: T("Son", "Sound"), on: hearth.soundOn) { hearth.toggleSound() }
             ControlButton(symbol: "cat.fill", label: T("Chat", "Cat"), on: hearth.catOn) { hearth.toggleCat() }
             ControlButton(symbol: "moon.zzz.fill", label: hearth.timerLabel, on: hearth.timerEnd != nil) { hearth.cycleTimer() }
+            ControlButton(symbol: "gift.fill", label: T("Noël", "Xmas"), on: hearth.xmasOn) { hearth.toggleXmas() }
         }
         .padding(10)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
@@ -139,7 +154,7 @@ struct ControlButton: View {
                     .minimumScaleFactor(0.7)
             }
             .foregroundStyle(on ? Self.ember : Color.white.opacity(0.55))
-            .frame(width: 78, height: 62)
+            .frame(width: 72, height: 62)
             .background(Color.white.opacity(on ? 0.10 : 0.04), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .contentShape(Rectangle())
         }

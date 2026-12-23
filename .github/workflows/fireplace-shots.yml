@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       routes:
-        description: "Écrans à capturer (fire controls embers alone hint cover foreign)"
+        description: "Écrans à capturer (fire controls embers alone hint cover foreign xmas plus)"
         required: false
         default: "fire controls embers alone"
       devices:
@@ -34,7 +34,7 @@ jobs:
     permissions:
       contents: write
     env:
-      ROUTES: ${{ inputs.routes || 'fire controls embers alone cover foreign' }}
+      ROUTES: ${{ inputs.routes || 'fire controls xmas plus embers cover foreign' }}
       LANG_CODE: ${{ inputs.lang || 'fr en' }}
       # Chaque simulateur met un bon quart d'heure à démarrer : ils démarrent tous en même temps, puis on les prend un par un.
       DEVICES: ${{ inputs.devices || 'duo iphone' }}
