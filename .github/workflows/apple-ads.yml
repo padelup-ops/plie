@@ -15,6 +15,18 @@ on:
         description: "Mode budget : Nom=montant;Nom=montant"
         required: false
         default: ""
+      limit:
+        description: "Mode guard : plafond de dépense (€)"
+        required: false
+        default: ""
+      since:
+        description: "Mode guard : début (date UTC, AAAA-MM-JJ)"
+        required: false
+        default: ""
+      until:
+        description: "Mode guard : fin (UTC, AAAA-MM-JJTHH:MM)"
+        required: false
+        default: ""
 jobs:
   ads:
     runs-on: ubuntu-latest
@@ -24,6 +36,9 @@ jobs:
       MODE: ${{ inputs.mode }}
       DAYS: ${{ inputs.days }}
       BUDGETS: ${{ inputs.budgets }}
+      LIMIT: ${{ inputs.limit }}
+      SINCE: ${{ inputs.since }}
+      UNTIL: ${{ inputs.until }}
     steps:
       - uses: actions/checkout@v5
       - run: python3 tools/apple_ads.py

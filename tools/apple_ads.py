@@ -280,6 +280,91 @@ elif MODE == "relaunch":
         print("  état", c["name"], c["status"], c.get("servingStatus"), c.get("servingStateReasons"),
               (c.get("dailyBudgetAmount") or {}).get("amount"), "€/jour · total", (c.get("budgetAmount") or {}).get("amount"))
 
+elif MODE in ("noel", "etat"):
+    # Test de Noël de Foldly (24 déc. → 1er janv., heure de Paris) : une campagne aux États-Unis sur quatre mots-clés exacts,
+    # et Marque relancée à petit budget. Les groupes commencent et s'arrêtent tout seuls chez Apple ; le garde-fou (mode guard)
+    # ajoute le plafond de dépense. « etat » ne fait que lire. On peut relancer « noel » sans risque : rien n'est créé deux fois.
+    START, END = "2026-12-23T23:00:00.000", "2027-01-01T23:00:00.000"   # UTC
+    TEST = {"name": "Foldly – Noël (US)", "daily": "3.5", "group": "Noël (exact)", "bid": "0.25",
+            "keywords": ["fold counter", "hinge counter", "fold tracker", "iphone duo"]}
+    BRAND = {"name": "Foldly – Marque", "daily": "1", "group": "Marque (Noël)", "bid": "0.3", "keywords": ["foldly"]}
+    ok = True
+
+    def groups_of(cid):
+        return [g for g in call("GET", f"/campaigns/{cid}/adgroups?limit=100").get("data", []) if not g.get("deleted")]
+
+    def show(c):
+        print("campagne", c["name"], c["status"], c.get("servingStatus"), c.get("servingStateReasons"), c.get("countriesOrRegions"),
+              (c.get("dailyBudgetAmount") or {}).get("amount"), "€/jour")
+        for g in groups_of(c["id"]):
+            print("  groupe", repr(g["name"]), g.get("status"), g.get("servingStatus"), g.get("servingStateReasons"), "début", g.get("startTime"),
+                  "fin", g.get("endTime"), "enchère", (g.get("defaultBidAmount") or {}).get("amount"), "search match", g.get("automatedKeywordsOptIn"))
+            for k in call("GET", f"/campaigns/{c['id']}/adgroups/{g['id']}/targetingkeywords?limit=1000").get("data", []):
+                if not k.get("deleted"):
+                    print("    mot-clé", repr(k.get("text")), k.get("matchType"), k.get("status"), (k.get("bidAmount") or {}).get("amount"))
+
+    def group(cid, spec):
+        """Le groupe daté de l'opération : créé s'il manque, avec ses mots-clés exacts."""
+        global ok
+        g = next((x for x in groups_of(cid) if x["name"] == spec["group"]), None)
+        if g:
+            print("  groupe déjà là :", spec["group"]); gid = g["id"]
+        else:
+            gr = call("POST", f"/campaigns/{cid}/adgroups", {"name": spec["group"], "pricingModel": "CPC", "startTime": START, "endTime": END,
+                      "defaultBidAmount": {"amount": spec["bid"], "currency": CUR}, "automatedKeywordsOptIn": False, "status": "ENABLED"})
+            if gr.get("error"):
+                print("  ÉCHEC groupe", spec["group"], gr); ok = False; return None
+            gid = gr["data"]["id"]; print("  ok groupe", spec["group"], gid)
+        have = {k.get("text") for k in call("GET", f"/campaigns/{cid}/adgroups/{gid}/targetingkeywords?limit=1000").get("data", []) if not k.get("deleted")}
+        kws = [{"text": k, "matchType": "EXACT", "bidAmount": {"amount": spec["bid"], "currency": CUR}} for k in spec["keywords"] if k not in have]
+        if kws:
+            kr = call("POST", f"/campaigns/{cid}/adgroups/{gid}/targetingkeywords/bulk", kws)
+            bad = isinstance(kr, dict) and kr.get("error")
+            print("    mots-clés", len(kws), "ÉCHEC " + str(kr)[:500] if bad else "ok")
+            if bad: ok = False
+        return gid
+
+    if MODE == "noel":
+        # 1. La campagne du test : créée en pause, activée seulement quand son groupe daté et ses mots-clés sont en place.
+        t = by_name.get(TEST["name"])
+        if not t:
+            r = call("POST", "/campaigns", {"name": TEST["name"], "adamId": 6827349081, "countriesOrRegions": ["US"],
+                     "dailyBudgetAmount": {"amount": TEST["daily"], "currency": CUR}, "adChannelType": "SEARCH",
+                     "supplySources": ["APPSTORE_SEARCH_RESULTS"], "billingEvent": "TAPS", "status": "PAUSED"})
+            if r.get("error"):
+                print("ÉCHEC campagne", TEST["name"], r); ok = False
+            else:
+                t = r["data"]; print("ok campagne", TEST["name"], t["id"])
+        todo = [(t, TEST)] if t else []
+        # 2. Marque : seul le groupe daté doit servir. Les anciens groupes sont mis en pause avant d'activer la campagne.
+        b = by_name.get(BRAND["name"])
+        if not b:
+            print("ÉCHEC campagne introuvable", BRAND["name"]); ok = False
+        else:
+            todo.append((b, BRAND))
+        for c, spec in todo:
+            print("—", spec["name"])
+            gid = group(c["id"], spec)
+            if not gid:
+                continue
+            clean = True
+            for g in groups_of(c["id"]):
+                if g["id"] != gid and g.get("status") != "PAUSED":
+                    pr = call("PUT", f"/campaigns/{c['id']}/adgroups/{g['id']}", {"status": "PAUSED"})
+                    print("  ancien groupe en pause :", g["name"], "ÉCHEC " + str(pr)[:300] if pr.get("error") else "ok")
+                    if pr.get("error"): clean = False
+            fresh = next((x for x in groups_of(c["id"]) if x["id"] == gid), {})
+            if not clean or fresh.get("endTime") is None or (fresh.get("startTime") or "")[:13] != START[:13]:
+                print("  PAS ACTIVÉE : groupe daté non conforme", fresh.get("startTime"), fresh.get("endTime")); ok = False; continue
+            r = call("PUT", f"/campaigns/{c['id']}", {"campaign": {"dailyBudgetAmount": {"amount": spec["daily"], "currency": CUR}, "status": "ENABLED"}})
+            print("  activée à", spec["daily"], "€/jour", "ÉCHEC " + str(r)[:400] if r.get("error") else "ok")
+            if r.get("error"): ok = False
+    print("ÉTAT")
+    for c in call("GET", "/campaigns?limit=100").get("data", []):
+        if c["name"].startswith("Foldly"):
+            show(c)
+    print("RÉSULTAT", MODE, "ok" if ok else "À REVOIR")
+
 elif MODE == "guard":
     # Garde-fou d'une relance (lancé toutes les heures) : BUDGETS="Foldly – Marque;…", LIMIT (€), SINCE (date UTC du début),
     # UNTIL (fin, UTC). Si la dépense depuis SINCE atteint LIMIT, ou à la fin, ces campagnes passent en pause.
