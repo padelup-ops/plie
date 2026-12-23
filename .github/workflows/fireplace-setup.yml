@@ -1,0 +1,35 @@
+# FIREPLACE : identifiant de l'app et groupe de testeurs internes sur App Store Connect. Rapport : branche ci-fireplace-setup.
+name: Fireplace - préparation
+on:
+  workflow_dispatch:
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      BUNDLE_ID: ${{ secrets.BUNDLE_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          python3 -m pip install --quiet pyjwt cryptography
+          python3 fireplace/tools/setup.py 2>&1 | tee setup.txt || true
+      - name: Publier le rapport dans la branche ci-fireplace-setup
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/ci" && cd "$RUNNER_TEMP/ci"
+          git init -q -b ci-fireplace-setup
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          # Le rapport ne garde que ce qui concerne Fireplace.
+          grep -v -E "^APP " "$GITHUB_WORKSPACE/setup.txt" > setup.txt || true
+          echo "commit ${{ github.sha }} - $(date -u)" > run.txt
+          git add -A
+          git commit -qm "Rapport de préparation Fireplace"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-fireplace-setup || echo "::warning::Impossible de publier le rapport"

@@ -1,0 +1,139 @@
+import SwiftUI
+import AVFoundation
+
+// MARK: - Fireplace
+//
+// Un feu de cheminée pour l'iPhone Duo. Posé à moitié plié sur une table, le volet debout devient le mur
+// (la cheminée, le feu) et le volet couché devient le sol (l'âtre, le parquet, le tapis, le chat qui dort).
+// Sur les autres iPhone et sur iPad, la même image se coupe au milieu de l'écran.
+//
+// Le dessin lui-même est dans Web/index.html (un seul shader). Ici : la coque, la charnière, les sons,
+// les vibrations, la veille et les trois réglages.
+
+@main
+struct FireplaceApp: App {
+    @State private var hearth = Hearth()
+    @Environment(\.scenePhase) private var scenePhase
+
+    init() {
+        // Le feu se mêle à la musique qui joue déjà, et se tait avec le bouton silence.
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environment(hearth)
+                .preferredColorScheme(.dark)
+                .statusBarHidden()
+                .persistentSystemOverlays(.hidden)
+                .onChange(of: scenePhase) { _, phase in hearth.setActive(phase == .active) }
+        }
+    }
+}
+
+/// Le français et l'anglais sont écrits dans le code.
+enum Lang {
+    static let french = (Locale.preferredLanguages.first ?? "en").lowercased().hasPrefix("fr")
+}
+
+func T(_ fr: String, _ en: String) -> String { Lang.french ? fr : en }
+
+// MARK: - L'écran
+
+struct RootView: View {
+    @Environment(Hearth.self) private var hearth
+
+    var body: some View {
+        GeometryReader { proxy in
+            let insets = proxy.safeAreaInsets
+            ZStack {
+                Color.black
+                FireView(hearth: hearth)
+
+                // Le temps que le feu prenne : on part du noir.
+                Color.black
+                    .opacity(hearth.lit ? 0 : 1)
+                    .allowsHitTesting(false)
+
+                VStack(spacing: 14) {
+                    Spacer(minLength: 0)
+                    if hearth.showHint {
+                        Text(T("Touchez le feu pour l'attiser.\nCaressez le chat.", "Tap the fire to stoke it.\nStroke the cat."))
+                            .font(.system(.callout, design: .rounded).weight(.semibold))
+                            .multilineTextAlignment(.center)
+                            .foregroundStyle(.white.opacity(0.92))
+                            .shadow(color: .black.opacity(0.8), radius: 6, y: 1)
+                            .padding(.horizontal, 24)
+                            .allowsHitTesting(false)
+                            .transition(.opacity)
+                    }
+                    if hearth.showControls {
+                        Controls()
+                            .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    }
+                }
+                .padding(.bottom, max(22, insets.bottom + 10))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .animation(.easeOut(duration: 0.9), value: hearth.lit)
+            .animation(.easeInOut(duration: 0.3), value: hearth.showControls)
+            .animation(.easeInOut(duration: 0.6), value: hearth.showHint)
+        }
+        .ignoresSafeArea()
+        .background(Color.black)
+        .onHinge { angle in hearth.hinge = angle }
+    }
+}
+
+// MARK: - Les réglages
+//
+// Trois boutons, qui n'apparaissent que si on touche l'écran ailleurs que sur le feu ou le chat,
+// et qui s'effacent seuls : rien ne doit rester devant le feu.
+
+struct Controls: View {
+    @Environment(Hearth.self) private var hearth
+
+    var body: some View {
+        HStack(spacing: 10) {
+            ControlButton(symbol: hearth.soundOn ? "speaker.wave.2.fill" : "speaker.slash.fill",
+                          label: T("Son", "Sound"), on: hearth.soundOn) { hearth.toggleSound() }
+            ControlButton(symbol: "cat.fill", label: T("Chat", "Cat"), on: hearth.catOn) { hearth.toggleCat() }
+            ControlButton(symbol: "moon.zzz.fill", label: hearth.timerLabel, on: hearth.timerEnd != nil) { hearth.cycleTimer() }
+        }
+        .padding(10)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(.white.opacity(0.10)))
+        .environment(\.colorScheme, .dark)
+    }
+}
+
+struct ControlButton: View {
+    let symbol: String
+    let label: String
+    let on: Bool
+    let action: () -> Void
+
+    private static let ember = Color(red: 1.0, green: 0.55, blue: 0.22)
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 5) {
+                Image(systemName: symbol)
+                    .font(.system(size: 21, weight: .semibold))
+                    .frame(height: 26)
+                Text(label)
+                    .font(.system(.caption, design: .rounded).weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            .foregroundStyle(on ? Self.ember : Color.white.opacity(0.55))
+            .frame(width: 78, height: 62)
+            .background(Color.white.opacity(on ? 0.10 : 0.04), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}

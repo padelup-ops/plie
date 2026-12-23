@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Fireplace</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none;
+           -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<!--
+  The whole scene is one fragment shader.
+  The screen is cut at the hinge: the half above it is the wall (seen from the front, the firebox is a real recess
+  drawn in perspective), the half below it is the floor (seen from above). Set half folded on a table, the two
+  halves of the phone become the wall and the floor of the room.
+  Lengths are in units of U, the width of the phone held upright.
+-->
+<script id="fs" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+
+uniform vec2 uRes;      // canvas size, pixels
+uniform float uTime;    // seconds
+uniform float uSplit;   // where the hinge is, from the top (0.5 = middle)
+uniform float uLevel;   // how high the fire burns: 0 embers, 1 normal, above 1 just stoked
+uniform float uCat;     // 1 the cat is there
+uniform float uPet;     // 0..1 the cat is being stroked
+uniform float uBurst;   // time since the fire was last poked
+uniform float uCorner;  // 0..1 how much the corner between wall and floor is shaded
+out vec4 fragColor;
+
+// ---------------------------------------------------------------- the room
+const float A  = 0.325;   // half width of the opening
+const float Y0 = 0.085;   // the floor of the firebox, above the hearth
+const float HS = 0.335;   // where the arch starts
+const float RISE = 0.150; // height of the arch
+const float DEPTH = 0.40; // depth of the firebox
+const float TAPER = 0.26; // how much the firebox narrows toward the back
+const vec3  EYE = vec3(0.0, 0.92, 1.55);
+const vec3  FIRE = vec3(0.0, Y0 + 0.21, -0.20);   // where the light comes from
+const float HEARTH = 0.215; // depth of the brick hearth on the floor
+const vec2  BRICK = vec2(0.158, 0.0535);
+
+// ---------------------------------------------------------------- noise
+float hash11(float p) { p = fract(p * 0.1031); p *= p + 33.33; p *= p + p; return fract(p); }
+float hash21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float vnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash21(i), hash21(i + vec2(1, 0)), u.x), mix(hash21(i + vec2(0, 1)), hash21(i + vec2(1, 1)), u.x), u.y);
+}
+float fbm(vec2 p) {
+  float a = 0.5, s = 0.0;
+  for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = p * 2.03 + vec2(17.1, 9.3); a *= 0.5; }
+  return s;
+}
+float fbm2(vec2 p) { return 0.667 * vnoise(p) + 0.333 * vnoise(p * 2.07 + vec2(5.2, 1.3)); }
+float noise1(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hash11(i), hash11(i + 1.0), f); }
+
+// The fire never burns evenly: its light breathes.
+float flicker(float t) {
+  return 0.80 + 0.22 * noise1(t * 2.3) + 0.14 * noise1(t * 7.1 + 3.0) + 0.07 * noise1(t * 17.0 + 9.0) - 0.215;
+}
+
+// ---------------------------------------------------------------- bricks
+// Returns the colour of a brick wall; `relief` is the slope of the surface, used for the light.
+vec3 bricks(vec2 uv, vec2 size, float px, float soot, out vec2 relief, out float mortar) {
+  vec2 q = uv / size;
+  float row = floor(q.y);
+  q.x += 0.5 * mod(row, 2.0) + 0.13 * hash11(row * 7.0);
+  vec2 id = vec2(floor(q.x), row);
+  vec2 f = fract(q);
+  vec2 d = min(f, 1.0 - f) * size;
+  float e = min(d.x, d.y);
+  float joint = 0.0042;
+  mortar = 1.0 - smoothstep(joint - px, joint + px, e);
+  float h = hash21(id + 3.7);
+  float h2 = hash21(id * 1.7 + 11.0);
+  vec3 col = mix(vec3(0.50, 0.19, 0.12), vec3(0.74, 0.34, 0.21), h);
+  col = mix(col, vec3(0.36, 0.13, 0.10), step(0.86, h2) * 0.7);
+  float grain = fbm(uv * 85.0 + id * 9.0);
+  float blotch = fbm2(uv * 14.0 + id * 3.0);
+  col *= 0.66 + 0.42 * grain + 0.40 * (blotch - 0.5);
+  // Rounded edges: the brick falls toward the joint.
+  float bevel = 1.0 - smoothstep(joint, joint + 0.007, e);
+  vec2 dir = d.x < d.y ? vec2(f.x < 0.5 ? -1.0 : 1.0, 0.0) : vec2(0.0, f.y < 0.5 ? -1.0 : 1.0);
+  relief = dir * bevel * 0.7 + (vec2(vnoise(uv * 120.0), vnoise(uv * 120.0 + 40.0)) - 0.5) * 0.35;
+  vec3 mort = vec3(0.30, 0.20, 0.17) * (0.75 + 0.5 * vnoise(uv * 160.0));
+  col = mix(col, mort, mortar);
+  relief *= 1.0 - mortar;
+  col *= 1.0 - soot * (0.55 + 0.4 * blotch);
+  return col;
+}
+
+// ---------------------------------------------------------------- the opening
+float archTop(float x) {
+  float k = clamp(x / A, -1.0, 1.0);
+  return HS + RISE * sqrt(max(0.0, 1.0 - k * k));
+}
+// Below zero inside the opening.
+float opening(vec2 w) {
+  return max(max(abs(w.x) - A, Y0 - w.y), w.y - archTop(w.x));
+}
+
+// ---------------------------------------------------------------- logs and grate
+float capsule(vec3 p, vec3 a, vec3 b, float r) {
+  vec3 pa = p - a, ba = b - a;
+  float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+  return length(pa - ba * h) - r;
+}
+const float GY = Y0 + 0.052;   // height of the grate bars
+float logs(vec3 p) {
+  float d = capsule(p, vec3(-0.205, GY + 0.040, -0.150), vec3(0.200, GY + 0.043, -0.165), 0.033);
+  d = min(d, capsule(p, vec3(-0.185, GY + 0.044, -0.262), vec3(0.195, GY + 0.040, -0.250), 0.036));
+  d = min(d, capsule(p, vec3(-0.160, GY + 0.098, -0.232), vec3(0.170, GY + 0.108, -0.178), 0.030));
+  d = min(d, capsule(p, vec3(-0.060, GY + 0.050, -0.205), vec3(0.120, GY + 0.058, -0.215), 0.022));
+  return d;
+}
+float iron(vec3 p) {
+  // Two rails, front and back.
+  float d = capsule(p, vec3(-0.225, GY, -0.105), vec3(0.225, GY, -0.105), 0.0065);
+  d = min(d, capsule(p, vec3(-0.225, GY, -0.300), vec3(0.225, GY, -0.300), 0.0065));
+  // The bars the logs lie on: mirrored left and right.
+  vec3 q = vec3(abs(p.x), p.y, p.z);
+  d = min(d, capsule(q, vec3(0.045, GY, -0.105), vec3(0.045, GY, -0.300), 0.0055));
+  d = min(d, capsule(q, vec3(0.135, GY, -0.105), vec3(0.135, GY, -0.300), 0.0055));
+  d = min(d, capsule(q, vec3(0.225, GY, -0.105), vec3(0.225, GY, -0.300), 0.0065));
+  // Feet, and two uprights in front that keep the logs from rolling out.
+  d = min(d, capsule(q, vec3(0.225, Y0, -0.105), vec3(0.225, GY + 0.075, -0.105), 0.0075));
+  d = min(d, length(q - vec3(0.225, GY + 0.088, -0.105)) - 0.0135);
+  d = min(d, capsule(q, vec3(0.225, Y0, -0.300), vec3(0.225, GY, -0.300), 0.0075));
+  return d;
+}
+float pile(vec3 p) { return min(logs(p), iron(p)); }
+
+// ---------------------------------------------------------------- flames
+// q.x from -1 to 1 across the fire, q.y from 0 at the logs to 1 at the tip of a tall flame.
+float flame(vec2 q, float t, float seed, float level) {
+  if (q.y < -0.2 || q.y > 1.6 || abs(q.x) > 1.25) return 0.0;
+  float y = max(q.y, 0.0);
+  float rise = t * 1.75;
+  float sway = (fbm2(vec2(q.x * 1.4 + seed * 5.0, y * 1.1 - rise * 0.55)) - 0.5) * 0.85 * y;
+  float x = q.x + sway;
+  // Tongues: some columns burn tall, some short, and the columns drift.
+  float tongue = vnoise(vec2(x * 3.3 + seed * 13.0 + 0.25 * sin(t * 0.7 + seed), y * 0.9 - rise * 0.9));
+  float tall = vnoise(vec2(x * 1.3 + seed * 3.0, t * 0.55 + seed * 9.0));
+  float envelope = pow(max(0.0, 1.0 - x * x), 0.6);
+  float height = (0.28 + 0.60 * tongue + 0.42 * tall) * envelope * level;
+  float v = 1.0 - y / max(height, 0.02);
+  // Torn edges, more and more toward the tip.
+  float tear = fbm(vec2(x * 5.5 + seed * 2.0, y * 3.6 - rise * 2.3));
+  v -= (tear - 0.42) * 1.45 * smoothstep(0.0, 0.5, y / max(height, 0.02));
+  v *= smoothstep(-0.16, 0.03, q.y) * smoothstep(0.0, 0.30, envelope);
+  return clamp(v, 0.0, 1.0);
+}
+vec3 fireColour(float v) {
+  vec3 c = vec3(1.25, 0.16, 0.02) * smoothstep(0.02, 0.30, v);
+  c += vec3(1.55, 0.62, 0.06) * smoothstep(0.16, 0.52, v);
+  c += vec3(1.3, 1.25, 0.75) * smoothstep(0.42, 0.90, v);
+  return c;
+}
+
+// ---------------------------------------------------------------- the firebox
+vec3 firebox(vec2 w, float px, float glow, float level) {
+  float ez = EYE.z;
+  // Everything behind the wall is looked at from EYE: a point of the screen at depth d is at
+  // x = w.x * (1 + d / ez), y = w.y + (w.y - EYE.y) * d / ez.
+  float dFloor = (w.y - Y0) * ez / (EYE.y - w.y);
+  float k = A * TAPER / DEPTH;
+  float dSide = (A - abs(w.x)) / (abs(w.x) / ez + k);
+  float d = min(DEPTH, min(dFloor, dSide));
+  d = max(d, 0.0);
+  vec3 pos = vec3(w.x * (1.0 + d / ez), w.y + (w.y - EYE.y) * d / ez, -d);
+
+  vec3 n; vec2 relief; float mortar; vec3 albedo; float ember = 0.0;
+  vec3 fromFire = pos - FIRE;
+  if (d == dFloor) {
+    // Ash and embers.
+    n = vec3(0, 1, 0);
+    float ash = fbm(pos.xz * 60.0);
+    float clumps = vnoise(pos.xz * 190.0);
+    albedo = vec3(0.15, 0.11, 0.10) * (0.55 + 0.7 * ash) * (0.70 + 0.6 * clumps);
+    relief = (vec2(vnoise(pos.xz * 170.0), vnoise(pos.xz * 170.0 + 30.0)) - 0.5) * 1.6;
+    n = normalize(vec3(relief.x, 1.0, relief.y));
+    // Embers under the grate: brightest in the middle, pulsing slowly.
+    float under = exp(-dot(fromFire.xz * vec2(4.6, 8.0), fromFire.xz * vec2(4.6, 8.0)));
+    float coal = smoothstep(0.56, 0.90, vnoise(pos.xz * 170.0) * 0.6 + vnoise(pos.xz * 380.0) * 0.5);
+    float pulse = 0.60 + 0.40 * noise1(uTime * 1.3 + hash21(floor(pos.xz * 170.0)) * 20.0);
+    ember = coal * (0.10 + under) * pulse * (0.55 + 0.6 * level);
+  } else if (d == dSide) {
+    float s = sign(w.x);
+    n = normalize(vec3(-s, 0.0, k));
+    albedo = bricks(vec2(-pos.z * 1.02 + 0.03, pos.y), BRICK * vec2(0.9, 1.0), px * 1.6, 0.0, relief, mortar);
+    albedo *= vec3(0.80, 0.60, 0.54);
+    n = normalize(n + vec3(0.0, relief.y, relief.x) * 0.55);
+  } else {
+    n = vec3(0, 0, 1);
+    float soot = 0.25 + 0.6 * smoothstep(0.30, 0.0, length((pos.xy - vec2(0.0, Y0 + 0.16)) * vec2(1.0, 0.75)));
+    albedo = bricks(pos.xy + vec2(0.04, 0.012), BRICK * vec2(0.92, 1.0), px * 1.3, soot, relief, mortar);
+    albedo *= vec3(0.50, 0.40, 0.37);
+    n = normalize(n + vec3(relief, 0.0) * 0.55);
+  }
+
+  // The logs and the grate, found by walking along the line of sight inside their box.
+  vec3 ro = vec3(w, 0.0);
+  vec3 rd = normalize(ro - EYE);
+  float tMax = d * length(ro - EYE) / ez;
+  float tHit = tMax;
+  int what = 0;
+  vec3 bmin = vec3(-0.25, Y0, -0.315), bmax = vec3(0.25, GY + 0.150, -0.09);
+  vec3 t0 = (bmin - ro) / rd, t1 = (bmax - ro) / rd;
+  vec3 tn = min(t0, t1), tf = max(t0, t1);
+  float tNear = max(max(tn.x, tn.y), max(tn.z, 0.0)), tFar = min(min(tf.x, tf.y), min(tf.z, tMax));
+  if (tNear < tFar) {
+    float t = tNear;
+    for (int i = 0; i < 44; i++) {
+      float dist = pile(ro + rd * t);
+      if (dist < 0.0012) { tHit = t; what = 1; break; }
+      t += dist * 0.92;
+      if (t > tFar) break;
+    }
+  }
+
+  vec3 col;
+  float level2 = 0.25 + 0.75 * min(level, 1.4);
+  vec3 lightColour = vec3(1.0, 0.35, 0.09) * glow * level2;
+  if (what == 1) {
+    vec3 p = ro + rd * tHit;
+    vec2 e = vec2(0.0015, -0.0015);
+    vec3 nn = normalize(e.xyy * pile(p + e.xyy) + e.yyx * pile(p + e.yyx) + e.yxy * pile(p + e.yxy) + e.xxx * pile(p + e.xxx));
+    vec3 l = normalize(FIRE + vec3(0.0, 0.02, 0.0) - p);
+    float ndl = max(dot(nn, l), 0.0);
+    if (logs(p) < iron(p)) {
+      // Charred bark, with the wood glowing in the cracks where the fire eats it.
+      float along = p.x * 9.0 + p.z * 2.0;
+      float around = atan(nn.y, nn.z);
+      float bark = fbm(vec2(along * 2.2, around * 5.0 + p.x * 4.0) * 2.4);
+      float plates = vnoise(vec2(along * 5.0, around * 9.0));
+      vec3 wood = mix(vec3(0.020, 0.014, 0.012), vec3(0.085, 0.048, 0.030), bark) * (0.6 + 0.8 * plates);
+      col = wood * (0.10 + 3.4 * ndl * lightColour);
+      float crack = smoothstep(0.40, 0.26, bark) * smoothstep(0.35, 0.60, plates);
+      float heart = exp(-3.2 * length((p - vec3(0.0, GY + 0.065, -0.205)) * vec3(2.6, 9.0, 7.0)));
+      float breath = 0.6 + 0.4 * noise1(uTime * 1.7 + along);
+      col += vec3(1.7, 0.42, 0.05) * crack * (0.25 + 2.2 * heart) * breath * (0.4 + 0.6 * level2);
+      col += vec3(1.3, 0.30, 0.04) * heart * 0.35 * level2;
+    } else {
+      // Cast iron: nearly black, with a hard shine.
+      vec3 h = normalize(l - rd);
+      float spec = pow(max(dot(nn, h), 0.0), 42.0);
+      col = vec3(0.020, 0.018, 0.018) * (0.3 + 1.6 * ndl * lightColour) + lightColour * spec * 1.25;
+      float low = smoothstep(GY + 0.02, Y0, p.y);
+      col += vec3(0.9, 0.22, 0.03) * 0.10 * low * level2;
+    }
+  } else {
+    vec3 l = normalize(-fromFire);
+    float r2 = dot(fromFire, fromFire);
+    float ndl = max(dot(n, l), 0.0);
+    col = albedo * (0.030 + lightColour * ndl * 0.150 / (r2 + 0.014));
+    col += vec3(1.9, 0.36, 0.04) * ember;
+    // The pile throws a shadow on the ash under it.
+    if (d == dFloor) col *= 1.0 - 0.45 * exp(-dot(fromFire.xz * vec2(5.5, 9.0), fromFire.xz * vec2(5.5, 9.0)));
+  }
+
+  // Flames: three sheets one behind the other, each seen in perspective.
+  for (int i = 0; i < 3; i++) {
+    float fi = float(i);
+    float z = 0.265 - 0.050 * fi;                    // back to front
+    float tz = z * length(ro - EYE) / ez;
+    if (tz > tHit) continue;
+    vec2 f = vec2(w.x * (1.0 + z / ez), w.y + (w.y - EYE.y) * z / ez);
+    float base = GY + 0.060 - 0.020 * fi;
+    vec2 q = vec2((f.x + 0.012 * (fi - 1.0)) / (0.205 - 0.012 * fi), (f.y - base) / 0.255);
+    float v = flame(q, uTime + 1.7 * fi, 0.37 + fi * 1.91, level * (1.0 - 0.10 * fi));
+    float a = smoothstep(0.0, 0.22, v);
+    col = col * (1.0 - a * 0.92) + fireColour(v) * (0.80 + 0.2 * glow) * a;
+  }
+
+  // Sparks that fly up the chimney.
+  float sparks = 0.0;
+  for (int i = 0; i < 9; i++) {
+    float fi = float(i);
+    float extra = step(6.0, fi);                     // the last three only fly when the fire is poked
+    float period = mix(2.6 + 2.2 * hash11(fi * 3.1), 0.9 + 0.5 * hash11(fi * 5.3), extra);
+    float clock = (extra > 0.5 ? uBurst : uTime) / period + hash11(fi * 9.7);
+    float life = fract(clock), born = floor(clock);
+    if (extra > 0.5 && (uBurst > period || uBurst < 0.0)) continue;
+    float sx = (hash11(born * 1.3 + fi * 17.0) - 0.5) * 0.30;
+    float drift = (hash11(born * 2.1 + fi * 5.0) - 0.5) * 0.22;
+    vec2 sp = vec2(sx + drift * life + 0.012 * sin(life * 17.0 + fi), GY + 0.10 + life * (0.30 + 0.18 * hash11(born + fi)));
+    float z = 0.20;
+    vec2 f = vec2(w.x * (1.0 + z / ez), w.y + (w.y - EYE.y) * z / ez);
+    float fade = (1.0 - life) * smoothstep(0.0, 0.08, life);
+    sparks += fade * smoothstep(0.0050, 0.0010, length(f - sp));
+    sparks += fade * 0.16 * exp(-length(f - sp) * 130.0);
+  }
+  col += vec3(1.6, 0.75, 0.22) * sparks * min(level2 * 1.3, 1.3);
+  return col;
+}
+
+// ---------------------------------------------------------------- the wall
+vec3 wallFront(vec2 w, float sd, float px, float glow, float level) {
+  vec2 relief; float mortar; vec3 albedo;
+  // A ring of bricks set on edge follows the arch.
+  float ring = 0.058;
+  vec2 c = vec2(w.x / (A + 0.5 * ring), (w.y - HS) / (RISE + 0.5 * ring));
+  if (sd < ring && w.y > HS - 0.004) {
+    float ang = atan(c.y, c.x);
+    float n = 21.0;
+    float u = ang / 3.14159265 * n;
+    float id = floor(u);
+    float fu = fract(u);
+    float across = sd / ring;
+    float arc = (A + RISE) * 0.5 * 3.14159265 / n;   // length of a brick along the arch, roughly
+    float e = min(min(fu, 1.0 - fu) * arc, min(across, 1.0 - across) * ring);
+    float joint = 0.0042;
+    mortar = 1.0 - smoothstep(joint - px, joint + px, e);
+    float h = hash11(id * 3.3 + 1.0);
+    albedo = mix(vec3(0.52, 0.20, 0.13), vec3(0.74, 0.33, 0.21), h);
+    albedo *= 0.72 + 0.36 * fbm(w * 85.0 + id * 9.0);
+    float bevel = 1.0 - smoothstep(joint, joint + 0.011, e);
+    vec2 radial = normalize(vec2(c.x, c.y) + 1e-4);
+    vec2 tang = vec2(-radial.y, radial.x);
+    vec2 dir = min(fu, 1.0 - fu) * arc < min(across, 1.0 - across) * ring
+      ? tang * (fu < 0.5 ? -1.0 : 1.0) : radial * (across < 0.5 ? -1.0 : 1.0);
+    relief = dir * bevel * 0.9 * (1.0 - mortar);
+    albedo = mix(albedo, vec3(0.30, 0.20, 0.17), mortar);
+  } else {
+    albedo = bricks(w + vec2(0.021, 0.004), BRICK, px, 0.0, relief, mortar);
+  }
+  // Soot above the opening, where the smoke has licked the wall for years.
+  float lick = smoothstep(0.26, 0.0, sd) * smoothstep(HS - 0.05, HS + RISE, w.y) * smoothstep(A * 1.25, 0.0, abs(w.x));
+  albedo *= 1.0 - 0.62 * lick * (0.6 + 0.6 * fbm2(w * 9.0));
+
+  // The fire does not shine on the front of the wall: what lights it is what bounces back from the room.
+  vec3 n = normalize(vec3(relief * 0.8, 1.0));
+  vec3 bounce = vec3(0.0, 0.02, 0.36);
+  vec3 l = bounce - vec3(w, 0.0);
+  float r2 = dot(l, l);
+  float ndl = max(dot(n, normalize(l)), 0.0);
+  float lv = 0.30 + 0.70 * min(level, 1.3);
+  vec3 lightColour = vec3(1.0, 0.23, 0.10) * (0.55 + 0.45 * glow) * lv;
+  vec3 col = albedo * (vec3(0.020, 0.012, 0.012) + lightColour * ndl * 0.150 / (r2 + 0.10));
+  // The edge of the opening catches the light.
+  float edge = smoothstep(0.010, 0.0, sd) * (0.4 + 0.6 * smoothstep(Y0, Y0 + 0.12, w.y));
+  col += albedo * vec3(1.0, 0.36, 0.10) * edge * 0.75 * glow * lv;
+  // Under the opening the hearth throws its light back up.
+  float under = smoothstep(Y0 + 0.01, 0.0, w.y) * smoothstep(A * 1.9, A * 0.6, abs(w.x));
+  col += albedo * vec3(1.0, 0.34, 0.11) * under * 0.95 * glow * lv;
+  // A mantel on tall screens: an oak beam above the opening.
+  float my = (w.y - 0.790) / 0.060;
+  if (my > 0.0 && my < 1.0 && abs(w.x) < A + 0.14) {
+    float g = fbm(vec2(w.x * 6.0, w.y * 90.0));
+    vec3 oak = mix(vec3(0.20, 0.10, 0.055), vec3(0.34, 0.18, 0.09), g);
+    float round = smoothstep(0.0, 0.18, my) * smoothstep(1.0, 0.75, my);
+    col = oak * (0.03 + lightColour * (0.10 + 0.30 * (1.0 - my)) * round);
+  } else if (my <= 0.0 && my > -0.35 && abs(w.x) < A + 0.14) {
+    col *= 0.55 + 0.45 * (-my / 0.35);              // the beam's shadow on the bricks
+  }
+  return col;
+}
+
+// ---------------------------------------------------------------- the cat
+float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return mix(b, a, h) - k * h * (1.0 - h); }
+float seg(vec2 p, vec2 a, vec2 b, float ra, float rb) {
+  vec2 pa = p - a, ba = b - a;
+  float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+  return length(pa - ba * h) - mix(ra, rb, h);
+}
+float ellipse(vec2 p, vec2 r) { float k = length(p / r); return (k - 1.0) * min(r.x, r.y); }
+float triangle(vec2 p, vec2 a, vec2 b, vec2 c) {
+  vec2 e0 = b - a, e1 = c - b, e2 = a - c, v0 = p - a, v1 = p - b, v2 = p - c;
+  vec2 q0 = v0 - e0 * clamp(dot(v0, e0) / dot(e0, e0), 0.0, 1.0);
+  vec2 q1 = v1 - e1 * clamp(dot(v1, e1) / dot(e1, e1), 0.0, 1.0);
+  vec2 q2 = v2 - e2 * clamp(dot(v2, e2) / dot(e2, e2), 0.0, 1.0);
+  float s = sign(e0.x * e2.y - e0.y * e2.x);
+  vec2 d = min(min(vec2(dot(q0, q0), s * (v0.x * e0.y - v0.y * e0.x)), vec2(dot(q1, q1), s * (v1.x * e1.y - v1.y * e1.x))),
+               vec2(dot(q2, q2), s * (v2.x * e2.y - v2.y * e2.x)));
+  return -sqrt(d.x) * sign(d.y);
+}
+vec2 turn(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
+
+// The cat lies on its side, seen from above: its back to the fire (up), its paws toward us (down), head to the right.
+// p is in cat units: 1 = the length of its body. Returns the distance to the outline; `part` says which part is nearest.
+struct Cat { float d; float body; float head; float ears; float legs; float tail; };
+const vec2 HEAD_AT = vec2(0.50, 0.105);
+const float HEAD_TURN = -0.55;
+Cat cat(vec2 p, float t) {
+  Cat c;
+  float breath = sin(t * 1.85);
+  float purr = uPet * 0.005 * sin(t * 150.0);
+  // The trunk: hips, belly and chest breathe together.
+  float trunk = ellipse(p, vec2(0.43, 0.235 + 0.012 * breath + purr));
+  trunk = smin(trunk, length(p - vec2(-0.26, 0.045)) - 0.240, 0.10);
+  trunk = smin(trunk, length(p - vec2(0.27, 0.030)) - (0.215 + 0.007 * breath), 0.10);
+  c.body = trunk;
+  // The head rests on the rug, turned toward us.
+  vec2 hp = turn(p - HEAD_AT, HEAD_TURN);
+  float head = ellipse(hp, vec2(0.172, 0.158));
+  head = smin(head, ellipse(hp - vec2(0.0, 0.115), vec2(0.085, 0.062)), 0.06);     // the muzzle
+  c.head = head;
+  // Ears: now and then one of them flicks.
+  float beat = floor(t / 5.3), when = fract(t / 5.3) * 5.3 - 2.0 - 2.0 * hash11(beat * 3.1);
+  float flick = (hash11(beat) < 0.6 ? 1.0 : 0.0) * exp(-when * when * 60.0) * 0.40;
+  vec2 e1 = turn(hp - vec2(-0.108, -0.085), flick);
+  vec2 e2 = turn(hp - vec2(0.108, -0.085), -flick * 0.5);
+  float ears = triangle(e1, vec2(-0.062, 0.045), vec2(0.068, 0.020), vec2(-0.040, -0.110)) - 0.014;
+  ears = min(ears, triangle(e2, vec2(-0.068, 0.020), vec2(0.062, 0.045), vec2(0.040, -0.110)) - 0.014);
+  c.ears = ears;
+  // Paws: the front ones stretched out, the hind ones longer. One front paw twitches when the cat dreams.
+  float dbeat = floor(t / 9.1), dwhen = fract(t / 9.1) * 9.1 - 4.0;
+  float dream = (hash11(dbeat * 1.7 + 4.0) < 0.5 ? 1.0 : 0.0) * exp(-dwhen * dwhen * 9.0) * sin(t * 21.0) * 0.012;
+  float legs = seg(p, vec2(0.235, 0.16), vec2(0.275 + dream, 0.400), 0.080, 0.060);
+  legs = min(legs, length(p - vec2(0.278 + dream, 0.420)) - 0.068);
+  legs = min(legs, seg(p, vec2(0.07, 0.18), vec2(0.075, 0.350), 0.076, 0.058));
+  legs = min(legs, length(p - vec2(0.076, 0.368)) - 0.065);
+  legs = min(legs, seg(p, vec2(-0.30, 0.17), vec2(-0.225, 0.415), 0.100, 0.066));
+  legs = min(legs, seg(p, vec2(-0.225, 0.415), vec2(-0.150, 0.585), 0.066, 0.056));
+  legs = min(legs, length(p - vec2(-0.142, 0.605)) - 0.066);
+  legs = min(legs, seg(p, vec2(-0.12, 0.19), vec2(-0.075, 0.345), 0.078, 0.058));
+  legs = min(legs, length(p - vec2(-0.072, 0.362)) - 0.064);
+  c.legs = legs;
+  // The tail lies behind, thick and furry, and its tip beats time.
+  float swish = sin(t * 0.9) * 0.5 + sin(t * 2.3 + 1.0) * 0.2 + uPet * sin(t * 5.0) * 0.9;
+  vec2 a = vec2(-0.44, 0.04), b = vec2(-0.80, -0.06), tip = vec2(-0.83 + 0.035 * swish, 0.27 + 0.07 * swish);
+  // A bent line drawn as short straight pieces.
+  float tail = 1e3;
+  vec2 prev = a;
+  for (int i = 1; i <= 7; i++) {
+    float u = float(i) / 7.0;
+    vec2 pt = mix(mix(a, b, u), mix(b, tip, u), u);
+    tail = min(tail, seg(p, prev, pt, mix(0.085, 0.066, u - 1.0 / 7.0), mix(0.085, 0.066, u)));
+    prev = pt;
+  }
+  c.tail = tail;
+  float d = smin(trunk, legs, 0.06);
+  d = smin(d, tail, 0.05);
+  d = smin(d, head, 0.02);
+  d = min(d, ears);
+  c.d = d;
+  return c;
+}
+float catHeight(Cat c) {
+  // How high the fur stands above the rug at this point, from the outline of each part.
+  float h = 0.55 * sqrt(clamp(-c.body / 0.22, 0.0, 1.0));
+  h = max(h, 0.24 * sqrt(clamp(-c.legs / 0.07, 0.0, 1.0)));
+  h = max(h, 0.26 * sqrt(clamp(-c.tail / 0.075, 0.0, 1.0)));
+  h = max(h, 0.20 + 0.16 * sqrt(clamp(-c.ears / 0.03, 0.0, 1.0)) * step(c.ears, 0.0) - 0.20 * step(0.0, c.ears));
+  h = max(h, 0.50 * sqrt(clamp(-c.head / 0.15, 0.0, 1.0)));
+  return h;
+}
+
+const vec2  CAT_AT = vec2(0.160, 0.350);  // on the floor: x, distance from the wall
+const float CAT_SIZE = 0.250;             // length of its body, in U
+const float CAT_TILT = -0.08;
+
+// ---------------------------------------------------------------- the floor
+vec3 floorPanel(vec2 f, float px, float glow, float level) {
+  vec3 pos = vec3(f.x, 0.0, f.y);
+  vec2 relief = vec2(0.0); float mortar = 0.0; vec3 albedo; float rough = 1.0;
+
+  if (f.y < HEARTH) {
+    albedo = bricks(vec2(f.x + 0.05, HEARTH - f.y + 0.006), BRICK, px, 0.0, relief, mortar);
+    relief.y = -relief.y;
+    albedo *= vec3(1.06, 0.98, 0.95);
+  } else {
+    // Boards running away from the wall.
+    float bw = 0.089;
+    float bx = f.x / bw + 0.37;
+    float id = floor(bx);
+    float fx = fract(bx);
+    float len = 0.62 + 0.3 * hash11(id * 3.0);
+    float by = (f.y + hash11(id * 7.7) * 2.0) / len;
+    float idy = floor(by);
+    float fy = fract(by);
+    float h = hash21(vec2(id, idy));
+    vec3 a = vec3(0.66, 0.42, 0.27), b = vec3(0.86, 0.60, 0.40);
+    float grain = fbm(vec2(f.x * 230.0 + h * 40.0, f.y * 5.0 + h * 9.0));
+    float veins = fbm2(vec2(f.x * 42.0 + h * 13.0 + 2.0 * fbm2(vec2(f.x * 9.0, f.y * 2.5 + h * 30.0)), f.y * 1.8));
+    albedo = mix(a, b, 0.40 * h + 0.60 * veins) * (0.62 + 0.66 * grain);
+    float gap = min(min(fx, 1.0 - fx) * bw, min(fy, 1.0 - fy) * len);
+    float groove = 1.0 - smoothstep(0.0020 - px, 0.0020 + px, gap);
+    albedo *= 1.0 - 0.80 * groove;
+    albedo *= 0.90 + 0.10 * smoothstep(0.0, 0.012, gap);
+    relief = vec2((grain - 0.5) * 0.5, 0.0);
+    rough = 0.6;
+    // The hearth stands a little higher than the boards: a dark line along it.
+    albedo *= 1.0 - 0.75 * smoothstep(0.012, 0.0, f.y - HEARTH);
+  }
+
+  // The rug.
+  vec2 rc = vec2(0.0, 0.295 + 0.33);
+  vec2 rh = vec2(0.352, 0.33);
+  vec2 rq = abs(f - rc) - rh;
+  float rug = max(rq.x, rq.y);
+  float rugMask = 1.0 - smoothstep(-px, px, rug);
+  // Fringe at both ends.
+  float fringeX = abs(fract(f.x / 0.0062) - 0.5) * 0.0062;
+  float fringeLen = 0.017 * (0.75 + 0.5 * hash11(floor(f.x / 0.0062)));
+  float fringe = step(abs(f.x - rc.x), rh.x - 0.003) * step(0.0, rq.y) * step(rq.y, fringeLen)
+                 * smoothstep(0.0017 + px, 0.0017 - px, fringeX);
+  if (rugMask > 0.0) {
+    float weave = vnoise(f * vec2(520.0, 150.0)) * 0.5 + vnoise(f * vec2(150.0, 520.0)) * 0.5;
+    float speck = smoothstep(0.70, 0.86, vnoise(f * 420.0));
+    vec3 pile = vec3(0.055, 0.022, 0.026) * (0.55 + 0.9 * weave) + vec3(0.16, 0.05, 0.04) * speck * 0.5;
+    // Woven bands near the two ends, a thin line along the sides.
+    float fromEnd = rh.y - abs(f.y - rc.y);
+    float band = smoothstep(0.004, 0.0, abs(fromEnd - 0.022) - 0.0045) + smoothstep(0.003, 0.0, abs(fromEnd - 0.044) - 0.0025)
+               + smoothstep(0.003, 0.0, abs(fromEnd - 0.058) - 0.0012);
+    float fromSide = rh.x - abs(f.x - rc.x);
+    band += smoothstep(0.003, 0.0, abs(fromSide - 0.020) - 0.0022) * step(0.066, fromEnd);
+    band = min(band, 1.0);
+    pile = mix(pile, vec3(0.42, 0.15, 0.10) * (0.6 + 0.7 * weave), band * 0.85);
+    albedo = mix(albedo, pile, rugMask);
+    relief = mix(relief, (vec2(vnoise(f * 600.0), vnoise(f * 600.0 + 9.0)) - 0.5) * 1.1, rugMask);
+    rough = mix(rough, 1.0, rugMask);
+  }
+  if (fringe > 0.0) { albedo = mix(albedo, vec3(0.55, 0.36, 0.24), fringe); }
+
+  // Light from the fire, through the opening. The flames are tall: the edge of the shadows is soft.
+  vec3 toFire = FIRE - pos;
+  float r2 = dot(toFire, toFire);
+  vec3 l = normalize(toFire);
+  float reach = 0.20 + f.y;
+  float needed = Y0 * reach / max(f.y, 1e-3);          // how high a flame must be to be seen over the sill
+  float overSill = clamp((Y0 + 0.44 - needed) / 0.36, 0.0, 1.0);
+  float through = smoothstep(A + 0.11, A - 0.07, abs(f.x) * 0.20 / reach);
+  float vis = overSill * through;
+  vec3 n = normalize(vec3(relief.x * 0.8, 1.0, relief.y * 0.8));
+  float ndl = max(dot(n, l), 0.0);
+  float lv = 0.22 + 0.78 * min(level, 1.4);
+  vec3 lightColour = vec3(1.0, 0.33, 0.10) * glow * lv;
+  float lit = mix(1.0, ndl, 0.5) * 0.70 / (r2 + 0.45) * vis;
+  // A sheen on the boards, toward the fire.
+  vec3 view = normalize(vec3(-f.x * 0.2, 1.0, 0.55));
+  float sheen = pow(max(dot(n, normalize(l + view)), 0.0), 26.0) * (1.0 - rough) * vis;
+  vec3 ambient = vec3(0.030, 0.011, 0.008) + vec3(0.055, 0.020, 0.010) * lv * glow / (1.0 + 6.0 * r2);
+  // The rug is thick: its far edge is in its own shadow, the cat's too.
+  float rugShadow = smoothstep(0.016, 0.0, rug) * step(0.0, rug) * step(rq.x, 0.0) * step(0.0, f.y - rc.y) * 0.5;
+  float shade = 1.0 - rugShadow;
+
+  vec3 col;
+  // The cat.
+  float catA = 0.0; vec3 catCol = vec3(0.0);
+  if (uCat > 0.0) {
+    vec2 cp = turn(f - CAT_AT, CAT_TILT) / CAT_SIZE;
+    if (abs(cp.x) < 1.05 && cp.y > -0.5 && cp.y < 1.05) {
+      float t = uTime;
+      // Fur: the outline is soft and a little ragged.
+      float fluff = (vnoise(cp * 21.0) - 0.5) * 0.034 + (vnoise(cp * vec2(70.0, 55.0)) - 0.5) * 0.014;
+      Cat c = cat(cp, t);
+      float edge = c.d + fluff;
+      catA = (1.0 - smoothstep(-0.030, 0.012, edge)) * uCat;
+      // Its shadow falls away from the fire.
+      vec2 away = normalize(f - vec2(0.0, -0.20));
+      Cat cs = cat(cp - turn(away, CAT_TILT) * 0.085, t);
+      shade *= 1.0 - 0.66 * (1.0 - smoothstep(-0.06, 0.07, cs.d)) * uCat;
+      if (catA > 0.0) {
+        float e = 0.014;
+        float h0 = catHeight(c);
+        float hx = catHeight(cat(cp + vec2(e, 0.0), t));
+        float hy = catHeight(cat(cp + vec2(0.0, e), t));
+        vec2 slope = vec2(hx - h0, hy - h0) / e;
+        slope = turn(slope, -CAT_TILT);
+        vec3 cn = normalize(vec3(-slope.x * 0.50, 1.0, -slope.y * 0.50));
+        vec2 hp = turn(cp - HEAD_AT, HEAD_TURN);
+        float isHead = smoothstep(0.015, -0.015, min(c.head, c.ears));
+        float isLeg = smoothstep(0.03, -0.02, c.legs) * smoothstep(0.17, 0.25, cp.y) * (1.0 - isHead);
+        float isTail = smoothstep(0.02, -0.02, c.tail) * smoothstep(-0.40, -0.50, cp.x);
+        // Strands of fur: along the back on the trunk, down the paws on the legs.
+        vec2 along = mix(vec2(cp.x * 20.0 + cp.y * 6.0, cp.y * 100.0 - cp.x * 14.0), vec2(cp.x * 100.0, cp.y * 22.0), isLeg);
+        along = mix(along, vec2(hp.x * 70.0, hp.y * 70.0), isHead);
+        float strand = vnoise(along) * 0.6 + vnoise(along * 2.3 + 7.0) * 0.4;
+        // Cream coat, tabby on the back, the legs and the tail; white belly, paws and muzzle.
+        vec3 cream = vec3(0.93, 0.82, 0.69), tabby = vec3(0.50, 0.36, 0.26), white = vec3(1.0, 0.96, 0.90);
+        float back = smoothstep(0.12, -0.12, cp.y);
+        float warp = vnoise(cp * 6.0) * 2.2;
+        float stripes = smoothstep(0.55, 0.80, sin(cp.x * 27.0 + warp + cp.y * 9.0) * 0.5 + 0.5);
+        float rings = smoothstep(0.50, 0.78, sin(cp.y * 42.0 + cp.x * 10.0 + warp) * 0.5 + 0.5);
+        float tailRings = smoothstep(0.50, 0.78, sin(length(cp - vec2(-0.52, 0.32)) * 60.0) * 0.5 + 0.5);
+        float mark = stripes * back * (1.0 - isHead) * (1.0 - isLeg) * (1.0 - isTail) * 0.75;
+        mark = max(mark, rings * isLeg);
+        mark = max(mark, tailRings * isTail);
+        mark = max(mark, isHead * smoothstep(0.0, -0.06, hp.y) * smoothstep(0.55, 0.85, sin(hp.x * 62.0) * 0.5 + 0.5) * 0.7);
+        vec3 coat = mix(cream, tabby, mark * 0.70);
+        float belly = smoothstep(0.08, 0.22, cp.y) * (1.0 - isLeg) * (1.0 - isTail) * (1.0 - isHead);
+        coat = mix(coat, white, belly * 0.75);
+        // White socks: the end of each paw.
+        float sock = smoothstep(0.33, 0.39, cp.y - 0.19 * smoothstep(-0.14, -0.20, cp.x));
+        coat = mix(coat, white, isLeg * sock * 0.9);
+        coat = mix(coat, white, isHead * smoothstep(0.02, 0.10, hp.y) * 0.85);
+        coat *= 0.72 + 0.44 * strand;
+        // Inside of the ears, closed eyes, nose.
+        float inEar = smoothstep(-0.004, -0.030, c.ears) * step(c.ears, c.head) * isHead;
+        coat = mix(coat, vec3(0.78, 0.47, 0.42), inEar * 0.7);
+        vec2 eyeP = vec2(abs(hp.x) - 0.072, hp.y - 0.030);
+        float eye = smoothstep(0.011, 0.005, abs(length(eyeP - vec2(0.0, -0.030)) - 0.040)) * step(0.0, eyeP.y) * step(abs(eyeP.x), 0.036);
+        coat = mix(coat, vec3(0.15, 0.09, 0.07), eye * 0.9 * isHead);
+        float nose = smoothstep(0.022, 0.012, length((hp - vec2(0.0, 0.118)) * vec2(1.0, 1.35)));
+        coat = mix(coat, vec3(0.70, 0.34, 0.32), nose * isHead);
+        // Light: the fire from the top of the screen, soft on the fur, and a glowing edge on the back.
+        vec3 cl = normalize(vec3(-f.x * 0.6, 0.48, -1.0));
+        float wrap = clamp(dot(cn, cl) * 0.50 + 0.58, 0.0, 1.0);
+        float rim = smoothstep(-0.09, 0.0, edge) * clamp(-slope.y * 0.5, 0.0, 1.0);
+        float occl = 0.72 + 0.28 * smoothstep(0.0, 0.22, h0);
+        vec3 cl2 = lightColour * (0.70 / (r2 + 0.45)) * overSill;
+        catCol = coat * (ambient * 2.2 + cl2 * (wrap * 1.10 + rim * 0.50)) * occl;
+      }
+    }
+  }
+
+  col = albedo * (ambient + lightColour * lit) * shade + lightColour * sheen * 0.22 * shade;
+  col = mix(col, catCol, catA);
+  return col;
+}
+
+// ---------------------------------------------------------------- the picture
+void main() {
+  vec2 p = gl_FragCoord.xy;
+  float W = uRes.x, H = uRes.y;
+  float hinge = H * (1.0 - uSplit);
+  float U = min(W, H * min(uSplit, 1.0 - uSplit) / 0.70);
+  float px = 0.75 / U;
+  float glow = flicker(uTime) * (1.0 + 0.25 * exp(-max(uBurst, 0.0) * 1.2) * step(0.0, uBurst));
+  float level = uLevel * (0.94 + 0.12 * noise1(uTime * 0.35));
+
+  vec3 col;
+  if (p.y >= hinge) {
+    vec2 w = vec2((p.x - 0.5 * W) / U, (p.y - hinge) / U);
+    float sd = opening(w);
+    vec3 inside = sd < px ? firebox(w, px, glow, level) : vec3(0.0);
+    vec3 outside = sd > -px ? wallFront(w, max(sd, 0.0), px, glow, level) : vec3(0.0);
+    col = mix(inside, outside, smoothstep(-px, px, sd));
+    // The haze of the fire spills over the bricks around it.
+    vec2 c = (w - vec2(0.0, Y0 + 0.19)) * vec2(1.0, 1.25);
+    float lv = 0.25 + 0.75 * min(level, 1.4);
+    col += vec3(1.0, 0.30, 0.07) * 0.060 * glow * lv * exp(-dot(c, c) * 9.0);
+    col *= 1.0 - uCorner * 0.45 * exp(-w.y * 26.0);
+  } else {
+    vec2 f = vec2((p.x - 0.5 * W) / U, (hinge - p.y) / U);
+    col = floorPanel(f, px, glow, level);
+    col *= 1.0 - uCorner * 0.45 * exp(-f.y * 26.0);
+  }
+
+  // Darker toward the corners, then onto the screen.
+  vec2 v = (p / uRes - 0.5) * vec2(1.0, 1.0);
+  col *= 1.0 - 0.42 * dot(v, v) * 1.6;
+  col = col * 1.65;
+  col = col * (1.0 + col * 0.18) / (1.0 + col);          // bright parts roll off instead of clipping
+  col = pow(max(col, 0.0), vec3(1.0 / 2.2));
+  col += (hash21(p + fract(uTime) * 61.0) - 0.5) / 255.0; // no banding in the dark gradients
+  fragColor = vec4(col, 1.0);
+}
+</script>
+
+<script>
+"use strict";
+(function () {
+  var canvas = document.getElementById("c");
+  var params = new URLSearchParams(location.search);
+  var gl = canvas.getContext("webgl2", { antialias: false, alpha: false, depth: false, stencil: false,
+                                         powerPreference: "high-performance", preserveDrawingBuffer: params.has("still") });
+  var native = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.fire;
+  function tell(message) { if (native) { try { native.postMessage(message); } catch (e) {} } }
+  if (!gl) { tell({ type: "error", text: "webgl2" }); return; }
+
+  function compile(type, source) {
+    var s = gl.createShader(type);
+    gl.shaderSource(s, source);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      var log = gl.getShaderInfoLog(s);
+      console.error(log);
+      tell({ type: "error", text: String(log).slice(0, 400) });
+      throw new Error(log);
+    }
+    return s;
+  }
+  var uniforms = {}, vao = null;
+  function build() {
+    var program = gl.createProgram();
+    gl.attachShader(program, compile(gl.VERTEX_SHADER, "#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0.,1.);}"));
+    gl.attachShader(program, compile(gl.FRAGMENT_SHADER, document.getElementById("fs").textContent));
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { throw new Error(gl.getProgramInfoLog(program)); }
+    gl.useProgram(program);
+    vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    var at = gl.getAttribLocation(program, "a");
+    gl.enableVertexAttribArray(at);
+    gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+    ["uRes", "uTime", "uSplit", "uLevel", "uCat", "uPet", "uBurst", "uCorner"].forEach(function (name) {
+      uniforms[name] = gl.getUniformLocation(program, name);
+    });
+  }
+  build();
+
+  // ---- what the app can change
+  var state = {
+    split: 0.5,          // where the hinge is, from the top
+    level: 1,            // where the fire is heading: 1 burning, 0 embers
+    shown: 1,            // where it is now
+    cat: 1, catShown: 1,
+    pet: 0, petShown: 0,
+    burst: -1,           // when the fire was last poked (scene time)
+    corner: 0.55,
+    fps: 60,
+    scale: Math.min(window.devicePixelRatio || 1, 2),
+    paused: false
+  };
+  var frozen = params.has("t") ? parseFloat(params.get("t")) : null;   // a fixed instant, for pictures
+  if (params.has("cat")) { state.cat = state.catShown = parseFloat(params.get("cat")); }
+  if (params.has("level")) { state.level = state.shown = parseFloat(params.get("level")); }
+  if (params.has("split")) { state.split = parseFloat(params.get("split")); }
+  if (params.has("scale")) { state.scale = parseFloat(params.get("scale")); }
+
+  function resize() {
+    var w = Math.max(1, Math.round(canvas.clientWidth * state.scale));
+    var h = Math.max(1, Math.round(canvas.clientHeight * state.scale));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    gl.viewport(0, 0, w, h);
+  }
+  window.addEventListener("resize", resize);
+
+  // The scene has its own clock, so that it never jumps after the app was in the background.
+  // It starts at a different instant each time: the fire is never twice the same.
+  var clock = frozen !== null ? frozen : 40 + Math.random() * 500;
+  var last = 0, lastDrawn = 0, slow = 0, counted = 0;
+
+  function draw(now) {
+    requestAnimationFrame(draw);
+    if (state.paused && frozen === null) { last = 0; return; }
+    var dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
+    // On battery saver the app asks for 30 pictures a second.
+    if (state.fps < 50 && now - lastDrawn < 1000 / state.fps - 4) { return; }
+    last = now;
+    lastDrawn = now;
+    if (frozen === null) {
+      clock += dt;
+      // The fire rises quickly when poked and dies down slowly.
+      var toward = state.level - state.shown;
+      state.shown += toward * Math.min(1, dt * (toward > 0 ? 1.6 : 0.35));
+      state.catShown += (state.cat - state.catShown) * Math.min(1, dt * 3.0);
+      state.petShown += (state.pet - state.petShown) * Math.min(1, dt * 4.0);
+      // A phone that cannot keep up draws fewer pixels rather than fewer pictures.
+      if (dt > 0) {
+        counted += 1;
+        if (dt > 1 / 40) { slow += 1; }
+        if (counted >= 90) {
+          if (slow > 30 && state.scale > 1.0) { state.scale = Math.max(1.0, state.scale * 0.8); resize(); }
+          counted = 0; slow = 0;
+        }
+      }
+    }
+    resize();
+    gl.uniform2f(uniforms.uRes, canvas.width, canvas.height);
+    gl.uniform1f(uniforms.uTime, clock);
+    gl.uniform1f(uniforms.uSplit, state.split);
+    gl.uniform1f(uniforms.uLevel, state.shown);
+    gl.uniform1f(uniforms.uCat, state.catShown);
+    gl.uniform1f(uniforms.uPet, state.petShown);
+    gl.uniform1f(uniforms.uBurst, state.burst < 0 ? -1 : clock - state.burst);
+    gl.uniform1f(uniforms.uCorner, state.corner);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  requestAnimationFrame(draw);
+
+  canvas.addEventListener("webglcontextlost", function (e) { e.preventDefault(); }, false);
+  canvas.addEventListener("webglcontextrestored", function () { build(); }, false);
+
+  // ---- what a finger touches
+  // The same measures as in the shader.
+  function where(x, y) {
+    var W = canvas.clientWidth, H = canvas.clientHeight;
+    var hinge = H * state.split;
+    var U = Math.min(W, H * Math.min(state.split, 1 - state.split) / 0.70);
+    var fx = (x - W / 2) / U;
+    if (y < hinge) {
+      var wy = (hinge - y) / U;
+      if (Math.abs(fx) < 0.36 && wy > 0.05 && wy < 0.52) { return "fire"; }
+      return "wall";
+    }
+    var fz = (y - hinge) / U;
+    if (state.cat > 0.5) {
+      var cx = fx - 0.175, cz = fz - 0.375;
+      if (cx * cx / (0.19 * 0.19) + cz * cz / (0.12 * 0.12) < 1) { return "cat"; }
+    }
+    return "floor";
+  }
+  var stroking = false, petUntil = 0;
+  function stroke() {
+    state.pet = 1;
+    petUntil = performance.now() + 1400;
+    if (!stroking) { stroking = true; tell({ type: "pet", on: true }); }
+  }
+  setInterval(function () {
+    if (stroking && performance.now() > petUntil) { stroking = false; state.pet = 0; tell({ type: "pet", on: false }); }
+  }, 200);
+
+  var down = null;
+  canvas.addEventListener("pointerdown", function (e) {
+    down = { x: e.clientX, y: e.clientY, at: performance.now(), what: where(e.clientX, e.clientY), moved: false };
+    if (down.what === "cat") { stroke(); }
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!down) { return; }
+    if (Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y) > 12) { down.moved = true; }
+    if (where(e.clientX, e.clientY) === "cat") { stroke(); }
+  });
+  function up(e) {
+    if (!down) { return; }
+    var d = down;
+    down = null;
+    if (d.moved || performance.now() - d.at > 600) { return; }
+    if (d.what === "fire") { api.poke(); tell({ type: "poke" }); }
+    else if (d.what !== "cat") { tell({ type: "tap" }); }
+  }
+  canvas.addEventListener("pointerup", up);
+  canvas.addEventListener("pointercancel", function () { down = null; });
+
+  // ---- what the app calls
+  var api = {
+    // The hinge: `split` is where it crosses the screen, from the top; `corner` how much the corner is shaded.
+    setFold: function (split, corner) { state.split = split; state.corner = corner; },
+    // 1 the fire burns, 0 only embers are left.
+    setLevel: function (level) { state.level = level; },
+    setCat: function (on) { state.cat = on ? 1 : 0; },
+    setRate: function (fps) { state.fps = fps; },
+    setPaused: function (paused) { state.paused = !!paused; },
+    // For pictures: stop the clock at one instant, with the fire at one height.
+    still: function (t, level) { frozen = t; clock = t; state.level = state.shown = level; state.catShown = state.cat; },
+    // A poke: the flames jump and sparks fly.
+    poke: function () {
+      state.burst = clock;
+      if (state.level > 0.5) { state.shown = Math.min(1.45, state.shown + 0.42); }
+    }
+  };
+  window.fireplace = api;
+  tell({ type: "ready" });
+})();
+</script>
+</body>
+</html>
