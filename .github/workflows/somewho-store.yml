@@ -23,7 +23,7 @@ on:
         required: false
         default: ""
       bundle:
-        description: "Identifiant de lot de la fiche visée (vide = com.padelup.somewho, la première fiche)"
+        description: "Identifiant de lot de la fiche visée (vide = com.padelup.somewho, l'app en ligne)"
         required: false
         default: ""
 jobs:
@@ -40,8 +40,8 @@ jobs:
       MODE: ${{ github.event_name == 'push' && 'apply' || inputs.mode }}
       FORCE: ${{ inputs.force }}
       BUILD: ${{ inputs.build }}
-      # Un push remplit la fiche de la nouvelle app ; lancé à la main sans identifiant, le workflow vise la première fiche.
-      BUNDLE: ${{ inputs.bundle || (github.event_name == 'push' && 'com.padelup.somewhoapp') || 'com.padelup.somewho' }}
+      # Sans identifiant, le workflow vise la fiche de l'app en ligne.
+      BUNDLE: ${{ inputs.bundle || 'com.padelup.somewho' }}
     steps:
       - uses: actions/checkout@v5
       - run: |
