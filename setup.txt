@@ -1,0 +1,5 @@
+BUNDLE_APP com.padelup.fireplace
+ok     identifiant déjà là : com.padelup.fireplace
+FICHE  ok 6851384646
+GROUPE Fireplace interne | interne
+TESTEURS 22 ajouté(s), 0 déjà là, 0 refusé(s)
