@@ -1,0 +1,3 @@
+# PadelUp+ en pause (voir prod_plus_pause.py) : désactive le code d'offre des testeurs et retire les abonnements de la vente.
+# « action = pause » applique ; toute autre valeur ne fait que lire l'état. Demandé le 23 décembre.
+action = pause

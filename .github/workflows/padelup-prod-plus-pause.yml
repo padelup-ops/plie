@@ -1,0 +1,42 @@
+# PADELUP (FR), app de production (com.padelup.padelup-new) : PadelUp+ en pause (code d'offre désactivé, abonnements retirés de la vente)
+# Réglages dans padelup/ios/tools/prod_plus_pause.txt. Ne soumet rien et ne touche pas à la version. Rapport dans la branche ci-padelup-plus-pause.
+name: PadelUp - PadelUp+ en pause
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "padelup/ios/tools/prod_plus_pause.txt"
+      - "padelup/ios/tools/prod_plus_pause.py"
+      - ".github/workflows/padelup-prod-plus-pause.yml"
+concurrency:
+  group: padelup-prod-release
+  cancel-in-progress: false
+jobs:
+  pause:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Pause de PadelUp+
+        run: |
+          set -o pipefail
+          mkdir -p out
+          python3 -m pip install --quiet pyjwt cryptography
+          python3 padelup/ios/tools/prod_plus_pause.py 2>&1 | tee out/pause.txt
+      - name: Publier le rapport
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/r" && cp out/* "$RUNNER_TEMP/r/" 2>/dev/null || echo "pas de rapport" > "$RUNNER_TEMP/r/pause.txt"
+          cd "$RUNNER_TEMP/r" && echo "commit ${{ github.sha }} - $(date -u)" > run.txt
+          git init -q -b ci-padelup-plus-pause
+          git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "PadelUp : PadelUp+ en pause"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-padelup-plus-pause
