@@ -17,7 +17,7 @@ on:
       devices:
         description: "Simulateurs (duo iphone ipad)"
         required: false
-        default: "duo iphone ipad"
+        default: "iphone ipad duo"
       lang:
         description: "Langues, séparées par des espaces (fr en)"
         required: false
@@ -30,14 +30,14 @@ concurrency:
 jobs:
   shots:
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 100
     permissions:
       contents: write
     env:
       ROUTES: ${{ inputs.routes || 'fire controls embers alone' }}
-      LANG_CODE: ${{ inputs.lang || 'fr' }}
-      # Chaque simulateur met un bon quart d'heure à démarrer : on ne lance que ceux qu'on veut voir.
-      DEVICES: ${{ inputs.devices || 'duo iphone' }}
+      LANG_CODE: ${{ inputs.lang || 'fr en' }}
+      # Chaque simulateur met un bon quart d'heure à démarrer : ils démarrent tous en même temps, puis on les prend un par un.
+      DEVICES: ${{ inputs.devices || 'iphone ipad duo' }}
     steps:
       - uses: actions/checkout@v5
       - name: Choisir Xcode 27.1
@@ -60,7 +60,9 @@ jobs:
           grep -q "BUILD SUCCEEDED" shots/fin-build.txt
       - name: Capturer
         # Limite plus courte que celle du job : si un simulateur se fige, ce qui est déjà pris est quand même publié.
-        timeout-minutes: 48
+        timeout-minutes: 88
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           BID=com.padelup.fireplace
           # Aucune commande du simulateur ne doit pouvoir bloquer le job : chacune a sa limite (en secondes).
@@ -82,16 +84,38 @@ jobs:
               T 60 xcrun simctl io "$2" screenshot --display=$D --mask=black "shots/$3-$D.png" > /dev/null 2>>shots/erreurs-captures.txt || true
             done
           }
-          capture() {  # nom, ligne de appareils.txt
-            local NAME="$1" LINE="$2" N=0
-            [ -z "$LINE" ] && { echo "pas d'appareil pour $NAME" >> shots/simulateur.txt; return 0; }
-            local DT RT UDID
+          line_for() {
+            case "$1" in
+              duo) pick '^iPhone Duo' ;;
+              iphone) pick '^iPhone 17 Pro Max [|]' ;;
+              ipad) pick '^iPad Pro 13-inch [(]M5[)] [|]' ;;
+            esac
+          }
+          # Ce qui est déjà pris part tout de suite dans la branche ci-fireplace-shots, sans attendre les autres appareils.
+          publish() {
+            rm -rf "$RUNNER_TEMP/pub" && mkdir -p "$RUNNER_TEMP/pub" && cp -R shots/. "$RUNNER_TEMP/pub/" || return 0
+            ( cd "$RUNNER_TEMP/pub" && echo "commit ${{ github.sha }} - $(date -u) - en cours" > commit.txt \
+              && git init -q -b ci-fireplace-shots && git config user.name "github-actions" \
+              && git config user.email "github-actions@users.noreply.github.com" && git add -A && git commit -qm "Captures Fireplace (en cours)" \
+              && T 180 git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-fireplace-shots ) > /dev/null 2>&1 || true
+          }
+          # Tous les simulateurs démarrent ensemble : le plus long, c'est leur premier démarrage.
+          for DEVICE in $DEVICES; do
+            LINE=$(line_for "$DEVICE")
+            [ -z "$LINE" ] && { note "pas d'appareil pour $DEVICE"; continue; }
             DT=$(echo "$LINE" | awk -F' [|] ' '{print $2}')
             RT=$(echo "$LINE" | awk -F' [|] ' '{print $3}')
-            UDID=$(xcrun simctl create "Fireplace $NAME" "$DT" "$RT") || return 0
-            note "$NAME : $LINE"
-            T 300 xcrun simctl boot "$UDID" || { note "$NAME : démarrage refusé"; return 0; }
-            T 1260 xcrun simctl bootstatus "$UDID" -b > /dev/null 2>&1 || note "$NAME : démarrage pas confirmé"
+            UDID=$(xcrun simctl create "Fireplace $DEVICE" "$DT" "$RT") || { note "$DEVICE : création refusée"; continue; }
+            echo "$UDID" > "$RUNNER_TEMP/udid-$DEVICE"
+            note "$DEVICE : $LINE"
+            ( T 300 xcrun simctl boot "$UDID" > /dev/null 2>&1 || true ) &
+          done
+          sleep 5
+          capture() {  # nom
+            local NAME="$1" N=0 UDID
+            UDID=$(cat "$RUNNER_TEMP/udid-$NAME" 2>/dev/null || true)
+            [ -z "$UDID" ] && return 0
+            T 1500 xcrun simctl bootstatus "$UDID" -b > /dev/null 2>&1 || note "$NAME : démarrage pas confirmé"
             note "$NAME : démarré"
             T 60 xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
             T 300 xcrun simctl install "$UDID" "$APP" || { note "$NAME : installation refusée"; return 0; }
@@ -129,11 +153,8 @@ jobs:
             T 120 xcrun simctl shutdown "$UDID" || true
           }
           for DEVICE in $DEVICES; do
-            case "$DEVICE" in
-              duo) capture duo "$(pick '^iPhone Duo')" ;;
-              iphone) capture iphone "$(pick '^iPhone 17 Pro Max [|]')" ;;
-              ipad) capture ipad "$(pick '^iPad Pro 13-inch [(]M5[)] [|]')" ;;
-            esac
+            capture "$DEVICE"
+            publish
           done
           ls -la shots > shots/liste.txt
       - name: Publier
