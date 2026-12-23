@@ -132,6 +132,8 @@ export const id: Strings = {
     ],
     monthly: (price) => `${price} per bulan`,
     monthlyNote: 'Langganan bulanan, diperpanjang otomatis. Bisa dibatalkan kapan saja.',
+    intro: (price) => `${price} untuk bulan pertama`,
+    introNote: (price) => `Lalu ${price} per bulan, diperpanjang otomatis. Bisa dibatalkan kapan saja.`,
     pass: (price) => `Pass 24 jam · ${price}`,
     passNote: 'Sekali bayar, tanpa perpanjangan.',
     subscribe: 'Berlangganan',
@@ -142,6 +144,8 @@ export const id: Strings = {
     privacy: 'Privasi',
     legal:
       'Pembayaran ditagihkan ke akun Apple-mu. Langganan diperpanjang otomatis dengan harga yang sama kecuali dibatalkan setidaknya 24 jam sebelum periode berakhir, di pengaturan akun Apple-mu.',
+    legalIntro: (price) =>
+      `Pembayaran ditagihkan ke akun Apple-mu. Langganan diperpanjang otomatis seharga ${price} per bulan setelah bulan pertama kecuali dibatalkan setidaknya 24 jam sebelum periode berakhir, di pengaturan akun Apple-mu.`,
     activeTitle: 'Somewho Plus aktif',
     activeUntil: (date) => `Sampai ${date}`,
     unavailable: 'Pembelian sedang tidak tersedia. Coba lagi nanti.',

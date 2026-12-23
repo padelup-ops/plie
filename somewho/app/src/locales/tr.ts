@@ -130,6 +130,8 @@ export const tr: Strings = {
     ],
     monthly: (price) => `Ayda ${price}`,
     monthlyNote: 'Aylık abonelik, otomatik yenilenir. İstediğin zaman iptal edebilirsin.',
+    intro: (price) => `İlk ay ${price}`,
+    introNote: (price) => `Sonra ayda ${price}, otomatik yenilenir. İstediğin zaman iptal edebilirsin.`,
     pass: (price) => `24 saatlik geçiş · ${price}`,
     passNote: 'Tek ödeme, yenileme yok.',
     subscribe: 'Abone ol',
@@ -140,6 +142,8 @@ export const tr: Strings = {
     privacy: 'Gizlilik',
     legal:
       'Ödeme Apple hesabından tahsil edilir. Abonelik, dönemin bitiminden en az 24 saat önce Apple hesabının ayarlarından iptal edilmediği sürece aynı fiyatla otomatik olarak yenilenir.',
+    legalIntro: (price) =>
+      `Ödeme Apple hesabından tahsil edilir. Abonelik, dönemin bitiminden en az 24 saat önce Apple hesabının ayarlarından iptal edilmediği sürece ilk aydan sonra ayda ${price} karşılığında otomatik olarak yenilenir.`,
     activeTitle: 'Somewho Plus etkin',
     activeUntil: (date) => `${date} tarihine kadar`,
     unavailable: 'Satın alma şu anda kullanılamıyor. Daha sonra tekrar dene.',

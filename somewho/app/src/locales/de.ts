@@ -131,6 +131,8 @@ export const de: Strings = {
     ],
     monthly: (price) => `${price} pro Monat`,
     monthlyNote: 'Monatsabo, verlängert sich automatisch. Jederzeit kündbar.',
+    intro: (price) => `${price} im ersten Monat`,
+    introNote: (price) => `Danach ${price} pro Monat, verlängert sich automatisch. Jederzeit kündbar.`,
     pass: (price) => `24-Stunden-Pass · ${price}`,
     passNote: 'Einmalige Zahlung, keine Verlängerung.',
     subscribe: 'Abonnieren',
@@ -141,6 +143,8 @@ export const de: Strings = {
     privacy: 'Datenschutz',
     legal:
       'Die Zahlung wird deinem Apple-Account belastet. Das Abo verlängert sich automatisch zum gleichen Preis, sofern es nicht mindestens 24 Stunden vor Ende des Zeitraums in den Einstellungen deines Apple-Accounts gekündigt wird.',
+    legalIntro: (price) =>
+      `Die Zahlung wird deinem Apple-Account belastet. Das Abo verlängert sich nach dem ersten Monat automatisch für ${price} pro Monat, sofern es nicht mindestens 24 Stunden vor Ende des Zeitraums in den Einstellungen deines Apple-Accounts gekündigt wird.`,
     activeTitle: 'Somewho Plus ist aktiv',
     activeUntil: (date) => `Bis ${date}`,
     unavailable: 'Käufe sind gerade nicht möglich. Versuch es später noch einmal.',
