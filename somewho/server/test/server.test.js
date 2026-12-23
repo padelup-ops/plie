@@ -112,6 +112,26 @@ async function matchedGroup(...names) {
 
 const matchedPair = (a, b) => matchedGroup(a, b);
 
+test('someone with the app open outside a chat counts as online, once', async () => {
+  const online = async () => (await (await fetch(`http://127.0.0.1:${PORT}/stats`)).json()).online;
+  const before = await online();
+  const headers = { 'x-device': 'device-presence-0001', 'x-lang': 'en' };
+  // The app checks its mailbox from the home screen and from the letters.
+  assert.equal((await fetch(`http://127.0.0.1:${PORT}/v1/box`, { headers })).status, 200);
+  assert.equal(await online(), before + 1);
+  // Checking again does not count the same person twice.
+  await fetch(`http://127.0.0.1:${PORT}/v1/box`, { headers });
+  assert.equal(await online(), before + 1);
+  // The same person entering the chat is still one person, and is told the same figure.
+  const ws = await connect('device-presence-0001');
+  assert.equal(ws.ready.online, before + 1);
+  assert.equal(await online(), before + 1);
+  ws.close();
+  // A request without a device counts nobody.
+  await fetch(`http://127.0.0.1:${PORT}/v1/box`);
+  assert.equal(await online(), before + 1);
+});
+
 test('two people are matched and can talk', async () => {
   const [a, b] = await matchedPair('device-alpha-1', 'device-bravo-1');
   a.send({ t: 'msg', m: '  bonjour  ' });
