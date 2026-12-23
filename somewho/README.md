@@ -133,7 +133,7 @@ La clé `.p8` se crée sur le compte développeur Apple (Certificates, Identifie
 ## Publier
 
 - **Nom de l'app** : `app/app.json` (`name`) et `app/src/brand.ts`.
-- **Identifiant** : sur iPhone `com.padelup.somewhoapp` (fiche « Somewho App ») dans `app/app.json` ; sur Android `com.padelup.somewho`. Une première fiche App Store porte `com.padelup.somewho` : le serveur accepte les achats et les notifications des deux, et `tools/store.py` vise l'une ou l'autre (variable `BUNDLE`).
+- **Identifiant** : `com.padelup.somewho`, sur iPhone (`app/app.json`, fiche « Somewho: Meet Strangers », en ligne) comme sur Android. Une seconde fiche App Store, « Somewho App » (`com.padelup.somewhoapp`), a été ouverte puis retirée de la vérification : le serveur accepte encore les achats et les notifications des deux identifiants, et `tools/store.py` vise l'une ou l'autre fiche (variable `BUNDLE`).
 - **TestFlight** : le workflow `.github/workflows/somewho-testflight.yml` compile l'app sur un Mac de GitHub. Sur `main`, il la signe et l'envoie sur TestFlight dès que la fiche `com.padelup.somewho` existe sur App Store Connect ; sur une branche `claude/**`, il vérifie seulement qu'elle compile.
 - **App Store** : `store/README.md` et le workflow `.github/workflows/somewho-store.yml`, qui remplit le brouillon de la fiche sans jamais l'envoyer à Apple.
 - **Web** : `EXPO_PUBLIC_SERVER_URL=https://… npm run build:web`, puis publier `app/dist/`.

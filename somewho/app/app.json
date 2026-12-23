@@ -2,14 +2,14 @@
   "expo": {
     "name": "Somewho",
     "slug": "somewho",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "backgroundColor": "#fdf6e6",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.padelup.somewhoapp",
+      "bundleIdentifier": "com.padelup.somewho",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSPhotoLibraryAddUsageDescription": "To save the picture of a letter to your photos."

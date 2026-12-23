@@ -28,4 +28,4 @@ export const HELPLINES_URL = 'https://findahelpline.com';
 /** How often the mailbox is checked while the app is on screen. */
 export const REFRESH_MS = 20_000;
 /** Where a shared letter sends the people who see it. */
-export const SHARE_URL = Platform.OS === 'android' ? 'https://play.google.com/store/apps/details?id=com.padelup.somewho' : 'https://apps.apple.com/app/id6848245001';
+export const SHARE_URL = Platform.OS === 'android' ? 'https://play.google.com/store/apps/details?id=com.padelup.somewho' : 'https://apps.apple.com/app/id6845779365';
