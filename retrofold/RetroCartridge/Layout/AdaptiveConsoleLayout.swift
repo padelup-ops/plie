@@ -210,7 +210,7 @@ public struct AdaptiveConsoleLayout: View {
         }
     }
 
-    /// Counts demo time while a locked cartridge is being played. When today's 3 minutes are used up, the
+    /// Counts demo time while a locked cartridge is being played. When today's 15 minutes are used up, the
     /// cartridge ejects and the store opens on RetroFold Pro.
     private func runDemoClock() async {
         while !Task.isCancelled {

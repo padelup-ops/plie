@@ -69,7 +69,7 @@ struct StoreView: View {
 
     // MARK: - Demo
 
-    /// Every Pro cartridge plays 3 minutes a day for free. Someone still inside a free trial started before this
+    /// Every Pro cartridge plays 15 minutes a day for free. Someone still inside a free trial started before this
     /// version keeps it until it ends.
     @ViewBuilder
     private var trialBanner: some View {
@@ -85,14 +85,14 @@ struct StoreView: View {
                 icon: "hourglass.bottomhalf.filled",
                 tint: RetroPalette.amber,
                 title: String(localized: "DEMO OVER FOR TODAY"),
-                message: String(localized: "Your 3 minutes of \(game.rawValue) are used up. Come back tomorrow for 3 more, or unlock everything for good.")
+                message: String(localized: "Your 15 minutes of \(game.rawValue) are used up. Come back tomorrow for 15 more, or unlock everything for good.")
             ) { EmptyView() }
         } else {
             banner(
                 icon: "gamecontroller.fill",
                 tint: menuTheme.accent,
                 title: String(localized: "TRY EVERY CARTRIDGE"),
-                message: String(localized: "Each Pro cartridge plays free for 3 minutes a day. Tap one below to try it.")
+                message: String(localized: "Each Pro cartridge plays free for 15 minutes a day. Tap one below to try it.")
             ) { EmptyView() }
         }
     }

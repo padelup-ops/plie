@@ -225,8 +225,9 @@ final class StoreManager {
 
     // MARK: - Demo
 
-    /// Every Pro cartridge plays free for 3 minutes a day (time spent playing, not on the title screen).
-    static let demoSeconds: Double = 180
+    /// Every Pro cartridge plays free for 15 minutes a day (time spent playing, not on the title screen). It was
+    /// 3 minutes up to 1.0.16: too short to judge a console on.
+    static let demoSeconds: Double = 900
 
     /// Seconds of demo used today, per cartridge. Starts over each day.
     private(set) var demoUsed: [String: Double] = StoreManager.loadDemo()
@@ -253,7 +254,7 @@ final class StoreManager {
         }
     }
 
-    /// Whole seconds of demo left today for a locked cartridge (the full 3 minutes for an unlocked one).
+    /// Whole seconds of demo left today for a locked cartridge (the whole demo for an unlocked one).
     func demoSecondsLeft(_ game: GameType) -> Int {
         _ = now
         refreshDemoDay()

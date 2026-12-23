@@ -1579,12 +1579,12 @@
         }
       }
     },
-    "Each Pro cartridge plays free for 3 minutes a day. Tap one below to try it.": {
+    "Each Pro cartridge plays free for 15 minutes a day. Tap one below to try it.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chaque cartouche Pro est gratuite 3 minutes par jour. Touche-en une ci-dessous pour l'essayer."
+            "value": "Chaque cartouche Pro est gratuite 15 minutes par jour. Touche-en une ci-dessous pour l'essayer."
           }
         }
       }
@@ -4706,16 +4706,6 @@
         }
       }
     },
-    "UNFOLD · 3-MIN DEMO": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "DÉPLIE · DÉMO 3 MIN"
-          }
-        }
-      }
-    },
     "UNLOCK %lld SKINS WITH RETROFOLD PRO": {
       "localizations": {
         "fr": {
@@ -4928,12 +4918,12 @@
         }
       }
     },
-    "Your 3 minutes of %@ are used up. Come back tomorrow for 3 more, or unlock everything for good.": {
+    "Your 15 minutes of %@ are used up. Come back tomorrow for 15 more, or unlock everything for good.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tes 3 minutes de %@ sont écoulées. Reviens demain pour 3 de plus, ou débloque tout pour de bon."
+            "value": "Tes 15 minutes de %@ sont écoulées. Reviens demain pour 15 de plus, ou débloque tout pour de bon."
           }
         }
       }
