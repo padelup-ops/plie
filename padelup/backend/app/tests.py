@@ -391,6 +391,74 @@ class MatchCreateTests(TestCase):
         background.assert_called_once()
 
 
+from app.models import Notification  # noqa: E402
+
+
+class MatchAddFriendsTests(TestCase):
+    """À la création, l'organisateur pose ses amis sur le terrain : ils sont dans le match sans avoir à rejoindre."""
+
+    def setUp(self):
+        from .models import Friendship
+        self.organizer = User.objects.create_user('orga', 'orga@example.com', 'pw')
+        self.friends = [User.objects.create_user(f'ami{i}', f'ami{i}@example.com', 'pw') for i in range(4)]
+        for friend in self.friends:
+            Friendship.objects.create(user1=self.organizer, user2=friend)
+        self.stranger = User.objects.create_user('inconnu', 'inconnu@example.com', 'pw')
+        club = Club.objects.create(
+            name='Club', address='1 rue du Padel', city='Lille', postal_code='59000',
+            latitude=50.6, longitude=3.05, phone='0000000000', email='club@example.com',
+        )
+        self.match = Match.objects.create(
+            title='Padel du jeudi', organizer=self.organizer, club=club,
+            date_time=timezone.now() + timedelta(days=2), duration=90, max_players=4,
+        )
+        MatchParticipant.objects.create(match=self.match, user=self.organizer, status='confirmed')
+        self.client = APIClient()
+        self.client.force_authenticate(self.organizer)
+
+    def _add(self, users, **more):
+        return self.client.post(f'/api/matches/{self.match.id}/invite/',
+                                {'friend_ids': [u.id for u in users], 'add': True, **more}, format='json')
+
+    def _confirmed(self):
+        return set(self.match.participants.filter(status='confirmed').values_list('user__username', flat=True))
+
+    def test_friends_are_in_the_match_and_notified(self):
+        response = self._add(self.friends[:2])
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data['invited_count'], 2)
+        self.assertEqual(self._confirmed(), {'orga', 'ami0', 'ami1'})
+        notification = Notification.objects.get(user=self.friends[0], match=self.match)
+        self.assertIn('vous a ajouté au match', notification.message)
+
+    def test_never_more_players_than_the_match_allows(self):
+        response = self._add(self.friends)
+        self.assertEqual(response.data['invited_count'], 3)
+        self.assertEqual(len(self._confirmed()), 4)
+        self.assertEqual(response.data['results'][3]['error'], 'Le match est complet.')
+        self.match.refresh_from_db()
+        self.assertEqual(self.match.status, 'full')
+
+    def test_only_friends_can_be_added(self):
+        response = self._add([self.stranger])
+        self.assertEqual(response.data['invited_count'], 0)
+        self.assertEqual(self._confirmed(), {'orga'})
+        self.assertFalse(Notification.objects.filter(user=self.stranger).exists())
+
+    def test_only_the_organizer_adds(self):
+        self._add(self.friends[:1])
+        self.client.force_authenticate(self.friends[0])
+        response = self._add(self.friends[1:2])
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(self._confirmed(), {'orga', 'ami0'})
+
+    def test_without_add_it_stays_an_invitation(self):
+        response = self.client.post(f'/api/matches/{self.match.id}/invite/',
+                                    {'friend_ids': [self.friends[0].id]}, format='json')
+        self.assertEqual(response.data['invited_count'], 1)
+        self.assertEqual(self._confirmed(), {'orga'})
+
+
 class EndOfMatchNotificationTests(TestCase):
     """The end-of-match check runs inside page loads (match list, match page,
     pending check), so it must not make the app wait on emails."""

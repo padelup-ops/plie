@@ -2249,6 +2249,12 @@ class MatchInviteView(APIView):
             if not friend_ids:
                 return Response({'error': 'Veuillez sélectionner au moins un ami à inviter.'}, status=status.HTTP_400_BAD_REQUEST)
 
+            # « add » : l'organisateur pose directement ses amis sur le terrain. Ils sont dans le match sans avoir à
+            # rejoindre, et reçoivent une notification ; ils peuvent quitter le match comme n'importe quel joueur.
+            add = str(request.data.get('add', '')).lower() in ('true', '1')
+            if add and match.organizer != request.user:
+                return Response({'error': "Seul l'organisateur peut ajouter des joueurs au match."}, status=status.HTTP_403_FORBIDDEN)
+
             # Convert string IDs to integers if needed
             try:
                 friend_ids = [int(fid) if isinstance(fid, str) else fid for fid in friend_ids]
@@ -2277,6 +2283,34 @@ class MatchInviteView(APIView):
                             'success': False,
                             'error': 'Ce joueur participe déjà au match.'
                         })
+                        continue
+
+                    if add:
+                        error = None
+                        if not Friendship.are_friends(request.user, friend):
+                            error = "Vous ne pouvez ajouter que vos amis."
+                        else:
+                            with transaction.atomic():
+                                locked = Match.objects.select_for_update().get(id=match.id)
+                                if locked.get_accepted_participants_count() >= locked.max_players:
+                                    error = 'Le match est complet.'
+                                else:
+                                    MatchParticipant.objects.update_or_create(
+                                        match=locked, user=friend, defaults={'status': 'confirmed'})
+                        if error:
+                            results.append({'user_id': friend_id, 'username': friend.username, 'success': False, 'error': error})
+                            continue
+                        create_notification(
+                            user=friend,
+                            notification_type='match_invite',
+                            match=match,
+                            message=f'{inviter_name} vous a ajouté au match "{match.title}".',
+                            target='mobile',
+                            title="Vous êtes dans un match",
+                            data={'match_id': str(match.id), 'type': 'match_added'}
+                        )
+                        results.append({'user_id': friend_id, 'username': friend.username, 'success': True, 'added': True})
+                        invited_count += 1
                         continue
 
                     # Check if already invited (has unread notification)
@@ -2321,6 +2355,19 @@ class MatchInviteView(APIView):
                         'success': False,
                         'error': 'Ce joueur est introuvable.'
                     })
+
+            if add:
+                match.update_status()
+                return Response({
+                    'message': (
+                        "Aucun joueur n'a été ajouté." if invited_count == 0
+                        else "1 joueur ajouté." if invited_count == 1
+                        else f"{invited_count} joueurs ajoutés."
+                    ),
+                    'invited_count': invited_count,
+                    'total_requested': len(friend_ids),
+                    'results': results
+                }, status=status.HTTP_200_OK)
 
             return Response({
                 'message': (
