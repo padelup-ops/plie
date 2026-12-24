@@ -474,6 +474,9 @@ jobs:
             attends "options: paused"; sleep 0.8; photo "ouvert-pause-$O"
             attends "options: settings"; sleep 0.8; photo "ouvert-pause-reglages-$O"
             if [ "$O" = "portrait" ]; then
+              # ÉJECTER LA CARTOUCHE dans le menu pause : retour aux jeux de la console, pas à l'accueil.
+              attends "all games:"; sleep 0.6; photo "ouvert-ejecter-$O"
+              grep -E 'all games:' "$DATA/Documents/gamepak-log.txt" 2>/dev/null | cut -d' ' -f4- | tee -a out/journal.txt
               # Export Save et Import Save (sans l'écran Fichiers), et la version lue dans un fichier de clés.
               cp roms/dmg-acid2.gb "$DATA/Documents/sauvegarde.gb"
               vue ouvert-sauvegarde 13 -AppleLanguages "(en)" -shot gamepak -gamepakType "Game Boy Pak" \
