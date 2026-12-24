@@ -36,6 +36,8 @@ before(async () => {
       AWAY_NOTICE_SECONDS: '0.3',
       // Someone who does not answer a proposal loses it after 1 s.
       PROPOSAL_SECONDS: '1',
+      // Someone alone in the lounge of a language is offered the whole world after 3 s.
+      WIDEN_SECONDS: '3',
       PUSH_LOG: pushLog,
       ADMIN_KEY: 'test-moderation-key',
     },
@@ -151,6 +153,43 @@ test('someone whose app is closed while they wait keeps their place but is not c
   assert.equal(back.ready.online, before + 1);
   back.send({ t: 'leave' });
   back.close();
+});
+
+test('someone who waits alone in the lounge of a language ends up meeting the whole world', async () => {
+  await sleep(2200); // whoever an earlier test left waiting is gone by now
+  const fr = await connect('device-widen-fr1', { lang: 'fr' });
+  const world = await connect('device-widen-wd1', { lang: 'en' });
+  fr.send({ t: 'find', size: 2, lounge: 'fr' });
+  assert.equal((await fr.next('waiting')).lounge, 'fr');
+  world.send({ t: 'find', size: 2 });
+  assert.equal((await world.next('waiting')).lounge, 'world');
+  // Not at once: each lounge is first given the time to fill up by itself.
+  await fr.none('matched', 1500);
+  await world.none('matched', 50);
+  const [a, b] = await Promise.all([fr.next('matched', 5000), world.next('matched', 5000)]);
+  assert.equal(a.members[0].name, world.name);
+  assert.equal(b.members[0].name, fr.name);
+  fr.send({ t: 'msg', m: 'bonjour' });
+  assert.equal((await world.next('msg')).m, 'bonjour');
+  fr.close();
+  world.close();
+});
+
+test('the figure of people online does not make an app lose count of what it received', async () => {
+  const a = await connect('device-count-a1');
+  a.send({ t: 'find', size: 2 });
+  await a.next('waiting');
+  assert.equal(a.seq, 1);
+  // Two more people open the app: the figure changes and is sent to everyone in the chat.
+  for (const device of ['device-count-0001', 'device-count-0002']) {
+    await fetch(`http://127.0.0.1:${PORT}/v1/box`, { headers: { 'x-device': device, 'x-lang': 'en' } });
+  }
+  const told = await a.next('online', 6000);
+  assert.ok(told.n >= 3);
+  await a.next('seq');
+  assert.equal(a.seq, 1);
+  a.send({ t: 'leave' });
+  a.close();
 });
 
 test('two people are matched and can talk', async () => {

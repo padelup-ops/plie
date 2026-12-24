@@ -307,7 +307,8 @@ function compatible(a, b) {
 /** True when `a` passed on `b` (or let the offer run out) not long ago: they are not shown to each other again yet. */
 function passedOn(a, b) {
   const at = a.passed.get(b.device);
-  return at !== undefined && Date.now() - at < config.passMs;
+  const keptApart = onlineNow < config.quietBelow ? config.passQuietMs : config.passMs;
+  return at !== undefined && Date.now() - at < keptApart;
 }
 
 /** A full group around `seed` taken from `queue`, or null if there are not enough compatible people. */
@@ -322,13 +323,21 @@ function formGroup(queue, size, seed) {
   return null;
 }
 
-function openRoom(group) {
-  const size = group.length;
-  const queue = queueOf(group[0]);
+/** Take these people out of the queues they wait in; the queues touched are returned. */
+function takeOut(group) {
+  const touched = new Set();
   for (const member of group) {
+    const queue = queueOf(member);
     const i = queue.indexOf(member);
     if (i !== -1) queue.splice(i, 1);
+    touched.add(queue);
   }
+  return touched;
+}
+
+function openRoom(group) {
+  const size = group.length;
+  const touched = takeOut(group);
   // `roster` keeps everyone who was ever in the room, so a report can still name someone who left.
   const room = {
     size,
@@ -362,7 +371,7 @@ function openRoom(group) {
         .map((e) => ({ i: e.idx, name: e.name, tags: e.tags, country: e.country, away: e.client.awayAnnounced, push: notified(e.client) })),
     });
   }
-  announceQueue(queue, size);
+  for (const queue of touched) announceQueue(queue, size);
 }
 
 function findGroup(client) {
@@ -396,9 +405,33 @@ function matchQueue(queue) {
   }
 }
 
-/** People who could not be grouped earlier (rematch cooldown) get another go. */
+/**
+ * Someone who has waited long enough in the lounge of a language is offered the people waiting in
+ * the whole world too (same group size), people of their own lounge first. They keep their place in
+ * their lounge meanwhile.
+ */
+function widen(queue, world) {
+  if (!config.widenMs || queue === world) return;
+  const limit = Date.now() - config.widenMs;
+  let formed = true;
+  while (formed) {
+    formed = false;
+    for (const seed of queue) {
+      if (seed.waitingSince > limit) continue;
+      const group = formGroup([...queue, ...world], seed.size, seed);
+      if (group) {
+        propose(group);
+        formed = true;
+        break;
+      }
+    }
+  }
+}
+
+/** People who could not be grouped earlier (rematch cooldown, nobody in their lounge) get another go. */
 function sweepQueues() {
   for (const queue of queues.values()) matchQueue(queue);
+  for (const [key, queue] of queues) widen(queue, queues.get(`world:${key.split(':')[1]}`));
 }
 
 // ---------------------------------------------------------------- proposals
@@ -422,11 +455,7 @@ function proposalFor(proposal, client) {
  * cards (name, country, interests), and the chat only opens once every one of them has accepted.
  */
 function propose(group) {
-  const queue = queueOf(group[0]);
-  for (const member of group) {
-    const i = queue.indexOf(member);
-    if (i !== -1) queue.splice(i, 1);
-  }
+  const touched = takeOut(group);
   const ms = group.some((member) => member.ws === null) ? config.proposalAwayMs : config.proposalMs;
   const proposal = { members: [...group], yes: new Set(), until: Date.now() + ms, timer: null };
   proposal.timer = setTimeout(() => endProposal(proposal, null), ms);
@@ -435,7 +464,7 @@ function propose(group) {
     member.proposal = proposal;
   }
   for (const member of group) send(member, { t: 'proposal', ...proposalFor(proposal, member) });
-  announceQueue(queue, group.length);
+  for (const queue of touched) announceQueue(queue, group.length);
 }
 
 /**
@@ -461,19 +490,24 @@ function endProposal(proposal, leaver, { requeue = false } = {}) {
     if (!leaver) send(gone, { t: 'passed', by: 'time' });
   }
   if (!staying.length && !requeue) return;
-  const queue = queueOf(proposal.members[0]);
-  for (const member of staying) {
+  // Each goes back to the queue of their own lounge: the members may come from two (see `widen`).
+  const touched = new Set();
+  for (const member of [...staying].reverse()) {
     member.state = 'waiting';
     send(member, { t: 'passed', by: 'other' });
+    queueOf(member).unshift(member);
+    touched.add(queueOf(member));
   }
-  queue.unshift(...staying);
   if (leaver && requeue) {
     leaver.state = 'waiting';
     send(leaver, { t: 'passed', by: 'you' });
-    queue.push(leaver);
+    queueOf(leaver).push(leaver);
+    touched.add(queueOf(leaver));
   }
-  announceQueue(queue, proposal.members.length);
-  matchQueue(queue);
+  for (const queue of touched) {
+    announceQueue(queue, proposal.members.length);
+    matchQueue(queue);
+  }
 }
 
 /** Take someone out of the proposal they are looking at, if any, without putting them back in line. */
@@ -586,6 +620,8 @@ function onHello(conn, msg) {
       card: null,
       proposal: null,
       passed: new Map(),
+      /** When the current search began: someone who waits long in a language lounge is offered the world too. */
+      waitingSince: 0,
       seq: 0,
       sent: [],
       push: null,
@@ -647,6 +683,7 @@ function onFind(client, msg) {
   client.lounge = LANGUAGES.includes(msg.lounge) && (paid || msg.lounge === client.lang) ? msg.lounge : 'world';
   client.wantCountry = paid && typeof msg.country === 'string' && /^[A-Z]{2}$/.test(msg.country) ? msg.country : null;
   send(client, { t: 'waiting', size: client.size, lounge: client.lounge, country: client.wantCountry });
+  client.waitingSince = Date.now();
   findGroup(client);
 }
 
@@ -1048,7 +1085,12 @@ const timers = [
   setInterval(() => {
     if (countOnline() === lastOnline) return;
     lastOnline = onlineNow;
-    for (const c of sessions.values()) send(c, { t: 'online', n: lastOnline });
+    for (const c of sessions.values()) {
+      send(c, { t: 'online', n: lastOnline });
+      // The apps up to 1.0.1 take any `n` for the number of the last event they received, and would
+      // ask for the wrong ones when they come back: the true number follows at once.
+      raw(c.ws, { t: 'seq', n: c.seq });
+    }
   }, 4_000),
   setInterval(() => {
     for (const conn of conns) {
