@@ -330,7 +330,8 @@ export class ChatClient {
 
   private handle(msg: any) {
     if (!msg || typeof msg.t !== 'string') return;
-    if (typeof msg.n === 'number') this.seq = msg.n;
+    // `n` numbers the events to resume from, except in 'online', where it is the figure of people here.
+    if (typeof msg.n === 'number' && msg.t !== 'online') this.seq = msg.n;
     if (this.skipping && msg.t !== 'waiting' && msg.t !== 'card' && msg.t !== 'online' && msg.t !== 'banned') return;
     switch (msg.t) {
       case 'ready': {
