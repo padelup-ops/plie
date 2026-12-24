@@ -320,7 +320,7 @@ enum RomLibrary {
         e.title.components(separatedBy: CharacterSet(charactersIn: "/\\:?*\"<>|")).joined(separator: " ")
     }
 
-    /// The name used up to 1.0.18, with the console's short name after the title (« Game (SWITCH) »).
+    /// The name used up to 1.0.17, with the console's short name after the title (« Game (SWITCH) »).
     private static func oldBackupName(_ e: RomEntry) -> String { "\(backupName(e)) (\(e.system.badge))" }
 
     /// A save still under its old name in Saves takes the game's plain name (once), and the record of what
@@ -388,7 +388,7 @@ enum RomLibrary {
                 let hadLink = linkedBefore.contains(e.id)
                 if let number = inode(romURL(e)), let moved = inGames[number] {
                     // Renamed or moved inside Games: that file is the game's place there now. One still under the
-                    // name RetroFold gave it up to 1.0.18 (« Game (SWITCH).nsp ») takes its plain name.
+                    // name RetroFold gave it up to 1.0.17 (« Game (SWITCH).nsp ») takes its plain name.
                     let was = URL(fileURLWithPath: moved)
                     let oldNames = [oldBackupName(e) + "." + ext, oldBackupName(e) + " " + String(e.id.prefix(6)) + "." + ext]
                     if !oldNames.contains(was.lastPathComponent) || (try? fm.moveItem(at: was, to: link)) == nil { link = was }
@@ -427,7 +427,7 @@ enum RomLibrary {
         return deleted
     }
 
-    /// Simulator test (« -gamepakSaveTest YES »): the first game's names in the Files app, the names of 1.0.18 put
+    /// Simulator test (« -gamepakSaveTest YES »): the first game's names in the Files app, the names of 1.0.17 put
     /// back and renamed, a whole console's folder deleted in Saves (the save stays), then the save alone (it goes).
     static func filesTest() -> String {
         guard let e = entries().first else { return "no game" }

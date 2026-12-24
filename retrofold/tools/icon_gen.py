@@ -6,7 +6,7 @@ L'app en propose six, au choix dans Réglages (`AppIconChoice`) :
 
     AppIcon           blanc cassé, la couleur de la Game Boy d'origine : l'icône est la console elle-même,
                       ouverte (celle par défaut). En mode sombre, elle reste comme avant : fond noir, traits jaunes.
-    AppIconYellow     la même, coque jaune (l'icône par défaut jusqu'à la 1.0.18)
+    AppIconYellow     la même, coque jaune (l'icône par défaut jusqu’à la 1.0.17)
     AppIconCoral      la même, coque corail
     AppIconCartridge  une cartouche sur fond violet
     AppIconClassic    la première icône, à plat

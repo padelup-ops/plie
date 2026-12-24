@@ -197,7 +197,7 @@ struct RecordsView: View {
 /// The icons the app comes with, picked in Settings. Each is an icon set of the asset catalog (drawn by
 /// `tools/icon_gen.py`, with its dark and tinted looks) and a `BrandIcon…` image of it to show in the app.
 enum AppIconChoice: String, CaseIterable, Identifiable {
-    /// `dmg`: the app's own icon since 1.0.19, the off-white of the first Game Boy. `yellow` was it before.
+    /// `dmg`: the app's own icon since 1.0.18, the off-white of the first Game Boy. `yellow` was it before.
     case dmg, yellow, coral, cartridge, classic, night
 
     /// Where the choice is kept, for the views that show the icon.
@@ -249,7 +249,7 @@ struct AppSettingsView: View {
     /// The Game Pak's settings aren't observed: bumped on each change so the values redraw.
     @State private var tick = 0
     /// Kept so the choices redraw when one is picked; which one is picked is asked of the system (the app's own
-    /// icon changed in 1.0.19, and a choice stored before would name the wrong one).
+    /// icon changed in 1.0.18, and a choice stored before would name the wrong one).
     @AppStorage(AppIconChoice.key) private var appIcon = AppIconChoice.dmg.rawValue
     /// Which cartridges are on the shelf: the same editor as the CARTRIDGES button of the open display.
     @AppStorage(GameType.hiddenKey) private var hiddenStored = ""
