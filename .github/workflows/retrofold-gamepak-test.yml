@@ -464,6 +464,8 @@ jobs:
               -gamepakROM "$DATA/Documents/couverture.gb" -gamepakSticks YES -gamepakTouchPad YES -gamePak.fps YES -gamePak.fullScreen YES $COUCHE
             vue ouvert-reglages 7 -AppleLanguages "(en)" -shot settings $COUCHE
             vue ouvert-etagere 7 -AppleLanguages "(en)" $COUCHE
+            # La liste des cartouches à montrer ou cacher : la Game Gear a son icône.
+            [ "$O" = "portrait" ] && vue ouvert-cartouches 8 -AppleLanguages "(en)" -shot settings -shotShelfEditor YES
             xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
             rm -f "$DATA/Documents/gamepak-log.txt"
             xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" -gamepakTouchPad YES -shot gamepak \

@@ -553,12 +553,18 @@ struct ShelfEditor: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section("YOUR GAMES") {
-                    ForEach([GameType.gamePak, .switchPak, .threeDSPak] + GameType.consolePaks) { row($0) }
+            ScrollViewReader { proxy in
+                List {
+                    Section("YOUR GAMES") {
+                        ForEach([GameType.gamePak, .switchPak, .threeDSPak] + GameType.consolePaks) { row($0) }
+                    }
+                    Section("BUILT-IN GAMES") {
+                        ForEach(GameType.builtIn) { row($0) }
+                    }
                 }
-                Section("BUILT-IN GAMES") {
-                    ForEach(GameType.builtIn) { row($0) }
+                // Simulator test (« -shotShelfEditor YES »): the consoles' rows in view, the Game Gear's among them.
+                .onAppear {
+                    if UserDefaults.standard.bool(forKey: "shotShelfEditor") { proxy.scrollTo(GameType.mdPak, anchor: .bottom) }
                 }
             }
             .navigationTitle("CARTRIDGES")

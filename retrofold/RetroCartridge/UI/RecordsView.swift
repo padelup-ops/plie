@@ -247,7 +247,8 @@ struct AppSettingsView: View {
     @AppStorage(AppIconChoice.key) private var appIcon = AppIconChoice.yellow.rawValue
     /// Which cartridges are on the shelf: the same editor as the CARTRIDGES button of the open display.
     @AppStorage(GameType.hiddenKey) private var hiddenStored = ""
-    @State private var editingShelf = false
+    /// « -shotShelfEditor YES » (simulator test): the list of cartridges to show or hide, open at once.
+    @State private var editingShelf = UserDefaults.standard.bool(forKey: "shotShelfEditor")
     /// The open display's cartridges as a grid or as a list (set here on either display).
     @AppStorage(GameType.shelfViewKey) private var shelfView = GameType.shelfGrid
 
