@@ -132,6 +132,27 @@ test('someone with the app open outside a chat counts as online, once', async ()
   assert.equal(await online(), before + 1);
 });
 
+test('someone whose app is closed while they wait keeps their place but is not counted online', async () => {
+  const stats = async () => (await fetch(`http://127.0.0.1:${PORT}/stats`)).json();
+  const before = (await stats()).online;
+  const ws = await connect('device-ghost-12');
+  ws.send({ t: 'find', size: 2 });
+  await ws.next('waiting');
+  assert.equal((await stats()).online, before + 1);
+  // The app goes away: the place in the queue is kept for a moment, the person is no longer here.
+  ws.send({ t: 'push', token: TOKEN_A });
+  ws.send({ t: 'bg' });
+  await ws.closed;
+  const after = await stats();
+  assert.equal(after.online, before);
+  assert.equal(after.lounges.world, 1);
+  // Back in the app, they count again.
+  const back = await connect('device-ghost-12');
+  assert.equal(back.ready.online, before + 1);
+  back.send({ t: 'leave' });
+  back.close();
+});
+
 test('two people are matched and can talk', async () => {
   const [a, b] = await matchedPair('device-alpha-1', 'device-bravo-1');
   a.send({ t: 'msg', m: '  bonjour  ' });

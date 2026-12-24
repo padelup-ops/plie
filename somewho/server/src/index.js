@@ -78,26 +78,30 @@ function markPresent(device, ip) {
   present.set(device, { at: Date.now(), ip });
 }
 /**
- * How many people are here: those in the chat, plus those elsewhere in the app. One address counts
- * for no more people outside the chat than it may open sockets, so the figure cannot be inflated.
+ * How many people are here: those connected to the chat, plus those elsewhere in the app. Someone
+ * whose app went to the background keeps their place in a chat or in the queue for a while, but is
+ * not here: they count again when they come back. One address counts for no more people outside the
+ * chat than it may open sockets, so the figure cannot be inflated.
  */
 let onlineNow = 0;
 function countOnline() {
   const limit = Date.now() - PRESENT_MS;
   const perAddress = new Map();
+  let connected = 0;
+  for (const client of sessions.values()) if (client.ws) connected += 1;
   let elsewhere = 0;
   for (const [device, seen] of present) {
     if (seen.at < limit) {
       present.delete(device);
       continue;
     }
-    if (sessions.has(device)) continue;
+    if (sessions.get(device)?.ws) continue;
     const n = perAddress.get(seen.ip) ?? 0;
     if (n >= config.maxPerIp) continue;
     perAddress.set(seen.ip, n + 1);
     elsewhere += 1;
   }
-  onlineNow = sessions.size + elsewhere;
+  onlineNow = connected + elsewhere;
   return onlineNow;
 }
 /** How many files, sockets included, the system lets this process open (Linux); null when unknown. */
