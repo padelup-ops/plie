@@ -155,9 +155,14 @@ final class GamePakGame: PixelGameProtocol {
         observers.append(nc.addObserver(forName: RomLibrary.imported, object: nil, queue: .main) { [weak self] n in
             guard let self else { return }
             self.reloadLibrary()
-            // One game added: it starts. Several: the list shows them.
-            if let id = n.object as? String, let e = self.games.first(where: { $0.id == id }), self.gameState == .menu {
-                self.start(e)
+            // One game added: it joins the library, selected (it doesn't start). Several: the list shows them.
+            if let id = n.object as? String, let i = self.games.firstIndex(where: { $0.id == id }), self.gameState == .menu {
+                if n.userInfo?["play"] as? Bool == true {
+                    self.start(self.games[i])
+                } else {
+                    self.selection = i + 1
+                    self.notice = String(localized: "GAME ADDED")
+                }
             } else if let id = n.object as? String, let other = RomLibrary.entries().first(where: { $0.id == id }) {
                 // Added, but it belongs to the other cartridge.
                 self.notice = other.system == .ns
@@ -280,6 +285,11 @@ final class GamePakGame: PixelGameProtocol {
     func play(_ entry: RomEntry) {
         guard gameState == .menu else { return }
         start(entry)
+    }
+
+    /// Puts the grid's selection on a game.
+    func select(_ entry: RomEntry) {
+        if gameState == .menu, let i = games.firstIndex(where: { $0.id == entry.id }) { selection = i + 1 }
     }
 
     /// Deletes a game with its saves, slots and cheats.
@@ -512,7 +522,10 @@ final class GamePakGame: PixelGameProtocol {
         if !fillsDisplay { display.append(.screen) }
         var controls: [PauseMenuItem] = []
         if fillsDisplay { controls += [.pad, .opacity] }
+        controls.append(.slide)
         if current?.system == .ns { controls.append(.stickLayout) }
+        // The device's own motion, where the engine takes it.
+        if (machine as? SwitchMachine)?.takesMotion == true { controls.append(.gyro) }
         // What only matters with a controller in hand shows with one connected.
         if Self.hasController { controls += [.buttons, .touchWithPad] }
         if cheatsSupported { controls.append(.cheats) }
@@ -560,6 +573,8 @@ final class GamePakGame: PixelGameProtocol {
             .layout: "< \(GamePakSettings.fullScreen ? String(localized: "FULL SCREEN") : String(localized: "CONSOLE")) >",
             .pad: "< \(GamePakSettings.padBeside ? String(localized: "BESIDE GAME") : String(localized: "OVER GAME")) >",
             .opacity: "< \(GamePakSettings.padOpacity)% >",
+            .slide: "< \(GamePakSettings.slideButtons ? on : off) >",
+            .gyro: "< \(GamePakSettings.gyro ? on : off) >",
             .gameSound: "< \(GamePakSettings.gameSound ? on : off) >",
             .fps: "< \(GamePakSettings.showFPS ? on : off) >",
             .buttons: "< \(GamePakPadType.label) >",
@@ -613,9 +628,12 @@ final class GamePakGame: PixelGameProtocol {
         case .pad:
             GamePakSettings.padBeside.toggle()
         case .opacity:
-            let all = [30, 45, 60, 80, 100]
-            let i = all.firstIndex(of: GamePakSettings.padOpacity) ?? 2
-            GamePakSettings.padOpacity = all[(i + (confirm ? 1 : step) + all.count) % all.count]
+            // 0 to 100 in steps of 10, round and round.
+            GamePakSettings.padOpacity = (GamePakSettings.padOpacity + (confirm ? 1 : step) * 10 + 110) % 110
+        case .slide:
+            GamePakSettings.slideButtons.toggle()
+        case .gyro:
+            GamePakSettings.gyro.toggle()
         case .gameSound:
             GamePakSettings.gameSound.toggle()
             machine?.setGameSound(GamePakSettings.gameSound)
@@ -748,13 +766,13 @@ final class GamePakGame: PixelGameProtocol {
         return CGRect(x: (size.width - w) / 2, y: (size.height - h) / 2, width: w, height: h)
     }
 
-    /// `corner`: how far from the top left corner what is written over the picture must stay (a rounded corner
-    /// of the display, the camera).
     func render(context: inout GraphicsContext, size: CGSize) {
-        render(context: &context, size: size, corner: .zero)
+        render(context: &context, size: size, fps: true)
     }
 
-    func render(context: inout GraphicsContext, size: CGSize, corner: CGSize) {
+    /// `fps`: with the frames per second in the picture's corner (on the console's screen). A game that takes
+    /// the whole display writes them over the display instead (PakFPSCorner), where nothing cuts them off.
+    func render(context: inout GraphicsContext, size: CGSize, fps showsFPS: Bool) {
         context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black))
         if gameState != .menu, let image {
             let rect = pictureRect(in: size)
@@ -767,7 +785,7 @@ final class GamePakGame: PixelGameProtocol {
                 cg.draw(image, in: rect)
                 cg.restoreGState()
             }
-            drawOverlay(context: &context, size: size, picture: rect, corner: corner)
+            drawOverlay(context: &context, size: size, picture: rect, fps: showsFPS)
             return
         }
         if gameState != .menu, let current {
@@ -796,16 +814,20 @@ final class GamePakGame: PixelGameProtocol {
     }
 
     /// Over the picture while playing: fast-forward / rewind marks, frames per second and the last save message.
-    private func drawOverlay(context: inout GraphicsContext, size: CGSize, picture: CGRect, corner: CGSize) {
+    private func drawOverlay(context: inout GraphicsContext, size: CGSize, picture: CGRect, fps showsFPS: Bool) {
         guard gameState == .playing else { return }
         let u = min(size.width, size.height) / 20
-        if GamePakSettings.showFPS {
-            let text = Text("\(fps) FPS").font(.pixel(u * 0.6, bold: true)).foregroundColor(.white)
-            // In the picture's own corner, and clear of the display's (rounded, or the camera's).
-            let box = CGRect(x: max(picture.minX + u * 0.3, corner.width), y: max(picture.minY + u * 0.3, corner.height),
-                             width: u * 3.6, height: u * 1.1)
-            context.fill(Path(roundedRect: box, cornerRadius: u * 0.2), with: .color(.black.opacity(0.55)))
-            context.draw(text, at: CGPoint(x: box.midX, y: box.midY))
+        if showsFPS && GamePakSettings.showFPS {
+            // In the picture's own corner (the console's screen is a plain rectangle), with the ink of the
+            // on-screen buttons and as see-through as they are.
+            let text = Text("\(fps) FPS").font(.pixel(u * 0.6, bold: true)).foregroundColor(PadInk.label)
+            let box = CGRect(x: picture.minX + u * 0.3, y: picture.minY + u * 0.3, width: u * 3.6, height: u * 1.1)
+            let pill = Path(roundedRect: box, cornerRadius: box.height / 2)
+            var ink = context
+            ink.opacity = PadInk.fade
+            ink.fill(pill, with: .color(PadInk.fill(false)))
+            ink.stroke(pill, with: .color(PadInk.edge), lineWidth: 1)
+            ink.draw(text, at: CGPoint(x: box.midX, y: box.midY))
         }
         var mark: String?
         if holdRewind { mark = "◀◀" } else if speed > 1 { mark = "▶▶ \(speed)X" }

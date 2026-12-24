@@ -217,10 +217,27 @@ enum GamePakSettings {
         set { defaults.set(newValue, forKey: "gamePak.n3dsClock") }
     }
 
-    /// How solid the on-screen buttons are over the game, in percent (30 to 100).
+    /// How solid the on-screen buttons are, in percent: 0 (invisible, still there under the finger) to 100, in
+    /// steps of 10. A value kept from before the steps of 10 (45) goes to the nearest one.
     static var padOpacity: Int {
-        get { [30, 45, 60, 80, 100].contains(defaults.integer(forKey: "gamePak.padOpacity")) ? defaults.integer(forKey: "gamePak.padOpacity") : 60 }
-        set { defaults.set(newValue, forKey: "gamePak.padOpacity") }
+        get {
+            guard defaults.object(forKey: "gamePak.padOpacity") != nil else { return 60 }
+            let stored = defaults.integer(forKey: "gamePak.padOpacity")
+            return (0...100).contains(stored) ? (stored + 5) / 10 * 10 : 60
+        }
+        set { defaults.set(min(100, max(0, newValue)), forKey: "gamePak.padOpacity") }
+    }
+
+    /// A finger put down on an on-screen button and slid onto another lets go of the first and presses the second.
+    static var slideButtons: Bool {
+        get { defaults.bool(forKey: "gamePak.slideButtons") }
+        set { defaults.set(newValue, forKey: "gamePak.slideButtons") }
+    }
+
+    /// Switch: the device's own motion (tilting and turning it) is player 1's controller's.
+    static var gyro: Bool {
+        get { defaults.bool(forKey: "gamePak.gyro") }
+        set { defaults.set(newValue, forKey: "gamePak.gyro") }
     }
 
     /// The game's own sound (the console's clicks and chimes follow SOUND in the main menu).

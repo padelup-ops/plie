@@ -248,6 +248,8 @@ struct AppSettingsView: View {
     /// Which cartridges are on the shelf: the same editor as the CARTRIDGES button of the open display.
     @AppStorage(GameType.hiddenKey) private var hiddenStored = ""
     @State private var editingShelf = false
+    /// The open display's cartridges as a grid or as a list (set here on either display).
+    @AppStorage(GameType.shelfViewKey) private var shelfView = GameType.shelfGrid
 
     var body: some View {
         let _ = tick
@@ -261,6 +263,12 @@ struct AppSettingsView: View {
                         appState.previewsCartridge.toggle()
                     }
                     row(String(localized: "SOUND EFFECTS"), appState.isSoundOn ? on : off) { appState.isSoundOn.toggle() }
+                    row(String(localized: "CARTRIDGES VIEW", comment: "Settings: the cartridges as a grid or as a list"),
+                        shelfView == GameType.shelfList ? String(localized: "LIST", comment: "Settings: cartridges as a list")
+                                                        : String(localized: "GRID", comment: "Settings: cartridges as a grid"),
+                        note: String(localized: "The cartridges on the open display: a grid, or a list")) {
+                        shelfView = shelfView == GameType.shelfList ? GameType.shelfGrid : GameType.shelfList
+                    }
                     row(String(localized: "CARTRIDGES"),
                         hidden == 0 ? String(localized: "ALL SHOWN", comment: "Settings: no cartridge is hidden")
                                     : String(localized: "\(hidden) HIDDEN", comment: "Settings: how many cartridges are hidden"),
@@ -277,10 +285,14 @@ struct AppSettingsView: View {
                     row(String(localized: "BUTTONS"), GamePakSettings.padBeside ? String(localized: "BESIDE GAME") : String(localized: "OVER GAME")) {
                         GamePakSettings.padBeside.toggle()
                     }
-                    row(String(localized: "BUTTON OPACITY"), "\(GamePakSettings.padOpacity)%") {
-                        let all = [30, 45, 60, 80, 100]
-                        let i = all.firstIndex(of: GamePakSettings.padOpacity) ?? 2
-                        GamePakSettings.padOpacity = all[(i + 1) % all.count]
+                    stepRow(String(localized: "BUTTON OPACITY"), "\(GamePakSettings.padOpacity)%",
+                            note: String(localized: "The buttons on screen, the menu button and the FPS. At 0% they are invisible and still work")) { step in
+                        // 0 to 100 in steps of 10.
+                        GamePakSettings.padOpacity = min(100, max(0, GamePakSettings.padOpacity + step * 10))
+                    }
+                    row(String(localized: "SLIDE BETWEEN BUTTONS"), GamePakSettings.slideButtons ? on : off,
+                        note: String(localized: "Slide a finger from a button on screen to another without lifting it")) {
+                        GamePakSettings.slideButtons.toggle()
                     }
                     row(String(localized: "FAST FORWARD"), "\(GamePakSettings.fastSpeed)X") {
                         let all = [2, 3, 4]
@@ -308,6 +320,12 @@ struct AppSettingsView: View {
                         let all = GamePakSettings.switchResScales
                         let i = all.firstIndex(of: GamePakSettings.switchResScale) ?? all.count - 1
                         GamePakSettings.switchResScale = all[(i + 1) % all.count]
+                    }
+                    if SwitchEngine.isInstalled {
+                        row(String(localized: "GYRO"), GamePakSettings.gyro ? on : off,
+                            note: String(localized: "Tilt and turn the iPhone for the games that use motion controls (player 1)")) {
+                            GamePakSettings.gyro.toggle()
+                        }
                     }
                     row(String(localized: "STICK & D-PAD"), GamePakSettings.dpadOnTop ? String(localized: "D-PAD FIRST") : String(localized: "STICK FIRST")) {
                         GamePakSettings.dpadOnTop.toggle()
@@ -462,5 +480,59 @@ struct AppSettingsView: View {
         }
         .buttonStyle(.plain)
         .accessibilityValue(value)
+    }
+
+    /// A setting that goes down or up a step: its name, then − and + around its value.
+    private func stepRow(_ title: String, _ value: String, note: String? = nil, change: @escaping (Int) -> Void) -> some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .retroFont(13, weight: .bold)
+                    .foregroundStyle(.white)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let note {
+                    Text(note)
+                        .retroFont(10, weight: .medium)
+                        .foregroundStyle(.white.opacity(0.5))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: 8)
+            HStack(spacing: 6) {
+                stepButton("minus", String(localized: "Less")) { change(-1) }
+                Text(value)
+                    .retroFont(12, weight: .heavy)
+                    .foregroundStyle(menuTheme.accent)
+                    .lineLimit(1)
+                    .frame(minWidth: 44)
+                    .fixedSize()
+                stepButton("plus", String(localized: "More")) { change(1) }
+            }
+            .layoutPriority(1)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .accessibilityElement(children: .contain)
+        .accessibilityValue(value)
+    }
+
+    private func stepButton(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button {
+            hapticManager.playHaptic(.buttonPress)
+            action()
+            tick += 1
+        } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 36, height: 36)
+                .background(Circle().fill(Color.white.opacity(0.1)))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 }

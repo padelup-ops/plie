@@ -14,6 +14,8 @@ public struct ControllerView: View {
     @Environment(HapticManager.self) private var hapticManager
     @Environment(AudioManager.self) private var audioManager
     @Environment(StoreManager.self) private var storeManager
+    /// SLIDE BETWEEN BUTTONS: A and B pass the finger on to each other.
+    @State private var actionSlide = ConsoleSlide()
 
     public init() {}
 
@@ -175,7 +177,7 @@ public struct ControllerView: View {
 
     private func actionButtons(theme: SkinTheme, unit: CGFloat) -> some View {
         HStack(alignment: .top, spacing: unit * 0.22) {
-            ConsoleButton {
+            ConsoleButton(slide: actionSlide, slideID: "B") {
                 press(.buttonBPressed)
             } onRelease: {
                 appState.activeGame?.handleInput(action: .buttonBReleased)
@@ -189,7 +191,7 @@ public struct ControllerView: View {
             }
             .offset(y: unit * 0.3)
 
-            ConsoleButton {
+            ConsoleButton(slide: actionSlide, slideID: "A") {
                 press(.buttonAPressed)
             } onRelease: {
                 appState.activeGame?.handleInput(action: .buttonAReleased)
@@ -275,29 +277,66 @@ extension View {
 
 /// Fires `onPress` the moment a finger touches down (not on lift, like a
 /// SwiftUI `Button`), which keeps game input latency as low as possible.
+///
+/// With SLIDE BETWEEN BUTTONS, the buttons of one group (A and B) pass the finger on: slid from one onto the
+/// other, the first lets go and the second is pressed.
 struct ConsoleButton<Label: View>: View {
+    /// The group this button slides within, and its name there (none: a button on its own).
+    var slide: ConsoleSlide? = nil
+    var slideID = ""
     let onPress: () -> Void
     var onRelease: () -> Void = {}
     @ViewBuilder let label: (_ isPressed: Bool) -> Label
 
     @State private var isPressed = false
+    /// The button of the group this finger holds now.
+    @State private var held: String?
 
     var body: some View {
-        label(isPressed)
+        label((isPressed && held == slideID) || (slide != nil && slide?.down == slideID))
             .contentShape(Rectangle())
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                guard let slide else { return }
+                slide.frames[slideID] = frame
+                slide.actions[slideID] = (onPress, onRelease)
+            }
             .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { _ in
-                        guard !isPressed else { return }
-                        isPressed = true
-                        onPress()
+                DragGesture(minimumDistance: 0, coordinateSpace: .global)
+                    .onChanged { value in
+                        guard isPressed else {
+                            isPressed = true
+                            held = slideID
+                            onPress()
+                            return
+                        }
+                        guard let slide, GamePakSettings.slideButtons, let now = held,
+                              let over = slide.button(at: value.location), over != now else { return }
+                        slide.actions[now]?.release()
+                        slide.actions[over]?.press()
+                        held = over
+                        slide.down = over == slideID ? nil : over
                     }
                     .onEnded { _ in
                         isPressed = false
-                        onRelease()
+                        if let slide, let now = held, now != slideID {
+                            slide.actions[now]?.release()
+                            slide.down = nil
+                        } else {
+                            onRelease()
+                        }
+                        held = nil
                     }
             )
     }
+}
+
+/// Where the buttons of a group are on the display, what each one does, and the one a finger slid onto.
+@MainActor @Observable final class ConsoleSlide {
+    @ObservationIgnored var frames: [String: CGRect] = [:]
+    @ObservationIgnored var actions: [String: (press: () -> Void, release: () -> Void)] = [:]
+    var down: String?
+
+    func button(at point: CGPoint) -> String? { frames.first { $0.value.contains(point) }?.key }
 }
 
 // MARK: - D-Pad

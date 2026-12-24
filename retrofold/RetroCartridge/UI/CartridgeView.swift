@@ -25,6 +25,10 @@ struct CartridgeView: View {
     /// Achievements earned out of the total, shown as stars once any are earned.
     var achievements: (earned: Int, total: Int)? = nil
 
+    /// The soft glow and shadow around the cartridge. Off on the main view (the shelf and the outer display's
+    /// carousel), where each cartridge stands sharp on the case.
+    var haloed: Bool = true
+
     /// Width / height of the cartridge shell.
     static let aspectRatio: CGFloat = 0.8
 
@@ -40,10 +44,14 @@ struct CartridgeView: View {
 
             ZStack(alignment: .top) {
                 // Shadow caster: an opaque base under the (possibly clear) shell
-                outline
-                    .fill(Color.black)
-                    .shadow(color: glowColor(shell: shell, label: labelColor), radius: 30)
-                    .shadow(color: .black.opacity(0.55), radius: isSelected ? 16 : 8, y: isSelected ? 12 : 6)
+                if haloed {
+                    outline
+                        .fill(Color.black)
+                        .shadow(color: glowColor(shell: shell, label: labelColor), radius: 30)
+                        .shadow(color: .black.opacity(0.55), radius: isSelected ? 16 : 8, y: isSelected ? 12 : 6)
+                } else {
+                    outline.fill(Color.black)
+                }
 
                 // With Reduce Transparency, clear plastic is drawn solid
                 if shell.isTranslucent && !reduceTransparency {

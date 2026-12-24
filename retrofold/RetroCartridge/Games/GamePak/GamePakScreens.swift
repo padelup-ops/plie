@@ -57,7 +57,7 @@ struct GamePakFullScreenHost: View {
                     GamePakDSScreen(game: pak, showsButtons: !pak.controllerOnly, revision: GamePakSettings.revision)
                         .transition(.opacity)
                 } else if pak.controllerOnly {
-                    GamePakFullScreen(game: pak)
+                    GamePakFullScreen(game: pak, showsFPS: GamePakSettings.showFPS)
                         .transition(.opacity)
                 }
             }
@@ -68,19 +68,23 @@ struct GamePakFullScreenHost: View {
 
 private struct GamePakFullScreen: View {
     let game: GamePakGame
+    /// Read where the view is made (a setting changed in the pause menu remakes it).
+    var showsFPS = GamePakSettings.showFPS
 
     var body: some View {
         TimelineView(.animation) { timeline in
             Canvas { [date = timeline.date] context, size in
                 _ = date
-                game.render(context: &context, size: size)
+                game.render(context: &context, size: size, fps: false)
             }
         }
         .overlay {
             if game.acceptsTouch { GamePakTouchLayer(game: game) }
         }
-        // No button on screen with a controller, but the menu's, in the top right corner.
+        // No button on screen with a controller, but the menu's, in the top right corner; the frames per second
+        // in the top left one.
         .overlay { PakMenuCorner(game: game) }
+        .overlay { if showsFPS { PakFPSCorner(game: game) } }
         .background(Color.black)
         .ignoresSafeArea()
         .statusBarHidden()
@@ -149,6 +153,8 @@ private struct GamePakLibraryGrid: View {
     let game: GamePakGame
     @Environment(AppState.self) private var appState
     @State private var deleting: RomEntry?
+    /// Switch Pak: the installed firmware's version, once the engine has read it.
+    @State private var firmware: String?
     /// Bumped when a cover changes, so the tiles redraw (the game isn't observed: passed in, they count as a change).
     let coverVersion: Int
     let notice: String?
@@ -254,13 +260,44 @@ private struct GamePakLibraryGrid: View {
                         Button("How to Set Up", systemImage: "questionmark.circle") { game.openGuide() }
                     }
                 }
+                if game.isSwitchPak {
+                    // What is installed for the Switch: the firmware's version and the keys' (rows to read).
+                    Section("Installed") {
+                        Button(firmwareLine, systemImage: "cpu") {}.disabled(true)
+                        Button(keysLine, systemImage: "key") {}.disabled(true)
+                    }
+                }
             } label: {
                 bubble("ellipsis")
             }
             .accessibilityLabel("More")
+            // Read once per set of system files (a second or two, off the main thread); a game still closing
+            // keeps the engine busy: tried again a little later.
+            .task(id: game.isSwitchPak ? SwitchSystemFiles.versionStamp : "") {
+                guard game.isSwitchPak else { return }
+                firmware = SwitchSystemFiles.knownFirmwareVersion
+                guard firmware == nil, SwitchSystemFiles.hasFirmware else { return }
+                for _ in 0..<4 {
+                    firmware = await Task.detached(priority: .utility) { SwitchSystemFiles.readFirmwareVersion() }.value
+                    if firmware != nil || Task.isCancelled { return }
+                    try? await Task.sleep(for: .seconds(4))
+                }
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
+    }
+
+    private var firmwareLine: String {
+        guard SwitchSystemFiles.hasFirmware else { return String(localized: "Firmware: not installed") }
+        guard let firmware else { return String(localized: "Firmware: installed") }
+        return String(localized: "Firmware: \(firmware)")
+    }
+
+    private var keysLine: String {
+        guard SwitchSystemFiles.hasKeys else { return String(localized: "Keys: not installed") }
+        guard let version = SwitchSystemFiles.keysVersion else { return String(localized: "Keys: installed") }
+        return String(localized: "Keys: \(version)")
     }
 
     private var addTile: some View {
@@ -311,6 +348,9 @@ private struct GamePakLibraryGrid: View {
             } label: {
                 Label("Change Cover", systemImage: "photo")
             }
+            // The game's save, to keep a copy in Files or to bring one in (from another device or emulator).
+            Button("Export Save", systemImage: "square.and.arrow.up") { GamePakSavePicker.export(entry, game: game) }
+            Button("Import Save", systemImage: "square.and.arrow.down") { GamePakSavePicker.importSave(for: entry, game: game) }
             Button("Delete", systemImage: "trash", role: .destructive) { deleting = entry }
         }
         .accessibilityLabel("\(entry.title), \(entry.system.badge)")
@@ -621,6 +661,98 @@ enum GamePakCovers {
         do { try jpeg.write(to: file, options: .atomic) } catch { return false }
         cache[e.id] = small
         return true
+    }
+}
+
+/// Export Save and Import Save, from a game held down in the grid: Files opens to save a copy of the game's save
+/// (a file or a folder, named after the game), or to pick the save that takes its place. Presented by UIKit and
+/// kept alive here until Files closes, like the cover's picker.
+@MainActor
+final class GamePakSavePicker: NSObject, UIDocumentPickerDelegate {
+    private static var current: GamePakSavePicker?
+    private let entry: RomEntry
+    private weak var game: GamePakGame?
+    /// The copy handed to Files (nil when importing), removed once Files has closed.
+    private var exported: URL?
+
+    private init(entry: RomEntry, game: GamePakGame) {
+        self.entry = entry
+        self.game = game
+    }
+
+    static func export(_ entry: RomEntry, game: GamePakGame) {
+        let picker = GamePakSavePicker(entry: entry, game: game)
+        current = picker
+        Task { @MainActor in
+            // Copied off the main thread (a Switch save can be large).
+            let copy = await Task.detached(priority: .userInitiated) { RomLibrary.exportableSave(of: entry) }.value
+            guard let copy else {
+                picker.game?.notice = String(localized: "THIS GAME HAS NO SAVE YET: PLAY IT AND SAVE FIRST")
+                current = nil
+                return
+            }
+            picker.exported = copy
+            let controller = UIDocumentPickerViewController(forExporting: [copy], asCopy: true)
+            controller.delegate = picker
+            picker.present(controller)
+        }
+    }
+
+    static func importSave(for entry: RomEntry, game: GamePakGame) {
+        let picker = GamePakSavePicker(entry: entry, game: game)
+        current = picker
+        let controller = UIDocumentPickerViewController(forOpeningContentTypes: [.item, .folder], asCopy: false)
+        controller.allowsMultipleSelection = true
+        controller.delegate = picker
+        picker.present(controller)
+    }
+
+    /// Simulator test: the same path as picking a save in Files, without the Files screen.
+    static func testImport(_ url: URL, for entry: RomEntry, game: GamePakGame) {
+        let picker = GamePakSavePicker(entry: entry, game: game)
+        current = picker
+        picker.take([url])
+    }
+
+    private func present(_ controller: UIViewController) {
+        // Once the long-press menu has closed.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+            let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+            var top = window?.rootViewController
+            while let next = top?.presentedViewController { top = next }
+            guard let top else { self.finish(nil); return }
+            top.present(controller, animated: true)
+        }
+    }
+
+    private func finish(_ message: String?) {
+        if let message { game?.notice = message }
+        if let exported { try? FileManager.default.removeItem(at: exported.deletingLastPathComponent()) }
+        Self.current = nil
+    }
+
+    private func take(_ urls: [URL]) {
+        if exported != nil {
+            finish(urls.isEmpty ? nil : String(localized: "SAVE EXPORTED"))
+            return
+        }
+        guard !urls.isEmpty else { finish(nil); return }
+        game?.notice = String(localized: "IMPORTING SAVE…")
+        // The game the save is for is the one picked in the grid (A plays it).
+        game?.select(entry)
+        let target = entry
+        Task { @MainActor in
+            let message = await Task.detached(priority: .userInitiated) { RomLibrary.importSave(urls, for: target) }.value
+            self.finish(message)
+        }
+    }
+
+    nonisolated func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        MainActor.assumeIsolated { take(urls) }
+    }
+
+    nonisolated func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+        MainActor.assumeIsolated { finish(nil) }
     }
 }
 

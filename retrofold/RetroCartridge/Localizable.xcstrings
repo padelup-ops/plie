@@ -541,17 +541,6 @@
         }
       }
     },
-    "ALL GAMES": {
-      "comment": "Pause menu: quit to the list of the player's games",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MES JEUX"
-          }
-        }
-      }
-    },
     "ALL SHOWN": {
       "comment": "Settings: no cartridge is hidden",
       "localizations": {
@@ -911,6 +900,16 @@
         }
       }
     },
+    "CARTRIDGES VIEW": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AFFICHAGE DES CARTOUCHES"
+          }
+        }
+      }
+    },
     "CARTRIDGES, SKINS AND UPGRADES": {
       "localizations": {
         "fr": {
@@ -978,6 +977,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "EFFACER"
+          }
+        }
+      }
+    },
+    "CLOSE THE GAME FIRST, THEN IMPORT ITS SAVE": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FERME D'ABORD LE JEU, PUIS IMPORTE SA SAUVEGARDE"
           }
         }
       }
@@ -1659,6 +1668,16 @@
         }
       }
     },
+    "Export Save": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exporter la sauvegarde"
+          }
+        }
+      }
+    },
     "FAST FORWARD": {
       "comment": "Settings row",
       "localizations": {
@@ -1806,6 +1825,36 @@
         }
       }
     },
+    "Firmware: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firmware : %@"
+          }
+        }
+      }
+    },
+    "Firmware: installed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firmware : installé"
+          }
+        }
+      }
+    },
+    "Firmware: not installed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firmware : non installé"
+          }
+        }
+      }
+    },
     "Flag every mine": {
       "localizations": {
         "fr": {
@@ -1862,6 +1911,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Depuis Photos"
+          }
+        }
+      }
+    },
+    "GAME ADDED": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JEU AJOUTÉ"
           }
         }
       }
@@ -1937,12 +1996,32 @@
         }
       }
     },
+    "GENERATION %lld": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GÉNÉRATION %lld"
+          }
+        }
+      }
+    },
     "GRID": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "GRILLE"
+          }
+        }
+      }
+    },
+    "GYRO": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GYROSCOPE"
           }
         }
       }
@@ -1983,16 +2062,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Traverse un mur, ressors de l'autre côté."
-          }
-        }
-      }
-    },
-    "Grid": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Grille"
           }
         }
       }
@@ -2180,12 +2249,32 @@
         }
       }
     },
+    "Import Save": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importer une sauvegarde"
+          }
+        }
+      }
+    },
     "In use": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Utilisé"
+          }
+        }
+      }
+    },
+    "Installed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installé"
           }
         }
       }
@@ -2226,6 +2315,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Garde les boutons à l'écran quand une manette est connectée"
+          }
+        }
+      }
+    },
+    "Keys: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clés : %@"
+          }
+        }
+      }
+    },
+    "Keys: installed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clés : installées"
+          }
+        }
+      }
+    },
+    "Keys: not installed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clés : non installées"
           }
         }
       }
@@ -2299,6 +2418,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "LIGNES"
+          }
+        }
+      }
+    },
+    "LIST": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LISTE"
           }
         }
       }
@@ -2406,12 +2535,12 @@
         }
       }
     },
-    "List": {
+    "Less": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Liste"
+            "value": "Moins"
           }
         }
       }
@@ -3669,6 +3798,36 @@
         }
       }
     },
+    "SAVE EXPORTED": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SAUVEGARDE EXPORTÉE"
+          }
+        }
+      }
+    },
+    "SAVE IMPORTED": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SAUVEGARDE IMPORTÉE"
+          }
+        }
+      }
+    },
+    "SAVE IMPORTED (%lld FILES)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SAUVEGARDE IMPORTÉE (%lld FICHIERS)"
+          }
+        }
+      }
+    },
     "SAVE IMPORTED (%lld FILES). PRESS A TO PLAY": {
       "localizations": {
         "fr": {
@@ -3823,6 +3982,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "HABILLAGES"
+          }
+        }
+      }
+    },
+    "SLIDE BETWEEN BUTTONS": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GLISSER ENTRE LES BOUTONS"
           }
         }
       }
@@ -4175,6 +4344,16 @@
         }
       }
     },
+    "Slide a finger from a button on screen to another without lifting it": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glisse le doigt d'un bouton à l'écran à un autre sans le lever"
+          }
+        }
+      }
+    },
     "Sort": {
       "localizations": {
         "fr": {
@@ -4298,6 +4477,16 @@
         }
       }
     },
+    "THE SAVE COULDN'T BE IMPORTED": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LA SAUVEGARDE N'A PAS PU ÊTRE IMPORTÉE"
+          }
+        }
+      }
+    },
     "THE SWITCH ENGINE IS NOT IN THIS BUILD": {
       "localizations": {
         "fr": {
@@ -4354,6 +4543,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "CE JEU NE PEUT PAS ÊTRE OUVERT"
+          }
+        }
+      }
+    },
+    "THIS GAME HAS NO SAVE YET: PLAY IT AND SAVE FIRST": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CE JEU N'A PAS ENCORE DE SAUVEGARDE : JOUE ET SAUVEGARDE D'ABORD"
           }
         }
       }
@@ -4573,6 +4772,26 @@
         }
       }
     },
+    "The buttons on screen, the menu button and the FPS. At 0% they are invisible and still work": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les boutons à l'écran, le bouton menu et les FPS. À 0 % ils sont invisibles et fonctionnent toujours"
+          }
+        }
+      }
+    },
+    "The cartridges on the open display: a grid, or a list": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les cartouches sur l'écran ouvert : en grille ou en liste"
+          }
+        }
+      }
+    },
     "The classic rules.": {
       "localizations": {
         "fr": {
@@ -4623,12 +4842,12 @@
         }
       }
     },
-    "Tip: press SELECT twice to open this menu during a game.": {
+    "Tilt and turn the iPhone for the games that use motion controls (player 1)": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Astuce : appuie deux fois sur SELECT pour ouvrir ce menu en jeu."
+            "value": "Incline et tourne l'iPhone pour les jeux qui utilisent les commandes par mouvements (joueur 1)"
           }
         }
       }
@@ -4772,16 +4991,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "VSYNC"
-          }
-        }
-      }
-    },
-    "View": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Affichage"
           }
         }
       }

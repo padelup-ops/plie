@@ -464,7 +464,11 @@ enum ShotMode {
                     let outcome = RomLibrary.importAll([URL(fileURLWithPath: path)])
                     GamePakLog.write("import \(path): added \(outcome.added.count) skipped \(outcome.skipped) \(outcome.message ?? "")")
                     if let first = outcome.added.first {
-                        NotificationCenter.default.post(name: RomLibrary.imported, object: first.id)
+                        // The tests start the game they add; « -gamepakAddOnly YES » adds it as the player does
+                        // from Files (it joins the library, selected, and doesn't start).
+                        let plays = !UserDefaults.standard.bool(forKey: "gamepakAddOnly")
+                        NotificationCenter.default.post(name: RomLibrary.imported, object: first.id, userInfo: ["play": plays])
+                        if !plays { GamePakLog.snap("ajout-sans-jouer", after: 2) }
                     }
                 }
                 // « -gamepakOptions YES » : au bout de 5 s, sauvegarde dans l'emplacement 1, avance rapide 4x 3 s, un code de
@@ -505,8 +509,8 @@ enum ShotMode {
                     // Puis retour à la liste : B sur le jeu (demande de confirmation, photo), et A le supprime.
                     DispatchQueue.main.asyncAfter(deadline: .now() + 30) {
                         guard let pak = app.activeGame as? GamePakGame else { return }
-                        // As ALL GAMES in the pause menu: the grid of games must be there at once (photo 50 ms later).
-                        app.pauseMenuSelection = .games
+                        // As EJECT CARTRIDGE in the pause menu: the grid of games must be there at once (photo 50 ms later).
+                        app.pauseMenuSelection = .eject
                         app.pauseMenuPage = .main
                         let outcome = PauseMenu.handle(.buttonAPressed, appState: app, screenModes: [], currentScreen: .crt)
                         GamePakLog.write("all games: \(outcome), state \(pak.gameState)")
@@ -564,7 +568,7 @@ enum ShotMode {
                         GamePakLog.write("back to the library")
                         let outcome = RomLibrary.importAll([URL(fileURLWithPath: next)])
                         if let first = outcome.added.first {
-                            NotificationCenter.default.post(name: RomLibrary.imported, object: first.id)
+                            NotificationCenter.default.post(name: RomLibrary.imported, object: first.id, userInfo: ["play": true])
                         }
                     }
                 }

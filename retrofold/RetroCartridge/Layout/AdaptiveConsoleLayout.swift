@@ -27,7 +27,6 @@ public struct AdaptiveConsoleLayout: View {
     @Environment(StoreManager.self) private var storeManager
 
     /// The Game Pak asked for a game file.
-    @AppStorage(GameType.shelfViewKey) private var shelfView = GameType.shelfGrid
     @State private var importingROM = false
     @State private var lastImporterClose = Date.distantPast
 
@@ -287,17 +286,6 @@ public struct AdaptiveConsoleLayout: View {
                 open(\.isSettingsVisible)
             } label: {
                 Label("Settings", systemImage: "gearshape.fill")
-            }
-            // The open display's cartridges as a grid or as a list (the outer display has its carousel).
-            if !postureManager.isCompactWidth {
-                Menu {
-                    Picker("View", selection: $shelfView) {
-                        Label("Grid", systemImage: "square.grid.2x2").tag(GameType.shelfGrid)
-                        Label("List", systemImage: "list.bullet").tag(GameType.shelfList)
-                    }
-                } label: {
-                    Label("View", systemImage: "ellipsis")
-                }
             }
         }
         .visibilityPriority(.high)

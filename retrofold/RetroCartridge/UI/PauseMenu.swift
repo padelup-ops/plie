@@ -35,7 +35,6 @@ enum PauseMenuItem: Int, CaseIterable, Sendable {
     case gameOptions
     case saveState
     case loadState
-    case games
     case layout
     case speed
     case rewind
@@ -45,6 +44,8 @@ enum PauseMenuItem: Int, CaseIterable, Sendable {
     case smooth
     case pad
     case opacity
+    case slide
+    case gyro
     case gameSound
     case fps
     case buttons
@@ -70,9 +71,8 @@ enum PauseMenuItem: Int, CaseIterable, Sendable {
         case .resume: return String(localized: "CONTINUE", comment: "Pause menu: back to the game")
         case .saveState: return String(localized: "SAVE", comment: "Pause menu: save the game now, in the chosen slot")
         case .loadState: return String(localized: "LOAD", comment: "Pause menu: go back to the save in the chosen slot")
-        case .games: return String(localized: "ALL GAMES", comment: "Pause menu: quit to the list of the player's games")
         case .gameOptions: return String(localized: "SETTINGS", comment: "Pause menu: opens the settings page")
-        case .eject: return String(localized: "EJECT CARTRIDGE", comment: "Pause menu: back to the shelf of cartridges")
+        case .eject: return String(localized: "EJECT CARTRIDGE", comment: "Pause menu: out of the game (a Game Pak goes back to its games, the other cartridges to the shelf)")
         case .back: return String(localized: "BACK", comment: "Pause menu row")
         case .layout: return String(localized: "LAYOUT", comment: "Settings: console look or full screen")
         case .screen: return String(localized: "SCREEN STYLE", comment: "Settings: CRT, LCD… look of the screen")
@@ -83,6 +83,8 @@ enum PauseMenuItem: Int, CaseIterable, Sendable {
         case .screens: return String(localized: "DS SCREENS", comment: "Settings: how the DS screens share the display")
         case .pad: return String(localized: "BUTTONS", comment: "Settings: on-screen buttons over the game or beside it")
         case .opacity: return String(localized: "BUTTON OPACITY", comment: "Settings: how see-through the on-screen buttons are")
+        case .slide: return String(localized: "SLIDE BETWEEN BUTTONS", comment: "Settings: a finger slid from an on-screen button onto another presses that one")
+        case .gyro: return String(localized: "GYRO", comment: "Settings: the device's motion drives a Switch game's motion controls")
         case .buttons: return String(localized: "PHYSICAL CONTROLLER TYPE", comment: "Settings: Nintendo, Xbox or PlayStation controller")
         case .touchWithPad: return String(localized: "ON-SCREEN CONTROLS", comment: "Settings: the on-screen buttons stay while a controller is connected")
         case .cheats: return String(localized: "CHEATS", comment: "Settings row")
@@ -111,7 +113,6 @@ enum PauseMenuItem: Int, CaseIterable, Sendable {
         case .resume: return "play.fill"
         case .saveState: return "square.and.arrow.down.fill"
         case .loadState: return "clock.arrow.circlepath"
-        case .games: return "square.grid.2x2.fill"
         case .gameOptions: return "gearshape.fill"
         case .eject: return "eject.fill"
         case .back: return "chevron.left"
@@ -156,7 +157,7 @@ enum PauseMenu {
     static func items(_ appState: AppState) -> [PauseMenuItem] {
         if appState.pauseMenuPage == .game { return sections(appState).flatMap(\.items) + [.back] }
         guard let pak = pakGame(appState) else { return [.resume, .gameOptions, .eject] }
-        return [.resume] + (pak.canSnapshot ? [.saveState, .loadState] : []) + [.games, .gameOptions, .eject]
+        return [.resume] + (pak.canSnapshot ? [.saveState, .loadState] : []) + [.gameOptions, .eject]
     }
 
     /// Applies a press to the pause menu: from a controller, the console's buttons or a touch on the menu.
@@ -243,23 +244,23 @@ enum PauseMenu {
                 guard let pak, pak.loadSlot() else { return .ignored }
                 resume(appState)
                 return .confirmed
-            case .games:
-                guard let pak else { return .ignored }
-                appState.pauseMenuPage = .main
-                appState.pauseMenuSelection = .resume
-                pak.returnToLibrary()
-                // The grid of games takes over in this same pass: the console under it never shows.
-                appState.pakRevision &+= 1
-                return .confirmed
             case .gameOptions:
                 appState.pauseMenuPage = .game
                 appState.pauseMenuSelection = sections(appState).first?.items.first ?? .back
                 return .confirmed
             case .eject:
                 appState.pauseMenuPage = .main
-                // A Game Pak whose games show as a grid: straight back to the cartridges (the console and its
-                // list of games never show). Else the tube powers off first.
-                appState.ejectCartridge(showingPowerOff: pak == nil || GamePakSettings.libraryList)
+                if let pak {
+                    // Out of a Game Pak's game: back to that console's games (the cartridges are one more
+                    // eject away, from there).
+                    appState.pauseMenuSelection = .resume
+                    pak.returnToLibrary()
+                    // The grid of games takes over in this same pass: the console under it never shows.
+                    appState.pakRevision &+= 1
+                } else {
+                    // The tube powers off, then the cartridges.
+                    appState.ejectCartridge(showingPowerOff: true)
+                }
                 return .confirmed
             default:
                 return .ignored
@@ -288,7 +289,7 @@ enum PauseMenu {
             return (appState.isMusicOn ? on : off, true)
         case .sound:
             return (appState.isSoundOn ? on : off, true)
-        case .resume, .eject, .games, .gameOptions, .back:
+        case .resume, .eject, .gameOptions, .back:
             return nil
         default:
             guard let raw = pakGame(appState)?.optionValues[item] else { return nil }
@@ -476,7 +477,7 @@ struct PauseMenuOverlay: View {
                     slotTile(.loadState, selected: selected == .loadState, tight: tight)
                 }
             }
-            ForEach(items.filter { $0 == .games || $0 == .gameOptions || $0 == .eject }, id: \.self) { item in
+            ForEach(items.filter { $0 == .gameOptions || $0 == .eject }, id: \.self) { item in
                 Button {
                     act(item, .buttonAPressed)
                 } label: {
@@ -501,13 +502,6 @@ struct PauseMenuOverlay: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(PressScale())
-            }
-            if !tight {
-                Text("Tip: press SELECT twice to open this menu during a game.")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.white.opacity(0.35))
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 2)
             }
         }
     }

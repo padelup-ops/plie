@@ -31,12 +31,16 @@ struct GamePakDSScreen: View {
     /// The last release, which leaves a fading ring.
     @State private var releasePoint: CGPoint?
     @State private var releaseFade = false
+    /// Where the on-screen buttons are and which ones are held (SLIDE BETWEEN BUTTONS).
+    @State private var slide = PakSlide()
 
     var body: some View {
         GeometryReader { geo in
+            let upright = geo.size.height >= geo.size.width
+            // The menu button and the frames per second are as see-through as the buttons shown.
+            let ink = PadInk.fade * (buttonsOverGame(upright: upright) ? PadInk.over : 1)
             ZStack {
                 Color.black
-                let upright = geo.size.height >= geo.size.width
                 if let cover, !game.isDS, upright {
                     coverUpright(size: geo.size, cover: cover)
                 } else if let cover, !game.isDS, !(showsButtons && GamePakSettings.padBeside) {
@@ -46,23 +50,31 @@ struct GamePakDSScreen: View {
                     let keep = cover?.keep(upright: upright) ?? EdgeInsets()
                     let size = CGSize(width: max(0, geo.size.width - keep.leading - keep.trailing),
                                       height: max(0, geo.size.height - keep.top - keep.bottom))
-                    screens(size: size)
+                    screens(size: size, inset: keep.top)
                         .frame(width: size.width, height: size.height)
                         .padding(keep)
                 }
-                // With a controller there are no buttons on screen: the menu keeps one, in the top right corner.
-                if !showsButtons {
+                // The menu button is in the top right corner of the display whenever it is held sideways, and
+                // with a controller (no buttons on screen) upright too.
+                if !showsButtons || !upright {
                     let corner = cover?.menuCorner(upright: upright)
-                    PakMenuCorner(game: game, top: corner?.top, trailing: corner?.trailing)
+                    PakMenuCorner(game: game, top: corner?.top, trailing: corner?.trailing, opacity: ink)
+                }
+                // The frames per second, in the top left corner of the display: never under a rounded corner
+                // or the camera, whatever the picture's size.
+                if GamePakSettings.showFPS {
+                    let corner = cover?.fpsCorner(upright: upright)
+                    PakFPSCorner(game: game, top: corner?.top, leading: corner?.leading, opacity: ink)
                 }
             }
-            // A Switch game's on-screen buttons: the menu button midway between − and +, wherever the layout
-            // puts those two.
+            // A Switch game's on-screen buttons, held upright: the menu button midway between − and +, wherever
+            // the layout puts those two.
             .overlayPreferenceValue(PakPillPlaces.self) { places in
                 GeometryReader { proxy in
-                    if showsButtons, menuBetween, let minus = places[.select], let plus = places[.start] {
+                    if showsButtons, menuBetween, upright, let minus = places[.select], let plus = places[.start] {
                         let a = proxy[minus], b = proxy[plus]
                         menuButton(size: a.height * 1.3)
+                            .opacity(PadInk.fade)
                             .position(x: (a.midX + b.midX) / 2, y: (a.midY + b.midY) / 2)
                     }
                 }
@@ -73,20 +85,54 @@ struct GamePakDSScreen: View {
         .persistentSystemOverlays(.hidden)
     }
 
+    /// The buttons are drawn over the picture (more see-through there than beside or under it).
+    private func buttonsOverGame(upright: Bool) -> Bool {
+        let twoScreens = game.isDS && GamePakSettings.screens != .topOnly && GamePakSettings.screens != .bottomOnly
+        if twoScreens { return upright }
+        return !upright && !(showsButtons && GamePakSettings.padBeside)
+    }
+
+    /// Held sideways, the menu button is in the top right corner of the display and the frames per second in the
+    /// top left one: how far under a layout's top edge its columns of buttons start, to stay clear of both.
+    /// `inset`: where that top edge is on the display.
+    private func cornerReserve(inset: CGFloat) -> CGFloat {
+        let top = cover?.menuCorner(upright: false).top ?? 14
+        return max(0, top + PakMenuCorner.size + 6 - inset)
+    }
+
+    /// Held sideways: the size of a button, and where the columns start. Centred in the height when that leaves
+    /// the top corners free (the open Duo, an iPad); else lower, under the menu button, and a little smaller
+    /// when the room left is short (a Switch game's long columns on an iPhone).
+    private func sideways(byWidth: CGFloat, height: CGFloat, top: CGFloat = 0, bottom: CGFloat = 0,
+                          inset: CGFloat) -> (unit: CGFloat, top: CGFloat) {
+        let unit = min(byWidth, max(0, height - top - bottom) / tallness)
+        guard showsButtons else { return (unit, top) }
+        // A column's own height (`tallness` leaves some air around it).
+        let column: CGFloat = game.hasTouchSticks ? 8 : 5.2
+        let reserve = cornerReserve(inset: inset)
+        let start = top + (height - top - bottom - column * unit) / 2
+        guard start < reserve else { return (unit, top) }
+        let smaller = min(unit, max(0, height - bottom - reserve) / column)
+        return (smaller, max(top, 2 * reserve - (height - bottom) + column * smaller))
+    }
+
+    /// `inset`: where the layout's top edge is on the display.
     @ViewBuilder
-    private func screens(size: CGSize) -> some View {
+    private func screens(size: CGSize, inset: CGFloat) -> some View {
         let wide = size.width > size.height
         // How the player shares the display between the two screens (pause menu, GAME OPTIONS, SCREENS).
         let layout = GamePakSettings.screens
         let share = layout.topShare
         if !game.isDS {
-            single(size: size, wide: wide)
+            single(size: size, wide: wide, inset: inset)
         } else if layout == .topOnly || layout == .bottomOnly {
-            oneScreen(top: layout == .topOnly, size: size, wide: wide)
+            oneScreen(top: layout == .topOnly, size: size, wide: wide, inset: inset)
         } else if wide {
+            // With buttons, both screens start under the menu button (it is in the touch screen's corner).
+            let reserve = showsButtons ? cornerReserve(inset: inset) : 0
             HStack(spacing: 0) {
-                half(top: true, size: CGSize(width: size.width * share, height: size.height))
-                half(top: false, size: CGSize(width: size.width * (1 - share), height: size.height))
+                half(top: true, size: CGSize(width: size.width * share, height: size.height), reserve: reserve)
+                half(top: false, size: CGSize(width: size.width * (1 - share), height: size.height), reserve: reserve)
             }
         } else {
             VStack(spacing: 0) {
@@ -125,10 +171,8 @@ struct GamePakDSScreen: View {
         let width = stretched ? size.width : min(size.width, height * aspect)
         // The columns are 7.8 units tall with the sticks, 5 without.
         let unit = max(0, min(size.width / 9.4, (room - height) / (game.hasTouchSticks ? 8.3 : 5.6)))
-        // Right up to the top edge, the picture's top left corner is the display's rounded one.
-        let corner = cover.toTop && size.width - width < 48 ? CGSize(width: 20, height: 20) : CGSize.zero
         return VStack(spacing: 0) {
-            gameScreen(corner: corner)
+            gameScreen
                 .frame(width: width, height: height)
             if showsButtons {
                 HStack(alignment: .bottom) {
@@ -173,20 +217,18 @@ struct GamePakDSScreen: View {
         // there the buttons start under the camera.
         // Held the other way round, − and + (and the menu button between them) go in the strip the picture leaves
         // at the top, beside the camera; the rest of each column starts under the camera.
-        let padTop = high ? 26 : (low ? 14 : max(cover.top, 30))
+        // The columns also start under the menu button, which is in the top right corner.
         let padBottom = low || high ? 14 : cover.bottom
-        let unit = min(size.width / 14, max(0, size.height - padTop - padBottom) / tallness)
-        // The picture's top left corner is the display's: what is written there (the frames per second) keeps
-        // clear of the rounded corner, and of the camera when the display is held the other way round.
-        let inCorner = y < 24 && size.width - width < 48
-        let corner = !inCorner ? CGSize.zero : (high ? CGSize(width: CoverMargins.camera + 4, height: 14) : CGSize(width: 22, height: 20))
+        let fit = sideways(byWidth: size.width / 14, height: size.height, top: high ? 26 : (low ? 14 : max(cover.top, 30)),
+                           bottom: padBottom, inset: 0)
+        let unit = fit.unit, padTop = fit.top
         return ZStack(alignment: .top) {
-            gameScreen(corner: corner)
+            gameScreen
                 .frame(width: width, height: height)
                 .padding(.top, y)
             if showsButtons {
                 HStack(alignment: .center) {
-                    leftButtons(unit: unit, pillOnTop: high).frame(width: unit * 4.4)
+                    leftButtons(unit: unit, pillOnTop: high, menu: false).frame(width: unit * 4.4)
                     Spacer(minLength: 0)
                     rightButtons(unit: unit, pillOnTop: high).frame(width: unit * 4.4)
                 }
@@ -194,7 +236,7 @@ struct GamePakDSScreen: View {
                 .padding(.top, padTop)
                 .padding(.bottom, padBottom)
                 .frame(maxHeight: .infinity)
-                .opacity(PadInk.overall)
+                .opacity(PadInk.over)
             }
         }
         .frame(width: size.width, height: size.height, alignment: .top)
@@ -203,15 +245,16 @@ struct GamePakDSScreen: View {
     /// One screen (every console but the DS): in the middle when held sideways, the buttons on both sides;
     /// on top when held upright, the buttons under it.
     @ViewBuilder
-    private func single(size: CGSize, wide: Bool) -> some View {
+    private func single(size: CGSize, wide: Bool, inset: CGFloat) -> some View {
         if wide && showsButtons && !GamePakSettings.padBeside {
-            overGame(size: size) { gameScreen }
+            overGame(size: size, inset: inset) { gameScreen }
         } else if wide {
-            let unit = min(size.width / 17, size.height / tallness)
+            let fit = sideways(byWidth: size.width / 17, height: size.height, inset: inset)
+            let unit = fit.unit
             HStack(spacing: unit * 0.4) {
-                if showsButtons { leftButtons(unit: unit).frame(width: unit * 4.4) }
+                if showsButtons { leftButtons(unit: unit, menu: false).frame(width: unit * 4.4).padding(.top, fit.top) }
                 gameScreen
-                if showsButtons { rightButtons(unit: unit).frame(width: unit * 4.4) }
+                if showsButtons { rightButtons(unit: unit).frame(width: unit * 4.4).padding(.top, fit.top) }
             }
             .padding(.horizontal, unit * 0.4)
         } else {
@@ -239,15 +282,16 @@ struct GamePakDSScreen: View {
 
     /// One DS screen alone (the player chose TOP ONLY or TOUCH ONLY), with every button around it.
     @ViewBuilder
-    private func oneScreen(top: Bool, size: CGSize, wide: Bool) -> some View {
+    private func oneScreen(top: Bool, size: CGSize, wide: Bool, inset: CGFloat) -> some View {
         if wide && showsButtons && !GamePakSettings.padBeside {
-            overGame(size: size) { screen(top: top).frame(maxWidth: .infinity, maxHeight: .infinity) }
+            overGame(size: size, inset: inset) { screen(top: top).frame(maxWidth: .infinity, maxHeight: .infinity) }
         } else if wide {
-            let unit = min(size.width / 17, size.height / 6.8)
+            let fit = sideways(byWidth: size.width / 17, height: size.height, inset: inset)
+            let unit = fit.unit
             HStack(spacing: unit * 0.4) {
-                if showsButtons { leftButtons(unit: unit).frame(width: unit * 4.4) }
+                if showsButtons { leftButtons(unit: unit, menu: false).frame(width: unit * 4.4).padding(.top, fit.top) }
                 screen(top: top).frame(maxWidth: .infinity, maxHeight: .infinity)
-                if showsButtons { rightButtons(unit: unit).frame(width: unit * 4.4) }
+                if showsButtons { rightButtons(unit: unit).frame(width: unit * 4.4).padding(.top, fit.top) }
             }
             .padding(.horizontal, unit * 0.4)
         } else {
@@ -271,17 +315,20 @@ struct GamePakDSScreen: View {
 
     /// Held sideways, buttons over the game: the picture takes the whole display (on a regular iPhone, a
     /// Switch game is twice as wide as between two columns of buttons), the buttons see-through at its edges.
-    private func overGame<Screen: View>(size: CGSize, @ViewBuilder screen: () -> Screen) -> some View {
-        let unit = min(size.width / 17, size.height / tallness)
+    private func overGame<Screen: View>(size: CGSize, inset: CGFloat, @ViewBuilder screen: () -> Screen) -> some View {
+        let fit = sideways(byWidth: size.width / 17, height: size.height, inset: inset)
+        let unit = fit.unit
         return ZStack {
             screen()
             HStack(alignment: .center) {
-                leftButtons(unit: unit).frame(width: unit * 4.4)
+                leftButtons(unit: unit, menu: false).frame(width: unit * 4.4)
                 Spacer(minLength: 0)
                 rightButtons(unit: unit).frame(width: unit * 4.4)
             }
             .padding(.horizontal, unit * 0.6)
-            .opacity(PadInk.overall)
+            // Under the menu button when the columns would reach it.
+            .padding(.top, fit.top)
+            .opacity(PadInk.over)
         }
     }
 
@@ -294,15 +341,13 @@ struct GamePakDSScreen: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { game.overlayButton(b, false) }
     }
 
-    /// The running game, at its console's shape, without smoothing.
-    private var gameScreen: some View { gameScreen(corner: .zero) }
-
-    /// `corner`: what the frames per second keep clear of, from the picture's top left corner.
-    private func gameScreen(corner: CGSize) -> some View {
+    /// The running game, at its console's shape, without smoothing. The frames per second are written over the
+    /// display (PakFPSCorner), not in the picture.
+    private var gameScreen: some View {
         TimelineView(.animation) { timeline in
-            Canvas { [date = timeline.date, corner] context, size in
+            Canvas { [date = timeline.date] context, size in
                 _ = date
-                game.render(context: &context, size: size, corner: corner)
+                game.render(context: &context, size: size, fps: false)
             }
         }
         // The Switch's touch screen: fingers on the picture.
@@ -317,15 +362,15 @@ struct GamePakDSScreen: View {
     }
 
     /// One half of the open Duo: a DS screen near the fold's top, its buttons below.
-    private func half(top: Bool, size: CGSize) -> some View {
+    private func half(top: Bool, size: CGSize, reserve: CGFloat = 0) -> some View {
         let unit = min(size.width / 5.5, size.height / 9)
         return VStack(spacing: unit * 0.3) {
             screen(top: top)
                 .padding(.horizontal, unit * 0.35)
-                .padding(.top, unit * 0.5)
+                .padding(.top, max(unit * 0.5, reserve))
             if showsButtons {
                 Spacer(minLength: 0)
-                if top { leftButtons(unit: unit) } else { rightButtons(unit: unit) }
+                if top { leftButtons(unit: unit, menu: false) } else { rightButtons(unit: unit) }
                 Spacer(minLength: unit * 0.4)
             } else {
                 Spacer(minLength: 0)
@@ -400,8 +445,9 @@ struct GamePakDSScreen: View {
 
     // MARK: - Buttons
 
-    /// Under the top screen: L (and L2), the D-Pad, SELECT and pause.
-    private func leftButtons(unit: CGFloat, pillOnTop: Bool = false) -> some View {
+    /// Under the top screen: L (and L2), the D-Pad, SELECT and pause. `menu`: with the menu button (held
+    /// sideways it is in the top right corner of the display instead).
+    private func leftButtons(unit: CGFloat, pillOnTop: Bool = false, menu: Bool = true) -> some View {
         VStack(spacing: unit * 0.35) {
             if pillOnTop { pill(name(.select), .select, unit: unit) }
             HStack {
@@ -415,7 +461,7 @@ struct GamePakDSScreen: View {
                         .accessibilityLabel("Rewind")
                 }
                 // The Switch's menu button is midway between − and + instead (see the body).
-                if !menuBetween { menuButton(size: unit * 0.7) }
+                if menu && !menuBetween { menuButton(size: unit * 0.7) }
             }
             // The Switch: the left stick over the D-Pad, or the other way round (GAME OPTIONS).
             if game.hasTouchSticks && GamePakSettings.dpadOnTop { dpad(unit: unit) }
@@ -427,6 +473,7 @@ struct GamePakDSScreen: View {
             if !pillOnTop { pill(name(.select), .select, unit: unit) }
         }
         .frame(maxWidth: unit * 4.2)
+        .opacity(PadInk.fade)
     }
 
     /// Under the touch screen: R (and R2), the face buttons and START.
@@ -467,12 +514,13 @@ struct GamePakDSScreen: View {
             if !pillOnTop { pill(name(.start), .start, unit: unit) }
         }
         .frame(maxWidth: unit * 4.2)
+        .opacity(PadInk.fade)
     }
 
     /// A Switch game: the menu button sits midway between the − and + buttons, not in the left column.
     private var menuBetween: Bool { game.hasTouchSticks }
 
-    /// The on-screen menu button: opens the pause menu.
+    /// The on-screen menu button: opens the pause menu. The same ink as the other buttons (L, SELECT…).
     private func menuButton(size: CGFloat) -> some View {
         Button {
             game.pause()
@@ -480,11 +528,12 @@ struct GamePakDSScreen: View {
             // The symbol alone, centered in its bubble.
             Image(systemName: "line.3.horizontal")
                 .font(.system(size: size * 0.37, weight: .bold))
-                .foregroundStyle(.white.opacity(0.8))
+                .foregroundStyle(PadInk.label)
                 .frame(width: size, height: size)
-                .background(Circle().fill(Color.white.opacity(0.14)))
+                .background(Circle().fill(PadInk.fill(false)).overlay(Circle().stroke(PadInk.edge, lineWidth: 1.5)))
                 .contentShape(Circle())
         }
+        .buttonStyle(.plain)
         .accessibilityLabel("Menu")
     }
 
@@ -499,7 +548,7 @@ struct GamePakDSScreen: View {
     }
 
     private func key(_ symbol: String, _ b: PakButton, unit: CGFloat) -> some View {
-        PakHoldButton(game: game, button: b) { down in
+        PakHoldButton(game: game, button: b, slide: slide) { down in
             RoundedRectangle(cornerRadius: unit * 0.18, style: .continuous)
                 .fill(PadInk.fill(down))
                 .overlay(RoundedRectangle(cornerRadius: unit * 0.18, style: .continuous).stroke(PadInk.edge, lineWidth: 1.5))
@@ -512,7 +561,7 @@ struct GamePakDSScreen: View {
     @ViewBuilder
     private func round(_ title: String?, _ b: PakButton, unit: CGFloat) -> some View {
         if let title {
-            PakHoldButton(game: game, button: b) { down in
+            PakHoldButton(game: game, button: b, slide: slide) { down in
                 Circle()
                     .fill(Color(hex: "#F15BB5").opacity(down ? 1 : 0.55 + 0.45 * PadInk.strength))
                     .overlay(Circle().stroke(PadInk.edge, lineWidth: 1.5))
@@ -533,7 +582,7 @@ struct GamePakDSScreen: View {
     @ViewBuilder
     private func pill(_ title: String?, _ b: PakButton, unit: CGFloat) -> some View {
         if let title {
-            PakHoldButton(game: game, button: b) { down in
+            PakHoldButton(game: game, button: b, slide: slide) { down in
                 Capsule()
                     .fill(PadInk.fill(down))
                     .overlay(Capsule().stroke(PadInk.edge, lineWidth: 1.5))
@@ -603,6 +652,15 @@ struct CoverMargins: Equatable {
         if cameraIsLow || flipped { return (14, 14) }
         return (max(top, 30) + 8, max(side, 6) + 8)
     }
+
+    /// Where the frames per second go, from the top edge and the left one: the top left corner, inside its
+    /// rounding; held sideways the other way round, the camera is there and they sit beside it.
+    func fpsCorner(upright: Bool) -> (top: CGFloat, leading: CGFloat) {
+        if upright { return (16, 18) }
+        if flipped { return (16, Self.camera + 6) }
+        if cameraIsLow { return (16, 18) }
+        return (max(top, 30) + 8, max(side, 6) + 10)
+    }
 }
 
 /// The menu button of a game played with a controller, where no other button is on screen: small, in the top
@@ -612,18 +670,23 @@ struct PakMenuCorner: View {
     /// How far from the top edge and the right one; nil: just inside the display's own safe area.
     var top: CGFloat?
     var trailing: CGFloat?
+    /// As see-through as the on-screen buttons (BUTTON OPACITY). At 0 it is invisible, and still there.
+    var opacity: Double = PadInk.overall
+
+    static let size: CGFloat = 36
 
     var body: some View {
         GeometryReader { geo in
             Button {
                 game.pause()
             } label: {
+                // The same ink as the other buttons (L, SELECT…).
                 Image(systemName: "line.3.horizontal")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.9))
-                    .frame(width: 38, height: 38)
-                    .background(Circle().fill(Color.black.opacity(0.45)))
-                    .overlay(Circle().stroke(Color.white.opacity(0.35), lineWidth: 1))
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(PadInk.label)
+                    .frame(width: Self.size, height: Self.size)
+                    .background(Circle().fill(PadInk.fill(false)).overlay(Circle().stroke(PadInk.edge, lineWidth: 1.5)))
+                    .opacity(opacity)
                     .contentShape(Circle().inset(by: -6))
             }
             .buttonStyle(.plain)
@@ -632,6 +695,53 @@ struct PakMenuCorner: View {
             .padding(.trailing, trailing ?? max(geo.safeAreaInsets.trailing, 6) + 8)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
         }
+    }
+}
+
+/// The frames per second of a game that takes the whole display: written like a button of the pad (the same ink,
+/// as see-through), in the top left corner of the display, inside its rounding and clear of the camera. It is
+/// over the display, not in the picture: nothing cuts it off, whatever the picture's size and place.
+struct PakFPSCorner: View {
+    let game: GamePakGame
+    /// How far from the top edge and the left one; nil: just inside the display's own safe area.
+    var top: CGFloat?
+    var leading: CGFloat?
+    var opacity: Double = PadInk.overall
+
+    var body: some View {
+        GeometryReader { geo in
+            TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+                if game.gameState == .playing {
+                    Text(verbatim: "\(game.fps) FPS")
+                        .font(.pixel(11, bold: true))
+                        .foregroundStyle(PadInk.label)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .padding(.horizontal, 10)
+                        .frame(height: 24)
+                        .background(Capsule().fill(PadInk.fill(false)).overlay(Capsule().stroke(PadInk.edge, lineWidth: 1.5)))
+                        .opacity(opacity)
+                }
+            }
+            .padding(.top, top ?? max(geo.safeAreaInsets.top, 6) + 10)
+            .padding(.leading, leading ?? max(geo.safeAreaInsets.leading, 6) + 12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// SLIDE BETWEEN BUTTONS: where each on-screen button is on the display, and which ones a finger is on. A finger
+/// put down on a button and slid onto another lets go of the first and presses the second.
+@MainActor @Observable final class PakSlide {
+    @ObservationIgnored var frames: [PakButton: CGRect] = [:]
+    var down: Set<PakButton> = []
+
+    /// The button under a point of the display (the nearest one when two are that close).
+    func button(at point: CGPoint) -> PakButton? {
+        frames.filter { $0.value.insetBy(dx: -3, dy: -3).contains(point) }
+            .min { hypot($0.value.midX - point.x, $0.value.midY - point.y) < hypot($1.value.midX - point.x, $1.value.midY - point.y) }?.key
     }
 }
 
@@ -667,33 +777,51 @@ private struct PakHoldIcon: View {
     }
 }
 
-/// A button held while the finger stays on it.
+/// A button held while the finger stays on it. With SLIDE BETWEEN BUTTONS, the finger that slides onto another
+/// button lets go of this one and holds that one instead (off every button, it keeps the last one held).
 private struct PakHoldButton<Label: View>: View {
     let game: GamePakGame
     let button: PakButton
+    let slide: PakSlide
     @ViewBuilder let label: (Bool) -> Label
-    @State private var down = false
+    /// The button this finger holds now: this one when it came down, another once it slid there.
+    @State private var held: PakButton?
 
     var body: some View {
+        let down = slide.down.contains(button)
         label(down)
             .scaleEffect(down ? 0.88 : 1)
             .shadow(color: .white.opacity(down ? 0.45 : 0), radius: down ? 8 : 0)
             .animation(.easeOut(duration: 0.08), value: down)
             .contentShape(Rectangle())
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { slide.frames[button] = $0 }
+            .onDisappear { slide.frames[button] = nil }
             .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { _ in
-                        guard !down else { return }
-                        down = true
-                        game.overlayButton(button, true)
-                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                DragGesture(minimumDistance: 0, coordinateSpace: .global)
+                    .onChanged { value in
+                        guard let now = held else { press(button); return }
+                        guard GamePakSettings.slideButtons, let over = slide.button(at: value.location), over != now else { return }
+                        release(now)
+                        press(over)
                     }
                     .onEnded { _ in
-                        down = false
-                        game.overlayButton(button, false)
+                        if let now = held { release(now) }
+                        held = nil
                     }
             )
             .accessibilityAddTraits(.isButton)
+    }
+
+    private func press(_ b: PakButton) {
+        held = b
+        slide.down.insert(b)
+        game.overlayButton(b, true)
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+
+    private func release(_ b: PakButton) {
+        slide.down.remove(b)
+        game.overlayButton(b, false)
     }
 }
 
@@ -757,11 +885,19 @@ private struct PakStick: View {
 
 
 /// The on-screen buttons' ink, from the BUTTON OPACITY setting: faint and see-through at 30 %, solid dark keys with
-/// white edges at 100 % (readable over a white game as well as a black one).
+/// white edges at 100 % (readable over a white game as well as a black one). Under 30 % the faint buttons fade
+/// out altogether, down to nothing at 0 % (they are still there under the finger). The menu button and the
+/// frames per second are written with the same ink.
 enum PadInk {
-    /// 0 at the lowest setting (30 %), 1 at 100 %.
+    /// 0 at 30 % and under, 1 at 100 %.
     static var strength: Double { min(1, max(0, Double(GamePakSettings.padOpacity - 30) / 70)) }
-    static var overall: Double { 0.55 + 0.45 * strength }
+    /// Under 30 %: how much is left of the buttons (1 from 30 % up).
+    static var fade: Double { min(1, max(0, Double(GamePakSettings.padOpacity) / 30)) }
+    /// The buttons drawn over the picture.
+    /// Drawn over the picture, the buttons are more see-through than beside or under it.
+    static var over: Double { 0.55 + 0.45 * strength }
+    /// The menu button and the frames per second over the picture.
+    static var overall: Double { over * fade }
     static func fill(_ down: Bool) -> Color {
         down ? Color(white: 0.42).opacity(0.6 + 0.4 * strength) : Color(white: 0.13).opacity(0.3 + 0.7 * strength)
     }

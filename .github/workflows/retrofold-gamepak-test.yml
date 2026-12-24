@@ -410,6 +410,15 @@ jobs:
             [ "$O" = "landscapeLeft" ] && jeu jeu-fps-inverse-haut 11 -gamepakTouchPad YES -gamePak.fps YES -coverFlipped YES -gamePak.coverToTop YES $COUCHE
             # Une manette connectée, les boutons gardés à l'écran (COMMANDES À L'ÉCRAN).
             jeu jeu-manette-boutons 11 -gamepakController YES -gamePak.touchWithPad YES -gamePak.coverToTop NO $COUCHE
+            # Lot 10 : le menu et les FPS à l'encre des boutons, à 100 % puis à 0 % (invisibles), sans les boutons aussi.
+            jeu jeu-fps-opaque 11 -gamepakTouchPad YES -gamePak.fps YES -gamePak.padOpacity 100 -gamePak.coverToTop NO $COUCHE
+            jeu jeu-fps-invisible 11 -gamepakTouchPad YES -gamePak.fps YES -gamePak.padOpacity 0 -gamePak.coverToTop NO $COUCHE
+            jeu jeu-fps-manette 11 -gamepakController YES -gamePak.fps YES -gamePak.coverToTop NO $COUCHE
+            # Un jeu ajouté rejoint la bibliothèque sans démarrer.
+            cp roms/dmg-acid2.gb "$DATA/Documents/ajout-$O.gb"
+            vue ajout 10 -AppleLanguages "(en)" -coverPlay YES -shot gamepak -gamepakType "Game Boy Pak" \
+              -gamepakROM "$DATA/Documents/ajout-$O.gb" -gamepakAddOnly YES $COUCHE
+            grep -E 'ajout|added|import' "$DATA/Documents/gamepak-log.txt" 2>/dev/null | cut -d' ' -f4- | tee -a out/journal.txt
             # Le réglage changé pendant le jeu : une prise avant (7 s), une après (9 s + 3).
             xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
             xcrun simctl spawn "$UDID" defaults delete "$BID" gamePak.coverToTop > /dev/null 2>&1
@@ -440,6 +449,27 @@ jobs:
           xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
           tourne portrait
           DUO_HINGE_DEVICE=$UDID "$H" open 2>&1 | tail -2 | tee -a out/journal.txt
+          # Lot 10, écran intérieur (déplié) : le menu en haut à droite et les FPS, debout et couché ; les réglages.
+          sleep 5
+          for O in portrait landscapeLeft; do
+            tourne $O
+            COUCHE=""; [ "$O" = "landscapeLeft" ] && COUCHE="-shotOrient landscapeLeft"
+            vue ouvert-jeu-fps 11 -AppleLanguages "(en)" -shot gamepak -gamepakType "Game Boy Pak" \
+              -gamepakROM "$DATA/Documents/couverture.gb" -gamepakSticks YES -gamepakTouchPad YES -gamePak.fps YES $COUCHE
+            vue ouvert-jeu-fps-plein 11 -AppleLanguages "(en)" -shot gamepak -gamepakType "Game Boy Pak" \
+              -gamepakROM "$DATA/Documents/couverture.gb" -gamepakSticks YES -gamepakTouchPad YES -gamePak.fps YES -gamePak.fullScreen YES $COUCHE
+            vue ouvert-reglages 7 -AppleLanguages "(en)" -shot settings $COUCHE
+            vue ouvert-etagere 7 -AppleLanguages "(en)" $COUCHE
+            xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
+            rm -f "$DATA/Documents/gamepak-log.txt"
+            xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" -gamepakTouchPad YES -shot gamepak \
+              -gamepakType "Game Boy Pak" -gamepakROM "$DATA/Documents/couverture.gb" -gamepakSticks YES \
+              -gamepakOptions YES $COUCHE > /dev/null 2>&1
+            attends "options: paused"; sleep 0.8; photo "ouvert-pause-$O"
+            attends "options: settings"; sleep 0.8; photo "ouvert-pause-reglages-$O"
+          done
+          xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
+          tourne portrait
           # Plus légères à publier.
           for F in out/plie/*.png; do sips -s format jpeg -s formatOptions 85 "$F" --out "${F%.png}.jpg" > /dev/null 2>&1 && rm -f "$F"; done
           ls out/plie | wc -l | tee -a out/journal.txt

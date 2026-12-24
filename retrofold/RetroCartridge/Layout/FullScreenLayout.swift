@@ -306,7 +306,8 @@ public struct FullScreenLayout: View {
                     highScore: appState.highScore(for: game),
                     isSelected: game == appState.selectedGameType,
                     isLocked: isLocked,
-                    achievements: AchievementTracker.tally(for: game, progress: appState.progress)
+                    achievements: AchievementTracker.tally(for: game, progress: appState.progress),
+                    haloed: false
                 )
                 // Sliding down into the slot, behind the shelf
                 .offset(y: isInserting ? width * 0.35 : 0)
@@ -589,8 +590,19 @@ struct ShelfEditor: View {
                 }
             } icon: {
                 Image(systemName: game.symbolName)
-                    .foregroundStyle(Color(hex: game.cartridgeColorHex))
+                    .foregroundStyle(Self.symbolColor(game.cartridgeColorHex))
             }
         }
+    }
+
+    /// A cartridge's colour for its symbol in the list, which is dark: a dark colour (the Game Gear's, the Mega
+    /// Drive's) is lightened, or its symbol can't be seen.
+    private static func symbolColor(_ hex: String) -> Color {
+        var value: UInt64 = 0
+        Scanner(string: hex.replacingOccurrences(of: "#", with: "")).scanHexInt64(&value)
+        let r = Double((value >> 16) & 0xFF) / 255, g = Double((value >> 8) & 0xFF) / 255, b = Double(value & 0xFF) / 255
+        guard 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.3 else { return Color(hex: hex) }
+        let mix = 0.6
+        return Color(red: r + (1 - r) * mix, green: g + (1 - g) * mix, blue: b + (1 - b) * mix)
     }
 }

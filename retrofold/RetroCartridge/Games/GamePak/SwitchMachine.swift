@@ -12,6 +12,7 @@
 
 import CommonCrypto
 import CoreGraphics
+import CoreMotion
 import Darwin
 import Foundation
 import GameController
@@ -50,6 +51,12 @@ final class SwitchEngine: @unchecked Sendable {
     /// buttons and sticks (player 0 is the first, the same pad as `input`).
     let players: (@convention(c) (Int32) -> Void)?
     let inputPlayer: (@convention(c) (Int32, Int64, Int32, Int32, Int32, Int32) -> Void)?
+    /// The device's motion for player 1's controller (engines built before it lack it): on or off, the
+    /// acceleration in g, the rotation in degrees a second.
+    let motion: (@convention(c) (Int32, Float, Float, Float, Float, Float, Float) -> Void)?
+    /// The installed firmware's version, as UTF-8 text in the buffer: its length, or 0 (no firmware, keys that
+    /// can't read it, or a game running). Takes the data folder and MoltenVK's path, as a game does.
+    let firmwareVersion: (@convention(c) (UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafeMutablePointer<UInt8>, Int32) -> Int32)?
 
     private init() throws {
         guard let image = dlopen(Self.path, RTLD_NOW | RTLD_LOCAL) else { throw CocoaError(.executableLoad) }
@@ -71,6 +78,87 @@ final class SwitchEngine: @unchecked Sendable {
         keyboardReply = optional("texel_switch_keyboard_reply")
         players = optional("texel_switch_players")
         inputPlayer = optional("texel_switch_input_player")
+        motion = optional("texel_switch_motion")
+        firmwareVersion = optional("texel_switch_firmware_version")
+    }
+}
+
+// MARK: - Motion (GYRO)
+
+/// GYRO: the device's own motion (Core Motion) is player 1's controller's, for the games that are aimed or
+/// steered by moving the console. Sent a hundred times a second, in the axes of the display as it is held
+/// (x to its right, y to its top, z out of it), the way MeloNX feeds its gamepads from the phone held sideways:
+/// the acceleration (gravity included) with z turned round, the rotation with y and z turned round.
+final class SwitchMotion: @unchecked Sendable {
+    private let manager = CMMotionManager()
+    private let queue = OperationQueue()
+    private let send: @convention(c) (Int32, Float, Float, Float, Float, Float, Float) -> Void
+    private let lock = NSLock()
+    private var running = false
+    /// How the display is held, looked up on the main thread twice a second.
+    private var orientation = UIInterfaceOrientation.portrait
+    private var samples = 0
+
+    init(send: @escaping @convention(c) (Int32, Float, Float, Float, Float, Float, Float) -> Void) {
+        self.send = send
+        queue.maxConcurrentOperationCount = 1
+        queue.qualityOfService = .userInteractive
+    }
+
+    var isAvailable: Bool { manager.isDeviceMotionAvailable }
+
+    func start() {
+        lock.lock(); defer { lock.unlock() }
+        guard !running, manager.isDeviceMotionAvailable else { return }
+        running = true
+        samples = 0
+        manager.deviceMotionUpdateInterval = 1.0 / 100
+        manager.startDeviceMotionUpdates(to: queue) { [weak self] motion, _ in
+            guard let self, let motion else { return }
+            self.lock.lock()
+            let on = self.running
+            let held = self.orientation
+            let refresh = self.samples % 50 == 0
+            self.samples &+= 1
+            self.lock.unlock()
+            guard on else { return }
+            if refresh { self.lookUpOrientation() }
+            let a = (x: motion.gravity.x + motion.userAcceleration.x, y: motion.gravity.y + motion.userAcceleration.y,
+                     z: motion.gravity.z + motion.userAcceleration.z)
+            let r = motion.rotationRate
+            // From the device's own axes (x to the right and y to the top of the display held upright) to the
+            // display's as it is held now.
+            let t: (ax: Double, ay: Double, rx: Double, ry: Double)
+            switch held {
+            case .landscapeRight: t = (-a.y, a.x, -r.y, r.x)
+            case .landscapeLeft: t = (a.y, -a.x, r.y, -r.x)
+            case .portraitUpsideDown: t = (-a.x, -a.y, -r.x, -r.y)
+            default: t = (a.x, a.y, r.x, r.y)
+            }
+            let degrees = 180 / Double.pi
+            self.send(1, Float(t.ax), Float(t.ay), Float(-a.z), Float(t.rx * degrees), Float(-t.ry * degrees), Float(-r.z * degrees))
+        }
+    }
+
+    func stop() {
+        lock.lock()
+        let was = running
+        running = false
+        lock.unlock()
+        guard was else { return }
+        manager.stopDeviceMotionUpdates()
+        // The controller's sensor goes back to rest.
+        send(0, 0, 0, 0, 0, 0, 0)
+    }
+
+    private func lookUpOrientation() {
+        DispatchQueue.main.async { [weak self] in
+            let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+            guard let self, let held = scene?.effectiveGeometry.interfaceOrientation, held != .unknown else { return }
+            self.lock.lock()
+            self.orientation = held
+            self.lock.unlock()
+        }
     }
 }
 
@@ -246,6 +334,60 @@ enum SwitchSystemFiles {
     static var firmwareFolder: URL { dataDirectory.appendingPathComponent("bis/system/Contents/registered", isDirectory: true) }
 
     static var hasKeys: Bool { FileManager.default.fileExists(atPath: keysURL.path) }
+
+    // MARK: Versions (shown in the Switch Pak's menu)
+
+    /// The firmware each generation of master key came with (master_key_00 is 1.0.0's…).
+    private static let keyGenerations = ["1.0.0", "3.0.0", "3.0.1", "4.0.0", "5.0.0", "6.0.0", "6.2.0", "7.0.0", "8.1.0", "9.0.0",
+                                         "9.1.0", "12.1.0", "13.0.0", "14.0.0", "15.0.0", "16.0.0", "17.0.0", "18.0.0", "19.0.0",
+                                         "20.0.0", "21.0.0"]
+
+    /// The keys' version: the firmware their newest master key came with (« 19.0.0+ »: that firmware and the
+    /// ones after it, up to the next key). nil: no prod.keys, or none of these keys in it.
+    static var keysVersion: String? {
+        guard let data = try? Data(contentsOf: keysURL), data.count <= 4 << 20, let text = String(data: data, encoding: .utf8) else { return nil }
+        var newest = -1
+        for line in text.split(whereSeparator: \.isNewline) {
+            let pair = line.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
+            guard pair.count == 2, pair[0].hasPrefix("master_key_"), pair[1].contains(where: { $0 != "0" }),
+                  let index = Int(pair[0].dropFirst("master_key_".count), radix: 16) else { continue }
+            newest = max(newest, index)
+        }
+        guard newest >= 0 else { return nil }
+        return newest < keyGenerations.count ? keyGenerations[newest] + "+"
+            : String(localized: "GENERATION \(newest + 1)", comment: "Switch keys newer than the known firmware versions")
+    }
+
+    /// What tells one set of system files from another: the firmware's folder and the keys, by date.
+    static var versionStamp: String {
+        func date(_ url: URL) -> Int {
+            Int(((try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast).timeIntervalSince1970)
+        }
+        return "\(date(firmwareFolder))-\(date(keysURL))"
+    }
+
+    /// The installed firmware's version as last read (see readFirmwareVersion), if the files haven't changed since.
+    static var knownFirmwareVersion: String? {
+        let defaults = UserDefaults.standard
+        return defaults.string(forKey: "switch.firmwareStamp") == versionStamp ? defaults.string(forKey: "switch.firmwareVersion") : nil
+    }
+
+    /// Asks the engine for the installed firmware's version (« 19.0.1 ») and remembers it. nil: no firmware, keys
+    /// that can't read it, an engine built before it could tell, or a game running. Takes a second or two the
+    /// first time: not for the main thread.
+    static func readFirmwareVersion() -> String? {
+        if let known = knownFirmwareVersion { return known }
+        guard hasFirmware, hasKeys, !SwitchSaves.engineBusy, let engine = try? SwitchEngine.shared.get(),
+              let read = engine.firmwareVersion else { return nil }
+        let stamp = versionStamp
+        let vulkan = (Bundle.main.privateFrameworksPath ?? "") + "/MoltenVK.framework/MoltenVK"
+        var buffer = [UInt8](repeating: 0, count: 64)
+        let count = buffer.withUnsafeMutableBufferPointer { read(dataDirectory.path, vulkan, $0.baseAddress!, Int32($0.count)) }
+        guard count > 0, let version = String(bytes: buffer.prefix(Int(count)), encoding: .utf8) else { return nil }
+        UserDefaults.standard.set(version, forKey: "switch.firmwareVersion")
+        UserDefaults.standard.set(stamp, forKey: "switch.firmwareStamp")
+        return version
+    }
     static var hasFirmware: Bool {
         ((try? FileManager.default.contentsOfDirectory(atPath: firmwareFolder.path)) ?? []).contains { $0.hasSuffix(".nca") }
     }
@@ -470,6 +612,10 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
     let hasTouch: Bool
     /// The engine takes two to four players (one built before that has a single pad).
     var takesPlayers: Bool { engine.players != nil && engine.inputPlayer != nil }
+    /// The engine takes the device's motion, and the device has it (GYRO shows then).
+    var takesMotion: Bool { motion?.isAvailable == true }
+    /// GYRO: started and stopped with the setting, a few times a second (see sendInput), and with the game.
+    private let motion: SwitchMotion?
     private(set) var failure: String?
     private(set) var finished = false
 
@@ -508,6 +654,7 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
             return nil
         }
         self.engine = engine
+        motion = engine.motion.map { SwitchMotion(send: $0) }
         hasTouch = engine.touch != nil
         engine.keyboardHandler?(unsafeBitCast(SwitchKeyboard.show, to: UnsafeMutableRawPointer.self))
         Self.needsFirmware = false; Self.needsUpdate = false; Self.damaged = false; Self.engineMessage = nil
@@ -718,7 +865,10 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
 
     private func sendInput() {
         guard !stopped else { return }
-        if playerTick % 20 == 0 { refreshPlayers() }
+        if playerTick % 20 == 0 {
+            refreshPlayers()
+            if GamePakSettings.gyro { motion?.start() } else { motion?.stop() }
+        }
         playerTick &+= 1
         let screen = screenState()
         // Players 2 to 4, each from their own controller, or from the screen for the one who picked it (nothing
@@ -772,6 +922,9 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
         if paused {
             engine.input(0, 0, 0, 0, 0); lastMask = -1
             releaseExtraPlayers()
+            // Starts again with the game (sendInput).
+            motion?.stop()
+            playerTick = 0
         }
     }
 
@@ -794,6 +947,7 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
         stopped = true
         engine.input(0, 0, 0, 0, 0)
         releaseExtraPlayers()
+        motion?.stop()
         engine.stop()
     }
 }

@@ -117,7 +117,8 @@ public struct CoverScreenLayout: View {
                     highScore: appState.highScore(for: game),
                     isSelected: game == appState.selectedGameType,
                     isLocked: !storeManager.isUnlocked(game),
-                    achievements: AchievementTracker.tally(for: game, progress: appState.progress)
+                    achievements: AchievementTracker.tally(for: game, progress: appState.progress),
+                    haloed: false
                 )
                 .frame(width: cartridgeWidth)
                 .padding(.vertical, 20)

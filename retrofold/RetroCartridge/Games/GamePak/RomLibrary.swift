@@ -192,7 +192,8 @@ extension PakButton {
 enum RomLibrary {
     /// Asked by the Game Pak when the player picks "Load a game".
     static let importRequested = Notification.Name("RetroFold.importROM")
-    /// Sent after a file was added, with the entry's id as the object.
+    /// Sent after a file was added, with the entry's id as the object when it is the only one: the game joins the
+    /// library, selected. It doesn't start (the tests start theirs: "play" in the user info).
     static let imported = Notification.Name("RetroFold.romImported")
 
     /// Any file or folder: Files greys out what it doesn't know, and game files often have no registered type.
@@ -528,6 +529,118 @@ enum RomLibrary {
             if (try? fm.copyItem(at: f, to: dest)) != nil { SavesSeen.note(dest) }
         }
         if playedSince != nil { SavesSeen.save() }
+    }
+
+    // MARK: - A game's save, exported or imported by hand (held down on the game)
+
+    /// The files in a game's own folder of saves (a DS save, PlayStation memory cards, a 3DS game's data).
+    private static func saveFiles(_ e: RomEntry) -> [URL] {
+        var list: [URL] = []
+        let walker = FileManager.default.enumerator(at: saveFolder(e), includingPropertiesForKeys: [.isRegularFileKey],
+                                                    options: [.skipsHiddenFiles])
+        while let f = walker?.nextObject() as? URL {
+            if (try? f.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true { list.append(f) }
+        }
+        return list
+    }
+
+    /// A copy of the game's save to hand to Files, named after the game: its save file (« Title (GB).sav »), or
+    /// its folder of save files (a Switch game's, memory cards…), with the save file inside when the game has
+    /// both. nil: the game has no save yet (or it is a Switch game still closing).
+    static func exportableSave(of e: RomEntry) -> URL? {
+        let fm = FileManager.default
+        let out = fm.temporaryDirectory.appendingPathComponent("save-export-" + UUID().uuidString, isDirectory: true)
+        guard (try? fm.createDirectory(at: out, withIntermediateDirectories: true)) != nil else { return nil }
+        let name = backupName(e)
+        let folderCopy = out.appendingPathComponent(name, isDirectory: true)
+        if e.system == .ns {
+            // The save as the console last committed it.
+            guard !SwitchSaves.engineBusy, let folder = SwitchSaves.folder(of: e) else { return nil }
+            let committed = folder.appendingPathComponent("0", isDirectory: true)
+            guard !((try? fm.contentsOfDirectory(atPath: committed.path)) ?? []).isEmpty else { return nil }
+            return (try? fm.copyItem(at: committed, to: folderCopy)) != nil ? folderCopy : nil
+        }
+        let battery = (try? Data(contentsOf: batteryURL(e))).flatMap { $0.isEmpty ? nil : $0 }
+        if !saveFiles(e).isEmpty {
+            guard (try? fm.copyItem(at: saveFolder(e), to: folderCopy)) != nil else { return nil }
+            try? battery?.write(to: folderCopy.appendingPathComponent(name + ".sav"))
+            return folderCopy
+        }
+        guard let battery else { return nil }
+        let file = out.appendingPathComponent(name + ".sav")
+        return (try? battery.write(to: file)) != nil ? file : nil
+    }
+
+    /// Replaces the game's save with what the player picked in Files: a save file, several, or a folder of them
+    /// (what Export Save gives, or a save from another emulator). The save it replaces is kept aside. The
+    /// message to show. Not for the main thread (a Switch game may still be closing).
+    static func importSave(_ urls: [URL], for e: RomEntry) -> String {
+        if e.system == .ns { return SwitchSaves.importWhenIdle(urls, game: romURL(e)) }
+        guard running != e.id else { return String(localized: "CLOSE THE GAME FIRST, THEN IMPORT ITS SAVE") }
+        let fm = FileManager.default
+        // What was picked: (path inside the save, contents).
+        var picked: [(String, Data)] = []
+        for url in urls {
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            var isDir: ObjCBool = false
+            guard fm.fileExists(atPath: url.path, isDirectory: &isDir) else { continue }
+            if !isDir.boolValue {
+                if !url.lastPathComponent.hasPrefix("."), let data = try? Data(contentsOf: url), !data.isEmpty {
+                    picked.append((url.lastPathComponent, data))
+                }
+                continue
+            }
+            let root = url.standardizedFileURL.path
+            let walker = fm.enumerator(at: url, includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles])
+            while let f = walker?.nextObject() as? URL, picked.count < 500 {
+                guard (try? f.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true,
+                      let data = try? Data(contentsOf: f), !data.isEmpty else { continue }
+                picked.append((String(f.standardizedFileURL.path.dropFirst(root.count)).trimmingCharacters(in: CharacterSet(charactersIn: "/")), data))
+            }
+        }
+        guard !picked.isEmpty else { return String(localized: "NO SAVE FILES IN WHAT YOU PICKED") }
+        let existing = saveFiles(e)
+        let hasBattery = fm.fileExists(atPath: batteryURL(e).path)
+        keepAside(batteryURL(e), name: e.id)
+        keepAside(saveFolder(e), name: e.id + "-saves")
+        func write(_ data: Data, to url: URL) -> Bool {
+            try? fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            return (try? data.write(to: url, options: .atomic)) != nil
+        }
+        var count = 0
+        if picked.count == 1, e.system != .n3ds, existing.count <= 1 {
+            // One save file. A console that keeps its one save in its folder (under a name of its own) takes it
+            // there, under that name; the others take it as their save file.
+            let (name, data) = picked[0]
+            if let only = existing.first, !hasBattery || only.pathExtension.lowercased() == (name as NSString).pathExtension.lowercased() {
+                if write(data, to: only) { count = 1 }
+            } else if write(data, to: batteryURL(e)) {
+                count = 1
+            }
+        } else if picked.count == 1 {
+            // One file for a game that keeps several (memory cards…): the one of that name, or the only one of
+            // that kind.
+            let (name, data) = picked[0]
+            let kind = (name as NSString).pathExtension.lowercased()
+            let sameKind = existing.filter { $0.pathExtension.lowercased() == kind }
+            if let twin = existing.first(where: { $0.lastPathComponent.lowercased() == name.lowercased() }) ?? (sameKind.count == 1 ? sameKind.first : nil) {
+                if write(data, to: twin) { count = 1 }
+            } else if e.system == .n3ds, write(data, to: saveFolder(e).appendingPathComponent(name)) {
+                count = 1
+            }
+        } else {
+            // A folder of saves, as Export Save gives it: each file back in its place.
+            let battery = backupName(e) + ".sav"
+            for (path, data) in picked where write(data, to: path == battery ? batteryURL(e) : saveFolder(e).appendingPathComponent(path)) {
+                count += 1
+            }
+        }
+        guard count > 0 else { return String(localized: "THE SAVE COULDN'T BE IMPORTED") }
+        // The snapshot of where the player left off belongs to the old save.
+        try? fm.removeItem(at: stateURL(e))
+        GamePakLog.write("save imported by hand: \(e.title), \(count) files")
+        return count == 1 ? String(localized: "SAVE IMPORTED") : String(localized: "SAVE IMPORTED (\(count) FILES)")
     }
 
     /// Imports everything picked: game files, .zip archives and whole folders (searched inside).
