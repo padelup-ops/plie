@@ -10,7 +10,7 @@ import AVFoundation
 // avec un aperçu du feu coupé au milieu de l'écran.
 //
 // Le dessin lui-même est dans Web/index.html (un seul shader). Ici : la coque, la charnière, les sons,
-// les vibrations, la veille et les trois réglages.
+// les vibrations, la veille, les claquements de doigts (Ears.swift) et les réglages.
 
 @main
 struct FireplaceApp: App {
@@ -68,8 +68,30 @@ struct RootView: View {
 
                 VStack(spacing: 14) {
                     Spacer(minLength: 0)
+                    if hearth.out {
+                        // Le feu est éteint : dans le noir, un mot très discret dit comment le rallumer.
+                        Text(hearth.snapOn
+                             ? T("Claquez des doigts ou touchez l'écran pour rallumer le feu.", "Snap your fingers or tap the screen to light the fire.")
+                             : T("Touchez l'écran pour rallumer le feu.", "Tap the screen to light the fire."))
+                            .font(.system(.footnote, design: .rounded).weight(.medium))
+                            .multilineTextAlignment(.center)
+                            .foregroundStyle(.white.opacity(0.34))
+                            .padding(.horizontal, 24)
+                            .allowsHitTesting(false)
+                            .transition(.opacity)
+                    }
                     if hearth.showHint {
                         Text(T("Touchez le feu pour l'attiser.\nCaressez le chat.", "Tap the fire to stoke it.\nStroke the cat."))
+                            .font(.system(.callout, design: .rounded).weight(.semibold))
+                            .multilineTextAlignment(.center)
+                            .foregroundStyle(.white.opacity(0.92))
+                            .shadow(color: .black.opacity(0.8), radius: 6, y: 1)
+                            .padding(.horizontal, 24)
+                            .allowsHitTesting(false)
+                            .transition(.opacity)
+                    }
+                    if let note = hearth.note, !hearth.cover {
+                        Text(note)
                             .font(.system(.callout, design: .rounded).weight(.semibold))
                             .multilineTextAlignment(.center)
                             .foregroundStyle(.white.opacity(0.92))
@@ -106,6 +128,9 @@ struct RootView: View {
             .animation(.easeInOut(duration: 0.3), value: hearth.showControls)
             .animation(.easeInOut(duration: 0.35), value: hearth.showPlus)
             .animation(.easeInOut(duration: 0.6), value: hearth.showHint)
+            .animation(.easeInOut(duration: 0.5), value: hearth.note)
+            // Le mot du feu éteint attend que la pièce soit dans le noir, et s'efface dès que le feu reprend.
+            .animation(hearth.out ? Animation.easeInOut(duration: 1.4).delay(3.2) : Animation.easeOut(duration: 0.4), value: hearth.out)
         }
         .ignoresSafeArea()
         .background(Color.black)
@@ -115,7 +140,7 @@ struct RootView: View {
 
 // MARK: - Les réglages
 //
-// Quatre boutons, qui n'apparaissent que si on touche l'écran ailleurs que sur le feu ou le chat,
+// Cinq boutons, qui n'apparaissent que si on touche l'écran ailleurs que sur le feu ou le chat,
 // et qui s'effacent seuls : rien ne doit rester devant le feu.
 
 struct Controls: View {
@@ -127,11 +152,16 @@ struct Controls: View {
                           label: T("Son", "Sound"), on: hearth.soundOn) { hearth.toggleSound() }
             ControlButton(symbol: "cat.fill", label: T("Chat", "Cat"), on: hearth.catOn) { hearth.toggleCat() }
             ControlButton(symbol: "moon.zzz.fill", label: hearth.timerLabel, on: hearth.timerEnd != nil) { hearth.cycleTimer() }
+            // Deux claquements de doigts éteignent le feu, un seul le rallume (le micro est demandé à ce moment-là).
+            ControlButton(symbol: "ear.fill", label: T("Clac", "Snap"), on: hearth.snapOn) { hearth.toggleSnap() }
             ControlButton(symbol: "gift.fill", label: T("Noël", "Xmas"), on: hearth.xmasOn) { hearth.toggleXmas() }
         }
         .padding(10)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(.white.opacity(0.10)))
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: 440)
+        .padding(.horizontal, 8)
         .environment(\.colorScheme, .dark)
     }
 }
@@ -156,7 +186,7 @@ struct ControlButton: View {
                     .minimumScaleFactor(0.7)
             }
             .foregroundStyle(on ? Self.ember : Color.white.opacity(0.55))
-            .frame(width: 72, height: 62)
+            .frame(minWidth: 52, maxWidth: 72, minHeight: 62, maxHeight: 62)
             .background(Color.white.opacity(on ? 0.10 : 0.04), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .contentShape(Rectangle())
         }

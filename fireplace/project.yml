@@ -36,6 +36,8 @@ targets:
         UIViewControllerBasedStatusBarAppearance: false
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         ITSAppUsesNonExemptEncryption: false
+        # Une option, éteinte par défaut : deux claquements de doigts éteignent le feu, un seul le rallume (Ears.swift).
+        NSMicrophoneUsageDescription: "Fireplace listens for finger snaps to put the fire out and light it again. The sound is analysed on your iPhone: nothing is recorded, nothing is sent."
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.padelup.fireplace

@@ -17,6 +17,12 @@ final class Hearth {
     private(set) var xmasOn = false
     /// La carte de Fireplace+ est affichée.
     private(set) var showPlus = false
+    /// Les claquements de doigts sont écoutés : deux éteignent le feu, un seul le rallume. Éteint tant qu'on ne l'a pas demandé.
+    private(set) var snapOn: Bool
+    /// Le feu est éteint (deux claquements de doigts) : la pièce est dans le noir, un claquement ou un doigt le rallume.
+    private(set) var out = false
+    /// Quelques mots passagers, sous l'écran : ce que fait un réglage qu'on vient de toucher.
+    private(set) var note: String?
 
     /// L'heure à laquelle le feu s'éteindra, si une veille est réglée.
     private(set) var timerEnd: Date?
@@ -55,6 +61,15 @@ final class Hearth {
     @ObservationIgnored private let bridge = Bridge()
     @ObservationIgnored private let sounds = Sounds()
     @ObservationIgnored private let motion = Motion()
+    @ObservationIgnored private let ears = Ears()
+    /// L'heure du dernier claquement resté seul, sur l'horloge du micro.
+    @ObservationIgnored private var lastSnap = -10.0
+    /// On n'écoute pas tout de suite après avoir éteint ou rallumé : le geste est fini.
+    @ObservationIgnored private var deafUntil: TimeInterval = 0
+    /// Le feu est éteint depuis longtemps : l'écran a le droit de s'éteindre aussi.
+    @ObservationIgnored private var outLong = false
+    @ObservationIgnored private var outTurn = 0
+    @ObservationIgnored private var noteTurn = 0
     @ObservationIgnored private weak var web: WKWebView?
     @ObservationIgnored private var ready = false
     @ObservationIgnored private var active = true
@@ -71,7 +86,11 @@ final class Hearth {
         let saved = UserDefaults.standard
         soundOn = saved.object(forKey: "sound") as? Bool ?? true
         catOn = saved.object(forKey: "cat") as? Bool ?? true
+        // Le micro a pu être refusé depuis, dans Réglages : l'option retombe.
+        snapOn = saved.bool(forKey: "snap") && Ears.allowed
         bridge.hearth = self
+        ears.onSnap = { [weak self] time in self?.snapped(at: time) }
+        ears.onSessionChange = { [weak self] in self?.sounds.resume() }
         motion.onTilt = { [weak self] x, y in
             self?.js(String(format: "setTilt(%.3f, %.3f)", x, y))
         }
@@ -121,9 +140,11 @@ final class Hearth {
             js("setCat(\(catOn))")
             js("setXmas(\(xmasOn))")
             js("setLevel(\(asleep ? 0 : 1))")
+            js("setOut(\(out))")
             pushCover()
             pushPaused()
             updateMotion()
+            updateEars()
             updateWake()
             updateXmas()
             staged()
@@ -210,6 +231,7 @@ final class Hearth {
         if now { sounds.stopMusic() }
         pushCover()
         updateMotion()
+        updateEars()
         updateSound(over: 0.8)
         updateWake()
     }
@@ -255,6 +277,7 @@ final class Hearth {
         active = now
         pushPaused()
         updateMotion()
+        updateEars()
         if now {
             // La veille a pu sonner pendant l'absence.
             if let end = timerEnd, end <= Date() { fallAsleep() }
@@ -269,18 +292,22 @@ final class Hearth {
 
     /// Tant que le feu brûle, l'écran reste allumé.
     private func updateWake() {
-        UIApplication.shared.isIdleTimerDisabled = active && !asleep && !cover
+        UIApplication.shared.isIdleTimerDisabled = active && !asleep && !cover && !(out && outLong)
     }
 
     private func updateSound(over seconds: TimeInterval) {
         // Duo fermé : on entend déjà le feu, de loin.
-        let volume: Float = !soundOn || !active ? 0 : (asleep ? 0.10 : (cover ? 0.30 : 0.85))
+        let volume: Float = !soundOn || !active || (out && !cover) ? 0 : (asleep ? 0.10 : (cover ? 0.30 : 0.85))
         sounds.setFire(volume, over: seconds)
     }
 
     // MARK: Les doigts
 
     private func poked() {
+        if out && !cover {
+            relight()
+            return
+        }
         if asleep && !cover { wake() }
         Haptics.poke()
         if soundOn { sounds.crackle() }
@@ -299,6 +326,10 @@ final class Hearth {
     }
 
     private func tapped() {
+        if out {
+            relight()
+            return
+        }
         if asleep {
             wake()
             return
@@ -338,6 +369,112 @@ final class Hearth {
         js("setCat(\(catOn))")
         if !catOn { petting(false) }
         setControls(true)
+    }
+
+    // MARK: Les claquements de doigts
+
+    /// Le bouton : la première fois, le système demande le micro.
+    func toggleSnap() {
+        setControls(true)
+        if snapOn {
+            snapOn = false
+            defaults.set(false, forKey: "snap")
+            updateEars()
+            say(nil)
+            return
+        }
+        Ears.ask { [weak self] granted in
+            guard let self else { return }
+            guard granted else {
+                self.say(T("Le micro est refusé. Pour les claquements de doigts, autorisez-le dans Réglages › Fireplace.",
+                           "The microphone is off. For finger snaps, allow it in Settings › Fireplace."))
+                return
+            }
+            self.snapOn = true
+            self.defaults.set(true, forKey: "snap")
+            self.updateEars()
+            self.say(T("Deux claquements de doigts : le feu s'éteint.\nUn claquement : il se rallume.",
+                       "Snap your fingers twice: the fire goes out.\nSnap once: it lights again."))
+        }
+    }
+
+    /// Le micro n'est ouvert que devant le feu, l'app au premier plan.
+    private func updateEars() {
+        ears.listen(snapOn && active && !cover && ready && shot.isEmpty)
+    }
+
+    /// Un claquement de doigts, à `time` sur l'horloge du micro.
+    private func snapped(at time: Double) {
+        guard snapOn, active, !cover else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        guard now >= deafUntil else { return }
+        if out || asleep {
+            // Un seul suffit pour rallumer.
+            lastSnap = -10
+            deafUntil = now + 1.2
+            relight()
+            return
+        }
+        let gap = time - lastSnap
+        if gap > 0.12 && gap < 0.9 {
+            lastSnap = -10
+            deafUntil = now + 1.2
+            putOut()
+        } else {
+            lastSnap = time
+        }
+    }
+
+    /// Deux claquements : les flammes retombent, les braises s'éteignent, la pièce est dans le noir.
+    private func putOut() {
+        guard !out else { return }
+        out = true
+        outLong = false
+        showControls = false
+        hideHint()
+        say(nil)
+        // La veille n'a plus rien à éteindre.
+        timerClock?.invalidate()
+        timerClock = nil
+        timerEnd = nil
+        timerMinutes = 0
+        js("setOut(true)")
+        updateSound(over: 1.8)
+        updateWake()
+        // L'écran reste allumé deux minutes, le temps de rallumer d'un claquement ; ensuite il a le droit de s'éteindre.
+        outTurn += 1
+        let turn = outTurn
+        DispatchQueue.main.asyncAfter(deadline: .now() + 120) { [weak self] in
+            guard let self, self.outTurn == turn, self.out else { return }
+            self.outLong = true
+            self.updateWake()
+        }
+    }
+
+    /// Un claquement, ou un doigt sur l'écran : une petite flamme reprend, puis tout le feu.
+    private func relight() {
+        if asleep { wake() }
+        guard out else { return }
+        out = false
+        outLong = false
+        outTurn += 1
+        js("setOut(false)")
+        Haptics.poke()
+        if soundOn { sounds.crackle() }
+        updateSound(over: 2.2)
+        updateWake()
+    }
+
+    /// Affiche quelques mots sous l'écran, six secondes ; `nil` les retire.
+    private func say(_ text: String?) {
+        noteTurn += 1
+        note = text
+        guard text != nil else { return }
+        let turn = noteTurn
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in
+            guard let self, self.noteTurn == turn else { return }
+            self.note = nil
+        }
     }
 
     // MARK: Fireplace+
@@ -546,6 +683,7 @@ final class Sounds {
     private let music = Sounds.player("musicbox", loops: false)
     private var next = 0
     private var fireTurn = 0
+    private var fireVolume: Float = 0
     private var purrTurn = 0
     private var musicTurn = 0
 
@@ -561,6 +699,7 @@ final class Sounds {
     func setFire(_ volume: Float, over seconds: TimeInterval) {
         guard let fire else { return }
         fireTurn += 1
+        fireVolume = volume
         if volume > 0 {
             if !fire.isPlaying {
                 // Jamais le même début : on entre dans la boucle n'importe où.
@@ -576,6 +715,12 @@ final class Sounds {
                 fire.pause()
             }
         }
+    }
+
+    /// Le micro vient de s'ouvrir ou de se refermer : le système a pu couper le feu au passage, on le relance.
+    func resume() {
+        guard let fire, fireVolume > 0, !fire.isPlaying else { return }
+        fire.play()
     }
 
     func setPurr(_ volume: Float) {

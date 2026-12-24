@@ -38,6 +38,7 @@ uniform float uLevel;   // how high the fire burns: 0 embers, 1 normal, above 1 
 uniform float uCat;     // 1 the cat is there
 uniform float uPet;     // 0..1 the cat is being stroked
 uniform float uBurst;   // time since the fire was last poked
+uniform float uOut;     // the fire was put out (two finger snaps): 0 lit, 1 the room has gone dark
 uniform float uCorner;  // 0..1 how much the corner between wall and floor is shaded
 uniform float uXmas;   // 0..1 the Christmas decorations are up
 uniform vec2 uTilt;     // -1..1 where the eye went, right and up, as the phone is turned in the hand
@@ -1060,6 +1061,9 @@ void main() {
     // Turning the phone moves the eye: to the side to look along a cheek of the firebox, up to look down on the logs.
     EYE = vec3(clamp(uTilt, -1.0, 1.0) * vec2(0.62, 0.20) + vec2(0.0, 0.92), 1.55);
     col = room(vec2((p.x - 0.5 * W) / U, (p.y - hinge) / U), 0.75 / U, glow, level, uCorner);
+    // Put out, the fire was the only light: the embers fade, then the room is dark.
+    float dark = 1.0 - smoothstep(0.22, 1.0, uOut);
+    col *= dark * dark;
   }
   if (uCover > 0.001) { col = mix(col, coverScene(p, glow), uCover); }
 
@@ -1112,7 +1116,7 @@ void main() {
     var at = gl.getAttribLocation(program, "a");
     gl.enableVertexAttribArray(at);
     gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-    ["uRes", "uTime", "uSplit", "uLevel", "uCat", "uPet", "uBurst", "uCorner", "uTilt", "uXmas", "uCover", "uCoverT"].forEach(function (name) {
+    ["uRes", "uTime", "uSplit", "uLevel", "uCat", "uPet", "uBurst", "uCorner", "uTilt", "uXmas", "uCover", "uCoverT", "uOut"].forEach(function (name) {
       uniforms[name] = gl.getUniformLocation(program, name);
     });
   }
@@ -1131,6 +1135,9 @@ void main() {
     tilt: [0, 0], tiltShown: [0, 0],   // where the eye is heading as the phone turns, and where it is
     cover: 0, coverShown: 0,           // the phone is closed: the picture of the outer screen
     coverAt: 0,                        // when that picture came up (scene time)
+    out: 0, outShown: 0,               // the fire was put out by two finger snaps: the room goes dark
+    litAt: -100,                       // when it was lit again (scene time)
+    sparkAt: null,                     // when its first sparks fly
     coverHold: null,                   // a fixed instant of its seventeen seconds, for pictures and for less motion
     fps: 60,
     scale: Math.min(window.devicePixelRatio || 1, 2),
@@ -1150,6 +1157,7 @@ void main() {
   if (params.has("xmas")) { state.xmas = state.xmasShown = parseFloat(params.get("xmas")); }
   if (params.has("cover")) { state.cover = state.coverShown = parseFloat(params.get("cover")); }
   if (params.has("ct")) { state.coverHold = parseFloat(params.get("ct")); }
+  if (params.has("out")) { state.out = state.outShown = parseFloat(params.get("out")); }
   if (params.has("tilt")) { state.tilt = params.get("tilt").split(",").map(parseFloat); state.tiltShown = state.tilt.slice(); }
 
   function resize() {
@@ -1175,9 +1183,13 @@ void main() {
     lastDrawn = now;
     if (frozen === null) {
       clock += dt;
-      // The fire rises quickly when poked and dies down slowly.
-      var toward = state.level - state.shown;
-      state.shown += toward * Math.min(1, dt * (toward > 0 ? 1.6 : 0.35));
+      // The fire rises quickly when poked and dies down slowly. Put out by two finger snaps, it falls in a second
+      // or two and the room goes dark after it; lit again, a small flame takes first, then the whole fire.
+      var wanted = state.out > 0.5 ? 0 : (clock - state.litAt < 0.9 ? Math.min(state.level, 0.22) : state.level);
+      var toward = wanted - state.shown;
+      state.shown += toward * Math.min(1, dt * (toward > 0 ? 1.6 : (state.out > 0.5 ? 1.5 : 0.35)));
+      state.outShown = Math.max(0, Math.min(1, state.outShown + (state.out > 0.5 ? dt / 3.4 : -dt / 1.2)));
+      if (state.sparkAt !== null && clock >= state.sparkAt) { state.sparkAt = null; state.burst = clock; }
       state.catShown += (state.cat - state.catShown) * Math.min(1, dt * 3.0);
       state.petShown += (state.pet - state.petShown) * Math.min(1, dt * 4.0);
       state.xmasShown += (state.xmas - state.xmasShown) * Math.min(1, dt * 2.5);
@@ -1246,6 +1258,7 @@ void main() {
     gl.uniform2f(uniforms.uTilt, model ? model.eye[0] : state.tiltShown[0], model ? model.eye[1] : state.tiltShown[1]);
     gl.uniform1f(uniforms.uCover, model ? 0 : state.coverShown);
     gl.uniform1f(uniforms.uCoverT, coverT);
+    gl.uniform1f(uniforms.uOut, model ? 0 : state.outShown);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (model) {
       try { three.render(); } catch (e) { three.state = "failed"; tell({ type: "error", text: String(e).slice(0, 400) }); }
@@ -1339,8 +1352,15 @@ void main() {
     },
     // A poke: the flames jump and sparks fly.
     poke: function () {
+      if (state.out > 0.5 && state.cover < 0.5) { return; }   // out: the app lights it again instead
       state.burst = clock;
       if (state.level > 0.5) { state.shown = Math.min(1.45, state.shown + 0.42); }
+    },
+    // Two finger snaps put the fire out; one snap, or a finger, lights it again.
+    setOut: function (on) {
+      if (!on && state.out > 0.5) { state.litAt = clock; state.sparkAt = clock + 0.9; }
+      state.out = on ? 1 : 0;
+      if (frozen !== null) { state.outShown = state.out; }
     }
   };
   window.fireplace = api;

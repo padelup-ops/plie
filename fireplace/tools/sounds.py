@@ -87,6 +87,15 @@ def pop(rng, loud):
     return piece * loud
 
 
+def carve(samples):
+    """Creuse un son entre 1,1 et 4 kHz, là où claque un doigt. L'app écoute les claquements de doigts (Ears.swift) :
+    sans ce creux dans ses propres craquements, elle les prendrait pour eux et le feu s'éteindrait tout seul.
+    Le filtre tourne en rond : une boucle reste une boucle."""
+    freqs = np.fft.rfftfreq(len(samples), 1 / RATE)
+    outside = 1 / (1 + (freqs / 1100) ** 12) + 1 - 1 / (1 + (freqs / 4000) ** 12)
+    return np.fft.irfft(np.fft.rfft(samples) * (0.05 + 0.95 * np.clip(outside, 0, 1)), len(samples))
+
+
 def fire(seconds=32, seed=7):
     rng = np.random.default_rng(seed)
     n = int(seconds * RATE)
@@ -122,7 +131,7 @@ def fire(seconds=32, seed=7):
         add_wrapped(crackle, int(clock * RATE) % n, pop(rng, rng.uniform(0.55, 1.0)))
         for _ in range(int(rng.integers(2, 6))):
             add_wrapped(crackle, int((clock + rng.uniform(0.02, 0.25)) * RATE) % n, snap(rng, rng.uniform(0.15, 0.5)))
-    return bed * 0.20 + crackle
+    return bed * 0.20 + carve(crackle)
 
 
 def crackle_burst(seed):
@@ -140,6 +149,7 @@ def crackle_burst(seed):
         out[start:start + len(piece)] += piece
         at += rng.exponential(gap)
         gap *= 1.16
+    out = carve(out)
     whoosh = shaped_noise(len(out), rng, lambda f: band(f, 250, 2200, 1))
     x = np.arange(len(out)) / RATE
     whoosh *= np.minimum(1, x / 0.05) * np.exp(-x / 0.35)

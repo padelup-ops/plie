@@ -74,7 +74,7 @@ TEXT = {
         "privacy_title": "Privacy Policy",
         "privacy": [
             ("In one sentence", "Fireplace collects nothing, stores nothing on a server and shares nothing."),
-            ("No account, nothing sent", "The app works entirely on your device. It contains no advertising, no analytics and no third-party code. Its only connection is to the App Store, when you look at or buy Fireplace+: the purchase is handled by Apple, and we never see your name or your payment details. The motion sensor that gives the firebox its depth is read on the device and never recorded."),
+            ("No account, nothing sent", "The app works entirely on your device. It contains no advertising, no analytics and no third-party code. Its only connection is to the App Store, when you look at or buy Fireplace+: the purchase is handled by Apple, and we never see your name or your payment details. The motion sensor that gives the firebox its depth is read on the device and never recorded. If you turn on the finger-snap setting, the microphone is listened to while the fire is on screen, only to recognise that sound: it is analysed on the device, never recorded and never sent."),
             ("What stays on your device", "Your three settings (sound, cat, whether the first hint was shown) are saved on the device only. Deleting the app deletes them."),
             ("Camera, microphone, location, contacts", "The app asks for none of them."),
             ("Children", "The app is suitable for all ages and collects no data from anyone."),
@@ -113,7 +113,7 @@ TEXT = {
         "privacy_title": "Politique de confidentialité",
         "privacy": [
             ("En une phrase", "Fireplace ne collecte rien, ne stocke rien sur un serveur et ne partage rien."),
-            ("Ni compte, ni envoi", "L'app fonctionne entièrement sur votre appareil. Elle ne contient ni publicité, ni mesure d'audience, ni code d'un tiers. Sa seule connexion est celle de l'App Store, quand vous regardez ou achetez Fireplace+ : l'achat est traité par Apple, et nous ne voyons ni votre nom ni vos moyens de paiement. Le capteur de mouvement qui donne du relief au foyer est lu sur l'appareil et jamais enregistré."),
+            ("Ni compte, ni envoi", "L'app fonctionne entièrement sur votre appareil. Elle ne contient ni publicité, ni mesure d'audience, ni code d'un tiers. Sa seule connexion est celle de l'App Store, quand vous regardez ou achetez Fireplace+ : l'achat est traité par Apple, et nous ne voyons ni votre nom ni vos moyens de paiement. Le capteur de mouvement qui donne du relief au foyer est lu sur l'appareil et jamais enregistré. Si vous allumez le réglage des claquements de doigts, le micro est écouté tant que le feu est à l'écran, uniquement pour reconnaître ce bruit : le son est analysé sur l'appareil, jamais enregistré, jamais envoyé."),
             ("Ce qui reste sur votre appareil", "Vos trois réglages (le son, le chat, le fait d'avoir vu le premier conseil) sont enregistrés sur l'appareil uniquement. Supprimer l'app les supprime."),
             ("Caméra, micro, position, contacts", "L'app n'en demande aucun."),
             ("Enfants", "L'app convient à tous les âges et ne collecte de données sur personne."),
