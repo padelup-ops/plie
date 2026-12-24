@@ -1114,13 +1114,22 @@ enum SavesSeen {
         guard !loaded else { return }
         loaded = true
         if let data = try? Data(contentsOf: file), let saved = try? JSONDecoder().decode([String: String].self, from: data) {
-            map = saved
+            // Records kept under whole paths (versions up to 1.0.16) are filed again by their place in Documents.
+            map = Dictionary(saved.map { (place($0.key), $0.value) }, uniquingKeysWith: { a, _ in a })
         } else {
             firstPass = true
         }
     }
 
-    private static func key(_ url: URL) -> String { url.resolvingSymlinksInPath().path }
+    /// Where the file is inside the app's Documents (« Saves/Switch/Game/file »), not its whole path: iOS moves
+    /// the app's folders when the app is updated, and a record kept by whole path then matched nothing, so every
+    /// copy in Saves looked like a save the player had put there, and went back over the game's own, newer save.
+    static func place(_ path: String) -> String {
+        guard let marker = path.range(of: "/Documents/") else { return path }
+        return String(path[marker.upperBound...])
+    }
+
+    private static func key(_ url: URL) -> String { place(url.resolvingSymlinksInPath().path) }
 
     private static func signature(_ url: URL) -> String? {
         guard let v = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]),

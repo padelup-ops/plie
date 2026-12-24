@@ -489,6 +489,10 @@ enum ShotMode {
                         try? Data(repeating: 0x22, count: 4096).write(to: other)
                         GamePakSavePicker.testImport(other, for: entry, game: pak)
                         let keys = "master_key_00 = 11\nmaster_key_12 = 0a1b\nmaster_key_13 = 0000\ntitlekek_source = ff"
+                        // A save's record in Files survives the app's folders moving (an update of the app).
+                        let before = SavesSeen.place("/private/var/mobile/Containers/Data/Application/AAAA-1111/Documents/Saves/Switch/Game (NSP)/0/save.bin")
+                        let after = SavesSeen.place("/private/var/mobile/Containers/Data/Application/BBBB-2222/Documents/Saves/Switch/Game (NSP)/0/save.bin")
+                        GamePakLog.write("save test: record \(before), same after an update \(before == after)")
                         GamePakLog.write("save test: keys version \(SwitchSystemFiles.keysVersion(in: keys) ?? "none"), newer \(SwitchSystemFiles.keysVersion(in: "master_key_1f = 01") ?? "none"), empty \(SwitchSystemFiles.keysVersion(in: "header_key = 01") ?? "none")")
                     }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 7) {
