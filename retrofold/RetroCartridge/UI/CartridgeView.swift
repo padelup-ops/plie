@@ -111,7 +111,7 @@ struct CartridgeView: View {
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.6)
                         }
-                        .foregroundStyle(Color.black.opacity(0.85))
+                        .foregroundStyle(playInk)
                         .padding(.horizontal, w * 0.09)
                         .padding(.vertical, h * 0.028)
                         .background(Capsule().fill(labelColor))
@@ -173,6 +173,13 @@ struct CartridgeView: View {
             return glow.opacity(isSelected ? 0.6 : 0.35)
         }
         return label.opacity(isSelected ? 0.35 : 0)
+    }
+
+    /// PLAY's letters on the label's colour: black on a light one, white on a dark one (Game Gear, Mega Drive).
+    private var playInk: Color {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        UIColor(labelColor).getRed(&r, green: &g, blue: &b, alpha: &a)
+        return 0.299 * r + 0.587 * g + 0.114 * b > 0.45 ? Color.black.opacity(0.85) : .white
     }
 
     // MARK: - Label
