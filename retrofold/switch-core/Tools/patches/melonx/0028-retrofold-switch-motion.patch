@@ -1,0 +1,164 @@
+From: RetroFold
+Subject: [PATCH] RetroFold: the device's motion for player 1
+
+texel_switch_motion(on, ax, ay, az, gx, gy, gz) gives player 1's controller the device's own accelerometer (g) and
+gyroscope (degrees a second), in the axes MeloNX gives its gamepads. The run loop turns them into the console's
+six-axis state the way Ryujinx does for a gamepad (NpadController, MotionInput, MotionSensorFilter) and writes it
+every 8 ms. Nothing is written until the app sends samples; switched off, the sensor goes back to rest once.
+---
+diff --git a/src/Texel.Switch/Core.cs b/src/Texel.Switch/Core.cs
+index b9513d8..1937908 100644
+--- a/src/Texel.Switch/Core.cs
++++ b/src/Texel.Switch/Core.cs
+@@ -1,5 +1,7 @@
+ using System;
++using System.Collections.Generic;
+ using System.IO;
++using System.Numerics;
+ using System.Runtime.CompilerServices;
+ using System.Runtime.InteropServices;
+ using System.Threading;
+@@ -37,6 +39,10 @@ namespace Texel.SwitchCore
+         // Players 2 to 4 (texel_switch_input_player) and how many players hold a controller (texel_switch_players).
+         private static readonly GamepadInput[] _extraPads = new GamepadInput[3];
+         private static int _players = 1;
++        // The device's own motion for player 1 (texel_switch_motion): off until the app sends samples.
++        private static bool _motionOn;
++        private static Vector3 _motionAccel;
++        private static Vector3 _motionGyro;
+         private static VirtualFileSystem _fs;
+         private static LibHacHorizonManager _horizon;
+         private static AccountManager _accounts;
+@@ -244,6 +250,8 @@ namespace Texel.SwitchCore
+                     TouchPoint[] lastTouches = new TouchPoint[_touches.Length];
+                     int lastTouchCount = 0;
+                     long lastTouchSample = 0;
++                    TexelMotion motion = null;
++                    List<SixAxisInput> motionStates = new(1);
+                     while (!_stop && !device.ApplicationExited(applicationPid))
+                     {
+                         bool requestedPause;
+@@ -300,6 +308,35 @@ namespace Texel.SwitchCore
+                             }
+                             Array.Copy(touches, lastTouches, touchCount);
+                             lastTouchCount = touchCount;
++                            // Motion, at the same pace: player 1's controller moves as the device does. Nothing is
++                            // written while it is off (as before); switched off, the sensor goes back to rest once.
++                            bool motionOn;
++                            Vector3 motionAccel, motionGyro;
++                            lock (Sync) { motionOn = _motionOn; motionAccel = _motionAccel; motionGyro = _motionGyro; }
++                            if (motionOn || motion != null)
++                            {
++                                try
++                                {
++                                    motionStates.Clear();
++                                    if (motionOn)
++                                    {
++                                        motion ??= new TexelMotion();
++                                        motion.Update(motionAccel, motionGyro, (ulong)(touchNow * (1000000.0 / System.Diagnostics.Stopwatch.Frequency)));
++                                        motionStates.Add(motion.State(samples[0].PlayerId));
++                                    }
++                                    else
++                                    {
++                                        motion = null;
++                                    }
++                                    device.Hid.Npads.UpdateSixAxis(motionStates);
++                                }
++                                catch (Exception ex)
++                                {
++                                    Logger.Error?.Print(LogClass.Hid, $"Texel: motion stopped: {ex.Message}");
++                                    motion = null;
++                                    lock (Sync) _motionOn = false;
++                                }
++                            }
+                         }
+                         if (device.WaitFifo()) device.ProcessFrame();
+                         while (!_stop && device.ConsumeFrameAvailable())
+@@ -479,5 +516,87 @@ namespace Texel.SwitchCore
+                 pad.RStick = new JoystickPosition { Dx = rx, Dy = ry };
+             }
+         }
++
++        /// The device's motion, for player 1's controller: acceleration in g and rotation rate in degrees a second,
++        /// in the axes MeloNX gives its gamepads (its BaseController+Motion). on = 0 puts the sensor back to rest.
++        [UnmanagedCallersOnly(EntryPoint = "texel_switch_motion")]
++        public static void Motion(int on, float ax, float ay, float az, float gx, float gy, float gz)
++        {
++            lock (Sync)
++            {
++                _motionOn = on != 0;
++                _motionAccel = new Vector3(ax, ay, az);
++                _motionGyro = new Vector3(gx, gy, gz);
++            }
++        }
++
++        /// A controller's motion sensor, as Ryujinx computes it for a gamepad (Ryujinx.Input: NpadController,
++        /// MotionInput, and MotionSensorFilter, Madgwick's implementation of Mahony's AHRS algorithm; MIT).
++        private sealed class TexelMotion
++        {
++            private ulong _time;
++            private Vector3 _accelerometer;
++            private Vector3 _gyroscope;
++            private Vector3 _rotation;
++            private Quaternion _quaternion = Quaternion.Identity;
++
++            public void Update(Vector3 accel, Vector3 gyro, ulong micros)
++            {
++                // NpadController's change of axes.
++                accel = new Vector3(accel.X, -accel.Z, accel.Y);
++                gyro = new Vector3(gyro.X, -gyro.Z, gyro.Y);
++                if (_time != 0)
++                {
++                    _accelerometer = -accel;
++                    if (gyro.Length() < 1f) gyro = Vector3.Zero;
++                    _gyroscope = gyro;
++                    float delta = MathF.Abs((long)(micros - _time) / 1000000f);
++                    _rotation += gyro * delta;
++                    Filter(accel, gyro * (MathF.PI / 180), delta);
++                }
++                _time = micros;
++            }
++
++            private void Filter(Vector3 accel, Vector3 gyro, float period)
++            {
++                float norm = 1f / accel.Length();
++                if (!float.IsFinite(norm)) return;
++                accel *= norm;
++                float q2 = _quaternion.X, q3 = _quaternion.Y, q4 = _quaternion.Z, q1 = _quaternion.W;
++                // The estimated direction of gravity, and its error against the measured one.
++                Vector3 gravity = new(2f * (q2 * q4 - q1 * q3), 2f * (q1 * q2 + q3 * q4), q1 * q1 - q2 * q2 - q3 * q3 + q4 * q4);
++                Vector3 error = new(accel.Y * gravity.Z - accel.Z * gravity.Y, accel.Z * gravity.X - accel.X * gravity.Z,
++                                    accel.X * gravity.Y - accel.Y * gravity.X);
++                gyro += error;
++                Vector3 delta = new(q2, q3, q4);
++                float step = 0.45f * period;
++                q1 += (-q2 * gyro.X - q3 * gyro.Y - q4 * gyro.Z) * step;
++                q2 += (q1 * gyro.X + delta.Y * gyro.Z - delta.Z * gyro.Y) * step;
++                q3 += (q1 * gyro.Y - delta.X * gyro.Z + delta.Z * gyro.X) * step;
++                q4 += (q1 * gyro.Z + delta.X * gyro.Y - delta.Y * gyro.X) * step;
++                Quaternion quaternion = new(q2, q3, q4, q1);
++                norm = 1f / quaternion.Length();
++                if (!float.IsFinite(norm)) return;
++                _quaternion = quaternion * norm;
++            }
++
++            public SixAxisInput State(PlayerIndex player)
++            {
++                Matrix4x4 m = Matrix4x4.CreateFromQuaternion(_quaternion);
++                float[] orientation = { m.M11, m.M12, m.M13, m.M21, m.M22, m.M23, m.M31, m.M32, m.M33 };
++                for (int i = 0; i < orientation.Length; i++) orientation[i] = Math.Clamp(orientation[i], -1f, 1f);
++                return new SixAxisInput
++                {
++                    PlayerId = player,
++                    Accelerometer = Truncate(_accelerometer),
++                    Gyroscope = Truncate(_gyroscope * 0.0027f),
++                    Rotation = Truncate(_rotation * 0.0027f),
++                    Orientation = orientation,
++                };
++            }
++
++            private static Vector3 Truncate(Vector3 value) =>
++                new(MathF.Truncate(value.X * 1000f) / 1000f, MathF.Truncate(value.Y * 1000f) / 1000f, MathF.Truncate(value.Z * 1000f) / 1000f);
++        }
+     }
+ }
