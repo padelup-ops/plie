@@ -818,10 +818,10 @@ final class GamePakGame: PixelGameProtocol {
         guard gameState == .playing else { return }
         let u = min(size.width, size.height) / 20
         if showsFPS && GamePakSettings.showFPS {
-            // In the picture's own corner (the console's screen is a plain rectangle), with the ink of the
-            // on-screen buttons and as see-through as they are.
+            // In the picture's own corner (the console's screen is a plain rectangle), clear of a CRT style's
+            // darkened and curved corner, with the ink of the on-screen buttons and as see-through as they are.
             let text = Text("\(fps) FPS").font(.pixel(u * 0.6, bold: true)).foregroundColor(PadInk.label)
-            let box = CGRect(x: picture.minX + u * 0.3, y: picture.minY + u * 0.3, width: u * 3.6, height: u * 1.1)
+            let box = CGRect(x: picture.minX + u * 0.8, y: picture.minY + u * 0.7, width: u * 3.6, height: u * 1.1)
             let pill = Path(roundedRect: box, cornerRadius: box.height / 2)
             var ink = context
             ink.opacity = PadInk.fade
