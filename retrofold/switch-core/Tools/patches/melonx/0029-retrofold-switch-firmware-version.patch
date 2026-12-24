@@ -1,0 +1,65 @@
+From: RetroFold
+Subject: [PATCH] RetroFold: the installed firmware's version
+
+texel_switch_firmware_version(dataPath, vulkanPath, buffer, capacity) writes the installed firmware's version
+("19.0.1") as UTF-8 and returns its length, or 0 when there is none, the keys can't read it, or a game is running.
+It sets the storage up as a game does (the same InitializeStorage, under a lock a starting game waits for) and asks
+MeloNX's ContentManager.GetCurrentFirmwareVersion.
+---
+diff --git a/src/Texel.Switch/Core.cs b/src/Texel.Switch/Core.cs
+index 1937908..75d1347 100644
+--- a/src/Texel.Switch/Core.cs
++++ b/src/Texel.Switch/Core.cs
+@@ -31,6 +31,8 @@ namespace Texel.SwitchCore
+     public static unsafe class Core
+     {
+         private static readonly object Sync = new();
++        // Held while the storage is set up for a game, and while texel_switch_firmware_version reads it.
++        private static readonly object StorageSync = new();
+         private static bool _active;
+         private static bool _reserved;
+         private static volatile bool _stop;
+@@ -150,7 +152,7 @@ namespace Texel.SwitchCore
+                 Logger.SetEnable(LogLevel.Debug, verbose);
+                 Logger.SetEnable(LogLevel.Stub, verbose);
+                 Logger.SetEnable(LogLevel.Guest, true); // the game's own log messages (lm service), a few per second
+-                InitializeStorage(Marshal.PtrToStringUTF8(dataPath), vulkanLibrary);
++                lock (StorageSync) InitializeStorage(Marshal.PtrToStringUTF8(dataPath), vulkanLibrary);
+                 GraphicsConfig.EnableShaderCache = false;
+                 // Texel's performance profile: TEXEL_SWITCH_RES_SCALE renders the game's targets at this fraction of
+                 // the console's 720p (0.5 to 2). Below 1 trades sharpness for GPU time and memory.
+@@ -517,6 +519,34 @@ namespace Texel.SwitchCore
+             }
+         }
+ 
++        /// The installed firmware's version ("19.0.1"), as UTF-8 in `buffer`: the number of bytes written, or 0 when
++        /// no firmware is installed, the keys can't read it, or a game is running (the content list is the game's
++        /// then). Slow the first time (every system file's header is read): not for the main thread.
++        [UnmanagedCallersOnly(EntryPoint = "texel_switch_firmware_version")]
++        public static int FirmwareVersion(nint dataPath, nint vulkanPath, byte* buffer, int capacity)
++        {
++            if (buffer == null || capacity <= 0) return 0;
++            lock (StorageSync)
++            {
++                lock (Sync) { if (_reserved || _active) return 0; }
++                try
++                {
++                    InitializeStorage(Marshal.PtrToStringUTF8(dataPath), Marshal.PtrToStringUTF8(vulkanPath));
++                    string version = _content.GetCurrentFirmwareVersion()?.VersionString;
++                    if (string.IsNullOrEmpty(version)) return 0;
++                    byte[] bytes = System.Text.Encoding.UTF8.GetBytes(version);
++                    int count = Math.Min(bytes.Length, capacity);
++                    Marshal.Copy(bytes, 0, (nint)buffer, count);
++                    return count;
++                }
++                catch (Exception ex)
++                {
++                    Logger.Warning?.Print(LogClass.Application, $"Texel: the firmware's version can't be read: {ex.Message}");
++                    return 0;
++                }
++            }
++        }
++
+         /// The device's motion, for player 1's controller: acceleration in g and rotation rate in degrees a second,
+         /// in the axes MeloNX gives its gamepads (its BaseController+Motion). on = 0 puts the sensor back to rest.
+         [UnmanagedCallersOnly(EntryPoint = "texel_switch_motion")]
