@@ -2,7 +2,7 @@
 
 MODE=probe : montre le calendrier de prix actuel.
 MODE=apply : garde le prix habituel et ajoute PROMO_PRICE (euros, France ; les autres pays suivent)
-             du START au END (dates AAAA-MM-JJ).
+             du START au END (dates AAAA-MM-JJ ; START=now pour commencer tout de suite).
 """
 import json
 import os
@@ -71,6 +71,11 @@ if not current:
     sys.exit("ÉCHEC : prix habituel introuvable")
 if not START or not END:
     sys.exit("ÉCHEC : START et END requis")
+# START=now : la promo commence tout de suite. Apple refuse un intervalle qui finit à la date du jour (« end date in the
+# past »), donc pas de tranche « prix habituel jusqu'à aujourd'hui » : le calendrier commence par la promo, sans date de début.
+NOW = START == "now"
+if NOW:
+    START = "0000-00-00"
 
 # Le point de prix à 0,99 € en France
 promo_pp = None
@@ -102,7 +107,7 @@ for st, en, pp in segs:
         out.append((st, START, pp))
     if e0 > END:
         out.append((END, en, pp))
-out.append((START, END, promo_pp))
+out.append((None if NOW else START, END, promo_pp))
 out.sort(key=lambda x: x[0] or LO)
 print("nouveau calendrier :")
 for st, en, pp in out:
@@ -128,4 +133,4 @@ r = call("POST", "/v1/inAppPurchasePriceSchedules", body)
 show("nouveau calendrier", r)
 if "error" in r:
     sys.exit("ÉCHEC calendrier de prix")
-print(f"\nPROMO OK : {PROMO} € du {START} au {END}, puis retour à {current[1]} €")
+print(f"\nPROMO OK : {PROMO} € du {'maintenant' if NOW else START} au {END}, puis retour à {current[1]} €")
