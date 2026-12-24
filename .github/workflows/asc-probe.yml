@@ -14,6 +14,10 @@ on:
         description: "asc_forms.py, 1 : supprime les jeux de captures vides"
         required: false
         default: ""
+      price:
+        description: "asc_app_price.py : nouveau prix de l'app (vide : lecture seule)"
+        required: false
+        default: ""
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -26,8 +30,9 @@ jobs:
       TOOL: ${{ inputs.tool || 'asc_probe.py' }}
       BUNDLE: ${{ inputs.bundle }}
       FIX_EMPTY_SETS: ${{ inputs.fix }}
+      PRICE: ${{ inputs.price }}
     steps:
       - uses: actions/checkout@v5
       - run: python3 -m pip install --quiet pyjwt cryptography
       - run: |
-          case "$TOOL" in asc_probe.py|asc_crashes.py|asc_state.py|asc_forms.py) python3 "tools/$TOOL" ;; *) echo "outil inconnu"; exit 1 ;; esac
+          case "$TOOL" in asc_probe.py|asc_crashes.py|asc_state.py|asc_forms.py|asc_app_price.py) python3 "tools/$TOOL" ;; *) echo "outil inconnu"; exit 1 ;; esac
