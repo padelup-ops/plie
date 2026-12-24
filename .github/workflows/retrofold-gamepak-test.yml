@@ -483,7 +483,7 @@ jobs:
             # La manette de la Switch (sur un jeu Game Boy, le simulateur n'a pas de jeu Switch) : A B X Y de la
             # couleur des autres boutons, et les FPS entre ZL et ZR quand l'écran est tenu debout.
             vue ouvert-jeu-switch 11 -AppleLanguages "(en)" -shot gamepak -gamepakType "Game Boy Pak" \
-              -gamepakROM "$DATA/Documents/couverture.gb" -gamepakSticks YES -gamepakTouchPad YES -gamePak.fps YES -gamepakSwitchLook YES $COUCHE
+              -gamepakROM "$DATA/Documents/couverture.gb" -gamepakSticks YES -gamepakTouchPad YES -gamePak.fps YES -gamePak.fullScreen YES -gamepakSwitchLook YES $COUCHE
             # Les jeux en liste : le bouton « … » sous le nom RETROFOLD, plus de bouton GRID.
             [ "$O" = "portrait" ] && vue ouvert-liste 9 -AppleLanguages "(en)" -shot gamepak -gamepakType "Game Boy Pak" \
               -gamepakROM "$DATA/Documents/couverture.gb" -gamepakAddOnly YES -gamepakListView YES
