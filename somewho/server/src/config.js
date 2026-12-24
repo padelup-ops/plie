@@ -41,9 +41,19 @@ export const config = {
    * to accept or pass. Longer when one of them is out of the app and has to be called back by a notification.
    */
   proposalMs: num('PROPOSAL_SECONDS', 30) * 1000,
-  proposalAwayMs: num('PROPOSAL_AWAY_SECONDS', 90) * 1000,
-  /** Two people are not shown to each other again for this long once one of them passed. */
+  proposalAwayMs: num('PROPOSAL_AWAY_SECONDS', 30) * 1000,
+  /**
+   * Two people are not shown to each other again for this long once one of them passed: `passQuietMs`
+   * while fewer than `quietBelow` people are here (there are too few to keep them apart for long).
+   */
   passMs: num('PASS_MINUTES', 30) * 60_000,
+  passQuietMs: num('PASS_QUIET_MINUTES', 5) * 60_000,
+  quietBelow: num('QUIET_BELOW', 20),
+  /**
+   * Someone who has waited this long in the lounge of a language is also put together with the people
+   * waiting in the whole world, for the same group size. 0 keeps the lounges apart.
+   */
+  widenMs: num('WIDEN_SECONDS', 20) * 1000,
   /**
    * How long someone who left the app keeps their place in a chat or in the queue.
    * Meanwhile their messages are held for them and they get a notification for each one.
