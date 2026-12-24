@@ -37,6 +37,10 @@ struct GamePakDSScreen: View {
     var body: some View {
         GeometryReader { geo in
             let upright = geo.size.height >= geo.size.width
+            // A Switch game's frames per second sit midway between ZL and ZR, a button among the buttons, when
+            // the display is held upright and on the Duo's open display either way (near square: an iPad too).
+            // A display held sideways and long (the outer display, an iPhone) keeps them in its corner.
+            let fpsMid = showsButtons && fpsBetween && (upright || geo.size.width < geo.size.height * 1.6)
             // The menu button and the frames per second are as see-through as the buttons shown.
             let ink = PadInk.fade * (buttonsOverGame(upright: upright) ? PadInk.over : 1)
             ZStack {
@@ -61,9 +65,9 @@ struct GamePakDSScreen: View {
                     PakMenuCorner(game: game, top: corner?.top, trailing: corner?.trailing, opacity: ink)
                 }
                 // The frames per second, in the top left corner of the display: never under a rounded corner
-                // or the camera, whatever the picture's size. (A Switch game held upright with its buttons on
-                // screen has them between ZL and ZR instead: see below.)
-                if GamePakSettings.showFPS, !(showsButtons && fpsBetween && upright) {
+                // or the camera, whatever the picture's size. (A Switch game with its buttons on screen may
+                // have them between ZL and ZR instead: see below.)
+                if GamePakSettings.showFPS, !fpsMid {
                     let corner = cover?.fpsCorner(upright: upright)
                     PakFPSCorner(game: game, top: corner?.top, leading: corner?.leading, opacity: ink)
                 }
@@ -78,13 +82,13 @@ struct GamePakDSScreen: View {
                             .opacity(PadInk.fade)
                             .position(x: (a.midX + b.midX) / 2, y: (a.midY + b.midY) / 2)
                     }
-                    // The same game held upright: the frames per second midway between ZL and ZR, a button among
-                    // the buttons (their height, their letters' size, their ink).
-                    if showsButtons, fpsBetween, upright, GamePakSettings.showFPS, let zl = places[.l2], let zr = places[.r2] {
+                    // The frames per second midway between ZL and ZR, a button among the buttons (their height,
+                    // their letters' size, their ink; over the picture, as see-through as they are).
+                    if fpsMid, GamePakSettings.showFPS, let zl = places[.l2], let zr = places[.r2] {
                         let a = proxy[zl], b = proxy[zr]
                         PakFPSPill(game: game, height: a.height, fontSize: a.height * 0.4, fixed: false)
                             .frame(maxWidth: max(0, b.minX - a.maxX - 12))
-                            .opacity(PadInk.fade)
+                            .opacity(ink)
                             .position(x: (a.maxX + b.minX) / 2, y: (a.midY + b.midY) / 2)
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
