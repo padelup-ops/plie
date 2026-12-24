@@ -20,6 +20,8 @@ final class Hearth {
     private(set) var showPlus = false
     /// Les claquements de doigts sont écoutés : deux éteignent le feu, un seul le rallume. Éteint tant qu'on ne l'a pas demandé.
     private(set) var snapOn: Bool
+    /// Le micro a été refusé : l'écran extérieur le dit, à la place du bouton.
+    private(set) var micRefused = false
     /// Le feu est éteint (deux claquements de doigts) : la pièce est dans le noir, un claquement ou un doigt le rallume.
     private(set) var out = false
     /// Quelques mots passagers, sous l'écran : ce que fait un réglage qu'on vient de toucher.
@@ -391,7 +393,8 @@ final class Hearth {
 
     /// Le bouton : la première fois, le système demande le micro.
     func toggleSnap() {
-        setControls(true)
+        // Sur l'écran extérieur, le bouton est dans les mots : les réglages restent cachés.
+        if !cover { setControls(true) }
         if snapOn {
             snapOn = false
             defaults.set(false, forKey: "snap")
@@ -401,6 +404,7 @@ final class Hearth {
         }
         Ears.ask { [weak self] granted in
             guard let self else { return }
+            self.micRefused = !granted
             guard granted else {
                 self.say(T("Le micro est refusé. Pour les claquements de doigts, autorisez-le dans Réglages › Fireplace.",
                            "The microphone is off. For finger snaps, allow it in Settings › Fireplace."))

@@ -6,7 +6,8 @@ import SwiftUI
 // un petit Duo posé sur une table, qui s'ouvre tout seul, à moitié plié, et dans lequel le feu prend (c'est le
 // shader de Web/index.html qui le dessine, en relief : tourner le téléphone tourne la caméra, toucher l'écran
 // fait jaillir des étincelles). Ici, il n'y a que les mots, posés sur la table sous le petit Duo : ils arrivent
-// l'un après l'autre, et se réchauffent quand le feu prend.
+// l'un après l'autre, et se réchauffent quand le feu prend. Parmi eux, les claquements de doigts : ce qu'ils font
+// (deux éteignent le feu, un seul le rallume) et de quoi les mettre en route.
 //
 // Sur un autre iPhone, c'est le même écran : il dit pour quel appareil l'app est faite et propose un aperçu.
 
@@ -71,8 +72,17 @@ struct CoverView: View {
     }
 
     /// Les mots. Le petit Duo est au-dessus d'eux (à gauche, écran couché) : `top` lui laisse la place.
-    /// Seuls les boutons prennent le doigt : partout ailleurs, il va au dessin, qui répond par des étincelles.
+    /// Sur un petit écran tout ne tient pas toujours : la phrase qui tourne cède sa place en premier, puis le nom.
     private func words(wide: Bool, top: CGFloat) -> some View {
+        ViewThatFits(in: .vertical) {
+            column(wide: wide, top: top, whisper: true, name: true)
+            column(wide: wide, top: top, whisper: false, name: true)
+            column(wide: wide, top: top, whisper: false, name: false)
+        }
+    }
+
+    /// Seuls les boutons prennent le doigt : partout ailleurs, il va au dessin, qui répond par des étincelles.
+    private func column(wide: Bool, top: CGFloat, whisper: Bool, name: Bool) -> some View {
         let lit = hearth.coverLit
         return VStack(spacing: 0) {
             Color.clear
@@ -82,13 +92,15 @@ struct CoverView: View {
                 Spacer(minLength: 0)
                     .allowsHitTesting(false)
             }
-            Text("FIREPLACE")
-                .font(.system(size: 11, weight: .semibold))
-                .tracking(4.2)
-                .foregroundStyle(Self.ember.opacity(lit ? 0.95 : 0.62))
-                .padding(.bottom, 12)
-                .allowsHitTesting(false)
-                .arrives(arrived, after: 0.5, still: still)
+            if name {
+                Text("FIREPLACE")
+                    .font(.system(size: 11, weight: .semibold))
+                    .tracking(4.2)
+                    .foregroundStyle(Self.ember.opacity(lit ? 0.95 : 0.62))
+                    .padding(.bottom, 12)
+                    .allowsHitTesting(false)
+                    .arrives(arrived, after: 0.5, still: still)
+            }
             Text(title)
                 .font(.system(size: wide ? 25 : 30, weight: .regular, design: .serif))
                 .multilineTextAlignment(.center)
@@ -122,19 +134,54 @@ struct CoverView: View {
                 .buttonStyle(.plain)
                 .padding(.top, 20)
                 .arrives(arrived, after: 1.9, still: still)
+            } else {
+                snap
+                    .padding(.top, 16)
+                    .arrives(arrived, after: 1.9, still: still)
             }
             Spacer(minLength: 10)
                 .allowsHitTesting(false)
-            TimelineView(.animation(minimumInterval: 1.0 / 12.0, paused: still)) { timeline in
-                Whisper(lines: Self.whispers, time: still ? 2.0 : timeline.date.timeIntervalSinceReferenceDate)
+            if whisper {
+                TimelineView(.animation(minimumInterval: 1.0 / 12.0, paused: still)) { timeline in
+                    Whisper(lines: Self.whispers, time: still ? 2.0 : timeline.date.timeIntervalSinceReferenceDate)
+                }
+                .allowsHitTesting(false)
+                .padding(.bottom, 16)
+                .arrives(arrived, after: 2.6, still: still)
             }
-            .allowsHitTesting(false)
-            .padding(.bottom, 16)
-            .arrives(arrived, after: 2.6, still: still)
             support
                 .arrives(arrived, after: 3.0, still: still)
         }
         .animation(still ? nil : .easeInOut(duration: 2.4), value: lit)
+    }
+
+    /// Les claquements de doigts : ce qu'ils font, et de quoi les mettre en route (le système demande alors le micro).
+    private var snap: some View {
+        Button { hearth.toggleSnap() } label: {
+            VStack(spacing: 6) {
+                Text(T("Deux claquements de doigts éteignent le feu, un seul le rallume.",
+                       "Two finger snaps put the fire out, a single one lights it again."))
+                    .font(.system(size: 14, weight: .regular, design: .serif))
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(Self.bone.opacity(0.84))
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 6) {
+                    Image(systemName: hearth.snapOn ? "checkmark" : "ear")
+                    Text(snapLabel)
+                }
+                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .foregroundStyle(Self.ember)
+            }
+            .frame(maxWidth: 300)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var snapLabel: String {
+        if hearth.snapOn { return T("Claquements de doigts activés", "Finger snaps are on") }
+        if hearth.micRefused { return T("Micro refusé : Réglages › Fireplace", "Microphone off: Settings › Fireplace") }
+        return T("Activer les claquements de doigts", "Turn on finger snaps")
     }
 
     /// Un mot de la personne qui a fait l'app. Tant que Fireplace+ n'est pas acheté, il ouvre la carte de l'achat.

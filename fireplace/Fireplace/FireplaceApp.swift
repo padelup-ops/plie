@@ -81,7 +81,9 @@ struct RootView: View {
                             .transition(.opacity)
                     }
                     if hearth.showHint {
-                        Text(T("Touchez le feu pour l'attiser.\nCaressez le chat.", "Tap the fire to stoke it.\nStroke the cat."))
+                        // Les claquements de doigts ne sont rappelés que s'ils sont en route.
+                        Text(T("Touchez le feu pour l'attiser.\nCaressez le chat.", "Tap the fire to stoke it.\nStroke the cat.")
+                             + (hearth.snapOn ? T("\nClaquez deux fois des doigts : le feu s'éteint.", "\nSnap your fingers twice: the fire goes out.") : ""))
                             .font(.system(.callout, design: .rounded).weight(.semibold))
                             .multilineTextAlignment(.center)
                             .foregroundStyle(.white.opacity(0.92))
