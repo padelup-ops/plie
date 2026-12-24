@@ -333,6 +333,20 @@ except (OSError, ValueError, KeyError):
 
 RELEASE_NOTES = {
     "1.0.3": WHATS_NEW_103,
+    "1.0.39": {
+        "en-US": "• Thank you for 10,000 downloads! To say thank you, Foldly+ for life is at a special price until December 31. You will find it on the home screen.\n• Happy New Year from Foldly!",
+        "fr-FR": "• Merci pour les 10 000 téléchargements ! Pour te remercier, Foldly+ à vie est à prix réduit jusqu'au 31 décembre. Tu le trouveras sur l'accueil.\n• Bonne année de la part de Foldly !",
+        "de-DE": "• Danke für 10.000 Downloads! Als Dankeschön gibt es Foldly+ auf Lebenszeit bis zum 31. Dezember zum Sonderpreis. Du findest es auf dem Startbildschirm.\n• Foldly wünscht ein frohes neues Jahr!",
+        "es-ES": "• ¡Gracias por las 10 000 descargas! Para darte las gracias, Foldly+ de por vida tiene un precio especial hasta el 31 de diciembre. Lo encontrarás en la pantalla de inicio.\n• ¡Feliz año nuevo de parte de Foldly!",
+        "it": "• Grazie per i 10.000 download! Per ringraziarti, Foldly+ a vita è a un prezzo speciale fino al 31 dicembre. Lo trovi nella schermata principale.\n• Buon anno da Foldly!",
+        "pt-BR": "• Obrigado pelos 10.000 downloads! Para agradecer, o Foldly+ vitalício está com preço especial até 31 de dezembro. Você encontra na tela inicial.\n• Feliz ano novo do Foldly!",
+        "nl-NL": "• Bedankt voor 10.000 downloads! Als bedankje heeft Foldly+ voor altijd een speciale prijs tot en met 31 december. Je vindt het op het beginscherm.\n• Gelukkig nieuwjaar van Foldly!",
+        "ja": "• 10,000ダウンロード、ありがとうございます！ 感謝を込めて、Foldly+（買い切り）を12月31日まで特別価格でご提供します。ホーム画面からどうぞ。\n• よいお年をお迎えください！",
+        "ko": "• 10,000 다운로드, 감사합니다! 감사의 마음으로 Foldly+ 평생 이용권을 12월 31일까지 특별가로 드립니다. 홈 화면에서 확인하세요.\n• 새해 복 많이 받으세요!",
+        "zh-Hans": "• 下载量突破 10,000，谢谢大家！为表谢意，Foldly+ 终身版在 12 月 31 日前享特别优惠价，可在主屏幕查看。\n• Foldly 祝你新年快乐！",
+        "zh-Hant": "• 下載量突破 10,000，謝謝大家！為表謝意，Foldly+ 終身版在 12 月 31 日前享特別優惠價，可在主畫面查看。\n• Foldly 祝你新年快樂！",
+        "ru": "• Спасибо за 10 000 загрузок! В знак благодарности Foldly+ навсегда доступен по специальной цене до 31 декабря. Предложение — на главном экране.\n• С наступающим Новым годом от Foldly!",
+    },
     # Sans émoji : Apple refuse « 🎉 » dans les nouveautés (INVALID_CHARACTERS, 20 décembre).
     "1.0.38": {
         "en-US": "• New: the Duo logbook. A bump in the crease, a crack, a new screen protector, a repair? Note it in Settings › Duo logbook: Foldly keeps the date and your fold count at that moment, and marks it on your History chart. An idea from the community: thank you!\n• Thank you for 10,000 downloads! A thank-you card on the home screen, with a word about what comes next.\n• Foldly is now on X: follow @foldly_app for news, and to reach me faster.",
@@ -830,7 +844,7 @@ if NEW_VERSION:
             new_vid = ev["id"]
         else:
             r = step(f"version {NEW_VERSION} créée", call("POST", "/v1/appStoreVersions", {"data": {"type": "appStoreVersions",
-                     "attributes": {"platform": "IOS", "versionString": NEW_VERSION, "releaseType": "MANUAL" if BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.0.32", "1.0.33", "1.0.34", "1.0.35", "1.0.36", "1.0.37", "1.0.38", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"},
+                     "attributes": {"platform": "IOS", "versionString": NEW_VERSION, "releaseType": "MANUAL" if BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.0.32", "1.0.33", "1.0.34", "1.0.35", "1.0.36", "1.0.37", "1.0.38", "1.0.39", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"},
                      "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}}))
             new_vid = r.get("data", {}).get("id")
     # Les numéros de version se recoupent entre les apps : chaque app a ses propres notes quand il le faut.
@@ -880,7 +894,7 @@ if origamo:
             owner = c.split(" ", 1)[1] if c[:4].isdigit() and " " in c else c
             break
 step(f"copyright « 2026 {owner} » et sortie dès l'accord d'Apple", call("PATCH", f"/v1/appStoreVersions/{vid}", {"data": {
-    "type": "appStoreVersions", "id": vid, "attributes": {"copyright": f"2026 {owner}", "releaseType": "MANUAL" if NEW_VERSION and BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.0.32", "1.0.33", "1.0.34", "1.0.35", "1.0.36", "1.0.37", "1.0.38", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"}}}))
+    "type": "appStoreVersions", "id": vid, "attributes": {"copyright": f"2026 {owner}", "releaseType": "MANUAL" if NEW_VERSION and BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.0.32", "1.0.33", "1.0.34", "1.0.35", "1.0.36", "1.0.37", "1.0.38", "1.0.39", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"}}}))
 
 # Coordonnées pour la vérification : celles déjà données pour la bêta
 contact = call("GET", f"/v1/apps/{app_id}/betaAppReviewDetail").get("data", {}).get("attributes", {})

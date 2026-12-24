@@ -15,6 +15,10 @@ struct PlusView: View {
         self.reason = reason
     }
 
+    /// Les deux offres (à vie, 1 an). Pendant le prix de remerciement de fin d'année, « à vie » coûte moins cher
+    /// qu'un an : l'offre « 1 an » n'est pas proposée.
+    private var twoOffers: Bool { store.hasTwoOffers && !NewYearOffer.isOn }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -29,7 +33,7 @@ struct PlusView: View {
                     VStack(spacing: 6) {
                         Text("Foldly+")
                             .font(.largeTitle.weight(.bold))
-                        (store.hasTwoOffers ? Text("Pay once for life, or by the year.")
+                        (twoOffers ? Text("Pay once for life, or by the year.")
                                             : Text("Pay once, keep it forever. No subscription."))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
@@ -64,6 +68,24 @@ struct PlusView: View {
                             .padding(.vertical, 8)
                         if store.ownedYear && !store.owned { yearPlan }
                     } else {
+                        if NewYearOffer.isOn {
+                            HStack(spacing: 10) {
+                                Image(systemName: "gift.fill")
+                                    .font(.title3)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Thank-you price until December 31")
+                                        .font(.subheadline.weight(.bold))
+                                    Text("Then Foldly+ goes back to its regular price. You keep it for life either way.")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .foregroundStyle(Color.dfAccent)
+                            .padding(14)
+                            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.dfAccent.opacity(0.12)))
+                        }
                         if LaunchPrice.isOn {
                             HStack(spacing: 10) {
                                 Image(systemName: "clock.badge.exclamationmark.fill")
@@ -102,7 +124,7 @@ struct PlusView: View {
                             .padding(14)
                             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.dfAccent.opacity(0.12)))
                         }
-                        if store.hasTwoOffers, let price = store.price, let yearPrice = store.yearPrice {
+                        if twoOffers, let price = store.price, let yearPrice = store.yearPrice {
                             VStack(spacing: 10) {
                                 offer(selected: !pickYear, title: Text("For life"), price: Text(verbatim: price),
                                       detail: Text("Pay once, yours for good."), badge: Text("Best value")) { pickYear = false }
@@ -111,11 +133,11 @@ struct PlusView: View {
                             }
                         }
                         Button {
-                            Task { await store.buy(year: store.hasTwoOffers && pickYear) }
+                            Task { await store.buy(year: twoOffers && pickYear) }
                         } label: {
                             HStack(spacing: 8) {
                                 if store.isPurchasing { ProgressView().tint(.white) }
-                                if store.hasTwoOffers && pickYear, let yearPrice = store.yearPrice {
+                                if twoOffers && pickYear, let yearPrice = store.yearPrice {
                                     Text("Start for \(yearPrice) per year")
                                 } else if let price = store.price {
                                     Text("Unlock for \(price)")
@@ -142,7 +164,7 @@ struct PlusView: View {
                             .foregroundStyle(Color.dfWarning)
                             .multilineTextAlignment(.center)
                     }
-                    if store.hasTwoOffers && !store.hasPlus {
+                    if twoOffers && !store.hasPlus {
                         VStack(spacing: 8) {
                             Text("The 1-year plan renews automatically at the same price until you cancel it in your App Store account, at least 24 hours before it ends.")
                                 .font(.caption)
@@ -155,7 +177,7 @@ struct PlusView: View {
                             .font(.caption.weight(.medium))
                         }
                     }
-                    (store.hasTwoOffers
+                    (twoOffers
                         ? Text("Linked to your Apple Account. Counting, the daily limit, desk mode, the Apple Watch app, the weekly recap and the small widget stay free.")
                         : Text("One-time purchase, linked to your Apple Account. Counting, the daily limit, desk mode, the Apple Watch app, the weekly recap and the small widget stay free."))
                         .font(.caption)

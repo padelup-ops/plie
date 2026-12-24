@@ -30,6 +30,7 @@ struct MinimalHomeView: View {
     @State private var restPromoHidden = false
     @State private var foldboardPromoHidden = false
     @State private var nudgeHidden = false
+    @State private var newYearHidden = false
     @State private var importHidden = false
     @State private var updateHidden = false
     @State private var bump = false
@@ -347,7 +348,12 @@ struct MinimalHomeView: View {
             if !importHidden && ImportPromoRule.shouldShow {
                 notice(Text("New: import your past folds")) { ImportPromoRule.hide(); importHidden = true; showAdjust = true }
             }
-            if Thanks10000.shouldShow {
+            if !newYearHidden && !store.hasPlus && NewYearOffer.shouldShow {
+                notice(Text("Thank-you price until December 31")) {
+                    NewYearOffer.hide(); newYearHidden = true
+                    plusReason = .offer
+                }
+            } else if Thanks10000.shouldShow {
                 notice(Text("Thank you for 10,000 downloads! 🎉")) { showNews = true }
             } else if GiftOffer.shouldShow(s, hasPlus: store.hasPlus) {
                 notice(Text("Black Friday extended: Foldly+ half price with the code FOLDLY50")) { openURL(GiftOffer.redeemURL) }

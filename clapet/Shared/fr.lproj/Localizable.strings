@@ -1113,3 +1113,10 @@
 /* Foldly sur X (@foldly_app, décembre 2026) */
 "Follow Foldly on X" = "Suis Foldly sur X";
 "News, what's coming next, and the fastest way to reach me." = "Les nouveautés, ce qui arrive, et le moyen le plus rapide de me joindre.";
+
+/* Merci des 10 000 téléchargements et bonne année : prix de remerciement jusqu'au 31 décembre 2026 */
+"10,000 downloads: thank you, and happy New Year!" = "10 000 téléchargements : merci, et bonne année !";
+"Foldly just passed 10,000 downloads, and you are part of it with Foldly+. Thank you, and happy New Year!" = "Foldly vient de passer les 10 000 téléchargements, et tu en fais partie avec Foldly+. Merci, et bonne année !";
+"Foldly just passed 10,000 downloads, thanks to you. To say thank you, Foldly+ for life is %@ until December 31. Happy New Year!" = "Foldly vient de passer les 10 000 téléchargements, grâce à toi. Pour te remercier, Foldly+ à vie est à %@ jusqu’au 31 décembre. Bonne année !";
+"Foldly just passed 10,000 downloads, thanks to you. To say thank you, Foldly+ for life is at a special price until December 31. Happy New Year!" = "Foldly vient de passer les 10 000 téléchargements, grâce à toi. Pour te remercier, Foldly+ à vie est à prix réduit jusqu’au 31 décembre. Bonne année !";
+"Thank-you price until December 31" = "Prix de remerciement jusqu’au 31 décembre";

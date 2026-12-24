@@ -80,6 +80,7 @@ struct BentoHomeView: View {
     @State private var foldboardPromoHidden = false
     @State private var giftHidden = false
     @State private var thanksHidden = false
+    @State private var newYearHidden = false
     @State private var ideasHidden = IdeasRule.promoHidden
     @State private var followXHidden = FollowXRule.hidden
     @State private var showIdeas = false
@@ -584,7 +585,9 @@ struct BentoHomeView: View {
         let showPromo = !foldboardPromoHidden && PromoSlot.shouldShow
         VStack(spacing: 12) {
             if editing { editHint }
-            if !thanksHidden && !editing && Thanks10000.shouldShow { one(thanksCard, 0) }
+            // La carte de fin d'année d'abord ; l'autre merci (KickFold) revient une fois celle-ci fermée.
+            if !newYearHidden && !editing && NewYearOffer.shouldShow { one(newYearCard, 0) }
+            else if !thanksHidden && !editing && Thanks10000.shouldShow { one(thanksCard, 0) }
             if !giftHidden && !editing && GiftOffer.shouldShow(model.stats, hasPlus: store.hasPlus) { one(giftCard, 0) }
             if !store.hasPlus && ThemeTrial.active && !editing { one(trialCard, 0) }
             if showAuto && !editing { one(autoCard, 0) }
@@ -603,6 +606,15 @@ struct BentoHomeView: View {
             VStack(alignment: .leading, spacing: 10) {
                 label(Text("Time closed"))
                 ClosedTimeContent(stats: model.stats, accent: Bento.accent)
+            }
+        }
+    }
+
+    private var newYearCard: some View {
+        white {
+            NewYearCard(hasPlus: store.hasPlus, price: store.price) { plusReason = .offer } onHide: {
+                NewYearOffer.hide()
+                withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { newYearHidden = true }
             }
         }
     }

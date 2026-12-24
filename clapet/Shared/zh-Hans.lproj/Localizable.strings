@@ -1113,3 +1113,10 @@
 /* Foldly sur X (@foldly_app, décembre 2026) */
 "Follow Foldly on X" = "在 X 上关注 Foldly";
 "News, what's coming next, and the fastest way to reach me." = "新功能、后续计划，以及联系我的最快方式。";
+
+/* Merci des 10 000 téléchargements et bonne année : prix de remerciement jusqu'au 31 décembre 2026 */
+"10,000 downloads: thank you, and happy New Year!" = "下载量突破 10,000：谢谢你，新年快乐！";
+"Foldly just passed 10,000 downloads, and you are part of it with Foldly+. Thank you, and happy New Year!" = "Foldly 的下载量刚刚突破 10,000，感谢你用 Foldly+ 支持它。谢谢你，新年快乐！";
+"Foldly just passed 10,000 downloads, thanks to you. To say thank you, Foldly+ for life is %@ until December 31. Happy New Year!" = "Foldly 的下载量刚刚突破 10,000，这都要感谢你。为表谢意，Foldly+ 终身版在 12 月 31 日前只需 %@。新年快乐！";
+"Foldly just passed 10,000 downloads, thanks to you. To say thank you, Foldly+ for life is at a special price until December 31. Happy New Year!" = "Foldly 的下载量刚刚突破 10,000，这都要感谢你。为表谢意，Foldly+ 终身版在 12 月 31 日前享特别优惠价。新年快乐！";
+"Thank-you price until December 31" = "感恩价，截至 12 月 31 日";

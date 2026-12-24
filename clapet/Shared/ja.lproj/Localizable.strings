@@ -1113,3 +1113,10 @@
 /* Foldly sur X (@foldly_app, décembre 2026) */
 "Follow Foldly on X" = "XでFoldlyをフォロー";
 "News, what's coming next, and the fastest way to reach me." = "最新情報や今後の予定をお届けします。開発者への連絡もここが一番早いです。";
+
+/* Merci des 10 000 téléchargements et bonne année : prix de remerciement jusqu'au 31 décembre 2026 */
+"10,000 downloads: thank you, and happy New Year!" = "10,000ダウンロード、ありがとうございます。よいお年を！";
+"Foldly just passed 10,000 downloads, and you are part of it with Foldly+. Thank you, and happy New Year!" = "Foldlyが10,000ダウンロードを達成しました。Foldly+で支えてくださり、ありがとうございます。よいお年をお迎えください！";
+"Foldly just passed 10,000 downloads, thanks to you. To say thank you, Foldly+ for life is %@ until December 31. Happy New Year!" = "Foldlyが10,000ダウンロードを達成しました。皆さまのおかげです。感謝を込めて、Foldly+（買い切り）を12月31日まで%@でご提供します。よいお年をお迎えください！";
+"Foldly just passed 10,000 downloads, thanks to you. To say thank you, Foldly+ for life is at a special price until December 31. Happy New Year!" = "Foldlyが10,000ダウンロードを達成しました。皆さまのおかげです。感謝を込めて、Foldly+（買い切り）を12月31日まで特別価格でご提供します。よいお年をお迎えください！";
+"Thank-you price until December 31" = "12月31日まで感謝価格";

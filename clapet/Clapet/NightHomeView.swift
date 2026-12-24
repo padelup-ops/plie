@@ -77,6 +77,7 @@ struct NightHomeView: View {
     @State private var nudgeHidden = false
     @State private var giftHidden = false
     @State private var thanksHidden = false
+    @State private var newYearHidden = false
     @State private var importHidden = false
     @State private var updateHidden = false
     @Environment(\.openURL) private var openURL
@@ -455,7 +456,14 @@ struct NightHomeView: View {
                     }
                 }
             }
-            if !thanksHidden && Thanks10000.shouldShow {
+            if !newYearHidden && NewYearOffer.shouldShow {
+                Card(filled: true) {
+                    NewYearCard(hasPlus: store.hasPlus, price: store.price) { plusReason = .offer } onHide: {
+                        NewYearOffer.hide()
+                        withAnimation { newYearHidden = true }
+                    }
+                }
+            } else if !thanksHidden && Thanks10000.shouldShow {
                 Card(filled: true) {
                     Thanks10000Card {
                         Thanks10000.hide()
