@@ -47,6 +47,16 @@
         }
       }
     },
+    "%@ (yours)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (le tien)"
+          }
+        }
+      }
+    },
     "%@ screen": {
       "localizations": {
         "fr": {
@@ -120,6 +130,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@."
+          }
+        }
+      }
+    },
+    "%@: %lld": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ : %lld"
           }
         }
       }
@@ -640,6 +660,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ajouter un code"
+          }
+        }
+      }
+    },
+    "All devices": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tous les appareils"
           }
         }
       }
@@ -1216,6 +1246,26 @@
         }
       }
     },
+    "Compatibility": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compatibilité"
+          }
+        }
+      }
+    },
+    "Couldn't send your report. Check your connection and try again.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton retour n'a pas pu être envoyé. Vérifie ta connexion et réessaie."
+          }
+        }
+      }
+    },
     "Cross the road and river": {
       "localizations": {
         "fr": {
@@ -1460,6 +1510,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Évite les voitures, ramasse les pièces."
+          }
+        }
+      }
+    },
+    "Doesn't run": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne tourne pas"
           }
         }
       }
@@ -2134,6 +2194,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "CHARNIÈRE"
+          }
+        }
+      }
+    },
+    "HOW DOES IT RUN FOR YOU?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "COMMENT TOURNE-T-IL CHEZ TOI ?"
           }
         }
       }
@@ -2922,6 +2992,16 @@
         }
       }
     },
+    "No reports yet for this game. Be the first.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore de retour pour ce jeu. Sois le premier."
+          }
+        }
+      }
+    },
     "Not earned": {
       "localizations": {
         "fr": {
@@ -3123,6 +3203,16 @@
         }
       }
     },
+    "Other devices": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autres appareils"
+          }
+        }
+      }
+    },
     "PALETTE": {
       "comment": "Settings row",
       "localizations": {
@@ -3266,6 +3356,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "JOUEURS"
+          }
+        }
+      }
+    },
+    "PLAYERS' REPORTS": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RETOURS DES JOUEURS"
           }
         }
       }
@@ -3481,6 +3581,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Joue à tes propres jeux : Game Boy, Game Boy Color, Game Boy Advance et DS"
+          }
+        }
+      }
+    },
+    "Playable, with issues": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jouable, avec des défauts"
           }
         }
       }
@@ -3783,6 +3893,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Des rochers, un vaisseau et beaucoup d'espace"
+          }
+        }
+      }
+    },
+    "Runs well": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tourne bien"
           }
         }
       }
@@ -5143,6 +5263,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tes propres jeux %@"
+          }
+        }
+      }
+    },
+    "Your report is anonymous. It is sent with your device model (%@) and the app's version, nothing else.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton retour est anonyme. Il est envoyé avec le modèle de ton appareil (%@) et la version de l'app, rien d'autre."
           }
         }
       }

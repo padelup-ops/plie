@@ -471,6 +471,25 @@ enum ShotMode {
                         if !plays { GamePakLog.snap("ajout-sans-jouer", after: 2) }
                     }
                 }
+                // « -compatTest YES » (with « -gamepakAddOnly YES »): a compatibility report sent for the first game, then
+                // changed, and the counts read back from the server (the grid then opens the game's reports).
+                if UserDefaults.standard.bool(forKey: "compatTest") {
+                    nonisolated(unsafe) let app = appState
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
+                        guard let entry = (app.activeGame as? GamePakGame)?.games.first else {
+                            GamePakLog.write("compat test: no game")
+                            return
+                        }
+                        Task { @MainActor in
+                            let compat = GameCompat.shared
+                            GamePakLog.write("compat test: device \(GameCompat.device), game \(entry.title), server \(GameCompat.server)")
+                            let first = await compat.report(.great, for: entry)
+                            let second = await compat.report(.playable, for: entry)
+                            await compat.refresh([entry], force: true)
+                            GamePakLog.write("compat test: sent \(first) \(second), mine \(compat.myReport(for: entry)?.rawValue ?? "none"), counts \(compat.counts(for: entry) ?? [:]), verdict \(compat.verdict(for: entry).map { "\($0.status.rawValue) \($0.count)" } ?? "none"), names \(compat.deviceNames.count)")
+                        }
+                    }
+                }
                 // « -gamepakSaveTest YES » (with « -gamepakAddOnly YES »): Export Save and Import Save on the first game,
                 // as from its long-press menu but without the Files screen; and the reading of a keys file's version.
                 if UserDefaults.standard.bool(forKey: "gamepakSaveTest") {

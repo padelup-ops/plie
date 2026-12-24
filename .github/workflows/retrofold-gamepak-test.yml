@@ -25,7 +25,22 @@ on:
         required: false
 
 jobs:
+  # « plie = serveur » : seulement ceci, sur une petite machine. Le serveur des retours de compatibilité répond-il ?
+  # (Lecture seule : une liste vide, et un retour invalide que le serveur doit refuser.)
+  serveur:
+    if: inputs.plie == 'serveur'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Le serveur des retours de compatibilité
+        run: |
+          B=https://api.padel-up.io/api
+          essai() { echo "$1 : $(curl -s -m 25 -w ' [%{http_code}]' "${@:2}" | head -c 300 | tr '\n' ' ')"; }
+          essai "version de l'app (ce qui existait déjà)" "$B/app-version/"
+          essai "retours d'une liste vide" -X POST "$B/retrofold/compat/games/" -H 'Content-Type: application/json' -d '{"games":[]}'
+          essai "retour invalide (400 attendu)" -X POST "$B/retrofold/compat/report/" -H 'Content-Type: application/json' -d '{"game":"x","status":"great"}'
   test:
+    if: inputs.plie != 'serveur'
     runs-on: xcode-27
     timeout-minutes: 100
     permissions:
@@ -482,6 +497,17 @@ jobs:
               vue ouvert-sauvegarde 13 -AppleLanguages "(en)" -shot gamepak -gamepakType "Game Boy Pak" \
                 -gamepakROM "$DATA/Documents/sauvegarde.gb" -gamepakAddOnly YES -gamepakSaveTest YES
               grep -E 'save test|save imported' "$DATA/Documents/gamepak-log.txt" 2>/dev/null | cut -d' ' -f4- | tee -a out/journal.txt
+              # Retours de compatibilité : le serveur répond, l'app envoie un retour, le change, relit les comptes ;
+              # la pastille sur la tuile, puis la feuille des retours.
+              echo "compat serveur : $(curl -s -m 25 -w ' [%{http_code}]' -X POST https://api.padel-up.io/api/retrofold/compat/games/ -H 'Content-Type: application/json' -d '{"games":[]}' | head -c 240 | tr '\n' ' ')" | tee -a out/journal.txt
+              cp roms/dmg-acid2.gb "$DATA/Documents/compat-test.gb"
+              xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
+              rm -f "$DATA/Documents/gamepak-log.txt"
+              xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" -shot gamepak -gamepakType "Game Boy Pak" \
+                -gamepakROM "$DATA/Documents/compat-test.gb" -gamepakAddOnly YES -compatTest YES > /dev/null 2>&1
+              sleep 9; photo "ouvert-compat-pastille-$O"
+              sleep 9; photo "ouvert-compat-$O"
+              grep -E 'compat test' "$DATA/Documents/gamepak-log.txt" 2>/dev/null | cut -d' ' -f4- | tee -a out/journal.txt
             fi
           done
           xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1

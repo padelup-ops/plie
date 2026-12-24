@@ -7,6 +7,7 @@
 import SwiftUI
 import PhotosUI
 import UniformTypeIdentifiers
+import CryptoKit
 
 /// Over the console's screen: touches go to the DS touch screen.
 struct GamePakTouchLayer: View {
@@ -153,6 +154,8 @@ private struct GamePakLibraryGrid: View {
     let game: GamePakGame
     @Environment(AppState.self) private var appState
     @State private var deleting: RomEntry?
+    /// The game whose compatibility reports are open.
+    @State private var compatFor: RomEntry?
     /// Switch Pak: the installed firmware's version, once the engine has read it.
     @State private var firmware: String?
     /// Bumped when a cover changes, so the tiles redraw (the game isn't observed: passed in, they count as a change).
@@ -177,6 +180,16 @@ private struct GamePakLibraryGrid: View {
                 .task(id: game.games.map(\.id).joined(separator: ",")) {
                     let pak = game
                     await AutoCovers.fetchMissing(pak.games) { pak.coverVersion += 1 }
+                }
+                // What players report about these games (Switch and 3DS).
+                .task(id: game.games.map(\.id).joined(separator: ",")) {
+                    let entries = game.games
+                    await GameCompat.shared.refresh(entries)
+                    // Simulator test (« -compatTest YES »): the first game's reports open by themselves.
+                    if UserDefaults.standard.bool(forKey: "compatTest") {
+                        try? await Task.sleep(for: .seconds(11))
+                        compatFor = entries.first
+                    }
                 }
             if let line = notice {
                 Text(line.uppercased())
@@ -213,6 +226,7 @@ private struct GamePakLibraryGrid: View {
         } message: {
             Text("Its saves and save slots go too.")
         }
+        .sheet(item: $compatFor) { GameCompatSheet(entry: $0) }
     }
 
     private func bubble(_ symbol: String) -> some View {
@@ -330,11 +344,16 @@ private struct GamePakLibraryGrid: View {
         } label: {
             cover(badge: entry.system.badge, title: entry.title, color: Self.color(entry.system),
                   note: entry.lastPlayed.map { $0.formatted(.relative(presentation: .named)).uppercased() },
-                  art: GamePakCovers.image(for: entry, version: coverVersion))
+                  art: GamePakCovers.image(for: entry, version: coverVersion),
+                  compat: GameCompat.supports(entry) ? GameCompat.shared.verdict(for: entry) : nil)
         }
         .buttonStyle(.plain)
         .contextMenu {
             Button("Play", systemImage: "play.fill") { game.play(entry) }
+            // How the game runs for the players who tried it, and the player's own report.
+            if GameCompat.supports(entry) {
+                Button("Compatibility", systemImage: "checkmark.seal") { compatFor = entry }
+            }
             Menu {
                 Button("From Photos", systemImage: "photo.on.rectangle") { GamePakCoverPicker.pick(.photos, for: entry, game: game) }
                 Button("From Files", systemImage: "folder") { GamePakCoverPicker.pick(.files, for: entry, game: game) }
@@ -392,7 +411,8 @@ private struct GamePakLibraryGrid: View {
 
     /// A tile: the game's cover art (or the console's colour and name), with the title and when it was last
     /// played under it.
-    private func cover(badge: String, title: String, color: Color, note: String?, art: UIImage? = nil) -> some View {
+    private func cover(badge: String, title: String, color: Color, note: String?, art: UIImage? = nil,
+                       compat: (status: CompatStatus, count: Int)? = nil) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Color.clear
                 .aspectRatio(1, contentMode: .fit)
@@ -422,6 +442,22 @@ private struct GamePakLibraryGrid: View {
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(ink.opacity(0.12), lineWidth: 1))
+                // What players report: a dot in the colour of the most common answer, and how many reports.
+                .overlay(alignment: .topLeading) {
+                    if let compat {
+                        HStack(spacing: 5) {
+                            Circle().fill(compat.status.color).frame(width: 9, height: 9)
+                            Text(verbatim: "\(compat.count)")
+                                .font(.pixel(10, bold: true))
+                                .foregroundStyle(.white)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 5)
+                        .background(Capsule().fill(.black.opacity(0.7)))
+                        .padding(8)
+                        .accessibilityLabel(compat.status.title)
+                    }
+                }
             captions(title: title, note: note)
         }
         .contentShape(Rectangle())
@@ -442,6 +478,279 @@ private struct GamePakLibraryGrid: View {
         case .psx: return Color(hex: "#5A6270")
         case .ns: return Color(hex: "#D8343F")
         case .n3ds: return Color(hex: "#A83236")
+        }
+    }
+}
+
+// MARK: - Players' compatibility reports
+
+/// How a game runs, as the players who tried it say.
+enum CompatStatus: String, CaseIterable, Sendable {
+    case great, playable, broken
+
+    var index: Int { Self.allCases.firstIndex(of: self) ?? 0 }
+
+    var title: String {
+        switch self {
+        case .great: return String(localized: "Runs well", comment: "Compatibility report: the game runs well")
+        case .playable: return String(localized: "Playable, with issues", comment: "Compatibility report")
+        case .broken: return String(localized: "Doesn't run", comment: "Compatibility report: the game doesn't start or can't be played")
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .great: return Color(hex: "#34C759")
+        case .playable: return Color(hex: "#FFB703")
+        case .broken: return Color(hex: "#FF453A")
+        }
+    }
+}
+
+/// What players report about their games (Switch and 3DS, where it changes from game to game and from iPhone
+/// to iPhone), shared through RetroFold's server: a count by game and by device model. A game is known there by
+/// a hash, never by its name; a report says nothing about who sent it, and is only sent when the player picks
+/// an answer.
+@MainActor @Observable
+final class GameCompat {
+    static let shared = GameCompat()
+
+    /// By game key, then by device model: how many « runs well », « playable », « doesn't run ».
+    private(set) var reports: [String: [String: [Int]]] = [:]
+    /// Device models' names (« iPhone18,3 »: « iPhone 17 »), as the server gives them.
+    private(set) var deviceNames: [String: String] = [:]
+    /// Each game's key, by game id (worked out once, off the main thread).
+    private(set) var keys: [String: String] = [:]
+    /// The player's own reports, by game key.
+    private(set) var sent: [String: String] = [:]
+    @ObservationIgnored private var asked: (list: [String], at: Date)?
+
+    private init() {
+        sent = UserDefaults.standard.dictionary(forKey: "compat.mine") as? [String: String] ?? [:]
+    }
+
+    nonisolated static var server: String {
+        UserDefaults.standard.string(forKey: "compatServer") ?? "https://api.padel-up.io/api/retrofold/compat/"
+    }
+
+    /// Apple's identifier of this device's model (« iPhone18,3 »).
+    nonisolated static let device: String = {
+        if let simulated = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] { return simulated }
+        var info = utsname()
+        uname(&info)
+        return withUnsafeBytes(of: &info.machine) { raw in
+            String(decoding: raw.prefix(while: { $0 != 0 }), as: UTF8.self)
+        }
+    }()
+
+    /// The consoles whose games don't all run (« -compatTest YES »: every console, for the simulator test).
+    nonisolated static func supports(_ e: RomEntry) -> Bool {
+        e.system == .ns || e.system == .n3ds || UserDefaults.standard.bool(forKey: "compatTest")
+    }
+
+    /// What the server knows the game by: a hash of the Switch game's id, or of the console and the title
+    /// without what's in brackets (region, version). Reads the game file's header: not for the main thread.
+    nonisolated static func key(of e: RomEntry) -> String {
+        var name: String
+        if e.system == .ns, let id = SwitchAddOns.programId(RomLibrary.romURL(e)) {
+            name = "ns|" + String(format: "%016llx", id)
+        } else {
+            var title = e.title.lowercased()
+            for pattern in ["\\([^)]*\\)", "\\[[^\\]]*\\]"] {
+                title = title.replacingOccurrences(of: pattern, with: "", options: .regularExpression)
+            }
+            name = e.system.badge.lowercased() + "|" + String(title.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) })
+        }
+        return SHA256.hash(data: Data(("retrofold-compat|" + name).utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+
+    func myReport(for e: RomEntry) -> CompatStatus? {
+        keys[e.id].flatMap { sent[$0] }.flatMap(CompatStatus.init(rawValue:))
+    }
+
+    func deviceName(_ id: String) -> String { deviceNames[id] ?? id }
+
+    /// The counts for a game, by device model. nil: no report yet (or not asked yet).
+    func counts(for e: RomEntry) -> [String: [Int]]? { keys[e.id].flatMap { reports[$0] } }
+
+    /// The most common answer and the number of reports: from this device's model when it has some, from
+    /// every model otherwise. A tie goes to the less favourable answer.
+    func verdict(for e: RomEntry) -> (status: CompatStatus, count: Int)? {
+        guard let byDevice = counts(for: e) else { return nil }
+        let rows = byDevice[Self.device].map { [$0] } ?? Array(byDevice.values)
+        var totals = [0, 0, 0]
+        for row in rows where row.count == 3 {
+            for i in 0..<3 { totals[i] += row[i] }
+        }
+        let count = totals.reduce(0, +)
+        guard count > 0, let most = totals.max(), let index = totals.lastIndex(of: most) else { return nil }
+        return (CompatStatus.allCases[index], count)
+    }
+
+    /// Asks the server for these games' reports (at most every ten minutes for the same games, unless forced).
+    func refresh(_ entries: [RomEntry], force: Bool = false) async {
+        let wanted = entries.filter(Self.supports)
+        guard !wanted.isEmpty else { return }
+        await makeKeys(wanted)
+        let list = wanted.compactMap { keys[$0.id] }.sorted()
+        if !force, let asked, asked.list == list, Date().timeIntervalSince(asked.at) < 600 { return }
+        guard let body = try? JSONSerialization.data(withJSONObject: ["games": list]),
+              let answer = await Self.post("games/", body) else { return }
+        asked = (list, Date())
+        for key in list { reports[key] = answer.games[key] }
+        if let names = answer.devices, !names.isEmpty { deviceNames = names }
+    }
+
+    /// Sends the player's answer for a game (in place of their earlier one). False: it couldn't be sent.
+    func report(_ status: CompatStatus, for e: RomEntry) async -> Bool {
+        await makeKeys([e])
+        guard let key = keys[e.id] else { return false }
+        var fields = ["game": key, "device": Self.device, "status": status.rawValue,
+                      "app": Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""]
+        if let was = sent[key] { fields["was"] = was }
+        guard let body = try? JSONSerialization.data(withJSONObject: fields),
+              let answer = await Self.post("report/", body) else { return false }
+        sent[key] = status.rawValue
+        UserDefaults.standard.set(sent, forKey: "compat.mine")
+        reports[key] = answer.games[key]
+        if let names = answer.devices, !names.isEmpty { deviceNames = names }
+        return true
+    }
+
+    private func makeKeys(_ entries: [RomEntry]) async {
+        let missing = entries.filter { keys[$0.id] == nil }
+        guard !missing.isEmpty else { return }
+        let made = await Task.detached(priority: .utility) { missing.map { ($0.id, GameCompat.key(of: $0)) } }.value
+        for (id, key) in made { keys[id] = key }
+    }
+
+    struct Answer: Decodable, Sendable {
+        let games: [String: [String: [Int]]]
+        let devices: [String: String]?
+    }
+
+    nonisolated private static func post(_ path: String, _ body: Data) async -> Answer? {
+        guard let url = URL(string: server + path) else { return nil }
+        var request = URLRequest(url: url, timeoutInterval: 12)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = body
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        return try? JSONDecoder().decode(Answer.self, from: data)
+    }
+}
+
+/// A game's compatibility: the player's own answer (three choices, one tap sends it) and what the other players
+/// answered, by device model.
+struct GameCompatSheet: View {
+    let entry: RomEntry
+    @Environment(\.dismiss) private var dismiss
+    @State private var sending: CompatStatus?
+    @State private var failed = false
+
+    private var compat: GameCompat { GameCompat.shared }
+
+    private struct Row: Identifiable {
+        let id: String
+        let name: String
+        let counts: [Int]
+        var total: Int { counts.reduce(0, +) }
+    }
+
+    private var rows: [Row] {
+        let mine = GameCompat.device
+        var list = (compat.counts(for: entry) ?? [:]).filter { $0.value.count == 3 }.map { device, counts in
+            Row(id: device,
+                name: device == "other" ? String(localized: "Other devices")
+                    : device == mine ? String(localized: "\(compat.deviceName(device)) (yours)", comment: "Compatibility: the player's own device model")
+                    : compat.deviceName(device),
+                counts: counts)
+        }
+        list.sort { a, b in
+            if (a.id == mine) != (b.id == mine) { return a.id == mine }
+            return a.total != b.total ? a.total > b.total : a.name < b.name
+        }
+        if list.count > 1 {
+            let all = (0..<3).map { i in list.reduce(0) { $0 + $1.counts[i] } }
+            list.insert(Row(id: "all", name: String(localized: "All devices"), counts: all), at: 0)
+        }
+        return list
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(CompatStatus.allCases, id: \.self) { status in
+                        Button {
+                            send(status)
+                        } label: {
+                            HStack(spacing: 12) {
+                                Circle().fill(status.color).frame(width: 12, height: 12)
+                                Text(status.title).foregroundStyle(Color.primary)
+                                Spacer()
+                                if sending == status {
+                                    ProgressView()
+                                } else if compat.myReport(for: entry) == status {
+                                    Image(systemName: "checkmark").fontWeight(.semibold)
+                                }
+                            }
+                        }
+                        .disabled(sending != nil)
+                    }
+                } header: {
+                    Text("HOW DOES IT RUN FOR YOU?")
+                } footer: {
+                    if failed {
+                        Text("Couldn't send your report. Check your connection and try again.")
+                    } else {
+                        Text("Your report is anonymous. It is sent with your device model (\(compat.deviceName(GameCompat.device))) and the app's version, nothing else.")
+                    }
+                }
+                Section("PLAYERS' REPORTS") {
+                    if rows.isEmpty {
+                        Text("No reports yet for this game. Be the first.")
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(rows) { row in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(row.name)
+                            HStack(spacing: 16) {
+                                ForEach(CompatStatus.allCases, id: \.self) { status in
+                                    HStack(spacing: 5) {
+                                        Circle().fill(status.color).frame(width: 9, height: 9)
+                                        Text(verbatim: "\(row.counts[status.index])")
+                                            .font(.subheadline)
+                                            .monospacedDigit()
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    .accessibilityElement(children: .ignore)
+                                    .accessibilityLabel("\(status.title): \(row.counts[status.index])")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle(entry.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        .task { await compat.refresh([entry], force: true) }
+    }
+
+    private func send(_ status: CompatStatus) {
+        sending = status
+        failed = false
+        Task {
+            let ok = await compat.report(status, for: entry)
+            failed = !ok
+            sending = nil
         }
     }
 }
