@@ -178,7 +178,7 @@ struct CartridgeView: View {
     /// PLAY's letters on the label's colour: black on a light one, white on a dark one (Game Gear, Mega Drive).
     private var playInk: Color {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-        UIColor(labelColor).getRed(&r, green: &g, blue: &b, alpha: &a)
+        UIColor(Color(hex: game.cartridgeColorHex)).getRed(&r, green: &g, blue: &b, alpha: &a)
         return 0.299 * r + 0.587 * g + 0.114 * b > 0.45 ? Color.black.opacity(0.85) : .white
     }
 
