@@ -568,7 +568,9 @@ final class GameCompat {
         keys[e.id].flatMap { sent[$0] }.flatMap(CompatStatus.init(rawValue:))
     }
 
-    func deviceName(_ id: String) -> String { deviceNames[id] ?? id }
+    /// A model's name: the server's, else the app's own for the models it knows, else Apple's identifier.
+    func deviceName(_ id: String) -> String { deviceNames[id] ?? Self.knownNames[id] ?? id }
+    private static let knownNames = ["iPhone19,4": "iPhone Duo"]
 
     /// The counts for a game, by device model. nil: no report yet (or not asked yet).
     func counts(for e: RomEntry) -> [String: [Int]]? { keys[e.id].flatMap { reports[$0] } }
