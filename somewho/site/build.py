@@ -16,6 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(HERE, "dist")
 APP_ID = "6845779365"
+PLAY_ID = "com.padelup.somewho"
 SERVER = "https://server-production-7c66f09c.up.railway.app"
 SITE = "https://somewho.netlify.app"  # where the page is published: link previews need full addresses
 
@@ -90,6 +91,14 @@ page = (page.replace("<title>Somewho</title>", f"<title>Somewho · {en['h1']}</t
         .replace('property="og:title" content="Somewho"', f'property="og:title" content="Somewho · {en["h1"]}"')
         .replace('property="og:image" content="og.jpg"', f'property="og:image" content="{SITE}/og.jpg">\n<meta property="og:url" content="{SITE}/"'))
 open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(page)
+
+# One link for every phone (/get): it sends an iPhone to the App Store and an Android phone to Google Play.
+get = (open(os.path.join(HERE, "get.html"), encoding="utf-8").read()
+       .replace("__APPLE__", f"https://apps.apple.com/app/id{APP_ID}")
+       .replace("__PLAY__", f"https://play.google.com/store/apps/details?id={PLAY_ID}")
+       .replace("__SITE__", SITE).replace("__ABOUT__", about))
+os.makedirs(os.path.join(OUT, "get"), exist_ok=True)
+open(os.path.join(OUT, "get", "index.html"), "w", encoding="utf-8").write(get)
 
 for font in ("Satoshi-Medium.ttf", "Satoshi-Bold.ttf"):
     shutil.copy(os.path.join(ROOT, "app", "assets", "fonts", font), os.path.join(OUT, "fonts", font))
