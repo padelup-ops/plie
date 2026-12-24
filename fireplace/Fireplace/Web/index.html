@@ -1273,6 +1273,8 @@ void main() {
   // The same measures as in the shader.
   function where(x, y) {
     if (state.cover > 0.5) { return "cover"; }
+    // The fire is out: the whole screen lights it again.
+    if (state.out > 0.5) { return "dark"; }
     var W = canvas.clientWidth, H = canvas.clientHeight;
     var hinge = H * state.split;
     var U = Math.min(W, H * Math.min(state.split, 1 - state.split) / 0.70);
@@ -1291,37 +1293,47 @@ void main() {
     if (state.xmas > 0.5 && fx > -0.51 && fx < -0.35 && fz > 0.27 && fz < 0.55) { return "gift"; }
     return "floor";
   }
-  var stroking = false, petUntil = 0;
+  var stroking = false, petUntil = 0, onCat = false;
   function stroke() {
     state.pet = 1;
     petUntil = performance.now() + 1400;
     if (!stroking) { stroking = true; tell({ type: "pet", on: true }); }
   }
+  // The finger is on the cat, or has just left it: the app makes the purr felt under it.
+  function touch(on) {
+    if (on) { stroke(); }
+    if (on !== onCat) { onCat = on; tell({ type: "touch", on: on }); }
+  }
   setInterval(function () {
+    // A finger resting on the cat, without moving, still strokes it.
+    if (onCat) { petUntil = performance.now() + 1400; }
     if (stroking && performance.now() > petUntil) { stroking = false; state.pet = 0; tell({ type: "pet", on: false }); }
   }, 200);
 
   var down = null;
   canvas.addEventListener("pointerdown", function (e) {
     down = { x: e.clientX, y: e.clientY, at: performance.now(), what: where(e.clientX, e.clientY), moved: false };
-    if (down.what === "cat") { stroke(); }
+    touch(down.what === "cat");
   });
   canvas.addEventListener("pointermove", function (e) {
     if (!down) { return; }
     if (Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y) > 12) { down.moved = true; }
-    if (where(e.clientX, e.clientY) === "cat") { stroke(); }
+    touch(where(e.clientX, e.clientY) === "cat");
   });
   function up(e) {
     if (!down) { return; }
     var d = down;
     down = null;
+    touch(false);
+    // In the dark, any finger lights the fire again, however long it stayed.
+    if (d.what === "dark") { tell({ type: "tap" }); return; }
     if (d.moved || performance.now() - d.at > 600) { return; }
     if (d.what === "fire" || d.what === "cover") { api.poke(); tell({ type: "poke" }); }
     else if (d.what === "gift") { tell({ type: "gift" }); }
     else if (d.what !== "cat") { tell({ type: "tap" }); }
   }
   canvas.addEventListener("pointerup", up);
-  canvas.addEventListener("pointercancel", function () { down = null; });
+  canvas.addEventListener("pointercancel", function () { down = null; touch(false); });
 
   // ---- what the app calls
   var api = {

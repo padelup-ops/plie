@@ -2,6 +2,7 @@ import SwiftUI
 import WebKit
 import AVFoundation
 import CoreMotion
+import CoreHaptics
 import UIKit
 
 // MARK: - Le foyer
@@ -75,7 +76,8 @@ final class Hearth {
     @ObservationIgnored private var active = true
     @ObservationIgnored private var timerMinutes = 0
     @ObservationIgnored private var timerClock: Timer?
-    @ObservationIgnored private var purrClock: Timer?
+    @ObservationIgnored private let purr = Purr()
+    @ObservationIgnored private var purring = false
     @ObservationIgnored private var controlsTurn = 0
     @ObservationIgnored private var powerWatch: NSObjectProtocol?
 
@@ -154,6 +156,8 @@ final class Hearth {
             poked()
         case "pet":
             petting(on)
+        case "touch":
+            touching(on)
         case "tap":
             tapped()
         case "gift":
@@ -314,15 +318,27 @@ final class Hearth {
         hideHint()
     }
 
+    /// Le chat ronronne tant qu'on le caresse, et encore un instant après.
     private func petting(_ on: Bool) {
-        purrClock?.invalidate()
-        purrClock = nil
-        sounds.setPurr(on && soundOn && active && !cover ? 0.9 : 0)
-        guard on, active, !cover else { return }
+        let wanted = on && active && !cover && !out
+        sounds.setPurr(wanted && soundOn ? 0.9 : 0)
+        guard wanted else {
+            if purring { purr.stop() }
+            purring = false
+            return
+        }
         hideHint()
-        // Le ronronnement se sent aussi sous le doigt.
-        Haptics.purr()
-        purrClock = Timer.scheduledTimer(withTimeInterval: 0.085, repeats: true) { _ in Haptics.purr() }
+        // Le ronronnement se sent aussi sous le doigt, battement par battement, en même temps que le son.
+        purring = true
+        purr.start(at: sounds.purrTime)
+    }
+
+    /// Le doigt se pose sur le chat, ou le quitte.
+    private func touching(_ on: Bool) {
+        guard active, !cover, !out else { return }
+        // Un petit coup sourd quand le doigt arrive ; puis le ronronnement est plein sous le doigt, plus léger sans lui.
+        if on { Haptics.touch() }
+        purr.press(on)
     }
 
     private func tapped() {
@@ -405,7 +421,8 @@ final class Hearth {
 
     /// Un claquement de doigts, à `time` sur l'horloge du micro.
     private func snapped(at time: Double) {
-        guard snapOn, active, !cover else { return }
+        // Un doigt sur le chat : le téléphone vibre, ce n'est pas le moment d'écouter.
+        guard snapOn, active, !cover, !purring else { return }
         let now = ProcessInfo.processInfo.systemUptime
         guard now >= deafUntil else { return }
         if out || asleep {
@@ -433,6 +450,7 @@ final class Hearth {
         showControls = false
         hideHint()
         say(nil)
+        petting(false)
         // La veille n'a plus rien à éteindre.
         timerClock?.invalidate()
         timerClock = nil
@@ -739,6 +757,9 @@ final class Sounds {
         }
     }
 
+    /// Où en est le ronronnement dans sa boucle, pour que les vibrations battent avec lui.
+    var purrTime: TimeInterval { purr?.currentTime ?? 0 }
+
     /// La boîte à musique de Fireplace+, depuis le début.
     func playMusic() {
         guard let music else { return }
@@ -786,8 +807,147 @@ enum Haptics {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.09) { soft.impactOccurred(intensity: 0.6) }
     }
 
-    /// Un battement du ronronnement.
-    static func purr() { soft.impactOccurred(intensity: 0.42) }
+    /// Le doigt se pose sur le chat.
+    static func touch() { soft.impactOccurred(intensity: 1.0) }
+
+    /// Un battement du ronronnement, quand le moteur de vibrations fines n'est pas là.
+    static func purr() { soft.impactOccurred(intensity: 0.7) }
+}
+
+// MARK: - Le ronronnement sous le doigt
+//
+// Le moteur de vibrations joue le ronronnement battement par battement, aux mêmes instants que le son
+// (tools/sounds.py, purr) : 26 battements par seconde quand le chat inspire, 22 quand il expire, plus fort à
+// l'inspiration, avec un creux entre les deux temps de la respiration.
+
+final class Purr {
+    private static let breathIn = 1.15
+    private static let breathOut = 1.45
+    private static let period = breathIn + breathOut
+
+    private var engine: CHHapticEngine?
+    private var player: CHHapticAdvancedPatternPlayer?
+    private var clock: Timer?
+    private var turn = 0
+    private var pressed = true
+
+    /// Le chat se met à ronronner ; `time` dit où en est le son dans sa boucle.
+    func start(at time: TimeInterval) {
+        turn += 1
+        halt()
+        guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else {
+            fallback()
+            return
+        }
+        do {
+            let engine = try ready()
+            try engine.start()
+            let pattern = try CHHapticPattern(events: Purr.events(from: time), parameters: [])
+            let player = try engine.makeAdvancedPlayer(with: pattern)
+            player.loopEnabled = true
+            player.loopEnd = Purr.period
+            try player.start(atTime: CHHapticTimeImmediate)
+            self.player = player
+            press(pressed)
+        } catch {
+            fallback()
+        }
+    }
+
+    /// Le doigt est sur le chat (le ronronnement est plein) ou vient de le quitter (il s'éloigne).
+    func press(_ on: Bool) {
+        pressed = on
+        guard let player else { return }
+        let level = CHHapticDynamicParameter(parameterID: .hapticIntensityControl, value: on ? 1.0 : 0.5, relativeTime: 0)
+        try? player.sendParameters([level], atTime: CHHapticTimeImmediate)
+    }
+
+    /// Le chat se tait : le ronronnement retombe avec le son.
+    func stop() {
+        turn += 1
+        clock?.invalidate()
+        clock = nil
+        guard let player else { return }
+        let lower = CHHapticDynamicParameter(parameterID: .hapticIntensityControl, value: 0.3, relativeTime: 0)
+        let lowest = CHHapticDynamicParameter(parameterID: .hapticIntensityControl, value: 0.14, relativeTime: 0.25)
+        try? player.sendParameters([lower, lowest], atTime: CHHapticTimeImmediate)
+        let fading = turn
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            guard let self, self.turn == fading else { return }
+            self.halt()
+        }
+    }
+
+    private func halt() {
+        clock?.invalidate()
+        clock = nil
+        guard let player else { return }
+        try? player.stop(atTime: CHHapticTimeImmediate)
+        self.player = nil
+    }
+
+    private func ready() throws -> CHHapticEngine {
+        if let engine { return engine }
+        let made = try CHHapticEngine()
+        // Que des vibrations : le moteur ne touche pas au son de l'app, et s'endort tout seul quand il ne sert pas.
+        made.playsHapticsOnly = true
+        made.isAutoShutdownEnabled = true
+        // Si le système le réinitialise, on en refera un au prochain ronronnement.
+        made.resetHandler = { [weak self] in
+            DispatchQueue.main.async { self?.engine = nil }
+        }
+        engine = made
+        return made
+    }
+
+    /// Sans moteur de vibrations fines : de petits coups réguliers.
+    private func fallback() {
+        Haptics.purr()
+        clock = Timer.scheduledTimer(withTimeInterval: 0.085, repeats: true) { _ in Haptics.purr() }
+    }
+
+    /// Les battements d'une respiration entière, en partant de l'instant `offset` de la boucle du son.
+    private static func events(from offset: TimeInterval) -> [CHHapticEvent] {
+        let start = max(0, offset).truncatingRemainder(dividingBy: period)
+        func shifted(_ time: Double) -> Double {
+            let moved = time - start
+            return moved < 0 ? moved + period : moved
+        }
+        var events: [CHHapticEvent] = []
+        // 30 battements à l'inspiration, 32 à l'expiration, aux mêmes instants que dans le son.
+        var beats: [Double] = (0..<30).map { Double($0) / 26.0 }
+        beats += (30..<62).map { breathIn + (Double($0) - 29.9) / 22.0 }
+        for time in beats {
+            let inhale = time < breathIn
+            let wave: Double = inhale
+                ? 0.85 + 0.15 * sin(Double.pi * time / breathIn)
+                : 0.62 + 0.14 * sin(Double.pi * (time - breathIn) / breathOut)
+            let nearest: Double = min(abs(time - breathIn), min(time, period - time))
+            let edge: Double = min(1.0, nearest / 0.05)
+            let strength: Double = wave * (0.55 + 0.45 * edge)
+            let sharpness: Float = inhale ? 0.22 : 0.12
+            events.append(CHHapticEvent(eventType: .hapticTransient, parameters: [
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: Float(strength)),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: sharpness)
+            ], relativeTime: shifted(time)))
+        }
+        // Dessous, un grondement sourd pour chacun des deux temps de la respiration.
+        let beds: [(Double, Double, Float)] = [(0.03, breathIn - 0.03, 0.34), (breathIn + 0.03, period - 0.03, 0.25)]
+        for bed in beds {
+            let begin: Double = shifted(bed.0)
+            let length: Double = bed.1 - bed.0
+            // Un temps qui passe la fin de la boucle se joue en deux morceaux.
+            var pieces: [(Double, Double)] = [(begin, min(length, period - begin))]
+            if begin + length > period { pieces.append((0.0, begin + length - period)) }
+            for piece in pieces where piece.1 > 0.02 {
+                events.append(CHHapticEvent(eventType: .hapticContinuous, parameters: [
+                    CHHapticEventParameter(parameterID: .hapticIntensity, value: bed.2),
+                    CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.05)
+                ], relativeTime: piece.0, duration: piece.1))
+            }
+        }
+        return events
+    }
 }
 
 // MARK: - Le relief
