@@ -346,6 +346,11 @@ enum SwitchSystemFiles {
     /// ones after it, up to the next key). nil: no prod.keys, or none of these keys in it.
     static var keysVersion: String? {
         guard let data = try? Data(contentsOf: keysURL), data.count <= 4 << 20, let text = String(data: data, encoding: .utf8) else { return nil }
+        return keysVersion(in: text)
+    }
+
+    /// The same, from the text of a keys file.
+    static func keysVersion(in text: String) -> String? {
         var newest = -1
         for line in text.split(whereSeparator: \.isNewline) {
             let pair = line.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces).lowercased() }

@@ -471,6 +471,32 @@ enum ShotMode {
                         if !plays { GamePakLog.snap("ajout-sans-jouer", after: 2) }
                     }
                 }
+                // « -gamepakSaveTest YES » (with « -gamepakAddOnly YES »): Export Save and Import Save on the first game,
+                // as from its long-press menu but without the Files screen; and the reading of a keys file's version.
+                if UserDefaults.standard.bool(forKey: "gamepakSaveTest") {
+                    nonisolated(unsafe) let app = appState
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
+                        guard let pak = app.activeGame as? GamePakGame, let entry = RomLibrary.entries().first else {
+                            GamePakLog.write("save test: no game")
+                            return
+                        }
+                        GamePakLog.write("save test: no save yet -> \(RomLibrary.exportableSave(of: entry)?.lastPathComponent ?? "nothing")")
+                        try? Data(repeating: 0x11, count: 8192).write(to: RomLibrary.batteryURL(entry))
+                        let copy = RomLibrary.exportableSave(of: entry)
+                        let size = copy.flatMap { try? Data(contentsOf: $0) }?.count ?? -1
+                        GamePakLog.write("save test: export -> \(copy?.lastPathComponent ?? "nothing"), \(size) bytes")
+                        let other = FileManager.default.temporaryDirectory.appendingPathComponent("other-emulator.sav")
+                        try? Data(repeating: 0x22, count: 4096).write(to: other)
+                        GamePakSavePicker.testImport(other, for: entry, game: pak)
+                        let keys = "master_key_00 = 11\nmaster_key_12 = 0a1b\nmaster_key_13 = 0000\ntitlekek_source = ff"
+                        GamePakLog.write("save test: keys version \(SwitchSystemFiles.keysVersion(in: keys) ?? "none"), newer \(SwitchSystemFiles.keysVersion(in: "master_key_1f = 01") ?? "none"), empty \(SwitchSystemFiles.keysVersion(in: "header_key = 01") ?? "none")")
+                    }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 7) {
+                        guard let pak = app.activeGame as? GamePakGame, let entry = RomLibrary.entries().first else { return }
+                        let now = (try? Data(contentsOf: RomLibrary.batteryURL(entry))) ?? Data()
+                        GamePakLog.write("save test: import -> \(now.count) bytes, first \(now.first ?? 0), notice \(pak.notice ?? "none"), state \(pak.gameState)")
+                    }
+                }
                 // « -gamepakOptions YES » : au bout de 5 s, sauvegarde dans l'emplacement 1, avance rapide 4x 3 s, un code de
                 // triche, puis pause sur la page GAME OPTIONS (photo), et enfin chargement de l'emplacement.
                 if UserDefaults.standard.bool(forKey: "gamepakOptions") {

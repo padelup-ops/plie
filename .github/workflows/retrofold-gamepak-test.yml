@@ -115,7 +115,7 @@ jobs:
           DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" open 2>&1 | tail -2 || true
           sleep 3
       - name: Jouer
-        if: inputs.ipad != 'seul' && inputs.plie != 'seul'
+        if: inputs.ipad != 'seul' && inputs.plie != 'seul' && inputs.plie != 'ouvert'
         timeout-minutes: 50
         run: |
           BID=com.padelup.retrofold
@@ -169,7 +169,7 @@ jobs:
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i retro | tee out/crashs.txt || true
           for f in ~/Library/Logs/DiagnosticReports/*Retro*; do [ -f "$f" ] && head -120 "$f" > "out/crash-$(basename "$f").txt"; done 2>/dev/null || true
       - name: Switch Pak (bibliothèque, sans clés ni jeu)
-        if: always() && inputs.ipad != 'seul' && inputs.plie != 'seul'
+        if: always() && inputs.ipad != 'seul' && inputs.plie != 'seul' && inputs.plie != 'ouvert'
         run: |
           set +e
           BID=com.padelup.retrofold
@@ -378,7 +378,9 @@ jobs:
             grep -E 'cover' "$DATA/Documents/gamepak-log.txt" 2>/dev/null | cut -d' ' -f4- | tee -a out/journal.txt
           }
           # Couché : le simulateur plié ne tourne pas tout seul, l'app demande donc l'orientation (« -shotOrient »).
-          for O in portrait landscapeLeft; do
+          # « plie=ouvert » : seulement les prises de l'écran intérieur, plus bas.
+          SENS="portrait landscapeLeft"; [ "${{ inputs.plie }}" = "ouvert" ] && SENS=""
+          for O in $SENS; do
             tourne $O
             COUCHE=""; [ "$O" = "landscapeLeft" ] && COUCHE="-shotOrient landscapeLeft"
             for L in en fr; do
@@ -451,6 +453,8 @@ jobs:
           DUO_HINGE_DEVICE=$UDID "$H" open 2>&1 | tail -2 | tee -a out/journal.txt
           # Lot 10, écran intérieur (déplié) : le menu en haut à droite et les FPS, debout et couché ; les réglages.
           sleep 5
+          # Déplié, l'app est sur l'écran intérieur (« primary-1 ») ; l'écran extérieur est éteint.
+          photo() { xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "out/plie/$1.png" > /dev/null 2>&1; }
           for O in portrait landscapeLeft; do
             tourne $O
             COUCHE=""; [ "$O" = "landscapeLeft" ] && COUCHE="-shotOrient landscapeLeft"
@@ -467,6 +471,13 @@ jobs:
               -gamepakOptions YES $COUCHE > /dev/null 2>&1
             attends "options: paused"; sleep 0.8; photo "ouvert-pause-$O"
             attends "options: settings"; sleep 0.8; photo "ouvert-pause-reglages-$O"
+            if [ "$O" = "portrait" ]; then
+              # Export Save et Import Save (sans l'écran Fichiers), et la version lue dans un fichier de clés.
+              cp roms/dmg-acid2.gb "$DATA/Documents/sauvegarde.gb"
+              vue ouvert-sauvegarde 13 -AppleLanguages "(en)" -shot gamepak -gamepakType "Game Boy Pak" \
+                -gamepakROM "$DATA/Documents/sauvegarde.gb" -gamepakAddOnly YES -gamepakSaveTest YES
+              grep -E 'save test|save imported' "$DATA/Documents/gamepak-log.txt" 2>/dev/null | cut -d' ' -f4- | tee -a out/journal.txt
+            fi
           done
           xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
           tourne portrait
@@ -475,7 +486,7 @@ jobs:
           ls out/plie | wc -l | tee -a out/journal.txt
           true
       - name: Options de la Game Pak (emplacements, avance rapide, triche, page GAME OPTIONS)
-        if: always() && inputs.ipad != 'seul' && inputs.court != '1' && inputs.plie != 'seul'
+        if: always() && inputs.ipad != 'seul' && inputs.court != '1' && inputs.plie != 'seul' && inputs.plie != 'ouvert'
         run: |
           set +e
           BID=com.padelup.retrofold
@@ -538,7 +549,7 @@ jobs:
           kill $LP 2>/dev/null
           true
       - name: 3DS Pak (bibliothèque, puis un homebrew libre)
-        if: always() && inputs.ipad != 'seul' && inputs.court != '1' && inputs.plie != 'seul'
+        if: always() && inputs.ipad != 'seul' && inputs.court != '1' && inputs.plie != 'seul' && inputs.plie != 'ouvert'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -587,7 +598,7 @@ jobs:
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i retro >> out/3ds.txt
           true
       - name: Switch Pak (mise à jour et DLC, faux fichiers chiffrés)
-        if: always() && inputs.ipad != 'seul' && inputs.court != '1' && inputs.plie != 'seul'
+        if: always() && inputs.ipad != 'seul' && inputs.court != '1' && inputs.plie != 'seul' && inputs.plie != 'ouvert'
         run: |
           set +e
           BID=com.padelup.retrofold
