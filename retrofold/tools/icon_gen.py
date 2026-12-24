@@ -2,15 +2,17 @@
 
     python3 retrofold/tools/icon_gen.py
 
-L'app en propose cinq, au choix dans Réglages (`AppIconChoice`) :
+L'app en propose six, au choix dans Réglages (`AppIconChoice`) :
 
-    AppIcon           jaune : l'icône est la console elle-même, ouverte (celle par défaut)
+    AppIcon           blanc cassé, la couleur de la Game Boy d'origine : l'icône est la console elle-même,
+                      ouverte (celle par défaut). En mode sombre, elle reste comme avant : fond noir, traits jaunes.
+    AppIconYellow     la même, coque jaune (l'icône par défaut jusqu'à la 1.0.18)
     AppIconCoral      la même, coque corail
     AppIconCartridge  une cartouche sur fond violet
     AppIconClassic    la première icône, à plat
     AppIconNight      l'icône en relief, bleu nuit
 
-Les trois premières sont dessinées ici, chacune avec sa variante sombre et sa variante teintée (en niveaux de
+Les quatre premières sont dessinées ici, chacune avec sa variante sombre et sa variante teintée (en niveaux de
 gris : iOS s'en sert pour les icônes teintées et transparentes). Les deux dernières sont des images gardées
 telles quelles dans leur jeu d'icônes. Pour chacune, une vignette `BrandIcon…` : un jeu d'icônes ne se charge
 pas comme une image, il en faut une pour la barre d'outils et pour le choix dans Réglages.
@@ -26,6 +28,8 @@ S = 4  # dessiné quatre fois plus grand, puis réduit : des bords nets
 N = 1024
 
 YELLOW = ((255, 214, 64), (255, 188, 28))
+DMG = ((224, 220, 209), (199, 195, 184))  # le plastique blanc cassé de la Game Boy d'origine
+DMG_BUTTONS = (156, 36, 88)  # et le magenta de ses boutons
 CORAL = ((255, 112, 92), (236, 56, 110))
 INK, MINT, PINK, GOLD = (27, 34, 51), (110, 231, 183), (240, 56, 107), (255, 205, 60)
 HEART = [".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."]
@@ -171,7 +175,9 @@ def write_preview(name, full):
 
 def main():
     drawn = {
-        "": lambda mode: console(mode),
+        # Le mode sombre et la variante teintée de l'icône par défaut sont ceux de la jaune, comme avant.
+        "": lambda mode: console(mode, body=DMG, buttons=DMG_BUTTONS) if mode == "full" else console(mode),
+        "Yellow": lambda mode: console(mode),
         "Coral": lambda mode: console(mode, body=CORAL, buttons=GOLD),
         "Cartridge": cartridge,
     }

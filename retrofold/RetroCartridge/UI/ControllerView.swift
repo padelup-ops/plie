@@ -16,6 +16,8 @@ public struct ControllerView: View {
     @Environment(StoreManager.self) private var storeManager
     /// SLIDE BETWEEN BUTTONS: A and B pass the finger on to each other.
     @State private var actionSlide = ConsoleSlide()
+    /// Bumped when a cartridge's games change view (grid or list): the "more" button under the name follows.
+    @State private var pakTick = 0
 
     public init() {}
 
@@ -31,6 +33,25 @@ public struct ControllerView: View {
 
                     brandLabel(theme: theme, unit: unit)
                         .accessibilityHidden(true)
+                        // A cartridge's games shown as a list on the console's screen: their "more" menu (order,
+                        // grid, the Switch's guide…) right under the name, in the print of the case.
+                        .overlay(alignment: .top) {
+                            let _ = pakTick
+                            if let pak = appState.activeGame as? GamePakGame, pak.gameState == .menu, pak.guidePage == nil,
+                               GamePakSettings.libraryList, !appState.isEjecting {
+                                let size = max(30, unit * 0.42)
+                                GamePakLibraryMenu(game: pak, sort: GamePakSettings.librarySort) {
+                                    Image(systemName: "ellipsis")
+                                        .font(.system(size: size * 0.42, weight: .bold))
+                                        .foregroundStyle(theme.textColor.opacity(0.8))
+                                        .frame(width: size, height: size)
+                                        .background(Circle().stroke(theme.textColor.opacity(0.4), lineWidth: 1.5))
+                                        .contentShape(Circle().inset(by: -6))
+                                }
+                                .offset(y: unit * 0.17 + 8)
+                            }
+                        }
+                        .zIndex(1)
 
                     Spacer(minLength: unit * 0.3)
 
@@ -97,6 +118,7 @@ public struct ControllerView: View {
                 }
             }
         }
+        .onGamePakStateChange { pakTick += 1 }
         // A game controller drives the pause menu too, while a Game Pak game is paused.
         .onReceive(NotificationCenter.default.publisher(for: GamePakGame.pauseMenuInput)) { note in
             if let action = note.object as? GameInputAction, appState.isPauseMenuActive { press(action) }

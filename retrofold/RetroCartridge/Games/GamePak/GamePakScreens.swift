@@ -119,27 +119,8 @@ struct GamePakLibraryHost: View {
             // The games as a grid of covers, open or on the outer display (when playing there).
             if let pak = appState.activeGame as? GamePakGame, pak.gameState == .menu, pak.guidePage == nil,
                appState.isGameActive, !postureManager.isCompactWidth || appState.playsOnCover, !appState.isEjecting {
-                if GamePakSettings.libraryList {
-                    VStack {
-                        HStack {
-                            Spacer()
-                            Button {
-                                GamePakSettings.libraryList = false
-                                stateTick += 1
-                            } label: {
-                                Label("GRID", systemImage: "square.grid.2x2.fill")
-                                    .font(.pixel(12, bold: true))
-                                    .foregroundStyle(.white)
-                                    .padding(.horizontal, 14)
-                                    .padding(.vertical, 9)
-                                    .background(Capsule().fill(Color.black.opacity(0.55)))
-                            }
-                        }
-                        Spacer()
-                    }
-                    .padding(.top, 12)
-                    .padding(.horizontal, 16)
-                } else {
+                // As a list, the console itself shows the games (its "more" button is under the RETROFOLD name).
+                if !GamePakSettings.libraryList {
                     GamePakLibraryGrid(game: pak, coverVersion: pak.coverVersion, notice: pak.notice ?? pak.switchMissing,
                                        light: systemIsLight, sort: GamePakSettings.librarySort)
                         .transition(.opacity)
@@ -156,8 +137,8 @@ private struct GamePakLibraryGrid: View {
     @State private var deleting: RomEntry?
     /// The game whose compatibility reports are open.
     @State private var compatFor: RomEntry?
-    /// Switch Pak: the installed firmware's version, once the engine has read it.
-    @State private var firmware: String?
+    /// Switch Pak: each game's update and DLC, by the game's id in the library.
+    @State private var addOns: [String: SwitchAddOns.Installed] = [:]
     /// Bumped when a cover changes, so the tiles redraw (the game isn't observed: passed in, they count as a change).
     let coverVersion: Int
     let notice: String?
@@ -180,6 +161,21 @@ private struct GamePakLibraryGrid: View {
                 .task(id: game.games.map(\.id).joined(separator: ",")) {
                     let pak = game
                     await AutoCovers.fetchMissing(pak.games) { pak.coverVersion += 1 }
+                }
+                // A Switch game's update and DLC, for its menu (read off the main thread; again after a file is
+                // added: the notice changes then).
+                .task(id: game.games.map(\.id).joined(separator: ",") + (notice ?? "")) {
+                    let entries = game.games.filter { $0.system == .ns }
+                    guard !entries.isEmpty else { return }
+                    addOns = await Task.detached(priority: .utility) { () -> [String: SwitchAddOns.Installed] in
+                        let installed = SwitchAddOns.installed()
+                        guard !installed.isEmpty else { return [:] }
+                        var byGame: [String: SwitchAddOns.Installed] = [:]
+                        for e in entries {
+                            if let id = SwitchAddOns.programId(RomLibrary.romURL(e)), let found = installed[id] { byGame[e.id] = found }
+                        }
+                        return byGame
+                    }.value
                 }
                 // What players report about these games (Switch and 3DS).
                 .task(id: game.games.map(\.id).joined(separator: ",")) {
@@ -252,66 +248,10 @@ private struct GamePakLibraryGrid: View {
                 .foregroundStyle(accentInk)
             Spacer()
             // One "more" button: the order of the games, the list, and the Switch's setup guide.
-            Menu {
-                Picker("Sort", selection: Binding(
-                    get: { sort },
-                    set: { value in
-                        GamePakSettings.librarySort = value
-                        game.reloadLibrary()
-                        game.coverVersion += 1
-                    }
-                )) {
-                    Label("Last Played", systemImage: "clock").tag("recent")
-                    Label("A to Z", systemImage: "textformat").tag("name")
-                    Label("Last Added", systemImage: "calendar.badge.plus").tag("added")
-                }
-                Section {
-                    Button("Show as a list", systemImage: "list.bullet") {
-                        GamePakSettings.libraryList = true
-                        NotificationCenter.default.post(name: GamePakGame.stateChanged, object: nil)
-                    }
-                    if game.isSwitchPak {
-                        Button("How to Set Up", systemImage: "questionmark.circle") { game.openGuide() }
-                    }
-                }
-                if game.isSwitchPak {
-                    // What is installed for the Switch: the firmware's version and the keys' (rows to read).
-                    Section("Installed") {
-                        Button(firmwareLine, systemImage: "cpu") {}.disabled(true)
-                        Button(keysLine, systemImage: "key") {}.disabled(true)
-                    }
-                }
-            } label: {
-                bubble("ellipsis")
-            }
-            .accessibilityLabel("More")
-            // Read once per set of system files (a second or two, off the main thread); a game still closing
-            // keeps the engine busy: tried again a little later.
-            .task(id: game.isSwitchPak ? SwitchSystemFiles.versionStamp : "") {
-                guard game.isSwitchPak else { return }
-                firmware = SwitchSystemFiles.knownFirmwareVersion
-                guard firmware == nil, SwitchSystemFiles.hasFirmware else { return }
-                for _ in 0..<4 {
-                    firmware = await Task.detached(priority: .utility) { SwitchSystemFiles.readFirmwareVersion() }.value
-                    if firmware != nil || Task.isCancelled { return }
-                    try? await Task.sleep(for: .seconds(4))
-                }
-            }
+            GamePakLibraryMenu(game: game, sort: sort) { bubble("ellipsis") }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-    }
-
-    private var firmwareLine: String {
-        guard SwitchSystemFiles.hasFirmware else { return String(localized: "Firmware: not installed") }
-        guard let firmware else { return String(localized: "Firmware: installed") }
-        return String(localized: "Firmware: \(firmware)")
-    }
-
-    private var keysLine: String {
-        guard SwitchSystemFiles.hasKeys else { return String(localized: "Keys: not installed") }
-        guard let version = SwitchSystemFiles.keysVersion else { return String(localized: "Keys: installed") }
-        return String(localized: "Keys: \(version)")
     }
 
     private var addTile: some View {
@@ -366,6 +306,26 @@ private struct GamePakLibraryGrid: View {
                 }
             } label: {
                 Label("Change Cover", systemImage: "photo")
+            }
+            // A Switch game's update and DLC: picked in Files like a game (RetroFold tells which game a file is
+            // for), and what is installed for this one.
+            if entry.system == .ns {
+                Button("Add Update", systemImage: "arrow.up.circle") {
+                    NotificationCenter.default.post(name: RomLibrary.importRequested, object: nil)
+                }
+                Button("Add DLC", systemImage: "plus.rectangle.on.rectangle") {
+                    NotificationCenter.default.post(name: RomLibrary.importRequested, object: nil)
+                }
+                if let installed = addOns[entry.id] {
+                    Section("Installed") {
+                        if let update = installed.update {
+                            Button(String(localized: "Update: \(update)"), systemImage: "arrow.up.circle.fill") {}.disabled(true)
+                        }
+                        if installed.dlc > 0 {
+                            Button(String(localized: "DLC: \(installed.dlc)"), systemImage: "puzzlepiece.extension.fill") {}.disabled(true)
+                        }
+                    }
+                }
             }
             // The game's save, to keep a copy in Files or to bring one in (from another device or emulator).
             Button("Export Save", systemImage: "square.and.arrow.up") { GamePakSavePicker.export(entry, game: game) }
@@ -479,6 +439,95 @@ private struct GamePakLibraryGrid: View {
         case .ns: return Color(hex: "#D8343F")
         case .n3ds: return Color(hex: "#A83236")
         }
+    }
+}
+
+// MARK: - A cartridge's "more" menu
+
+/// The "more" menu of a cartridge's games: their order, grid or list, and for the Switch the setup guide and what
+/// is installed. The same on the grid of covers and, as a list, on the console (under its RETROFOLD name).
+struct GamePakLibraryMenu<Mark: View>: View {
+    let game: GamePakGame
+    /// The order of the games (passed in so the menu's tick follows a change).
+    let sort: String
+    @ViewBuilder var mark: () -> Mark
+    /// Switch Pak: the installed firmware's version, once the engine has read it.
+    @State private var firmware: String?
+
+    var body: some View {
+        Menu {
+            Picker("Sort", selection: Binding(
+                get: { sort },
+                set: { value in
+                    GamePakSettings.librarySort = value
+                    game.reloadLibrary()
+                    game.coverVersion += 1
+                    NotificationCenter.default.post(name: GamePakGame.stateChanged, object: nil)
+                }
+            )) {
+                Label("Last Played", systemImage: "clock").tag("recent")
+                Label("A to Z", systemImage: "textformat").tag("name")
+                Label("Last Added", systemImage: "calendar.badge.plus").tag("added")
+            }
+            Section {
+                if GamePakSettings.libraryList {
+                    Button("Show as a grid", systemImage: "square.grid.2x2") {
+                        GamePakSettings.libraryList = false
+                        NotificationCenter.default.post(name: GamePakGame.stateChanged, object: nil)
+                    }
+                } else {
+                    Button("Show as a list", systemImage: "list.bullet") {
+                        GamePakSettings.libraryList = true
+                        NotificationCenter.default.post(name: GamePakGame.stateChanged, object: nil)
+                    }
+                }
+                if game.isSwitchPak {
+                    Button("How to Set Up", systemImage: "questionmark.circle") { game.openGuide() }
+                }
+            }
+            if game.isSwitchPak {
+                // What is installed for the Switch: the firmware's version and the keys' (rows to read).
+                Section("Installed") {
+                    Button(firmwareLine, systemImage: "cpu") {}.disabled(true)
+                    Button {} label: {
+                        // Two lines when the keys only tell their generation: the word whole, on the second one.
+                        Label(keysLine.title, systemImage: "key")
+                        if let more = keysLine.more { Text(more) }
+                    }
+                    .disabled(true)
+                }
+            }
+        } label: {
+            mark()
+        }
+        .accessibilityLabel("More")
+        // Read once per set of system files (a second or two, off the main thread); a game still closing
+        // keeps the engine busy: tried again a little later.
+        .task(id: game.isSwitchPak ? SwitchSystemFiles.versionStamp : "") {
+            guard game.isSwitchPak else { return }
+            firmware = SwitchSystemFiles.knownFirmwareVersion
+            guard firmware == nil, SwitchSystemFiles.hasFirmware else { return }
+            for _ in 0..<4 {
+                firmware = await Task.detached(priority: .utility) { SwitchSystemFiles.readFirmwareVersion() }.value
+                if firmware != nil || Task.isCancelled { return }
+                try? await Task.sleep(for: .seconds(4))
+            }
+        }
+    }
+
+    private var firmwareLine: String {
+        guard SwitchSystemFiles.hasFirmware else { return String(localized: "Firmware: not installed") }
+        guard let firmware else { return String(localized: "Firmware: installed") }
+        return String(localized: "Firmware: \(firmware)")
+    }
+
+    /// « Keys: 19.0.0+ » on one line; keys newer than the versions RetroFold knows say « Keys: » then, on a line
+    /// of its own, their generation.
+    private var keysLine: (title: String, more: String?) {
+        guard SwitchSystemFiles.hasKeys else { return (String(localized: "Keys: not installed"), nil) }
+        guard let version = SwitchSystemFiles.keysVersion else { return (String(localized: "Keys: installed"), nil) }
+        if version.first?.isNumber == true { return (String(localized: "Keys: \(version)"), nil) }
+        return (String(localized: "Keys:", comment: "Switch keys, their version on the next line"), version)
     }
 }
 

@@ -654,6 +654,26 @@
         }
       }
     },
+    "Add DLC": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter un DLC"
+          }
+        }
+      }
+    },
+    "Add Update": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter une mise à jour"
+          }
+        }
+      }
+    },
     "Add code": {
       "localizations": {
         "fr": {
@@ -916,26 +936,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "CARTOUCHES"
-          }
-        }
-      }
-    },
-    "CARTRIDGES (%lld HIDDEN)": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CARTOUCHES (%lld MASQUÉES)"
-          }
-        }
-      }
-    },
-    "CARTRIDGES VIEW": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AFFICHAGE DES CARTOUCHES"
           }
         }
       }
@@ -1349,6 +1349,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "AFFICHAGE"
+          }
+        }
+      }
+    },
+    "DLC: %lld": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DLC : %lld"
           }
         }
       }
@@ -2389,6 +2399,16 @@
         }
       }
     },
+    "Keys:": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clés :"
+          }
+        }
+      }
+    },
     "Keys: %@": {
       "localizations": {
         "fr": {
@@ -2661,6 +2681,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Verrouillé, inclus dans %@"
+          }
+        }
+      }
+    },
+    "MAIN VIEW": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VUE PRINCIPALE"
           }
         }
       }
@@ -4424,6 +4454,16 @@
         }
       }
     },
+    "Show as a grid": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher en grille"
+          }
+        }
+      }
+    },
     "Show as a list": {
       "localizations": {
         "fr": {
@@ -4902,12 +4942,12 @@
         }
       }
     },
-    "The cartridges on the open display: a grid, or a list": {
+    "The cartridges on the main view: a grid, or a list": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les cartouches sur l'écran ouvert : en grille ou en liste"
+            "value": "Les cartouches de la vue principale : en grille, ou en liste"
           }
         }
       }
@@ -5101,6 +5141,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Haut"
+          }
+        }
+      }
+    },
+    "Update: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mise à jour : %@"
           }
         }
       }

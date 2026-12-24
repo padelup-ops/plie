@@ -61,8 +61,9 @@ struct GamePakDSScreen: View {
                     PakMenuCorner(game: game, top: corner?.top, trailing: corner?.trailing, opacity: ink)
                 }
                 // The frames per second, in the top left corner of the display: never under a rounded corner
-                // or the camera, whatever the picture's size.
-                if GamePakSettings.showFPS {
+                // or the camera, whatever the picture's size. (A Switch game held upright with its buttons on
+                // screen has them between ZL and ZR instead: see below.)
+                if GamePakSettings.showFPS, !(showsButtons && fpsBetween && upright) {
                     let corner = cover?.fpsCorner(upright: upright)
                     PakFPSCorner(game: game, top: corner?.top, leading: corner?.leading, opacity: ink)
                 }
@@ -76,6 +77,17 @@ struct GamePakDSScreen: View {
                         menuButton(size: a.height * 1.3)
                             .opacity(PadInk.fade)
                             .position(x: (a.midX + b.midX) / 2, y: (a.midY + b.midY) / 2)
+                    }
+                    // The same game held upright: the frames per second midway between ZL and ZR, a button among
+                    // the buttons (their height, their letters' size, their ink).
+                    if showsButtons, fpsBetween, upright, GamePakSettings.showFPS, let zl = places[.l2], let zr = places[.r2] {
+                        let a = proxy[zl], b = proxy[zr]
+                        PakFPSPill(game: game, height: a.height, fontSize: a.height * 0.4, fixed: false)
+                            .frame(maxWidth: max(0, b.minX - a.maxX - 12))
+                            .opacity(PadInk.fade)
+                            .position(x: (a.maxX + b.minX) / 2, y: (a.midY + b.midY) / 2)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
                     }
                 }
             }
@@ -358,7 +370,7 @@ struct GamePakDSScreen: View {
     /// The name of a button on the running console (nil: that console doesn't have it).
     private func name(_ b: PakButton) -> String? {
         guard let system = game.currentSystem else { return b.defaultLabel }
-        return system.label(b)
+        return (switchLook ? .ns : system).label(b)
     }
 
     /// One half of the open Duo: a DS screen near the fold's top, its buttons below.
@@ -456,7 +468,7 @@ struct GamePakDSScreen: View {
                     pill(name(.l2), .l2, unit: unit)
                 }
                 Spacer()
-                if game.canRewind {
+                if game.canRewind && !switchLook {
                     PakHoldIcon(symbol: "backward.fill", unit: unit) { game.holdRewinding($0) }
                         .accessibilityLabel("Rewind")
                 }
@@ -481,7 +493,7 @@ struct GamePakDSScreen: View {
         VStack(spacing: unit * 0.35) {
             if pillOnTop { pill(name(.start), .start, unit: unit) }
             HStack {
-                if game.currentSystem != .ns {
+                if !switchLook {
                     PakHoldIcon(symbol: "forward.fill", unit: unit) { game.holdFastForward($0) }
                         .accessibilityLabel("Fast forward")
                 }
@@ -519,6 +531,11 @@ struct GamePakDSScreen: View {
 
     /// A Switch game: the menu button sits midway between the − and + buttons, not in the left column.
     private var menuBetween: Bool { game.hasTouchSticks }
+    /// And, held upright, the frames per second midway between ZL and ZR (nothing else is between them).
+    private var fpsBetween: Bool { switchLook }
+    /// The Switch's pad. (« -gamepakSwitchLook YES »: on any game, to photograph it in the simulator, which has
+    /// no Switch game.)
+    private var switchLook: Bool { game.currentSystem == .ns || UserDefaults.standard.bool(forKey: "gamepakSwitchLook") }
 
     /// The on-screen menu button: opens the pause menu. The same ink as the other buttons (L, SELECT…).
     private func menuButton(size: CGFloat) -> some View {
@@ -561,13 +578,16 @@ struct GamePakDSScreen: View {
     @ViewBuilder
     private func round(_ title: String?, _ b: PakButton, unit: CGFloat) -> some View {
         if let title {
+            // The Switch's A, B, X and Y are in the ink of the other buttons (L, the D-Pad…); the other consoles'
+            // face buttons keep their colour.
+            let plain = switchLook
             PakHoldButton(game: game, button: b, slide: slide) { down in
                 Circle()
-                    .fill(Color(hex: "#F15BB5").opacity(down ? 1 : 0.55 + 0.45 * PadInk.strength))
+                    .fill(plain ? PadInk.fill(down) : Color(hex: "#F15BB5").opacity(down ? 1 : 0.55 + 0.45 * PadInk.strength))
                     .overlay(Circle().stroke(PadInk.edge, lineWidth: 1.5))
                     .frame(width: unit * 0.95, height: unit * 0.95)
                     .overlay(Text(title).font(Self.symbols.contains(title) ? .system(size: unit * 0.42, weight: .heavy) : .pixel(unit * 0.36, bold: true))
-                        .foregroundStyle(.white))
+                        .foregroundStyle(plain ? PadInk.label : .white))
             }
             .accessibilityLabel(title)
         } else {
@@ -590,13 +610,13 @@ struct GamePakDSScreen: View {
                     .overlay(Text(title).font(.pixel(unit * 0.22, bold: true)).foregroundStyle(PadInk.label))
             }
             .accessibilityLabel(title)
-            // Where − and + are: the Switch's menu button goes midway between them.
-            .anchorPreference(key: PakPillPlaces.self, value: .bounds) { b == .select || b == .start ? [b: $0] : [:] }
+            // Where − and + are: the Switch's menu button goes midway between them. ZL and ZR: the frames per second.
+            .anchorPreference(key: PakPillPlaces.self, value: .bounds) { [.select, .start, .l2, .r2].contains(b) ? [b: $0] : [:] }
         }
     }
 }
 
-/// Where the SELECT (−) and START (+) buttons are on screen.
+/// Where the SELECT (−), START (+), ZL and ZR buttons are on screen.
 private struct PakPillPlaces: PreferenceKey {
     static var defaultValue: [PakButton: Anchor<CGRect>] { [:] }
     static func reduce(value: inout [PakButton: Anchor<CGRect>], nextValue: () -> [PakButton: Anchor<CGRect>]) {
@@ -710,25 +730,39 @@ struct PakFPSCorner: View {
 
     var body: some View {
         GeometryReader { geo in
-            TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-                if game.gameState == .playing {
-                    Text(verbatim: "\(game.fps) FPS")
-                        .font(.pixel(11, bold: true))
-                        .foregroundStyle(PadInk.label)
-                        .lineLimit(1)
-                        .fixedSize()
-                        .padding(.horizontal, 10)
-                        .frame(height: 24)
-                        .background(Capsule().fill(PadInk.fill(false)).overlay(Capsule().stroke(PadInk.edge, lineWidth: 1.5)))
-                        .opacity(opacity)
-                }
-            }
-            .padding(.top, top ?? max(geo.safeAreaInsets.top, 6) + 10)
+            PakFPSPill(game: game)
+                .opacity(opacity)
+                .padding(.top, top ?? max(geo.safeAreaInsets.top, 6) + 10)
             .padding(.leading, leading ?? max(geo.safeAreaInsets.leading, 6) + 12)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+/// The frames per second, drawn as a button of the pad: the capsule, the edge and the letters of L or SELECT.
+struct PakFPSPill: View {
+    let game: GamePakGame
+    var height: CGFloat = 24
+    var fontSize: CGFloat = 11
+    /// Its own width whatever the room (in a corner); else it shrinks to the room it is given.
+    var fixed = true
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+            if game.gameState == .playing {
+                Text(verbatim: "\(game.fps) FPS")
+                    .font(.pixel(fontSize, bold: true))
+                    .foregroundStyle(PadInk.label)
+                    .lineLimit(1)
+                    .minimumScaleFactor(fixed ? 1 : 0.5)
+                    .fixedSize(horizontal: fixed, vertical: true)
+                    .padding(.horizontal, height * 0.42)
+                    .frame(height: height)
+                    .background(Capsule().fill(PadInk.fill(false)).overlay(Capsule().stroke(PadInk.edge, lineWidth: 1.5)))
+            }
+        }
     }
 }
 

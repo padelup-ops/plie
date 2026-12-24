@@ -308,16 +308,42 @@ enum RomLibrary {
         guard let entry = entries().first(where: {
             ($0.id as NSString).deletingPathExtension.lowercased() == name
                 || $0.title.lowercased() == name
-                || backupName($0).lowercased() == name
+                || backupName($0).lowercased() == name || oldBackupName($0).lowercased() == name
         }), entry.id != running, let data = try? Data(contentsOf: url), !data.isEmpty else { return false }
         try? FileManager.default.removeItem(at: stateURL(entry))
         return (try? data.write(to: batteryURL(entry), options: .atomic)) != nil
     }
 
+    /// A game's name in the Files app (its file in Games, its save in Saves): its title, nothing added. The
+    /// console is the folder it is in.
     private static func backupName(_ e: RomEntry) -> String {
-        let title = e.title.components(separatedBy: CharacterSet(charactersIn: "/\\:?*\"<>|")).joined(separator: " ")
-        return "\(title) (\(e.system.badge))"
+        e.title.components(separatedBy: CharacterSet(charactersIn: "/\\:?*\"<>|")).joined(separator: " ")
     }
+
+    /// The name used up to 1.0.18, with the console's short name after the title (« Game (SWITCH) »).
+    private static func oldBackupName(_ e: RomEntry) -> String { "\(backupName(e)) (\(e.system.badge))" }
+
+    /// A save still under its old name in Saves takes the game's plain name (once), and the record of what
+    /// RetroFold wrote there follows it: the copy is still RetroFold's own, not a save put there by the player.
+    private static func renameOldSave(of e: RomEntry) {
+        let fm = FileManager.default
+        let dir = savesFolder(for: e)
+        for ext in [".sav", ""] {
+            let from = dir.appendingPathComponent(oldBackupName(e) + ext), to = dir.appendingPathComponent(backupName(e) + ext)
+            guard fm.fileExists(atPath: from.path) else { continue }
+            // A Switch game's folder made empty under the new name before this ran gives way.
+            if ext.isEmpty, let inside = try? fm.contentsOfDirectory(atPath: to.path), inside.allSatisfy({ $0.hasPrefix(".") }) {
+                try? fm.removeItem(at: to)
+            }
+            guard !fm.fileExists(atPath: to.path), (try? fm.moveItem(at: from, to: to)) != nil else { continue }
+            SavesSeen.moved(from: from, to: to)
+        }
+    }
+
+    /// The consoles' folders that were in Saves when the pass over the library began (nil outside a pass). A save
+    /// missing from a folder that is still there was deleted by the player; a whole console's folder gone (or
+    /// Saves itself) is not taken as that many saves to delete: its copies come back.
+    nonisolated(unsafe) private static var consolesInSaves: Set<String>?
 
     /// The player's games as the Files app shows them: On My iPhone › RetroFold › Games › (console) › (game).
     static var gamesFolder: URL { documents.appendingPathComponent("Games", isDirectory: true) }
@@ -349,6 +375,8 @@ enum RomLibrary {
         var wanted: [String] = []
         var linked: [String] = []
         var deleted = 0
+        consolesInSaves = Set((try? fm.contentsOfDirectory(atPath: savesFolder.path)) ?? [])
+        defer { consolesInSaves = nil }
         for e in entries() {
             let ext = (e.id as NSString).pathExtension
             let dir = gamesFolder.appendingPathComponent(e.system.folderName(ext: ext), isDirectory: true)
@@ -359,8 +387,11 @@ enum RomLibrary {
                 // Only a link seen in place before counts as deleted (never one that couldn't be made).
                 let hadLink = linkedBefore.contains(e.id)
                 if let number = inode(romURL(e)), let moved = inGames[number] {
-                    // Renamed or moved inside Games: that file is the game's place there now.
-                    link = URL(fileURLWithPath: moved)
+                    // Renamed or moved inside Games: that file is the game's place there now. One still under the
+                    // name RetroFold gave it up to 1.0.18 (« Game (SWITCH).nsp ») takes its plain name.
+                    let was = URL(fileURLWithPath: moved)
+                    let oldNames = [oldBackupName(e) + "." + ext, oldBackupName(e) + " " + String(e.id.prefix(6)) + "." + ext]
+                    if !oldNames.contains(was.lastPathComponent) || (try? fm.moveItem(at: was, to: link)) == nil { link = was }
                 } else if hadLink {
                     // Its link is gone: the player deleted the game in the Files app. Not under a running game.
                     if running == e.id {
@@ -396,6 +427,39 @@ enum RomLibrary {
         return deleted
     }
 
+    /// Simulator test (« -gamepakSaveTest YES »): the first game's names in the Files app, the names of 1.0.18 put
+    /// back and renamed, a whole console's folder deleted in Saves (the save stays), then the save alone (it goes).
+    static func filesTest() -> String {
+        guard let e = entries().first else { return "no game" }
+        let fm = FileManager.default
+        func names(_ dir: URL) -> [String] {
+            ((try? fm.contentsOfDirectory(atPath: dir.path)) ?? []).filter { !$0.hasPrefix(".") }.sorted()
+        }
+        func kept() -> Int { (try? Data(contentsOf: batteryURL(e)))?.count ?? -1 }
+        let ext = (e.id as NSString).pathExtension
+        let gamesDir = gamesFolder.appendingPathComponent(e.system.folderName(ext: ext), isDirectory: true)
+        let savesDir = savesFolder(for: e)
+        try? Data(repeating: 0x33, count: 2048).write(to: batteryURL(e))
+        syncFilesApp()
+        var out = ["games \(names(gamesDir)) saves \(names(savesDir))"]
+        let sav = savesDir.appendingPathComponent(backupName(e) + ".sav")
+        let oldSav = savesDir.appendingPathComponent(oldBackupName(e) + ".sav")
+        let link = gamesDir.appendingPathComponent(backupName(e) + "." + ext)
+        try? fm.moveItem(at: sav, to: oldSav)
+        SavesSeen.moved(from: sav, to: oldSav)
+        try? fm.moveItem(at: link, to: gamesDir.appendingPathComponent(oldBackupName(e) + "." + ext))
+        let old = "\(names(gamesDir)) \(names(savesDir))"
+        syncFilesApp()
+        out.append("old names \(old) -> \(names(gamesDir)) \(names(savesDir)), save kept \(kept())")
+        try? fm.removeItem(at: savesDir)
+        syncFilesApp()
+        out.append("console folder deleted -> save kept \(kept()), back in Files \(names(savesDir))")
+        try? fm.removeItem(at: sav)
+        syncFilesApp()
+        out.append("save deleted in Files -> in the app \(kept()), in Files \(names(savesDir))")
+        return out.joined(separator: " | ")
+    }
+
     /// A console's folder in Saves (Saves › Game Boy, Saves › Switch…), as in Games.
     private static func savesFolder(for e: RomEntry) -> URL {
         savesFolder.appendingPathComponent(e.system.folderName(ext: (e.id as NSString).pathExtension), isDirectory: true)
@@ -416,7 +480,21 @@ enum RomLibrary {
     /// Saves › (console) › (game).sav changed by the player in the Files app (their own save put in its place): it
     /// becomes the game's save, which starts from it the next time (not while that game is being played).
     private static func takeInBatterySave(for e: RomEntry) {
+        renameOldSave(of: e)
         let url = savesFolder(for: e).appendingPathComponent(backupName(e) + ".sav")
+        // Deleted by the player in the Files app: the game's save goes too (kept aside, like one replaced), and
+        // the snapshot of where they left off with it. Not under a running game.
+        if SavesSeen.deletedByPlayer(url), running != e.id,
+           consolesInSaves?.contains(e.system.folderName(ext: (e.id as NSString).pathExtension)) == true {
+            if FileManager.default.fileExists(atPath: batteryURL(e).path) {
+                keepAside(batteryURL(e), name: e.id)
+                try? FileManager.default.removeItem(at: batteryURL(e))
+                try? FileManager.default.removeItem(at: stateURL(e))
+                GamePakLog.write("save deleted in Files: \(e.title)")
+            }
+            SavesSeen.forget(url)
+            return
+        }
         guard SavesSeen.changedByPlayer(url), settled(url), running != e.id,
               let data = try? Data(contentsOf: url), !data.isEmpty else { return }
         if (try? Data(contentsOf: batteryURL(e))) != data {
@@ -432,10 +510,11 @@ enum RomLibrary {
     /// Keeps the copy in the Saves folder (seen in the Files app) the same as the game's save.
     static func backUpSave(_ data: Data, for e: RomEntry) {
         let fm = FileManager.default
+        renameOldSave(of: e)
         let dir = savesFolder(for: e)
         let url = dir.appendingPathComponent(backupName(e) + ".sav")
         // Before 1.0.11 the copies sat loose in Saves: each one moves into its console's folder.
-        try? fm.removeItem(at: savesFolder.appendingPathComponent(backupName(e) + ".sav"))
+        try? fm.removeItem(at: savesFolder.appendingPathComponent(oldBackupName(e) + ".sav"))
         // A save the player just put there waits for its turn (taken in when RetroFold next opens).
         if SavesSeen.changedByPlayer(url) { return }
         if (try? Data(contentsOf: url)) == data { return }
@@ -449,6 +528,7 @@ enum RomLibrary {
     /// the Files app go into the game's save, when the game isn't running.
     static func mirrorSaveFolder(of e: RomEntry, playedSince: Date? = nil) {
         let fm = FileManager.default
+        renameOldSave(of: e)
         let target = savesFolder(for: e).appendingPathComponent(backupName(e), isDirectory: true)
         // Every Switch game has its folder in Saves › Switch, even before its first save: that's where a save from
         // another emulator is dropped (taken in once the game has been started once).
@@ -512,8 +592,23 @@ enum RomLibrary {
             GamePakLog.write("save from Files: \(e.title), \(dropped.count) files")
         }
 
-        // 2. From the game into Files.
+        // 2. Deleted in Files, deleted in the game: a file RetroFold had put in the game's folder there, gone
+        // now (the whole folder too). What the game had is kept aside first, like a save that is replaced.
         guard fm.fileExists(atPath: source.path) else { return }
+        if !busy, consolesInSaves?.contains(e.system.folderName(ext: (e.id as NSString).pathExtension)) == true {
+            let gone = files(in: source).map { relative($0.0, under: source) }
+                .filter { SavesSeen.deletedByPlayer(target.appendingPathComponent($0)) }
+            if !gone.isEmpty {
+                keepAside(switchFolder ?? source, name: e.id)
+                for path in gone {
+                    for side in sides { try? fm.removeItem(at: side.appendingPathComponent(path)) }
+                    SavesSeen.forget(target.appendingPathComponent(path))
+                }
+                GamePakLog.write("save deleted in Files: \(e.title), \(gone.count) files")
+            }
+        }
+
+        // 3. From the game into Files.
         for (f, v) in files(in: source) {
             let path = relative(f, under: source)
             let dest = target.appendingPathComponent(path)
@@ -526,7 +621,8 @@ enum RomLibrary {
             }
             try? fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
             try? fm.removeItem(at: dest)
-            if (try? fm.copyItem(at: f, to: dest)) != nil { SavesSeen.note(dest) }
+            // A copy that failed leaves no record: a file missing there is then not taken for one the player deleted.
+            if (try? fm.copyItem(at: f, to: dest)) != nil { SavesSeen.note(dest) } else { SavesSeen.forget(dest) }
         }
         if playedSince != nil { SavesSeen.save() }
     }
@@ -544,7 +640,7 @@ enum RomLibrary {
         return list
     }
 
-    /// A copy of the game's save to hand to Files, named after the game: its save file (« Title (GB).sav »), or
+    /// A copy of the game's save to hand to Files, named after the game: its save file (« Title.sav »), or
     /// its folder of save files (a Switch game's, memory cards…), with the save file inside when the game has
     /// both. nil: the game has no save yet (or it is a Switch game still closing).
     static func exportableSave(of e: RomEntry) -> URL? {
@@ -631,8 +727,8 @@ enum RomLibrary {
             }
         } else {
             // A folder of saves, as Export Save gives it: each file back in its place.
-            let battery = backupName(e) + ".sav"
-            for (path, data) in picked where write(data, to: path == battery ? batteryURL(e) : saveFolder(e).appendingPathComponent(path)) {
+            let battery = [backupName(e) + ".sav", oldBackupName(e) + ".sav"]
+            for (path, data) in picked where write(data, to: battery.contains(path) ? batteryURL(e) : saveFolder(e).appendingPathComponent(path)) {
                 count += 1
             }
         }
@@ -1145,6 +1241,37 @@ enum SavesSeen {
             if firstPass { return false }
             return map[key(url)] != now
         }
+    }
+
+    /// RetroFold wrote (or took in) a file at this place, and it is no longer there: the player deleted it in the
+    /// Files app. Never on the first pass (no record yet).
+    static func deletedByPlayer(_ url: URL) -> Bool {
+        guard !FileManager.default.fileExists(atPath: url.path) else { return false }
+        return lock.withLock {
+            loadLocked()
+            return !firstPass && map[key(url)] != nil
+        }
+    }
+
+    /// Nothing is known of this place any more (its file was deleted, or couldn't be written).
+    static func forget(_ url: URL) {
+        lock.withLock {
+            loadLocked()
+            map[key(url)] = nil
+        }
+    }
+
+    /// A file or a folder RetroFold renamed in Saves: what was recorded under the old name is under the new one.
+    static func moved(from old: URL, to new: URL) {
+        let was = place(old.standardizedFileURL.path), now = place(new.standardizedFileURL.path)
+        lock.withLock {
+            loadLocked()
+            for (k, v) in map where k == was || k.hasPrefix(was + "/") {
+                map[k] = nil
+                map[now + k.dropFirst(was.count)] = v
+            }
+        }
+        save()
     }
 
     /// The file as it is now is RetroFold's doing.

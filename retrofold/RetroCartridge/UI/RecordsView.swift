@@ -197,7 +197,8 @@ struct RecordsView: View {
 /// The icons the app comes with, picked in Settings. Each is an icon set of the asset catalog (drawn by
 /// `tools/icon_gen.py`, with its dark and tinted looks) and a `BrandIcon…` image of it to show in the app.
 enum AppIconChoice: String, CaseIterable, Identifiable {
-    case yellow, coral, cartridge, classic, night
+    /// `dmg`: the app's own icon since 1.0.19, the off-white of the first Game Boy. `yellow` was it before.
+    case dmg, yellow, coral, cartridge, classic, night
 
     /// Where the choice is kept, for the views that show the icon.
     static let key = "app.icon"
@@ -207,7 +208,8 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
     /// The icon set's name for `setAlternateIconName`; nil is the app's own icon.
     var iconName: String? {
         switch self {
-        case .yellow: return nil
+        case .dmg: return nil
+        case .yellow: return "AppIconYellow"
         case .coral: return "AppIconCoral"
         case .cartridge: return "AppIconCartridge"
         case .classic: return "AppIconClassic"
@@ -217,7 +219,8 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
 
     var preview: String {
         switch self {
-        case .yellow: return "BrandIcon"
+        case .dmg: return "BrandIcon"
+        case .yellow: return "BrandIconYellow"
         case .coral: return "BrandIconCoral"
         case .cartridge: return "BrandIconCartridge"
         case .classic: return "BrandIconClassic"
@@ -227,6 +230,7 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
+        case .dmg: return String(localized: "ORIGINAL", comment: "App icon choice: the off-white of the first Game Boy")
         case .yellow: return String(localized: "YELLOW", comment: "App icon choice")
         case .coral: return String(localized: "CORAL", comment: "App icon choice")
         case .cartridge: return String(localized: "CARTRIDGE", comment: "App icon choice")
@@ -244,12 +248,14 @@ struct AppSettingsView: View {
     @Environment(\.menuTheme) private var menuTheme
     /// The Game Pak's settings aren't observed: bumped on each change so the values redraw.
     @State private var tick = 0
-    @AppStorage(AppIconChoice.key) private var appIcon = AppIconChoice.yellow.rawValue
+    /// Kept so the choices redraw when one is picked; which one is picked is asked of the system (the app's own
+    /// icon changed in 1.0.19, and a choice stored before would name the wrong one).
+    @AppStorage(AppIconChoice.key) private var appIcon = AppIconChoice.dmg.rawValue
     /// Which cartridges are on the shelf: the same editor as the CARTRIDGES button of the open display.
     @AppStorage(GameType.hiddenKey) private var hiddenStored = ""
     /// « -shotShelfEditor YES » (simulator test): the list of cartridges to show or hide, open at once.
     @State private var editingShelf = UserDefaults.standard.bool(forKey: "shotShelfEditor")
-    /// The open display's cartridges as a grid or as a list (set here on either display).
+    /// The main view's cartridges as a grid or as a list (set here on either display).
     @AppStorage(GameType.shelfViewKey) private var shelfView = GameType.shelfGrid
 
     var body: some View {
@@ -264,10 +270,10 @@ struct AppSettingsView: View {
                         appState.previewsCartridge.toggle()
                     }
                     row(String(localized: "SOUND EFFECTS"), appState.isSoundOn ? on : off) { appState.isSoundOn.toggle() }
-                    row(String(localized: "CARTRIDGES VIEW", comment: "Settings: the cartridges as a grid or as a list"),
+                    row(String(localized: "MAIN VIEW", comment: "Settings: the main view's cartridges as a grid or as a list"),
                         shelfView == GameType.shelfList ? String(localized: "LIST", comment: "Settings: cartridges as a list")
                                                         : String(localized: "GRID", comment: "Settings: cartridges as a grid"),
-                        note: String(localized: "The cartridges on the open display: a grid, or a list")) {
+                        note: String(localized: "The cartridges on the main view: a grid, or a list")) {
                         shelfView = shelfView == GameType.shelfList ? GameType.shelfGrid : GameType.shelfList
                     }
                     row(String(localized: "CARTRIDGES"),
@@ -385,11 +391,12 @@ struct AppSettingsView: View {
     private var iconChoices: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 62), spacing: 10)], spacing: 12) {
             ForEach(AppIconChoice.allCases) { choice in
-                let isPicked = choice.rawValue == appIcon
+                let _ = appIcon
+                let isPicked = choice.iconName == UIApplication.shared.alternateIconName
                 Button {
                     hapticManager.playHaptic(.buttonPress)
                     Task { @MainActor in
-                        guard choice.rawValue != appIcon else { return }
+                        guard choice.iconName != UIApplication.shared.alternateIconName else { return }
                         do {
                             try await UIApplication.shared.setAlternateIconName(choice.iconName)
                             appIcon = choice.rawValue

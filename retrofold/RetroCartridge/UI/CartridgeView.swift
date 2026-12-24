@@ -29,6 +29,10 @@ struct CartridgeView: View {
     /// carousel), where each cartridge stands sharp on the case.
     var haloed: Bool = true
 
+    /// PLAY (or CONTINUE) printed inside the cartridge, under its label, in place of the embossed name: on the
+    /// outer display's carousel, where the cartridge itself is the button.
+    var playTitle: String? = nil
+
     /// Width / height of the cartridge shell.
     static let aspectRatio: CGFloat = 0.8
 
@@ -96,6 +100,27 @@ struct CartridgeView: View {
                         .frame(height: h * 0.5)
                         .padding(.horizontal, w * 0.1)
 
+                    if let playTitle {
+                        // Midway between the bottom of the label and the bottom of the shell.
+                        HStack(spacing: w * 0.03) {
+                            Image(systemName: "play.fill")
+                                .font(.system(size: w * 0.06, weight: .bold))
+                            Text(playTitle)
+                                .font(.pixel(w * 0.075, bold: true))
+                                .tracking(w * 0.008)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                        }
+                        .foregroundStyle(Color.black.opacity(0.85))
+                        .padding(.horizontal, w * 0.09)
+                        .padding(.vertical, h * 0.028)
+                        .background(Capsule().fill(labelColor))
+                        .overlay(Capsule().stroke(Color.white.opacity(0.3), lineWidth: 1))
+                        .padding(.horizontal, w * 0.1)
+                        // The stack's own spacing under the label doesn't count: the middle of all that is left.
+                        .padding(.top, -h * 0.04)
+                        .frame(maxHeight: .infinity)
+                    } else {
                     // Embossed footer
                     VStack(spacing: h * 0.012) {
                         Text("RETROFOLD")
@@ -120,6 +145,7 @@ struct CartridgeView: View {
                     }
 
                     Spacer(minLength: 0)
+                    }
                 }
 
                 if isLocked {

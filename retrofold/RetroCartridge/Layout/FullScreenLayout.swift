@@ -30,7 +30,6 @@ public struct FullScreenLayout: View {
     @AppStorage(GameType.hiddenKey) private var hiddenStored = ""
     /// The cartridges as a grid (standing on their shelves) or as a list, chosen from the toolbar's "more" button.
     @AppStorage(GameType.shelfViewKey) private var shelfView = GameType.shelfGrid
-    @State private var editingShelf = false
 
     public init() {}
 
@@ -148,8 +147,7 @@ public struct FullScreenLayout: View {
                     .retroFont(13, weight: .semibold)
                     .tracking(4)
                     .foregroundStyle(consoleTheme.textColor.opacity(0.9))
-                cartridgesButton
-                    .padding(.top, 6)
+                // Which cartridges are on the shelf is in Settings (CARTRIDGES), and held down on a cartridge.
             }
 
             // One view of the cartridges at a time: the grid, or the list.
@@ -171,27 +169,6 @@ public struct FullScreenLayout: View {
                     }
                 }
             }
-        }
-    }
-
-    /// Which cartridges are on the shelf, under the title.
-    private var cartridgesButton: some View {
-        let hidden = GameType.hidden(in: hiddenStored)
-        return Button {
-            editingShelf = true
-        } label: {
-            Label(hidden.isEmpty ? String(localized: "CARTRIDGES") : String(localized: "CARTRIDGES (\(hidden.count) HIDDEN)"),
-                  systemImage: "slider.horizontal.3")
-                .retroFont(12, weight: .semibold)
-                .tracking(2)
-                .foregroundStyle(consoleTheme.textColor.opacity(0.85))
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .background(Capsule().stroke(consoleTheme.textColor.opacity(0.35), lineWidth: 1.5))
-        }
-        .buttonStyle(.plain)
-        .sheet(isPresented: $editingShelf) {
-            ShelfEditor(hiddenStored: $hiddenStored)
         }
     }
 

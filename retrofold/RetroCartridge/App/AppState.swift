@@ -490,6 +490,14 @@ enum ShotMode {
                         }
                     }
                 }
+                // « -gamepakListView YES » (with « -gamepakAddOnly YES »): the cartridge's games as a list on the console,
+                // with the "more" button under its name.
+                if UserDefaults.standard.bool(forKey: "gamepakListView") {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
+                        GamePakSettings.libraryList = true
+                        NotificationCenter.default.post(name: GamePakGame.stateChanged, object: nil)
+                    }
+                }
                 // « -gamepakSaveTest YES » (with « -gamepakAddOnly YES »): Export Save and Import Save on the first game,
                 // as from its long-press menu but without the Files screen; and the reading of a keys file's version.
                 if UserDefaults.standard.bool(forKey: "gamepakSaveTest") {
@@ -518,6 +526,10 @@ enum ShotMode {
                         guard let pak = app.activeGame as? GamePakGame, let entry = RomLibrary.entries().first else { return }
                         let now = (try? Data(contentsOf: RomLibrary.batteryURL(entry))) ?? Data()
                         GamePakLog.write("save test: import -> \(now.count) bytes, first \(now.first ?? 0), notice \(pak.notice ?? "none"), state \(pak.gameState)")
+                    }
+                    // The names in the Files app, and a save deleted there.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 8.5) {
+                        Task.detached { GamePakLog.write("save test: files " + RomLibrary.filesTest()) }
                     }
                 }
                 // « -gamepakOptions YES » : au bout de 5 s, sauvegarde dans l'emplacement 1, avance rapide 4x 3 s, un code de

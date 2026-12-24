@@ -35,10 +35,9 @@ public struct CoverScreenLayout: View {
                     carousel(cartridgeWidth: min(geo.size.width * 0.62, geo.size.height * 0.46 * CartridgeView.aspectRatio))
                         .frame(height: geo.size.height * 0.56)
                     details(alignment: .center)
-                    // The page pill, then PLAY right under it: as much room above the pill as below it.
+                    // The page pill (PLAY is inside the cartridge).
                     pageIndicator
                         .padding(.vertical, Self.pillGap)
-                    playHereButton
                     unfoldPrompt
                     Spacer(minLength: 12)
                 }
@@ -57,7 +56,6 @@ public struct CoverScreenLayout: View {
                         .frame(width: max(120, geo.size.width * 0.52 - 26 - 12), alignment: .leading)
                     pageIndicator
                         .padding(.vertical, Self.pillGap)
-                    playHereButton
                     unfoldPrompt
                     Spacer()
                 }
@@ -118,7 +116,11 @@ public struct CoverScreenLayout: View {
                     isSelected: game == appState.selectedGameType,
                     isLocked: !storeManager.isUnlocked(game),
                     achievements: AchievementTracker.tally(for: game, progress: appState.progress),
-                    haloed: false
+                    haloed: false,
+                    // PLAY is inside the cartridge, under its label (one that can't be played yet says which
+                    // pack unlocks it, under the page pill).
+                    playTitle: storeManager.isPlayable(game)
+                        ? (appState.activeGame?.gameType == game ? String(localized: "CONTINUE") : String(localized: "PLAY")) : nil
                 )
                 .frame(width: cartridgeWidth)
                 .padding(.vertical, 20)
@@ -126,6 +128,7 @@ public struct CoverScreenLayout: View {
                 .contentShape(Rectangle())
                 .onTapGesture { open(game) }
                 .accessibilityAddTraits(.isButton)
+                .accessibilityHint("Plays on this screen, without unfolding")
                 .tag(game)
             }
         }
@@ -190,28 +193,6 @@ public struct CoverScreenLayout: View {
             appState.startGame(type: game)
         }
         withAnimation(.easeInOut(duration: 0.25)) { appState.playsOnCover = true }
-    }
-
-    /// PLAY under the page pill: the same as a tap on the selected cartridge.
-    @ViewBuilder
-    private var playHereButton: some View {
-        let game = appState.selectedGameType
-        if storeManager.isPlayable(game) {
-            Button {
-                open(game)
-            } label: {
-                Label(appState.activeGame?.gameType == game ? String(localized: "CONTINUE") : String(localized: "PLAY"),
-                      systemImage: "play.fill")
-                    .retroFont(15, weight: .heavy, maxScale: 1.35, wraps: false)
-                    .tracking(2)
-                    .foregroundStyle(.black)
-                    .padding(.horizontal, 22)
-                    .padding(.vertical, 12)
-                    .background(Capsule().fill(Color(hex: game.cartridgeColorHex)))
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint("Plays on this screen, without unfolding")
-        }
     }
 
     /// Only for a cartridge that can't be played yet (which pack unlocks it), in PLAY's place.

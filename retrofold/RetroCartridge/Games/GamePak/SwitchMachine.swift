@@ -95,9 +95,14 @@ final class SwitchMotion: @unchecked Sendable {
     private let send: @convention(c) (Int32, Float, Float, Float, Float, Float, Float) -> Void
     private let lock = NSLock()
     private var running = false
-    /// How the display is held, looked up on the main thread twice a second.
+    /// How the display is held, looked up on the main thread five times a second.
     private var orientation = UIInterfaceOrientation.portrait
     private var samples = 0
+    /// The orientation and the size of the display the game is on, as last seen: when either changes (the device
+    /// turned, the iPhone Duo opened or closed), the controller's sensor starts again from rest.
+    private var pose = ""
+    /// Until then nothing is sent but « at rest »: the engine drops what it had worked out of the old pose.
+    private var restUntil = Date.distantPast
 
     init(send: @escaping @convention(c) (Int32, Float, Float, Float, Float, Float, Float) -> Void) {
         self.send = send
@@ -112,17 +117,24 @@ final class SwitchMotion: @unchecked Sendable {
         guard !running, manager.isDeviceMotionAvailable else { return }
         running = true
         samples = 0
+        pose = ""
+        restUntil = .distantPast
         manager.deviceMotionUpdateInterval = 1.0 / 100
         manager.startDeviceMotionUpdates(to: queue) { [weak self] motion, _ in
             guard let self, let motion else { return }
             self.lock.lock()
             let on = self.running
             let held = self.orientation
-            let refresh = self.samples % 50 == 0
+            let refresh = self.samples % 20 == 0
+            let resting = Date() < self.restUntil
             self.samples &+= 1
             self.lock.unlock()
             guard on else { return }
             if refresh { self.lookUpOrientation() }
+            if resting {
+                self.send(0, 0, 0, 0, 0, 0, 0)
+                return
+            }
             let a = (x: motion.gravity.x + motion.userAcceleration.x, y: motion.gravity.y + motion.userAcceleration.y,
                      z: motion.gravity.z + motion.userAcceleration.z)
             let r = motion.rotationRate
@@ -155,8 +167,15 @@ final class SwitchMotion: @unchecked Sendable {
         DispatchQueue.main.async { [weak self] in
             let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
             guard let self, let held = scene?.effectiveGeometry.interfaceOrientation, held != .unknown else { return }
+            let window = scene?.windows.first?.bounds.size ?? .zero
+            let pose = "\(held.rawValue) \(Int(min(window.width, window.height)))x\(Int(max(window.width, window.height)))"
             self.lock.lock()
             self.orientation = held
+            if pose != self.pose {
+                // Not at the very first look (the game just started).
+                if !self.pose.isEmpty { self.restUntil = Date().addingTimeInterval(0.25) }
+                self.pose = pose
+            }
             self.lock.unlock()
         }
     }
@@ -765,6 +784,10 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
     /// New pictures (what the counter shows): the engine's own frame rate counts the frames it dropped too.
     var engineFrames: Int? { frames.distinct }
 
+    /// The frames the game finished in the last second, as the engine counts them: what the counter shows while
+    /// the picture stands still (a still picture gives no new pictures to count, and the game still runs).
+    var gameFPS: Double? { engine.gameFps.map { Double($0()) / 100 } }
+
     func setGameSound(_ on: Bool) { engine.volume?(on ? 1 : 0) }
 
     /// The buttons down for the game: those held, and those tapped that it hasn't seen yet.
@@ -1044,6 +1067,35 @@ enum SwitchAddOns {
             }
             write("[\(containers.joined(separator: ", "))]", base, "dlc.json")
         }
+    }
+
+    /// What is installed for a game: its newest update (« v131072 », or the file's name when it doesn't say) and
+    /// how many DLC files.
+    struct Installed: Sendable, Equatable {
+        var update: String?
+        var dlc = 0
+    }
+
+    /// The updates and DLC installed, by game (program id). Reads each file's headers: not for the main thread.
+    static func installed() -> [UInt64: Installed] {
+        let files = ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
+            .filter { $0.pathExtension.lowercased() == "nsp" }
+        var out: [UInt64: Installed] = [:]
+        var newest: [UInt64: Int] = [:]
+        for file in files {
+            guard let info = classify(file) else { continue }
+            switch info.kind {
+            case .dlc: out[info.base, default: Installed()].dlc += 1
+            case .update:
+                let name = file.lastPathComponent
+                let number = name.range(of: "\\[v(\\d+)\\]", options: .regularExpression).flatMap { Int(name[$0].dropFirst(2).dropLast()) }
+                guard out[info.base]?.update == nil || (number ?? -1) > (newest[info.base] ?? -1) else { continue }
+                newest[info.base] = number ?? -1
+                out[info.base, default: Installed()].update = number.map { "v\($0)" }
+                    ?? (name as NSString).deletingPathExtension
+            }
+        }
+        return out
     }
 
     /// A game's program id (its saves are filed under it): from an .nsp's NCA headers, its tickets, or the

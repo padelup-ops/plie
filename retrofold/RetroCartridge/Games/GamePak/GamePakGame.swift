@@ -478,10 +478,16 @@ final class GamePakGame: PixelGameProtocol {
         let produced = machine.engineFrames == nil ? frameCount : shownFrames
         let now = Date()
         if now.timeIntervalSince(fpsMark.at) >= 1 {
-            if let measured = machine.gameFPS {
-                fps = Int(measured.rounded())
-            } else if fpsMark.at != .distantPast {
-                fps = Int((Double(produced - fpsMark.frames) / now.timeIntervalSince(fpsMark.at)).rounded())
+            if fpsMark.at != .distantPast {
+                let shown = Double(produced - fpsMark.frames) / now.timeIntervalSince(fpsMark.at)
+                // The Switch, on a picture that stands still (a menu, a text box): there are no new pictures to
+                // count, and the game runs on all the same. The counter then says how fast the game itself
+                // runs, as the engine counts it, not 0.
+                if machine.engineFrames != nil, shown < 5, let own = machine.gameFPS, own > shown {
+                    fps = Int(own.rounded())
+                } else {
+                    fps = Int(shown.rounded())
+                }
             }
             fpsMark = (produced, now)
         }

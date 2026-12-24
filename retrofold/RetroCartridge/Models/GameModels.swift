@@ -435,7 +435,7 @@ enum GameType: String, CaseIterable, Identifiable, Codable {
         case .nesPak: return ("NES", "NES", "#D64045", "gamecontroller")
         case .snesPak: return ("Super NES", "SFC · SMC", "#7B6CD9", "gamecontroller.fill")
         case .smsPak: return ("Master System", "SMS", "#E63946", "gamecontroller")
-        case .ggPak: return ("Game Gear", "GG", "#2B2D42", "formfitting.gamecontroller.fill")
+        case .ggPak: return ("Game Gear", "GG", "#2B2D42", "gamecontroller.fill")
         case .mdPak: return ("Mega Drive", "MD · GEN · BIN", "#1D3557", "gamecontroller.fill")
         case .pcePak: return ("PC Engine", "PCE", "#F4A261", "gamecontroller")
         case .ps1Pak: return ("PlayStation", "CHD · PBP · BIN · ISO", "#6C757D", "opticaldisc.fill")

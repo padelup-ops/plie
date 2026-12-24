@@ -57,7 +57,7 @@ protocol GamePakMachine: AnyObject {
     /// one picture per frame run). A requirement, not only a default: the Game Pak holds its machine as
     /// "any GamePakMachine", and a default alone would always answer for it.
     var engineFrames: Int? { get }
-    /// The game's own frame rate when the engine measures it (nil: count the frames instead).
+    /// The game's own frame rate when the engine measures it, for a picture that stands still (nil: none).
     var gameFPS: Double? { get }
     /// Engines that play their own sound (the Switch): on or off.
     func setGameSound(_ on: Bool)
