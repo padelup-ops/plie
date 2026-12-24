@@ -19,7 +19,11 @@ const { chromium } = require("playwright");
   tab.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
   tab.on("pageerror", (e) => errors.push(String(e)));
   await tab.goto("file://" + page + "?still=1&scale=" + density + "&" + query);
+  // L'écran extérieur charge son modèle 3D : on l'attend (ou son abandon), puis on laisse passer quelques images.
+  await tab.waitForFunction(() => !window.duoCover || window.duoCover.state !== "loading", null, { timeout: 60000 });
   await tab.waitForTimeout(1500);
+  const engine = await tab.evaluate(() => window.duoCover ? window.duoCover.state + (window.duoCover.how ? ", textures par " + window.duoCover.how : "") + (window.duoCover.error ? " (" + window.duoCover.error + ")" : "") : "absent");
+  if (query.includes("cover")) console.log("écran extérieur :", engine);
   await tab.screenshot({ path: out });
   await browser.close();
   if (errors.length) { console.error(errors.join("\n")); process.exit(1); }

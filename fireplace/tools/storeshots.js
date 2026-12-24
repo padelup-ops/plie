@@ -3,8 +3,13 @@
 //   node fireplace/tools/storeshots.js <dossier des images> <dossier des polices> [dossier de sortie]
 //
 // Les images viennent de la scène elle-même (tools/preview.js, la même page que dans l'app) :
-//   full.jpg, embers.jpg, xmas.jpg   l'écran entier du Duo ouvert, 535 x 760 points : feu vif, braises, décor de Noël
-//   left.jpg, right.jpg    le même écran, l'œil parti à gauche puis à droite (?tilt=-1,0.2 et ?tilt=1,0.2)
+//   stage-fire.jpg, stage-xmas.jpg   l'iPhone Duo posé sur la table, à moitié plié (le modèle 3D de l'écran extérieur,
+//                                    avec le vrai dessin de l'app sur son écran), 1320 x 1868 :
+//                                    ?t=31.4&cover=1&ct=9&stage=0.5,0.475,0.92,0.36,0.52 (et &xmas=1, azimut 0.30)
+//   stage-embers.jpg                 le même, le feu retombé en braises, vu de l'autre côté, 1320 x 1560 :
+//                                    ?t=31.4&cover=1&ct=9&level=0.04&stage=0.5,0.47,0.86,-0.36,0.50
+//   left.jpg, right.jpg    l'écran entier du Duo ouvert (535 x 760 points), l'œil parti à gauche puis à droite
+//                          (?tilt=-1,0.2 et ?tilt=1,0.2)
 //   floor.jpg              la moitié basse seule (le sol), en plus grand
 // Les polices (Fraunces et Instrument Sans, licence OFL) ne sont pas dans le dépôt : `npm install
 // @fontsource-variable/fraunces @fontsource-variable/instrument-sans`, puis donner le dossier node_modules.
@@ -70,32 +75,21 @@ h1 em { font-style: italic; font-weight: 300; color: #ffb476; font-variation-set
 .foot { position: absolute; right: 96px; bottom: 84px; font: 500 25px/1 "Instrument", sans-serif; letter-spacing: 0.10em; color: rgba(246, 236, 223, 0.42); }
 .grain { position: absolute; inset: 0; opacity: 0.10; mix-blend-mode: overlay; pointer-events: none; z-index: 50; }
 
-/* L'iPhone Duo posé en L : le volet debout face à nous, le volet couché qui vient vers nous. */
-.glow { position: absolute; left: -200px; right: -200px; height: 1500px; background: radial-gradient(closest-side, rgba(255, 118, 40, 0.30), rgba(255, 110, 40, 0.09) 55%, rgba(255, 110, 40, 0)); }
-.stage { position: absolute; left: 0; width: 1320px; height: 1500px; perspective: 4200px; perspective-origin: 50% 10%; }
-.duo { position: absolute; left: 155px; top: 0; width: 1010px; transform-style: preserve-3d; }
-.leaf { position: relative; width: 1010px; background: #060505; box-shadow: inset 0 0 0 2px #2b2420, inset 0 0 0 5px #0c0a09; }
-.leaf .screen { width: 980px; height: 696px; margin: 0 15px; background-size: 980px 1392px; background-repeat: no-repeat; }
-.up { height: 711px; padding-top: 15px; border-radius: 50px 50px 0 0; }
-.up .screen { background-position: 0 0; border-radius: 36px 36px 0 0; }
-.down { height: 711px; border-radius: 0 0 50px 50px; transform-origin: 50% 0; transform: rotateX(63deg); }
-.down .screen { background-position: 0 -696px; border-radius: 0 0 36px 36px; }
-.down::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 90px; background: linear-gradient(rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0)); }
-.shadow { position: absolute; left: 60px; width: 1200px; height: 300px; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0)); }
-
+/* L'iPhone Duo posé sur sa table : une planche entière, fondue dans la page en haut et en bas. */
+.fade { position: absolute; left: 0; width: 1320px; pointer-events: none; }
 .plate { position: absolute; left: 0; width: 1320px; background-repeat: no-repeat; }
 .plate .tag { position: absolute; left: 96px; bottom: 44px; font: 600 24px/1 "Instrument", sans-serif; letter-spacing: 0.26em; text-transform: uppercase; color: rgba(255, 240, 222, 0.78); text-shadow: 0 1px 10px rgba(0, 0, 0, 0.8); }
 `;
 
 const grain = `<svg class="grain" width="1320" height="2868"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.9 0"/></filter><rect width="1320" height="2868" filter="url(#n)"/></svg>`;
 const title = (lines) => lines.map((l) => `<span>${l}</span>`).join("");
-const duo = (image, top) => `
-  <div class="glow" style="top:${top - 420}px"></div>
-  <div class="shadow" style="top:${top + 770}px"></div>
-  <div class="stage" style="top:${top}px"><div class="duo">
-    <div class="leaf up"><div class="screen" style="background-image:url('${img(image)}')"></div></div>
-    <div class="leaf down"><div class="screen" style="background-image:url('${img(image)}')"></div></div>
-  </div></div>`;
+// La planche du Duo sur sa table, de `top` à `top + height`, fondue dans la page du côté du texte.
+const stage = (image, top, height, text) => `
+  <div class="plate" style="top:${top}px;height:${height}px;background-image:url('${img(image)}');background-size:1320px ${height}px"></div>
+  ${text === "above"
+    ? `<div class="fade" style="top:${top}px;height:330px;background:linear-gradient(#0d0807,rgba(13,8,7,0))"></div>
+       <div class="fade" style="bottom:0;height:300px;background:linear-gradient(rgba(13,8,7,0),rgba(13,8,7,0.86))"></div>`
+    : `<div class="fade" style="top:${top + height - 300}px;height:300px;background:linear-gradient(rgba(13,8,7,0),#0d0807)"></div>`}`;
 const frame = (n, t, body) => `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body>
   ${body}
   <div class="folio">0${n} — 05</div><div class="foot">${n === 5 ? t.foot : "Fireplace"}</div>${grain}</body></html>`;
@@ -103,10 +97,10 @@ const frame = (n, t, body) => `<!doctype html><html><head><meta charset="utf-8">
 function pages(t) {
   return [
     frame(1, t, `
+      ${stage("stage-fire.jpg", 1000, 1868, "above")}
       <div class="kicker" style="top:196px">${t.kicker}</div>
       <h1 style="top:292px">${title(t.one)}</h1>
-      <div class="sub" style="top:700px">${t.oneSub}</div>
-      ${duo("full.jpg", 1230)}`),
+      <div class="sub" style="top:700px">${t.oneSub}</div>`),
     // Le même foyer vu de deux côtés : une planche en haut, une en bas, le titre entre les deux.
     frame(2, t, `
       <div class="plate" style="top:0;height:1010px;background-image:url('${img("left.jpg")}');background-size:1605px auto;background-position:-142px -105px">
@@ -125,15 +119,15 @@ function pages(t) {
       <h1 style="top:292px">${title(t.three)}</h1>
       <div class="sub" style="top:700px">${t.threeSub}</div>`),
     frame(4, t, `
-      ${duo("embers.jpg", 250)}
+      ${stage("stage-embers.jpg", 0, 1560, "below")}
       <div class="kicker" style="top:1560px">${t.kicker}</div>
       <h1 style="top:1656px;font-size:150px">${title(t.four)}</h1>
       <div class="sub" style="top:2190px">${t.fourSub}</div>`),
     frame(5, t, `
+      ${stage("stage-xmas.jpg", 1000, 1868, "above")}
       <div class="kicker" style="top:196px">${t.kicker}</div>
       <h1 style="top:292px">${title(t.five)}</h1>
-      <div class="sub" style="top:700px">${t.fiveSub}</div>
-      ${duo("xmas.jpg", 1230)}`),
+      <div class="sub" style="top:700px">${t.fiveSub}</div>`),
   ];
 }
 

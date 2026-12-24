@@ -8,13 +8,21 @@
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none;
            -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  /* The outer screen has a canvas of its own (cover.js), above the picture: fingers go through it. */
+  #c.under { opacity: 0; }
+  #duo { pointer-events: none; opacity: 0; transition: opacity 0.7s ease; }
+  #duo.on { opacity: 1; }
+  .still #duo { transition: none; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<canvas id="duo"></canvas>
 
 <!--
-  The whole scene is one fragment shader.
+  The whole scene is one fragment shader. (The outer screen of the closed phone is the exception: it shows the 3D
+  model of the iPhone Duo, in cover.js and duo.js, with this picture on its small screen; the shader keeps its own
+  drawn phone only as a fallback.)
   The screen is cut at the hinge: the half above it is the wall (seen from the front, the firebox is a real recess
   drawn in perspective), the half below it is the floor (seen from above). Set half folded on a table, the two
   halves of the phone become the wall and the floor of the room.
@@ -1129,6 +1137,12 @@ void main() {
     paused: false
   };
   var frozen = params.has("t") ? parseFloat(params.get("t")) : null;   // a fixed instant, for pictures
+  if (params.has("still")) { document.documentElement.className = "still"; }
+  var duo = document.getElementById("duo");
+  // "model=0" keeps the phone drawn by the shader, to compare.
+  var noModel = params.get("model") === "0";
+  // "stage=x,y,size,azimuth,height" places that phone for the pictures of the App Store page.
+  var stage = params.has("stage") ? params.get("stage").split(",").map(parseFloat) : null;
   if (params.has("cat")) { state.cat = state.catShown = parseFloat(params.get("cat")); }
   if (params.has("level")) { state.level = state.shown = parseFloat(params.get("level")); }
   if (params.has("split")) { state.split = parseFloat(params.get("split")); }
@@ -1149,7 +1163,7 @@ void main() {
   // The scene has its own clock, so that it never jumps after the app was in the background.
   // It starts at a different instant each time: the fire is never twice the same.
   var clock = frozen !== null ? frozen : 40 + Math.random() * 500;
-  var last = 0, lastDrawn = 0, slow = 0, counted = 0, lit = false;
+  var last = 0, lastDrawn = 0, slow = 0, counted = 0, lit = false, modelOn = false;
 
   function draw(now) {
     requestAnimationFrame(draw);
@@ -1182,24 +1196,60 @@ void main() {
         }
       }
     }
-    resize();
-    gl.uniform2f(uniforms.uRes, canvas.width, canvas.height);
-    gl.uniform1f(uniforms.uTime, clock);
-    gl.uniform1f(uniforms.uSplit, state.split);
-    gl.uniform1f(uniforms.uLevel, state.shown);
-    gl.uniform1f(uniforms.uCat, state.catShown);
-    gl.uniform1f(uniforms.uPet, state.petShown);
-    gl.uniform1f(uniforms.uBurst, state.burst < 0 ? -1 : clock - state.burst);
-    gl.uniform1f(uniforms.uCorner, state.corner);
-    gl.uniform1f(uniforms.uXmas, state.xmasShown);
-    gl.uniform2f(uniforms.uTilt, state.tiltShown[0], state.tiltShown[1]);
     var coverT = state.coverHold !== null ? state.coverHold : Math.max(0, clock - state.coverAt);
     // The app is told when the small Duo is open and its fire has taken: the words warm up with it.
     var litNow = state.cover > 0.5 && coverT % 17 > 3.0 && coverT % 17 < 14.6;
     if (litNow !== lit) { lit = litNow; tell({ type: "lit", on: lit }); }
-    gl.uniform1f(uniforms.uCover, state.coverShown);
+
+    // The outer screen: the 3D model of the phone (cover.js). It is loaded the first time the phone is closed;
+    // meanwhile the screen stays dark, and if it cannot be loaded the shader draws its own small phone instead.
+    var three = noModel ? null : window.duoCover, model = null, burst = state.burst < 0 ? -1 : clock - state.burst;
+    var engine = three ? three.state : "failed";
+    if (engine !== "failed") { state.coverShown = 0; } else if (frozen !== null) { state.coverShown = state.cover; }
+    if (state.cover > 0.5 && engine !== "failed") {
+      if (engine === "idle") { three.start(canvas); }
+      if (three.state === "ready") {
+        try {
+          model = three.frame({ time: clock, coverT: coverT, tilt: state.tiltShown, burst: burst,
+                                width: canvas.clientWidth, height: canvas.clientHeight, scale: state.scale,
+                                stage: stage, fire: stage ? state.level : undefined });
+        } catch (e) { three.state = "failed"; tell({ type: "error", text: String(e).slice(0, 400) }); }
+      }
+    }
+    var waiting = state.cover > 0.5 && three && three.state === "loading";
+    if ((model !== null) !== modelOn) {
+      modelOn = model !== null;
+      duo.className = modelOn ? "on" : "";
+      canvas.className = modelOn ? "under" : "";
+    }
+    if (model) {
+      // The picture is drawn at the size of the small screen, the hinge in the middle.
+      if (canvas.width !== model.size[0] || canvas.height !== model.size[1]) { canvas.width = model.size[0]; canvas.height = model.size[1]; }
+      gl.viewport(0, 0, canvas.width, canvas.height);
+    } else {
+      resize();
+    }
+    if (waiting) {
+      gl.clearColor(0, 0, 0, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      return;
+    }
+    gl.uniform2f(uniforms.uRes, canvas.width, canvas.height);
+    gl.uniform1f(uniforms.uTime, clock);
+    gl.uniform1f(uniforms.uSplit, model ? 0.5 : state.split);
+    gl.uniform1f(uniforms.uLevel, model ? model.level : state.shown);
+    gl.uniform1f(uniforms.uCat, state.catShown);
+    gl.uniform1f(uniforms.uPet, model ? 0 : state.petShown);
+    gl.uniform1f(uniforms.uBurst, burst);
+    gl.uniform1f(uniforms.uCorner, model ? 0.18 : state.corner);
+    gl.uniform1f(uniforms.uXmas, state.xmasShown);
+    gl.uniform2f(uniforms.uTilt, model ? model.eye[0] : state.tiltShown[0], model ? model.eye[1] : state.tiltShown[1]);
+    gl.uniform1f(uniforms.uCover, model ? 0 : state.coverShown);
     gl.uniform1f(uniforms.uCoverT, coverT);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (model) {
+      try { three.render(); } catch (e) { three.state = "failed"; tell({ type: "error", text: String(e).slice(0, 400) }); }
+    }
   }
   requestAnimationFrame(draw);
 
@@ -1297,5 +1347,8 @@ void main() {
   tell({ type: "ready" });
 })();
 </script>
+<!-- The outer screen: the 3D model of the iPhone Duo, then three.js and the scene around it. Built by tools/duo. -->
+<script src="duo.js" defer></script>
+<script src="cover.js" defer></script>
 </body>
 </html>
