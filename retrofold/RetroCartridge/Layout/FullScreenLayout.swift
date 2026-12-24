@@ -563,8 +563,10 @@ struct ShelfEditor: View {
                     }
                 }
                 // Simulator test (« -shotShelfEditor YES »): the consoles' rows in view, the Game Gear's among them.
-                .onAppear {
-                    if UserDefaults.standard.bool(forKey: "shotShelfEditor") { proxy.scrollTo(GameType.mdPak, anchor: .bottom) }
+                .task {
+                    guard UserDefaults.standard.bool(forKey: "shotShelfEditor") else { return }
+                    try? await Task.sleep(for: .seconds(1.5))
+                    proxy.scrollTo(GameType.pcePak.id, anchor: .bottom)
                 }
             }
             .navigationTitle("CARTRIDGES")
