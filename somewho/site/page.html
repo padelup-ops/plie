@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Somewho</title>
 <meta name="description" content="">
-<!-- On an iPhone, Safari shows a card that opens the app's page on the App Store (once the app is published). -->
+<!-- On an iPhone, Safari shows a card that opens the app's page on the App Store. -->
 <meta name="apple-itunes-app" content="app-id=__APP_ID__">
 <meta name="theme-color" content="#fdf6e6">
 <meta property="og:type" content="website">
@@ -39,9 +39,10 @@ h1 { font-weight: 700; font-size: clamp(38px, 8.4vw, 68px); line-height: 1.04; l
   border: 2.5px solid var(--ink); border-radius: 16px; padding: 15px 24px; box-shadow: 4px 5px 0 var(--ink); transition: transform .08s, box-shadow .08s; }
 a.button:hover { transform: translate(1px, 1px); box-shadow: 3px 4px 0 var(--ink); }
 a.button:active { transform: translate(4px, 5px); box-shadow: 0 0 0 var(--ink); }
-.button.soon { background: var(--card); border-style: dashed; box-shadow: none; color: var(--muted); cursor: default; }
-.button .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--yellow); border: 2px solid var(--ink); flex: none; }
-.free { color: var(--soft); font-size: 15px; }
+.button.alt { background: var(--card); }
+.free { color: var(--soft); font-size: 15px; flex-basis: 100%; }
+.again { padding-top: 30px; padding-bottom: 22px; text-align: center; }
+.again .cta { justify-content: center; margin-top: 0; }
 .also { margin-top: 14px; font-weight: 700; font-size: clamp(18px, 2.3vw, 21px); }
 .also a { text-decoration-color: var(--yellow); text-decoration-thickness: 3px; text-underline-offset: 5px; }
 .also a::before { content: "✉️"; display: inline-block; margin-inline-end: 9px; }
@@ -85,8 +86,8 @@ footer .grow { flex: 1 1 auto; }
       <p class="lead" id="lead"></p>
       <p class="also"><a href="#letters" id="also"></a></p>
       <div class="cta">
-        <span class="button soon" id="soon"><span class="dot"></span><span id="soon-text"></span></span>
-        <a class="button" id="get" href="https://apps.apple.com/app/id__APP_ID__" hidden></a>
+        <a class="button" id="get" href="__APPLE__"></a>
+        <a class="button alt" id="play" href="__PLAY__"></a>
         <span class="free" id="free"></span>
       </div>
     </div>
@@ -113,16 +114,24 @@ footer .grow { flex: 1 1 auto; }
     </div>
     <img class="shot" id="shot-3" alt="" width="645" height="1398" loading="lazy">
   </section>
+  <section class="again">
+    <div class="cta">
+      <a class="button" id="get-2" href="__APPLE__"></a>
+      <a class="button alt" id="play-2" href="__PLAY__"></a>
+      <span class="free" id="free-2"></span>
+    </div>
+  </section>
 </main>
 <footer class="wrap">
   <span>© Somewho</span>
   <span class="grow"></span>
+  <a href="__APPLE__">App Store</a>
+  <a href="__PLAY__">Google Play</a>
   <a id="privacy" href="#"></a>
   <a id="help" href="#"></a>
 </footer>
-<noscript><style>#soon { display: none; }</style><p class="wrap">Somewho · <a href="https://apps.apple.com/app/id__APP_ID__">App Store</a></p></noscript>
+<noscript><p class="wrap">Somewho · <a href="__APPLE__">App Store</a> · <a href="__PLAY__">Google Play</a></p></noscript>
 <script>
-const APP_ID = '__APP_ID__';
 const SERVER = '__SERVER__';
 const TEXT = __TEXT__;
 const $ = (id) => document.getElementById(id);
@@ -140,9 +149,11 @@ function show(lang) {
   document.title = `Somewho · ${t.h1}`;
   $('h1').textContent = t.h1;
   $('lead').textContent = t.lead;
-  $('soon-text').textContent = t.soon;
-  $('get').textContent = t.get;
-  $('free').textContent = t.free;
+  for (const end of ['', '-2']) {
+    $('get' + end).textContent = t.get;
+    $('play' + end).textContent = t.play;
+    $('free' + end).textContent = t.free;
+  }
   $('also').textContent = t.shots[2];
   $('letters-title').textContent = t.letters.title;
   $('letters-pitch').textContent = t.letters.pitch;
@@ -165,20 +176,6 @@ $('lang').addEventListener('change', (e) => {
 });
 show(pick());
 
-// The button turns into the link to the App Store by itself, the day Apple lists the app.
-// FORCE_LIVE is for the day the public lookup lags behind: set it to true and deploy again.
-const FORCE_LIVE = false;
-function live(on) {
-  $('get').hidden = !on;
-  $('soon').hidden = on;
-}
-window.__somewho = (answer) => live(Boolean(answer && answer.resultCount > 0));
-if (FORCE_LIVE) live(true);
-else {
-  const lookup = document.createElement('script');
-  lookup.src = `https://itunes.apple.com/lookup?id=${APP_ID}&callback=__somewho`;
-  document.head.appendChild(lookup);
-}
 </script>
 </body>
 </html>

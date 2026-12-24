@@ -9,11 +9,11 @@ Une page, en 14 langues, publiée sur https://somewho.netlify.app. Elle reprend 
 | `get.html` | La page `/get` : un seul lien pour tous les téléphones (voir plus bas) |
 | `make-og.js` | Refait `og.jpg`, l'image affichée quand on partage le lien |
 
-## Le lien vers l'App Store
+## Les liens vers l'app
 
-Tant qu'Apple n'a pas publié l'app, la page affiche « Bientôt sur l'App Store ». À chaque visite elle demande à Apple si l'app existe (recherche publique `itunes.apple.com/lookup`) : le jour où c'est le cas, le bouton devient le lien de téléchargement, sans rien toucher. Si cette recherche tarde, passer `FORCE_LIVE` à `true` dans `page.html` et republier.
+La page a deux boutons, en haut et de nouveau en bas : « Télécharger sur l'App Store » et « Disponible sur Google Play », dans les 14 langues. Les deux liens sont aussi dans le pied de page. Les adresses viennent de `APP_ID` et `PLAY_ID` dans `build.py`.
 
-Sur iPhone, Safari affiche en plus, en haut de la page, la carte d'Apple qui ouvre l'app sur l'App Store (balise `apple-itunes-app`), dès que l'app est publiée.
+Sur iPhone, Safari affiche en plus, en haut de la page, la carte d'Apple qui ouvre l'app sur l'App Store (balise `apple-itunes-app`).
 
 ## Un seul lien pour tous les téléphones
 
