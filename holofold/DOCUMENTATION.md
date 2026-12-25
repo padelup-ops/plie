@@ -1555,4 +1555,13 @@ du pli et s'éloigne, sur le mur comme sur le sol, puis s'éteint.
 - **Build 68** (commit `11621024` ; le code est celui de `0d347129`) : les objets de SimReady, la pastille, la
   galerie et la vague, envoyés aux testeurs internes le 25 décembre à 07 h 38 UTC (« Upload succeeded »).
 - **Build 71** (le code est celui de `6149dfab`) : le même, les objets de SimReady étant construits hors du fil
-  de l'interface (section 24), envoyé aux testeurs internes le 25 décembre.
+  de l'interface (section 24), envoyé aux testeurs internes le 25 décembre à 11 h 03 UTC, au troisième essai
+  (deux fois, aucune machine Mac en quinze minutes).
+- **Build 71 aux testeurs externes**, le même jour à 11 h 23 UTC, à la demande : notes « À tester » réécrites
+  (`beta_externe.py`), build placé dans le groupe « Fold Holo bêta publique », état final `IN_BETA_TESTING`.
+- **Build 71 soumis à l'App Store**, le même jour à 11 h 27 UTC, à la demande : la demande de vérification du
+  build 59 (`WAITING_FOR_REVIEW`) a d'abord été retirée (version 1.0 `DEVELOPER_REJECTED`), puis la version 1.0 est
+  repartie avec le build 71 (`WAITING_FOR_REVIEW`). Le journal porte les mêmes lignes que le 20 décembre pour
+  l'achat intégré (un appel refusé, « no pending version for submission », puis « déjà joint à la version »).
+  **Les images de la fiche n'ont pas été refaites** : elles montrent l'interface et le décor d'avant le
+  25 décembre. Et aucun des builds 61, 68 et 71 n'avait été essayé sur un iPhone Duo au moment de l'envoi.
