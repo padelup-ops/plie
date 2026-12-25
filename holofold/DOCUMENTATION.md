@@ -1285,3 +1285,119 @@ Essais : `TwistTests.swift`, dont une suite connue de quatre tours qui ne remet 
 fois. Captures de la CI : `casse-tete`, `casse-tete-melange`, `casse-tete-tour`, `casse-tete-demonte`,
 `casse-tete-commandes`. **Non essayé sur un iPhone Duo** : la taille des cases du pavé sous le doigt et le confort
 des glissements.
+
+## 23. Le fond noir à points (25 décembre 2026)
+
+Demandé d'après une vidéo d'une autre app, posée en L sur un iPhone Duo : « le même fond noir avec les points ».
+Le décor du coin (§ 17 et 18) a donc changé ; les passages plus haut qui décrivent un sol gris, un semis de 15 ou
+de 22 colonnes, `Tex.floorFade`, `Tex.floorGrey` et `floorDotSkin` racontent l'état d'avant.
+
+- **Mesuré sur la vidéo** (une image de 900 × 1280, l'écran intérieur entier) : mur et sol d'un noir pur ; sur le
+  bas du sol, un point tous les 32,5 points d'image, soit 27,7 points sur la largeur ; un point plus gros et plus
+  clair tous les cinq, dans les deux sens, dont un sur l'axe de l'écran ; les petits points ont un diamètre de
+  4,5 points d'image et un gris de 155 à 160 sur 255, les gros 6,5 et 245.
+- **Dans l'app.** Une seule matière pour le mur et le sol (`dotSkin`) : noire, sans lumière reçue, son émission
+  est la texture `Tex.dots`, une dalle de 5 × 5 points sur fond noir (`Tex.dotsAcross`), le point du milieu plus
+  gros et plus clair (`Tex.bigDot`, `Tex.smallDot`). L'émission est à 1 : le blanc des gros points est celui de
+  l'écran.
+- **L'écart.** `Layout.cornerPitch` = 4,4 mm dans le décor, qui est reculé derrière la vitre : du point de vue de
+  repos il se dessine à 4,0 mm environ sur la moitié à plat. Sur le Duo, dont la largeur vient du profil du
+  simulateur (0,1108 m, **non vérifiée sur un appareil**), cela fait 25 colonnes. `CornerShow.pitch` reste un
+  diviseur exact de la largeur.
+- **Le grand point sur l'axe.** La demi-largeur du mur et du sol est un nombre entier de dalles plus une demie
+  (`Room.buildDotted`) : le gros point du milieu d'une dalle tombe sur l'axe de l'écran, comme dans la vidéo.
+  Les rangées sont comptées depuis la charnière des deux côtés : la première est à un demi-écart du pli, la
+  première rangée de gros points à deux écarts et demi, au-dessus comme au-dessous.
+- **Ce qui est gardé.** Le plan qui ne reçoit que l'ombre, l'anneau, les faisceaux, l'apparition.
+- **Ce qui n'est pas fait.** Dans la vidéo, quand l'objet change, une vague de points grossis traverse le décor.
+  Elle n'est pas dans l'app.
+
+Vérifié sur la CI (commit `450d0a28`) : 232 tests sans échec, dont ceux du décor (`CornerTests` : une seule
+matière pour le mur et le sol, les 25 points de la dalle un par un, le gros point sur l'axe, les 25 colonnes du
+Duo). Sur les 59 captures, relevé sur `terre` : le fond est à 0 sur 255, les rangées sont espacées de 71 à 72
+points d'image au-dessus comme au-dessous du pli, les colonnes aussi, et un point sur cinq est plus gros dans les
+deux sens. Ces captures viennent d'un simulateur large comme un iPhone : on y compte 19 colonnes, pas les 25 du
+Duo. Envoyé aux testeurs internes (build 61). **Non vu sur un iPhone Duo** : la taille réelle des points, leur
+éclat sur la dalle, et le trait sombre signalé sur le pli (§ 18), que le sol noir devrait faire disparaître mais
+qu'aucune capture ne peut montrer.
+
+## 24. Les objets de NVIDIA SimReady (25 décembre 2026)
+
+Demandé : « pour les modèles 3D, utilise https://huggingface.co/datasets/nvidia/simready-assets ». Dix objets de
+ce jeu de données sont dans la galerie (`SimReady.swift`), entre le sapin et l'hologramme : le ventilateur ancien
+et le réveil ancien sont offerts, la lampe de table, la balance, la guitare, le casque, la théière, la grenouille
+et le lion de bronze et le pixiu de jade viennent avec Fold Holo Pro.
+
+### La licence
+
+Le jeu de données est publié par NVIDIA sous licence CC BY 4.0 (étiquette de sa fiche, et fichier
+`.metadata/LICENSE.txt` de chaque objet, comparé octet pour octet pour les dix). Elle permet l'usage commercial
+et la modification, et demande de citer l'auteur, de donner la licence et de signaler les modifications :
+
+- sous l'objet, en haut de la moitié relevée : « Modèle 3D : NVIDIA SimReady · CC BY 4.0 » (`sceneNote`) ;
+- dans les réglages, une section « Crédits » : la source, la licence, les modifications, et que NVIDIA ne
+  cautionne pas l'app ; les deux adresses y sont écrites, sans lien (l'app n'ouvre aucune connexion) ;
+- dans l'app, `LICENSE-SimReady.txt` : ces mentions, puis le texte entier de la licence.
+
+La fiche du jeu de données ne donne aucune mention de droit d'auteur à reproduire : l'app n'en invente pas.
+
+### Rien n'est téléchargé
+
+L'app promet de ne se connecter à aucun serveur. Les modèles sont donc convertis à l'avance et embarqués
+(`Holofold/SimReady/*.simr`, 29 Mo pour les dix). Tels que téléchargés (fichiers USD et images), ils pèsent de
+22 à 328 Mo chacun, 850 Mo en tout : jusqu'à 490 000 triangles, et des images de 4096 points de côté.
+
+### Du fichier de NVIDIA au fichier de l'app
+
+`tools/simready/` (Python, avec `usd-core`, `meshoptimizer`, `numpy` et `Pillow`) :
+
+| Outil | Rôle |
+|---|---|
+| `lister.py`, `prendre.py` | la liste des fichiers d'un objet et leur téléchargement |
+| `simready_lire.py` | lit la scène USD : maillages visibles, transformations, matières (`UsdPreviewSurface`), verre (matière MDL « Glass ») |
+| `simready_export.py` | soude les sommets, allège le maillage, calcule les tangentes, réduit les images et écrit le fichier « .simr » |
+| `simready_retouche.py` | efface une inscription d'une image |
+| `simready_lot.py` | la table des dix objets (dossier, tour, triangles, retouches) et leur conversion |
+| `simready_verif.py` | relit un fichier « .simr » comme l'app le fait, et en dessine une image de contrôle |
+
+- **L'objet** est posé sur y = 0, centré sur son axe, tourné pour montrer sa face, et ramené à une hauteur de 1
+  au plus et un rayon de 0,42 au plus (la règle des modèles importés).
+- **Le maillage** est allégé à 60 000 – 90 000 triangles (`meshopt_simplifyWithAttributes`, appelée par son
+  interface C : l'enveloppe Python de cette fonction ne déclare pas ses arguments). Le lion et la grenouille,
+  déjà sous cette taille, ne sont pas touchés. Les fils de la grille du ventilateur deviennent anguleux.
+- **Les images** : la couleur à 2048 points de côté, les normales et les réglages (occlusion dans le rouge,
+  rugosité dans le vert, métal dans le bleu) à 1024, en JPEG.
+- **Le format « .simr »** (version 1, petit-boutiste, blocs alignés sur quatre octets) : un en-tête, les images,
+  les matières (32 octets chacune), puis les morceaux — places sur 16 bits dans leur boîte, normales et tangentes
+  sur un octaèdre déplié (deux fois 16 bits), coordonnées de texture sur 16 bits, indices sur 2 ou 4 octets.
+- **Le verre.** Les fichiers ne donnent la transparence que dans leur matière MDL, que l'outil ne sait pas
+  évaluer : l'opacité est celle de l'aperçu quand elle y est (0,1 → 0,12 au moins), sinon 0,35. **C'est une
+  valeur choisie, pas une valeur du fichier.**
+
+### Ce qui a été écarté ou retouché
+
+Les images de chaque objet ont été regardées avant de l'embarquer. Écartés : le poste de radio (une marque sur sa
+façade), le tricycle et la trottinette (une marque, un dessin reconnaissable), une figurine qui représente une
+personne réelle, un cube casse-tête de marque. Le réveil porte deux marques déposées de NVIDIA (sur le cadran, et
+gravée deux fois sur une pièce) : elles sont effacées de ses images, y compris du relief (`CLOCK` dans
+`simready_lot.py`). Cette modification est signalée dans les crédits.
+
+### Dans l'app
+
+- **`SimModel`** lit le fichier sans rien supposer : chaque longueur est vérifiée, un fichier tronqué, trop long
+  ou incohérent (une matière, une image ou un sommet qui n'existe pas) est refusé en entier.
+- **La géométrie** : un nœud par morceau, avec ses sources (place, normale, tangente et son signe, coordonnée de
+  texture — v est retourné, SceneKit le compte vers le bas).
+- **Les matières** sont physiques ; l'image de réglages est lue canal par canal
+  (`SCNMaterialProperty.textureComponents`). Toutes sont visibles des deux côtés, comme le déclarent les fichiers
+  d'origine. Le verre est transparent (`dualLayer`) et n'écrit pas dans le tampon de profondeur.
+- **L'objet exposé** (`SimReady.exhibit`) : deux lampes à lui, qui tournent avec lui et n'éclairent ni le mur ni
+  le sol. Un objet bas (le casque, la théière, le pixiu) a son milieu plus bas : il est posé plus près de la
+  charnière.
+- Un seul modèle est gardé en mémoire à la fois.
+
+### Ce qui a été vérifié, et ce qui ne l'a pas été
+
+- Hors de l'app : les dix fichiers sont relus par `simready_verif.py` (tout le fichier est consommé, aucun
+  indice hors du maillage) et dessinés ; les images de contrôle, regardées, montrent les dix objets de face,
+  entiers, avec leurs images au bon endroit. Les deux inscriptions du réveil n'y sont plus.
