@@ -1408,6 +1408,12 @@ gravée deux fois sur une pièce) : elles sont effacées de ses images, y compri
   près de la charnière.
 - **Pour régler sur les captures** (versions de mise au point seulement) : « -simlight 2 » multiplie la puissance
   des deux lampes ; « -simglass hide » retire le verre, « -simglass white » lui rend sa teinte.
+- **Construit hors du fil de l'interface** (`Showcase.show`, à partir du build qui suit le 68). Lire un fichier de
+  plusieurs mégaoctets et monter sa géométrie prend du temps (mesures plus bas) : choisi dans la galerie, un objet
+  de SimReady est construit dans un atelier à part (une file d'attente, un objet à la fois), puis exposé sur le
+  fil principal ; l'objet d'avant reste en place en attendant. Si un autre objet a été choisi entre-temps, celui
+  qui n'est plus attendu n'est ni construit ni exposé. Ce fil n'ayant pas de boucle d'événements, ses réglages
+  sont validés explicitement (`SCNTransaction`). Les autres objets, légers, restent construits sur place.
 - Un seul modèle est gardé en mémoire à la fois.
 
 ### Ce qui a été vérifié, et ce qui ne l'a pas été
@@ -1415,9 +1421,15 @@ gravée deux fois sur une pièce) : elles sont effacées de ses images, y compri
 - Hors de l'app : les dix fichiers sont relus par `simready_verif.py` (tout le fichier est consommé, aucun
   indice hors du maillage) et dessinés ; les images de contrôle, regardées, montrent les dix objets de face,
   entiers, avec leurs images au bon endroit. Les deux inscriptions du réveil n'y sont plus.
-- Sur la CI (commit `0d347129`) : compilé ; 244 tests sans échec, dont `SimReadyTests` (le lecteur sur un fichier
-  écrit à la main, les fichiers abîmés refusés, les directions, la géométrie, les matières, le verre, les dix
-  objets embarqués un par un, leur place dans la galerie, les crédits et la licence).
+- Sur la CI (commit `0d347129`, celui du build 68) : compilé ; 244 tests sans échec, dont `SimReadyTests` (le
+  lecteur sur un fichier écrit à la main, les fichiers abîmés refusés, les directions, la géométrie, les matières,
+  le verre, les dix objets embarqués un par un, leur place dans la galerie, les crédits et la licence). Sur le
+  commit `6149dfab` (construction hors du fil de l'interface) : 246 tests sans échec.
+- **Dessinés pour de bon dans les essais** (SceneKit et Metal, hors écran) : `testTheGlassLetsTheDialShow` dessine
+  le réveil, la balance et la lampe avec leur verre, sans lui, et avec un verre rendu opaque, puis compare les
+  images. Écart moyen par couleur, sur 255 : 2,35 avec le verre contre 12,23 s'il était opaque (réveil), 1,69
+  contre 15,59 (balance), 0,65 contre 5,31 (lampe). `testEveryObjectIsDrawnAndTimed` dessine chacun des dix
+  objets et relève le temps qu'il y faut.
 - Captures regardées, sur le simulateur : les dix objets (`ventilateur`, `reveil`, `lampe`, `balance`, `guitare`,
   `casque`, `theiere`, `grenouille`, `lion`, `pixiu`), le réveil de face et de dos, le ventilateur de côté. Ils
   sont entiers, à l'endroit, avec leurs couleurs ; le crédit « Modèle 3D : NVIDIA SimReady · CC BY 4.0 » est
@@ -1427,8 +1439,42 @@ gravée deux fois sur une pièce) : elles sont effacées de ses images, y compri
 - Ce qui reste visible : l'intérieur de la théière, que le projecteur de la pièce éclaire d'en haut, est blanc
   uni ; le bas du cadran de la balance aussi. La théière du jeu de données n'a pas de couvercle.
 - **Non vérifié** : rien n'a été vu sur un iPhone Duo. Le sens du relief (les images de normales) n'a pas été
-  comparé à une référence : aucun défaut visible sur les captures, sans plus. Le temps de chargement d'un objet
-  et la mémoire n'ont pas été mesurés.
+  comparé à une référence : aucun défaut visible sur les captures, sans plus. La mémoire n'a pas été mesurée, et
+  aucun temps de chargement n'a été relevé sur un iPhone.
+
+### Le temps de chargement, mesuré sur le simulateur de la CI
+
+Ces durées sont celles d'une version de mise au point, sur le simulateur d'une machine de la CI dont la vitesse
+varie du simple au triple d'une passe à l'autre (les mêmes 246 tests y prennent de 26 à 117 secondes). **Elles ne
+disent pas ce que sera un iPhone** ; elles disent où va le temps.
+
+| Passe (commit) | Construire l'objet | Sa première image | L'image suivante |
+|---|---|---|---|
+| `47a88ed6` | 151 à 795 ms | 34 à 510 ms | 3 à 13 ms |
+| `d1a9fd33` (machine lente) | 158 à 1 842 ms | 87 à 1 291 ms | 4 à 24 ms |
+| `6149dfab` | 153 à 668 ms | 77 à 551 ms | 4 à 15 ms |
+
+La guitare est la plus longue à construire (668 à 1 842 ms), le casque et la lampe les plus rapides (151 à 267 ms).
+
+- C'est ce qui a fait sortir la construction du fil de l'interface (plus haut) : dans le build 68, elle le figeait
+  le temps de lire l'objet.
+- La première image reste à la charge du fil de dessin : SceneKit ne remet les images de l'objet à la carte
+  graphique qu'au moment de le dessiner. Le faire d'avance (`SCNView.prepare`) a été essayé (commit `d1a9fd33`) :
+  dans les essais, la première image tombait à 11–32 ms pour sept objets sur dix, mais restait de 272 à 647 ms
+  pour le ventilateur, le réveil et la balance ; et rien ici ne permet de vérifier cet appel au lancement de
+  l'app (une capture de cette passe est sortie avec une scène noire, sans qu'on puisse dire si c'était lui).
+  Il a été retiré.
+
+### Les captures prises trop tôt
+
+Chaque capture est prise neuf secondes après le lancement de l'app. Le 25 décembre, sur plusieurs passes, quelques
+captures montrent la scène juste avant ou juste pendant l'arrivée de l'objet — l'anneau, les faisceaux, la vague
+à mi-course, pas encore d'objet : `ventilateur-cote` (passe de `0d347129`), `reveil` et `hologramme` (passe
+complète de `4b1a229d` ; l'hologramme n'est pas un objet de SimReady), `lampe` et `balance` (passe de `6149dfab`).
+Les mêmes captures, reprises, sont bonnes. Depuis `6149dfab`, une passe réduite regarde deux fois : la seconde
+capture (`…-apres.png`), huit secondes plus tard, montre les dix-neuf scènes complètes, objet compris. C'est donc
+la machine qui lance l'app lentement, pas l'app qui s'arrête. Les deux moitiés de l'écran étant dessinées par deux
+vues, il arrive qu'à cet instant la vague soit visible sur le mur et pas encore sur le sol.
 
 ## 25. La pastille, la galerie à onglets et la vague de points (25 décembre 2026)
 
@@ -1484,9 +1530,10 @@ du pli et s'éloigne, sur le mur comme sur le sol, puis s'éteint.
 
 ### Ce qui a été vérifié, et ce qui ne l'a pas été
 
-- Sur la CI (commit `0d347129`) : compilé ; 244 tests sans échec, dont `ShelfTests` (chaque objet dans un seul
-  rayon, les dix objets à la une, les vignettes, les couleurs) et `testTheDotsRippleWhenAnObjectArrives` (la
-  vague part de zéro, s'éloigne, s'éteint, et la matière du semis la porte).
+- Sur la CI (commit `0d347129`, celui du build 68) : compilé ; 244 tests sans échec, dont `ShelfTests` (chaque
+  objet dans un seul rayon, les dix objets à la une, les vignettes, les couleurs) et
+  `testTheDotsRippleWhenAnObjectArrives` (la vague part de zéro, s'éloigne, s'éteint, et la matière du semis la
+  porte).
 - Captures regardées, sur le simulateur : `terre-commandes` (la pastille), `galerie`, `galerie-objets`,
   `galerie-objets-pro`, `galerie-espace`, `galerie-experiences` (les quatre rayons, les cadenas, l'objet exposé
   cerclé), `taille` (le curseur au-dessus de la pastille), `accueil` et les consignes (le semis à plat derrière le
@@ -1507,3 +1554,5 @@ du pli et s'éloigne, sur le mur comme sur le sol, puis s'éteint.
   04 h 43 UTC, au troisième essai — aux deux premiers, GitHub n'a fourni aucune machine Mac en quinze minutes.
 - **Build 68** (commit `11621024` ; le code est celui de `0d347129`) : les objets de SimReady, la pastille, la
   galerie et la vague, envoyés aux testeurs internes le 25 décembre à 07 h 38 UTC (« Upload succeeded »).
+- **Build 71** (le code est celui de `6149dfab`) : le même, les objets de SimReady étant construits hors du fil
+  de l'interface (section 24), envoyé aux testeurs internes le 25 décembre.

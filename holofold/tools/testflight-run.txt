@@ -34,3 +34,4 @@ dans le message du commit (.github/workflows/holofold-testflight.yml). Une ligne
 2026-12-20 pochette surprise : la carte s'affiche après la déchirure ; cube casse-tête plus petit, testeurs internes puis externes
 2026-12-25 fond noir à points comme dans la vidéo (sol noir, semis fin, un grand point tous les cinq), testeurs internes
 2026-12-25 pastille, galerie à onglets aux vignettes rondes, vague de points, dix objets NVIDIA SimReady (CC BY 4.0), testeurs internes
+2026-12-25 objets SimReady construits hors du fil de l'interface (l'app ne se fige plus le temps de les lire), testeurs internes
