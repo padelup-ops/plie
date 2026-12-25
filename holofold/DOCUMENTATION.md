@@ -1415,7 +1415,7 @@ gravée deux fois sur une pièce) : elles sont effacées de ses images, y compri
 - Hors de l'app : les dix fichiers sont relus par `simready_verif.py` (tout le fichier est consommé, aucun
   indice hors du maillage) et dessinés ; les images de contrôle, regardées, montrent les dix objets de face,
   entiers, avec leurs images au bon endroit. Les deux inscriptions du réveil n'y sont plus.
-- Sur la CI (commit `0d347129`) : compilé ; 263 tests sans échec, dont `SimReadyTests` (le lecteur sur un fichier
+- Sur la CI (commit `0d347129`) : compilé ; 244 tests sans échec, dont `SimReadyTests` (le lecteur sur un fichier
   écrit à la main, les fichiers abîmés refusés, les directions, la géométrie, les matières, le verre, les dix
   objets embarqués un par un, leur place dans la galerie, les crédits et la licence).
 - Captures regardées, sur le simulateur : les dix objets (`ventilateur`, `reveil`, `lampe`, `balance`, `guitare`,
@@ -1484,7 +1484,7 @@ du pli et s'éloigne, sur le mur comme sur le sol, puis s'éteint.
 
 ### Ce qui a été vérifié, et ce qui ne l'a pas été
 
-- Sur la CI (commit `0d347129`) : compilé ; 263 tests sans échec, dont `ShelfTests` (chaque objet dans un seul
+- Sur la CI (commit `0d347129`) : compilé ; 244 tests sans échec, dont `ShelfTests` (chaque objet dans un seul
   rayon, les dix objets à la une, les vignettes, les couleurs) et `testTheDotsRippleWhenAnObjectArrives` (la
   vague part de zéro, s'éloigne, s'éteint, et la matière du semis la porte).
 - Captures regardées, sur le simulateur : `terre-commandes` (la pastille), `galerie`, `galerie-objets`,

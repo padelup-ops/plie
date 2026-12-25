@@ -449,6 +449,8 @@ jobs:
             grep -E "Executed [0-9]+ tests|\*\* TEST (SUCCEEDED|FAILED)" shots/tests.log | tail -4
             echo "--- échecs et erreurs"
             grep -E "error:|failed|Fatal|crashed" shots/tests.log | grep -v "with 0 failures" | cut -c1-400 | sort -u | head -150
+            echo "--- mesures (écrites par les essais : des durées relevées sur ce simulateur, pas sur un iPhone)"
+            grep -a "MESURE" shots/tests.log | cut -c1-300
             echo "--- détail"
             grep -E "^Test (Case|Suite)" shots/tests.log | cut -c1-200
           } > shots/tests.txt || true
