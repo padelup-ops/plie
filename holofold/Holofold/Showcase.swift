@@ -277,9 +277,9 @@ final class Showcase: ObservableObject {
         awaitedLock.unlock()
         guard SimReady.isOne(id) else { return expose(Gallery.build(id), as: id) }
         // Un objet de NVIDIA SimReady se lit dans un fichier de plusieurs mégaoctets, avec ses images : il est
-        // construit et préparé à part, sans figer l'interface, et l'objet d'avant reste exposé en attendant.
-        // (Relevé sur le simulateur de la CI, pas sur un iPhone : de 0,15 à 0,8 s pour le construire, jusqu'à
-        // 0,5 s pour sa première image.)
+        // construit à part, sans figer l'interface, et l'objet d'avant reste exposé en attendant. (Relevé sur le
+        // simulateur de la CI, pas sur un iPhone : de 0,15 à 1,8 s pour le construire, selon l'objet et la
+        // machine.) Sa première image, elle, reste à la charge du fil de dessin.
         Showcase.workshop.async { [weak self] in
             // Entre-temps, un autre objet a pu être choisi : celui-ci n'est plus attendu, on ne le construit pas.
             guard let self, self.awaits(id) else { return }
@@ -290,7 +290,7 @@ final class Showcase: ObservableObject {
             _ = Reveal.install(on: object.node)
             SCNTransaction.commit()
             SCNTransaction.flush()
-            DispatchQueue.main.async { self.warm(object, as: id) }
+            DispatchQueue.main.async { self.expose(object, as: id) }
         }
     }
 
@@ -304,22 +304,6 @@ final class Showcase: ObservableObject {
         awaitedLock.lock()
         defer { awaitedLock.unlock() }
         return awaited == id
-    }
-
-    /// Remet d'avance à la carte graphique les images et les programmes de l'objet (SceneKit le fait sur un fil à
-    /// lui), puis l'expose : sa première image ne fait pas attendre les suivantes. Si SceneKit ne répond pas,
-    /// l'objet est exposé quand même au bout d'une seconde et demie.
-    private func warm(_ object: Exhibit, as id: String) {
-        guard shown == id else { return }
-        guard let wall = view?.wallView else { return expose(object, as: id) }
-        var exposed = false
-        let finish: () -> Void = { [weak self] in
-            guard !exposed else { return }
-            exposed = true
-            self?.expose(object, as: id)
-        }
-        wall.prepare([object.node]) { _ in DispatchQueue.main.async(execute: finish) }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: finish)
     }
 
     /// Expose l'objet construit — s'il est toujours celui qu'on attend.

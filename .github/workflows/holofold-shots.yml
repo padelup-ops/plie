@@ -333,6 +333,12 @@ jobs:
                 [ "$NAME" != duo ] && [ "$D" = primary-1 ] && continue
                 xcrun simctl io "$UDID" screenshot --display=$D --mask=black "$FILE-$D.png" > /dev/null 2>>shots/erreurs-captures.txt || true
               done
+              # Une passe réduite regarde deux fois : une scène encore vide à la première capture (machine lente)
+              # doit être là huit secondes plus tard ; sinon c'est l'app qui est en cause.
+              if [ -n "$ONLY" ] && [ "$NAME" != duo ]; then
+                sleep 8
+                xcrun simctl io "$UDID" screenshot --display=primary --mask=black "$FILE-apres.png" > /dev/null 2>>shots/erreurs-captures.txt || true
+              fi
               # L'app tourne-t-elle encore ? Et l'image est-elle noire (un fichier tout noir est très petit) ?
               STATE="arrêté"
               [ -n "$PID" ] && ps -p "$PID" > /dev/null 2>&1 && STATE="en marche"

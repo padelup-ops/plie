@@ -456,9 +456,8 @@ final class SimReadyTests: XCTestCase {
     }
 
     /// Chaque objet se dessine, et le temps qu'il y faut est relevé : le lire et le construire, dessiner sa
-    /// première image, puis la suivante ; et, préparé d'avance, sa première image. Aucune durée n'est exigée :
-    /// elles sont écrites dans le journal des essais, sur le simulateur de la CI — ce ne sont pas celles d'un
-    /// iPhone.
+    /// première image, puis la suivante. Aucune durée n'est exigée : elles sont écrites dans le journal des
+    /// essais, sur le simulateur de la CI — ce ne sont pas celles d'un iPhone.
     func testEveryObjectIsDrawnAndTimed() throws {
         guard let device = MTLCreateSystemDefaultDevice() else { throw XCTSkip("pas de Metal ici") }
         let renderer = SCNRenderer(device: device, options: nil)
@@ -472,18 +471,8 @@ final class SimReadyTests: XCTestCase {
             let drawn = CACurrentMediaTime()
             let second = picture(of: object, by: renderer, at: 0.1)
             let again = CACurrentMediaTime()
-            // Le même, préparé d'avance comme le fait l'app (SceneKit remet ses images à la carte graphique avant
-            // qu'il soit exposé) : sa première image.
-            guard let other = staged(item.id) else { XCTFail("\(item.id) : l'objet se construit deux fois"); continue }
-            let ready = CACurrentMediaTime()
-            XCTAssertTrue(renderer.prepare(other.node, shouldAbortBlock: nil), "\(item.id) : préparé")
-            let warmed = CACurrentMediaTime()
-            let third = picture(of: other, by: renderer)
-            let shown = CACurrentMediaTime()
-            XCTAssertLessThan(gap(first, third), 2, "\(item.id) : préparé ou non, la même image")
-            print(String(format: "MESURE chargement %@ : construit en %.0f ms, première image en %.0f ms, la suivante en %.0f ms ; préparé en %.0f ms, sa première image en %.0f ms",
-                         item.id, (built - start) * 1000, (drawn - built) * 1000, (again - drawn) * 1000,
-                         (warmed - ready) * 1000, (shown - warmed) * 1000))
+            print(String(format: "MESURE chargement %@ : construit en %.0f ms, première image en %.0f ms, la suivante en %.0f ms",
+                         item.id, (built - start) * 1000, (drawn - built) * 1000, (again - drawn) * 1000))
             // Il est à l'image : une part visible des pixels n'est plus celle du fond noir.
             var lit = 0
             for i in stride(from: 0, to: first.count, by: 4) {
