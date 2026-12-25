@@ -1505,5 +1505,5 @@ du pli et s'éloigne, sur le mur comme sur le sol, puis s'éteint.
 
 - **Build 61** (commit `0d2d0650`, le fond noir à points seul) : envoyé aux testeurs internes le 25 décembre à
   04 h 43 UTC, au troisième essai — aux deux premiers, GitHub n'a fourni aucune machine Mac en quinze minutes.
-- La version qui porte les objets de SimReady, la pastille, la galerie et la vague part ensuite, aux testeurs
-  internes aussi (commit `0d347129` pour le code).
+- **Build 68** (commit `11621024` ; le code est celui de `0d347129`) : les objets de SimReady, la pastille, la
+  galerie et la vague, envoyés aux testeurs internes le 25 décembre à 07 h 38 UTC (« Upload succeeded »).

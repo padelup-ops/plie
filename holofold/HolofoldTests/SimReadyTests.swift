@@ -1,3 +1,4 @@
+import Metal
 import SceneKit
 import UIKit
 import XCTest
@@ -360,6 +361,129 @@ final class SimReadyTests: XCTestCase {
         XCTAssertTrue(Gallery.isFree("simfan"))
         XCTAssertTrue(Gallery.isFree("simclock"))
         XCTAssertEqual(SimReady.items.filter { Gallery.isFree($0.id) }.count, 2)
+    }
+
+    // MARK: Dessinés pour de bon
+
+    /// L'objet tel que l'app l'expose (ses lampes allumées, sa coupe posée), dessiné hors écran par SceneKit et
+    /// Metal, vu de face. Rend ses pixels : rouge, vert, bleu, alpha.
+    private func picture(of object: Exhibit, by renderer: SCNRenderer, at time: TimeInterval = 0) -> [UInt8] {
+        let scene = SCNScene()
+        scene.background.contents = UIColor.black
+        scene.rootNode.addChildNode(object.node)
+        let eye = SCNNode()
+        eye.camera = SCNCamera()
+        eye.camera?.fieldOfView = 40
+        eye.camera?.zNear = 0.05
+        eye.simdPosition = SIMD3<Float>(0, 0.5, 2.6)
+        eye.simdLook(at: SIMD3<Float>(0, 0.45, 0))
+        scene.rootNode.addChildNode(eye)
+        // Un jour venu d'en haut à gauche, pour que même le casque noir se voie ; de biais, pour qu'une vitre
+        // tournée vers l'œil ne le renvoie pas droit dans l'objectif.
+        let day = SCNNode()
+        day.light = SCNLight()
+        day.light?.type = .directional
+        day.light?.intensity = 1500
+        day.simdLook(at: SIMD3<Float>(0.5, -0.6, -0.6))
+        scene.rootNode.addChildNode(day)
+        renderer.scene = scene
+        renderer.pointOfView = eye
+        let side = 200
+        let image = renderer.snapshot(atTime: time, with: CGSize(width: side, height: side), antialiasingMode: .none)
+        object.node.removeFromParentNode()
+        guard let cg = image.cgImage else { return [] }
+        var bytes = [UInt8](repeating: 0, count: side * side * 4)
+        let drawn = bytes.withUnsafeMutableBytes { raw -> Bool in
+            guard let ctx = CGContext(data: raw.baseAddress, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
+                                      space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: side, height: side))
+            return true
+        }
+        return drawn ? bytes : []
+    }
+
+    /// L'écart moyen entre deux images, par couleur, de 0 à 255.
+    private func gap(_ a: [UInt8], _ b: [UInt8]) -> Double {
+        guard a.count == b.count, !a.isEmpty else { return .nan }
+        var sum = 0
+        for i in stride(from: 0, to: a.count, by: 4) {
+            sum += abs(Int(a[i]) - Int(b[i])) + abs(Int(a[i + 1]) - Int(b[i + 1])) + abs(Int(a[i + 2]) - Int(b[i + 2]))
+        }
+        return Double(sum) / Double(a.count / 4 * 3)
+    }
+
+    /// Un objet prêt à être dessiné, comme dans la scène : sa coupe posée, ses lampes réglées pour un mètre.
+    private func staged(_ id: String) -> Exhibit? {
+        guard let object = SimReady.exhibit(id) else { return nil }
+        _ = Reveal.install(on: object.node)
+        object.gain = 1
+        object.animate?(0)
+        return object
+    }
+
+    /// Les morceaux de verre d'un objet : ce sont les seuls à être dessinés après les autres.
+    private func panes(of object: Exhibit) -> [SCNNode] {
+        var found: [SCNNode] = []
+        object.node.enumerateHierarchy { child, _ in
+            if child.geometry != nil, child.renderingOrder == 1 { found.append(child) }
+        }
+        return found
+    }
+
+    /// On voit à travers le verre, pour de bon : le réveil, la balance et la lampe dessinés avec leur verre
+    /// ressemblent à ce qu'ils sont sans lui, bien plus qu'à ce qu'ils seraient si leur verre était opaque.
+    /// (Sur les captures, le verre a d'abord été blanc opaque, puis noir opaque.)
+    func testTheGlassLetsTheDialShow() throws {
+        guard let device = MTLCreateSystemDefaultDevice() else { throw XCTSkip("pas de Metal ici") }
+        let renderer = SCNRenderer(device: device, options: nil)
+        for id in ["simclock", "simscale", "simlamp"] {
+            guard let object = staged(id) else { XCTFail("\(id) : l'objet se construit"); continue }
+            let glass = panes(of: object)
+            XCTAssertFalse(glass.isEmpty, "\(id) : il a du verre")
+            let clear = glass.map(\.opacity)
+            XCTAssertTrue(clear.allSatisfy { $0 > 0 && $0 <= CGFloat(SimModel.clearGlass) + 1e-5 }, "\(id) : \(clear)")
+            let seen = picture(of: object, by: renderer)
+            for pane in glass { pane.isHidden = true }
+            let bare = picture(of: object, by: renderer)
+            for pane in glass { pane.isHidden = false; pane.opacity = 1 }
+            let walled = picture(of: object, by: renderer)
+            let light = gap(seen, bare), heavy = gap(walled, bare)
+            print(String(format: "MESURE verre %@ : écart %.2f avec le verre, %.2f s'il était opaque", id, light, heavy))
+            XCTAssertGreaterThan(heavy, 1, "\(id) : opaque, le verre cacherait ce qui est derrière lui")
+            XCTAssertLessThan(light, heavy * 0.5, "\(id) : le verre laisse voir ce qui est derrière lui")
+        }
+    }
+
+    /// Chaque objet se dessine, et le temps qu'il y faut est relevé : le lire et le construire, construire son
+    /// double (le reflet), dessiner sa première image, puis la suivante. Aucune durée n'est exigée : elles sont
+    /// écrites dans le journal des essais, sur le simulateur de la CI — ce ne sont pas celles d'un iPhone.
+    func testEveryObjectIsDrawnAndTimed() throws {
+        guard let device = MTLCreateSystemDefaultDevice() else { throw XCTSkip("pas de Metal ici") }
+        let renderer = SCNRenderer(device: device, options: nil)
+        let empty = picture(of: Exhibit(), by: renderer)
+        XCTAssertFalse(empty.isEmpty, "une image vide se dessine")
+        for item in SimReady.items {
+            let start = CACurrentMediaTime()
+            guard let object = staged(item.id) else { XCTFail("\(item.id) : l'objet se construit"); continue }
+            let built = CACurrentMediaTime()
+            XCTAssertNotNil(SimReady.exhibit(item.id), item.id)
+            let twinned = CACurrentMediaTime()
+            let first = picture(of: object, by: renderer)
+            let drawn = CACurrentMediaTime()
+            let second = picture(of: object, by: renderer, at: 0.1)
+            let again = CACurrentMediaTime()
+            print(String(format: "MESURE chargement %@ : construit en %.0f ms, son double en %.0f ms, première image en %.0f ms, la suivante en %.0f ms",
+                         item.id, (built - start) * 1000, (twinned - built) * 1000, (drawn - twinned) * 1000, (again - drawn) * 1000))
+            // Il est à l'image : une part visible des pixels n'est plus celle du fond noir.
+            var lit = 0
+            for i in stride(from: 0, to: first.count, by: 4) {
+                let brightest: UInt8 = max(first[i], max(first[i + 1], first[i + 2]))
+                if brightest > 12 { lit += 1 }
+            }
+            XCTAssertGreaterThan(lit, 100, "\(item.id) : \(lit) pixels éclairés")
+            XCTAssertLessThan(gap(first, second), 2, "\(item.id) : la même image deux fois de suite")
+        }
     }
 
     func testTheCreditAndTheLicenceAreInTheApp() {
