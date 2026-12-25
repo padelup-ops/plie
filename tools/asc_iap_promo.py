@@ -66,6 +66,16 @@ for p in prices.get("data", []):
 print("prix habituel :", current)
 
 if MODE == "probe":
+    # Les prix calculés par Apple dans quelques autres pays (lecture seule).
+    auto = call("GET", f"/v1/inAppPurchasePriceSchedules/{iap_id}/automaticPrices?include=inAppPurchasePricePoint,territory"
+                       "&filter[territory]=USA,GBR,CAN,AUS,DEU,JPN&limit=50")
+    pts = {x["id"]: x["attributes"].get("customerPrice") for x in auto.get("included", []) if x["type"] == "inAppPurchasePricePoints"}
+    for p in auto.get("data", []):
+        rel = p["relationships"]
+        print("  pays", rel["territory"]["data"]["id"], "prix", pts.get(rel["inAppPurchasePricePoint"]["data"]["id"]),
+              "du", p["attributes"].get("startDate"), "au", p["attributes"].get("endDate"))
+    if "error" in auto:
+        print("  prix des autres pays illisibles", auto)
     sys.exit(0)
 if not current:
     sys.exit("ÉCHEC : prix habituel introuvable")
