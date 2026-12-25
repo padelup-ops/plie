@@ -316,8 +316,17 @@ final class Hearth {
         }
         if asleep && !cover { wake() }
         Haptics.poke()
-        if soundOn { sounds.crackle() }
+        crackle()
         hideHint()
+    }
+
+    /// La gerbe de craquements du feu qu'on attise ou qu'on rallume. Elle sort du haut-parleur, tout près du micro :
+    /// le temps qu'elle dure, on n'écoute pas les claquements de doigts.
+    private func crackle() {
+        guard soundOn else { return }
+        sounds.crackle()
+        deafUntil = max(deafUntil, ProcessInfo.processInfo.systemUptime + 1.6)
+        lastSnap = -10
     }
 
     /// Le chat ronronne tant qu'on le caresse, et encore un instant après.
@@ -425,8 +434,9 @@ final class Hearth {
 
     /// Un claquement de doigts, à `time` sur l'horloge du micro.
     private func snapped(at time: Double) {
-        // Un doigt sur le chat : le téléphone vibre, ce n'est pas le moment d'écouter.
-        guard snapOn, active, !cover, !purring else { return }
+        // Un doigt sur le chat : le téléphone vibre, ce n'est pas le moment d'écouter. La boîte à musique non plus :
+        // ses lames pincées, sorties du haut-parleur, sont ce qui ressemble le plus à un doigt qui claque.
+        guard snapOn, active, !cover, !purring, !sounds.musicPlaying else { return }
         let now = ProcessInfo.processInfo.systemUptime
         guard now >= deafUntil else { return }
         if out || asleep {
@@ -482,7 +492,7 @@ final class Hearth {
         outTurn += 1
         js("setOut(false)")
         Haptics.poke()
-        if soundOn { sounds.crackle() }
+        crackle()
         updateSound(over: 2.2)
         updateWake()
     }
@@ -765,6 +775,9 @@ final class Sounds {
     var purrTime: TimeInterval { purr?.currentTime ?? 0 }
 
     /// La boîte à musique de Fireplace+, depuis le début.
+    /// La boîte à musique joue en ce moment.
+    var musicPlaying: Bool { music?.isPlaying ?? false }
+
     func playMusic() {
         guard let music else { return }
         musicTurn += 1

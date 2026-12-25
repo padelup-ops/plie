@@ -44,6 +44,7 @@ uniform float uXmas;   // 0..1 the Christmas decorations are up
 uniform vec2 uTilt;     // -1..1 where the eye went, right and up, as the phone is turned in the hand
 uniform float uCover;   // 0..1 the phone is closed: the outer screen shows a small Duo opening on a table
 uniform float uCoverT;  // seconds since that picture came up
+uniform vec3 uClock;    // the time on the wall clock: hours (0..12), minutes (0..60), seconds (0..60)
 out vec4 fragColor;
 
 // ---------------------------------------------------------------- the room
@@ -363,6 +364,65 @@ vec3 firebox(vec2 w, float px, float glow, float level) {
   return col;
 }
 
+// ---------------------------------------------------------------- the clock
+// A round clock hangs on the bricks, up and to the left of the fireplace: left on a shelf, the phone gives the
+// time like a mantel clock. `light` is what the room throws on that part of the wall.
+const vec2  CLOCK_AT = vec2(-0.385, 0.600);
+const float CLOCK_R = 0.088;
+float clockHand(vec2 p, float turns, float back, float len, float wide, float thin) {
+  float a = turns * 6.2831853;
+  vec2 dir = vec2(sin(a), cos(a));
+  return seg(p, -dir * back, dir * len, wide, thin);
+}
+vec3 wallClock(vec3 col, vec2 w, float px, vec3 light, float lv) {
+  vec2 p = (w - CLOCK_AT) / CLOCK_R;                      // in clock radii, from its centre
+  float d = length(p);
+  if (d > 1.5) { return col; }
+  float e = px / CLOCK_R;
+  // The light comes from the fire, below and to the right: the clock throws its shadow up and away from it.
+  vec2 away = normalize(CLOCK_AT - vec2(0.0, 0.05));
+  col *= 1.0 - 0.50 * smoothstep(1.26, 0.90, length(p - away * 0.13));
+  if (d > 1.0 + e) { return col; }
+
+  vec3 lit = vec3(0.030, 0.021, 0.019) + light * 1.9;
+  // The dial: old enamel, a little darker under the rim.
+  vec3 face = vec3(0.90, 0.84, 0.70) * (0.90 + 0.10 * vnoise(p * 9.0)) * (1.0 - 0.30 * smoothstep(0.60, 0.86, d));
+  // Twelve marks, longer and wider on the quarters.
+  float around = atan(p.x, p.y) / 6.2831853;              // turns from twelve o'clock, clockwise
+  float hour = floor(around * 12.0 + 0.5);
+  float quarter = 1.0 - step(0.5, mod(hour + 12.0, 3.0));
+  float across = abs(around * 12.0 - hour) / 12.0 * 6.2831853 * d;
+  float mark = max(across - mix(0.016, 0.030, quarter), max(mix(0.69, 0.61, quarter) - d, d - 0.80));
+  // The hands, and the shadow they lay on the dial.
+  float hours = clockHand(p, uClock.x / 12.0, 0.10, 0.45, 0.042, 0.030);
+  float minutes = clockHand(p, uClock.y / 60.0, 0.12, 0.72, 0.030, 0.019);
+  float seconds = clockHand(p, uClock.z / 60.0, 0.20, 0.77, 0.009, 0.007);
+  vec2 ps = p - away * 0.035;
+  float handShadow = min(clockHand(ps, uClock.x / 12.0, 0.10, 0.45, 0.042, 0.030), clockHand(ps, uClock.y / 60.0, 0.12, 0.72, 0.030, 0.019));
+  face *= 1.0 - 0.35 * (1.0 - smoothstep(-0.01, 0.03, handShadow));
+  vec3 ink = vec3(0.035, 0.028, 0.026);
+  vec3 c = mix(face, ink, 1.0 - smoothstep(-e, e, mark));
+  c = mix(c, ink, 1.0 - smoothstep(-e, e, min(hours, minutes)));
+  c = mix(c, vec3(0.50, 0.07, 0.04), 1.0 - smoothstep(-e, e, seconds));
+  c = mix(c, vec3(0.62, 0.42, 0.16), 1.0 - smoothstep(-e, e, d - 0.055));     // the brass cap at the centre
+  c *= lit;
+  // Down to embers the room is dark: the marks and the two hands keep a faint glow, like a watch at night.
+  float night = 1.0 - smoothstep(0.20, 0.70, lv);
+  float glowing = 1.0 - smoothstep(-e, e, min(mark, min(hours, minutes) + 0.012));
+  c += vec3(0.50, 0.70, 0.46) * 0.085 * night * glowing;
+  // The rim: turned walnut, rounded, brighter on the side that faces the fire.
+  float t = (d - 0.86) / 0.14;
+  if (t > 0.0) {
+    float grain = fbm(vec2(around * 40.0, d * 26.0));
+    vec3 wood = mix(vec3(0.15, 0.070, 0.034), vec3(0.34, 0.17, 0.080), grain);
+    vec2 slope = (p / max(d, 1e-3)) * (2.0 * t - 1.0);
+    float facing = 0.60 + 0.40 * dot(slope, -away);
+    float roundness = 0.35 + 0.65 * sin(clamp(t, 0.0, 1.0) * 3.14159265);
+    c = mix(c, wood * lit * facing * roundness * 1.15, smoothstep(0.0, 2.0 * e / 0.14, t));
+  }
+  return mix(c, col, smoothstep(1.0 - e, 1.0 + e, d));
+}
+
 // ---------------------------------------------------------------- the wall
 vec3 wallFront(vec2 w, float sd, float px, float glow, float level) {
   vec2 relief; float mortar; vec3 albedo;
@@ -422,6 +482,7 @@ vec3 wallFront(vec2 w, float sd, float px, float glow, float level) {
   } else if (my <= 0.0 && my > -0.35 && abs(w.x) < A + 0.14) {
     col *= 0.55 + 0.45 * (-my / 0.35);              // the beam's shadow on the bricks
   }
+  col = wallClock(col, w, px, lightColour * max(normalize(l).z, 0.0) * 0.150 / (r2 + 0.10), lv);
 
   // Christmas: a pine garland follows the arch, with a string of lights and a red bow at the keystone.
   if (uXmas > 0.0) {
@@ -1116,7 +1177,7 @@ void main() {
     var at = gl.getAttribLocation(program, "a");
     gl.enableVertexAttribArray(at);
     gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-    ["uRes", "uTime", "uSplit", "uLevel", "uCat", "uPet", "uBurst", "uCorner", "uTilt", "uXmas", "uCover", "uCoverT", "uOut"].forEach(function (name) {
+    ["uRes", "uTime", "uSplit", "uLevel", "uCat", "uPet", "uBurst", "uCorner", "uTilt", "uXmas", "uCover", "uCoverT", "uOut", "uClock"].forEach(function (name) {
       uniforms[name] = gl.getUniformLocation(program, name);
     });
   }
@@ -1171,6 +1232,18 @@ void main() {
   // The scene has its own clock, so that it never jumps after the app was in the background.
   // It starts at a different instant each time: the fire is never twice the same.
   var clock = frozen !== null ? frozen : 40 + Math.random() * 500;
+  // The clock on the wall gives the real time. Pictures are taken at nine minutes past ten (or at `clock=h,m,s`).
+  var setTime = params.has("clock") ? params.get("clock").split(",").map(parseFloat) : null;
+  function wallTime() {
+    if (setTime) {
+      var sec = setTime[2] || 0, min = (setTime[1] || 0) + sec / 60;
+      return [setTime[0] % 12 + min / 60, min, sec];
+    }
+    if (frozen !== null) { return [10 + 9.6 / 60, 9.6, 36]; }
+    var d = new Date();
+    var s = d.getSeconds() + d.getMilliseconds() / 1000, m = d.getMinutes() + s / 60;
+    return [d.getHours() % 12 + m / 60, m, s];
+  }
   var last = 0, lastDrawn = 0, slow = 0, counted = 0, lit = false, modelOn = false;
 
   function draw(now) {
@@ -1248,6 +1321,8 @@ void main() {
     }
     gl.uniform2f(uniforms.uRes, canvas.width, canvas.height);
     gl.uniform1f(uniforms.uTime, clock);
+    var hands = wallTime();
+    gl.uniform3f(uniforms.uClock, hands[0], hands[1], hands[2]);
     gl.uniform1f(uniforms.uSplit, model ? 0.5 : state.split);
     gl.uniform1f(uniforms.uLevel, model ? model.level : state.shown);
     gl.uniform1f(uniforms.uCat, state.catShown);

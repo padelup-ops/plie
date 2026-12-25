@@ -19,9 +19,16 @@ RATE = 32000
 OUT = os.path.join(os.path.dirname(__file__), "..", "Fireplace", "Sounds")
 
 
+BREATH = 0.042          # le niveau du souffle du feu dans son fichier (pleine échelle = 1)
+
+
 def save(name, samples, peak=0.9):
+    """`peak` : la crête du fichier ; None garde le niveau tel qu'il est (le son est déjà à sa place)."""
     samples = np.asarray(samples, dtype=np.float64)
     top = np.max(np.abs(samples)) or 1.0
+    if peak is None:
+        assert top <= 0.98, "%s sature : crête %.2f" % (name, top)
+        top, peak = 1.0, 1.0
     data = (samples / top * peak * 32767).astype("<i2")
     os.makedirs(OUT, exist_ok=True)
     with wave.open(os.path.join(OUT, name + ".wav"), "wb") as f:
@@ -63,40 +70,58 @@ def add_wrapped(buffer, start, piece):
     np.add.at(buffer, index, piece)
 
 
-def snap(rng, loud):
-    """Un craquement : un claquement très bref, plus ou moins aigu, suivi d'une courte résonance du bois."""
-    length = int(RATE * rng.uniform(0.004, 0.022))
+def coloured(n, rng, low, high, slope=2):
+    """Un bruit très court, dans une bande de fréquences : le bois qui craque n'a pas de note, c'est du bruit."""
+    spectrum = np.fft.rfft(rng.standard_normal(n))
+    freqs = np.maximum(np.fft.rfftfreq(n, 1 / RATE), 1.0)
+    noise = np.fft.irfft(spectrum * band(freqs, low, high, slope), n)
+    return noise / (np.max(np.abs(noise)) or 1.0)
+
+
+def tick(rng, loud):
+    """Un craquement : une fibre de bois qui cède. Quelques millisecondes d'un bruit sec et large, du « toc » mat
+    au « tic » aigu, sans aucune note."""
+    length = int(RATE * rng.uniform(0.008, 0.024))
     x = np.arange(length) / RATE
-    tone = rng.uniform(900, 6500)
-    click = rng.standard_normal(length) * np.exp(-x / rng.uniform(0.0006, 0.0035))
-    ring = np.sin(2 * np.pi * tone * x + rng.uniform(0, 6.28)) * np.exp(-x / rng.uniform(0.001, 0.004))
-    piece = click * 0.7 + ring * 0.6
-    piece[: min(6, length)] *= np.linspace(0, 1, min(6, length))
+    centre = 10 ** rng.uniform(np.log10(1400), np.log10(6500))
+    piece = coloured(length, rng, centre / 2.0, min(centre * 2.4, 14000)) * np.exp(-x / rng.uniform(0.0005, 0.0030))
+    piece[:4] *= np.linspace(0, 1, 4)
     return piece * loud
 
 
 def pop(rng, loud):
-    """Une bûche qui éclate : un coup plus sourd, puis quelques craquements qui suivent."""
-    length = int(RATE * rng.uniform(0.05, 0.11))
+    """Une bûche qui éclate : un coup sec, avec un peu de corps. Le corps est un bruit sourd de quelques
+    millisecondes, pas une note : un grave qui tient et qui descend sonne comme un tambour, pas comme du bois."""
+    length = int(RATE * rng.uniform(0.035, 0.070))
     x = np.arange(length) / RATE
-    low = rng.uniform(140, 420)
-    thump = np.sin(2 * np.pi * low * x * (1 - 0.3 * x / x[-1])) * np.exp(-x / rng.uniform(0.012, 0.03))
-    crack = rng.standard_normal(length) * np.exp(-x / 0.004)
-    piece = thump * 0.8 + crack * 0.9
-    piece[:8] *= np.linspace(0, 1, 8)
+    body = coloured(length, rng, 280, 1500, 1) * np.exp(-x / rng.uniform(0.004, 0.009))
+    crack = coloured(length, rng, 1500, 9000, 1) * np.exp(-x / rng.uniform(0.0015, 0.0040))
+    piece = body * 0.55 + crack
+    piece[:6] *= np.linspace(0, 1, 6)
     return piece * loud
 
 
-def carve(samples):
-    """Creuse un son entre 1,1 et 4 kHz, là où claque un doigt. L'app écoute les claquements de doigts (Ears.swift) :
-    sans ce creux dans ses propres craquements, elle les prendrait pour eux et le feu s'éteindrait tout seul.
-    Le filtre tourne en rond : une boucle reste une boucle."""
-    freqs = np.fft.rfftfreq(len(samples), 1 / RATE)
-    outside = 1 / (1 + (freqs / 1100) ** 12) + 1 - 1 / (1 + (freqs / 4000) ** 12)
-    return np.fft.irfft(np.fft.rfft(samples) * (0.05 + 0.95 * np.clip(outside, 0, 1)), len(samples))
+def escorted(piece, rng):
+    """Un craquement n'arrive jamais seul : un plus petit, fait du même bruit, le précède ou le suit de trois
+    centièmes de seconde, comme dans un vrai feu où le bois cède par petites grappes.
+
+    C'est aussi ce qui empêche l'app de prendre ses propres craquements pour un claquement de doigts (Ears.swift,
+    tools/snap.py) : un doigt qui claque arrive d'un coup et retombe aussitôt, sans rien d'autre entre 22 et 44 ms
+    avant ni après. Avec son compagnon, aucun craquement n'a ces deux silences, quel que soit le haut-parleur.
+    Rend le son et le nombre d'échantillons dont son craquement principal est retardé."""
+    gap = int(RATE * rng.uniform(0.027, 0.037))
+    out = np.zeros(gap + len(piece))
+    if rng.random() < 0.5:
+        out[:len(piece)] += piece * rng.uniform(0.42, 0.60)     # le petit d'abord
+        out[gap:] += piece
+        return out, gap
+    out[:len(piece)] += piece
+    # Plus fort que celui d'avant : le détecteur tolère après un doigt (1/3,5 du sommet) bien plus qu'avant (1/8).
+    out[gap:] += piece * rng.uniform(0.62, 0.80)                # le petit ensuite
+    return out, 0
 
 
-def fire(seconds=32, seed=7):
+def fire(seconds=32, seed=7, crack=2.0):
     rng = np.random.default_rng(seed)
     n = int(seconds * RATE)
     # Le souffle du feu : grave, large, qui enfle et retombe.
@@ -122,16 +147,25 @@ def fire(seconds=32, seed=7):
         at = clock
         for _ in range(cluster):
             loud = min(rng.pareto(2.2) * 0.22 + 0.05, 1.0)
-            add_wrapped(crackle, int(at * RATE) % n, snap(rng, loud))
-            at += rng.exponential(0.035)
+            piece, late = escorted(tick(rng, loud), rng)
+            add_wrapped(crackle, (int(at * RATE) - late) % n, piece)
+            # Jamais deux au même instant : ils s'ajouteraient en un seul craquement plus fort que son compagnon.
+            at += 0.012 + rng.exponential(0.028)
     # De temps en temps une bûche éclate.
     clock = 0.0
     while clock < seconds:
         clock += rng.uniform(2.5, 6.5)
-        add_wrapped(crackle, int(clock * RATE) % n, pop(rng, rng.uniform(0.55, 1.0)))
+        piece, late = escorted(pop(rng, rng.uniform(0.55, 1.0)), rng)
+        add_wrapped(crackle, (int(clock * RATE) - late) % n, piece)
         for _ in range(int(rng.integers(2, 6))):
-            add_wrapped(crackle, int((clock + rng.uniform(0.02, 0.25)) * RATE) % n, snap(rng, rng.uniform(0.15, 0.5)))
-    return bed * 0.20 + carve(crackle)
+            piece, late = escorted(tick(rng, rng.uniform(0.15, 0.5)), rng)
+            add_wrapped(crackle, (int((clock + rng.uniform(0.02, 0.25)) * RATE) - late) % n, piece)
+    mix = bed * 0.20 + crackle * crack
+    # Le niveau se règle sur le souffle, pas sur la crête : c'est lui qu'on entend en continu, et c'est sur lui que
+    # l'app guette les claquements de doigts. Il reste celui de la version 1.0, quels que soient les craquements.
+    frame = RATE // 50
+    breath = np.median(np.sqrt((mix[: n // frame * frame].reshape(-1, frame) ** 2).mean(axis=1)))
+    return mix * (BREATH / breath)
 
 
 def crackle_burst(seed):
@@ -139,17 +173,16 @@ def crackle_burst(seed):
     rng = np.random.default_rng(seed)
     n = int(1.5 * RATE)
     out = np.zeros(n + RATE // 4)
-    first = pop(rng, 0.9)
+    first, _ = escorted(pop(rng, 0.9), rng)
     out[: len(first)] += first
-    at = 0.02
+    at = 0.05
     gap = 0.012
     while at < 1.3:
-        piece = snap(rng, rng.uniform(0.2, 0.8) * np.exp(-at * 1.6))
+        piece, _ = escorted(tick(rng, rng.uniform(0.2, 0.8) * np.exp(-at * 1.6)), rng)
         start = int(at * RATE)
         out[start:start + len(piece)] += piece
         at += rng.exponential(gap)
         gap *= 1.16
-    out = carve(out)
     whoosh = shaped_noise(len(out), rng, lambda f: band(f, 250, 2200, 1))
     x = np.arange(len(out)) / RATE
     whoosh *= np.minimum(1, x / 0.05) * np.exp(-x / 0.35)
@@ -266,7 +299,7 @@ def music_box(seed=11):
 
 def main():
     save("musicbox", music_box(), peak=0.8)
-    save("fire", fire(), peak=0.92)
+    save("fire", fire(), peak=None)
     for i in range(3):
         save("crackle%d" % (i + 1), crackle_burst(40 + i), peak=0.8)
     save("purr", purr(), peak=0.7)

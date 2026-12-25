@@ -7,8 +7,9 @@ import AVFoundation
 //
 // Le calcul a été mis au point sur de vrais claquements (tools/snap.py fait le même, case par case). Un doigt qui
 // claque, c'est un son très bref, qui arrive d'un coup et retombe aussitôt, et dont presque toute l'énergie tient
-// entre 1,2 et 3,8 kHz. Les craquements du feu de l'app lui ressembleraient : tools/sounds.py leur creuse donc cette
-// bande, pour que l'app ne prenne jamais son propre feu pour un claquement.
+// entre 1,2 et 3,8 kHz. Les craquements du feu de l'app lui ressembleraient : tools/sounds.py ne les laisse donc
+// jamais seuls (un plus petit les précède ou les suit de trois centièmes de seconde), si bien qu'aucun n'a à la fois
+// l'attaque et la retombée d'un doigt, et l'app n'écoute pas pendant la gerbe qu'elle joue quand on attise le feu.
 
 /// Écoute le micro et signale chaque claquement de doigts.
 final class Ears {
