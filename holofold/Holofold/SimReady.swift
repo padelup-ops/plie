@@ -226,7 +226,13 @@ struct SimModel {
             geometry.materials = [skins[piece.paint]]
             let child = SCNNode(geometry: geometry)
             // Le verre est dessiné après le reste de l'objet, qu'il laisse voir.
-            if paints[piece.paint].glass { child.renderingOrder = 1 }
+            if paints[piece.paint].glass {
+                child.renderingOrder = 1
+                #if DEBUG
+                // « -simglass hide » : sans le verre, pour voir ce qu'il y a derrière lui.
+                if UserDefaults.standard.string(forKey: "simglass") == "hide" { child.isHidden = true }
+                #endif
+            }
             holder.addChildNode(child)
         }
         return holder
@@ -273,18 +279,34 @@ struct SimModel {
         // de ventilateur, un abat-jour n'ont pas d'épaisseur).
         m.isDoubleSided = true
         if paint.glass {
-            // Du verre : on voit à travers, et ses reflets restent.
-            if m.diffuse.contents is UIImage {
-                // Une matière translucide qui a sa couleur (une pale de plastique) : elle la garde.
-                m.transparency = CGFloat(paint.tint.w)
-            } else {
+            // Du verre : on voit à travers. Il n'écrit pas dans le tampon de profondeur et il est dessiné après le
+            // reste de l'objet (voir `node`), avec la transparence ordinaire de SceneKit, celle du reste de l'app.
+            let clear = !(m.diffuse.contents is UIImage)
+            if clear {
                 // Du verre clair : il ne renvoie pas de lumière diffuse, sinon il voilerait de blanc ce qui est
                 // derrière lui (le cadran du réveil). Il assombrit à peine et il reflète.
                 m.diffuse.contents = UIColor.black
                 m.transparency = CGFloat(min(paint.tint.w, SimModel.clearGlass))
+            } else {
+                // Une matière translucide qui a sa couleur (une pale de plastique) : elle la garde.
+                m.transparency = CGFloat(paint.tint.w)
             }
-            m.transparencyMode = .dualLayer
             m.writesToDepthBuffer = false
+            #if DEBUG
+            // Pour comparer sur les captures : « -simglass dual » (l'ancien mode), « -simglass white » (le verre
+            // clair avec sa teinte et l'opacité du fichier).
+            switch UserDefaults.standard.string(forKey: "simglass") {
+            case "dual":
+                m.transparencyMode = .dualLayer
+            case "white":
+                if clear {
+                    m.diffuse.contents = tint
+                    m.transparency = CGFloat(paint.tint.w)
+                }
+            default:
+                break
+            }
+            #endif
         }
         return m
     }
@@ -386,9 +408,9 @@ enum SimReady {
     }
 
     /// La puissance des deux lampes de l'objet, s'il mesurait un mètre de haut : celle de devant, celle de derrière.
-    /// Elles ne font qu'adoucir les ombres : avec huit fois plus, les objets clairs (la théière, le ventilateur)
-    /// étaient brûlés et le casque noir devenait gris.
-    static let lampUnits: (front: Float, back: Float) = (7, 3.5)
+    /// Elles ne font qu'adoucir les ombres : à 60 et 30, les objets clairs (la théière, le ventilateur) étaient
+    /// brûlés et le casque noir devenait gris ; à 7 et 3,5, le flanc de la théière l'était encore.
+    static let lampUnits: (front: Float, back: Float) = (3, 1.5)
 
     #if DEBUG
     /// Pour régler l'éclairage sur les captures : « -simlight 2 » double la puissance des deux lampes.

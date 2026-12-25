@@ -148,16 +148,16 @@ jobs:
           grenouille|-shot simfrog -fold 95 -unlock 1 -spin 25
           lion|-shot simlion -fold 95 -unlock 1 -spin 25
           pixiu|-shot simpixiu -fold 95 -unlock 1 -spin 25
-          lumiere-theiere-0|-shot simteapot -fold 95 -unlock 1 -spin 25 -simlight 0
-          lumiere-theiere-2|-shot simteapot -fold 95 -unlock 1 -spin 25 -simlight 2
-          lumiere-theiere-4|-shot simteapot -fold 95 -unlock 1 -spin 25 -simlight 4
-          lumiere-ventilateur-0|-shot simfan -fold 95 -unlock 1 -spin 25 -simlight 0
-          lumiere-ventilateur-2|-shot simfan -fold 95 -unlock 1 -spin 25 -simlight 2
-          lumiere-ventilateur-4|-shot simfan -fold 95 -unlock 1 -spin 25 -simlight 4
-          lumiere-casque-0|-shot simphones -fold 95 -unlock 1 -spin 25 -simlight 0
-          lumiere-casque-2|-shot simphones -fold 95 -unlock 1 -spin 25 -simlight 2
-          lumiere-casque-4|-shot simphones -fold 95 -unlock 1 -spin 25 -simlight 4
-          reveil-face|-shot simclock -fold 95 -spin 0 -view 0,12,38
+          reveil-face|-shot simclock -fold 95 -spin 0
+          verre-reveil-dual|-shot simclock -fold 95 -unlock 1 -spin 0 -simglass dual
+          verre-reveil-white|-shot simclock -fold 95 -unlock 1 -spin 0 -simglass white
+          verre-reveil-hide|-shot simclock -fold 95 -unlock 1 -spin 0 -simglass hide
+          verre-balance-dual|-shot simscale -fold 95 -unlock 1 -spin 25 -simglass dual
+          verre-balance-white|-shot simscale -fold 95 -unlock 1 -spin 25 -simglass white
+          verre-balance-hide|-shot simscale -fold 95 -unlock 1 -spin 25 -simglass hide
+          verre-lampe-dual|-shot simlamp -fold 95 -unlock 1 -spin 25 -simglass dual
+          verre-lampe-white|-shot simlamp -fold 95 -unlock 1 -spin 25 -simglass white
+          verre-lampe-hide|-shot simlamp -fold 95 -unlock 1 -spin 25 -simglass hide
           miroir|-shot mirror -fold 95 -face 0.7,0.8,0,0.6,0.35,0.1,-0.12
           miroir-repos|-shot mirror -fold 95
           robot|-shot robot -fold 95 -unlock 1

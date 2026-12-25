@@ -214,7 +214,10 @@ final class SimReadyTests: XCTestCase {
         // Les lampes de l'objet restent douces : celle de derrière plus faible que celle de devant.
         XCTAssertGreaterThan(SimReady.lampUnits.back, 0)
         XCTAssertLessThan(SimReady.lampUnits.back, SimReady.lampUnits.front)
-        XCTAssertLessThanOrEqual(SimReady.lampUnits.front, 20)
+        XCTAssertLessThanOrEqual(SimReady.lampUnits.front, 7)
+        // Le verre garde la transparence ordinaire de SceneKit : l'autre mode le rendait opaque.
+        XCTAssertEqual(glass.transparencyMode, .aOne)
+        XCTAssertEqual(blade.transparencyMode, .aOne)
 
         // L'image de réglages : l'occlusion dans le rouge, la rugosité dans le vert, le métal dans le bleu.
         paint = SimModel.Paint(tint: SIMD4<Float>(1, 1, 1, 1), roughness: 0.5, metalness: 1, glow: .zero,
