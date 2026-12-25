@@ -331,3 +331,61 @@ final class SimReadyTests: XCTestCase {
         XCTAssertTrue(text.contains("Section 3 -- License Conditions"), "le texte entier de la licence")
     }
 }
+
+/// La galerie rangée par onglets, et ses vignettes.
+final class ShelfTests: XCTestCase {
+    func testEveryObjectIsOnOneShelf() {
+        let shelves: [Shelf] = [.objects, .space, .scenes]
+        var seen: [String] = []
+        for shelf in shelves {
+            let items = Gallery.items(on: shelf)
+            XCTAssertFalse(items.isEmpty, shelf.rawValue)
+            XCTAssertTrue(items.allSatisfy { Gallery.shelf(of: $0.id) == shelf })
+            seen += items.map(\.id)
+        }
+        XCTAssertEqual(seen.count, Gallery.all.count, "chaque objet est rangé une fois, et une seule")
+        XCTAssertEqual(Set(seen), Set(Gallery.all.map(\.id)))
+        // Dans un rayon, l'ordre est celui de la galerie.
+        let order = Gallery.all.map(\.id)
+        for shelf in Shelf.allCases {
+            let places = Gallery.items(on: shelf).compactMap { order.firstIndex(of: $0.id) }
+            XCTAssertEqual(places, places.sorted(), shelf.rawValue)
+        }
+        XCTAssertEqual(Gallery.shelf(of: "earth"), .space)
+        XCTAssertEqual(Gallery.shelf(of: "simfan"), .objects)
+        XCTAssertEqual(Gallery.shelf(of: Gallery.imported), .objects)
+        XCTAssertEqual(Gallery.shelf(of: Twist.id), .scenes)
+        XCTAssertEqual(Gallery.shelf(of: "trex"), .scenes)
+    }
+
+    func testTheFirstShelfShowsWhatIsFree() {
+        let featured = Gallery.items(on: .featured)
+        XCTAssertEqual(featured.count, 10, "deux rangées de cinq")
+        XCTAssertTrue(featured.allSatisfy { Gallery.isFree($0.id) })
+        XCTAssertEqual(featured.first?.id, Gallery.first)
+        XCTAssertFalse(featured.contains { $0.id == TestCube.id }, "le cube de test est un instrument")
+        XCTAssertTrue(featured.contains { $0.id == "simfan" })
+        XCTAssertEqual(Set(Shelf.allCases.map(\.name)).count, Shelf.allCases.count)
+        XCTAssertFalse(Shelf.allCases.contains { $0.name.isEmpty })
+        XCTAssertEqual(Shelf(rawValue: "objects"), .objects)
+    }
+
+    func testVignettesAndTints() {
+        for item in SimReady.items {
+            guard let picture = Vignette.image(item.id) else {
+                XCTFail("\(item.id) : la vignette manque")
+                continue
+            }
+            XCTAssertEqual(picture.size.width, picture.size.height, item.id)
+            XCTAssertGreaterThanOrEqual(picture.size.width * picture.scale, 150, item.id)
+            XCTAssertTrue(Vignette.image(item.id) === picture, "lue une seule fois")
+        }
+        XCTAssertNil(Vignette.image("inconnu"))
+        XCTAssertNil(Vignette.image("inconnu"), "une absence est retenue aussi")
+        // La couleur d'un objet est celle de sa carte ; la pochette, qui n'a pas de carte, a la sienne.
+        XCTAssertEqual(Cards.tint(of: "earth"), Cards.all.first { $0.id == "earth" }?.tint)
+        XCTAssertEqual(Cards.tint(of: "earth"), 0x2E86FF)
+        XCTAssertEqual(Cards.tint(of: CardPack.id), 0x7A5CFF)
+        XCTAssertGreaterThan(DotField.pitch, 0)
+    }
+}

@@ -203,11 +203,27 @@ final class SceneManager {
         let rays = SceneManager.beams(rise: rise)
         room.light(glow: waiting + (1.15 - waiting) * rays, rays: rays,
                    shine: rays * (1 - 0.62 * revealed) * (1 + 0.06 * sin(t * 11)), turn: t * 0.12)
+        // L'objet qui arrive lance une vague sur le semis de points.
+        let wave = summoned ? SceneManager.ripple(age: age) : (radius: Float(0), gain: Float(0))
+        room.ripple(radius: wave.radius, gain: wave.gain)
         if summoned {
             exhibit?.animate?(age)
             reflection?.animate?(age)
         }
         room.animate(t)
+    }
+
+    /// La vague du semis dure 1,2 seconde, court à 18 cm par seconde, et part avec une force de 0,8 (les points
+    /// y sont alors 2,2 fois plus larges).
+    static let rippleTime: Float = 1.2
+    static let rippleSpeed: Float = 0.18
+    static let rippleGain: Float = 0.8
+
+    /// La vague sur le semis de points, `age` secondes après l'arrivée de l'objet : son rayon, en mètres, et son
+    /// éclat, qui s'éteint à mesure qu'elle s'éloigne (0 : plus de vague).
+    static func ripple(age: Float) -> (radius: Float, gain: Float) {
+        guard age.isFinite, age >= 0, age < rippleTime else { return (0, 0) }
+        return (rippleSpeed * age, rippleGain * (1 - age / rippleTime))
     }
 
     /// Le temps que met l'objet à apparaître, et à repartir, en secondes.

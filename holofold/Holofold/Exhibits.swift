@@ -67,6 +67,22 @@ enum Festive {
     }
 }
 
+/// Les rayons de la galerie : ses onglets.
+enum Shelf: String, CaseIterable, Identifiable {
+    case featured, objects, space, scenes
+
+    var id: String { rawValue }
+
+    var name: String {
+        switch self {
+        case .featured: return T("À la une", "Featured")
+        case .objects: return T("Objets", "Objects")
+        case .space: return T("Espace", "Space")
+        case .scenes: return T("Expériences", "Experiences")
+        }
+    }
+}
+
 struct ExhibitInfo: Identifiable, Equatable {
     let id: String
     let symbol: String
@@ -120,6 +136,23 @@ enum Gallery {
             ExhibitInfo(id: "bonsai", symbol: "tree.fill", name: T("Bonsaï", "Bonsai")),
             ExhibitInfo(id: TestCube.id, symbol: "cube.transparent", name: T("Cube de test", "Test cube")),
         ]
+    }
+
+    private static let inSpace: Set<String> = ["earth", "moon", "planet", "jupiter", "mars", "rocket", SpaceRun.id]
+    private static let amongObjects: Set<String> = ["lighthouse", "gyro", "crystal", "bonsai", festive]
+
+    /// Le rayon où l'objet est rangé. « À la une » n'est pas un rangement : c'est un choix parmi les autres rayons.
+    static func shelf(of id: String) -> Shelf {
+        if inSpace.contains(id) { return .space }
+        if amongObjects.contains(id) || SimReady.isOne(id) || id == imported { return .objects }
+        return .scenes
+    }
+
+    /// Les objets d'un rayon, dans l'ordre de la galerie. « À la une » : ceux qui sont offerts, sauf le cube de
+    /// test, qui est un instrument.
+    static func items(on shelf: Shelf) -> [ExhibitInfo] {
+        if shelf == .featured { return all.filter { free.contains($0.id) && $0.id != TestCube.id } }
+        return all.filter { Gallery.shelf(of: $0.id) == shelf }
     }
 
     /// Où est rangé le modèle 3D choisi par le spectateur.

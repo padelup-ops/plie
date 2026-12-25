@@ -102,7 +102,15 @@ jobs:
           consigne-ouvrir|-shot earth -fold 0
           terre|-shot earth -fold 95
           terre-gauche|-shot earth -fold 95 -view 335,45,42
-          terre-commandes|-shot controls -fold 95
+          terre-commandes|-shot earth -controls 1 -fold 95
+          galerie|-shot earth -controls 1 -tray objects -fold 95
+          galerie-objets|-shot simfan -controls 1 -tray objects -shelf objects -fold 95
+          galerie-objets-pro|-shot simlion -controls 1 -tray objects -shelf objects -fold 95 -unlock 1
+          galerie-espace|-shot earth -controls 1 -tray objects -shelf space -fold 95
+          galerie-experiences|-shot twist -controls 1 -tray objects -shelf scenes -fold 95
+          taille|-shot simclock -controls 1 -tray size -fold 95
+          vague|-shot earth -clock 0.35 -fold 95
+          vague-fin|-shot earth -clock 0.8 -fold 95
           bataille|-shot spacerun -clock 9 -fold 95
           bataille-cote|-shot spacerun -clock 14 -fold 95 -view 335,45,42
           bataille-14|-shot spacerun -clock 14 -fold 95

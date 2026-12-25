@@ -443,6 +443,52 @@ final class CornerTests: XCTestCase {
     }
 
     /// Un objet qui vient d'être exposé se matérialise comme un hologramme, puis il est tout à fait là.
+    func testTheDotsRippleWhenAnObjectArrives() {
+        // La vague part du milieu du pli, s'éloigne et s'éteint ; passé son temps, il n'y en a plus.
+        let start = SceneManager.ripple(age: 0)
+        XCTAssertEqual(start.radius, 0)
+        XCTAssertEqual(start.gain, SceneManager.rippleGain)
+        var last = start
+        for step in 1...9 {
+            let now = SceneManager.ripple(age: Float(step) / 10 * SceneManager.rippleTime)
+            XCTAssertGreaterThan(now.radius, last.radius)
+            XCTAssertLessThan(now.gain, last.gain)
+            XCTAssertGreaterThan(now.gain, 0)
+            last = now
+        }
+        // Elle parcourt plus de 20 cm avant de s'éteindre : plus que la moitié relevée de l'écran, telle que la
+        // décrit le simulateur.
+        XCTAssertGreaterThan(SceneManager.rippleSpeed * SceneManager.rippleTime, 0.2)
+        for age in [SceneManager.rippleTime, 30, -1, Float.nan, Float.infinity] {
+            let none = SceneManager.ripple(age: age)
+            XCTAssertEqual(none.gain, 0, "\(age)")
+            XCTAssertEqual(none.radius, 0, "\(age)")
+        }
+        // Le décor la porte sur la matière du semis, la même pour le mur et pour le sol.
+        let room = Room()
+        room.build(Room.Key(layout: corner(lift: 90), depth: 0.22, frame: 0.003))
+        let parts = room.node.childNodes.first?.childNodes ?? []
+        guard parts.count >= 2, let skin = parts[0].geometry?.firstMaterial else { return XCTFail("pas de décor") }
+        XCTAssertTrue(parts[1].geometry?.firstMaterial === skin)
+        XCTAssertEqual(skin.shaderModifiers?[.surface], Room.wave)
+        XCTAssertTrue(Room.wave.contains("float \(Room.waveKey);"))
+        XCTAssertTrue(Room.wave.contains("float \(Room.gainKey);"))
+        // Le programme redessine les points du carreau : cinq de côté, le plus gros au milieu, aux mêmes tailles.
+        XCTAssertTrue(Room.wave.contains("emissionTexcoord * 5.0"))
+        XCTAssertTrue(Room.wave.contains("dotTile.x == 2.0 && dotTile.y == 2.0"))
+        XCTAssertTrue(Room.wave.contains("mix(0.07, 0.105, dotBig)"))
+        XCTAssertEqual((skin.value(forKey: Room.gainKey) as? NSNumber)?.floatValue, 0)
+        room.ripple(radius: 0.05, gain: 0.4)
+        XCTAssertEqual(room.rippleLevels.radius, 0.05)
+        XCTAssertEqual(room.rippleLevels.gain, 0.4)
+        XCTAssertEqual((skin.value(forKey: Room.waveKey) as? NSNumber)?.floatValue, 0.05)
+        XCTAssertEqual((skin.value(forKey: Room.gainKey) as? NSNumber)?.floatValue, 0.4)
+        room.ripple(radius: -1, gain: -1)
+        XCTAssertEqual(room.rippleLevels.radius, 0)
+        XCTAssertEqual(room.rippleLevels.gain, 0)
+        XCTAssertEqual((skin.value(forKey: Room.gainKey) as? NSNumber)?.floatValue, 0)
+    }
+
     func testAnObjectMaterialisesWhenItIsShown() {
         XCTAssertEqual(SceneManager.presence(age: 0), 0.04, accuracy: 1e-6)
         XCTAssertEqual(SceneManager.presence(age: 0.7), 1)

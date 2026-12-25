@@ -67,6 +67,12 @@ enum Cards {
         }
     }
 
+    /// La couleur de chaque objet : celle de sa carte. Elle ne dépend pas de la langue : elle est relevée une fois.
+    private static let tintByID: [String: UInt32] = Dictionary(all.map { ($0.id, $0.tint) }, uniquingKeysWith: { kept, _ in kept })
+
+    /// La couleur d'un objet. Ce qui n'a pas de carte prend le violet de la pochette.
+    static func tint(of id: String) -> UInt32 { tintByID[id] ?? 0x7A5CFF }
+
     /// Tire une carte : `rarityRoll` (de 0 à 1) choisit la rareté selon les parts, `cardRoll` la carte dans cette
     /// rareté. Si aucune carte n'a cette rareté, toutes sont en jeu. Rien si la liste est vide.
     static func pick(rarityRoll: Float, cardRoll: Float, among cards: [HoloCard]) -> HoloCard? {

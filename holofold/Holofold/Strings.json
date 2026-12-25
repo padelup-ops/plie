@@ -384,7 +384,11 @@
   "Jade pixiu": "بيشيو من اليشم",
   "3D model: %@": "نموذج ثلاثي الأبعاد: %@",
   "Credits": "المصادر والتراخيص",
-  "Realistic 3D objects: NVIDIA's “SimReady Assets” dataset, Creative Commons Attribution 4.0 licence (CC BY 4.0). Fold Holo simplified these models and erased two inscriptions from the alarm clock; NVIDIA does not endorse the app. Dinosaurs: Quaternius (CC0). Planet maps: NASA and USGS (public domain).": "مجسمات ثلاثية الأبعاد واقعية: مجموعة بيانات «SimReady Assets» من NVIDIA، برخصة المشاع الإبداعي نَسب المُصنَّف 4.0 (CC BY 4.0). بسّط Fold Holo هذه النماذج ومحا كتابتين من المنبه؛ ولا تؤيد NVIDIA هذا التطبيق. الديناصورات: Quaternius (CC0). خرائط الأجرام: ناسا وUSGS (ملكية عامة)."
+  "Realistic 3D objects: NVIDIA's “SimReady Assets” dataset, Creative Commons Attribution 4.0 licence (CC BY 4.0). Fold Holo simplified these models and erased two inscriptions from the alarm clock; NVIDIA does not endorse the app. Dinosaurs: Quaternius (CC0). Planet maps: NASA and USGS (public domain).": "مجسمات ثلاثية الأبعاد واقعية: مجموعة بيانات «SimReady Assets» من NVIDIA، برخصة المشاع الإبداعي نَسب المُصنَّف 4.0 (CC BY 4.0). بسّط Fold Holo هذه النماذج ومحا كتابتين من المنبه؛ ولا تؤيد NVIDIA هذا التطبيق. الديناصورات: Quaternius (CC0). خرائط الأجرام: ناسا وUSGS (ملكية عامة).",
+  "Featured": "مختارات",
+  "Objects": "مجسمات",
+  "Space": "الفضاء",
+  "Experiences": "تجارب"
  },
  "de": {
   "%@ cm back": "%@ cm zurück",
@@ -771,7 +775,11 @@
   "Jade pixiu": "Jade-Pixiu",
   "3D model: %@": "3D-Modell: %@",
   "Credits": "Quellen",
-  "Realistic 3D objects: NVIDIA's “SimReady Assets” dataset, Creative Commons Attribution 4.0 licence (CC BY 4.0). Fold Holo simplified these models and erased two inscriptions from the alarm clock; NVIDIA does not endorse the app. Dinosaurs: Quaternius (CC0). Planet maps: NASA and USGS (public domain).": "Realistische 3D-Objekte: Datensatz „SimReady Assets“ von NVIDIA, Lizenz Creative Commons Namensnennung 4.0 (CC BY 4.0). Fold Holo hat diese Modelle vereinfacht und zwei Aufschriften vom Wecker entfernt; NVIDIA unterstützt die App nicht. Dinosaurier: Quaternius (CC0). Planetenkarten: NASA und USGS (gemeinfrei)."
+  "Realistic 3D objects: NVIDIA's “SimReady Assets” dataset, Creative Commons Attribution 4.0 licence (CC BY 4.0). Fold Holo simplified these models and erased two inscriptions from the alarm clock; NVIDIA does not endorse the app. Dinosaurs: Quaternius (CC0). Planet maps: NASA and USGS (public domain).": "Realistische 3D-Objekte: Datensatz „SimReady Assets“ von NVIDIA, Lizenz Creative Commons Namensnennung 4.0 (CC BY 4.0). Fold Holo hat diese Modelle vereinfacht und zwei Aufschriften vom Wecker entfernt; NVIDIA unterstützt die App nicht. Dinosaurier: Quaternius (CC0). Planetenkarten: NASA und USGS (gemeinfrei).",
+  "Featured": "Highlights",
+  "Objects": "Objekte",
+  "Space": "Weltall",
+  "Experiences": "Erlebnisse"
  },
  "es": {
   "%@ cm back": "%@ cm atrás",
@@ -1158,7 +1166,11 @@
   "Jade pixiu": "Pixiu de jade",
   "3D model: %@": "Modelo 3D: %@",
   "Credits": "Créditos",
-  "Realistic 3D objects: NVIDIA's “SimReady Assets” dataset, Creative Commons Attribution 4.0 licence (CC BY 4.0). Fold Holo simplified these models and erased two inscriptions from the alarm clock; NVIDIA does not endorse the app. Dinosaurs: Quaternius (CC0). Planet maps: NASA and USGS (public domain).": "Objetos 3D realistas: conjunto de datos «SimReady Assets» de NVIDIA, licencia Creative Commons Atribución 4.0 (CC BY 4.0). Fold Holo ha simplificado estos modelos y ha borrado dos inscripciones del despertador; NVIDIA no respalda la app. Dinosaurios: Quaternius (CC0). Mapas de los astros: NASA y USGS (dominio público)."
+  "Realistic 3D objects: NVIDIA's “SimReady Assets” dataset, Creative Commons Attribution 4.0 licence (CC BY 4.0). Fold Holo simplified these models and erased two inscriptions from the alarm clock; NVIDIA does not endorse the app. Dinosaurs: Quaternius (CC0). Planet maps: NASA and USGS (public domain).": "Objetos 3D realistas: conjunto de datos «SimReady Assets» de NVIDIA, licencia Creative Commons Atribución 4.0 (CC BY 4.0). Fold Holo ha simplificado estos modelos y ha borrado dos inscripciones del despertador; NVIDIA no respalda la app. Dinosaurios: Quaternius (CC0). Mapas de los astros: NASA y USGS (dominio público).",
+  "Featured": "Destacados",
+  "Objects": "Objetos",
+  "Space": "Espacio",
+  "Experiences": "Experiencias"
  },
  "hi": {
   "%@ cm back": "%@ सेमी पीछे",
@@ -1545,7 +1557,11 @@
   "Jade pixiu": "जेड पिक्सिउ",
   "3D model: %@": "3D मॉडल: %@",
   "Credits": "श्रेय",
-  "Realistic 3D objects: NVIDIA's “SimReady Assets” dataset, Creative Commons Attribution 4.0 licence (CC BY 4.0). Fold Holo simplified these models and erased two inscriptions from the alarm clock; NVIDIA does not endorse the app. Dinosaurs: Quaternius (CC0). Planet maps: NASA and USGS (public domain).": "यथार्थवादी 3D वस्तुएँ: NVIDIA का “SimReady Assets” डेटासेट, क्रिएटिव कॉमन्स एट्रिब्यूशन 4.0 लाइसेंस (CC BY 4.0)। Fold Holo ने इन मॉडलों को हल्का किया और अलार्म घड़ी से दो लिखावटें मिटाईं; NVIDIA इस ऐप का समर्थन नहीं करता। डायनासोर: Quaternius (CC0)। ग्रहों के नक्शे: NASA और USGS (सार्वजनिक डोमेन)।"
+  "Realistic 3D objects: NVIDIA's “SimReady Assets” dataset, Creative Commons Attribution 4.0 licence (CC BY 4.0). Fold Holo simplified these models and erased two inscriptions from the alarm clock; NVIDIA does not endorse the app. Dinosaurs: Quaternius (CC0). Planet maps: NASA and USGS (public domain).": "यथार्थवादी 3D वस्तुएँ: NVIDIA का “SimReady Assets” डेटासेट, क्रिएटिव कॉमन्स एट्रिब्यूशन 4.0 लाइसेंस (CC BY 4.0)। Fold Holo ने इन मॉडलों को हल्का किया और अलार्म घड़ी से दो लिखावटें मिटाईं; NVIDIA इस ऐप का समर्थन नहीं करता। डायनासोर: Quaternius (CC0)। ग्रहों के नक्शे: NASA और USGS (सार्वजनिक डोमेन)।",
+  "Featured": "चुनिंदा",
+  "Objects": "वस्तुएँ",
+  "Space": "अंतरिक्ष",
+  "Experiences": "अनुभव"
  },
  "id": {
   "%@ cm back": "%@ cm ke belakang",
@@ -1932,7 +1948,11 @@
   "Jade pixiu": "Pixiu giok",
   "3D model: %@": "Model 3D: %@",
   "Credits": "Kredit",
-  "Realistic 3D objects: NVIDIA's “SimReady Assets” dataset, Creative Commons Attribution 4.0 licence (CC BY 4.0). Fold Holo simplified these models and erased two inscriptions from the alarm clock; NVIDIA does not endorse the app. Dinosaurs: Quaternius (CC0). Planet maps: NASA and USGS (public domain).": "Objek 3D realistis: kumpulan data “SimReady Assets” dari NVIDIA, lisensi Creative Commons Atribusi 4.0 (CC BY 4.0). Fold Holo menyederhanakan model-model ini dan menghapus dua tulisan dari jam weker; NVIDIA tidak mendukung aplikasi ini. Dinosaurus: Quaternius (CC0). Peta benda langit: NASA dan USGS (domain publik)."
+  "Realistic 3D objects: NVIDIA's “SimReady Assets” dataset, Creative Commons Attribution 4.0 licence (CC BY 4.0). Fold Holo simplified these models and erased two inscriptions from the alarm clock; NVIDIA does not endorse the app. Dinosaurs: Quaternius (CC0). Planet maps: NASA and USGS (public domain).": "Objek 3D realistis: kumpulan data “SimReady Assets” dari NVIDIA, lisensi Creative Commons Atribusi 4.0 (CC BY 4.0). Fold Holo menyederhanakan model-model ini dan menghapus dua tulisan dari jam weker; NVIDIA tidak mendukung aplikasi ini. Dinosaurus: Quaternius (CC0). Peta benda langit: NASA dan USGS (domain publik).",
+  "Featured": "Pilihan",
+  "Objects": "Objek",
+  "Space": "Antariksa",
+  "Experiences": "Pengalaman"
  },
  "it": {
   "%@ cm back": "%@ cm indietro",
@@ -2319,7 +2339,11 @@
   "Jade pixiu": "Pixiu di giada",
   "3D model: %@": "Modello 3D: %@",
   "Credits": "Riconoscimenti",
-  "Realistic 3D objects: NVIDIA's “SimReady Assets” dataset, Creative Commons Attribution 4.0 licence (CC BY 4.0). Fold Holo simplified these models and erased two inscriptions from the alarm clock; NVIDIA does not endorse the app. Dinosaurs: Quaternius (CC0). Planet maps: NASA and USGS (public domain).": "Oggetti 3D realistici: dataset «SimReady Assets» di NVIDIA, licenza Creative Commons Attribuzione 4.0 (CC BY 4.0). Fold Holo ha semplificato questi modelli e cancellato due scritte dalla sveglia; NVIDIA non sponsorizza l'app. Dinosauri: Quaternius (CC0). Mappe dei pianeti: NASA e USGS (pubblico dominio)."
+  "Realistic 3D objects: NVIDIA's “SimReady Assets” dataset, Creative Commons Attribution 4.0 licence (CC BY 4.0). Fold Holo simplified these models and erased two inscriptions from the alarm clock; NVIDIA does not endorse the app. Dinosaurs: Quaternius (CC0). Planet maps: NASA and USGS (public domain).": "Oggetti 3D realistici: dataset «SimReady Assets» di NVIDIA, licenza Creative Commons Attribuzione 4.0 (CC BY 4.0). Fold Holo ha semplificato questi modelli e cancellato due scritte dalla sveglia; NVIDIA non sponsorizza l'app. Dinosauri: Quaternius (CC0). Mappe dei pianeti: NASA e USGS (pubblico dominio).",
+  "Featured": "In evidenza",
+  "Objects": "Oggetti",
+  "Space": "Spazio",
+  "Experiences": "Esperienze"
  },
  "ja": {
   "%@ cm back": "%@ cm 後方",
@@ -2706,7 +2730,11 @@
   "Jade pixiu": "翡翠の貔貅",
   "3D model: %@": "3Dモデル：%@",
   "Credits": "クレジット",
-  "Realistic 3D objects: NVIDIA's “SimReady Assets” dataset, Creative Commons Attribution 4.0 licence (CC BY 4.0). Fold Holo simplified these models and erased two inscriptions from the alarm clock; NVIDIA does not endorse the app. Dinosaurs: Quaternius (CC0). Planet maps: NASA and USGS (public domain).": "リアルな3Dオブジェクト：NVIDIAのデータセット「SimReady Assets」、クリエイティブ・コモンズ 表示 4.0 ライセンス（CC BY 4.0）。Fold Holoはこれらのモデルを軽量化し、目覚まし時計から2か所の文字を消去しました。NVIDIAは本アプリを推奨・保証するものではありません。恐竜：Quaternius（CC0）。天体の地図：NASAおよびUSGS（パブリックドメイン）。"
+  "Realistic 3D objects: NVIDIA's “SimReady Assets” dataset, Creative Commons Attribution 4.0 licence (CC BY 4.0). Fold Holo simplified these models and erased two inscriptions from the alarm clock; NVIDIA does not endorse the app. Dinosaurs: Quaternius (CC0). Planet maps: NASA and USGS (public domain).": "リアルな3Dオブジェクト：NVIDIAのデータセット「SimReady Assets」、クリエイティブ・コモンズ 表示 4.0 ライセンス（CC BY 4.0）。Fold Holoはこれらのモデルを軽量化し、目覚まし時計から2か所の文字を消去しました。NVIDIAは本アプリを推奨・保証するものではありません。恐竜：Quaternius（CC0）。天体の地図：NASAおよびUSGS（パブリックドメイン）。",
+  "Featured": "おすすめ",
+  "Objects": "オブジェ",
+  "Space": "宇宙",
+  "Experiences": "体験"
  },
  "ko": {
   "%@ cm back": "%@ cm 뒤쪽",
@@ -3093,7 +3121,11 @@
   "Jade pixiu": "옥 비휴",
   "3D model: %@": "3D 모델: %@",
   "Credits": "크레딧",
-  "Realistic 3D objects: NVIDIA's “SimReady Assets” dataset, Creative Commons Attribution 4.0 licence (CC BY 4.0). Fold Holo simplified these models and erased two inscriptions from the alarm clock; NVIDIA does not endorse the app. Dinosaurs: Quaternius (CC0). Planet maps: NASA and USGS (public domain).": "사실적인 3D 오브젝트: NVIDIA의 ‘SimReady Assets’ 데이터세트, 크리에이티브 커먼즈 저작자표시 4.0 라이선스(CC BY 4.0). Fold Holo는 이 모델들을 경량화하고 자명종에서 문구 두 개를 지웠습니다. NVIDIA는 이 앱을 보증하지 않습니다. 공룡: Quaternius(CC0). 천체 지도: NASA 및 USGS(퍼블릭 도메인)."
+  "Realistic 3D objects: NVIDIA's “SimReady Assets” dataset, Creative Commons Attribution 4.0 licence (CC BY 4.0). Fold Holo simplified these models and erased two inscriptions from the alarm clock; NVIDIA does not endorse the app. Dinosaurs: Quaternius (CC0). Planet maps: NASA and USGS (public domain).": "사실적인 3D 오브젝트: NVIDIA의 ‘SimReady Assets’ 데이터세트, 크리에이티브 커먼즈 저작자표시 4.0 라이선스(CC BY 4.0). Fold Holo는 이 모델들을 경량화하고 자명종에서 문구 두 개를 지웠습니다. NVIDIA는 이 앱을 보증하지 않습니다. 공룡: Quaternius(CC0). 천체 지도: NASA 및 USGS(퍼블릭 도메인).",
+  "Featured": "추천",
+  "Objects": "오브젝트",
+  "Space": "우주",
+  "Experiences": "체험"
  },
  "pt": {
   "%@ cm back": "%@ cm atrás",
@@ -3480,7 +3512,11 @@
   "Jade pixiu": "Pixiu de jade",
   "3D model: %@": "Modelo 3D: %@",
   "Credits": "Créditos",
-  "Realistic 3D objects: NVIDIA's “SimReady Assets” dataset, Creative Commons Attribution 4.0 licence (CC BY 4.0). Fold Holo simplified these models and erased two inscriptions from the alarm clock; NVIDIA does not endorse the app. Dinosaurs: Quaternius (CC0). Planet maps: NASA and USGS (public domain).": "Objetos 3D realistas: conjunto de dados “SimReady Assets” da NVIDIA, licença Creative Commons Atribuição 4.0 (CC BY 4.0). O Fold Holo simplificou estes modelos e apagou duas inscrições do despertador; a NVIDIA não endossa o app. Dinossauros: Quaternius (CC0). Mapas dos astros: NASA e USGS (domínio público)."
+  "Realistic 3D objects: NVIDIA's “SimReady Assets” dataset, Creative Commons Attribution 4.0 licence (CC BY 4.0). Fold Holo simplified these models and erased two inscriptions from the alarm clock; NVIDIA does not endorse the app. Dinosaurs: Quaternius (CC0). Planet maps: NASA and USGS (public domain).": "Objetos 3D realistas: conjunto de dados “SimReady Assets” da NVIDIA, licença Creative Commons Atribuição 4.0 (CC BY 4.0). O Fold Holo simplificou estes modelos e apagou duas inscrições do despertador; a NVIDIA não endossa o app. Dinossauros: Quaternius (CC0). Mapas dos astros: NASA e USGS (domínio público).",
+  "Featured": "Destaques",
+  "Objects": "Objetos",
+  "Space": "Espaço",
+  "Experiences": "Experiências"
  },
  "ru": {
   "%@ cm back": "%@ см назад",
@@ -3867,7 +3903,11 @@
   "Jade pixiu": "Нефритовый Пи Сю",
   "3D model: %@": "3D-модель: %@",
   "Credits": "Благодарности",
-  "Realistic 3D objects: NVIDIA's “SimReady Assets” dataset, Creative Commons Attribution 4.0 licence (CC BY 4.0). Fold Holo simplified these models and erased two inscriptions from the alarm clock; NVIDIA does not endorse the app. Dinosaurs: Quaternius (CC0). Planet maps: NASA and USGS (public domain).": "Реалистичные 3D-объекты: набор данных NVIDIA «SimReady Assets», лицензия Creative Commons «С указанием авторства» 4.0 (CC BY 4.0). Fold Holo упростил эти модели и стёр две надписи с будильника; NVIDIA не поддерживает и не одобряет это приложение. Динозавры: Quaternius (CC0). Карты небесных тел: NASA и USGS (общественное достояние)."
+  "Realistic 3D objects: NVIDIA's “SimReady Assets” dataset, Creative Commons Attribution 4.0 licence (CC BY 4.0). Fold Holo simplified these models and erased two inscriptions from the alarm clock; NVIDIA does not endorse the app. Dinosaurs: Quaternius (CC0). Planet maps: NASA and USGS (public domain).": "Реалистичные 3D-объекты: набор данных NVIDIA «SimReady Assets», лицензия Creative Commons «С указанием авторства» 4.0 (CC BY 4.0). Fold Holo упростил эти модели и стёр две надписи с будильника; NVIDIA не поддерживает и не одобряет это приложение. Динозавры: Quaternius (CC0). Карты небесных тел: NASA и USGS (общественное достояние).",
+  "Featured": "Избранное",
+  "Objects": "Предметы",
+  "Space": "Космос",
+  "Experiences": "Сцены"
  },
  "tr": {
   "%@ cm back": "%@ cm geri",
@@ -4254,7 +4294,11 @@
   "Jade pixiu": "Yeşim pixiu",
   "3D model: %@": "3B model: %@",
   "Credits": "Kaynaklar",
-  "Realistic 3D objects: NVIDIA's “SimReady Assets” dataset, Creative Commons Attribution 4.0 licence (CC BY 4.0). Fold Holo simplified these models and erased two inscriptions from the alarm clock; NVIDIA does not endorse the app. Dinosaurs: Quaternius (CC0). Planet maps: NASA and USGS (public domain).": "Gerçekçi 3B nesneler: NVIDIA'nın “SimReady Assets” veri kümesi, Creative Commons Atıf 4.0 lisansı (CC BY 4.0). Fold Holo bu modelleri sadeleştirdi ve çalar saatten iki yazıyı sildi; NVIDIA bu uygulamayı desteklemez. Dinozorlar: Quaternius (CC0). Gök cismi haritaları: NASA ve USGS (kamu malı)."
+  "Realistic 3D objects: NVIDIA's “SimReady Assets” dataset, Creative Commons Attribution 4.0 licence (CC BY 4.0). Fold Holo simplified these models and erased two inscriptions from the alarm clock; NVIDIA does not endorse the app. Dinosaurs: Quaternius (CC0). Planet maps: NASA and USGS (public domain).": "Gerçekçi 3B nesneler: NVIDIA'nın “SimReady Assets” veri kümesi, Creative Commons Atıf 4.0 lisansı (CC BY 4.0). Fold Holo bu modelleri sadeleştirdi ve çalar saatten iki yazıyı sildi; NVIDIA bu uygulamayı desteklemez. Dinozorlar: Quaternius (CC0). Gök cismi haritaları: NASA ve USGS (kamu malı).",
+  "Featured": "Öne çıkanlar",
+  "Objects": "Nesneler",
+  "Space": "Uzay",
+  "Experiences": "Deneyimler"
  },
  "zh-Hans": {
   "%@ cm back": "%@ cm 向后",
@@ -4641,7 +4685,11 @@
   "Jade pixiu": "玉貔貅",
   "3D model: %@": "3D 模型：%@",
   "Credits": "致谢",
-  "Realistic 3D objects: NVIDIA's “SimReady Assets” dataset, Creative Commons Attribution 4.0 licence (CC BY 4.0). Fold Holo simplified these models and erased two inscriptions from the alarm clock; NVIDIA does not endorse the app. Dinosaurs: Quaternius (CC0). Planet maps: NASA and USGS (public domain).": "写实 3D 物体：NVIDIA 的“SimReady Assets”数据集，采用知识共享 署名 4.0 许可（CC BY 4.0）。Fold Holo 对这些模型做了简化，并抹去了闹钟上的两处字样；NVIDIA 并未为本应用背书。恐龙：Quaternius（CC0）。天体贴图：NASA 与 USGS（公有领域）。"
+  "Realistic 3D objects: NVIDIA's “SimReady Assets” dataset, Creative Commons Attribution 4.0 licence (CC BY 4.0). Fold Holo simplified these models and erased two inscriptions from the alarm clock; NVIDIA does not endorse the app. Dinosaurs: Quaternius (CC0). Planet maps: NASA and USGS (public domain).": "写实 3D 物体：NVIDIA 的“SimReady Assets”数据集，采用知识共享 署名 4.0 许可（CC BY 4.0）。Fold Holo 对这些模型做了简化，并抹去了闹钟上的两处字样；NVIDIA 并未为本应用背书。恐龙：Quaternius（CC0）。天体贴图：NASA 与 USGS（公有领域）。",
+  "Featured": "精选",
+  "Objects": "物件",
+  "Space": "太空",
+  "Experiences": "体验"
  },
  "zh-Hant": {
   "%@ cm back": "%@ cm 向後",
@@ -5028,6 +5076,10 @@
   "Jade pixiu": "玉貔貅",
   "3D model: %@": "3D 模型：%@",
   "Credits": "致謝",
-  "Realistic 3D objects: NVIDIA's “SimReady Assets” dataset, Creative Commons Attribution 4.0 licence (CC BY 4.0). Fold Holo simplified these models and erased two inscriptions from the alarm clock; NVIDIA does not endorse the app. Dinosaurs: Quaternius (CC0). Planet maps: NASA and USGS (public domain).": "寫實 3D 物件：NVIDIA 的「SimReady Assets」資料集，採用創用 CC 姓名標示 4.0 授權（CC BY 4.0）。Fold Holo 簡化了這些模型，並抹去鬧鐘上的兩處字樣；NVIDIA 並未為本 App 背書。恐龍：Quaternius（CC0）。天體貼圖：NASA 與 USGS（公眾領域）。"
+  "Realistic 3D objects: NVIDIA's “SimReady Assets” dataset, Creative Commons Attribution 4.0 licence (CC BY 4.0). Fold Holo simplified these models and erased two inscriptions from the alarm clock; NVIDIA does not endorse the app. Dinosaurs: Quaternius (CC0). Planet maps: NASA and USGS (public domain).": "寫實 3D 物件：NVIDIA 的「SimReady Assets」資料集，採用創用 CC 姓名標示 4.0 授權（CC BY 4.0）。Fold Holo 簡化了這些模型，並抹去鬧鐘上的兩處字樣；NVIDIA 並未為本 App 背書。恐龍：Quaternius（CC0）。天體貼圖：NASA 與 USGS（公眾領域）。",
+  "Featured": "精選",
+  "Objects": "物件",
+  "Space": "太空",
+  "Experiences": "體驗"
  }
 }

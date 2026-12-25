@@ -77,8 +77,38 @@ final class Room {
         Room.sow(m, Tex.dots)
         m.writesToDepthBuffer = false
         m.readsFromDepthBuffer = false
+        m.shaderModifiers = [.surface: Room.wave]
+        m.setValue(NSNumber(value: Float(0)), forKey: Room.waveKey)
+        m.setValue(NSNumber(value: Float(0)), forKey: Room.gainKey)
         return m
     }()
+    /// La vague du semis : quand un objet arrive, un anneau de points grossis et éclaircis part du milieu du pli
+    /// (l'origine du monde) et s'éloigne, sur le mur comme sur le sol. `dotWave` : son rayon, en mètres ;
+    /// `dotGain` : sa force (0 : pas de vague, et le programme ne touche à rien). Dans l'anneau, chaque point est
+    /// redessiné à sa place — celle du carreau `Tex.dots`, cinq points de côté, le plus gros au milieu — jusqu'à
+    /// 2,2 fois plus large ; il n'est jamais plus sombre que le point d'origine.
+    static let waveKey = "dotWave"
+    static let gainKey = "dotGain"
+    static let wave = """
+    #pragma arguments
+    float dotWave;
+    float dotGain;
+    #pragma body
+    if (dotGain > 0.001) {
+        float3 dotPlace = (scn_frame.inverseViewTransform * float4(_surface.position, 1.0)).xyz;
+        float dotAway = (length(dotPlace) - dotWave) / 0.016;
+        float dotRing = dotGain * exp(-dotAway * dotAway);
+        float2 dotGrid = _surface.emissionTexcoord * \(Tex.dotsAcross).0;
+        float2 dotCell = fract(dotGrid) - 0.5;
+        float2 dotTile = floor(fract(_surface.emissionTexcoord) * \(Tex.dotsAcross).0);
+        float dotBig = (dotTile.x == \(Tex.dotsAcross / 2).0 && dotTile.y == \(Tex.dotsAcross / 2).0) ? 1.0 : 0.0;
+        float dotSize = mix(\(Tex.smallDot.radius), \(Tex.bigDot.radius), dotBig) * (1.0 + 1.5 * dotRing);
+        float dotSoft = max(length(fwidth(dotGrid)), 0.0001);
+        float dotMark = 1.0 - smoothstep(dotSize - dotSoft, dotSize + dotSoft, length(dotCell));
+        float dotLight = dotMark * min(1.0, 0.65 + dotRing) * step(0.02, dotRing);
+        _surface.emission.rgb = max(_surface.emission.rgb, float3(dotLight));
+    }
+    """
     /// L'ombre de l'objet sur la moitié à plat : une surface qui ne montre rien d'autre que l'ombre portée. Là
     /// où il n'y a pas d'ombre elle est invisible, et le noir reste le même noir que sur la moitié relevée.
     private let shadowSkin: SCNMaterial = {
@@ -447,6 +477,21 @@ final class Room {
         beams.simdEulerAngles = SIMD3<Float>(0, turn, 0)
         if beamSkin.diffuse.intensity != bright { beamSkin.diffuse.intensity = bright }
     }
+
+    private var rippled: (radius: Float, gain: Float) = (0, 0)
+
+    /// La vague sur le semis de points : son rayon, en mètres, et son éclat (0 : pas de vague).
+    func ripple(radius: Float, gain: Float) {
+        guard dotted else { return }
+        let wanted = (radius: max(0, radius), gain: max(0, gain))
+        guard wanted != rippled else { return }
+        rippled = wanted
+        dotSkin.setValue(NSNumber(value: wanted.radius), forKey: Room.waveKey)
+        dotSkin.setValue(NSNumber(value: wanted.gain), forKey: Room.gainKey)
+    }
+
+    /// Pour les essais : la vague telle qu'elle est réglée.
+    var rippleLevels: (radius: Float, gain: Float) { rippled }
 
     /// Pour les essais : l'éclat de l'anneau et celui des faisceaux, tels qu'ils sont réglés.
     var lightLevels: (glow: Float, shine: Float) { (Float(haloSkin.diffuse.intensity), Float(beamSkin.diffuse.intensity)) }

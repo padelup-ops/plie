@@ -8,6 +8,8 @@ import os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from simready_export import export
+from simready_verif import load
+from simready_vignette import picture
 
 # Le réveil porte deux marques déposées de NVIDIA (sur le cadran et, gravée deux fois, sur une pièce) : elles sont
 # effacées de ses images. Les rectangles sont en points des images d'origine (4096 de côté).
@@ -39,3 +41,5 @@ if __name__ == "__main__":
         if only and name not in only:
             continue
         export(os.path.join(source, folder), os.path.join(target, name + ".simr"), triangles=triangles, turn=turn, retouch=retouch)
+        # Sa vignette pour la galerie, dessinée à partir du fichier que l'app embarque.
+        picture(load(os.path.join(target, name + ".simr"))).save(os.path.join(target, name + "-vignette.jpg"), quality=86)

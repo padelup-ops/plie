@@ -143,15 +143,18 @@ struct RootView: View {
             } else if plan.gate == .noHinge || plan.gate == .closed {
                 // Pas un iPhone Duo, ou l'écran extérieur : il n'y a rien d'autre à dire.
                 Color.black
+                DotField().opacity(DotField.dimmed)
                 GateView(gate: plan.gate, pro: { sheet = .pro })
                     .placed(in: plan.notice)
             } else if !settings.tuning.welcomed {
                 // Le premier lancement, sur l'écran intérieur, plié ou non.
                 Color.black
+                DotField().opacity(DotField.dimmed)
                 OnboardingView { begin() }
                     .placed(in: plan.gate == .none ? plan.controls : plan.notice)
             } else if plan.gate != .none {
                 Color.black
+                DotField().opacity(DotField.dimmed)
                 GateView(gate: plan.gate, pro: { sheet = .pro })
                     .placed(in: plan.notice)
             } else {
@@ -886,9 +889,9 @@ struct HingeGauge: SwiftUI.Shape {
 
 // MARK: - Les commandes
 
-/// Sur la moitié à plat, tout en bas : le nom de l'objet et l'état du suivi, puis une barre flottante. À gauche
-/// la rotation automatique, les sons et le recentrage ; au milieu un bouton rond qui déplie les objets ; à droite
-/// la taille, les réglages et le reste. Le haut de cette moitié reste libre : le doigt y tourne l'objet.
+/// Sur la moitié à plat, tout en bas : l'état du suivi, puis une pastille flottante. Elle porte la vignette et le
+/// nom de l'objet (les toucher déplie la galerie, rangée par onglets), la taille, et un menu pour tout le reste.
+/// Le haut de cette moitié reste libre : le doigt y tourne l'objet.
 private struct ControlsView: View {
     @EnvironmentObject private var settings: Settings
     @EnvironmentObject private var shop: Shop
@@ -900,15 +903,17 @@ private struct ControlsView: View {
     let dismiss: () -> Void
     let touched: () -> Void
 
-    /// Ce qui est déplié au-dessus de la barre, à la place du nom de l'objet.
+    /// Ce qui est déplié au-dessus de la pastille : la galerie ou le curseur de taille.
     enum Tray {
         case objects, size
     }
 
     @State private var tray: Tray?
+    /// L'onglet ouvert de la galerie.
+    @State private var shelf = Shelf.featured
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 12) {
             Spacer(minLength: 0)
             if tray == .objects {
                 objects
@@ -935,6 +940,8 @@ private struct ControlsView: View {
             case "size": tray = .size
             default: break
             }
+            // « -shelf objects » ouvre la galerie sur cet onglet.
+            if let wanted = UserDefaults.standard.string(forKey: "shelf").flatMap(Shelf.init(rawValue:)) { shelf = wanted }
             #endif
         }
     }
@@ -942,17 +949,9 @@ private struct ControlsView: View {
     // MARK: Le nom de l'objet et la position
 
     private var caption: some View {
-        VStack(spacing: 6) {
-            Text(title)
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-            PoseLine(show: show, readout: readout, pose: show.pose)
-        }
-        .padding(.horizontal, 28)
-        .shadow(color: .black.opacity(0.5), radius: 3)
-        .accessibilityElement(children: .combine)
+        PoseLine(show: show, readout: readout, pose: show.pose)
+            .padding(.horizontal, 28)
+            .shadow(color: .black.opacity(0.5), radius: 3)
     }
 
     private var title: String {
@@ -965,93 +964,98 @@ private struct ControlsView: View {
         return Gallery.all.first { $0.id == settings.tuning.exhibit }?.symbol ?? "sparkles"
     }
 
+    /// La couleur du modèle importé par le spectateur, qui n'a pas de carte.
+    private static let ownTint: UInt32 = 0x8E9AAF
+
+    private var tint: UInt32 {
+        settings.tuning.exhibit == Gallery.imported ? ControlsView.ownTint : Cards.tint(of: settings.tuning.exhibit)
+    }
+
     // MARK: La barre
 
     private var bar: some View {
-        HStack(spacing: 14) {
-            pill {
-                key(settings.tuning.autoSpin ? "pause.fill" : "play.fill", T("Rotation automatique", "Automatic rotation"),
-                    value: settings.tuning.autoSpin ? T("Activé", "On") : T("Coupé", "Off")) {
-                    settings.tuning.autoSpin.toggle()
+        HStack(spacing: 2) {
+            Button {
+                unfold(.objects)
+                touched()
+            } label: {
+                HStack(spacing: 10) {
+                    Thumb(symbol: symbol, tint: tint, picture: Vignette.image(settings.tuning.exhibit), size: 40)
+                    Text(title)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    Image(systemName: tray == .objects ? "chevron.down" : "chevron.up")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(Color.white.opacity(0.5))
                 }
-                key(settings.tuning.sound ? "speaker.wave.2.fill" : "speaker.slash.fill", T("Sons", "Sounds"),
-                    value: settings.tuning.sound ? T("Activé", "On") : T("Coupé", "Off")) {
-                    settings.tuning.sound.toggle()
-                }
-                key("scope", T("Recentrer", "Recentre")) { show.recenter() }
+                .padding(.leading, 2)
+                .padding(.trailing, 8)
+                .contentShape(Rectangle())
             }
-            orb
-            pill {
-                key("arrow.up.left.and.arrow.down.right", T("Taille de l'objet", "Object size"), on: tray == .size) { unfold(.size) }
-                key("slider.horizontal.3", T("Réglages", "Settings")) { open(.settings) }
-                Menu {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Label(T("Ranger l'objet", "Hide the object"), systemImage: "arrow.down.to.line")
-                    }
-                    Button {
-                        importModel()
-                    } label: {
-                        Label(T("Importer un modèle", "Import a model"), systemImage: shop.owned ? "square.and.arrow.down" : "lock.fill")
-                    }
-                    Button {
-                        open(.pro)
-                    } label: {
-                        Label("Fold Holo Pro", systemImage: shop.owned ? "checkmark.seal.fill" : "sparkles")
-                    }
-                    Button {
-                        open(.tutorial)
-                    } label: {
-                        Label(T("Tutoriel des gestes", "Gesture tutorial"), systemImage: "hand.raised.fill")
-                    }
-                    Button {
-                        open(.guide)
-                    } label: {
-                        Label(T("Guide d'installation", "Setup guide"), systemImage: "questionmark.circle")
-                    }
+            .buttonStyle(.plain)
+            .accessibilityLabel(T("Choisir l'objet", "Choose the object"))
+            .accessibilityValue(title)
+            key("arrow.up.left.and.arrow.down.right", T("Taille de l'objet", "Object size"), on: tray == .size) { unfold(.size) }
+            Menu {
+                Toggle(isOn: $settings.tuning.autoSpin) {
+                    Label(T("Rotation automatique", "Automatic rotation"), systemImage: "arrow.triangle.2.circlepath")
+                }
+                Toggle(isOn: $settings.tuning.sound) {
+                    Label(T("Sons", "Sounds"), systemImage: "speaker.wave.2.fill")
+                }
+                Button {
+                    show.recenter()
                 } label: {
-                    glyph("ellipsis", on: false)
+                    Label(T("Recentrer", "Recentre"), systemImage: "scope")
                 }
-                .accessibilityLabel(T("Plus", "More"))
-                .simultaneousGesture(TapGesture().onEnded { touched() })
+                Divider()
+                Button {
+                    open(.settings)
+                } label: {
+                    Label(T("Réglages", "Settings"), systemImage: "slider.horizontal.3")
+                }
+                Button {
+                    dismiss()
+                } label: {
+                    Label(T("Ranger l'objet", "Hide the object"), systemImage: "arrow.down.to.line")
+                }
+                Button {
+                    importModel()
+                } label: {
+                    Label(T("Importer un modèle", "Import a model"), systemImage: shop.owned ? "square.and.arrow.down" : "lock.fill")
+                }
+                Button {
+                    open(.pro)
+                } label: {
+                    Label("Fold Holo Pro", systemImage: shop.owned ? "checkmark.seal.fill" : "sparkles")
+                }
+                Button {
+                    open(.tutorial)
+                } label: {
+                    Label(T("Tutoriel des gestes", "Gesture tutorial"), systemImage: "hand.raised.fill")
+                }
+                Button {
+                    open(.guide)
+                } label: {
+                    Label(T("Guide d'installation", "Setup guide"), systemImage: "questionmark.circle")
+                }
+            } label: {
+                glyph("ellipsis", on: false)
             }
+            .accessibilityLabel(T("Plus", "More"))
+            .simultaneousGesture(TapGesture().onEnded { touched() })
         }
-        .padding(.horizontal, 12)
-    }
-
-    /// Le bouton du milieu : une bille de lumière qui porte le signe de l'objet exposé et déplie tous les autres.
-    private var orb: some View {
-        Button {
-            unfold(.objects)
-            touched()
-        } label: {
-            Image(systemName: tray == .objects ? "chevron.down" : symbol)
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(Color.black.opacity(0.82))
-                .frame(width: 58, height: 58)
-                .background(
-                    RadialGradient(colors: [Color.white, Color(hex: 0xB9C6FF), Color(hex: 0x6C7BEA)],
-                                   center: UnitPoint(x: 0.34, y: 0.28), startRadius: 1, endRadius: 46),
-                    in: Circle())
-                .overlay(Circle().strokeBorder(Color.white.opacity(0.4), lineWidth: 1))
-                .shadow(color: Color(hex: 0x9FB2FF, opacity: 0.55), radius: 12)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(T("Choisir l'objet", "Choose the object"))
-        .accessibilityValue(title)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 5)
+        .background(Color(hex: 0x14161C, opacity: 0.86), in: Capsule())
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+        .padding(.horizontal, 16)
     }
 
     private func unfold(_ wanted: Tray) {
         withAnimation(.easeInOut(duration: 0.2)) { tray = tray == wanted ? nil : wanted }
-    }
-
-    private func pill<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        HStack(spacing: 0) { content() }
-            .padding(.horizontal, 5)
-            .padding(.vertical, 4)
-            .background(.ultraThinMaterial, in: Capsule())
-            .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
     }
 
     private func key(_ symbol: String, _ label: String, value: String? = nil, on: Bool = false, _ run: @escaping () -> Void) -> some View {
@@ -1077,27 +1081,89 @@ private struct ControlsView: View {
 
     // MARK: Les objets
 
-    /// Les objets à exposer, le modèle du spectateur s'il en a importé un, et l'importation. Sans Fold Holo Pro,
-    /// ceux qui ne sont pas offerts portent un cadenas et ouvrent la carte d'achat.
+    /// La galerie : des onglets, et sous eux une grille de vignettes rondes. Le modèle du spectateur, s'il en a
+    /// importé un, et l'importation sont rangés avec les objets. Sans Fold Holo Pro, ce qui n'est pas offert porte
+    /// un cadenas et ouvre la carte d'achat.
     private var objects: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(Gallery.all) { item in
-                    let allowed = shop.allows(item.id)
-                    chip(item.name, allowed ? item.symbol : "lock.fill", on: settings.tuning.exhibit == item.id) {
-                        pick(item.id)
+        VStack(spacing: 12) {
+            HStack(spacing: 2) {
+                ForEach(Shelf.allCases) { one in
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.15)) { shelf = one }
+                        touched()
+                    } label: {
+                        Text(one.name)
+                            .font(.footnote.weight(.semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .foregroundStyle(shelf == one ? Color.white : Color.white.opacity(0.6))
+                            .padding(.vertical, 8)
+                            .padding(.horizontal, 4)
+                            .frame(maxWidth: .infinity)
+                            .background(shelf == one ? Color.white.opacity(0.18) : Color.clear, in: Capsule())
+                            .contentShape(Capsule())
                     }
-                    .accessibilityHint(Text(verbatim: allowed ? "" : "Fold Holo Pro"))
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(shelf == one ? .isSelected : [])
                 }
-                if Gallery.hasModel, shop.owned {
-                    chip(T("Mon modèle", "My model"), "cube.fill", on: settings.tuning.exhibit == Gallery.imported) {
-                        pick(Gallery.imported)
-                    }
-                }
-                chip(T("Importer", "Import"), shop.owned ? "square.and.arrow.down" : "lock.fill", on: false) { importModel() }
             }
-            .padding(.horizontal, 14)
+            .padding(3)
+            .background(Color.white.opacity(0.07), in: Capsule())
+            ScrollView(.vertical, showsIndicators: false) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 5), spacing: 10) {
+                    ForEach(Gallery.items(on: shelf)) { item in
+                        let allowed = shop.allows(item.id)
+                        cell(item.name, symbol: item.symbol, tint: Cards.tint(of: item.id), picture: Vignette.image(item.id),
+                             on: settings.tuning.exhibit == item.id, locked: !allowed) {
+                            pick(item.id)
+                        }
+                    }
+                    if shelf == .objects {
+                        if Gallery.hasModel, shop.owned {
+                            cell(T("Mon modèle", "My model"), symbol: "cube.fill", tint: ControlsView.ownTint, picture: nil,
+                                 on: settings.tuning.exhibit == Gallery.imported, locked: false) {
+                                pick(Gallery.imported)
+                            }
+                        }
+                        cell(T("Importer", "Import"), symbol: "square.and.arrow.down", tint: 0x3A4152, picture: nil, on: false,
+                             locked: !shop.owned) {
+                            importModel()
+                        }
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+            .frame(height: 176)
         }
+        .padding(12)
+        .background(Color(hex: 0x14161C, opacity: 0.92), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+        .frame(maxWidth: 460)
+        .padding(.horizontal, 12)
+    }
+
+    private func cell(_ title: String, symbol: String, tint: UInt32, picture: UIImage?, on: Bool, locked: Bool,
+                      _ run: @escaping () -> Void) -> some View {
+        Button {
+            run()
+            touched()
+        } label: {
+            VStack(spacing: 5) {
+                Thumb(symbol: symbol, tint: tint, picture: picture, size: 52, on: on, locked: locked)
+                Text(title)
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(on ? Color.white : Color.white.opacity(0.72))
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .frame(maxWidth: .infinity, minHeight: 26, alignment: .top)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityHint(Text(verbatim: locked ? "Fold Holo Pro" : ""))
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private func pick(_ id: String) {
@@ -1107,20 +1173,93 @@ private struct ControlsView: View {
             open(.pro)
         }
     }
+}
 
-    private func chip(_ title: String, _ symbol: String, on: Bool, _ run: @escaping () -> Void) -> some View {
-        Button {
-            run()
-            touched()
-        } label: {
-            Label(title, systemImage: symbol)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(on ? Color.black : Color.white)
-                .padding(.horizontal, 13)
-                .padding(.vertical, 9)
-                .background(on ? AnyShapeStyle(Color.white) : AnyShapeStyle(.ultraThinMaterial), in: Capsule())
+/// La vignette ronde d'un objet : sa photo quand l'app en embarque une, sinon son signe sur un disque de sa couleur.
+struct Thumb: View {
+    let symbol: String
+    let tint: UInt32
+    var picture: UIImage?
+    var size: CGFloat = 52
+    /// Vrai : c'est l'objet exposé.
+    var on = false
+    /// Vrai : il vient avec Fold Holo Pro.
+    var locked = false
+
+    var body: some View {
+        ZStack {
+            if let picture {
+                Image(uiImage: picture)
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFill()
+            } else {
+                RadialGradient(colors: [Color(hex: tint), Color(hex: tint, opacity: 0.45), Color(hex: 0x10131C)],
+                               center: UnitPoint(x: 0.36, y: 0.3), startRadius: 1, endRadius: size * 0.8)
+                Image(systemName: symbol)
+                    .font(.system(size: size * 0.4, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
+            }
         }
-        .buttonStyle(.plain)
+        .frame(width: size, height: size)
+        .clipShape(Circle())
+        .opacity(locked ? 0.6 : 1)
+        .overlay(Circle().strokeBorder(on ? Color.white : Color.white.opacity(0.16), lineWidth: on ? 2.5 : 1))
+        .overlay(alignment: .bottomTrailing) {
+            if locked {
+                Image(systemName: "lock.fill")
+                    .font(.system(size: size * 0.19, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: size * 0.36, height: size * 0.36)
+                    .background(Color(hex: 0x14161C), in: Circle())
+                    .overlay(Circle().strokeBorder(Color.white.opacity(0.3), lineWidth: 1))
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Les photos des vignettes, embarquées dans l'app (`<identifiant>-vignette.jpg`) et lues une seule fois.
+enum Vignette {
+    private static let lock = NSLock()
+    private static var known: [String: UIImage?] = [:]
+
+    static func image(_ id: String) -> UIImage? {
+        lock.lock()
+        defer { lock.unlock() }
+        if let seen = known[id] { return seen }
+        let image = Bundle.main.url(forResource: id + "-vignette", withExtension: "jpg").flatMap { UIImage(contentsOfFile: $0.path) }
+        known.updateValue(image, forKey: id)
+        return image
+    }
+}
+
+/// Le fond noir à points de la scène, dessiné à plat : derrière l'accueil et les consignes, quand il n'y a pas de
+/// scène. Un point plus gros tous les cinq, dont une colonne sur l'axe de l'écran, comme dans le décor.
+struct DotField: View {
+    static let pitch: CGFloat = 26
+    /// Son éclat derrière un texte : assez pour le reconnaître, pas assez pour gêner la lecture.
+    static let dimmed = 0.5
+
+    var body: some View {
+        Canvas { context, size in
+            let pitch = DotField.pitch
+            let half = Int((size.width / 2 / pitch).rounded(.up))
+            let rows = Int((size.height / pitch).rounded(.up))
+            for row in 0...max(0, rows) {
+                for column in -half...half {
+                    let big = column % Tex.dotsAcross == 0 && row % Tex.dotsAcross == Tex.dotsAcross / 2
+                    let kind = big ? Tex.bigDot : Tex.smallDot
+                    let r = pitch * kind.radius
+                    let x = size.width / 2 + CGFloat(column) * pitch, y = (CGFloat(row) + 0.5) * pitch
+                    context.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)),
+                                 with: .color(Color(hex: kind.grey)))
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

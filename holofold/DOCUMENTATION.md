@@ -982,6 +982,8 @@ seulement la disposition (anneau, faisceaux, légende, barre).
 
 ### La barre de commandes
 
+*(Remplacée le 25 décembre par la pastille et la galerie à onglets de la section 25.)*
+
 Les commandes sont revenues sur la moitié à plat, sous l'objet (`SpatialPlan.deck` : la moitié à plat moins les
 marges et la bande du pli). `ControlsView` : une légende (le nom de l'objet et la ligne de position), puis une barre
 flottante en trois morceaux : à gauche lecture/pause de la rotation, son, recentrer ; au milieu une pastille ronde
@@ -1309,15 +1311,14 @@ de 22 colonnes, `Tex.floorFade`, `Tex.floorGrey` et `floorDotSkin` racontent l'�
   Les rangées sont comptées depuis la charnière des deux côtés : la première est à un demi-écart du pli, la
   première rangée de gros points à deux écarts et demi, au-dessus comme au-dessous.
 - **Ce qui est gardé.** Le plan qui ne reçoit que l'ombre, l'anneau, les faisceaux, l'apparition.
-- **Ce qui n'est pas fait.** Dans la vidéo, quand l'objet change, une vague de points grossis traverse le décor.
-  Elle n'est pas dans l'app.
+- **La vague de points** que montre la vidéo quand l'objet change est venue ensuite : voir la section 25.
 
 Vérifié sur la CI (commit `450d0a28`) : 232 tests sans échec, dont ceux du décor (`CornerTests` : une seule
 matière pour le mur et le sol, les 25 points de la dalle un par un, le gros point sur l'axe, les 25 colonnes du
 Duo). Sur les 59 captures, relevé sur `terre` : le fond est à 0 sur 255, les rangées sont espacées de 71 à 72
 points d'image au-dessus comme au-dessous du pli, les colonnes aussi, et un point sur cinq est plus gros dans les
 deux sens. Ces captures viennent d'un simulateur large comme un iPhone : on y compte 19 colonnes, pas les 25 du
-Duo. Envoyé aux testeurs internes (build 61). **Non vu sur un iPhone Duo** : la taille réelle des points, leur
+Duo. L'envoi aux testeurs internes est raconté à la fin de la section 25. **Non vu sur un iPhone Duo** : la taille réelle des points, leur
 éclat sur la dalle, et le trait sombre signalé sur le pli (§ 18), que le sol noir devrait faire disparaître mais
 qu'aucune capture ne peut montrer.
 
@@ -1401,3 +1402,59 @@ gravée deux fois sur une pièce) : elles sont effacées de ses images, y compri
 - Hors de l'app : les dix fichiers sont relus par `simready_verif.py` (tout le fichier est consommé, aucun
   indice hors du maillage) et dessinés ; les images de contrôle, regardées, montrent les dix objets de face,
   entiers, avec leurs images au bon endroit. Les deux inscriptions du réveil n'y sont plus.
+
+## 25. La pastille, la galerie à onglets et la vague de points (25 décembre 2026)
+
+La vidéo du 25 décembre montre, sous l'objet, une seule pastille (la vignette et le nom de l'objet, puis deux
+touches) et, quand on la touche, une galerie rangée par onglets, faite de vignettes rondes. Fold Holo reprend cette
+disposition avec ses propres noms, ses propres textes et ses propres images ; aucune fonction n'est retirée.
+
+### La pastille
+
+`ControlsView`, toujours dans `SpatialPlan.deck` (la moitié à plat), de bas en haut :
+
+- **la pastille** : la vignette ronde de l'objet, son nom, un chevron — les toucher déplie ou replie la galerie ;
+  puis la touche de taille (le même curseur qu'avant) et « ··· ». Ce menu porte tout le reste : rotation
+  automatique et sons (deux coches), recentrer, réglages, ranger l'objet, importer un modèle, Fold Holo Pro,
+  tutoriel des gestes, guide d'installation. Rien n'a disparu ; la rotation, les sons et le recentrage, qui
+  avaient chacun leur touche, sont maintenant à deux touchers ;
+- **au-dessus**, la ligne de position (`PoseLine`), et pour les objets qui en ont une, leur commande (le curseur
+  des monuments, la barre de la pochette, les flèches du cube).
+
+### La galerie
+
+- **Quatre rayons** (`Shelf`) : « À la une », « Objets », « Espace », « Expériences ». `Gallery.shelf(of:)` range
+  chaque objet dans un seul des trois derniers ; « À la une » n'est pas un rangement mais un choix : les dix
+  objets offerts (deux rangées de cinq), sans le cube de test, qui est un instrument. Le modèle importé et la
+  touche « Importer » sont rangés avec les objets.
+- **Une grille** de cinq vignettes par rangée, deux rangées visibles, le reste en faisant défiler.
+- **La vignette** (`Thumb`) : pour les dix objets de SimReady, une petite photo (176 × 176, 2 à 5 Ko) dessinée
+  hors de l'app, à partir du fichier même que l'app embarque, par `tools/simready/simready_vignette.py`
+  (`simready_lot.py` la refait avec le modèle). Pour les autres, leur signe sur un disque de la couleur de leur
+  carte (`Cards.tint(of:)`). L'objet exposé est cerclé de blanc ; ce qui vient avec Fold Holo Pro est estompé et
+  porte un cadenas, et ouvre la carte d'achat.
+- Les noms des rayons sont traduits dans les treize langues de `Strings.json`.
+
+### Le fond à points derrière les consignes
+
+L'accueil et les consignes (« pliez l'iPhone », « ouvrez-le »…) n'ont pas de scène 3D derrière eux. `DotField`
+y dessine le même semis à plat (un point plus gros tous les cinq), estompé de moitié pour laisser lire le texte.
+Ce n'est pas la scène : il ne bouge pas avec la tête.
+
+### La vague de points
+
+Quand un objet arrive (appelé du doigt, ou changé dans la galerie), un anneau de points grossis part du milieu
+du pli et s'éloigne, sur le mur comme sur le sol, puis s'éteint.
+
+- `SceneManager.ripple(age:)` : le rayon (18 cm par seconde) et la force (0,8 au départ, nulle au bout de
+  1,2 seconde) ; `Room.ripple` les donne à la matière du semis.
+- La matière du semis porte un programme de surface (`Room.wave`) : dans l'anneau — une distance à l'origine du
+  monde, le milieu du pli —, chaque point est redessiné à sa place dans le carreau (`_surface.emissionTexcoord`),
+  jusqu'à 2,2 fois plus large et plus clair. Il n'est jamais plus sombre que le point d'origine, et quand la force
+  est nulle le programme ne touche à rien : le fond de la section 23 reste tel qu'il a été vérifié.
+- Les valeurs (vitesse, durée, largeur de l'anneau, grossissement) sont choisies à l'œil sur la vidéo ; elles ne
+  sont pas mesurées sur elle.
+
+### Ce qui a été vérifié, et ce qui ne l'a pas été
+
+À compléter après le passage sur la CI.
