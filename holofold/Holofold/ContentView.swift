@@ -1086,65 +1086,90 @@ private struct ControlsView: View {
     /// un cadenas et ouvre la carte d'achat.
     private var objects: some View {
         VStack(spacing: 12) {
-            HStack(spacing: 2) {
-                ForEach(Shelf.allCases) { one in
-                    Button {
-                        withAnimation(.easeInOut(duration: 0.15)) { shelf = one }
-                        touched()
-                    } label: {
-                        Text(one.name)
-                            .font(.footnote.weight(.semibold))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                            .foregroundStyle(shelf == one ? Color.white : Color.white.opacity(0.6))
-                            .padding(.vertical, 8)
-                            .padding(.horizontal, 4)
-                            .frame(maxWidth: .infinity)
-                            .background(shelf == one ? Color.white.opacity(0.18) : Color.clear, in: Capsule())
-                            .contentShape(Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(shelf == one ? .isSelected : [])
-                }
-            }
-            .padding(3)
-            .background(Color.white.opacity(0.07), in: Capsule())
+            tabs
             ScrollView(.vertical, showsIndicators: false) {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 5), spacing: 10) {
-                    ForEach(Gallery.items(on: shelf)) { item in
-                        let allowed = shop.allows(item.id)
-                        cell(item.name, symbol: item.symbol, tint: Cards.tint(of: item.id), picture: Vignette.image(item.id),
-                             on: settings.tuning.exhibit == item.id, locked: !allowed) {
-                            pick(item.id)
-                        }
-                    }
-                    if shelf == .objects {
-                        if Gallery.hasModel, shop.owned {
-                            cell(T("Mon modèle", "My model"), symbol: "cube.fill", tint: ControlsView.ownTint, picture: nil,
-                                 on: settings.tuning.exhibit == Gallery.imported, locked: false) {
-                                pick(Gallery.imported)
-                            }
-                        }
-                        cell(T("Importer", "Import"), symbol: "square.and.arrow.down", tint: 0x3A4152, picture: nil, on: false,
-                             locked: !shop.owned) {
-                            importModel()
-                        }
-                    }
-                }
-                .padding(.vertical, 2)
+                grid.padding(.vertical, 2)
             }
             .frame(height: 176)
         }
         .padding(12)
-        .background(Color(hex: 0x14161C, opacity: 0.92), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .background(ControlsView.panel, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
         .frame(maxWidth: 460)
         .padding(.horizontal, 12)
     }
 
+    /// Le fond du panneau de la galerie.
+    private static let panel = Color(hex: 0x14161C, opacity: 0.92)
+
+    private var tabs: some View {
+        HStack(spacing: 2) {
+            ForEach(Shelf.allCases) { one in
+                tab(one)
+            }
+        }
+        .padding(3)
+        .background(Color.white.opacity(0.07), in: Capsule())
+    }
+
+    private func tab(_ one: Shelf) -> some View {
+        let chosen = shelf == one
+        let ink: Color = chosen ? Color.white : Color.white.opacity(0.6)
+        let ground: Color = chosen ? Color.white.opacity(0.18) : Color.clear
+        let traits: AccessibilityTraits = chosen ? .isSelected : []
+        return Button {
+            withAnimation(.easeInOut(duration: 0.15)) { shelf = one }
+            touched()
+        } label: {
+            Text(one.name)
+                .font(.footnote.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .foregroundStyle(ink)
+                .padding(.vertical, 8)
+                .padding(.horizontal, 4)
+                .frame(maxWidth: .infinity)
+                .background(ground, in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(traits)
+    }
+
+    private var grid: some View {
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 5)
+        return LazyVGrid(columns: columns, spacing: 10) {
+            ForEach(Gallery.items(on: shelf)) { item in
+                entry(item)
+            }
+            if shelf == .objects {
+                if Gallery.hasModel, shop.owned {
+                    cell(T("Mon modèle", "My model"), symbol: "cube.fill", tint: ControlsView.ownTint, picture: nil,
+                         on: settings.tuning.exhibit == Gallery.imported, locked: false) {
+                        pick(Gallery.imported)
+                    }
+                }
+                cell(T("Importer", "Import"), symbol: "square.and.arrow.down", tint: 0x3A4152, picture: nil, on: false,
+                     locked: !shop.owned) {
+                    importModel()
+                }
+            }
+        }
+    }
+
+    private func entry(_ item: ExhibitInfo) -> some View {
+        let id = item.id
+        return cell(item.name, symbol: item.symbol, tint: Cards.tint(of: id), picture: Vignette.image(id),
+                    on: settings.tuning.exhibit == id, locked: !shop.allows(id)) {
+            pick(id)
+        }
+    }
+
     private func cell(_ title: String, symbol: String, tint: UInt32, picture: UIImage?, on: Bool, locked: Bool,
                       _ run: @escaping () -> Void) -> some View {
-        Button {
+        let ink: Color = on ? Color.white : Color.white.opacity(0.72)
+        let traits: AccessibilityTraits = on ? .isSelected : []
+        return Button {
             run()
             touched()
         } label: {
@@ -1152,7 +1177,7 @@ private struct ControlsView: View {
                 Thumb(symbol: symbol, tint: tint, picture: picture, size: 52, on: on, locked: locked)
                 Text(title)
                     .font(.caption2.weight(.medium))
-                    .foregroundStyle(on ? Color.white : Color.white.opacity(0.72))
+                    .foregroundStyle(ink)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
@@ -1163,7 +1188,7 @@ private struct ControlsView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(title)
         .accessibilityHint(Text(verbatim: locked ? "Fold Holo Pro" : ""))
-        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityAddTraits(traits)
     }
 
     private func pick(_ id: String) {
@@ -1187,36 +1212,49 @@ struct Thumb: View {
     var locked = false
 
     var body: some View {
-        ZStack {
-            if let picture {
-                Image(uiImage: picture)
-                    .resizable()
-                    .interpolation(.high)
-                    .scaledToFill()
-            } else {
-                RadialGradient(colors: [Color(hex: tint), Color(hex: tint, opacity: 0.45), Color(hex: 0x10131C)],
-                               center: UnitPoint(x: 0.36, y: 0.3), startRadius: 1, endRadius: size * 0.8)
+        let rim: Color = on ? Color.white : Color.white.opacity(0.16)
+        let rimWidth: CGFloat = on ? 2.5 : 1
+        let fade: Double = locked ? 0.6 : 1
+        return face
+            .frame(width: size, height: size)
+            .clipShape(Circle())
+            .opacity(fade)
+            .overlay(Circle().strokeBorder(rim, lineWidth: rimWidth))
+            .overlay(alignment: .bottomTrailing) { padlock }
+            .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private var face: some View {
+        if let picture {
+            Image(uiImage: picture)
+                .resizable()
+                .interpolation(.high)
+                .scaledToFill()
+        } else {
+            let shades: [Color] = [Color(hex: tint), Color(hex: tint, opacity: 0.45), Color(hex: 0x10131C)]
+            let glyphSize: CGFloat = size * 0.4
+            ZStack {
+                RadialGradient(colors: shades, center: UnitPoint(x: 0.36, y: 0.3), startRadius: 1, endRadius: size * 0.8)
                 Image(systemName: symbol)
-                    .font(.system(size: size * 0.4, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
+                    .font(.system(size: glyphSize, weight: .semibold))
+                    .foregroundStyle(Color.white)
+                    .shadow(color: Color.black.opacity(0.4), radius: 2, y: 1)
             }
         }
-        .frame(width: size, height: size)
-        .clipShape(Circle())
-        .opacity(locked ? 0.6 : 1)
-        .overlay(Circle().strokeBorder(on ? Color.white : Color.white.opacity(0.16), lineWidth: on ? 2.5 : 1))
-        .overlay(alignment: .bottomTrailing) {
-            if locked {
-                Image(systemName: "lock.fill")
-                    .font(.system(size: size * 0.19, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: size * 0.36, height: size * 0.36)
-                    .background(Color(hex: 0x14161C), in: Circle())
-                    .overlay(Circle().strokeBorder(Color.white.opacity(0.3), lineWidth: 1))
-            }
+    }
+
+    @ViewBuilder
+    private var padlock: some View {
+        if locked {
+            let side: CGFloat = size * 0.36
+            Image(systemName: "lock.fill")
+                .font(.system(size: size * 0.19, weight: .bold))
+                .foregroundStyle(Color.white)
+                .frame(width: side, height: side)
+                .background(Color(hex: 0x14161C), in: Circle())
+                .overlay(Circle().strokeBorder(Color.white.opacity(0.3), lineWidth: 1))
         }
-        .accessibilityHidden(true)
     }
 }
 
