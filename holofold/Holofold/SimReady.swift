@@ -225,9 +225,13 @@ struct SimModel {
             let geometry = SCNGeometry(sources: sources, elements: [element])
             geometry.materials = [skins[piece.paint]]
             let child = SCNNode(geometry: geometry)
-            // Le verre est dessiné après le reste de l'objet, qu'il laisse voir.
-            if paints[piece.paint].glass {
+            // Le verre est dessiné après le reste de l'objet, qu'il laisse voir. Sa transparence est réglée sur le
+            // nœud : réglée sur la matière (`transparency`), elle n'était pas prise en compte et le verre restait
+            // opaque sur les captures, quel que soit le mode.
+            let paint = paints[piece.paint]
+            if paint.glass {
                 child.renderingOrder = 1
+                child.opacity = CGFloat(SimModel.opacity(paint, pictured: skins[piece.paint].diffuse.contents is UIImage))
                 #if DEBUG
                 // « -simglass hide » : sans le verre, pour voir ce qu'il y a derrière lui.
                 if UserDefaults.standard.string(forKey: "simglass") == "hide" { child.isHidden = true }
@@ -279,40 +283,33 @@ struct SimModel {
         // de ventilateur, un abat-jour n'ont pas d'épaisseur).
         m.isDoubleSided = true
         if paint.glass {
-            // Du verre : on voit à travers. Il n'écrit pas dans le tampon de profondeur et il est dessiné après le
-            // reste de l'objet (voir `node`), avec la transparence ordinaire de SceneKit, celle du reste de l'app.
-            let clear = !(m.diffuse.contents is UIImage)
-            if clear {
+            // Du verre : on voit à travers. Sa transparence est celle de son nœud (voir `node` et `opacity`) ;
+            // la matière, elle, n'écrit pas dans le tampon de profondeur.
+            if !(m.diffuse.contents is UIImage) {
                 // Du verre clair : il ne renvoie pas de lumière diffuse, sinon il voilerait de blanc ce qui est
                 // derrière lui (le cadran du réveil). Il assombrit à peine et il reflète.
                 m.diffuse.contents = UIColor.black
-                m.transparency = CGFloat(min(paint.tint.w, SimModel.clearGlass))
-            } else {
-                // Une matière translucide qui a sa couleur (une pale de plastique) : elle la garde.
-                m.transparency = CGFloat(paint.tint.w)
+                #if DEBUG
+                // « -simglass white » : avec sa teinte, pour comparer sur les captures.
+                if UserDefaults.standard.string(forKey: "simglass") == "white" { m.diffuse.contents = tint }
+                #endif
             }
             m.writesToDepthBuffer = false
-            #if DEBUG
-            // Pour comparer sur les captures : « -simglass dual » (l'ancien mode), « -simglass white » (le verre
-            // clair avec sa teinte et l'opacité du fichier).
-            switch UserDefaults.standard.string(forKey: "simglass") {
-            case "dual":
-                m.transparencyMode = .dualLayer
-            case "white":
-                if clear {
-                    m.diffuse.contents = tint
-                    m.transparency = CGFloat(paint.tint.w)
-                }
-            default:
-                break
-            }
-            #endif
         }
         return m
     }
 
-    /// L'opacité la plus forte d'un verre clair. C'est une valeur choisie, pas une valeur du fichier.
+    /// L'opacité la plus forte d'un verre clair, et la plus faible d'une matière translucide qui a sa couleur
+    /// (les pales du ventilateur). Ce sont des valeurs choisies, pas des valeurs du fichier.
     static let clearGlass: Float = 0.2
+    static let tintedGlass: Float = 0.7
+
+    /// L'opacité du morceau qui porte cette matière : 1, sauf pour le verre. `pictured` : elle a son image de
+    /// couleur.
+    static func opacity(_ paint: Paint, pictured: Bool) -> Float {
+        guard paint.glass else { return 1 }
+        return pictured ? max(paint.tint.w, tintedGlass) : min(paint.tint.w, clearGlass)
+    }
 }
 
 /// Lit des nombres petit-boutistes dans un bloc d'octets, sans jamais dépasser la fin.

@@ -184,29 +184,51 @@ final class SimReadyTests: XCTestCase {
         XCTAssertTrue(skin.emission.contents is UIColor)
         XCTAssertEqual(skin.transparency, 1)
         XCTAssertTrue(skin.isDoubleSided, "comme dans le jeu de données")
+        XCTAssertEqual(node.childNodes.first?.opacity, 1)
+        XCTAssertEqual(node.childNodes.first?.renderingOrder, 0)
+
+        // Le même triangle en verre clair : son nœud est presque transparent, et dessiné après le reste.
+        guard let pane = SimModel(data: file(Recipe(color: -1, flags: UInt32(SimModel.glassFlag), opacity: 89)))?.node().childNodes.first else {
+            return XCTFail("un morceau de verre")
+        }
+        XCTAssertEqual(pane.opacity, CGFloat(SimModel.clearGlass), accuracy: 1e-5)
+        XCTAssertEqual(pane.renderingOrder, 1)
+        XCTAssertEqual(pane.geometry?.firstMaterial?.diffuse.contents as? UIColor, UIColor.black)
+        XCTAssertEqual(pane.geometry?.firstMaterial?.transparency, 1)
+        // Avec son image de couleur : translucide, mais bien visible.
+        guard let tinted = SimModel(data: file(Recipe(flags: UInt32(SimModel.glassFlag), opacity: 89)))?.node().childNodes.first else {
+            return XCTFail("un morceau translucide")
+        }
+        XCTAssertEqual(tinted.opacity, CGFloat(SimModel.tintedGlass), accuracy: 1e-5)
+        XCTAssertTrue(tinted.geometry?.firstMaterial?.diffuse.contents is UIImage)
     }
 
     func testMaterialsFollowTheFile() {
         let image = UIImage(data: picture())
         var paint = SimModel.Paint(tint: SIMD4<Float>(0.9, 0.8, 0.7, 0.35), roughness: 0.2, metalness: 0, glow: .zero,
                                    color: nil, normal: nil, settings: nil, glass: true, roughMap: false, metalMap: false, occlusionMap: false)
-        // Du verre clair : il ne voile pas ce qui est derrière lui, et il n'est jamais plus opaque que permis.
+        // Du verre clair : il ne voile pas ce qui est derrière lui. Sa transparence n'est pas celle de la matière
+        // (elle n'était pas prise en compte) mais celle de son nœud.
         let glass = SimModel.skin(paint, pictures: [image])
-        XCTAssertEqual(glass.transparency, CGFloat(SimModel.clearGlass), accuracy: 1e-5)
-        XCTAssertLessThan(SimModel.clearGlass, 0.35)
+        XCTAssertEqual(glass.transparency, 1)
         XCTAssertTrue(glass.isDoubleSided)
         XCTAssertFalse(glass.writesToDepthBuffer)
         XCTAssertEqual(glass.diffuse.contents as? UIColor, UIColor.black, "sans image : il ne diffuse rien")
         XCTAssertFalse(glass.normal.contents is UIImage, "pas d'image de relief")
+        XCTAssertEqual(SimModel.opacity(paint, pictured: false), SimModel.clearGlass, "jamais plus opaque que permis")
+        XCTAssertLessThan(SimModel.clearGlass, 0.35)
         paint.tint.w = 0.12
-        XCTAssertEqual(SimModel.skin(paint, pictures: [image]).transparency, 0.12, accuracy: 1e-5)
-        // Une matière translucide qui a son image garde sa couleur et l'opacité du fichier.
+        XCTAssertEqual(SimModel.opacity(paint, pictured: false), 0.12, accuracy: 1e-6)
+        // Une matière translucide qui a son image garde sa couleur, et reste assez opaque pour se voir.
         paint.tint.w = 0.35
         paint.color = 0
         let blade = SimModel.skin(paint, pictures: [image])
         XCTAssertTrue(blade.diffuse.contents is UIImage)
-        XCTAssertEqual(blade.transparency, 0.35, accuracy: 1e-5)
         XCTAssertFalse(blade.writesToDepthBuffer)
+        XCTAssertEqual(SimModel.opacity(paint, pictured: true), SimModel.tintedGlass)
+        paint.tint.w = 0.9
+        XCTAssertEqual(SimModel.opacity(paint, pictured: true), 0.9, accuracy: 1e-6)
+        paint.tint.w = 0.35
         // Sans verre, la teinte du fichier sert de couleur.
         paint.glass = false
         paint.color = nil
@@ -215,9 +237,9 @@ final class SimReadyTests: XCTestCase {
         XCTAssertGreaterThan(SimReady.lampUnits.back, 0)
         XCTAssertLessThan(SimReady.lampUnits.back, SimReady.lampUnits.front)
         XCTAssertLessThanOrEqual(SimReady.lampUnits.front, 7)
-        // Le verre garde la transparence ordinaire de SceneKit : l'autre mode le rendait opaque.
-        XCTAssertEqual(glass.transparencyMode, .aOne)
-        XCTAssertEqual(blade.transparencyMode, .aOne)
+        // Ce qui n'est pas du verre est opaque, quelle que soit la teinte du fichier.
+        XCTAssertEqual(SimModel.opacity(paint, pictured: false), 1)
+        XCTAssertEqual(SimModel.opacity(paint, pictured: true), 1)
 
         // L'image de réglages : l'occlusion dans le rouge, la rugosité dans le vert, le métal dans le bleu.
         paint = SimModel.Paint(tint: SIMD4<Float>(1, 1, 1, 1), roughness: 0.5, metalness: 1, glow: .zero,
