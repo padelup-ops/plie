@@ -1,3 +1,4 @@
+import SceneKit
 import SwiftUI
 import UIKit
 import simd
@@ -271,9 +272,61 @@ final class Showcase: ObservableObject {
         SoundBoard.shared.stop()
         if let kind = Dinosaur.kinds[id] { SoundBoard.shared.prepare([kind.voice, .step]) }
         if id == SpaceRun.id { SoundBoard.shared.prepare([.spaceShot, .spaceBoom, .spaceHurt]) }
+        awaitedLock.lock()
+        awaited = id
+        awaitedLock.unlock()
+        guard SimReady.isOne(id) else { return expose(Gallery.build(id), as: id) }
+        // Un objet de NVIDIA SimReady se lit dans un fichier de plusieurs mégaoctets, avec ses images : il est
+        // construit et préparé à part, sans figer l'interface, et l'objet d'avant reste exposé en attendant.
+        // (Relevé sur le simulateur de la CI, pas sur un iPhone : de 0,15 à 0,8 s pour le construire, jusqu'à
+        // 0,5 s pour sa première image.)
+        Showcase.workshop.async { [weak self] in
+            // Entre-temps, un autre objet a pu être choisi : celui-ci n'est plus attendu, on ne le construit pas.
+            guard let self, self.awaits(id) else { return }
+            // Ce fil n'a pas de boucle d'événements : ce qu'il règle sur l'objet est validé ici, explicitement.
+            SCNTransaction.begin()
+            SCNTransaction.animationDuration = 0
+            let object = Gallery.build(id)
+            _ = Reveal.install(on: object.node)
+            SCNTransaction.commit()
+            SCNTransaction.flush()
+            DispatchQueue.main.async { self.warm(object, as: id) }
+        }
+    }
+
+    /// L'atelier où les gros objets sont construits, l'un après l'autre, hors du fil de l'interface.
+    private static let workshop = DispatchQueue(label: "com.padelup.holofold.atelier", qos: .userInitiated)
+    private let awaitedLock = NSLock()
+    /// Le dernier objet demandé (sous `awaitedLock` : l'atelier le lit depuis son propre fil).
+    private var awaited = ""
+
+    private func awaits(_ id: String) -> Bool {
+        awaitedLock.lock()
+        defer { awaitedLock.unlock() }
+        return awaited == id
+    }
+
+    /// Remet d'avance à la carte graphique les images et les programmes de l'objet (SceneKit le fait sur un fil à
+    /// lui), puis l'expose : sa première image ne fait pas attendre les suivantes. Si SceneKit ne répond pas,
+    /// l'objet est exposé quand même au bout d'une seconde et demie.
+    private func warm(_ object: Exhibit, as id: String) {
+        guard shown == id else { return }
+        guard let wall = view?.wallView else { return expose(object, as: id) }
+        var exposed = false
+        let finish: () -> Void = { [weak self] in
+            guard !exposed else { return }
+            exposed = true
+            self?.expose(object, as: id)
+        }
+        wall.prepare([object.node]) { _ in DispatchQueue.main.async(execute: finish) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: finish)
+    }
+
+    /// Expose l'objet construit — s'il est toujours celui qu'on attend.
+    private func expose(_ object: Exhibit, as id: String) {
+        guard shown == id else { return }
         // Un objet choisi pendant que la scène est appelée se dessine lui aussi de bas en haut : même son, plus bas.
         if summoned && live { SoundBoard.shared.play(.holoRise, volume: 0.7) }
-        let object = Gallery.build(id)
         shownSpread = object.spread
         shownStill = object.still
         engine.show(object, reflection: Exhibit().asReflection())
