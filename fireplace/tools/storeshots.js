@@ -101,14 +101,15 @@ function pages(t) {
       <div class="kicker" style="top:196px">${t.kicker}</div>
       <h1 style="top:292px">${title(t.one)}</h1>
       <div class="sub" style="top:700px">${t.oneSub}</div>`),
-    // Le même foyer vu de deux côtés : une planche en haut, une en bas, le titre entre les deux.
+    // Le même foyer vu de deux côtés : une planche en haut, une en bas, le titre entre les deux. Chaque planche montre
+    // le mur sur toute sa largeur, comme l'écran : l'horloge y est entière, à sa place.
     frame(2, t, `
-      <div class="plate" style="top:0;height:1010px;background-image:url('${img("left.jpg")}');background-size:1605px auto;background-position:-142px -105px">
+      <div class="plate" style="top:0;height:1010px;background-image:url('${img("left.jpg")}');background-size:1320px auto;background-position:0 0">
         <div class="tag">${t.left}</div></div>
       <div class="kicker" style="top:1130px">${t.kicker}</div>
       <h1 style="top:1222px;font-size:150px">${title(t.two)}</h1>
       <div class="sub" style="top:1576px">${t.twoSub}</div>
-      <div class="plate" style="top:1858px;height:1010px;background-image:url('${img("right.jpg")}');background-size:1605px auto;background-position:-142px -105px">
+      <div class="plate" style="top:1858px;height:1010px;background-image:url('${img("right.jpg")}');background-size:1320px auto;background-position:0 0">
         <div class="tag" style="bottom:150px">${t.right}</div></div>
       <div style="position:absolute;left:0;right:0;bottom:0;height:260px;background:linear-gradient(rgba(13,8,7,0),rgba(13,8,7,0.92))"></div>`),
     frame(3, t, `
