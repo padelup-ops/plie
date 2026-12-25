@@ -1,7 +1,7 @@
 {
-  "version": "1.0",
-  "build": "12",
-  "submit": true,
+  "version": "1.1",
+  "build": "13",
+  "submit": false,
   "withdraw": false,
   "release": "auto"
 }

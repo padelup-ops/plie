@@ -44,6 +44,8 @@ FR = {
         "• Caressez-le : il ronronne, et on le sent sous le doigt.\n"
         "• Vous préférez le feu seul ? Le chat peut aller dormir ailleurs.\n\n"
         "POUR LA SOIRÉE, POUR LA NUIT\n"
+        "• Une horloge au mur donne l'heure : sur la table de nuit, l'iPhone Duo fait aussi pendule, "
+        "même quand il ne reste que des braises.\n"
         "• L'écran reste allumé tant que le feu brûle.\n"
         "• Une veille de 15 minutes : le feu retombe en braises, puis l'écran peut s'éteindre.\n"
         "• Rien devant le feu : les réglages n'apparaissent que si on touche l'écran, et s'effacent seuls.\n\n"
@@ -88,6 +90,8 @@ EN = {
         "• Stroke it: it purrs, and you can feel it under your finger.\n"
         "• Prefer the fire alone? The cat can go and sleep somewhere else.\n\n"
         "FOR THE EVENING, FOR THE NIGHT\n"
+        "• A clock on the wall tells the time: on the bedside table, your iPhone Duo doubles as a clock, "
+        "even when the fire is down to embers.\n"
         "• The screen stays on as long as the fire burns.\n"
         "• A 15-minute sleep timer: the fire dies down to embers, then the screen may turn off.\n"
         "• Nothing in front of the fire: the settings only appear when you tap the screen, and fade on their own.\n\n"
@@ -111,7 +115,14 @@ LOCALES = {
 }
 
 # « Nouveautés de cette version » : demandé par Apple pour toute mise à jour (pas pour la première version).
-_NEWS = {"fr": "Améliorations et corrections.", "en": "Improvements and fixes."}
+_NEWS = {
+    "fr": "• Une horloge au mur, à gauche de la cheminée : l'iPhone Duo donne l'heure, même quand il ne reste que des braises.\n"
+          "• Des craquements refaits, plus proches du bois qui claque dans un vrai feu.\n\n"
+          "Merci pour vos retours : ces deux idées viennent de vous.",
+    "en": "• A clock on the wall, left of the fireplace: your iPhone Duo tells the time, even when the fire is down to embers.\n"
+          "• Reworked crackling, closer to wood snapping in a real fire.\n\n"
+          "Thank you for the feedback: both ideas came from you.",
+}
 WHATS_NEW = {code: _NEWS[lang] for code, (_, lang) in LOCALES.items()}
 
 # Ce que les testeurs TestFlight lisent sous « À tester ».
@@ -121,12 +132,14 @@ BETA_NOTES = {
              "Tournez un peu le téléphone : le foyer doit prendre du relief. Fermez le Duo : l'écran extérieur invite à le rouvrir. "
              "Nouveau : le réglage « Clac ». Une fois allumé, claquez deux fois des doigts pour éteindre le feu, une fois "
              "(ou un doigt sur l'écran) pour le rallumer. Dites-nous s'il vous entend bien, et s'il lui arrive de s'éteindre tout seul. "
+             "Nouveau dans la 1.1 : une horloge au mur, à gauche de la cheminée, et des craquements refaits. "
              "Dites-nous si le crépitement et le ronronnement sonnent juste, et si l'app chauffe ou consomme trop.",
     "en-US": "Please try: on iPhone Duo, half-fold it and set it down like a laptop (wall on top, floor below). "
              "Tap the fire to stoke it, stroke the cat, tap elsewhere for the settings (sound, cat, sleep timer). "
              "Turn the phone a little: the firebox should gain depth. Close the Duo: the outer screen invites you to open it again. "
              "New: the Snap setting. Once it is on, snap your fingers twice to put the fire out, once (or tap the screen) "
              "to light it again. Tell us whether it hears you well, and whether the fire ever goes out by itself. "
+             "New in 1.1: a clock on the wall, left of the fireplace, and reworked crackling. "
              "Tell us whether the crackling and the purring sound right, and whether the app runs hot or drains the battery.",
 }
 
