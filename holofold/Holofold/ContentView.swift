@@ -1090,7 +1090,7 @@ private struct ControlsView: View {
             ScrollView(.vertical, showsIndicators: false) {
                 grid.padding(.vertical, 2)
             }
-            .frame(height: 176)
+            .frame(height: 192)
         }
         .padding(12)
         .background(ControlsView.panel, in: RoundedRectangle(cornerRadius: 26, style: .continuous))

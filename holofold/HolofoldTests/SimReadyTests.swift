@@ -190,12 +190,31 @@ final class SimReadyTests: XCTestCase {
         let image = UIImage(data: picture())
         var paint = SimModel.Paint(tint: SIMD4<Float>(0.9, 0.8, 0.7, 0.35), roughness: 0.2, metalness: 0, glow: .zero,
                                    color: nil, normal: nil, settings: nil, glass: true, roughMap: false, metalMap: false, occlusionMap: false)
+        // Du verre clair : il ne voile pas ce qui est derrière lui, et il n'est jamais plus opaque que permis.
         let glass = SimModel.skin(paint, pictures: [image])
-        XCTAssertEqual(glass.transparency, 0.35, accuracy: 1e-5)
+        XCTAssertEqual(glass.transparency, CGFloat(SimModel.clearGlass), accuracy: 1e-5)
+        XCTAssertLessThan(SimModel.clearGlass, 0.35)
         XCTAssertTrue(glass.isDoubleSided)
         XCTAssertFalse(glass.writesToDepthBuffer)
-        XCTAssertTrue(glass.diffuse.contents is UIColor, "sans image : sa teinte")
-        XCTAssertNil(glass.normal.contents)
+        XCTAssertEqual(glass.diffuse.contents as? UIColor, UIColor.black, "sans image : il ne diffuse rien")
+        XCTAssertFalse(glass.normal.contents is UIImage, "pas d'image de relief")
+        paint.tint.w = 0.12
+        XCTAssertEqual(SimModel.skin(paint, pictures: [image]).transparency, 0.12, accuracy: 1e-5)
+        // Une matière translucide qui a son image garde sa couleur et l'opacité du fichier.
+        paint.tint.w = 0.35
+        paint.color = 0
+        let blade = SimModel.skin(paint, pictures: [image])
+        XCTAssertTrue(blade.diffuse.contents is UIImage)
+        XCTAssertEqual(blade.transparency, 0.35, accuracy: 1e-5)
+        XCTAssertFalse(blade.writesToDepthBuffer)
+        // Sans verre, la teinte du fichier sert de couleur.
+        paint.glass = false
+        paint.color = nil
+        XCTAssertNotEqual(SimModel.skin(paint, pictures: [image]).diffuse.contents as? UIColor, UIColor.black)
+        // Les lampes de l'objet restent douces : celle de derrière plus faible que celle de devant.
+        XCTAssertGreaterThan(SimReady.lampUnits.back, 0)
+        XCTAssertLessThan(SimReady.lampUnits.back, SimReady.lampUnits.front)
+        XCTAssertLessThanOrEqual(SimReady.lampUnits.front, 20)
 
         // L'image de réglages : l'occlusion dans le rouge, la rugosité dans le vert, le métal dans le bleu.
         paint = SimModel.Paint(tint: SIMD4<Float>(1, 1, 1, 1), roughness: 0.5, metalness: 1, glow: .zero,

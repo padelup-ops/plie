@@ -136,18 +136,28 @@ jobs:
           astrolabe|-shot gyro -fold 95 -unlock 1
           cristaux|-shot crystal -fold 95 -unlock 1
           bonsai|-shot bonsai -fold 95 -unlock 1
-          ventilateur|-shot simfan -fold 95
+          ventilateur|-shot simfan -fold 95 -spin 25
           ventilateur-cote|-shot simfan -fold 95 -spin 60 -view 335,45,42
-          reveil|-shot simclock -fold 95
+          reveil|-shot simclock -fold 95 -spin 25
           reveil-dos|-shot simclock -fold 95 -spin 180
-          lampe|-shot simlamp -fold 95 -unlock 1
-          balance|-shot simscale -fold 95 -unlock 1
-          guitare|-shot simguitar -fold 95 -unlock 1
-          casque|-shot simphones -fold 95 -unlock 1
-          theiere|-shot simteapot -fold 95 -unlock 1
-          grenouille|-shot simfrog -fold 95 -unlock 1
-          lion|-shot simlion -fold 95 -unlock 1
-          pixiu|-shot simpixiu -fold 95 -unlock 1
+          lampe|-shot simlamp -fold 95 -unlock 1 -spin 25
+          balance|-shot simscale -fold 95 -unlock 1 -spin 25
+          guitare|-shot simguitar -fold 95 -unlock 1 -spin 25
+          casque|-shot simphones -fold 95 -unlock 1 -spin 25
+          theiere|-shot simteapot -fold 95 -unlock 1 -spin 25
+          grenouille|-shot simfrog -fold 95 -unlock 1 -spin 25
+          lion|-shot simlion -fold 95 -unlock 1 -spin 25
+          pixiu|-shot simpixiu -fold 95 -unlock 1 -spin 25
+          lumiere-theiere-0|-shot simteapot -fold 95 -unlock 1 -spin 25 -simlight 0
+          lumiere-theiere-2|-shot simteapot -fold 95 -unlock 1 -spin 25 -simlight 2
+          lumiere-theiere-4|-shot simteapot -fold 95 -unlock 1 -spin 25 -simlight 4
+          lumiere-ventilateur-0|-shot simfan -fold 95 -unlock 1 -spin 25 -simlight 0
+          lumiere-ventilateur-2|-shot simfan -fold 95 -unlock 1 -spin 25 -simlight 2
+          lumiere-ventilateur-4|-shot simfan -fold 95 -unlock 1 -spin 25 -simlight 4
+          lumiere-casque-0|-shot simphones -fold 95 -unlock 1 -spin 25 -simlight 0
+          lumiere-casque-2|-shot simphones -fold 95 -unlock 1 -spin 25 -simlight 2
+          lumiere-casque-4|-shot simphones -fold 95 -unlock 1 -spin 25 -simlight 4
+          reveil-face|-shot simclock -fold 95 -spin 0 -view 0,12,38
           miroir|-shot mirror -fold 95 -face 0.7,0.8,0,0.6,0.35,0.1,-0.12
           miroir-repos|-shot mirror -fold 95
           robot|-shot robot -fold 95 -unlock 1

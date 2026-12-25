@@ -274,12 +274,23 @@ struct SimModel {
         m.isDoubleSided = true
         if paint.glass {
             // Du verre : on voit à travers, et ses reflets restent.
-            m.transparency = CGFloat(paint.tint.w)
+            if m.diffuse.contents is UIImage {
+                // Une matière translucide qui a sa couleur (une pale de plastique) : elle la garde.
+                m.transparency = CGFloat(paint.tint.w)
+            } else {
+                // Du verre clair : il ne renvoie pas de lumière diffuse, sinon il voilerait de blanc ce qui est
+                // derrière lui (le cadran du réveil). Il assombrit à peine et il reflète.
+                m.diffuse.contents = UIColor.black
+                m.transparency = CGFloat(min(paint.tint.w, SimModel.clearGlass))
+            }
             m.transparencyMode = .dualLayer
             m.writesToDepthBuffer = false
         }
         return m
     }
+
+    /// L'opacité la plus forte d'un verre clair. C'est une valeur choisie, pas une valeur du fichier.
+    static let clearGlass: Float = 0.2
 }
 
 /// Lit des nombres petit-boutistes dans un bloc d'octets, sans jamais dépasser la fin.
@@ -374,6 +385,18 @@ enum SimReady {
         return model
     }
 
+    /// La puissance des deux lampes de l'objet, s'il mesurait un mètre de haut : celle de devant, celle de derrière.
+    /// Elles ne font qu'adoucir les ombres : avec huit fois plus, les objets clairs (la théière, le ventilateur)
+    /// étaient brûlés et le casque noir devenait gris.
+    static let lampUnits: (front: Float, back: Float) = (7, 3.5)
+
+    #if DEBUG
+    /// Pour régler l'éclairage sur les captures : « -simlight 2 » double la puissance des deux lampes.
+    static let lampScale: Float = UserDefaults.standard.string(forKey: "simlight").flatMap { Float($0) } ?? 1
+    #else
+    static let lampScale: Float = 1
+    #endif
+
     /// L'objet exposé : le modèle sur son axe, et deux lampes douces qui tournent avec lui.
     static func exhibit(_ id: String) -> Exhibit? {
         guard let model = SimReady.model(id) else { return nil }
@@ -388,7 +411,9 @@ enum SimReady {
         e.node.addChildNode(body)
 
         // Elles n'éclairent que lui : en tournant, elles passeraient sinon tout près du mur.
-        let spots: [(place: SIMD3<Float>, unit: Float)] = [(SIMD3<Float>(0.5, 1.2, 1.4), 60), (SIMD3<Float>(-0.6, 0.9, -1.3), 30)]
+        let spots: [(place: SIMD3<Float>, unit: Float)] = [
+            (SIMD3<Float>(0.5, 1.2, 1.4), lampUnits.front * lampScale), (SIMD3<Float>(-0.6, 0.9, -1.3), lampUnits.back * lampScale),
+        ]
         var lit: [(lamp: SCNLight, unit: Float)] = []
         for spot in spots {
             let lamp = SCNLight()
