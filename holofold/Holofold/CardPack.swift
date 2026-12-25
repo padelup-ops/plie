@@ -48,7 +48,8 @@ struct HoloCard: Equatable, Identifiable {
 
 enum Cards {
     static let legendary: Set<String> = ["trex", "diplodocus", "holo", Monuments.id]
-    static let rare: Set<String> = ["planet", "jupiter", "rocket", "crystal", Robot.id, Mirror.id, SpaceRun.id, Tunnel.id]
+    static let rare: Set<String> = ["planet", "jupiter", "rocket", "crystal", Robot.id, Mirror.id, SpaceRun.id, Tunnel.id,
+                                    "simpixiu", "simlion"]
     private static let tints: [String: UInt32] = [
         "earth": 0x2E86FF, "moon": 0xB8C4D6, "planet": 0xE8B96A, "jupiter": 0xD98A4E, "mars": 0xE2553A,
         "trex": 0x57C44F, "diplodocus": 0x3FB8A0, "rocket": 0xFF6B3D, "lighthouse": 0xFFC83D, "gyro": 0xC9A227,

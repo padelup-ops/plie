@@ -280,6 +280,9 @@ struct RootView: View {
         case TestCube.id:
             return T("La tige dorée doit rester droite au pli, et la règle mesurer 5 cm.",
                      "The golden rod must stay straight across the fold, and the ruler must measure 5 cm.")
+        case let id where SimReady.isOne(id):
+            // La licence de ces modèles demande que leur auteur soit cité là où ils sont montrés.
+            return TF("Modèle 3D : %@", "3D model: %@", SimReady.credit)
         default:
             return nil
         }
@@ -1541,6 +1544,16 @@ private struct SettingsView: View {
                     Button(T("Réglage guidé de la vue", "Guided view setup")) { exam() }
                     Button(T("Régler le pli et la taille réelle", "Adjust the fold and the true size")) { calibrate() }
                     NavigationLink(T("Guide d'installation", "Setup guide")) { GuideView(done: nil) }
+                }
+                Section(T("Crédits", "Credits")) {
+                    Text(T("Objets 3D réalistes : jeu de données « SimReady Assets » de NVIDIA, licence Creative Commons Attribution 4.0 (CC BY 4.0). Fold Holo a allégé ces modèles et effacé deux inscriptions du réveil ; NVIDIA ne cautionne pas l'app. Dinosaures : Quaternius (CC0). Cartes des astres : NASA et USGS (domaine public).",
+                           "Realistic 3D objects: NVIDIA's “SimReady Assets” dataset, Creative Commons Attribution 4.0 licence (CC BY 4.0). Fold Holo simplified these models and erased two inscriptions from the alarm clock; NVIDIA does not endorse the app. Dinosaurs: Quaternius (CC0). Planet maps: NASA and USGS (public domain)."))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    Text(verbatim: SimReady.source + "\n" + SimReady.license)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
                 }
                 Section(T("Confidentialité", "Privacy")) {
                     Text(T("Fold Holo utilise la caméra avant pour savoir où sont vos yeux, voir votre main et, dans le miroir holographique, lire les expressions de votre visage. Les images sont analysées sur l'appareil, à l'instant, puis oubliées : rien n'est enregistré, rien n'est envoyé, et l'app ne se connecte à aucun serveur.",

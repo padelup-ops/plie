@@ -82,7 +82,8 @@ enum Gallery {
     /// Le sapin des fêtes : c'est lui que projette la surprise de fin d'année (voir `Festive`).
     static let festive = "festive"
     /// Les objets offerts. Les autres, et l'importation de modèles 3D, viennent avec Fold Holo Pro (voir Shop.swift).
-    static let free: Set<String> = [first, festive, SpaceRun.id, Tunnel.id, Monuments.id, Mirror.id, TestCube.id, CardPack.id, Twist.id]
+    static let free: Set<String> = [first, festive, SpaceRun.id, Tunnel.id, Monuments.id, Mirror.id, TestCube.id, CardPack.id, Twist.id,
+                                    "simfan", "simclock"]
 
     /// Cet objet est-il offert ? La mire de réglage n'est pas un objet à vendre.
     static func isFree(_ id: String) -> Bool { free.contains(id) || id == grid }
@@ -90,7 +91,7 @@ enum Gallery {
     static let afloat: Float = 0.5
 
     static var all: [ExhibitInfo] {
-        [
+        let opening = [
             ExhibitInfo(id: "earth", symbol: "globe.europe.africa.fill", name: T("Terre", "Earth")),
             ExhibitInfo(id: Mirror.id, symbol: "face.smiling", name: T("Miroir holographique", "Holo mirror")),
             ExhibitInfo(id: CardPack.id, symbol: "rectangle.stack.fill", name: T("Pochette surprise", "Card pack")),
@@ -99,6 +100,10 @@ enum Gallery {
             ExhibitInfo(id: Tunnel.id, symbol: "square.stack.3d.down.right", name: T("Tunnel lumineux", "Light tunnel")),
             ExhibitInfo(id: SpaceRun.id, symbol: "scope", name: T("Bataille spatiale", "Space battle")),
             ExhibitInfo(id: festive, symbol: "gift.fill", name: T("Sapin de Noël", "Christmas tree")),
+        ]
+        // Les objets de NVIDIA SimReady (voir SimReady.swift) : de vrais objets, avec leurs matières.
+        let objects = SimReady.items.map { ExhibitInfo(id: $0.id, symbol: $0.symbol, name: T($0.french, $0.english)) }
+        return opening + objects + [
             ExhibitInfo(id: "holo", symbol: "sparkles", name: T("Hologramme", "Hologram")),
             ExhibitInfo(id: Robot.id, symbol: "cpu", name: T("Robot", "Robot")),
             ExhibitInfo(id: Chart.id, symbol: "chart.line.uptrend.xyaxis", name: T("Courbes en relief", "3D chart")),
@@ -145,6 +150,7 @@ enum Gallery {
         case Chart.id: return Chart.exhibit()
         case TestCube.id: return TestCube.exhibit()
         case "trex", "diplodocus": return Dinosaur.exhibit(id) ?? planet()
+        case _ where SimReady.isOne(id): return SimReady.exhibit(id) ?? planet()
         case grid: return testGrid()
         case DepthScene.id: return DepthScene.build()
         case imported: return model() ?? planet()

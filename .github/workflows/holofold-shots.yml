@@ -128,6 +128,18 @@ jobs:
           astrolabe|-shot gyro -fold 95 -unlock 1
           cristaux|-shot crystal -fold 95 -unlock 1
           bonsai|-shot bonsai -fold 95 -unlock 1
+          ventilateur|-shot simfan -fold 95
+          ventilateur-cote|-shot simfan -fold 95 -spin 60 -view 335,45,42
+          reveil|-shot simclock -fold 95
+          reveil-dos|-shot simclock -fold 95 -spin 180
+          lampe|-shot simlamp -fold 95 -unlock 1
+          balance|-shot simscale -fold 95 -unlock 1
+          guitare|-shot simguitar -fold 95 -unlock 1
+          casque|-shot simphones -fold 95 -unlock 1
+          theiere|-shot simteapot -fold 95 -unlock 1
+          grenouille|-shot simfrog -fold 95 -unlock 1
+          lion|-shot simlion -fold 95 -unlock 1
+          pixiu|-shot simpixiu -fold 95 -unlock 1
           miroir|-shot mirror -fold 95 -face 0.7,0.8,0,0.6,0.35,0.1,-0.12
           miroir-repos|-shot mirror -fold 95
           robot|-shot robot -fold 95 -unlock 1
