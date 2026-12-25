@@ -60,7 +60,8 @@ jobs:
       CATEGORIES: ENTERTAINMENT,GRAPHICS_AND_DESIGN
       # Gratuit, avec un achat intégré (Fold Holo Pro) qui ouvre tous les objets et l'importation.
       APP_PRICE: "0"
-      # Cartes des astres (NASA, USGS : domaine public) et dinosaures (CC0) : du contenu de tiers, dont on a les droits.
+      # Cartes des astres (NASA, USGS : domaine public), dinosaures (CC0) et objets de NVIDIA SimReady (CC BY 4.0,
+      # crédités dans l'app) : du contenu de tiers, dont on a les droits.
       CONTENT_RIGHTS: USES_THIRD_PARTY_CONTENT
     steps:
       - uses: actions/checkout@v5

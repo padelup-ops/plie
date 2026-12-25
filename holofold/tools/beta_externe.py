@@ -32,22 +32,20 @@ DESCRIPTION = {
              "perspective right.",
 }
 WHATS_NEW = {
-    "fr-FR": "Merci ! Vos essais et vos remarques font avancer Fold Holo à chaque version. Merci d'y passer du temps.\n"
-             "Corrigé dans cette version : après avoir déchiré la Pochette surprise, la carte ne s'affichait pas. Elle sort maintenant de la pochette. Le Cube casse-tête est aussi un peu plus petit.\n"
-             "Pliez l'iPhone Duo à angle droit et regardez le coin. À essayer : la Pochette surprise (« Déchirer la pochette », puis « Ouvrir une autre ») et le Cube casse-tête (glissez le doigt sur une ligne ou une colonne du pavé).\n"
-             "SONDAGE, une seule question : avez-vous hâte que Fold Holo sorte sur l'App Store ?\n"
-             "A. Oui, très hâte\n"
-             "B. Oui, un peu\n"
-             "C. Pas encore : il manque quelque chose (dites-nous quoi)\n"
-             "Pour répondre : dans TestFlight, ouvrez Fold Holo, touchez « Envoyer un commentaire bêta » et écrivez A, B ou C. Une capture d'écran faite dans l'app permet aussi de répondre.",
-    "en-US": "Thank you! Your testing and your comments move Fold Holo forward with every version. Thanks for the time you give it.\n"
-             "Fixed in this version: after ripping the Card pack, the card did not show. It now comes out of the pack. The Puzzle cube is also a little smaller.\n"
-             "Fold your iPhone Duo at a right angle and look at the corner. To try: the Card pack (\"Rip the pack\", then \"Rip another\") and the Puzzle cube (swipe along a row or a column of the pad).\n"
-             "POLL, one question: are you looking forward to Fold Holo coming out on the App Store?\n"
-             "A. Yes, very much\n"
-             "B. Yes, a little\n"
-             "C. Not yet: something is missing (tell us what)\n"
-             "To answer: in TestFlight, open Fold Holo, tap \"Send Beta Feedback\" and write A, B or C. A screenshot taken in the app also lets you answer.",
+    "fr-FR": "Merci pour vos essais et vos remarques : Fold Holo avance grâce à vous.\n"
+             "Nouveau dans cette version :\n"
+             "- Un nouveau décor : un fond noir semé de points, qu'une vague parcourt quand un objet apparaît.\n"
+             "- Une nouvelle barre en bas de l'écran : touchez le nom de l'objet pour ouvrir la galerie, rangée par onglets (À la une, Objets, Espace, Expériences). Le bouton « ··· » réunit la rotation automatique, les sons, le recentrage et les réglages.\n"
+             "- Dix nouveaux objets réalistes : ventilateur, réveil, lampe, balance, guitare, casque, théière et trois statuettes. Le ventilateur et le réveil sont gratuits. (Modèles 3D : NVIDIA SimReady, CC BY 4.0.)\n"
+             "Pliez l'iPhone Duo à angle droit et regardez le coin.\n"
+             "À nous dire : un objet met-il du temps à apparaître, ou l'image accroche-t-elle quand vous en changez ? Dans TestFlight, ouvrez Fold Holo et touchez « Envoyer un commentaire bêta ».",
+    "en-US": "Thank you for your testing and your comments: Fold Holo moves forward thanks to you.\n"
+             "New in this version:\n"
+             "- A new backdrop: black, sprinkled with dots; a wave runs across them when an object appears.\n"
+             "- A new bar at the bottom of the screen: tap the object's name to open the gallery, sorted into tabs (Featured, Objects, Space, Experiences). The \"···\" button gathers auto-rotation, sounds, recentring and settings.\n"
+             "- Ten new realistic objects: fan, alarm clock, lamp, scale, guitar, headphones, teapot and three statuettes. The fan and the alarm clock are free. (3D models: NVIDIA SimReady, CC BY 4.0.)\n"
+             "Fold your iPhone Duo at a right angle and look at the corner.\n"
+             "Tell us: does an object take time to appear, or does the picture stutter when you switch objects? In TestFlight, open Fold Holo and tap \"Send Beta Feedback\".",
 }
 REVIEW_NOTES = ("Fold Holo needs an iPhone Duo folded at a right angle (bottom half flat, top half standing). "
                 "On any other device or posture, an instruction screen explains how to hold the phone. "
