@@ -149,12 +149,6 @@ jobs:
           lion|-shot simlion -fold 95 -unlock 1 -spin 25
           pixiu|-shot simpixiu -fold 95 -unlock 1 -spin 25
           reveil-face|-shot simclock -fold 95 -spin 0
-          verre-reveil-white|-shot simclock -fold 95 -unlock 1 -spin 0 -simglass white
-          verre-reveil-hide|-shot simclock -fold 95 -unlock 1 -spin 0 -simglass hide
-          verre-balance-white|-shot simscale -fold 95 -unlock 1 -spin 25 -simglass white
-          verre-balance-hide|-shot simscale -fold 95 -unlock 1 -spin 25 -simglass hide
-          verre-lampe-white|-shot simlamp -fold 95 -unlock 1 -spin 25 -simglass white
-          verre-lampe-hide|-shot simlamp -fold 95 -unlock 1 -spin 25 -simglass hide
           miroir|-shot mirror -fold 95 -face 0.7,0.8,0,0.6,0.35,0.1,-0.12
           miroir-repos|-shot mirror -fold 95
           robot|-shot robot -fold 95 -unlock 1

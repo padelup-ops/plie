@@ -1391,10 +1391,23 @@ gravée deux fois sur une pièce) : elles sont effacées de ses images, y compri
   texture — v est retourné, SceneKit le compte vers le bas).
 - **Les matières** sont physiques ; l'image de réglages est lue canal par canal
   (`SCNMaterialProperty.textureComponents`). Toutes sont visibles des deux côtés, comme le déclarent les fichiers
-  d'origine. Le verre est transparent (`dualLayer`) et n'écrit pas dans le tampon de profondeur.
+  d'origine.
+- **Le verre.** Sa transparence est celle de son **nœud** (`SCNNode.opacity`, par `SimModel.opacity`), pas celle
+  de sa matière : réglée sur la matière (`transparency`, en mode ordinaire comme en `dualLayer`), elle n'était pas
+  prise en compte et le verre sortait opaque sur les captures — blanc d'abord, noir ensuite. Il est dessiné après
+  le reste de l'objet et n'écrit pas dans le tampon de profondeur. Un verre clair (sans image de couleur : la
+  vitre du réveil, celle de la balance, les panneaux de la lampe) ne renvoie pas de lumière diffuse — avec sa
+  teinte blanche il voilait ce qui est derrière lui — et n'est jamais opaque à plus de 20 % ; une matière
+  translucide qui a sa couleur (les pales du ventilateur) reste opaque à 70 % au moins. **Ces deux seuils sont
+  choisis sur les captures, ce ne sont pas des valeurs du fichier.**
 - **L'objet exposé** (`SimReady.exhibit`) : deux lampes à lui, qui tournent avec lui et n'éclairent ni le mur ni
-  le sol. Un objet bas (le casque, la théière, le pixiu) a son milieu plus bas : il est posé plus près de la
-  charnière.
+  le sol. Leur puissance (`lampUnits` : 3 devant, 1,5 derrière, pour un objet d'un mètre) a été réglée sur les
+  captures : à 60 et 30, la théière, le ventilateur et l'abat-jour étaient brûlés et le casque noir paraissait
+  gris ; à 7 et 3,5 le flanc de la théière l'était encore ; sans lampes du tout l'objet tient déjà, éclairé par le
+  projecteur de la pièce. Un objet bas (le casque, la théière, le pixiu) a son milieu plus bas : il est posé plus
+  près de la charnière.
+- **Pour régler sur les captures** (versions de mise au point seulement) : « -simlight 2 » multiplie la puissance
+  des deux lampes ; « -simglass hide » retire le verre, « -simglass white » lui rend sa teinte.
 - Un seul modèle est gardé en mémoire à la fois.
 
 ### Ce qui a été vérifié, et ce qui ne l'a pas été
@@ -1402,6 +1415,20 @@ gravée deux fois sur une pièce) : elles sont effacées de ses images, y compri
 - Hors de l'app : les dix fichiers sont relus par `simready_verif.py` (tout le fichier est consommé, aucun
   indice hors du maillage) et dessinés ; les images de contrôle, regardées, montrent les dix objets de face,
   entiers, avec leurs images au bon endroit. Les deux inscriptions du réveil n'y sont plus.
+- Sur la CI (commit `0d347129`) : compilé ; 263 tests sans échec, dont `SimReadyTests` (le lecteur sur un fichier
+  écrit à la main, les fichiers abîmés refusés, les directions, la géométrie, les matières, le verre, les dix
+  objets embarqués un par un, leur place dans la galerie, les crédits et la licence).
+- Captures regardées, sur le simulateur : les dix objets (`ventilateur`, `reveil`, `lampe`, `balance`, `guitare`,
+  `casque`, `theiere`, `grenouille`, `lion`, `pixiu`), le réveil de face et de dos, le ventilateur de côté. Ils
+  sont entiers, à l'endroit, avec leurs couleurs ; le crédit « Modèle 3D : NVIDIA SimReady · CC BY 4.0 » est
+  affiché au-dessus de chacun. On lit le cadran du réveil et celui de la balance à travers leur vitre, et
+  l'abat-jour rouge à travers ses panneaux. Les captures de réglage (lampes à 0, ×2, ×4 ; verre retiré, verre
+  teinté) ont servi à choisir, puis ont été retirées de la liste.
+- Ce qui reste visible : l'intérieur de la théière, que le projecteur de la pièce éclaire d'en haut, est blanc
+  uni ; le bas du cadran de la balance aussi. La théière du jeu de données n'a pas de couvercle.
+- **Non vérifié** : rien n'a été vu sur un iPhone Duo. Le sens du relief (les images de normales) n'a pas été
+  comparé à une référence : aucun défaut visible sur les captures, sans plus. Le temps de chargement d'un objet
+  et la mémoire n'ont pas été mesurés.
 
 ## 25. La pastille, la galerie à onglets et la vague de points (25 décembre 2026)
 
@@ -1457,4 +1484,26 @@ du pli et s'éloigne, sur le mur comme sur le sol, puis s'éteint.
 
 ### Ce qui a été vérifié, et ce qui ne l'a pas été
 
-À compléter après le passage sur la CI.
+- Sur la CI (commit `0d347129`) : compilé ; 263 tests sans échec, dont `ShelfTests` (chaque objet dans un seul
+  rayon, les dix objets à la une, les vignettes, les couleurs) et `testTheDotsRippleWhenAnObjectArrives` (la
+  vague part de zéro, s'éloigne, s'éteint, et la matière du semis la porte).
+- Captures regardées, sur le simulateur : `terre-commandes` (la pastille), `galerie`, `galerie-objets`,
+  `galerie-objets-pro`, `galerie-espace`, `galerie-experiences` (les quatre rayons, les cadenas, l'objet exposé
+  cerclé), `taille` (le curseur au-dessus de la pastille), `accueil` et les consignes (le semis à plat derrière le
+  texte), `vague` (à 0,35 s : un anneau de points grossis, restés sur le semis) et `vague-fin` (à 0,8 s : plus
+  rien à l'écran), `terre` (au repos : le fond de la section 23, inchangé).
+- Deux défauts vus sur ces captures et corrigés : l'expression des onglets, que le compilateur renonçait à typer
+  (découpée en petites fonctions) ; la deuxième rangée de la grille, qui coupait ses noms sur deux lignes
+  (hauteur passée de 176 à 192 points, revue sur `galerie`).
+- **Non vérifié** : rien n'a été vu sur un iPhone Duo. Le menu « ··· » n'a pas été vu ouvert (aucune capture ne
+  l'ouvre) ; ses neuf entrées appellent les mêmes fonctions que les anciennes touches. Aucun test ne touche
+  l'écran : le passage d'un onglet à l'autre est vu par captures, pas joué. Les noms des rayons dans les douze
+  autres langues n'ont pas été vus à l'écran (ils rétrécissent s'ils sont trop longs). La vague n'a été vue que
+  figée, à deux instants.
+
+### Les envois
+
+- **Build 61** (commit `0d2d0650`, le fond noir à points seul) : envoyé aux testeurs internes le 25 décembre à
+  04 h 43 UTC, au troisième essai — aux deux premiers, GitHub n'a fourni aucune machine Mac en quinze minutes.
+- La version qui porte les objets de SimReady, la pastille, la galerie et la vague part ensuite, aux testeurs
+  internes aussi (commit `0d347129` pour le code).
