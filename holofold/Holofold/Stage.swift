@@ -68,36 +68,17 @@ final class Room {
 
     // Le coin. Les points sont semés sur le sol et sur le mur du décor, derrière les deux moitiés de l'écran :
     // quand la tête bouge, ils défilent comme le fond d'une vitrine, et l'objet, lui, reste fixé sur le pli.
-    /// Le mur, derrière la moitié relevée : du noir pur et de petits points blancs, sans éclairage. Il est dessiné
-    /// en premier et ne cache rien : ce qui passe derrière lui (le bout d'une queue) reste visible au lieu
-    /// d'être coupé.
+    /// Le mur, derrière la moitié relevée, et le sol, derrière la moitié à plat : du noir pur et un semis fin de
+    /// points, sans éclairage. Le sol est du même noir que le mur : rien ne se dessine sur la pliure, d'où que
+    /// l'on regarde, ni l'arête du sol et du mur ni le pli de la dalle. Ils sont dessinés en premier et ne
+    /// cachent rien : ce qui passe derrière eux (le bout d'une queue) reste visible au lieu d'être coupé.
     private let dotSkin: SCNMaterial = {
         let m = Mat.black
-        Room.sow(m, Tex.dot)
+        Room.sow(m, Tex.dots)
         m.writesToDepthBuffer = false
         m.readsFromDepthBuffer = false
         return m
     }()
-    /// Le sol, derrière la moitié à plat : le même semis que le mur, sur un gris qui sort du noir. Au pied du mur
-    /// le sol est noir comme lui, et il prend son gris en venant vers le spectateur : une table qui sort de
-    /// l'ombre. Rien de clair ne se dessine donc sur la pliure, d'où que l'on regarde : ni l'arête du sol et du
-    /// mur, ni le pli de la dalle lui-même, ne s'y découpent en un trait sombre. Sans éclairage non plus.
-    private let floorDotSkin: SCNMaterial = {
-        let m = Mat.black
-        m.diffuse.contents = Tex.floorFade
-        m.diffuse.wrapS = .repeat
-        m.diffuse.wrapT = .clamp
-        m.diffuse.mipFilter = .linear
-        m.diffuse.intensity = 0.9
-        Room.sow(m, Tex.dot)
-        m.writesToDepthBuffer = false
-        m.readsFromDepthBuffer = false
-        return m
-    }()
-    /// Où le sol sort du noir et où il a tout son gris, en parts de la distance de l'objet au mur. La pliure
-    /// montre le sol à moins d'une fois cette distance du mur (l'œil à la verticale), et à moins de la moitié
-    /// pour un œil à moins de 65° au-dessus de la table : jusque-là le sol est noir, ou presque.
-    static let floorFade: ClosedRange<Float> = 0.3...1.5
     /// L'ombre de l'objet sur la moitié à plat : une surface qui ne montre rien d'autre que l'ombre portée. Là
     /// où il n'y a pas d'ombre elle est invisible, et le noir reste le même noir que sur la moitié relevée.
     private let shadowSkin: SCNMaterial = {
@@ -133,14 +114,13 @@ final class Room {
         return m
     }()
 
-    /// Le semis de points d'une matière : un point par carreau, répété.
-    private static func sow(_ m: SCNMaterial, _ speck: UIImage) {
-        m.emission.contents = speck
+    /// Le semis de points d'une matière : le carreau du semis, répété.
+    private static func sow(_ m: SCNMaterial, _ tile: UIImage) {
+        m.emission.contents = tile
         m.emission.wrapS = .repeat
         m.emission.wrapT = .repeat
         m.emission.mipFilter = .linear
         m.emission.maxAnisotropy = 8
-        m.emission.intensity = 0.9
     }
 
     init() {
@@ -199,8 +179,8 @@ final class Room {
 
     /// Vrai quand ce qui est construit est le coin de l'écran plié, avec son semis de points.
     private(set) var dotted = false
-    /// De combien de points le sol et le mur du coin débordent de l'écran, de chaque côté.
-    static let overflow: Float = 34
+    /// De combien de points, au moins, le sol et le mur du coin débordent de l'écran, de chaque côté.
+    static let overflow: Float = 40
     /// L'anneau de lumière sous l'objet du coin, quand il existe, et les faisceaux qui en montent.
     private var halo: SCNNode?
     private var beams: SCNNode?
@@ -342,7 +322,7 @@ final class Room {
         }
     }
 
-    /// Le coin : un mur noir et un sol gris portent le même semis de points, l'objet est posé sur ce sol au milieu
+    /// Le coin : un mur et un sol noirs portent le même semis de points, l'objet est posé sur ce sol au milieu
     /// d'un anneau de lumière, et tout ce décor est reculé derrière l'écran pour que le milieu de l'objet tombe
     /// sur le pli.
     private func buildDotted(_ k: Key) {
@@ -358,20 +338,15 @@ final class Room {
         // Le sol et le mur. Ils débordent largement des deux moitiés de l'écran : en bougeant la tête, le
         // spectateur en découvre ce qui était caché derrière les bords. Les rangées de points partent de l'arête
         // des deux côtés : le semis est le même sur le mur et sur le sol, et aucune rangée ne tombe sur l'arête.
-        let tiles = 1 / plan.pitch
-        let more = Room.overflow * plan.pitch, side = W / 2 + more
+        // Leurs côtés sont à un nombre entier de carreaux et demi de l'axe de l'écran : un grand point, au
+        // milieu de son carreau, tombe sur l'axe, et le semis est le même à gauche et à droite.
+        let tile = Float(Tex.dotsAcross) * plan.pitch, tiles = 1 / tile
+        let more = Room.overflow * plan.pitch
+        let side = ((W / 2 + more) / tile).rounded(.up) * tile + tile / 2
         let wall = part(Shape.quad(onWall(-side, 0), onWall(side, 0), onWall(side, H + more), onWall(-side, H + more), tiles: tiles), dotSkin, in: shell)
         wall.castsShadow = false
         wall.renderingOrder = -20
-        let sheet = part(Shape.quad(p(side, 0, 0), p(-side, 0, 0), p(-side, 0, F + more), p(side, 0, F + more), tiles: tiles), floorDotSkin, in: shell)
-        // Le gris du sol monte entre deux distances du mur. Les coordonnées de texture du sol comptent les
-        // carreaux du semis depuis le mur : elles sont ramenées à 0 là où le sol sort du noir, 1 là où il est gris.
-        let dark = plan.anchor.z * Room.floorFade.lowerBound
-        let lit = max(dark + 0.004, plan.anchor.z * Room.floorFade.upperBound)
-        var ramp = SCNMatrix4Identity
-        ramp.m22 = 1 / (tiles * (lit - dark))
-        ramp.m42 = -dark / (lit - dark)
-        floorDotSkin.diffuse.contentsTransform = ramp
+        let sheet = part(Shape.quad(p(side, 0, 0), p(-side, 0, 0), p(-side, 0, F + more), p(side, 0, F + more), tiles: tiles), dotSkin, in: shell)
         sheet.castsShadow = false
         sheet.renderingOrder = -19
         // L'ombre de l'objet, par-dessus les points du sol et avant l'objet.

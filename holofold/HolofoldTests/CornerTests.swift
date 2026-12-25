@@ -146,10 +146,13 @@ final class CornerTests: XCTestCase {
         XCTAssertLessThanOrEqual(shallow.dialDepth + shallow.dialRadius + shallow.dialBand / 2, 0.04 - 0.006 + 1e-6)
         XCTAssertGreaterThanOrEqual(shallow.dialDepth - shallow.dialBand / 2, 0.004 - 1e-6)
 
-        // Le semis : fin, un nombre entier de colonnes, vingt-deux sur cet écran.
-        XCTAssertEqual(layout.width / plan.pitch, 22, accuracy: 1e-3)
+        // Le semis : fin, un nombre entier de colonnes, vingt-cinq sur cet écran (un point tous les 4,4 mm).
+        XCTAssertEqual(layout.width / plan.pitch, 25, accuracy: 1e-3)
+        XCTAssertEqual(plan.pitch, Layout.cornerPitch, accuracy: 0.0001)
         let small = Layout(width: 0.03, wallHeight: 0.05, floorDepth: 0.05, lift: .pi / 2)
-        XCTAssertEqual(small.width / small.cornerShow(spread: 0.5, zoom: 1, advance: 0).pitch, 6, accuracy: 1e-3)
+        XCTAssertEqual(small.width / small.cornerShow(spread: 0.5, zoom: 1, advance: 0).pitch, 7, accuracy: 1e-3)
+        let tiny = Layout(width: 0.02, wallHeight: 0.05, floorDepth: 0.05, lift: .pi / 2)
+        XCTAssertEqual(tiny.width / tiny.cornerShow(spread: 0.5, zoom: 1, advance: 0).pitch, 6, accuracy: 1e-3)
 
         // L'anneau de lumière sous l'objet : un cinquième de la largeur de l'écran, et jamais jusqu'au mur.
         XCTAssertEqual(plan.haloRadius, layout.width * 0.2, accuracy: 1e-6)
@@ -262,46 +265,76 @@ final class CornerTests: XCTestCase {
         XCTAssertEqual(disc.max.z - disc.min.z, 2 * plan.haloRadius, accuracy: 1e-6)
         XCTAssertEqual(parts[3].geometry?.firstMaterial?.blendMode, .add)
         XCTAssertEqual(parts[3].geometry?.firstMaterial?.writesToDepthBuffer, false)
-        // Un mur noir, un sol qui sort du noir : deux matières, sans éclairage ni l'une ni l'autre, et le même
-        // semis de points.
+        // Un mur noir et un sol du même noir : une seule matière, sans éclairage, sans image de fond, et le
+        // même semis de points.
         let wall = parts[0].geometry?.firstMaterial, sheet = parts[1].geometry?.firstMaterial
         XCTAssertNotNil(wall)
-        XCTAssertNotNil(sheet)
-        XCTAssertFalse(wall === sheet)
+        XCTAssertTrue(wall === sheet)
         for skin in [wall, sheet] {
             XCTAssertEqual(skin?.lightingModel, .constant)
             XCTAssertEqual(skin?.writesToDepthBuffer, false)
             XCTAssertEqual(skin?.emission.wrapS, .repeat)
-            XCTAssertTrue(skin?.emission.contents as? UIImage === Tex.dot)
+            XCTAssertEqual(skin?.emission.wrapT, .repeat)
+            XCTAssertTrue(skin?.emission.contents as? UIImage === Tex.dots)
+            XCTAssertEqual(skin?.diffuse.contents as? UIColor, UIColor.black)
         }
-        XCTAssertEqual(pixel(Tex.dot, 0.05, 0.05), [0, 0, 0])
-        XCTAssertGreaterThan(pixel(Tex.dot, 0.5, 0.5).first ?? 0, 200)
-        // Le fond du sol : noir du côté du mur (le haut de l'image), gris du côté du spectateur, et de plus en
-        // plus clair de l'un à l'autre.
-        XCTAssertTrue(sheet?.diffuse.contents as? UIImage === Tex.floorFade)
-        XCTAssertEqual(sheet?.diffuse.wrapT, .clamp)
-        XCTAssertEqual(pixel(Tex.floorFade, 0.5, 0), [0, 0, 0])
-        let grey = pixel(Tex.floorFade, 0.5, 1)
-        XCTAssertEqual(grey.count, 3)
-        for (index, shift) in [16, 8, 0].enumerated() where grey.count == 3 {
-            XCTAssertEqual(Int(grey[index]), Int((Tex.floorGrey >> UInt32(shift)) & 0xFF), accuracy: 1)
+        // Le carreau du semis : cinq points sur cinq sur du noir. De petits points gris clair, et au milieu un
+        // grand point blanc, plus large qu'eux.
+        XCTAssertEqual(Tex.dotsAcross, 5)
+        XCTAssertEqual(Tex.dots.size.width, Tex.dots.size.height)
+        let cell = 1 / CGFloat(Tex.dotsAcross)
+        XCTAssertEqual(pixel(Tex.dots, 0.002, 0.002), [0, 0, 0])
+        for row in 0..<Tex.dotsAcross {
+            for column in 0..<Tex.dotsAcross {
+                let u = (CGFloat(column) + 0.5) * cell, v = (CGFloat(row) + 0.5) * cell
+                let big = row == 2 && column == 2
+                let grey = big ? Tex.bigDot.grey : Tex.smallDot.grey
+                let centre = pixel(Tex.dots, u, v)
+                XCTAssertEqual(centre.count, 3)
+                for (index, shift) in [16, 8, 0].enumerated() where centre.count == 3 {
+                    XCTAssertEqual(Int(centre[index]), Int((grey >> UInt32(shift)) & 0xFF), accuracy: 1, "point \(row), \(column)")
+                }
+                // À mi-chemin de deux points : du noir. Un peu plus loin que le rayon d'un petit point : de la
+                // lumière seulement si le point est le grand.
+                XCTAssertEqual(pixel(Tex.dots, u + cell / 2 - 0.002, v), [0, 0, 0])
+                let edge = pixel(Tex.dots, u + cell * 0.09, v).first ?? 0
+                if big { XCTAssertGreaterThan(edge, 200) } else { XCTAssertEqual(edge, 0) }
+            }
         }
-        var last = 0
-        for step in 0...10 {
-            let level = Int(pixel(Tex.floorFade, 0.5, CGFloat(step) / 10).first ?? 0)
-            XCTAssertGreaterThanOrEqual(level, last - 1, "le gris ne redescend pas")
-            last = level
-        }
-        // Le gris monte entre 0,3 et 1,5 fois la distance de l'objet au mur : au pied du mur, et sous la pliure
-        // pour un œil qui n'est pas à la verticale, le sol est noir. Les coordonnées de texture comptent les
-        // carreaux du semis depuis le mur.
-        if let ramp = sheet?.diffuse.contentsTransform {
-            let tiles = 1 / plan.pitch
-            func shade(at depth: Float) -> Float { depth * tiles * ramp.m22 + ramp.m42 }
-            XCTAssertEqual(ramp.m11, 1, accuracy: 1e-6)
-            XCTAssertEqual(shade(at: plan.anchor.z * 0.3), 0, accuracy: 1e-3)
-            XCTAssertEqual(shade(at: plan.anchor.z * 1.5), 1, accuracy: 1e-3)
-            XCTAssertLessThan(shade(at: 0), 0, "au pied du mur : le noir du haut de l'image")
+        XCTAssertLessThan(Tex.smallDot.radius, Tex.bigDot.radius)
+        XCTAssertLessThan(Tex.smallDot.grey & 0xFF, Tex.bigDot.grey & 0xFF)
+        // Les côtés du sol et du mur sont à un nombre entier de carreaux et demi de l'axe de l'écran : un grand
+        // point tombe sur l'axe, le semis est le même à gauche et à droite. Les rangées sont comptées depuis
+        // l'arête des deux côtés : la première est à un demi-écart d'elle, la première rangée de grands points
+        // à deux écarts et demi.
+        let tile = Float(Tex.dotsAcross) * plan.pitch
+        for part in parts.prefix(2) {
+            let box = part.boundingBox
+            XCTAssertEqual(box.max.x, -box.min.x, accuracy: 1e-6)
+            let across = box.max.x / tile
+            XCTAssertEqual(across - across.rounded(.down), 0.5, accuracy: 1e-3)
+            XCTAssertGreaterThanOrEqual(box.max.x, key.layout.width / 2 + Room.overflow * plan.pitch - 1e-6)
+            guard let coords = part.geometry?.sources(for: .texcoord).first else { XCTFail("pas de coordonnées de texture"); continue }
+            XCTAssertEqual(coords.vectorCount, 4)
+            let read = coords.data.withUnsafeBytes { raw -> [Float] in
+                (0..<coords.vectorCount).flatMap { index -> [Float] in
+                    let at = coords.dataOffset + index * coords.dataStride
+                    if coords.bytesPerComponent == 8 {
+                        return [Float(raw.loadUnaligned(fromByteOffset: at, as: Double.self)),
+                                Float(raw.loadUnaligned(fromByteOffset: at + 8, as: Double.self))]
+                    }
+                    return [raw.loadUnaligned(fromByteOffset: at, as: Float.self),
+                            raw.loadUnaligned(fromByteOffset: at + 4, as: Float.self)]
+                }
+            }
+            XCTAssertEqual(read.count, 8)
+            guard read.count == 8 else { continue }
+            // Le long de l'arête : de 0 à la largeur comptée en carreaux ; en s'éloignant d'elle : depuis 0.
+            XCTAssertEqual(read[0], 0, accuracy: 1e-4)
+            XCTAssertEqual(read[1], 0, accuracy: 1e-4)
+            XCTAssertEqual(read[2], 2 * box.max.x / tile, accuracy: 1e-3)
+            XCTAssertEqual(read[3], 0, accuracy: 1e-4)
+            XCTAssertGreaterThan(read[5], 0)
         }
         // L'anneau : du noir au bord (il n'ajoute rien), de la lumière sur son grand cercle.
         XCTAssertEqual(pixel(Tex.halo, 0.01, 0.01), [0, 0, 0])

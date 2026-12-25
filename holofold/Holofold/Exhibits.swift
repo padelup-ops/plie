@@ -1111,57 +1111,29 @@ enum Tex {
         c.fill(CGRect(x: 0, y: 0, width: 3, height: size.height))
     }
 
-    /// Le gris du sol du coin, derrière la moitié à plat. Le mur, derrière la moitié relevée, est noir.
-    static let floorGrey: UInt32 = 0x353332
-
-    /// Un point du semis, celui du mur comme celui du sol : un petit disque blanc au milieu d'un carreau noir.
-    static let dot: UIImage = draw(128, 128) { c, size in
+    /// Le semis du coin, celui du mur comme celui du sol : un carreau noir de cinq points sur cinq, de petits
+    /// points gris clair et, en son milieu, un grand point blanc. Répété, il donne un semis fin où un point sur
+    /// cinq, dans les deux sens, est plus gros : l'œil y lit des distances, comme sur un papier quadrillé dont une
+    /// ligne sur cinq est plus forte.
+    static let dots: UIImage = draw(CGFloat(dotsAcross) * 128, CGFloat(dotsAcross) * 128) { c, size in
         fill(c, 0x000000)
         c.fill(CGRect(origin: .zero, size: size))
-        fill(c, 0xF2F2F2)
-        let r = size.width * 0.1
-        c.fillEllipse(in: CGRect(x: size.width / 2 - r, y: size.height / 2 - r, width: 2 * r, height: 2 * r))
-    }
-
-    /// Le fond du sol : il sort du noir, en haut de l'image (du côté du mur), pour arriver à son gris en bas (du
-    /// côté du spectateur). La montée est douce aux deux bouts, et tramée : sur une dalle qui rend le noir
-    /// parfaitement, des paliers d'un cran se verraient comme des courbes de niveau.
-    static let floorFade: UIImage = plot(64, 512) { x, y in
-        let t = Float(y) / 511
-        let rise = t * t * (3 - 2 * t)
-        var hash = UInt32(truncatingIfNeeded: (x &* 73_856_093) ^ (y &* 19_349_663))
-        hash ^= hash >> 13
-        hash = hash &* 0x5BD1_E995
-        hash ^= hash >> 15
-        let grain = Float(hash & 0xFFFF) / 65_536
-        let red = Float((Tex.floorGrey >> 16) & 0xFF), green = Float((Tex.floorGrey >> 8) & 0xFF), blue = Float(Tex.floorGrey & 0xFF)
-        return (UInt8(min(255, (red * rise + grain).rounded(.down))),
-                UInt8(min(255, (green * rise + grain).rounded(.down))),
-                UInt8(min(255, (blue * rise + grain).rounded(.down))))
-    }
-
-    /// Une image calculée point par point : `body` donne le rouge, le vert et le bleu du point (x, y), y compté
-    /// depuis le haut.
-    private static func plot(_ width: Int, _ height: Int, _ body: (Int, Int) -> (UInt8, UInt8, UInt8)) -> UIImage {
-        var bytes = [UInt8](repeating: 255, count: width * height * 4)
-        for y in 0..<height {
-            for x in 0..<width {
-                let colour = body(x, y)
-                let at = (y * width + x) * 4
-                bytes[at] = colour.0
-                bytes[at + 1] = colour.1
-                bytes[at + 2] = colour.2
+        let cell = size.width / CGFloat(dotsAcross)
+        for row in 0..<dotsAcross {
+            for column in 0..<dotsAcross {
+                let kind = row == dotsAcross / 2 && column == dotsAcross / 2 ? bigDot : smallDot
+                fill(c, kind.grey)
+                let r = cell * kind.radius
+                let x = (CGFloat(column) + 0.5) * cell, y = (CGFloat(row) + 0.5) * cell
+                c.fillEllipse(in: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r))
             }
         }
-        guard let provider = CGDataProvider(data: Data(bytes) as CFData),
-              let image = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
-                                  space: CGColorSpaceCreateDeviceRGB(),
-                                  bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
-                                  provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent) else {
-            return UIImage()
-        }
-        return UIImage(cgImage: image)
     }
+    /// Le nombre de points d'un côté du carreau du semis : un grand point tous les cinq.
+    static let dotsAcross = 5
+    /// Les deux sortes de points : leur rayon, en écarts entre deux points, et leur gris.
+    static let smallDot: (radius: CGFloat, grey: UInt32) = (0.07, 0xA6A6A6)
+    static let bigDot: (radius: CGFloat, grey: UInt32) = (0.105, 0xF5F5F5)
 
     /// L'anneau de lumière posé sous l'objet du coin : deux cercles fins, entre eux une couronne de petits traits
     /// de longueurs inégales, et une lueur au centre. Du blanc sur du noir : la matière qui le porte l'ajoute à

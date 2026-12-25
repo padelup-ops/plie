@@ -158,6 +158,9 @@ extension Layout {
     static let cornerPivot: Float = 0.45
     /// Le rayon des appuis d'un objet ordinaire, en hauteurs d'objet.
     static let cornerStance: Float = 0.3
+    /// L'écart voulu entre deux points du semis, en mètres. Le décor est reculé derrière l'écran : vu du point de
+    /// vue par défaut, cet écart se dessine sur la moitié à plat à 4 mm environ.
+    static let cornerPitch: Float = 0.0044
 
     /// Le coin à points pour cette disposition.
     /// - `spread` : le rayon que l'objet balaie en tournant, en hauteurs d'objet ;
@@ -193,8 +196,8 @@ extension Layout {
         let centre = max(hinge, floorDepth - front - band / 2 - radius)
         // L'anneau de lumière sous l'objet : un cinquième de la largeur de l'écran, sans toucher le mur.
         let halo = max(0.004, min(width * 0.2, depth * 0.96))
-        // Le semis : fin, et un nombre entier de colonnes, pour qu'il soit le même à gauche et à droite.
-        let columns = max(6, (width / 0.005).rounded())
+        // Le semis : fin, et un nombre entier de colonnes sur la largeur de l'écran.
+        let columns = max(6, (width / Layout.cornerPitch).rounded())
         return CornerShow(size: size, standDepth: depth, anchor: SIMD3<Float>(0, waist, rest), dialDepth: centre,
                           dialRadius: radius, dialBand: band, haloRadius: halo, pitch: width / columns)
     }
