@@ -1,0 +1,172 @@
+"""CARRURE : dépose les captures d'écran de store/fr et store/en dans la fiche App Store.
+
+Ne touche à rien d'autre : ni textes, ni prix, ni build, ni envoi en vérification. Pour chaque langue déjà
+présente sur la fiche, les six affiches 1290 × 2796 du dossier de cette langue sont envoyées dans l'ordre de
+leur nom. Une langue absente de la fiche n'est pas créée : le rapport le dit.
+
+Peut être relancé sans risque : des captures déjà à jour sont laissées telles quelles. Des captures déposées
+à la main (qui ne viennent pas de store/) sont gardées, sauf avec REPLACE=1.
+
+Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY ; REPLACE=1 pour remplacer des captures venues d'ailleurs.
+Le rapport est public : il ne contient ni nom, ni adresse.
+"""
+import glob
+import hashlib
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+
+import jwt
+
+API = "https://api.appstoreconnect.apple.com"
+HERE = os.path.dirname(os.path.abspath(__file__))
+with open(os.path.join(HERE, "..", "capacitor.config.json"), encoding="utf-8") as f:
+    BUNDLE = json.load(f)["appId"]
+STORE = os.path.join(HERE, "..", "store")
+# 1290 × 2796 : le format 6,7 pouces, que l'App Store réutilise pour les autres tailles d'iPhone.
+SHOT_TYPE = "APP_IPHONE_67"
+EDITABLE = ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY")
+REPLACE = os.environ.get("REPLACE") == "1"
+
+problems = []
+_token = {"at": 0, "value": ""}
+
+
+def bearer():
+    if time.time() - _token["at"] > 600:
+        now = int(time.time())
+        _token["value"] = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": now, "exp": now + 1200,
+                                      "aud": "appstoreconnect-v1"}, os.environ["ASC_PRIVATE_KEY"], algorithm="ES256",
+                                     headers={"kid": os.environ["ASC_KEY_ID"], "typ": "JWT"})
+        _token["at"] = time.time()
+    return _token["value"]
+
+
+def call(method, path, body=None):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(API + path, data=data, method=method,
+                                 headers={"Authorization": "Bearer " + bearer(), "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req) as r:
+            raw = r.read()
+            return json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as e:
+        text = e.read().decode()
+        try:
+            detail = "; ".join(f"{x.get('code')}: {x.get('detail')}" for x in json.loads(text).get("errors", []))
+        except Exception:
+            detail = text[:400]
+        return {"error": e.code, "detail": detail}
+
+
+def fail(label, result=None):
+    problems.append(label)
+    print(f"ÉCHEC  {label}" + (f" -> HTTP {result['error']} {result['detail']}" if result else ""))
+
+
+def files_for(locale):
+    """Les affiches de la langue : store/fr pour fr-FR, fr-CA… ; store/en pour en-US, en-GB…"""
+    return sorted(glob.glob(os.path.join(STORE, locale[:2].lower(), "*.png")))
+
+
+def send(path, set_id):
+    data = open(path, "rb").read()
+    name = os.path.basename(path)
+    r = call("POST", "/v1/appScreenshots", {"data": {
+        "type": "appScreenshots", "attributes": {"fileName": name, "fileSize": len(data)},
+        "relationships": {"appScreenshotSet": {"data": {"type": "appScreenshotSets", "id": set_id}}}}})
+    if "error" in r:
+        fail(f"capture {name}", r)
+        return False
+    shot = r["data"]["id"]
+    try:
+        for op in r["data"]["attributes"].get("uploadOperations", []):
+            req = urllib.request.Request(op["url"], data=data[op["offset"]:op["offset"] + op["length"]], method=op["method"],
+                                         headers={h["name"]: h["value"] for h in op.get("requestHeaders", [])})
+            urllib.request.urlopen(req).read()
+    except urllib.error.URLError as e:
+        fail(f"capture {name} (transfert interrompu : {getattr(e, 'code', '') or e.reason})")
+        call("DELETE", f"/v1/appScreenshots/{shot}")
+        return False
+    r = call("PATCH", f"/v1/appScreenshots/{shot}", {"data": {"type": "appScreenshots", "id": shot, "attributes": {
+        "uploaded": True, "sourceFileChecksum": hashlib.md5(data).hexdigest()}}})
+    if "error" in r:
+        fail(f"capture {name}", r)
+        return False
+    return True
+
+
+apps = call("GET", f"/v1/apps?filter[bundleId]={BUNDLE}")
+if not apps.get("data"):
+    fail(f"fiche introuvable pour {BUNDLE}", apps if "error" in apps else None)
+    sys.exit(1)
+app_id = apps["data"][0]["id"]
+print("FICHE  ok", app_id, "| langue principale", apps["data"][0]["attributes"].get("primaryLocale"))
+
+versions = call("GET", f"/v1/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=10").get("data", [])
+version = next((v for v in versions if v["attributes"].get("appStoreState") in EDITABLE), None)
+if not version:
+    fail("aucune version modifiable : " + ", ".join(
+        f"{v['attributes'].get('versionString')} {v['attributes'].get('appStoreState')}" for v in versions) or "aucune version")
+    sys.exit(1)
+print("VERSION", version["attributes"].get("versionString"), version["attributes"].get("appStoreState"))
+
+locs = call("GET", f"/v1/appStoreVersions/{version['id']}/appStoreVersionLocalizations?limit=50").get("data", [])
+print("LANGUES", ", ".join(sorted(l["attributes"]["locale"] for l in locs)) or "aucune")
+for lang in sorted(d for d in os.listdir(STORE) if os.path.isdir(os.path.join(STORE, d)) and glob.glob(os.path.join(STORE, d, "*.png"))):
+    if not any(l["attributes"]["locale"][:2].lower() == lang for l in locs):
+        print(f"       la fiche n'a pas de langue « {lang} » : les captures de store/{lang} ne sont pas envoyées")
+
+touched = []
+for l in sorted(locs, key=lambda x: x["attributes"]["locale"]):
+    locale = l["attributes"]["locale"]
+    files = files_for(locale)
+    if not files:
+        print(f"       pas de captures ici pour {locale}")
+        continue
+    sets = call("GET", f"/v1/appStoreVersionLocalizations/{l['id']}/appScreenshotSets").get("data", [])
+    shot_set = next((x for x in sets if x["attributes"].get("screenshotDisplayType") == SHOT_TYPE), None)
+    if not shot_set:
+        r = call("POST", "/v1/appScreenshotSets", {"data": {
+            "type": "appScreenshotSets", "attributes": {"screenshotDisplayType": SHOT_TYPE},
+            "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": l["id"]}}}}})
+        if "error" in r:
+            fail(f"jeu de captures {locale}", r)
+            continue
+        shot_set = r["data"]
+    existing = call("GET", f"/v1/appScreenshotSets/{shot_set['id']}/appScreenshots?limit=20").get("data", [])
+    wanted = [hashlib.md5(open(f, "rb").read()).hexdigest() for f in files]
+    have = [(x["attributes"].get("sourceFileChecksum") or "") for x in existing]
+    if have == wanted:
+        print(f"ok     {len(files)} capture(s) {locale} déjà à jour")
+        continue
+    foreign = [h for h in have if h not in wanted]
+    if foreign and not REPLACE:
+        fail(f"{locale} : {len(foreign)} capture(s) déjà sur la fiche ne viennent pas d'ici, elles sont gardées (REPLACE=1 pour les remplacer)")
+        continue
+    for old in existing:
+        call("DELETE", f"/v1/appScreenshots/{old['id']}")
+    sent = sum(1 for f in files if send(f, shot_set["id"]))
+    print(f"ok     {sent} capture(s) envoyée(s) pour {locale}" + (f", {len(existing)} remplacée(s)" if existing else ""))
+    touched.append((locale, shot_set["id"]))
+
+# Apple traite chaque image après l'envoi : on attend qu'elles soient acceptées (ou refusées, avec la raison).
+for locale, set_id in touched:
+    states = []
+    for _ in range(12):
+        shots = call("GET", f"/v1/appScreenshotSets/{set_id}/appScreenshots?limit=20").get("data", [])
+        states = [((x["attributes"].get("assetDeliveryState") or {}).get("state") or "?", x) for x in shots]
+        if all(s in ("COMPLETE", "FAILED") for s, _ in states):
+            break
+        time.sleep(10)
+    print(f"       {locale} :", ", ".join(s for s, _ in states) or "aucune image")
+    for s, x in states:
+        if s != "COMPLETE":
+            errors = (x["attributes"].get("assetDeliveryState") or {}).get("errors") or []
+            fail(f"{locale} {x['attributes'].get('fileName')} : {s} " + "; ".join(str(e.get("description") or e.get("code")) for e in errors))
+
+print("RÉSULTAT", "à revoir : " + " | ".join(problems) if problems else "captures en place")
+sys.exit(1 if problems else 0)

@@ -11,9 +11,14 @@ on:
     branches: [main, "claude/**"]
     paths:
       - "carrure/**"
-      # les tests et les notes ne changent rien à l'app embarquée
+      # les tests, les notes, le site, le film, les captures et les outils ne changent rien à l'app embarquée
       - "!carrure/tests/**"
       - "!carrure/docs/**"
+      - "!carrure/site/**"
+      - "!carrure/film/**"
+      - "!carrure/store/**"
+      - "!carrure/tools/**"
+      - "!carrure/README.md"
       - ".github/workflows/carrure-testflight.yml"
   workflow_dispatch:
 
