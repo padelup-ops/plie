@@ -1,0 +1,86 @@
+# CARRURE : remplit la fiche App Store et, seulement si carrure/store/release.json le demande, envoie la version
+# à la vérification d'Apple. Dans l'ordre : captures d'écran (captures.py), achat intégré (iap.py), puis textes,
+# catégories, âge, prix, pages, coordonnées et build (release.py).
+# Rapport : branche ci-carrure-release (captures.txt, iap.txt, release.txt). Il ne contient ni nom de personne,
+# ni adresse, ni téléphone.
+name: Carrure - fiche et mise en production
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "carrure/tools/release.py"
+      - "carrure/tools/listing.py"
+      - "carrure/tools/iap.py"
+      - "carrure/tools/captures.py"
+      - "carrure/store/release.json"
+      - "carrure/store/iap-review.png"
+      - "carrure/store/fr/**"
+      - "carrure/store/en/**"
+      - ".github/workflows/carrure-release.yml"
+  workflow_dispatch:
+    inputs:
+      build:
+        description: "Numéro du build à publier (vide = celui de carrure/store/release.json, sinon le plus récent)"
+        required: false
+        default: ""
+      submit:
+        description: "1 = envoyer à la vérification d'Apple (0 = tout préparer et dire ce qui manque)"
+        required: false
+        default: ""
+      withdraw:
+        description: "1 = retirer la version de la vérification (rien d'autre)"
+        required: false
+        default: ""
+      status:
+        description: "1 = seulement lire où en sont la version, la vérification et les builds (rien n'est modifié)"
+        required: false
+        default: ""
+
+concurrency:
+  group: carrure-fiche
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      contents: write
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      BUNDLE_ID: ${{ secrets.BUNDLE_ID }}
+      RELEASE_BUILD: ${{ inputs.build }}
+      SUBMIT: ${{ inputs.submit }}
+      WITHDRAW: ${{ inputs.withdraw }}
+      STATUS: ${{ inputs.status }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Remplir la fiche
+        run: |
+          set -o pipefail
+          python3 -m pip install --quiet pyjwt cryptography
+          python3 carrure/tools/listing.py
+          result=0
+          if [ "$STATUS" != "1" ] && [ "$WITHDRAW" != "1" ]; then
+            python3 carrure/tools/captures.py 2>&1 | tee captures.txt || result=1
+            python3 carrure/tools/iap.py 2>&1 | tee iap.txt || result=1
+          fi
+          python3 carrure/tools/release.py 2>&1 | tee release.txt || result=1
+          exit $result
+      - name: Publier le rapport dans la branche ci-carrure-release
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/ci" && cd "$RUNNER_TEMP/ci"
+          git init -q -b ci-carrure-release
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          for f in captures.txt iap.txt release.txt; do cp "$GITHUB_WORKSPACE/$f" "$f" 2>/dev/null || true; done
+          echo "commit ${{ github.sha }} - $(date -u)" > run.txt
+          git add -A
+          git commit -qm "Rapport de la fiche Carrure"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-carrure-release || echo "::warning::Impossible de publier le rapport"

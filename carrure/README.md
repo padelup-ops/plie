@@ -63,7 +63,7 @@ site/            la page d'accueil (index.html, site.css, site.js, images, film 
 film/            le film de lancement : source Canvas, son, plan de montage, film fini
 store/           les affiches de la fiche App Store (fr/, en/) et le script qui les fabrique
 docs/            les textes de la fiche App Store
-tools/           fiche.py : lit l'état de la fiche côté Apple, sans rien modifier
+tools/           la fiche App Store : textes, captures, achat intégré, envoi (voir « La fiche App Store »)
 ```
 
 ## Le dessin
@@ -110,9 +110,12 @@ en bas de page. La page de confidentialité est `/app/privacy.html`.
 
 ## Le film
 
-`film/out/carrure-film.mp4` : 27 secondes, 1920 × 1080, 60 images par seconde, fait avec la méthode et
-les outils de [Cinetic Studio](https://github.com/Leonxlnx/cinetic). Une seule règle visuelle : le « 0 »
-est un disque de fonte, et tout ce qui arrive à l'écran tombe comme un disque. Les écrans sont des
+`film/out/carrure-film.mp4` : 31 secondes, 1920 × 1080, 60 images par seconde, fait avec la méthode et
+les outils de [Cinetic Studio](https://github.com/Leonxlnx/cinetic). Il part du ras-le-bol des abonnements :
+pendant quatre secondes, des étiquettes « par mois », « essai gratuit* », « dernière chance » s'empilent,
+la question « Marre des abonnements ? » s'impose, puis le zéro tombe et balaie tout (aucune marque n'est
+citée). Une seule règle visuelle ensuite : le « 0 » est un disque de fonte, et tout ce qui arrive à
+l'écran tombe comme un disque. Les écrans sont des
 captures de la vraie app (`film/capture.mjs`), avec un historique de huit semaines fabriqué pour
 l'occasion et une réponse de l'App Store simulée pour l'écran du Pass. Le son est une bande originale
 synthétisée par `film/sound.py` (aucun échantillon, aucune musique sous licence).
@@ -127,9 +130,23 @@ points de contact son / image pour le contrôle.
 
 ## La fiche App Store
 
-Les textes (français et anglais), les réglages, l'achat intégré et les notes pour la vérification sont
-dans `docs/app-store.md`. `npm run store:shots` refait les affiches 1290 × 2796 de `store/fr/` et
-`store/en/` à partir de la vraie app.
+La fiche se crée à la main sur App Store Connect (l'API d'Apple ne le permet pas), l'achat intégré aussi.
+Tout le reste est déposé par le flux `.github/workflows/carrure-release.yml`, à chaque poussée sur une
+branche `claude/**` qui touche ces fichiers :
+
+| Fichier | Rôle |
+| --- | --- |
+| `tools/listing.py` | les textes (français, anglais), les adresses, les catégories, l'âge, les notes pour Apple |
+| `tools/captures.py` | dépose les affiches de `store/fr/` et `store/en/` |
+| `tools/iap.py` | complète le Pass : textes, prix, pays, note et capture pour la vérification |
+| `tools/release.py` | catégories, prix, âge, textes, coordonnées, build ; envoie à Apple seulement si on le demande |
+| `store/release.json` | `"submit": true` envoie la version à la vérification ; `false` prépare et dit ce qui manque |
+| `tools/fiche.py` | lit l'état du compte, sans rien modifier (utilisé par le flux TestFlight) |
+
+Le rapport de chaque passage est dans la branche `ci-carrure-release`. La « Confidentialité de l'app »
+(aucune donnée collectée) ne se déclare que sur le site d'App Store Connect. `docs/app-store.md` reprend
+ce qui se saisit à la main. `npm run store:shots` refait les affiches 1290 × 2796 à partir de la vraie app ;
+elles ne citent aucun prix, Apple n'en veut pas dans les captures.
 
 ## iPhone
 

@@ -4,8 +4,9 @@ Ne touche à rien d'autre : ni textes, ni prix, ni build, ni envoi en vérificat
 présente sur la fiche, les six affiches 1290 × 2796 du dossier de cette langue sont envoyées dans l'ordre de
 leur nom. Une langue absente de la fiche n'est pas créée : le rapport le dit.
 
-Peut être relancé sans risque : des captures déjà à jour sont laissées telles quelles. Des captures déposées
-à la main (qui ne viennent pas de store/) sont gardées, sauf avec REPLACE=1.
+Peut être relancé sans risque : des captures déjà à jour sont laissées telles quelles. Quand une affiche change
+ici, les anciennes affiches venues de store/ (reconnues à leur nom, « 01-today.png ») sont remplacées. Des captures
+déposées à la main, sous un autre nom, sont gardées, sauf avec REPLACE=1.
 
 Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY ; REPLACE=1 pour remplacer des captures venues d'ailleurs.
 Le rapport est public : il ne contient ni nom, ni adresse.
@@ -14,6 +15,7 @@ import glob
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -30,6 +32,8 @@ STORE = os.path.join(HERE, "..", "store")
 SHOT_TYPE = "APP_IPHONE_67"
 EDITABLE = ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY")
 REPLACE = os.environ.get("REPLACE") == "1"
+# Le nom de nos affiches : deux chiffres, un tiret, le nom de l'écran.
+OURS = re.compile(r"\d\d-[a-z0-9-]+\.png")
 
 problems = []
 _token = {"at": 0, "value": ""}
@@ -143,7 +147,8 @@ for l in sorted(locs, key=lambda x: x["attributes"]["locale"]):
     if have == wanted:
         print(f"ok     {len(files)} capture(s) {locale} déjà à jour")
         continue
-    foreign = [h for h in have if h not in wanted]
+    foreign = [x for x in existing if (x["attributes"].get("sourceFileChecksum") or "") not in wanted
+               and not OURS.fullmatch(x["attributes"].get("fileName") or "")]
     if foreign and not REPLACE:
         fail(f"{locale} : {len(foreign)} capture(s) déjà sur la fiche ne viennent pas d'ici, elles sont gardées (REPLACE=1 pour les remplacer)")
         continue

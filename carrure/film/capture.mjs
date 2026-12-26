@@ -116,6 +116,13 @@ await tap('#tabs [data-tab="plan"]');
 await shot('plan');
 await tap('#tabs [data-tab="library"]');
 await shot('library');
+// La fiche d'un exercice : muscles, étapes, conseil et ta courbe.
+await tap('.ex-row[data-ex="bench_press"]');
+await page.waitForSelector('#exercise', { timeout: 3000 }).catch(() => problems.push('fiche d\'exercice introuvable'));
+await page.waitForTimeout(700);
+await shot('exercise');
+await tap('#exercise [data-act="close"]');
+await page.waitForTimeout(400);
 await tap('#tabs [data-tab="today"]');
 
 // La séance : trois séries validées l'une après l'autre.

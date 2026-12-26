@@ -1,7 +1,8 @@
 # Carrure : la fiche App Store
 
-Tout ce qu'il faut saisir dans App Store Connect, prêt à copier. Rien ici n'est envoyé à Apple
-automatiquement : la fiche se crée à la main.
+Ce que contient la fiche. La fiche et l'achat intégré se créent à la main ; les textes, les captures, les
+réglages et les détails de l'achat sont ensuite déposés par `tools/release.py`, `tools/captures.py` et
+`tools/iap.py` (flux `carrure-release.yml`). Les textes font foi dans `tools/listing.py` ; ils sont recopiés ici.
 
 ## Avant le premier envoi
 
@@ -16,6 +17,10 @@ automatiquement : la fiche se crée à la main.
 Le flux `.github/workflows/carrure-testflight.yml` compile sur les branches `claude/**` et n'envoie sur TestFlight que
 depuis `main`. `tools/fiche.py` ne fait que lire l'état du compte (identifiant, app, achat).
 
+Reste à faire à la main sur App Store Connect : la « Confidentialité de l'app » (répondre « aucune donnée collectée »),
+que l'API ne permet pas de remplir. L'envoi à la vérification se fait en passant `"submit"` à `true` dans
+`store/release.json`.
+
 ## Adresses
 
 | Champ | Valeur |
@@ -28,7 +33,7 @@ depuis `main`. `tools/fiche.py` ne fait que lire l'état du compte (identifiant,
 
 - Appareils : iPhone seulement (aucune capture iPad à fournir). L'app s'ouvre quand même sur iPad, en format iPhone.
 - Catégorie : Forme et santé. Catégorie secondaire : Sports.
-- Prix : gratuit. Âge : 4+.
+- Prix : gratuit. Âge : calculé par Apple ; seule réponse positive, « sujets de santé ou de bien-être ».
 - Confidentialité de l'app : **aucune donnée collectée** (ni compte, ni serveur, ni mesure d'audience, ni publicité).
 - Chiffrement : l'app n'utilise que le chiffrement du système (déjà déclaré dans `Info.plist` si la clé
   `ITSAppUsesNonExemptEncryption` vaut `false` ; sinon répondre « non »).
@@ -40,14 +45,14 @@ depuis `main`. `tools/fiche.py` ne fait que lire l'état du compte (identifiant,
 **Sous-titre** (30 max) : `Programme, séances et suivi`
 
 **Texte promotionnel** (170 max) :
-Un programme taillé sur tes réponses, des séances guidées série par série et tout ton suivi. Sans compte, sans abonnement, sans pub.
+Marre des abonnements ? Ici, tout ce qui sert à s'entraîner est gratuit : programme sur mesure, séances guidées, suivi complet. Sans compte et sans pub.
 
 **Mots-clés** (100 max) :
 `musculation,muscu,fitness,salle,programme,séance,haltères,sport,entraînement,exercices,force,coach`
 
 **Description** :
 
-Carrure te fait un programme de musculation à ta mesure et te guide séance après séance. Tout ce qui sert à s'entraîner est gratuit, sans limite de temps : pas de compte à créer, pas d'abonnement, pas de publicité.
+Marre des apps de sport qui te font payer tous les mois ? Carrure te fait un programme de musculation à ta mesure et te guide séance après séance. Tout ce qui sert à s'entraîner est gratuit, sans limite de temps : pas d'abonnement, pas de compte à créer, pas de publicité.
 
 UN PROGRAMME À TA MESURE
 Quatre questions, toutes passables : ton objectif, ton niveau, ton matériel, ta semaine. Le programme n'utilise que ce que tu as (salle, maison, barre de traction, ou rien du tout). Chaque exercice se remplace, s'ajoute ou se retire.
@@ -79,14 +84,14 @@ Carrure n'est pas un dispositif médical : les charges, les temps de récupérat
 **Subtitle** : `Program, workouts, tracking`
 
 **Promotional text** :
-A program built from your answers, workouts guided set by set, and all your tracking. No account, no subscription, no ads.
+Tired of subscriptions? Here, everything you need to train is free: a custom program, guided workouts, full tracking. No account and no ads.
 
 **Keywords** :
 `strength,gym,workout,lifting,bodybuilding,fitness,program,dumbbell,barbell,training,exercise,planner`
 
 **Description** :
 
-Carrure builds a strength program around you and guides you through every workout. Everything you need to train is free, with no time limit: no account, no subscription, no ads.
+Tired of fitness apps that charge you every month? Carrure builds a strength program around you and guides you through every workout. Everything you need to train is free, with no time limit: no subscription, no account, no ads.
 
 A PROGRAM THAT FITS YOU
 Four questions, all skippable: your goal, your level, your equipment, your week. The program only uses what you have (gym, home, a pull-up bar, or nothing at all). Every exercise can be swapped, added or removed.
@@ -120,7 +125,7 @@ Carrure is not a medical device: loads, recovery times and nutrition targets are
 | Nom affiché (fr / en) | Pass Carrure / Carrure Pass |
 | Description (fr, 45 max) | Couleurs, équilibre, projection, accent |
 | Description (en, 45 max) | Colours, balance, forecast, muscle focus |
-| Capture pour la vérification | l'écran du Pass (`store/` : image 05) |
+| Capture pour la vérification | l'écran du Pass (`store/iap-review.png`) |
 
 ## Notes pour la vérification
 
@@ -133,6 +138,7 @@ Carrure is not a medical device: loads, recovery times and nutrition targets are
 ## Captures d'écran
 
 Six affiches 1290 × 2796 (iPhone 6,7 et 6,9 pouces) par langue, dans `store/fr/` et `store/en/`, faites à partir de
-la vraie app : le prix, les séances guidées, le suivi, la récupération, le Pass, le programme.
+la vraie app : les trois zéros (abonnement, compte, pub), les séances guidées, le suivi, la récupération,
+la fiche d'un exercice, le programme. Aucune ne cite de prix : Apple n'en veut pas dans les captures.
 `npm run store:shots` les refait. Le film (`film/out/carrure-film.mp4`,
 1920 × 1080) sert pour le site et les réseaux ; un aperçu App Store demande un format portrait, à refaire au besoin.

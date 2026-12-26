@@ -1,16 +1,11 @@
-# CARRURE : dépose les captures d'écran (carrure/store/fr, carrure/store/en) dans la fiche App Store.
+# CARRURE : dépose seulement les captures d'écran (carrure/store/fr, carrure/store/en) dans la fiche App Store.
 # Ne touche à rien d'autre : ni textes, ni prix, ni build, ni envoi en vérification.
+# À lancer à la main : à chaque poussée, c'est « Carrure - fiche et mise en production » qui dépose les captures.
+# Sert surtout à remplacer des captures déposées à la main (replace = 1).
 # Rapport : branche ci-carrure-fiche (captures.txt). Il ne contient ni nom, ni adresse.
 name: Carrure - captures de la fiche
 
 on:
-  push:
-    branches: ["claude/**"]
-    paths:
-      - "carrure/tools/captures.py"
-      - "carrure/store/fr/**"
-      - "carrure/store/en/**"
-      - ".github/workflows/carrure-captures.yml"
   workflow_dispatch:
     inputs:
       replace:
@@ -19,7 +14,7 @@ on:
         default: ""
 
 concurrency:
-  group: carrure-captures
+  group: carrure-fiche
   cancel-in-progress: false
 
 jobs:

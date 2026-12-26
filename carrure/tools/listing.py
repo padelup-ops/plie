@@ -1,0 +1,129 @@
+"""La fiche App Store de Carrure, en français et en anglais, lue par `release.py`.
+
+Lancé seul, vérifie les longueurs imposées par l'App Store :
+
+    python3 carrure/tools/listing.py
+"""
+
+BASE = "https://carrure-app.netlify.app"
+MARKETING = BASE + "/"
+SUPPORT = BASE + "/#questions"
+PRIVACY = BASE + "/app/privacy.html"
+
+# Forme et santé, puis Sports.
+CATEGORIES = ["HEALTH_AND_FITNESS", "SPORTS"]
+
+# Classification par âge : tout est à « non » ou « aucun », sauf ce qui suit.
+# L'app parle d'entraînement, de récupération et d'alimentation : des sujets de santé et de bien-être.
+AGE = {"healthOrWellnessTopics": True}
+
+# Ni le nom, ni le sous-titre, ni les captures ne parlent de prix : Apple le refuse à ces endroits.
+# Le texte promotionnel et la description, eux, peuvent le dire.
+LOCALES = {
+    "fr-FR": {
+        "name": "Carrure : coach de muscu",
+        "subtitle": "Programme, séances et suivi",
+        "promo": "Marre des abonnements ? Ici, tout ce qui sert à s'entraîner est gratuit : programme sur mesure, "
+                 "séances guidées, suivi complet. Sans compte et sans pub.",
+        "keywords": "musculation,muscu,fitness,salle,programme,séance,haltères,sport,entraînement,exercices,force,coach",
+        "description": """Marre des apps de sport qui te font payer tous les mois ? Carrure te fait un programme de musculation à ta mesure et te guide séance après séance. Tout ce qui sert à s'entraîner est gratuit, sans limite de temps : pas d'abonnement, pas de compte à créer, pas de publicité.
+
+UN PROGRAMME À TA MESURE
+Quatre questions, toutes passables : ton objectif, ton niveau, ton matériel, ta semaine. Le programme n'utilise que ce que tu as (salle, maison, barre de traction, ou rien du tout). Chaque exercice se remplace, s'ajoute ou se retire.
+
+CHAQUE SÉRIE GUIDÉE
+La charge à viser d'après ta dernière séance, un chrono de repos qui part tout seul, les disques à mettre sur la barre, et une fiche claire pour chacun des 153 exercices.
+
+TOUT TON SUIVI
+Ton historique complet, une courbe par exercice, tes records, ton poids. Rien de tout ça n'est limité ni verrouillé.
+
+TON CORPS A SON MOT À DIRE
+La carte des muscles prêts et de ceux qui récupèrent, une séance allégée les jours sans, tes besoins en calories et en protéines, une semaine de menus et la liste de courses.
+
+GRATUIT ET PAYANT, EN CLAIR
+Gratuit pour de bon : programme, séances guidées et libres, chrono, charges conseillées, exercices, historique, courbes, records, récupération, forme du jour, nutrition, sauvegarde et export.
+Un seul achat existe, facultatif : le Pass Carrure, payé une fois, pour quatre extras de confort (couleurs de l'app, équilibre musculaire, projection des records, accent sur un muscle). L'écran du Pass ne s'ouvre jamais tout seul et se ferme d'un geste.
+
+TES DONNÉES RESTENT CHEZ TOI
+Tout est enregistré sur ton iPhone. Tu peux exporter ou effacer tes données quand tu veux.
+
+Carrure n'est pas un dispositif médical : les charges, les temps de récupération et les repères de nutrition sont des estimations.""",
+    },
+    "en-US": {
+        "name": "Carrure: Lifting Coach",
+        "subtitle": "Program, workouts, tracking",
+        "promo": "Tired of subscriptions? Here, everything you need to train is free: a custom program, guided "
+                 "workouts, full tracking. No account and no ads.",
+        "keywords": "strength,gym,workout,lifting,bodybuilding,fitness,program,dumbbell,barbell,training,exercise,planner",
+        "description": """Tired of fitness apps that charge you every month? Carrure builds a strength program around you and guides you through every workout. Everything you need to train is free, with no time limit: no subscription, no account, no ads.
+
+A PROGRAM THAT FITS YOU
+Four questions, all skippable: your goal, your level, your equipment, your week. The program only uses what you have (gym, home, a pull-up bar, or nothing at all). Every exercise can be swapped, added or removed.
+
+EVERY SET, GUIDED
+The load to aim for based on your last session, a rest timer that starts by itself, the plates to load on the bar, and clear instructions for each of the 153 exercises.
+
+ALL YOUR PROGRESS
+Your full history, a chart per exercise, your records, your body weight. None of it is limited or locked.
+
+YOUR BODY GETS A SAY
+A map of which muscles are ready and which are recovering, a lighter session on rough days, your calorie and protein targets, a week of menus and the shopping list.
+
+FREE AND PAID, SPELLED OUT
+Free for good: program, guided and free workouts, timer, suggested loads, exercises, history, charts, records, recovery, daily check-in, nutrition, backup and export.
+There is a single optional purchase: the Carrure Pass, paid once, for four comfort extras (app colours, muscle balance, record forecast, focus on one muscle). The Pass screen never opens by itself and closes with one tap.
+
+YOUR DATA STAYS WITH YOU
+Everything is stored on your iPhone. You can export or erase your data at any time.
+
+Carrure is not a medical device: loads, recovery times and nutrition targets are estimates.""",
+    },
+}
+
+# Ce que les testeurs TestFlight lisent sous « À tester ».
+BETA_NOTES = {
+    "fr-FR": "À essayer : les quatre questions du départ (toutes passables), une séance entière avec le chrono de repos, "
+             "les onglets Progrès et Nutrition, et l'écran du Pass (Réglages, puis Pass Carrure) : il ne doit jamais "
+             "s'ouvrir tout seul et se fermer d'un appui. L'achat est gratuit en test.",
+    "en-US": "Please try: the four opening questions (all skippable), a full workout with the rest timer, the Progress "
+             "and Nutrition tabs, and the Pass screen (Settings, then Carrure Pass): it must never open by itself and "
+             "must close with one tap. The purchase is free while testing.",
+}
+
+# Notes pour l'équipe de vérification d'Apple.
+REVIEW = (
+    "Carrure is a strength-training coach. No account or login is needed: the app is usable as soon as it opens, and "
+    "the four opening questions can all be skipped. The app collects no data and connects to no server; everything "
+    "is stored on the device.\n\n"
+    "All training content is free with no time limit: custom program, guided and free workouts, rest timer, suggested "
+    "loads, 153 exercises, history, charts, records, recovery map, nutrition, backup and export.\n\n"
+    "IN-APP PURCHASE: one optional non-consumable, \"Carrure Pass\" (com.padelup.carrure.pass), for four comfort "
+    "extras: app colours, muscle balance, record forecast, focus on one muscle. To see the purchase sheet: on the "
+    "Today screen tap the settings icon (top right), then \"Carrure Pass\"; or open the Progress tab and tap a card "
+    "under \"Pass analyses\". The sheet never opens by itself and closes with the cross. \"Restore purchases\" is "
+    "on the same sheet.\n\n"
+    "DEVICE SUPPORT: iPhone. The app asks for no permission (no camera, photos, location, notifications or tracking).\n\n"
+    "Carrure is not a medical device: loads, recovery times and nutrition targets are estimates."
+)
+
+
+def check():
+    for code, m in LOCALES.items():
+        assert len(m["name"]) <= 30, (code, "nom", len(m["name"]))
+        assert len(m["subtitle"]) <= 30, (code, "sous-titre", len(m["subtitle"]))
+        assert len(m["keywords"]) <= 100, (code, "mots-clés", len(m["keywords"]))
+        assert len(m["promo"]) <= 170, (code, "promo", len(m["promo"]))
+        assert len(m["description"]) <= 4000, (code, "description", len(m["description"]))
+    for code, text in BETA_NOTES.items():
+        assert code in LOCALES and len(text) <= 4000, (code, "à tester")
+    assert len(REVIEW) <= 4000, len(REVIEW)
+
+
+check()
+
+if __name__ == "__main__":
+    for code in sorted(LOCALES):
+        m = LOCALES[code]
+        print(code.ljust(8), "| nom", len(m["name"]), "| sous-titre", len(m["subtitle"]), "| mots-clés", len(m["keywords"]),
+              "| promo", len(m["promo"]), "| description", len(m["description"]))
+    print(len(LOCALES), "langues | notes pour Apple :", len(REVIEW), "caractères")

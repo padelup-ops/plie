@@ -2,8 +2,10 @@
 
     python film/sound.py <dossier scripts de Cinetic Studio> <image.mp4> <film.mp4>
 
-Une pulsation à 120 (un temps = 0,5 s) sur laquelle tombent les disques, les fonds et les appuis.
-Les instants sont ceux de T dans film.js : si l'un bouge, l'autre doit suivre.
+Le prologue n'a pas de musique : des étiquettes qui claquent et des notifications qui sonnent de plus en plus
+vite, une tension qui monte, un silence, puis le zéro tombe. Ensuite, une pulsation à 120 (un temps = 0,5 s)
+sur laquelle tombent les disques, les fonds et les appuis.
+Les instants sont ceux de PRE, TICKETS et T dans film.js : si l'un bouge, l'autre doit suivre.
 """
 
 import sys
@@ -13,24 +15,32 @@ import numpy as np
 from scipy import signal
 
 RATE = 48000
-SECONDS = 27.0
+PRE = 4.0                                              # le prologue, avant que le zéro tombe
+SECONDS = PRE + 27.0
 N = int(SECONDS * RATE)
 rng = np.random.default_rng(7)
 
-# ——— Les instants du film (secondes) ———
-DROP, BOUNCES = 0.5, (0.88, 1.10)
-TAIL, TAIL2 = 1.5, 2.0
-SWAPS = (3.0, 4.0, 5.0)
-TURN = 6.0
-LAND = (7.0, 7.5, 8.0)
-CLIP, LIFT = 8.5, 9.0
-FIELDS = (10.0, 13.0, 16.5, 19.5, 23.5)
-START = 12.5
-CHECKS = (14.0, 14.5, 15.0)
-COUNT = (16.8, 17.5)
-ZERO = 18.0
-OPEN, CLOSE = 20.0, 21.5
-BAR, SIGN = 24.0, 24.5
+# ——— Les instants du film (secondes). Ceux de T sont décalés du prologue. ———
+def after(*xs):
+    return PRE + xs[0] if len(xs) == 1 else tuple(PRE + x for x in xs)
+
+
+TICKETS = (0.25, 0.80, 1.25, 1.60, 1.88, 2.10, 2.28, 2.42, 2.54, 2.64, 2.72, 2.79)   # les étiquettes qui s'empilent
+ASK = 2.95                                             # « Marre des abonnements ? »
+EDGES = (3.35, 3.65, 3.90)                             # celles qui continuent sur les bords
+DROP, BOUNCES = after(0.5), after(0.88, 1.10)
+TAIL, TAIL2 = after(1.5), after(2.0)
+SWAPS = after(3.0, 4.0, 5.0)
+TURN = after(6.0)
+LAND = after(7.0, 7.5, 8.0)
+CLIP, LIFT = after(8.5), after(9.0)
+FIELDS = after(10.0, 13.0, 16.5, 19.5, 23.5)
+START = after(12.5)
+CHECKS = after(14.0, 14.5, 15.0)
+COUNT = after(16.8, 17.5)
+ZERO = after(18.0)
+OPEN, CLOSE = after(20.0), after(21.5)
+BAR, SIGN = after(24.0), after(24.5)
 
 bus = np.zeros((N, 2), dtype=np.float64)
 
@@ -174,9 +184,50 @@ EM7 = [semitone(n) for n in (12, 15, 19, 22)]          # mi sol si ré
 CMAJ = [semitone(n) for n in (8, 12, 15, 19)]          # do mi sol si
 BEAT = 0.5
 
-# ——— Acte 1 : le zéro tombe, la phrase se pose ———
-place(thud(1.3), DROP, 1.0)
-place(clank(430, 1.4), DROP, 0.7)
+# ——— Prologue : les abonnements s'empilent ———
+def slap(seconds=0.1):
+    """Une étiquette qu'on plaque : un claquement sec et un petit choc."""
+    t = t_axis(seconds)
+    return fade_edges(band(noise(seconds), 500, 5200) * np.exp(-t / 0.016) + 0.7 * thud(0.4, seconds), 0.0003, 0.01)
+
+
+def ping(freq, seconds=0.2):
+    """Une notification : deux notes brèves, la seconde plus haute."""
+    t = t_axis(seconds)
+    first = np.sin(2 * np.pi * freq * t) * np.exp(-t / 0.035)
+    second = np.where(t >= 0.06, np.sin(2 * np.pi * freq * 1.335 * (t - 0.06)) * np.exp(-(t - 0.06) / 0.05), 0)
+    return fade_edges(first + second, 0.001, 0.02)
+
+
+for i, at in enumerate(TICKETS + EDGES):
+    side = (-0.5, 0.5, 0.35, -0.55, 0.0, 0.1, -0.6, 0.6, -0.65, 0.65, 0.7, -0.1, -0.7, 0.7, -0.75)[i]
+    place(slap(), at, 0.42 + 0.03 * min(i, 11), side)
+    # Les notifications montent d'un demi-ton à chaque fois : ça insiste.
+    place(ping(1046.5 * 2 ** (i / 12)), at + 0.015, 0.2 + 0.012 * min(i, 11), -side)
+
+# La question se pose comme un coup de tampon.
+place(thud(1.2, 0.5), ASK, 0.8)
+place(band(noise(0.07), 500, 3200) * np.exp(-t_axis(0.07) / 0.015), ASK, 0.6)
+
+# La tension : un souffle et une note qui montent, un tremblement qui s'accélère, coupés net avant la chute.
+CUT = DROP - 0.13
+rise_t = t_axis(CUT - 1.2)
+u = rise_t / rise_t[-1]
+glide = 110 * 2 ** (2 * u ** 1.6)                    # de la2 à la4
+tone = 2 * ((np.cumsum(glide) / RATE) % 1) - 1
+tremolo = 0.5 + 0.5 * np.sin(2 * np.pi * np.cumsum(5 + 13 * u ** 2) / RATE)
+riser = band(tone, high=1800) * 0.5 * tremolo + band(noise(len(rise_t) / RATE)[: len(rise_t)], 900, 6500) * 0.35 * u
+riser *= u ** 1.7
+riser[-int(0.012 * RATE):] *= np.linspace(1, 0, int(0.012 * RATE))
+place(riser, 1.2, 0.5)
+
+# ——— Acte 1 : le zéro tombe sur le tas, la phrase se pose ———
+place(thud(1.8, 0.9), DROP, 0.62)                        # plus lourd qu'un simple rebond : il balaie tout
+debris_t = t_axis(0.6)
+debris = band(noise(0.6), 700, 7500) * np.exp(-debris_t / 0.13)
+place(np.stack([debris, np.roll(debris, 331)], axis=1), DROP, 0.42)   # les étiquettes s'envolent
+place(thud(1.3), DROP, 0.7)
+place(clank(430, 1.4), DROP, 0.6)
 place(thud(0.7, 0.3), BOUNCES[0], 0.45)
 place(clank(430, 0.6, 0.8), BOUNCES[0], 0.25)
 place(thud(0.5, 0.2), BOUNCES[1], 0.2)
@@ -185,9 +236,10 @@ place(thud(0.8, 0.3), TAIL2, 0.7)                       # le coup de tampon
 place(band(noise(0.05), 600, 3000) * np.exp(-t_axis(0.05) / 0.012), TAIL2, 0.5)
 
 # Un grave tenu sous les deux premiers actes, pour que le silence ait un fond.
-drone_t = t_axis(TURN + 1)
-drone = np.sin(2 * np.pi * E2 / 2 * drone_t) * np.minimum(1, drone_t / 2.5) * np.minimum(1, (TURN + 1 - drone_t) / 1.0)
-place(drone, 0.0, 0.16)
+drone_len = TURN - PRE + 1
+drone_t = t_axis(drone_len)
+drone = np.sin(2 * np.pi * E2 / 2 * drone_t) * np.minimum(1, drone_t / 2.5) * np.minimum(1, (drone_len - drone_t) / 1.0)
+place(drone, PRE, 0.16)
 
 # ——— Acte 2 : le zéro roule d'un mot à l'autre ———
 for i, at in enumerate(SWAPS):
@@ -272,7 +324,7 @@ place(thud(0.6, 0.25), BAR + 0.31, 0.3)
 place(tick(1250), SIGN + 0.1, 0.22)
 
 # Un écrêtage doux, puis le fondu final.
-bus = np.tanh(bus * 0.9) / 0.9
+bus = np.tanh(bus * 1.35) / 1.35
 tail = int(0.6 * RATE)
 bus[-tail:] *= np.linspace(1, 0, tail)[:, None] ** 2
 
