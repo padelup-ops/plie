@@ -32,6 +32,10 @@ PRODUCTS = [
                  "en-CA": ("Fireplace+", "Christmas décor, long sleep timers, future ambiences")},
      "note": NOTE},
 ]
+# L'app a quitté l'App Store ("remove": true dans store/release.json) : l'achat reste hors vente, rien n'est refait.
+if json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "store", "release.json"))).get("remove"):
+    print("L'app est retirée de l'App Store : l'achat intégré n'est ni créé ni remis en vente.")
+    sys.exit(0)
 token = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time()) + 1200,
                     "aud": "appstoreconnect-v1"}, os.environ["ASC_PRIVATE_KEY"], algorithm="ES256",
                    headers={"kid": os.environ["ASC_KEY_ID"], "typ": "JWT"})

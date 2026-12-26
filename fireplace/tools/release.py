@@ -10,7 +10,8 @@ ni nom, ni adresse, ni téléphone.
 
 Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY ; BUNDLE_ID (une autre app du compte, pour reprendre
 le copyright et les coordonnées de vérification) ; RELEASE_BUILD, SUBMIT, WITHDRAW pour forcer store/release.json ;
-STATUS=1 pour seulement lire où en sont la version, la vérification et les builds (rien n'est modifié).
+STATUS=1 pour seulement lire où en sont la version, la vérification et les builds (rien n'est modifié) ;
+REMOVE=1 (ou "remove": true dans store/release.json) pour retirer l'app et son achat intégré de l'App Store.
 """
 import hashlib
 import json
@@ -18,6 +19,7 @@ import os
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 import jwt
@@ -38,6 +40,10 @@ VERSION = str(PLAN.get("version") or "").strip()
 SUBMIT = (os.environ.get("SUBMIT") or ("1" if PLAN.get("submit") else "0")) == "1"
 WITHDRAW = (os.environ.get("WITHDRAW") or ("1" if PLAN.get("withdraw") else "0")) == "1"
 STATUS = (os.environ.get("STATUS") or "0") == "1"
+# "remove": true dans store/release.json (ou REMOVE=1) : l'app quitte l'App Store. La version en attente est retirée
+# de la vérification, l'app n'est plus en vente dans aucun pays, l'achat intégré non plus. Rien d'autre n'est fait,
+# et tant que ce réglage est là plus rien n'est préparé ni envoyé à Apple.
+REMOVE = (os.environ.get("REMOVE") or ("1" if PLAN.get("remove") else "0")) == "1"
 # "manual" : la version approuvée attend que tu appuies sur « Publier ». "auto" : elle sort dès l'accord d'Apple.
 RELEASE_TYPE = "AFTER_APPROVAL" if PLAN.get("release") == "auto" else "MANUAL"
 EDITABLE = ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY")
@@ -139,6 +145,65 @@ if STATUS:
         a = b["attributes"]
         print("BUILD  ", a.get("version"), "|", a.get("processingState"), "| reçu le", a.get("uploadedDate"), "| expiré" if a.get("expired") else "")
     sys.exit(0)
+
+# ---------------------------------------------------------------- l'app quitte l'App Store
+if REMOVE and not STATUS:
+    print("RETRAIT DE L'APP DE L'APP STORE")
+    found = False
+    for sub in call("GET", f"/v1/reviewSubmissions?filter[app]={app_id}&limit=20").get("data", []):
+        state = sub["attributes"].get("state")
+        print("       demande de vérification", state)
+        if state in ("WAITING_FOR_REVIEW", "IN_REVIEW", "UNRESOLVED_ISSUES", "READY_FOR_REVIEW"):
+            found = True
+            step("demande retirée de la vérification", call("PATCH", f"/v1/reviewSubmissions/{sub['id']}", {"data": {
+                "type": "reviewSubmissions", "id": sub["id"], "attributes": {"canceled": True}}}))
+    if not found:
+        print("       aucune demande en cours à retirer")
+
+    # L'app : plus en vente dans aucun pays.
+    avail = call("GET", f"/v1/apps/{app_id}/appAvailabilityV2")
+    avail_id = (avail.get("data") or {}).get("id")
+    if not avail_id:
+        print("       aucune disponibilité définie :", avail.get("detail", "l'app n'a jamais été mise en vente"))
+    else:
+        lands = get_all(f"/v2/appAvailabilities/{avail_id}/territoryAvailabilities?limit=50")
+        on_sale = [t for t in lands if t["attributes"].get("available")]
+        print(f"       en vente dans {len(on_sale)} pays sur {len(lands)}")
+        failed = 0
+        for t in on_sale:
+            r = call("PATCH", "/v1/territoryAvailabilities/" + urllib.parse.quote(t["id"], safe=""), {"data": {
+                "type": "territoryAvailabilities", "id": t["id"], "attributes": {"available": False}}})
+            if "error" in r:
+                failed += 1
+                if failed <= 3:
+                    print(f"ÉCHEC  retrait de la vente dans un pays -> HTTP {r['error']} {r['detail']}")
+        if failed:
+            problems.append("retrait de la vente")
+        print(f"{'ÉCHEC ' if failed else 'ok    '} app retirée de la vente dans {len(on_sale) - failed} pays" + (f", {failed} refus" if failed else ""))
+        left = [t for t in get_all(f"/v2/appAvailabilities/{avail_id}/territoryAvailabilities?limit=50") if t["attributes"].get("available")]
+        print(f"       encore en vente dans {len(left)} pays")
+
+    # Les achats intégrés : plus en vente non plus. Apple ne laisse pas supprimer un achat déjà approuvé.
+    for iap in call("GET", f"/v1/apps/{app_id}/inAppPurchasesV2?limit=50").get("data", []):
+        a = iap["attributes"]
+        print("       achat intégré", a.get("productId"), "|", a.get("state"))
+        r = call("POST", "/v1/inAppPurchaseAvailabilities", {"data": {
+            "type": "inAppPurchaseAvailabilities", "attributes": {"availableInNewTerritories": False},
+            "relationships": {"inAppPurchase": {"data": {"type": "inAppPurchases", "id": iap["id"]}},
+                              "availableTerritories": {"data": []}}}})
+        if "error" in r:
+            print(f"       retrait de la vente refusé -> HTTP {r['error']} {r['detail']}")
+            step(f"achat intégré {a.get('productId')} supprimé", call("DELETE", f"/v2/inAppPurchases/{iap['id']}"))
+        else:
+            print(f"ok     achat intégré {a.get('productId')} retiré de la vente dans tous les pays")
+
+    time.sleep(10)
+    for v in versions():
+        print("VERSION", v["attributes"].get("versionString"), v["attributes"].get("appStoreState"))
+    for iap in call("GET", f"/v1/apps/{app_id}/inAppPurchasesV2?limit=50").get("data", []):
+        print("ACHAT  ", iap["attributes"].get("productId"), iap["attributes"].get("state"))
+    print("ÉCHEC  le retrait n'est pas complet :" if problems else "RETIRÉ", ", ".join(problems))
+    sys.exit(1 if problems else 0)
 
 # ---------------------------------------------------------------- retrait de la vérification
 if WITHDRAW:
