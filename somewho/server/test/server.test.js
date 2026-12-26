@@ -134,25 +134,34 @@ test('someone with the app open outside a chat counts as online, once', async ()
   assert.equal(await online(), before + 1);
 });
 
-test('someone whose app is closed while they wait keeps their place but is not counted online', async () => {
+test('someone who left the app while looking for a chat counts only if a notification can call them back', async () => {
   const stats = async () => (await fetch(`http://127.0.0.1:${PORT}/stats`)).json();
   const before = (await stats()).online;
   const ws = await connect('device-ghost-12');
   ws.send({ t: 'find', size: 2 });
   await ws.next('waiting');
   assert.equal((await stats()).online, before + 1);
-  // The app goes away: the place in the queue is kept for a moment, the person is no longer here.
-  ws.send({ t: 'push', token: TOKEN_A });
+  // The app goes away without notifications: the place is kept for a moment, but nobody can be
+  // offered this person, who is no longer counted, here or in their lounge.
   ws.send({ t: 'bg' });
   await ws.closed;
-  const after = await stats();
-  assert.equal(after.online, before);
-  assert.equal(after.lounges.world, 1);
-  // Back in the app, they count again.
+  let now = await stats();
+  assert.equal(now.online, before);
+  assert.equal(now.lounges.world, undefined);
+  // Back in the app, they count again; and still do once away, now that they can be called back.
   const back = await connect('device-ghost-12');
   assert.equal(back.ready.online, before + 1);
-  back.send({ t: 'leave' });
-  back.close();
+  back.send({ t: 'find', size: 2 });
+  await back.next('waiting');
+  back.send({ t: 'push', token: TOKEN_A });
+  back.send({ t: 'bg' });
+  await back.closed;
+  now = await stats();
+  assert.equal(now.online, before + 1);
+  assert.equal(now.lounges.world, 1);
+  const last = await connect('device-ghost-12');
+  last.send({ t: 'leave' });
+  last.close();
 });
 
 test('someone who waits alone in the lounge of a language ends up meeting the whole world', async () => {
