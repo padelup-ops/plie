@@ -12,6 +12,7 @@
 //                          (?tilt=-1,0.2 et ?tilt=1,0.2)
 //   floor.jpg              la moitié basse seule (le sol), en plus grand
 //   floor-dog.jpg          la même, avec le teckel à la place du chat (?t=31.4&kind=dog)
+//   floor-golden.jpg       la même, avec le golden retriever (?t=31.4&kind=golden)
 // Les polices (Fraunces et Instrument Sans, licence OFL) ne sont pas dans le dépôt : `npm install
 // @fontsource-variable/fraunces @fontsource-variable/instrument-sans`, puis donner le dossier node_modules.
 const fs = require("fs");
@@ -39,7 +40,8 @@ const TEXT = {
     five: ["À Noël,", "il se <em>décore</em>."],
     fiveSub: "Guirlande lumineuse, cadeaux, bonnet pour le chat : le décor de Noël, avec l'achat unique Fireplace+.",
     six: ["Plutôt", "<em>chien</em> ?"],
-    sixSub: "Un teckel nain prend la place du chat sur le tapis. Caressez-le : il bat de la queue.",
+    sixSub: "Un teckel nain ou un golden retriever prend la place du chat sur le tapis. Caressez-le : il bat de la queue.",
+    dachshund: "Teckel nain", golden: "Golden retriever",
     foot: "Ni compte, ni publicité, ni abonnement.",
   },
   en: {
@@ -56,7 +58,8 @@ const TEXT = {
     five: ["At Christmas,", "it dresses <em>up</em>."],
     fiveSub: "Fairy lights, presents, a hat for the cat: the Christmas décor, with the one-time Fireplace+ purchase.",
     six: ["More of a", "<em>dog</em> person?"],
-    sixSub: "A miniature dachshund takes the cat's place on the rug. Stroke it: its tail wags.",
+    sixSub: "A miniature dachshund or a golden retriever takes the cat's place on the rug. Stroke it: its tail wags.",
+    dachshund: "Miniature dachshund", golden: "Golden retriever",
     foot: "No account, no ads, no subscription.",
   },
 };
@@ -134,11 +137,14 @@ function pages(t) {
       <div class="kicker" style="top:196px">${t.kicker}</div>
       <h1 style="top:292px">${title(t.five)}</h1>
       <div class="sub" style="top:700px">${t.fiveSub}</div>`),
-    // Le teckel, à la place du chat : la même planche que la troisième, cadrée sur lui.
+    // Les deux chiens, à la place du chat : deux planches du même sol, à la même échelle, cadrées chacune sur le sien.
     frame(6, t, `
-      <div class="plate" style="top:1180px;height:1688px;background-image:url('${img("floor-dog.jpg")}');background-size:2280px auto;background-position:-730px 0"></div>
-      <div style="position:absolute;left:0;right:0;top:1180px;height:420px;background:linear-gradient(#0d0807,rgba(13,8,7,0))"></div>
-      <div style="position:absolute;left:0;right:0;bottom:0;height:300px;background:linear-gradient(rgba(13,8,7,0),rgba(13,8,7,0.9))"></div>
+      <div class="plate" style="top:1040px;height:900px;background-image:url('${img("floor-dog.jpg")}');background-size:2052px auto;background-position:-560px -330px">
+        <div class="tag">${t.dachshund}</div></div>
+      <div style="position:absolute;left:0;right:0;top:1040px;height:300px;background:linear-gradient(#0d0807,rgba(13,8,7,0))"></div>
+      <div class="plate" style="top:1960px;height:908px;background-image:url('${img("floor-golden.jpg")}');background-size:2052px auto;background-position:-400px -470px">
+        <div class="tag" style="bottom:150px">${t.golden}</div></div>
+      <div style="position:absolute;left:0;right:0;bottom:0;height:260px;background:linear-gradient(rgba(13,8,7,0),rgba(13,8,7,0.92))"></div>
       <div class="kicker" style="top:196px">${t.kicker}</div>
       <h1 style="top:292px">${title(t.six)}</h1>
       <div class="sub" style="top:700px">${t.sixSub}</div>`),

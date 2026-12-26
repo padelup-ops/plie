@@ -9,10 +9,13 @@ import UIKit
 //
 // Tout ce qui vit autour du dessin : les réglages, la veille, les sons, les vibrations, la charnière.
 
-/// Qui dort sur le tapis : le chat, le teckel, ou personne.
+/// Qui dort sur le tapis : le chat, le teckel, le golden retriever, ou personne.
 enum Pet: String {
-    case cat, dog
+    case cat, dog, golden
     case nobody = "none"
+
+    /// Un chien ne ronronne pas : il bat de la queue.
+    var isDog: Bool { self == .dog || self == .golden }
 }
 
 @Observable
@@ -377,7 +380,7 @@ final class Hearth {
         // Le ronronnement se sent aussi sous le doigt, battement par battement, en même temps que le son ;
         // la queue du chien, elle, bat le tapis à petits coups.
         purring = true
-        purr.start(at: sounds.purrTime, wagging: pet == .dog)
+        purr.start(at: sounds.purrTime, wagging: pet.isDog)
     }
 
     /// Le doigt se pose sur l'animal, ou le quitte.
@@ -426,11 +429,12 @@ final class Hearth {
         setControls(true)
     }
 
-    /// Le bouton de l'animal : le chat, puis le teckel, puis personne.
+    /// Le bouton de l'animal : le chat, puis le teckel, puis le golden retriever, puis personne.
     func cyclePet() {
         switch pet {
         case .cat: pet = .dog
-        case .dog: pet = .nobody
+        case .dog: pet = .golden
+        case .golden: pet = .nobody
         case .nobody: pet = .cat
         }
         defaults.set(pet.rawValue, forKey: "pet")
@@ -741,7 +745,7 @@ final class Hearth {
         var lines = [T("Touchez le feu pour l'attiser.", "Tap the fire to stoke it.")]
         switch pet {
         case .cat: lines.append(T("Caressez le chat.", "Stroke the cat."))
-        case .dog: lines.append(T("Caressez le chien.", "Stroke the dog."))
+        case .dog, .golden: lines.append(T("Caressez le chien.", "Stroke the dog."))
         case .nobody: break
         }
         lines.append(T("Tirez le tapis du doigt.", "Drag the rug with a finger."))
@@ -763,6 +767,9 @@ final class Hearth {
         case "alone":
             js("setPet('none')")
             js("still(47.0, 1)")
+        case "golden":
+            js("setPet('golden')")
+            js("still(31.4, 1)")
         case "dog":
             js("setPet('dog')")
             js("still(31.4, 1)")

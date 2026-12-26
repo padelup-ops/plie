@@ -45,7 +45,7 @@ uniform vec2 uTilt;     // -1..1 where the eye went, right and up, as the phone 
 uniform float uCover;   // 0..1 the phone is closed: the outer screen shows a small Duo opening on a table
 uniform float uCoverT;  // seconds since that picture came up
 uniform vec3 uClock;    // the time on the wall clock: hours (0..12), minutes (0..60), seconds (0..60)
-uniform float uKind;    // who sleeps on the rug: 0 the cat, 1 the dachshund
+uniform float uKind;    // who sleeps on the rug: 0 the cat, 1 the dachshund, 2 the golden retriever
 uniform vec2 uRug;      // how far the rug was dragged from its place: to the right, and away from the wall
 uniform vec4 uPush;     // a finger pushing the rug: where it is on the floor (xy), which way it goes (angle), how hard (0..1)
 out vec4 fragColor;
@@ -739,9 +739,139 @@ vec3 dogCoat(Cat c, vec2 cp) {
 const vec2  DOG_AT = vec2(0.125, 0.365);
 const float DOG_SIZE = 0.262;
 const float DOG_TILT = -0.05;
+// ---------------------------------------------------------------- the big dog
+// A golden retriever, asleep on its side like the other two: its back to the fire, its long legs toward us, its head
+// to the right on the rug, a drop ear over the cheek, a plume of a tail behind. p is in dog units: 1 = the length of
+// its body. The long hair that hangs from it (belly, legs, tail) is drawn with the outline, in floorPanel.
+const vec2 GOLD_HEAD = vec2(0.600, 0.036);
+const float GOLD_HEAD_TURN = -0.47;
+Cat golden(vec2 p, float t) {
+  Cat c;
+  float breath = sin(t * 1.25);              // a big dog breathes slowly
+  // The trunk: wide hips, a deep chest that rises and falls.
+  float trunk = ellipse(p - vec2(-0.085, -0.022), vec2(0.335, 0.150 + 0.006 * breath));
+  trunk = smin(trunk, ellipse(p - vec2(0.205, 0.004), vec2(0.235, 0.212 + 0.012 * breath)), 0.12);
+  trunk = smin(trunk, length(p - vec2(-0.345, 0.018)) - 0.188, 0.10);
+  // The neck, thick with its ruff.
+  trunk = smin(trunk, seg(p, vec2(0.36, -0.020), vec2(0.525, 0.018), 0.168, 0.124), 0.08);
+  c.body = trunk;
+  // The head: a broad skull, a muzzle shorter and squarer than the dachshund's.
+  float head = length(p - GOLD_HEAD) - 0.132;
+  head = smin(head, seg(p, GOLD_HEAD + vec2(0.055, 0.028), GOLD_HEAD + vec2(0.178, 0.092), 0.106, 0.086), 0.045);
+  c.head = head;
+  // The ear: a soft triangle that hangs over the cheek. Now and then it twitches.
+  float beat = floor(t / 7.3), when = fract(t / 7.3) * 7.3 - 3.0 - 2.0 * hash11(beat * 1.9);
+  float flick = (hash11(beat + 9.0) < 0.6 ? 1.0 : 0.0) * exp(-when * when * 40.0) * 0.16;
+  vec2 ep = turn(p - (GOLD_HEAD + vec2(-0.052, -0.080)), flick);
+  c.ears = seg(ep, vec2(0.0, 0.0), vec2(-0.050, 0.152), 0.072, 0.040);
+  // Long legs. The front ones reach forward; the hind ones fold: the thigh, the lower leg, then the foot.
+  // One front paw runs when the dog dreams.
+  float dbeat = floor(t / 7.7), dwhen = fract(t / 7.7) * 7.7 - 4.0;
+  float dream = (hash11(dbeat * 1.9 + 6.0) < 0.5 ? 1.0 : 0.0) * exp(-dwhen * dwhen * 7.0) * sin(t * 17.0) * 0.014;
+  float legs = seg(p, vec2(0.255, 0.130), vec2(0.372 + dream, 0.425), 0.090, 0.058);
+  legs = min(legs, ellipse(turn(p - vec2(0.402 + dream, 0.462), -0.60), vec2(0.078, 0.055)));
+  legs = min(legs, seg(p, vec2(0.125, 0.150), vec2(0.210, 0.405), 0.078, 0.054));
+  legs = min(legs, ellipse(turn(p - vec2(0.238, 0.438), -0.65), vec2(0.070, 0.051)));
+  legs = min(legs, seg(p, vec2(-0.335, 0.080), vec2(-0.245, 0.285), 0.138, 0.076));
+  legs = smin(legs, seg(p, vec2(-0.245, 0.285), vec2(-0.350, 0.415), 0.066, 0.053), 0.030);
+  legs = smin(legs, seg(p, vec2(-0.350, 0.415), vec2(-0.240, 0.476), 0.051, 0.049), 0.020);
+  legs = min(legs, ellipse(turn(p - vec2(-0.206, 0.490), -0.35), vec2(0.072, 0.052)));
+  legs = min(legs, seg(p, vec2(-0.185, 0.120), vec2(-0.112, 0.335), 0.080, 0.055));
+  legs = min(legs, ellipse(turn(p - vec2(-0.084, 0.364), -0.50), vec2(0.066, 0.049)));
+  c.legs = legs;
+  // The tail: a plume laid behind on the rug. A hand on the dog and it sweeps.
+  float wag = sin(t * 0.7) * 0.20 + uPet * sin(t * 11.0);
+  vec2 a = vec2(-0.490, 0.040), b = vec2(-0.740, 0.000), tip = vec2(-0.915 + 0.030 * wag, 0.150 + 0.105 * wag);
+  float tail = 1e3;
+  vec2 prev = a;
+  for (int i = 1; i <= 7; i++) {
+    float u = float(i) / 7.0;
+    vec2 pt = mix(mix(a, b, u), mix(b, tip, u), u);
+    tail = min(tail, seg(p, prev, pt, mix(0.074, 0.040, u - 1.0 / 7.0), mix(0.074, 0.040, u)));
+    prev = pt;
+  }
+  c.tail = tail;
+  float d = smin(trunk, legs, 0.05);
+  d = smin(d, tail, 0.05);
+  d = smin(d, head, 0.03);
+  d = min(d, c.ears);
+  c.d = d;
+  return c;
+}
+float goldenHeight(Cat c) {
+  float h = 0.56 * dome(c.body, 0.205);
+  h = max(h, 0.24 * dome(c.legs, 0.072));
+  h = max(h, 0.17 * dome(c.tail, 0.062));
+  h = max(h, 0.44 * dome(c.head, 0.125));
+  h = max(h, (0.36 + 0.09 * dome(c.ears, 0.06)) * step(c.ears, 0.0));
+  return h;
+}
+// The colour of its coat at one point: gold, deeper along the back and on the ear, cream where the hair is long
+// (the ruff under the neck, the belly, the back of the legs, the plume of the tail).
+vec3 goldenCoat(Cat c, vec2 cp) {
+  vec2 hp = turn(cp - GOLD_HEAD, GOLD_HEAD_TURN);    // x along the muzzle, y from the top of the skull to the jaw
+  float isEar = smoothstep(0.008, -0.008, c.ears);
+  float isHead = smoothstep(0.012, -0.012, c.head) * (1.0 - isEar);
+  float isLeg = smoothstep(0.02, -0.02, c.legs) * smoothstep(0.15, 0.23, cp.y) * (1.0 - isHead) * (1.0 - isEar);
+  float isTail = smoothstep(0.015, -0.015, c.tail) * smoothstep(-0.50, -0.58, cp.x);
+  vec3 gold = vec3(0.86, 0.55, 0.23), deep = vec3(0.60, 0.33, 0.12), cream = vec3(1.0, 0.83, 0.55);
+  float back = smoothstep(0.06, -0.17, cp.y) * (1.0 - isHead) * (1.0 - isTail);
+  vec3 coat = mix(gold, deep, back * 0.50);
+  float under = smoothstep(0.07, 0.20, cp.y) * (1.0 - isLeg) * (1.0 - isHead) * (1.0 - isTail);
+  coat = mix(coat, cream, under * 0.38);
+  float ruff = smoothstep(0.17, 0.02, length((cp - vec2(0.425, 0.075)) * vec2(1.0, 0.85))) * (1.0 - isHead) * (1.0 - isEar);
+  coat = mix(coat, cream, ruff * 0.50);
+  coat = mix(coat, cream, isLeg * (0.18 + 0.24 * smoothstep(0.26, 0.40, cp.y)));
+  coat = mix(coat, cream, isTail * (0.25 + 0.45 * smoothstep(-0.045, -0.008, c.tail)));
+  coat = mix(coat, cream, isHead * smoothstep(0.01, 0.09, hp.y) * 0.45);
+  coat = mix(coat, cream, isHead * smoothstep(0.09, 0.22, hp.x) * 0.30);
+  // Long hair, in loose waves: from the nose to the tail on the body; it hangs down the legs, the belly and the tail.
+  float wave = vnoise(cp * 8.0) * 2.0 + vnoise(cp * 21.0 + 3.0) * 0.9;
+  vec2 flow = vec2(cp.x * 15.0 + wave * 0.7, cp.y * 78.0 + wave * 4.5);
+  vec2 hang = vec2(cp.x * 78.0 + wave * 4.5, cp.y * 15.0 + wave * 0.7);
+  float down = max(max(isLeg, isTail), under);
+  float strand = mix(vnoise(flow) * 0.6 + vnoise(flow * 2.3 + 7.0) * 0.4, vnoise(hang) * 0.6 + vnoise(hang * 2.3 + 7.0) * 0.4, down);
+  strand = mix(strand, vnoise(hp * 75.0), isHead * 0.7);      // short hair on the face
+  coat *= 0.80 + 0.32 * strand;
+  // Locks: the coat lies in broad waves.
+  coat *= 0.90 + 0.18 * vnoise(vec2(cp.x * 7.0 + 3.0, cp.y * 17.0) + wave * 0.5);
+  // The side away from the fire, and the belly as it curves under: the legs stand out in front of it.
+  coat *= 1.0 - 0.14 * smoothstep(0.02, 0.26, cp.y) * (1.0 - isHead);
+  coat *= 1.0 - 0.34 * smoothstep(-0.085, -0.010, c.body) * smoothstep(0.04, 0.12, cp.y) * (1.0 - isLeg) * (1.0 - isHead) * (1.0 - isEar);
+  // The haunch: a round thigh over the loin.
+  coat *= 1.0 + 0.10 * smoothstep(0.16, 0.04, length(cp - vec2(-0.325, 0.085)));
+  // Each leg stands out from the one behind it and from the belly.
+  coat *= 1.0 - 0.46 * isLeg * smoothstep(0.040, 0.002, -c.legs);
+  // The toes: two short lines at the end of each paw.
+  float toes = 0.0;
+  for (int i = 0; i < 4; i++) {
+    vec2 at = i == 0 ? vec2(0.402, 0.462) : (i == 1 ? vec2(0.238, 0.438) : (i == 2 ? vec2(-0.206, 0.490) : vec2(-0.084, 0.364)));
+    float lean = i == 0 ? -0.60 : (i == 1 ? -0.65 : (i == 2 ? -0.35 : -0.50));
+    vec2 q = turn(cp - at, lean);
+    toes = max(toes, smoothstep(0.0065, 0.0020, abs(abs(q.y) - 0.0165)) * smoothstep(0.012, 0.030, q.x) * smoothstep(0.074, 0.058, q.x));
+  }
+  coat *= 1.0 - 0.42 * toes * isLeg;
+  // The ear, and the shadow it lays on the cheek and the neck.
+  coat *= 1.0 - 0.42 * (1.0 - isEar) * smoothstep(0.050, 0.0, c.ears);
+  vec3 flap = deep * (0.82 + 0.26 * vnoise(vec2(cp.x * 80.0, cp.y * 30.0))) * (0.78 + 0.40 * smoothstep(0.0, -0.05, c.ears));
+  coat = mix(coat, flap, isEar);
+  // A closed eye under its brow, the nose, the line of the mouth.
+  vec2 eyeP = hp - vec2(0.082, -0.028);
+  float eye = smoothstep(0.012, 0.005, abs(length(eyeP - vec2(0.0, -0.034)) - 0.044)) * step(0.0, eyeP.y) * step(abs(eyeP.x), 0.036);
+  coat = mix(coat, cream, isHead * smoothstep(0.034, 0.012, length(hp - vec2(0.090, -0.062))) * 0.40);
+  coat = mix(coat, vec3(0.10, 0.055, 0.035), eye * 0.92 * isHead);
+  float mouth = smoothstep(0.0070, 0.0025, seg(hp, vec2(0.240, 0.052), vec2(0.112, 0.080), 0.0, 0.0));
+  coat = mix(coat, vec3(0.20, 0.09, 0.045), mouth * 0.60 * isHead);
+  float nose = smoothstep(0.005, -0.005, ellipse(hp - vec2(0.256, -0.006), vec2(0.042, 0.052)));
+  coat = mix(coat, vec3(0.045, 0.032, 0.030), nose * step(c.head, 0.014));
+  return coat;
+}
+const vec2  GOLD_AT = vec2(0.030, 0.405);
+const float GOLD_SIZE = 0.335;
+const float GOLD_TILT = -0.04;
 // Whoever is on the rug.
-Cat pet(vec2 p, float t) { if (uKind > 0.5) { return dog(p, t); } return cat(p, t); }
-float petHeight(Cat c) { return uKind > 0.5 ? dogHeight(c) : catHeight(c); }
+Cat pet(vec2 p, float t) { if (uKind > 1.5) { return golden(p, t); } if (uKind > 0.5) { return dog(p, t); } return cat(p, t); }
+float petHeight(Cat c) { return uKind > 1.5 ? goldenHeight(c) : (uKind > 0.5 ? dogHeight(c) : catHeight(c)); }
 
 const vec2  CAT_AT = vec2(0.160, 0.350);  // on the floor: x, distance from the wall
 const float CAT_SIZE = 0.250;             // length of its body, in U
@@ -864,16 +994,27 @@ vec3 floorPanel(vec2 f, float px, float glow, float level) {
   // The cat, or the dog: it sleeps on the rug and goes where the rug goes.
   float catA = 0.0; vec3 catCol = vec3(0.0);
   if (uCat > 0.0) {
-    bool isDog = uKind > 0.5;
-    float petTilt = isDog ? DOG_TILT : CAT_TILT;
-    vec2 cp = turn(f - (isDog ? DOG_AT : CAT_AT) - uRug, petTilt) / (isDog ? DOG_SIZE : CAT_SIZE);
-    if (abs(cp.x) < 1.05 && cp.y > -0.5 && cp.y < 1.05) {
+    bool isDog = uKind > 0.5, isGold = uKind > 1.5;
+    float petTilt = isGold ? GOLD_TILT : (isDog ? DOG_TILT : CAT_TILT);
+    vec2 cp = turn(f - (isGold ? GOLD_AT : (isDog ? DOG_AT : CAT_AT)) - uRug, petTilt) / (isGold ? GOLD_SIZE : (isDog ? DOG_SIZE : CAT_SIZE));
+    if (abs(cp.x) < 1.10 && cp.y > -0.5 && cp.y < 1.05) {
       float t = uTime;
-      // Fur: the outline is soft and a little ragged. The dog's coat is short: its outline is cleaner.
-      float fluff = ((vnoise(cp * 21.0) - 0.5) * 0.034 + (vnoise(cp * vec2(70.0, 55.0)) - 0.5) * 0.014) * (isDog ? 0.30 : 1.0);
+      // Fur: the outline is soft and a little ragged. The dachshund's coat is short: its outline is cleaner.
+      float fluff = ((vnoise(cp * 21.0) - 0.5) * 0.034 + (vnoise(cp * vec2(70.0, 55.0)) - 0.5) * 0.014) * (isGold ? 0.55 : (isDog ? 0.30 : 1.0));
+      if (isGold) {
+        // The golden's long hair: it lies flat along the back, and hangs in strands under the belly, behind the
+        // legs and all along the tail.
+        fluff *= 1.0 - 0.55 * smoothstep(0.24, 0.34, cp.y);        // the hair is short on the paws
+        float feather = max(smoothstep(0.02, 0.16, cp.y) * (1.0 - 0.85 * smoothstep(0.24, 0.34, cp.y)) * smoothstep(0.50, 0.42, cp.x),
+                            smoothstep(-0.46, -0.58, cp.x));
+        fluff += ((vnoise(vec2(cp.x * 85.0, cp.y * 13.0)) - 0.5) * 0.026 + (vnoise(vec2(cp.x * 190.0, cp.y * 24.0) + 5.0) - 0.5) * 0.014) * feather;
+        // A fine fuzz everywhere else: the outline of a coat, not of a shape.
+        fluff += (vnoise(cp * 170.0) - 0.5) * 0.007;
+      }
       Cat c = pet(cp, t);
       float edge = c.d + fluff;
-      catA = (1.0 - smoothstep(isDog ? -0.014 : -0.030, isDog ? 0.008 : 0.012, edge)) * uCat;
+      float crisp = isGold ? 0.36 : (isDog ? 0.45 : 1.0);
+      catA = (1.0 - smoothstep(-0.030 * crisp, isGold ? 0.005 : (isDog ? 0.008 : 0.012), edge)) * uCat;
       // Its shadow falls away from the fire.
       vec2 away = normalize(f - vec2(0.0, -0.20));
       Cat cs = pet(cp - turn(away, petTilt) * 0.085, t);
@@ -887,7 +1028,7 @@ vec3 floorPanel(vec2 f, float px, float glow, float level) {
         slope = turn(slope, -petTilt);
         vec3 cn = normalize(vec3(-slope.x * 0.50, 1.0, -slope.y * 0.50));
         vec3 coat;
-        if (isDog) { coat = dogCoat(c, cp); } else {
+        if (isGold) { coat = goldenCoat(c, cp); } else if (isDog) { coat = dogCoat(c, cp); } else {
         vec2 hp = turn(cp - HEAD_AT, HEAD_TURN);
         float isHead = smoothstep(0.015, -0.015, min(c.head, c.ears));
         float isLeg = smoothstep(0.03, -0.02, c.legs) * smoothstep(0.17, 0.25, cp.y) * (1.0 - isHead);
@@ -931,14 +1072,14 @@ vec3 floorPanel(vec2 f, float px, float glow, float level) {
         float occl = 0.72 + 0.28 * smoothstep(0.0, 0.22, h0);
         vec3 cl2 = lightColour * (0.70 / (r2 + 0.45)) * overSill;
         // A short coat shines where it faces the fire.
-        float gloss = isDog ? pow(max(dot(cn, normalize(cl + vec3(0.0, 1.0, 0.0))), 0.0), 16.0) * 0.26 : 0.0;
+        float gloss = isDog ? pow(max(dot(cn, normalize(cl + vec3(0.0, 1.0, 0.0))), 0.0), 16.0) * (isGold ? 0.15 : 0.26) : 0.0;
         catCol = (coat * (ambient * 2.2 + cl2 * (wrap * 1.10 + rim * 0.50)) + cl2 * gloss) * occl;
       }
       // Christmas: a little red hat, slipped over one ear.
       if (uXmas > 0.0) {
-        // The dog's head is smaller: so is its hat.
-        float hs = isDog ? 0.74 : 1.0;
-        vec2 hh = (isDog ? turn(cp - DOG_HEAD, DOG_HEAD_TURN) : turn(cp - HEAD_AT, HEAD_TURN)) / hs;
+        // A dog's head is smaller, next to its body: so is its hat.
+        float hs = isGold ? 0.70 : (isDog ? 0.74 : 1.0);
+        vec2 hh = (isGold ? turn(cp - GOLD_HEAD, GOLD_HEAD_TURN) : (isDog ? turn(cp - DOG_HEAD, DOG_HEAD_TURN) : turn(cp - HEAD_AT, HEAD_TURN))) / hs;
         float cone = triangle(hh, vec2(-0.118, -0.092), vec2(0.118, -0.092), vec2(0.185, -0.350)) - 0.016;
         float trim = seg(hh, vec2(-0.120, -0.084), vec2(0.120, -0.084), 0.034, 0.034);
         float pom = length(hh - vec2(0.196, -0.372)) - 0.050;
@@ -1342,7 +1483,7 @@ void main() {
     level: 1,            // where the fire is heading: 1 burning, 0 embers
     shown: 1,            // where it is now
     cat: 1, catShown: 1,  // is someone asleep on the rug
-    kind: 0, kindShown: 0,           // who: 0 the cat, 1 the dachshund
+    kind: 0, kindShown: 0,           // who: 0 the cat, 1 the dachshund, 2 the golden retriever
     rug: [0, 0],                     // how far the rug was dragged from its place
     push: { x: 0, y: 0, angle: 0, amount: 0, wanted: 0 },   // the finger that pushes it, and the folds it raises
     pet: 0, petShown: 0,
@@ -1369,6 +1510,7 @@ void main() {
   var stage = params.has("stage") ? params.get("stage").split(",").map(parseFloat) : null;
   if (params.has("cat")) { state.cat = state.catShown = parseFloat(params.get("cat")); }
   if (params.get("kind") === "dog") { state.kind = state.kindShown = 1; }
+  if (params.get("kind") === "golden") { state.kind = state.kindShown = 2; }
   if (params.has("rug")) { state.rug = params.get("rug").split(",").map(parseFloat); }
   if (params.has("push")) {
     var pushed = params.get("push").split(",").map(parseFloat);
@@ -1533,9 +1675,10 @@ void main() {
     var fz = (y - hinge) / U;
     var rx = fx - state.rug[0], rz = fz - state.rug[1];      // the same point, on the rug
     if (state.cat > 0.5) {
-      var dog = state.kindShown > 0.5;
-      var cx = rx - (dog ? 0.130 : 0.175), cz = rz - (dog ? 0.385 : 0.375);
-      var ax = dog ? 0.225 : 0.19, az = dog ? 0.105 : 0.12;
+      // Where it lies and how much room it takes: the cat, the dachshund, the golden retriever.
+      var lies = [[0.175, 0.375, 0.19, 0.12], [0.130, 0.385, 0.225, 0.105], [0.020, 0.445, 0.315, 0.140]][state.kindShown] || [0.175, 0.375, 0.19, 0.12];
+      var cx = rx - lies[0], cz = rz - lies[1];
+      var ax = lies[2], az = lies[3];
       if (cx * cx / (ax * ax) + cz * cz / (az * az) < 1) { return "cat"; }
     }
     // The presents by the rug.
@@ -1627,10 +1770,10 @@ void main() {
     // 1 the fire burns, 0 only embers are left.
     setLevel: function (level) { state.level = level; },
     setCat: function (on) { state.cat = on ? 1 : 0; },
-    // Who sleeps on the rug: "cat", "dog" (a miniature dachshund) or "none".
+    // Who sleeps on the rug: "cat", "dog" (a miniature dachshund), "golden" (a golden retriever) or "none".
     setPet: function (who) {
       state.cat = who === "none" ? 0 : 1;
-      if (who !== "none") { state.kind = who === "dog" ? 1 : 0; }
+      if (who !== "none") { state.kind = who === "golden" ? 2 : (who === "dog" ? 1 : 0); }
       if (frozen !== null || state.catShown < 0.03) { state.kindShown = state.kind; }
     },
     // Where the rug was left the last time.

@@ -148,14 +148,29 @@ struct RootView: View {
 struct Controls: View {
     @Environment(Hearth.self) private var hearth
 
+    private var petSymbol: String {
+        switch hearth.pet {
+        case .cat: return "cat.fill"
+        case .dog, .golden: return "dog.fill"
+        case .nobody: return "pawprint.fill"
+        }
+    }
+
+    private var petLabel: String {
+        switch hearth.pet {
+        case .cat: return T("Chat", "Cat")
+        case .dog: return T("Teckel", "Dachshund")
+        case .golden: return "Golden"
+        case .nobody: return T("Seul", "None")
+        }
+    }
+
     var body: some View {
         HStack(spacing: 8) {
             ControlButton(symbol: hearth.soundOn ? "speaker.wave.2.fill" : "speaker.slash.fill",
                           label: T("Son", "Sound"), on: hearth.soundOn) { hearth.toggleSound() }
-            // Qui dort sur le tapis : le chat, puis le teckel, puis personne.
-            ControlButton(symbol: hearth.pet == .dog ? "dog.fill" : (hearth.pet == .cat ? "cat.fill" : "pawprint.fill"),
-                          label: hearth.pet == .dog ? T("Chien", "Dog") : (hearth.pet == .cat ? T("Chat", "Cat") : T("Seul", "None")),
-                          on: hearth.pet != .nobody) { hearth.cyclePet() }
+            // Qui dort sur le tapis : le chat, puis le teckel, puis le golden retriever, puis personne.
+            ControlButton(symbol: petSymbol, label: petLabel, on: hearth.pet != .nobody) { hearth.cyclePet() }
             ControlButton(symbol: "moon.zzz.fill", label: hearth.timerLabel, on: hearth.timerEnd != nil) { hearth.cycleTimer() }
             // Deux claquements de doigts éteignent le feu, un seul le rallume (le micro est demandé à ce moment-là).
             ControlButton(symbol: "ear.fill", label: T("Clac", "Snap"), on: hearth.snapOn) { hearth.toggleSnap() }
