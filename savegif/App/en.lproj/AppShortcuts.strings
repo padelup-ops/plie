@@ -1,0 +1,5 @@
+/* Phrases des raccourcis (Siri, Spotlight). */
+"Save a GIF with ${applicationName}" = "Save a GIF with ${applicationName}";
+"Save the copied GIF with ${applicationName}" = "Save the copied GIF with ${applicationName}";
+"Save a GIF from a link with ${applicationName}" = "Save a GIF from a link with ${applicationName}";
+"Get my latest GIF from ${applicationName}" = "Get my latest GIF from ${applicationName}";
