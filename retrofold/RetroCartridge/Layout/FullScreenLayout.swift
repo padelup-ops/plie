@@ -515,6 +515,9 @@ private struct SpineRack: View {
     static let test = UserDefaults.standard.string(forKey: "shotSpines")
     /// How many times slower than normal the row moves.
     private static let pace: Double = test == "slow" ? 8 : 1
+    /// The slow walk, « -shotSpinesWalk 5,0,1,2 »: where the row starts, then each cartridge it goes to.
+    private static let walk: [Int] = (UserDefaults.standard.string(forKey: "shotSpinesWalk") ?? "4,14,15,16,17,16,15,14")
+        .split(separator: ",").compactMap { Int($0) }
 
     /// Letters on a label's colour: black on a light one, white on a dark one.
     static func ink(on hex: String) -> Color {
@@ -560,7 +563,7 @@ private struct SpineRack: View {
         .contentShape(Rectangle())
         .simultaneousGesture(drag)
         .onAppear {
-            let place = Self.test == "slow" ? 4 : Self.test.flatMap { Double($0) }.map { CGFloat($0) }
+            let place = Self.test == "slow" ? CGFloat(Self.walk.first ?? 0) : Self.test.flatMap { Double($0) }.map { CGFloat($0) }
                 ?? CGFloat(games.firstIndex(of: selection) ?? 0)
             from = place
             target = place
@@ -585,7 +588,7 @@ private struct SpineRack: View {
         .task {
             if Self.test == "slow" {
                 try? await Task.sleep(for: .seconds(4))
-                for index in [14, 15, 16, 17, 16, 15, 14] where index < games.count {
+                for index in Self.walk.dropFirst() where index < games.count {
                     go(to: index)
                     try? await Task.sleep(for: .milliseconds(Int(1000 * Self.pace)))
                 }

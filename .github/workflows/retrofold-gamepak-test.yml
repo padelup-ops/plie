@@ -784,11 +784,14 @@ jobs:
             xcrun simctl io "$UDID" recordVideo --codec=h264 --display=primary-1 --mask=black --force out/tranches/lent.mov 2> out/tranches/lent.log &
             REC=$!
             for i in $(seq 1 40); do grep -q "Recording started" out/tranches/lent.log && break; sleep 0.25; done
-            lance -AppleLanguages "(en)" -shot library -shotSpines slow
-            sleep 72
+            # Les 12 jeux intégrés seulement (les Paks rangés, comme le permet « Hide Cartridge ») ; la rangée part de Mine Sweep.
+            lance -AppleLanguages "(en)" -shot library -shotSpines slow -shotSpinesWalk 5,0,1,2,3,9 \
+              -shelf.hidden "Game Pak|Switch Pak|3DS Pak|Game Boy Pak|Game Boy Color Pak|GBA Pak|DS Pak|NES Pak|SNES Pak|Master System Pak|Game Gear Pak|Mega Drive Pak|PC Engine Pak|PS1 Pak"
+            sleep 50
             kill -INT $REC; wait $REC
+            xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/tranches/lent-fin.png > /dev/null 2>&1
             xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
-            xcrun avconvert --preset Preset1280x720 --source out/tranches/lent.mov --output out/tranches/lent.mp4 2>&1 | tail -2 | tee -a out/journal.txt
+            xcrun avconvert --preset Preset1920x1080 --source out/tranches/lent.mov --output out/tranches/lent.mp4 2>&1 | tail -2 | tee -a out/journal.txt
             [ -s out/tranches/lent.mp4 ] && rm -f out/tranches/lent.mov
             ls -la out/tranches | tee -a out/journal.txt
             exit 0
