@@ -4215,6 +4215,17 @@
         }
       }
     },
+    "SPINES": {
+      "comment": "Settings: cartridges side by side showing their edges",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TRANCHES"
+          }
+        }
+      }
+    },
     "SPORTS": {
       "comment": "Genre printed on a cartridge label",
       "localizations": {
@@ -4939,12 +4950,12 @@
         }
       }
     },
-    "The cartridges on the main view: a grid, or a list": {
+    "The cartridges on the main view: a grid, a list, or a row of spines": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les cartouches de la vue principale : en grille, ou en liste"
+            "value": "Les cartouches de la vue principale : en grille, en liste, ou rangées sur la tranche"
           }
         }
       }

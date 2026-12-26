@@ -363,10 +363,12 @@ enum GameType: String, CaseIterable, Identifiable, Codable {
 
     /// Cartridges the player took off the shelf (and out of the cover carousel).
     static let hiddenKey = "shelf.hidden"
-    /// How the open display shows the cartridges: "grid" (standing on their shelves, the default) or "list".
+    /// How the open display shows the cartridges: "grid" (standing on their shelves, the default), "list", or
+    /// "spines" (side by side showing their edges, the picked one turned to face).
     static let shelfViewKey = "shelf.view"
     static let shelfGrid = "grid"
     static let shelfList = "list"
+    static let shelfSpines = "spines"
     static var hiddenCartridges: Set<GameType> { hidden(in: UserDefaults.standard.string(forKey: hiddenKey) ?? "") }
     /// The hidden cartridges, kept as one line of names ("|" between them) so views can watch it.
     static func hidden(in stored: String) -> Set<GameType> {

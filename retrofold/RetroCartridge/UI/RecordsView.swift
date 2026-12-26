@@ -272,9 +272,11 @@ struct AppSettingsView: View {
                     row(String(localized: "SOUND EFFECTS"), appState.isSoundOn ? on : off) { appState.isSoundOn.toggle() }
                     row(String(localized: "MAIN VIEW", comment: "Settings: the main view's cartridges as a grid or as a list"),
                         shelfView == GameType.shelfList ? String(localized: "LIST", comment: "Settings: cartridges as a list")
-                                                        : String(localized: "GRID", comment: "Settings: cartridges as a grid"),
-                        note: String(localized: "The cartridges on the main view: a grid, or a list")) {
-                        shelfView = shelfView == GameType.shelfList ? GameType.shelfGrid : GameType.shelfList
+                        : shelfView == GameType.shelfSpines ? String(localized: "SPINES", comment: "Settings: cartridges side by side showing their edges")
+                                                            : String(localized: "GRID", comment: "Settings: cartridges as a grid"),
+                        note: String(localized: "The cartridges on the main view: a grid, a list, or a row of spines")) {
+                        shelfView = shelfView == GameType.shelfGrid ? GameType.shelfList
+                                  : shelfView == GameType.shelfList ? GameType.shelfSpines : GameType.shelfGrid
                     }
                     row(String(localized: "CARTRIDGES"),
                         hidden == 0 ? String(localized: "ALL SHOWN", comment: "Settings: no cartridge is hidden")

@@ -28,8 +28,10 @@ public struct FullScreenLayout: View {
     /// Only the player's own games on the shelf, without the built-in cartridges.
     /// Cartridges the player took off the shelf.
     @AppStorage(GameType.hiddenKey) private var hiddenStored = ""
-    /// The cartridges as a grid (standing on their shelves) or as a list, chosen from the toolbar's "more" button.
-    @AppStorage(GameType.shelfViewKey) private var shelfView = GameType.shelfGrid
+    /// The cartridges as a grid (standing on their shelves), as a list or as a row of spines, chosen in Settings.
+    @AppStorage(GameType.shelfViewKey) private var storedShelfView = GameType.shelfGrid
+    /// « -shotSpines … » (simulator test) shows the row of spines without changing the setting.
+    private var shelfView: String { SpineRack.test == nil ? storedShelfView : GameType.shelfSpines }
 
     public init() {}
 
@@ -126,7 +128,7 @@ public struct FullScreenLayout: View {
             )
 
             ScrollView {
-                libraryContent(metrics: metrics)
+                libraryContent(metrics: metrics, size: geo.size)
                     .padding(Self.libraryPadding)
                     .frame(maxWidth: .infinity, minHeight: geo.size.height)
             }
@@ -135,7 +137,7 @@ public struct FullScreenLayout: View {
         .background(ConsoleBackdrop(glowColor: Color(hex: appState.selectedGameType.cartridgeColorHex)))
     }
 
-    private func libraryContent(metrics: LibraryGridMetrics) -> some View {
+    private func libraryContent(metrics: LibraryGridMetrics, size: CGSize) -> some View {
         VStack(spacing: 36) {
             VStack(spacing: 10) {
                 // Printed on the case, in the skin's own print color
@@ -156,6 +158,9 @@ public struct FullScreenLayout: View {
                 VStack(spacing: 14) {
                     ForEach(shelf) { game in cartridgeRow(game) }
                 }
+            } else if shelfView == GameType.shelfSpines {
+                spineShelf(shelf, width: max(1, size.width - Self.libraryPadding * 2),
+                           height: min(300, max(180, size.height * 0.4)))
             } else {
                 LazyVGrid(
                     columns: Array(
@@ -267,6 +272,72 @@ public struct FullScreenLayout: View {
         }
         .buttonStyle(CartridgePressStyle())
         .accessibilityLabel(accessibility)
+    }
+
+    /// The cartridges as a row of spines, the picked one facing; under it, its name and the button that plays it.
+    private func spineShelf(_ shelf: [GameType], width: CGFloat, height: CGFloat) -> some View {
+        let picked = shelf.contains(appState.selectedGameType) ? appState.selectedGameType : shelf.first
+        return VStack(spacing: 0) {
+            SpineRack(
+                games: shelf,
+                width: width,
+                height: height,
+                selection: Binding(get: { appState.selectedGameType }, set: { appState.selectedGameType = $0 }),
+                inserting: insertingGame,
+                isLocked: { !storeManager.isUnlocked($0) },
+                onPlay: { insert($0) },
+                onTick: { hapticManager.playHaptic(.buttonPress) },
+                onDesign: { designLabel(for: $0) },
+                onHide: { game in
+                    withAnimation(.easeInOut(duration: 0.25)) {
+                        var set = GameType.hidden(in: hiddenStored)
+                        set.insert(game)
+                        hiddenStored = GameType.storing(set)
+                    }
+                }
+            )
+
+            ShelfLedge()
+                .frame(width: width + Self.libraryPadding * 2, height: 12)
+
+            if let picked {
+                let isLocked = !storeManager.isUnlocked(picked)
+                let productID = isLocked ? picked.info.requiredProductID : nil
+                VStack(spacing: 10) {
+                    Text(verbatim: picked.rawValue.uppercased())
+                        .retroFont(22, weight: .black, maxScale: 1.3, wraps: false)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .foregroundStyle(consoleTheme.textColor)
+                    Text(picked.subtitle)
+                        .retroFont(12, weight: .medium)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .foregroundStyle(consoleTheme.textColor.opacity(0.9))
+                    Button {
+                        insert(picked)
+                    } label: {
+                        Group {
+                            if let productID {
+                                Label(ProductIdentifiers.shortName(for: productID), systemImage: "lock.fill")
+                            } else {
+                                Label("PLAY", systemImage: "play.fill")
+                            }
+                        }
+                        .retroFont(15, weight: .black, maxScale: 1.3, wraps: false)
+                        .foregroundStyle(SpineRack.ink(on: picked.cartridgeColorHex))
+                        .padding(.horizontal, 30)
+                        .padding(.vertical, 13)
+                        .background(Capsule().fill(Color(hex: picked.cartridgeColorHex).gradient))
+                        .overlay(Capsule().strokeBorder(.white.opacity(0.3), lineWidth: 1))
+                    }
+                    .buttonStyle(CartridgePressStyle())
+                    .padding(.top, 6)
+                }
+                .padding(.top, 24)
+                .frame(maxWidth: .infinity)
+            }
+        }
     }
 
     /// A cartridge standing on its stretch of shelf, with its subtitle.
@@ -390,6 +461,324 @@ private struct ShelfLedge: View {
                 .fill(LinearGradient(colors: [.black.opacity(0.35), .black.opacity(0.5)], startPoint: .top, endPoint: .bottom))
         }
         .shadow(color: .black.opacity(0.4), radius: 8, y: 6)
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Spines
+
+/// The cartridges side by side showing their edges, like games on a shelf; the picked one turns to face.
+/// Sliding a finger along the row or tapping an edge picks another cartridge, tapping the one facing plays it.
+private struct SpineRack: View {
+    let games: [GameType]
+    let width: CGFloat
+    let height: CGFloat
+    @Binding var selection: GameType
+    let inserting: GameType?
+    let isLocked: (GameType) -> Bool
+    let onPlay: (GameType) -> Void
+    let onTick: () -> Void
+    let onDesign: (GameType) -> Void
+    let onHide: (GameType) -> Void
+
+    @Environment(AppState.self) private var appState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Where the row is, counted in cartridges (2.5: halfway between the third and the fourth): it goes from
+    /// `from` to `target`, starting at `started`. A finger on the row sets both.
+    @State private var from: CGFloat = 0
+    @State private var target: CGFloat = 0
+    @State private var started = Date.distantPast
+    @State private var moving = false
+    @State private var run = 0
+    @State private var dragOrigin: CGFloat?
+    @State private var dragIgnored = false
+
+    /// How long a move lasts, at most.
+    private static let settle = 0.65
+
+    /// Simulator test, « -shotSpines 2.5 »: the row held at that place; « -shotSpines auto »: it walks by itself.
+    static let test = UserDefaults.standard.string(forKey: "shotSpines")
+
+    /// Letters on a label's colour: black on a light one, white on a dark one.
+    static func ink(on hex: String) -> Color {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        UIColor(Color(hex: hex)).getRed(&r, green: &g, blue: &b, alpha: &a)
+        return 0.299 * r + 0.587 * g + 0.114 * b > 0.45 ? Color.black.opacity(0.85) : .white
+    }
+
+    private struct Slot: Identifiable {
+        let game: GameType
+        let index: Int
+        let x: CGFloat
+        let width: CGFloat
+        /// 0: only the edge shows; 1: the cartridge faces.
+        let open: CGFloat
+        let angle: CGFloat
+        var id: String { game.id }
+        var mid: CGFloat { x + width / 2 }
+    }
+
+    private var cover: CGFloat { height * CartridgeView.aspectRatio }
+    /// An edge's width: all of them in view when they fit, never thinner than a finger can pick.
+    private var spine: CGFloat { min(46, max(30, (width - cover) / CGFloat(max(1, games.count - 1)))) }
+    /// How far a finger slides to pass one cartridge.
+    private var step: CGFloat { max(spine, 40) }
+
+    var body: some View {
+        TimelineView(.animation(paused: !moving)) { timeline in
+            row(at: moving ? position(at: timeline.date) : target)
+        }
+        .frame(width: width, height: height, alignment: .topLeading)
+        .contentShape(Rectangle())
+        .simultaneousGesture(drag)
+        .onAppear {
+            let place = Self.test.flatMap { Double($0) }.map { CGFloat($0) }
+                ?? CGFloat(games.firstIndex(of: selection) ?? 0)
+            from = place
+            target = place
+        }
+        .onChange(of: selection) { _, picked in
+            guard dragOrigin == nil, let index = games.firstIndex(of: picked), index != Int(target.rounded()) else { return }
+            go(to: index)
+        }
+        .onChange(of: games) { _, shown in
+            let place = CGFloat(shown.firstIndex(of: selection) ?? 0)
+            from = place
+            target = place
+            moving = false
+        }
+        // The clock stops once the row has settled.
+        .task(id: run) {
+            guard moving else { return }
+            try? await Task.sleep(for: .milliseconds(Int(Self.settle * 1000) + 50))
+            if !Task.isCancelled { moving = false }
+        }
+        .task {
+            guard Self.test == "auto" else { return }
+            try? await Task.sleep(for: .seconds(3))
+            for index in [1, 2, 3, 4, 14, 15, 16, 17, 16, 15] where index < games.count {
+                go(to: index)
+                try? await Task.sleep(for: .milliseconds(index == 14 ? 1500 : 1000))
+            }
+            try? await Task.sleep(for: .milliseconds(600))
+            if games.indices.contains(Int(target)) { onPlay(games[Int(target)]) }
+        }
+    }
+
+    /// The row's place at a moment of its move: a spring without bounce.
+    private func position(at date: Date) -> CGFloat {
+        let t = date.timeIntervalSince(started)
+        guard t < Self.settle, !reduceMotion else { return target }
+        guard t > 0 else { return from }
+        let w = 15.0
+        return from + (target - from) * CGFloat(1 - (1 + w * t) * exp(-w * t))
+    }
+
+    private func row(at position: CGFloat) -> some View {
+        let cover = self.cover, spine = self.spine
+        var slots: [Slot] = []
+        var x: CGFloat = 0
+        for (index, game) in games.enumerated() {
+            let near = max(0, 1 - abs(CGFloat(index) - position))
+            let open = near * near * (3 - 2 * near)
+            let angle = open * .pi / 2
+            // A box turning on itself: its edge narrows as its face widens.
+            let w = spine * cos(angle) + cover * sin(angle)
+            slots.append(Slot(game: game, index: index, x: x, width: w, open: open, angle: angle))
+            x += w
+        }
+        let total = x
+        var shift: CGFloat = 0
+        if !slots.isEmpty {
+            let k = min(max(Int(position.rounded(.down)), 0), slots.count - 1)
+            let next = min(k + 1, slots.count - 1)
+            let part = min(max(position - CGFloat(k), 0), 1)
+            let focus = slots[k].mid + (slots[next].mid - slots[k].mid) * part
+            // Everything in view when it fits; else the picked cartridge in the middle, the ends never past the edges.
+            shift = total <= width ? (width - total) / 2 : min(0, max(width - total, width / 2 - focus))
+        }
+        return ZStack(alignment: .topLeading) {
+            ForEach(slots) { slot in
+                item(slot, cover: cover, spine: spine)
+                    .offset(x: shift + slot.x)
+                    .zIndex(Double(slot.open))
+            }
+        }
+        .frame(width: width, height: height, alignment: .topLeading)
+    }
+
+    private func item(_ slot: Slot, cover: CGFloat, spine: CGFloat) -> some View {
+        let game = slot.game
+        let locked = isLocked(game)
+        let hinge = spine * cos(slot.angle)
+        let leaving = inserting == game
+
+        return ZStack(alignment: .topLeading) {
+            if slot.open < 0.995 {
+                CartridgeSpine(game: game, number: slot.index + 1, isLocked: locked)
+                    .frame(width: spine, height: height)
+                    .brightness(-0.45 * Double(slot.open))
+                    .rotation3DEffect(.radians(-Double(slot.angle)), axis: (x: 0, y: 1, z: 0), anchor: .trailing, perspective: 0.5)
+                    .offset(x: hinge - spine)
+            }
+            if slot.open > 0.005 {
+                CartridgeView(
+                    game: game,
+                    highScore: appState.highScore(for: game),
+                    isSelected: true,
+                    isLocked: locked,
+                    achievements: AchievementTracker.tally(for: game, progress: appState.progress),
+                    haloed: false
+                )
+                .frame(width: cover, height: height)
+                .brightness(-0.4 * Double(1 - slot.open))
+                .rotation3DEffect(.radians(.pi / 2 - Double(slot.angle)), axis: (x: 0, y: 1, z: 0), anchor: .leading, perspective: 0.5)
+                // Sliding down into the slot, behind the shelf
+                .offset(x: hinge, y: leaving ? height * 0.3 : 0)
+                .opacity(leaving ? 0 : 1)
+            }
+        }
+        .frame(width: slot.width, height: height, alignment: .topLeading)
+        .opacity(inserting != nil && !leaving ? 0.35 : 1)
+        .contentShape(Rectangle())
+        .onTapGesture { tap(slot.index) }
+        .contextMenu {
+            if !locked {
+                Button("Design Label", systemImage: "pencil.and.scribble") { onDesign(game) }
+            }
+            Button("Hide Cartridge", systemImage: "eye.slash") { onHide(game) }
+        }
+        .accessibilityElement()
+        .accessibilityLabel(game.rawValue)
+        .accessibilityValue(locked ? String(localized: "Locked, part of \(ProductIdentifiers.fallbackDisplayName(for: game.info.requiredProductID ?? ""))") : game.subtitle)
+        .accessibilityAddTraits(.isButton)
+    }
+
+    private var drag: some Gesture {
+        DragGesture(minimumDistance: 10)
+            .onChanged { value in
+                guard !dragIgnored, inserting == nil else { return }
+                if dragOrigin == nil {
+                    // An up or down slide is the page scrolling, not the row.
+                    guard abs(value.translation.width) > abs(value.translation.height) else {
+                        dragIgnored = true
+                        return
+                    }
+                    dragOrigin = moving ? position(at: Date()) : target
+                    moving = false
+                }
+                let place = clamped((dragOrigin ?? 0) - value.translation.width / step)
+                from = place
+                target = place
+                started = .distantPast
+                pick(Int(place.rounded()))
+            }
+            .onEnded { value in
+                defer {
+                    dragOrigin = nil
+                    dragIgnored = false
+                }
+                guard let origin = dragOrigin else { return }
+                let here = clamped(origin - value.translation.width / step)
+                let thrown = origin - value.predictedEndTranslation.width / step
+                go(to: Int(min(max(thrown, here - 5), here + 5).rounded()))
+            }
+    }
+
+    /// A little past either end while the finger pulls, as a list does.
+    private func clamped(_ place: CGFloat) -> CGFloat {
+        min(max(place, -0.35), CGFloat(max(0, games.count - 1)) + 0.35)
+    }
+
+    private func tap(_ index: Int) {
+        guard inserting == nil, games.indices.contains(index) else { return }
+        if index == Int(target.rounded()) {
+            onPlay(games[index])
+        } else {
+            go(to: index)
+        }
+    }
+
+    private func pick(_ index: Int) {
+        let index = min(max(index, 0), games.count - 1)
+        guard games.indices.contains(index), games[index] != selection else { return }
+        selection = games[index]
+        onTick()
+    }
+
+    private func go(to index: Int) {
+        guard !games.isEmpty else { return }
+        let index = min(max(index, 0), games.count - 1)
+        let now = Date()
+        from = moving ? position(at: now) : target
+        target = CGFloat(index)
+        started = now
+        moving = !reduceMotion
+        run += 1
+        pick(index)
+    }
+}
+
+/// A cartridge seen from its edge: the shell, and a strip of its label with its name running down it.
+private struct CartridgeSpine: View {
+    let game: GameType
+    let number: Int
+    let isLocked: Bool
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let h = geo.size.height
+            let shell = game.info.shell
+            let color = Color(hex: game.cartridgeColorHex)
+            let edge = RoundedRectangle(cornerRadius: w * 0.14, style: .continuous)
+
+            ZStack {
+                edge.fill(Color.black)
+                edge.fill(LinearGradient(colors: [shell.topColor, shell.bottomColor], startPoint: .top, endPoint: .bottom))
+                // Lit on one side, in shade on the other
+                edge.fill(LinearGradient(colors: [.white.opacity(0.16), .clear, .black.opacity(0.3)],
+                                         startPoint: .leading, endPoint: .trailing))
+
+                VStack(spacing: h * 0.02) {
+                    Text(verbatim: String(format: "%02d", number))
+                        .font(.pixel(w * 0.3))
+                        .foregroundStyle(Color.white.opacity(0.55))
+                        .lineLimit(1)
+
+                    ZStack {
+                        RoundedRectangle(cornerRadius: w * 0.1, style: .continuous)
+                            .fill(LinearGradient(colors: [color.opacity(0.85), color], startPoint: .top, endPoint: .bottom))
+                        VStack(spacing: h * 0.025) {
+                            Image(systemName: isLocked ? "lock.fill" : game.symbolName)
+                                .font(.system(size: w * 0.34, weight: .bold))
+                            Text(verbatim: game.rawValue.uppercased())
+                                .font(.pixel(w * 0.34))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.5)
+                                .frame(width: h * 0.56, height: w * 0.6)
+                                .rotationEffect(.degrees(90))
+                                .frame(width: w * 0.6, height: h * 0.56)
+                        }
+                        .foregroundStyle(SpineRack.ink(on: game.cartridgeColorHex))
+                    }
+                    .overlay(
+                        RoundedRectangle(cornerRadius: w * 0.1, style: .continuous)
+                            .strokeBorder(Color.black.opacity(0.35), lineWidth: 1)
+                    )
+                    .padding(.horizontal, w * 0.13)
+
+                    Capsule()
+                        .fill(Color.black.opacity(0.3))
+                        .frame(width: w * 0.5, height: max(1.5, h * 0.012))
+                }
+                .padding(.vertical, h * 0.035)
+
+                edge.strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
+            }
+            .saturation(isLocked ? 0.3 : 1)
+        }
         .accessibilityHidden(true)
     }
 }
