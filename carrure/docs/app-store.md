@@ -26,6 +26,7 @@ depuis `main`. `tools/fiche.py` ne fait que lire l'état du compte (identifiant,
 
 ## Réglages
 
+- Appareils : iPhone seulement (aucune capture iPad à fournir). L'app s'ouvre quand même sur iPad, en format iPhone.
 - Catégorie : Forme et santé. Catégorie secondaire : Sports.
 - Prix : gratuit. Âge : 4+.
 - Confidentialité de l'app : **aucune donnée collectée** (ni compte, ni serveur, ni mesure d'audience, ni publicité).

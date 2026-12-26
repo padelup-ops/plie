@@ -66,6 +66,12 @@ test('Info.plist : aucune autorisation demandée, portrait sur iPhone, chiffreme
   assert.equal(JSON.parse(read('public/manifest.webmanifest')).orientation, 'portrait');
 });
 
+test('projet Xcode : iPhone seulement (la fiche n\'a que des captures iPhone)', () => {
+  const families = [...project.matchAll(/TARGETED_DEVICE_FAMILY = ([^;]+);/g)].map(m => m[1]);
+  assert.ok(families.length > 0);
+  for (const family of families) assert.equal(family, '1');
+});
+
 test('dossier embarqué : repère posé une fois avant le script de l\'app, pas de service worker', () => {
   assert.ok(!/CARRURE_APP\s*=/.test(read('public/index.html')), 'le repère n\'est jamais écrit dans public/ : le site ne doit pas se croire dans l\'app');
   execFileSync(process.execPath, [at('scripts/build-app.mjs')], { stdio: 'pipe' });
