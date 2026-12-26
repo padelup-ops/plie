@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       app:
-        description: "foldly ou foldboard"
+        description: "foldly, foldboard ou retrofold"
         required: false
         default: "foldly"
       mode:
@@ -38,5 +38,5 @@ jobs:
       - uses: actions/checkout@v5
       - run: |
           python3 -m pip install --quiet pyjwt cryptography
-          if [ "${{ inputs.app }}" = "foldboard" ]; then export BUNDLE_ID=com.padelup.foldboard PRODUCT_ID=com.padelup.foldboard.pro; else export BUNDLE_ID=com.padelup.clapet PRODUCT_ID=com.padelup.clapet.plus; fi
+          if [ "${{ inputs.app }}" = "foldboard" ]; then export BUNDLE_ID=com.padelup.foldboard PRODUCT_ID=com.padelup.foldboard.pro; elif [ "${{ inputs.app }}" = "retrofold" ]; then export BUNDLE_ID=com.padelup.retrofold PRODUCT_ID=com.padelup.retrofold.pro; else export BUNDLE_ID=com.padelup.clapet PRODUCT_ID=com.padelup.clapet.plus; fi
           python3 tools/asc_iap_promo.py
