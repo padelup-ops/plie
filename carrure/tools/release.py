@@ -431,6 +431,19 @@ else:
     print("       build :", "aucun build prêt chez Apple pour l'instant" if not BUILD else f"build {BUILD} pas prêt")
     problems.append("build")
 
+# ---------------------------------------------------------------- qui peut essayer le build (lecture seule)
+groups = call("GET", f"/v1/apps/{app_id}/betaGroups?limit=50").get("data", [])
+internal = [g for g in groups if g["attributes"].get("isInternalGroup")]
+testers = 0
+for g in internal:
+    count = len(get_all(f"/v1/betaGroups/{g['id']}/betaTesters?limit=200&fields[betaTesters]=state"))
+    testers += count
+    print(f"       TestFlight : un groupe interne, {count} testeur(s)",
+          "| reçoit tous les builds" if g["attributes"].get("hasAccessToAllBuilds") else "| builds à ajouter à la main")
+if not testers:
+    print("RESTE  TestFlight : aucun testeur interne. Pour essayer l'app sur un iPhone : App Store Connect, TestFlight,")
+    print("       « Tests internes », créer un groupe et s'y ajouter.")
+
 # ---------------------------------------------------------------- où en est l'achat intégré
 # Vérifié avant toute demande de vérification : un achat incomplet ne doit pas laisser une demande à moitié faite.
 IN_SUBMISSION = ("READY_FOR_REVIEW", "WAITING_FOR_REVIEW", "IN_REVIEW")

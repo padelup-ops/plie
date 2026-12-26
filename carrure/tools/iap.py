@@ -99,7 +99,15 @@ if have >= set(TEXTS):
 # 3. le prix : on cherche le palier à 4,99 EUR en France ; Apple calcule les autres pays
 sched = call("GET", "/v2/inAppPurchases/%s/iapPriceSchedule?include=manualPrices" % pid)
 if sched.get("included"):
-    print("ok     prix déjà fixé")
+    # Le prix a été choisi à la main : on ne le change pas, mais on vérifie que c'est bien celui annoncé partout.
+    seen = []
+    for kind in ("manualPrices", "automaticPrices"):
+        r = call("GET", "/v1/inAppPurchasePriceSchedules/%s/%s?filter[territory]=FRA&include=inAppPurchasePricePoint&limit=10"
+                 % (sched["data"]["id"], kind))
+        seen += [x["attributes"].get("customerPrice") for x in r.get("included", []) if x["type"] == "inAppPurchasePricePoints"]
+    print("ok     prix déjà fixé | en France :", ", ".join(str(v) for v in seen) or "non lu")
+    if seen and not any(float(v or 0) == float(PRICE_EUR) for v in seen):
+        print("ÉCART  le site, le film et la fiche annoncent %s EUR : prix ou textes à accorder" % PRICE_EUR)
 else:
     points = call("GET", "/v2/inAppPurchases/%s/pricePoints?filter[territory]=FRA&limit=200" % pid).get("data", [])
     point = next((p["id"] for p in points if p["attributes"].get("customerPrice") in (PRICE_EUR, PRICE_EUR + "0")), None)
