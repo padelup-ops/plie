@@ -1,0 +1,18 @@
+FICHE   6851384646 | langue principale en-US
+RETRAIT DE L'APP DE L'APP STORE
+       demande de vérification COMPLETE
+       demande de vérification COMPLETE
+       demande de vérification COMPLETE
+       demande de vérification COMPLETE
+       aucune demande en cours à retirer
+       en vente dans 0 pays sur 175
+ok     app retirée de la vente dans 0 pays
+       encore en vente dans 0 pays
+       état des pays chez Apple : CANNOT_SELL × 175
+       nouveaux pays ajoutés d'office : True
+       achat intégré com.padelup.fireplace.plus | DEVELOPER_REMOVED_FROM_SALE
+ok     achat intégré com.padelup.fireplace.plus déjà retiré de la vente
+VERSION 1.1 DEVELOPER_REJECTED | DEVELOPER_REJECTED
+VERSION 1.0 READY_FOR_SALE | READY_FOR_DISTRIBUTION
+ACHAT   com.padelup.fireplace.plus DEVELOPER_REMOVED_FROM_SALE
+RETIRÉ 
