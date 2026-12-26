@@ -63,7 +63,10 @@ def fetch(token, vendor, kind, sub, version, day):
             err = (json.loads(e.read().decode()).get("errors") or [{}])[0]
         except ValueError:
             err = {}
-        return e.code, str(err.get("code") or ""), str(err.get("title") or "")
+        title = str(err.get("title") or "")
+        if e.code == 404 and err.get("detail"):      # « pas encore publié » ou « aucune vente » : Apple le dit ici
+            title += " : " + str(err.get("detail"))
+        return e.code, str(err.get("code") or ""), title
     except (urllib.error.URLError, TimeoutError) as e:
         return 0, "RESEAU", type(e).__name__
     return 200, gzip.GzipFile(fileobj=io.BytesIO(raw)).read().decode("utf-8", "replace").splitlines(), ""
@@ -78,7 +81,7 @@ def main():
     last = datetime.date.today() - datetime.timedelta(days=1)
     os.makedirs(OUT, exist_ok=True)
     token, born = new_token(), time.time()
-    seen, files, with_data = {}, 0, False
+    seen, files, with_data, missing = {}, 0, False, []
     for name, kind, sub, versions in REPORTS:
         good, header, out = None, None, None
         day = since
@@ -111,6 +114,9 @@ def main():
             elif status != 404:
                 key = (name, status, body, title)
                 seen[key] = seen.get(key, 0) + 1
+            elif name == "sales" and (last - day).days < 3:
+                # un des trois derniers jours sans rapport de ventes : on garde la raison donnée par Apple
+                missing.append(f"sales {d} : réponse 404 {body} ({title})")
             day += datetime.timedelta(days=1)
         if out:
             out.close()
@@ -120,6 +126,8 @@ def main():
         f.write(f"Rapports quotidiens du {since} au {last}, exportés le {datetime.date.today()}.\n")
         for (name, status, code, title), n in sorted(seen.items()):
             f.write(f"{name} : réponse {status} {code} ({title}) x {n}\n")
+        for line in missing:
+            f.write(line + "\n")
     print(f"Export terminé : {files} fichier(s), données {'présentes' if with_data else 'absentes'}.")
     return 0
 
