@@ -180,13 +180,24 @@ if REMOVE and not STATUS:
         if failed:
             problems.append("retrait de la vente")
         print(f"{'ÉCHEC ' if failed else 'ok    '} app retirée de la vente dans {len(on_sale) - failed} pays" + (f", {failed} refus" if failed else ""))
-        left = [t for t in get_all(f"/v2/appAvailabilities/{avail_id}/territoryAvailabilities?limit=50") if t["attributes"].get("available")]
+        after = get_all(f"/v2/appAvailabilities/{avail_id}/territoryAvailabilities?limit=50")
+        left = [t for t in after if t["attributes"].get("available")]
         print(f"       encore en vente dans {len(left)} pays")
+        # Ce qu'Apple dit de chaque pays : tant qu'il traite le retrait, la fiche ne peut pas être supprimée.
+        counts = {}
+        for t in after:
+            key = ", ".join(t["attributes"].get("contentStatuses") or ["sans état"])
+            counts[key] = counts.get(key, 0) + 1
+        print("       état des pays chez Apple :", " ; ".join(f"{k} × {n}" for k, n in sorted(counts.items())))
+        print("       nouveaux pays ajoutés d'office :", ((avail.get("data") or {}).get("attributes") or {}).get("availableInNewTerritories"))
 
     # Les achats intégrés : plus en vente non plus. Apple ne laisse pas supprimer un achat déjà approuvé.
     for iap in call("GET", f"/v1/apps/{app_id}/inAppPurchasesV2?limit=50").get("data", []):
         a = iap["attributes"]
         print("       achat intégré", a.get("productId"), "|", a.get("state"))
+        if a.get("state") == "DEVELOPER_REMOVED_FROM_SALE":
+            print(f"ok     achat intégré {a.get('productId')} déjà retiré de la vente")
+            continue
         r = call("POST", "/v1/inAppPurchaseAvailabilities", {"data": {
             "type": "inAppPurchaseAvailabilities", "attributes": {"availableInNewTerritories": False},
             "relationships": {"inAppPurchase": {"data": {"type": "inAppPurchases", "id": iap["id"]}},
@@ -199,7 +210,10 @@ if REMOVE and not STATUS:
 
     time.sleep(10)
     for v in versions():
-        print("VERSION", v["attributes"].get("versionString"), v["attributes"].get("appStoreState"))
+        print("VERSION", v["attributes"].get("versionString"), v["attributes"].get("appStoreState"), "|", v["attributes"].get("appVersionState"))
+    for sub in call("GET", f"/v1/reviewSubmissions?filter[app]={app_id}&limit=20").get("data", []):
+        if sub["attributes"].get("state") != "COMPLETE":
+            print("VÉRIFICATION encore ouverte :", sub["attributes"].get("state"))
     for iap in call("GET", f"/v1/apps/{app_id}/inAppPurchasesV2?limit=50").get("data", []):
         print("ACHAT  ", iap["attributes"].get("productId"), iap["attributes"].get("state"))
     print("ÉCHEC  le retrait n'est pas complet :" if problems else "RETIRÉ", ", ".join(problems))
