@@ -119,7 +119,7 @@ public struct CoverScreenLayout: View {
                     haloed: false,
                     // PLAY is inside the cartridge, under its label (one that can't be played yet says which
                     // pack unlocks it, under the page pill).
-                    playTitle: storeManager.isPlayable(game)
+                    playTitle: storeManager.isUnlocked(game)
                         ? (appState.activeGame?.gameType == game ? String(localized: "CONTINUE") : String(localized: "PLAY")) : nil
                 )
                 .frame(width: cartridgeWidth)
@@ -180,7 +180,7 @@ public struct CoverScreenLayout: View {
     /// Plays a cartridge right here, on the outer display (a paused round of it carries on). One that can't be
     /// played yet opens the store on the pack that unlocks it.
     private func open(_ game: GameType) {
-        guard storeManager.isPlayable(game) else {
+        guard storeManager.isUnlocked(game) else {
             withAnimation(LibraryOverlays.animation) {
                 appState.openStore(highlighting: game.info.requiredProductID)
             }
@@ -197,7 +197,7 @@ public struct CoverScreenLayout: View {
 
     /// Only for a cartridge that can't be played yet (which pack unlocks it), in PLAY's place.
     @ViewBuilder private var unfoldPrompt: some View {
-        if !storeManager.isPlayable(appState.selectedGameType) { lockedPrompt }
+        if !storeManager.isUnlocked(appState.selectedGameType) { lockedPrompt }
     }
 
     private var lockedPrompt: some View {

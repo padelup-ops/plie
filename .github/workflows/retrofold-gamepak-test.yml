@@ -23,6 +23,9 @@ on:
       plie:
         description: "1 : aussi le vrai écran extérieur (simulateur plié), debout et couché ; seul : seulement lui"
         required: false
+      libre:
+        description: "1 : aussi les prises sans RetroFold Pro (étagère, boutique, options verrouillées) ; seul : seulement elles"
+        required: false
 
 jobs:
   # « plie = serveur » : seulement ceci, sur une petite machine. Le serveur des retours de compatibilité répond-il ?
@@ -130,7 +133,7 @@ jobs:
           DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" open 2>&1 | tail -2 || true
           sleep 3
       - name: Jouer
-        if: inputs.ipad != 'seul' && inputs.plie != 'seul' && inputs.plie != 'ouvert'
+        if: inputs.ipad != 'seul' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.libre != 'seul'
         timeout-minutes: 50
         run: |
           BID=com.padelup.retrofold
@@ -184,7 +187,7 @@ jobs:
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i retro | tee out/crashs.txt || true
           for f in ~/Library/Logs/DiagnosticReports/*Retro*; do [ -f "$f" ] && head -120 "$f" > "out/crash-$(basename "$f").txt"; done 2>/dev/null || true
       - name: Switch Pak (bibliothèque, sans clés ni jeu)
-        if: always() && inputs.ipad != 'seul' && inputs.plie != 'seul' && inputs.plie != 'ouvert'
+        if: always() && inputs.ipad != 'seul' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.libre != 'seul'
         run: |
           set +e
           BID=com.padelup.retrofold
@@ -330,7 +333,7 @@ jobs:
           xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
           true
       - name: NSZ (jeux Switch compressés, faux fichiers ; le .nsp rendu doit être celui d'origine)
-        if: always() && inputs.ipad != 'seul'
+        if: always() && inputs.ipad != 'seul' && inputs.libre != 'seul'
         timeout-minutes: 10
         run: |
           set +e
@@ -359,7 +362,7 @@ jobs:
           ls "$DATA/Library/Application Support/GamePak" | grep -c "nsz-unpack" | sed 's/^/dossier de travail restant : /' | tee -a out/journal.txt
           true
       - name: Écran extérieur réel (simulateur plié ; debout, puis couché charnière en haut)
-        if: always() && inputs.plie != '' && inputs.ipad != 'seul'
+        if: always() && inputs.plie != '' && inputs.ipad != 'seul' && inputs.libre != 'seul'
         timeout-minutes: 40
         run: |
           set +e
@@ -525,7 +528,7 @@ jobs:
           ls out/plie | wc -l | tee -a out/journal.txt
           true
       - name: Options de la Game Pak (emplacements, avance rapide, triche, page GAME OPTIONS)
-        if: always() && inputs.ipad != 'seul' && inputs.court != '1' && inputs.plie != 'seul' && inputs.plie != 'ouvert'
+        if: always() && inputs.ipad != 'seul' && inputs.court != '1' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.libre != 'seul'
         run: |
           set +e
           BID=com.padelup.retrofold
@@ -588,7 +591,7 @@ jobs:
           kill $LP 2>/dev/null
           true
       - name: 3DS Pak (bibliothèque, puis un homebrew libre)
-        if: always() && inputs.ipad != 'seul' && inputs.court != '1' && inputs.plie != 'seul' && inputs.plie != 'ouvert'
+        if: always() && inputs.ipad != 'seul' && inputs.court != '1' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.libre != 'seul'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -637,7 +640,7 @@ jobs:
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i retro >> out/3ds.txt
           true
       - name: Switch Pak (mise à jour et DLC, faux fichiers chiffrés)
-        if: always() && inputs.ipad != 'seul' && inputs.court != '1' && inputs.plie != 'seul' && inputs.plie != 'ouvert'
+        if: always() && inputs.ipad != 'seul' && inputs.court != '1' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.libre != 'seul'
         run: |
           set +e
           BID=com.padelup.retrofold
@@ -713,8 +716,55 @@ jobs:
           xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/grille-couverture.png > /dev/null 2>&1
           xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
           true
+      # Sans RetroFold Pro (« -shotFree YES ») : ce qui est gratuit se joue sans limite ; ce qui est dans Pro le dit et
+      # ouvre la boutique, par-dessus le jeu.
+      - name: Sans RetroFold Pro (étagère, boutique, options verrouillées, jeu DS dans la Game Pak)
+        if: always() && inputs.libre != '' && inputs.ipad != 'seul'
+        timeout-minutes: 15
+        run: |
+          set +e
+          BID=com.padelup.retrofold
+          mkdir -p out/libre
+          DATA=$(xcrun simctl get_app_container "$UDID" "$BID" data)
+          mkdir -p "$DATA/Documents"
+          photo() { xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "out/libre/$1.png" > /dev/null 2>&1; }
+          attends() { for i in $(seq 1 120); do grep -q "$1" "$DATA/Documents/gamepak-log.txt" 2>/dev/null && return 0; sleep 0.25; done; echo "jamais vu : $1" | tee -a out/journal.txt; }
+          lance() { xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1; rm -f "$DATA/Documents/gamepak-log.txt"; xcrun simctl launch "$UDID" "$BID" "$@" > /dev/null 2>&1; }
+          echo "===== sans RetroFold Pro" | tee -a out/journal.txt
+          for L in en fr; do
+            lance -AppleLanguages "($L)" -shot library -shotFree YES; sleep 8; photo "etagere-$L"
+            lance -AppleLanguages "($L)" -shot store; sleep 8; photo "boutique-$L"
+          done
+          # L'écran extérieur : la boutique (le bandeau de l'essai gratuit et son bouton).
+          lance -AppleLanguages "(fr)" -emulateCover YES -shot store; sleep 8; photo "boutique-couverture-fr"
+          # Un jeu Game Boy dans la Game Pak, gratuite : il se joue ; les lignes de Pro le disent dans les réglages ;
+          # A sur l'une d'elles ouvre la boutique par-dessus le jeu.
+          for L in en fr; do
+            cp roms/dmg-acid2.gb "$DATA/Documents/libre.gb"
+            lance -AppleLanguages "($L)" -shot gamepak -shotFree YES -gamepakROM "$DATA/Documents/libre.gb" -gamepakFree YES
+            sleep 4; photo "jeu-$L"
+            attends "free: values"; sleep 1; photo "reglages-$L"
+            attends "free: store"; sleep 1.5; photo "boutique-en-jeu-$L"
+            grep -E "free:" "$DATA/Documents/gamepak-log.txt" | cut -d' ' -f4- | tee -a out/journal.txt
+          done
+          # Un jeu DS dans la Game Pak : il ne démarre pas, la boutique s'ouvre sur la grille des jeux.
+          DS=$(ls roms/*.nds 2>/dev/null | head -1)
+          if [ -n "$DS" ]; then
+            cp "$DS" "$DATA/Documents/libre.nds"
+            lance -AppleLanguages "(en)" -shot gamepak -shotFree YES -gamepakROM "$DATA/Documents/libre.nds"
+            sleep 9; photo "ds-gamepak"
+            tail -4 "$DATA/Documents/gamepak-log.txt" | cut -d' ' -f4- | tee -a out/journal.txt
+          else
+            echo "pas de jeu DS d'essai" | tee -a out/journal.txt
+          fi
+          # Avec Pro (« -shot » seul débloque tout) : la même page de réglages, sans verrou.
+          cp roms/dmg-acid2.gb "$DATA/Documents/libre.gb"
+          lance -AppleLanguages "(en)" -shot gamepak -gamepakROM "$DATA/Documents/libre.gb" -gamepakFree store
+          attends "free: values"; sleep 1; photo "reglages-pro"
+          grep -E "free:" "$DATA/Documents/gamepak-log.txt" | cut -d' ' -f4- | tee -a out/journal.txt
+          xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
       - name: iPad (étagère, console, Game Pak, menus, boutique ; portrait et paysage)
-        if: always() && inputs.ipad != ''
+        if: always() && inputs.ipad != '' && inputs.libre != 'seul'
         timeout-minutes: 35
         run: |
           set +e

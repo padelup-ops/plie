@@ -171,6 +171,8 @@ enum PauseMenu {
         screenModes: [ScreenMode],
         currentScreen: ScreenMode
     ) -> Outcome {
+        // The store is over the menu (something of RetroFold Pro was asked): the menu waits.
+        if appState.isStoreVisible && appState.storeOverGame { return .ignored }
         let items = Self.items(appState)
         let selection = items.contains(appState.pauseMenuSelection) ? appState.pauseMenuSelection : items[0]
         let pak = pakGame(appState)
@@ -198,6 +200,8 @@ enum PauseMenu {
                 appState.pauseMenuSelection = .gameOptions
                 return .confirmed
             case .buttonAPressed where selection == .cheats:
+                // Cheats come with RetroFold Pro: without it, the store opens over the game.
+                guard ProAccess.check() else { return .confirmed }
                 appState.cheatsGame = pak?.current
                 return .confirmed
             case .buttonAPressed where selection == .importSave:

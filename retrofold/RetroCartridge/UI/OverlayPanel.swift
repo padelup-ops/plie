@@ -398,6 +398,33 @@ struct OverlayLockBadge: View {
     }
 }
 
+// MARK: - Store over a cartridge
+
+/// The store, asked from inside a cartridge (something of RetroFold Pro in the Game Pak): above the game, its
+/// pause menu and its grid of games, which stay as they are underneath.
+struct StoreOverGame: View {
+    @Environment(AppState.self) private var appState
+
+    var body: some View {
+        ZStack {
+            if appState.isStoreVisible && appState.storeOverGame {
+                OverlayBackdrop {
+                    withAnimation(LibraryOverlays.animation) {
+                        appState.isStoreVisible = false
+                        appState.storeOverGame = false
+                        appState.storeHighlight = nil
+                    }
+                }
+                .transition(.opacity)
+                .zIndex(12)
+                StoreView()
+                    .transition(.overlayPanel)
+                    .zIndex(13)
+            }
+        }
+    }
+}
+
 // MARK: - Library overlays
 
 /// Hosts the skin picker, screen settings, records, label designer, store and
@@ -418,7 +445,7 @@ struct LibraryOverlays: View {
         let showsRecords = isEnabled && appState.isRecordsVisible
         let showsLabelDesigner = isEnabled && appState.isLabelDesignerVisible
         let showsSettings = isEnabled && appState.isSettingsVisible
-        let showsStore = isEnabled && appState.isStoreVisible
+        let showsStore = isEnabled && appState.isStoreVisible && !appState.storeOverGame
         let showsIntro = isEnabled && appState.isIntroVisible
         
         ZStack {

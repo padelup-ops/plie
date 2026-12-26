@@ -157,10 +157,15 @@ final class AppState {
 
     /// Opens the store over the other overlays, pointing out the product
     /// that unlocks what was tapped. Call inside `withAnimation`.
-    func openStore(highlighting productID: String?) {
+    func openStore(highlighting productID: String?, overGame: Bool = false) {
         storeHighlight = productID
+        storeOverGame = overGame
         isStoreVisible = true
     }
+
+    /// The store was asked from inside a cartridge (a Game Pak option or game of RetroFold Pro): it shows over
+    /// the game and its menus, which stay where they are underneath.
+    var storeOverGame: Bool = false
 
     /// Whether the skin picker overlay is visible. The store stacks above it.
     var isSkinSelectorVisible: Bool = false
@@ -375,8 +380,9 @@ enum ShotMode {
     }
 
     /// Tout est débloqué pour les captures, sauf celle de la boutique (qui montre l'achat).
+    /// « -shotFree YES » : rien n'est débloqué, pour voir l'app comme quelqu'un qui n'a pas RetroFold Pro.
     static var unlockAll: Bool {
-        guard let shot else { return false }
+        guard let shot, !UserDefaults.standard.bool(forKey: "shotFree") else { return false }
         return !shot.hasPrefix("store")
     }
 
@@ -587,6 +593,37 @@ enum ShotMode {
                         pak.handleInput(action: .buttonAPressed)
                         GamePakLog.write("delete: games left \(RomLibrary.entries().count), notice \(pak.notice ?? "none")")
                         GamePakLog.snap("options-supprime")
+                    }
+                }
+                // « -gamepakFree YES » (with « -shotFree YES »: without RetroFold Pro): the game plays without limit;
+                // at 6 s its pause menu (SAVE and LOAD work in slot 1; the arrows ask for Pro), then the SETTINGS page,
+                // where the rows of RetroFold Pro say so (photo), then A on REWIND: the store, over the game (photo).
+                // « -gamepakFree store » stops before the store opens, to try each row first.
+                if let free = UserDefaults.standard.string(forKey: "gamepakFree") {
+                    nonisolated(unsafe) let app = appState
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 6) {
+                        guard let pak = app.activeGame as? GamePakGame else { return }
+                        // Held as from a controller's sticks: neither does anything without Pro.
+                        pak.holdFastForward(true)
+                        pak.holdRewinding(true)
+                        GamePakLog.write("free: pro \(ProAccess.owned), game \(pak.current?.title ?? "none"), state \(pak.gameState), speed \(pak.speed), rewind \(pak.canRewind), save 1 \(pak.saveSlot())")
+                        pak.holdFastForward(false)
+                        pak.holdRewinding(false)
+                        pak.pause()
+                        app.pauseMenuPage = .game
+                        app.pauseMenuSelection = .rewind
+                        GamePakLog.write("free: values \(pak.optionValues.filter { [.speed, .rewind, .cheats, .saveState].contains($0.key) }.sorted { $0.key.rawValue < $1.key.rawValue }.map { "\($0.key.title)=\($0.value)" })")
+                        GamePakLog.snap("libre-reglages")
+                    }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 9) {
+                        guard free != "store" else { return }
+                        let outcome = PauseMenu.handle(.buttonAPressed, appState: app, screenModes: [], currentScreen: .crt)
+                        GamePakLog.write("free: A on \(app.pauseMenuSelection.title) -> \(outcome)")
+                    }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 11) {
+                        guard let pak = app.activeGame as? GamePakGame else { return }
+                        GamePakLog.write("free: store \(app.isStoreVisible) over game \(app.storeOverGame), rewind \(GamePakSettings.rewind), state \(pak.gameState)")
+                        GamePakLog.snap("libre-boutique")
                     }
                 }
                 // « -gamepakCover image » : au bout de 5 s, l'image devient la jaquette du premier jeu de la liste.

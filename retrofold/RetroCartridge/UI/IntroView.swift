@@ -249,15 +249,15 @@ struct IntroView: View {
     private func play() {
         hapticManager.playHaptic(.buttonPress)
         let selected = appState.selectedGameType
-        let insertsCartridge = !postureManager.isCompactWidth && storeManager.isPlayable(selected)
+        let insertsCartridge = !postureManager.isCompactWidth && storeManager.isUnlocked(selected)
         withAnimation(LibraryOverlays.animation) {
             appState.finishIntro()
         }
         if insertsCartridge {
             hapticManager.playHaptic(.cartridgeInsert)
             appState.startGame(type: selected)
-        } else if !storeManager.isPlayable(selected) {
-            // Démo du jour épuisée : le magasin s'ouvre sur RetroFold Pro.
+        } else if !storeManager.isUnlocked(selected) {
+            // A cartridge of RetroFold Pro: the store opens on it.
             withAnimation(LibraryOverlays.animation) {
                 appState.openStore(highlighting: ProductIdentifiers.pro)
             }

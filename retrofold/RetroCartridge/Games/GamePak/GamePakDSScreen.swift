@@ -497,7 +497,7 @@ struct GamePakDSScreen: View {
         VStack(spacing: unit * 0.35) {
             if pillOnTop { pill(name(.start), .start, unit: unit) }
             HStack {
-                if !switchLook {
+                if game.canFastForward && !switchLook {
                     PakHoldIcon(symbol: "forward.fill", unit: unit) { game.holdFastForward($0) }
                         .accessibilityLabel("Fast forward")
                 }

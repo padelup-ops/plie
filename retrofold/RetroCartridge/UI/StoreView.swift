@@ -63,14 +63,14 @@ struct StoreView: View {
     private func close() {
         withAnimation(.spring(response: 0.38, dampingFraction: 0.86)) {
             appState.isStoreVisible = false
+            appState.storeOverGame = false
             appState.storeHighlight = nil
         }
     }
 
-    // MARK: - Demo
+    // MARK: - Trial
 
-    /// Every Pro cartridge plays 15 minutes a day for free. Someone still inside a free trial started before this
-    /// version keeps it until it ends.
+    /// The free day of RetroFold Pro: offered once, to whoever hasn't bought it. Nothing shows once it is over.
     @ViewBuilder
     private var trialBanner: some View {
         if storeManager.isTrialActive {
@@ -80,20 +80,29 @@ struct StoreView: View {
                 title: String(localized: "FREE TRIAL · \(storeManager.trialHoursLeft) H LEFT"),
                 message: String(localized: "Everything is unlocked until the trial ends. Get RetroFold Pro to keep playing.")
             ) { EmptyView() }
-        } else if let game = storeManager.demoEnded, !storeManager.isPlayable(game) {
+        } else if storeManager.canStartTrial {
             banner(
-                icon: "hourglass.bottomhalf.filled",
-                tint: RetroPalette.amber,
-                title: String(localized: "DEMO OVER FOR TODAY"),
-                message: String(localized: "Your 15 minutes of \(game.rawValue) are used up. Come back tomorrow for 15 more, or unlock everything for good.")
-            ) { EmptyView() }
-        } else {
-            banner(
-                icon: "gamecontroller.fill",
+                icon: "gift.fill",
                 tint: menuTheme.accent,
-                title: String(localized: "TRY EVERY CARTRIDGE"),
-                message: String(localized: "Each Pro cartridge plays free for 15 minutes a day. Tap one below to try it.")
-            ) { EmptyView() }
+                title: String(localized: "TRY PRO FREE FOR 1 DAY"),
+                message: String(localized: "Everything in RetroFold Pro for 24 hours, once. Nothing is charged and it ends by itself.")
+            ) {
+                Button {
+                    hapticManager.playHaptic(.buttonPress)
+                    Task { await storeManager.startTrial() }
+                } label: {
+                    if storeManager.isStartingTrial {
+                        ProgressView()
+                            .tint(menuTheme.accent)
+                            .frame(width: 76, height: 34)
+                    } else {
+                        RetroCapsuleLabel(title: String(localized: "START", comment: "Starts the free 1-day trial"), tint: menuTheme.accent, filled: true)
+                    }
+                }
+                .buttonStyle(CartridgePressStyle())
+                .disabled(storeManager.isStartingTrial || storeManager.purchasingProductID != nil)
+                .accessibilityLabel("Start the free 1-day trial")
+            }
         }
     }
 
@@ -256,7 +265,12 @@ struct StoreView: View {
             if !cartridges.isEmpty {
                 section("CARTRIDGES", tint: tint) {
                     ForEach(cartridges) { game in
-                        demoCartridge(game)
+                        VStack(spacing: 6) {
+                            CartridgeView(game: game)
+                                .frame(width: 52)
+                            itemName(game.rawValue)
+                        }
+                        .frame(width: 84)
                     }
                 }
             }
@@ -293,42 +307,19 @@ struct StoreView: View {
                 }
             }
 
+            if ProductIdentifiers.unlocksGameOptions(productID) {
+                section("FOR YOUR OWN GAMES", tint: tint) {
+                    RetroCapsuleLabel(title: String(localized: "REWIND", comment: "Settings row"), systemImage: "backward.fill", tint: tint)
+                    RetroCapsuleLabel(title: String(localized: "FAST FORWARD", comment: "Settings row"), systemImage: "forward.fill", tint: tint)
+                    RetroCapsuleLabel(title: String(localized: "CHEATS", comment: "Settings row"), systemImage: "wand.and.stars", tint: tint)
+                    RetroCapsuleLabel(title: String(localized: "4 SAVE SLOTS", comment: "Store: a Game Pak option of RetroFold Pro"), systemImage: "square.stack.3d.up.fill", tint: tint)
+                }
+            }
+
             perk("ONE-TIME PURCHASE")
 
             unlockAllButton(productID: productID)
         }
-    }
-
-    /// A Pro cartridge in the store: tap to play today's 3-minute demo.
-    private func demoCartridge(_ game: GameType) -> some View {
-        let owned = storeManager.isUnlocked(game)
-        let left = storeManager.demoSecondsLeft(game)
-        return Button {
-            guard owned || left > 0 else { return }
-            hapticManager.playHaptic(.cartridgeInsert)
-            storeManager.demoEnded = nil
-            withAnimation(LibraryOverlays.animation) {
-                appState.isStoreVisible = false
-                appState.storeHighlight = nil
-            }
-            // Folded: the cartridge is picked, and unfolding plays it.
-            if postureManager.isCompactWidth { appState.selectedGameType = game } else { appState.startGame(type: game) }
-        } label: {
-            VStack(spacing: 6) {
-                CartridgeView(game: game)
-                    .frame(width: 52)
-                itemName(game.rawValue)
-                if !owned {
-                    Text(left > 0 ? String(localized: "TRY \(max(1, left / 60)) MIN") : String(localized: "TOMORROW"))
-                        .retroFont(9, weight: .heavy)
-                        .foregroundStyle(left > 0 ? menuTheme.accent : .white.opacity(0.4))
-                }
-            }
-            .frame(width: 84)
-        }
-        .buttonStyle(CartridgePressStyle())
-        .disabled(!owned && left == 0)
-        .accessibilityLabel(owned ? game.rawValue : String(localized: "\(game.rawValue), play a demo"))
     }
 
     /// The big button under everything Pro unlocks.

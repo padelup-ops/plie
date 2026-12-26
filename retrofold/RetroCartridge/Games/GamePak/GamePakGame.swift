@@ -114,7 +114,7 @@ final class GamePakGame: PixelGameProtocol {
     private var toast: (text: String, until: Date)?
 
     /// Frames run per frame of real time.
-    var speed: Int { fastForward || holdFast ? GamePakSettings.fastSpeed : 1 }
+    var speed: Int { ProAccess.owned && (fastForward || holdFast) ? GamePakSettings.fastSpeed : 1 }
 
     /// The Switch Pak: Switch games only, and their system files.
     var isSwitchPak: Bool { gameType == .switchPak }
@@ -187,7 +187,7 @@ final class GamePakGame: PixelGameProtocol {
         // Cheat codes edited from the pause menu: on at once.
         observers.append(nc.addObserver(forName: GamePakCheats.changed, object: nil, queue: .main) { [weak self] n in
             guard let self, let id = n.object as? String, id == self.current?.id, let machine = self.machine else { return }
-            _ = machine.setCheats(GamePakCheats.activeLines(id))
+            _ = machine.setCheats(ProAccess.owned ? GamePakCheats.activeLines(id) : [])
         })
         // Leaving the app (or locking the phone) saves the game, in case iOS closes it later, and holds it still:
         // the Switch can't draw in the background. Coming back, it carries on where it was.
@@ -345,6 +345,11 @@ final class GamePakGame: PixelGameProtocol {
     private var startedAt = Date()
 
     private func start(_ entry: RomEntry, attempt: Int = 0) {
+        // DS and PlayStation games listed in the free Game Pak are part of RetroFold Pro, like their cartridges.
+        if entry.system.needsPro, !ProAccess.check() {
+            notice = String(localized: "\(entry.system.badge) GAMES COME WITH RETROFOLD PRO", comment: "Game Pak: a console of RetroFold Pro (DS, PS1)")
+            return
+        }
         pendingStart = nil
         stopMachine()
         startedAt = Date()
@@ -382,7 +387,8 @@ final class GamePakGame: PixelGameProtocol {
         fastForward = false
         holdFast = false
         holdRewind = false
-        cheatsSupported = m.setCheats(GamePakCheats.activeLines(entry.id))
+        // Cheats, like rewind, fast-forward and save slots 2 to 4, come with RetroFold Pro.
+        cheatsSupported = m.setCheats(ProAccess.owned ? GamePakCheats.activeLines(entry.id) : [])
         RomLibrary.markPlayed(entry)
         notice = nil
         accumulator = 0
@@ -450,7 +456,7 @@ final class GamePakGame: PixelGameProtocol {
         accumulator += deltaTime * Double(speed)
         var frames = 0
         let cap = 3 * speed
-        let keepsRewind = GamePakSettings.rewind && machine.rewindable
+        let keepsRewind = ProAccess.owned && GamePakSettings.rewind && machine.rewindable
         while accumulator >= machine.frameTime, frames < cap {
             accumulator -= machine.frameTime
             frames += 1
@@ -563,6 +569,8 @@ final class GamePakGame: PixelGameProtocol {
     var optionValues: [PauseMenuItem: String] {
         let on = String(localized: "ON"), off = String(localized: "OFF")
         let cheats = current.map { GamePakCheats.list($0.id) } ?? []
+        // Without RetroFold Pro, its rows say so; pressing one opens the store.
+        let pro = ProAccess.owned ? nil : String(localized: "RETROFOLD PRO")
         return [
             .player1: "< \(SwitchPlayers.label(0)) >",
             .player2: "< \(SwitchPlayers.label(1)) >",
@@ -570,8 +578,8 @@ final class GamePakGame: PixelGameProtocol {
             .player4: "< \(SwitchPlayers.label(3)) >",
             .saveState: "< " + String(localized: "SLOT \(slot)", comment: "Game Pak save slot") + " >",
             .loadState: "< \(GamePakSlots.label(current, slot)) >",
-            .speed: "< \(fastForward ? "\(GamePakSettings.fastSpeed)X" : off) >",
-            .rewind: "< \(GamePakSettings.rewind ? on : off) >",
+            .speed: pro ?? "< \(fastForward ? "\(GamePakSettings.fastSpeed)X" : off) >",
+            .rewind: pro ?? "< \(GamePakSettings.rewind ? on : off) >",
             .scale: "< \(GamePakSettings.scale.title) >",
             .size: "< \(GamePakSettings.size)% >",
             .screens: "< \(GamePakSettings.screens.title) >",
@@ -591,8 +599,8 @@ final class GamePakGame: PixelGameProtocol {
             .vsync: "< \(GamePakSettings.switchVSync ? on : off) >",
             .resolution: "< \(Int((Double(GamePakSettings.switchResScale) ?? 1) * 720))P >",
             .cpuClock: "< \(GamePakSettings.n3dsClock)% >",
-            .cheats: cheats.isEmpty ? String(localized: "ADD")
-                : String(localized: "\(cheats.filter(\.enabled).count)/\(cheats.count) ON", comment: "Cheats switched on out of all"),
+            .cheats: pro ?? (cheats.isEmpty ? String(localized: "ADD")
+                : String(localized: "\(cheats.filter(\.enabled).count)/\(cheats.count) ON", comment: "Cheats switched on out of all")),
         ]
     }
 
@@ -601,11 +609,15 @@ final class GamePakGame: PixelGameProtocol {
         switch item {
         case .saveState:
             if confirm { return saveSlot() }
+            // Slot 1 is free; the other three come with RetroFold Pro.
+            guard ProAccess.check() else { return false }
             slot = (slot - 1 + step + GamePakSlots.count) % GamePakSlots.count + 1
         case .loadState:
             if confirm { return loadSlot() }
+            guard ProAccess.check() else { return false }
             slot = (slot - 1 + step + GamePakSlots.count) % GamePakSlots.count + 1
         case .speed:
+            guard ProAccess.check() else { return false }
             // OFF, 2X, 3X, 4X.
             let steps = [1, 2, 3, 4]
             let now = fastForward ? GamePakSettings.fastSpeed : 1
@@ -613,6 +625,7 @@ final class GamePakGame: PixelGameProtocol {
             fastForward = next > 1
             if next > 1 { GamePakSettings.fastSpeed = next }
         case .rewind:
+            guard ProAccess.check() else { return false }
             GamePakSettings.rewind.toggle()
             if !GamePakSettings.rewind { rewindBuffer.removeAll() }
         case .scale:
@@ -691,6 +704,7 @@ final class GamePakGame: PixelGameProtocol {
     /// Saves the console into the chosen slot, with a picture of the moment.
     @discardableResult
     func saveSlot() -> Bool {
+        if !ProAccess.owned { slot = 1 }
         guard canSnapshot, let machine, let current, let s = machine.state() else { return false }
         do { try GamePakSlots.save(s, picture: image, for: current, slot: slot) } catch { return false }
         toast = (String(localized: "SAVED TO SLOT \(slot)", comment: "Game Pak save slot"), Date().addingTimeInterval(1.6))
@@ -700,6 +714,7 @@ final class GamePakGame: PixelGameProtocol {
     /// Puts the console back where the chosen slot was saved.
     @discardableResult
     func loadSlot() -> Bool {
+        if !ProAccess.owned { slot = 1 }
         guard canSnapshot, let machine, let current, let s = GamePakSlots.load(current, slot) else { return false }
         machine.loadState(s)
         rewindBuffer.removeAll()
@@ -709,12 +724,14 @@ final class GamePakGame: PixelGameProtocol {
     }
 
     /// The on-screen fast-forward and rewind buttons (held).
-    func holdFastForward(_ down: Bool) { holdFast = down && gameState == .playing && current?.system != .ns }
+    func holdFastForward(_ down: Bool) { holdFast = down && gameState == .playing && current?.system != .ns && ProAccess.owned }
     func holdRewinding(_ down: Bool) {
-        holdRewind = down && gameState == .playing && (machine?.rewindable ?? false) && GamePakSettings.rewind
+        holdRewind = down && gameState == .playing && canRewind
     }
-    /// Rewinding is possible for the running game (for the on-screen button).
-    var canRewind: Bool { (machine?.rewindable ?? false) && GamePakSettings.rewind }
+    /// Rewinding is possible for the running game (for the on-screen button): with RetroFold Pro.
+    var canRewind: Bool { ProAccess.owned && (machine?.rewindable ?? false) && GamePakSettings.rewind }
+    /// Fast-forward is possible (for the on-screen button): with RetroFold Pro.
+    var canFastForward: Bool { ProAccess.owned }
 
     /// Sends the game the buttons held on the console and on the controller.
     private func sync() {

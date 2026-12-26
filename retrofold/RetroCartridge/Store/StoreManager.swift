@@ -17,6 +17,7 @@ final class StoreManager {
         didSet {
             guard purchasedProductIDs != oldValue else { return }
             UserDefaults.standard.set(Array(purchasedProductIDs).sorted(), forKey: Self.ownedKey)
+            ProAccess.owned = hasPro
         }
     }
     private static let ownedKey = "retrofold.owned"
@@ -46,10 +47,11 @@ final class StoreManager {
     var trialStart: Date? = UserDefaults.standard.object(forKey: "retrofold.trialStart") as? Date
 
     /// Moves forward every 30 s, so the screens notice when the trial ends.
-    var now = Date()
+    var now = Date() { didSet { ProAccess.owned = hasPro } }
     @ObservationIgnored private var clock: Task<Void, Never>?
 
     init() {
+        ProAccess.owned = hasPro
         transactionUpdates = Task { [weak self] in
             for await result in StoreKit.Transaction.updates {
                 guard let self else { return }
@@ -90,7 +92,13 @@ final class StoreManager {
     /// Whole hours left in the trial (at least 1 while it runs).
     var trialHoursLeft: Int { max(1, Int(ceil((trialEnd?.timeIntervalSince(now) ?? 0) / 3600))) }
 
+    /// True while the trial is being asked from the App Store.
+    var isStartingTrial = false
+
     func startTrial() async {
+        guard !isStartingTrial else { return }
+        isStartingTrial = true
+        defer { isStartingTrial = false }
         if product(for: ProductIdentifiers.trial) == nil { await loadProducts() }
         guard let product = product(for: ProductIdentifiers.trial) else {
             errorMessage = String(localized: "The App Store didn't return any products.")
@@ -223,61 +231,6 @@ final class StoreManager {
         return isPurchased(productID)
     }
 
-    // MARK: - Demo
-
-    /// Every Pro cartridge plays free for 15 minutes a day (time spent playing, not on the title screen). It was
-    /// 3 minutes up to 1.0.16: too short to judge a console on.
-    static let demoSeconds: Double = 900
-
-    /// Seconds of demo used today, per cartridge. Starts over each day.
-    private(set) var demoUsed: [String: Double] = StoreManager.loadDemo()
-
-    private static let demoKey = "retrofold.demo"
-    private static let demoDayKey = "retrofold.demoDay"
-
-    private static func today() -> String {
-        let c = Calendar.current.dateComponents([.year, .month, .day], from: Date())
-        return "\(c.year ?? 0)-\(c.month ?? 0)-\(c.day ?? 0)"
-    }
-
-    private static func loadDemo() -> [String: Double] {
-        let d = UserDefaults.standard
-        guard d.string(forKey: demoDayKey) == today() else { return [:] }
-        return d.dictionary(forKey: demoKey) as? [String: Double] ?? [:]
-    }
-
-    /// A new day gives a new demo.
-    private func refreshDemoDay() {
-        if UserDefaults.standard.string(forKey: Self.demoDayKey) != Self.today(), !demoUsed.isEmpty {
-            demoUsed = [:]
-            UserDefaults.standard.removeObject(forKey: Self.demoKey)
-        }
-    }
-
-    /// Whole seconds of demo left today for a locked cartridge (the whole demo for an unlocked one).
-    func demoSecondsLeft(_ game: GameType) -> Int {
-        _ = now
-        refreshDemoDay()
-        return max(0, Int((Self.demoSeconds - (demoUsed[game.rawValue] ?? 0)).rounded(.up)))
-    }
-
-    /// Owned, or locked with demo time left today.
-    func isPlayable(_ game: GameType) -> Bool {
-        isUnlocked(game) || demoSecondsLeft(game) > 0
-    }
-
-    /// Counts playing time against a locked cartridge's demo.
-    func useDemo(_ game: GameType, seconds: Double) {
-        guard !isUnlocked(game) else { return }
-        refreshDemoDay()
-        demoUsed[game.rawValue, default: 0] += seconds
-        UserDefaults.standard.set(demoUsed, forKey: Self.demoKey)
-        UserDefaults.standard.set(Self.today(), forKey: Self.demoDayKey)
-    }
-
-    /// The cartridge whose demo just ran out, so the store can say so.
-    var demoEnded: GameType?
-
     func isUnlocked(_ screenMode: ScreenMode) -> Bool {
         guard let productID = screenMode.requiredProductID else { return true }
         return isPurchased(productID)
@@ -332,5 +285,22 @@ final class StoreManager {
         }
 
         await transaction.finish()
+    }
+}
+
+/// Whether RetroFold Pro is open right now (owned, or the 1-day trial running), for code outside the views:
+/// the Game Pak's own options (rewind, fast-forward, cheats, save slots 2 to 4) and its DS and PlayStation games.
+enum ProAccess {
+    /// Kept up to date by the store.
+    nonisolated(unsafe) static var owned = false
+
+    /// Posted when the player asks for something of RetroFold Pro inside a cartridge: the store opens over it.
+    static let wanted = Notification.Name("RetroFold.proWanted")
+
+    /// True when Pro is open; otherwise asks for the store and answers false.
+    static func check() -> Bool {
+        if owned { return true }
+        NotificationCenter.default.post(name: wanted, object: nil)
+        return false
     }
 }

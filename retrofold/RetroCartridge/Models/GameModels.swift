@@ -303,9 +303,10 @@ struct CartridgeInfo: Sendable {
     /// The rule sets the game offers. The first one is the default.
     var modes: [GameMode] = [.standard]
 
-    /// The IAP product that unlocks the cartridge. Every cartridge comes with RetroFold Pro,
-    /// or with the free 1-day trial while it lasts.
-    var requiredProductID: String? = ProductIdentifiers.pro
+    /// The IAP product that unlocks the cartridge (nil: free, without limit). The twelve built-in games, the
+    /// Game Pak and the 8 and 16-bit consoles are free; the Switch, 3DS, DS and PlayStation cartridges come
+    /// with RetroFold Pro, or with the free 1-day trial while it lasts.
+    var requiredProductID: String? = nil
 
     /// Score for the "High Scorer" achievement.
     var scoreGoal: Int = 1000
@@ -414,6 +415,9 @@ enum GameType: String, CaseIterable, Identifiable, Codable {
         }
     }
 
+    /// The consoles of RetroFold Pro: the Switch, 3DS, DS and PlayStation cartridges.
+    var needsPro: Bool { pakSystems?.contains(where: \.needsPro) ?? false }
+
     /// Whether this cartridge lists the game (the Game Pak lists all but Switch and 3DS games).
     func lists(_ e: RomEntry) -> Bool {
         let ext = (e.id as NSString).pathExtension.lowercased()
@@ -519,7 +523,6 @@ enum GameType: String, CaseIterable, Identifiable, Codable {
                 labelColorHex: "#FFB703",
                 shell: .black,
                 modes: [.standard, .daily],
-                requiredProductID: ProductIdentifiers.pro,
                 scoreGoal: 5000,
                 levelGoal: 3
             )
@@ -531,7 +534,6 @@ enum GameType: String, CaseIterable, Identifiable, Codable {
                 labelColorHex: "#80ED99",
                 shell: .clearGreen,
                 modes: [.standard, .daily],
-                requiredProductID: ProductIdentifiers.pro,
                 scoreGoal: 1000,
                 levelGoal: 3
             )
@@ -543,7 +545,6 @@ enum GameType: String, CaseIterable, Identifiable, Codable {
                 labelColorHex: "#E0E1DD",
                 shell: .gold,
                 modes: [.standard, .daily],
-                requiredProductID: ProductIdentifiers.pro,
                 scoreGoal: 1000,
                 levelGoal: 4
             )
@@ -566,7 +567,6 @@ enum GameType: String, CaseIterable, Identifiable, Codable {
                 labelColorHex: "#6D9DC5",
                 shell: .clearBlue,
                 modes: [.standard, .daily],
-                requiredProductID: ProductIdentifiers.pro,
                 scoreGoal: 5000,
                 levelGoal: 4
             )
@@ -589,7 +589,6 @@ enum GameType: String, CaseIterable, Identifiable, Codable {
                 symbolName: "square.and.arrow.down.fill",
                 labelColorHex: "#9BBC0F",
                 shell: .grey,
-                requiredProductID: ProductIdentifiers.pro,
                 scoreGoal: 1_000_000,
                 levelGoal: 1_000
             )
@@ -626,7 +625,7 @@ enum GameType: String, CaseIterable, Identifiable, Codable {
                 symbolName: pak.symbol,
                 labelColorHex: pak.color,
                 shell: .grey,
-                requiredProductID: ProductIdentifiers.pro,
+                requiredProductID: needsPro ? ProductIdentifiers.pro : nil,
                 scoreGoal: 1_000_000,
                 levelGoal: 1_000
             )

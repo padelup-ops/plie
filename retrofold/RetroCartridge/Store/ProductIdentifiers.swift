@@ -10,11 +10,13 @@ import Foundation
 /// Central registry of all IAP product identifiers.
 enum ProductIdentifiers {
     /// RetroFold Pro — $2.99, the one purchase.
-    /// Unlocks every paid item: the Maze Muncher, Frog Hop, Astro Drift and
-    /// Lunar Hinge cartridges, every skin but Classic Grey, the Pocket,
-    /// Arcade and Mellow sound packs, every screen mode but Color CRT, and
-    /// screen tuning. It promises no future content: a later item opts in by
-    /// naming it as its `requiredProductID`.
+    /// Unlocks every paid item: the Switch, 3DS, DS and PlayStation cartridges
+    /// (and DS and PlayStation games in the Game Pak), the Game Pak's rewind,
+    /// fast-forward, cheats and save slots 2 to 4, every skin but Classic Grey,
+    /// the Pocket, Arcade and Mellow sound packs, every screen mode but Color
+    /// CRT, and screen tuning. The twelve built-in games and the 8 and 16-bit
+    /// consoles are free, without limit. It promises no future content: a later
+    /// item opts in by naming it as its `requiredProductID`.
     static let pro = "com.padelup.retrofold.pro"
 
     /// The free 1-day trial: a non-consumable at 0, named "1-day Trial", as Apple asks for
@@ -92,6 +94,11 @@ enum ProductIdentifiers {
         productID == pro
     }
 
+    /// Whether a product unlocks the Game Pak's rewind, fast-forward, cheats and save slots 2 to 4.
+    static func unlocksGameOptions(_ productID: String) -> Bool {
+        productID == pro
+    }
+
     /// One sentence on what a product unlocks, written from its contents.
     static func summary(for productID: String) -> String {
         var parts: [String] = []
@@ -103,7 +110,10 @@ enum ProductIdentifiers {
         if skinCount > 0 { parts.append(String(localized: "\(skinCount) skins")) }
         if packCount > 0 { parts.append(String(localized: "\(packCount) sound packs")) }
         if modeCount > 0 { parts.append(String(localized: "\(modeCount) screen modes with tuning")) }
-        return parts.isEmpty ? "" : String(localized: "\(list(parts)).", comment: "A product summary sentence")
+        guard !parts.isEmpty else { return "" }
+        let sentence = String(localized: "\(list(parts)).", comment: "A product summary sentence")
+        guard unlocksGameOptions(productID) else { return sentence }
+        return sentence + " " + String(localized: "Plus rewind, fast-forward, cheats and more save slots for your own games.")
     }
 
     /// "a", "a and b", "a, b and c".

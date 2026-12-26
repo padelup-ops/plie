@@ -57,6 +57,17 @@
         }
       }
     },
+    "%@ GAMES COME WITH RETROFOLD PRO": {
+      "comment": "Game Pak: a console of RetroFold Pro (DS, PS1)",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LES JEUX %@ SONT INCLUS DANS RETROFOLD PRO"
+          }
+        }
+      }
+    },
     "%@ screen": {
       "localizations": {
         "fr": {
@@ -99,16 +110,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@, %@"
-          }
-        }
-      }
-    },
-    "%@, play a demo": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, jouer à la démo"
           }
         }
       }
@@ -426,6 +427,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "3DS · CXI · 3DSX · SANS JIT"
+          }
+        }
+      }
+    },
+    "4 SAVE SLOTS": {
+      "comment": "Store: a Game Pak option of RetroFold Pro",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4 EMPLACEMENTS"
           }
         }
       }
@@ -1316,32 +1328,6 @@
         }
       }
     },
-    "DEMO %lld:%@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "new",
-            "value": "DEMO %1$lld:%2$@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "DÉMO %lld:%@"
-          }
-        }
-      }
-    },
-    "DEMO OVER FOR TODAY": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "DÉMO TERMINÉE POUR AUJOURD'HUI"
-          }
-        }
-      }
-    },
     "DISPLAY": {
       "comment": "Settings section",
       "localizations": {
@@ -1470,16 +1456,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Supprimer %@ ?"
-          }
-        }
-      }
-    },
-    "Demo, %lld seconds left today": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Démo, encore %lld secondes aujourd'hui"
           }
         }
       }
@@ -1658,16 +1634,6 @@
         }
       }
     },
-    "Each Pro cartridge plays free for 15 minutes a day. Tap one below to try it.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chaque cartouche Pro est gratuite 15 minutes par jour. Touche-en une ci-dessous pour l'essayer."
-          }
-        }
-      }
-    },
     "Earned": {
       "localizations": {
         "fr": {
@@ -1724,6 +1690,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gomme"
+          }
+        }
+      }
+    },
+    "Everything in RetroFold Pro for 24 hours, once. Nothing is charged and it ends by itself.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout RetroFold Pro pendant 24 heures, une seule fois. Rien n'est débité et l'essai s'arrête tout seul."
           }
         }
       }
@@ -1820,6 +1796,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "PLIE OU MAINTIENS ▲ POUR POUSSER"
+          }
+        }
+      }
+    },
+    "FOR YOUR OWN GAMES": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "POUR TES PROPRES JEUX"
           }
         }
       }
@@ -3665,6 +3651,16 @@
         }
       }
     },
+    "Plus rewind, fast-forward, cheats and more save slots for your own games.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avec en plus le retour arrière, l'avance rapide, les codes de triche et plus d'emplacements de sauvegarde pour tes propres jeux."
+          }
+        }
+      }
+    },
     "Pocket": {
       "comment": "Sound pack name",
       "localizations": {
@@ -4230,6 +4226,17 @@
         }
       }
     },
+    "START": {
+      "comment": "Starts the free 1-day trial",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DÉMARRER"
+          }
+        }
+      }
+    },
     "START RESUMES": {
       "localizations": {
         "fr": {
@@ -4567,6 +4574,16 @@
     "Start": {
       "shouldTranslate": false
     },
+    "Start the free 1-day trial": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Démarrer l'essai gratuit d'un jour"
+          }
+        }
+      }
+    },
     "Store": {
       "localizations": {
         "fr": {
@@ -4829,16 +4846,6 @@
         }
       }
     },
-    "TOMORROW": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "DEMAIN"
-          }
-        }
-      }
-    },
     "TOOL": {
       "localizations": {
         "fr": {
@@ -4882,22 +4889,12 @@
         }
       }
     },
-    "TRY %lld MIN": {
+    "TRY PRO FREE FOR 1 DAY": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ESSAI %lld MIN"
-          }
-        }
-      }
-    },
-    "TRY EVERY CARTRIDGE": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ESSAIE TOUTES LES CARTOUCHES"
+            "value": "ESSAIE PRO GRATUITEMENT 1 JOUR"
           }
         }
       }
@@ -5293,16 +5290,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "TES PROPRES JEUX SWITCH, SANS JIT"
-          }
-        }
-      }
-    },
-    "Your 15 minutes of %@ are used up. Come back tomorrow for 15 more, or unlock everything for good.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tes 15 minutes de %@ sont écoulées. Reviens demain pour 15 de plus, ou débloque tout pour de bon."
           }
         }
       }

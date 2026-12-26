@@ -71,7 +71,15 @@ public struct AdaptiveConsoleLayout: View {
         .overlay { GamePakFullScreenHost() }
         .overlay { GamePakLibraryHost() }
         .overlay { PauseMenuOverlay().animation(.easeOut(duration: 0.15), value: appState.isPauseMenuActive) }
-        .overlay(alignment: .top) { demoClock }
+        .overlay { StoreOverGame() }
+        // Something of RetroFold Pro asked inside a cartridge: the store, over it.
+        .onReceive(NotificationCenter.default.publisher(for: ProAccess.wanted)) { _ in
+            guard !appState.isStoreVisible else { return }
+            hapticManager.playHaptic(.buttonPress)
+            withAnimation(LibraryOverlays.animation) {
+                appState.openStore(highlighting: ProductIdentifiers.pro, overGame: true)
+            }
+        }
         // Game Pak: the player picks their own games in Files (files, several at once, a whole folder, or .zip),
         // on either display.
         .onReceive(NotificationCenter.default.publisher(for: RomLibrary.importRequested)) { _ in
@@ -101,7 +109,6 @@ public struct AdaptiveConsoleLayout: View {
                 pak?.notice = error.localizedDescription
             }
         }
-        .task { await runDemoClock() }
         // Games dropped in RetroFold's Games folder in the Files app join the library; saves changed in Saves go
         // into their games.
         .task { importFromFilesApp() }
@@ -142,7 +149,7 @@ public struct AdaptiveConsoleLayout: View {
                 // Folded: Files closes with the cover
                 if importingROM { importingROM = false }
                 // Folded with a cartridge in: what was on screen carries on, on the outer display (the game, its
-                // menu, or the grid of games). A demo stays paused (its clock only runs unfolded).
+                // menu, or the grid of games). A Pro cartridge whose trial just ended stays paused.
                 if let game = appState.activeGame, !appState.isEjecting, storeManager.isUnlocked(game.gameType) {
                     appState.playsOnCover = true
                 } else {
@@ -182,54 +189,6 @@ public struct AdaptiveConsoleLayout: View {
     private var equippedTheme: SkinTheme {
         let theme = SkinManager.theme(for: storeManager.effectiveSkin(appState.selectedSkin))
         return SystemAppearance.shared.isDark ? theme.dark : theme
-    }
-
-    /// A running console on the inner display is immersive: no bars.
-    // MARK: - Demo
-
-    /// The locked cartridge being played as a demo, if any.
-    private var demoGame: GameType? {
-        guard let game = appState.activeGame, !storeManager.isUnlocked(game.gameType) else { return nil }
-        return game.gameType
-    }
-
-    /// How much demo is left, over the running console.
-    @ViewBuilder
-    private var demoClock: some View {
-        if let game = demoGame, !postureManager.isCompactWidth {
-            let left = storeManager.demoSecondsLeft(game)
-            RetroCapsuleLabel(
-                title: String(localized: "DEMO \(left / 60):\(String(format: "%02d", left % 60))"),
-                systemImage: "hourglass",
-                tint: left <= 30 ? RetroPalette.amber : .white.opacity(0.85)
-            )
-            .padding(.top, 6)
-            .allowsHitTesting(false)
-            .accessibilityLabel("Demo, \(left) seconds left today")
-        }
-    }
-
-    /// Counts demo time while a locked cartridge is being played. When today's 15 minutes are used up, the
-    /// cartridge ejects and the store opens on RetroFold Pro.
-    private func runDemoClock() async {
-        while !Task.isCancelled {
-            try? await Task.sleep(for: .seconds(1))
-            guard let game = appState.activeGame, !storeManager.isUnlocked(game.gameType),
-                  game.gameState == .playing, !appState.isEjecting, !postureManager.isCompactWidth else { continue }
-            storeManager.useDemo(game.gameType, seconds: 1)
-            storeManager.now = Date()
-            if storeManager.demoSecondsLeft(game.gameType) == 0 {
-                game.pause()
-                storeManager.demoEnded = game.gameType
-                hapticManager.playHaptic(.buttonPress)
-                appState.ejectCartridge()
-                try? await Task.sleep(for: .seconds(1.2))
-                if appState.activeGame != nil { appState.endGame() }
-                withAnimation(LibraryOverlays.animation) {
-                    appState.openStore(highlighting: ProductIdentifiers.pro)
-                }
-            }
-        }
     }
 
     /// A running console is immersive on both displays: no bars, no app icon (on the cover, PLAY).

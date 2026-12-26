@@ -41,6 +41,9 @@ struct RomEntry: Codable, Identifiable, Equatable, Sendable {
 enum PakSystem: String {
     case gb, gba, nds, nes, snes, sms, gg, md, pce, psx, ns, n3ds
 
+    /// A console of RetroFold Pro (the others play free, without limit).
+    var needsPro: Bool { self == .nds || self == .psx || self == .ns || self == .n3ds }
+
     /// The short name shown in the library.
     var badge: String {
         switch self {
