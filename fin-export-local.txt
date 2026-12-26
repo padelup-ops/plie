@@ -1,0 +1,4 @@
+2026-12-26 16:49:50.357 xcodebuild[11525:36130] [MT] IDEDistribution: -[IDEDistributionLogging _createLoggingBundleAtPath:]: Created bundle at path "/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/RetroCartridge_2026-12-26_16-49-50.350.xcdistributionlogs".
+Exported RetroCartridge to: /Users/runner/work/_temp/local
+** EXPORT SUCCEEDED **
+
