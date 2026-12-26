@@ -1,0 +1,15 @@
+[
+  {"frame":0,"kind":"copy","label":"Le trait de charnière se ferme, le compteur passe à 1, 2, 3, 4","line":"Every fold, counted.","role":"promise","readable":20,"read_until":106,"carry":"le trait de charnière et le nombre"},
+  {"frame":105,"kind":"effect","label":"Le nombre va au centre, l'arc de la charnière devient l'anneau du compteur","readable":118},
+  {"frame":120,"kind":"copy","label":"Le compteur s'emballe jusqu'à 46","line":"Foldly reads your iPhone Duo’s hinge.","role":"product","readable":127,"read_until":226,"carry":"l'anneau et le nombre"},
+  {"frame":240,"kind":"action","label":"Tout se range dans la carte du jour de l'app","line":"Set a daily limit.","role":"feature","feature":"Limite quotidienne","readable":248,"read_until":346,"carry":"la carte du jour"},
+  {"frame":300,"kind":"action","label":"Deux plis de plus : 47, 48, l'anneau passe à l'orange à 80 %","feature":"Limite quotidienne","readable":300},
+  {"frame":360,"kind":"copy","label":"Le compteur file jusqu'à 59 et s'arrête sous la limite","line":"Stay under it.","role":"benefit","readable":366,"read_until":464,"carry":"1 left today"},
+  {"frame":480,"kind":"effect","label":"La carte se referme comme un Duo et se rouvre sur la semaine","line":"See your week.","role":"proof","feature":"Bilan de la semaine","readable":488,"read_until":586,"carry":"le volet de gauche"},
+  {"frame":600,"kind":"action","label":"Le mois se déplie à droite, puis le calendrier","line":"Your month, day by day.","role":"proof","feature":"Historique","readable":607,"read_until":704,"carry":"la charnière au centre"},
+  {"frame":720,"kind":"effect","label":"Les deux volets se referment, l'écran d'accueil s'ouvre, quatre widgets arrivent","line":"Widgets on your Home Screen.","role":"feature","feature":"Widgets","readable":727,"read_until":824},
+  {"frame":840,"kind":"action","label":"Trois thèmes : Classic, Night, puis Minimal","line":"Themes to make it yours.","role":"feature","feature":"Thèmes","readable":847,"read_until":944},
+  {"frame":960,"kind":"action","label":"Le carnet du Duo : les repères arrivent un par un","line":"Log what happens to your Duo.","role":"feature","feature":"Carnet du Duo","readable":967,"read_until":1064},
+  {"frame":1080,"kind":"action","label":"Un repère en grand, le compte de plis souligné","line":"Dated, with your fold count.","role":"detail","feature":"Carnet du Duo","readable":1087,"read_until":1184,"carry":"le compte de plis"},
+  {"frame":1200,"kind":"brand","label":"Tout se referme, l'icône s'ouvre, le nom et la phrase se posent","line":"Foldly. The fold counter for iPhone Duo. Free on the App Store.","readable":1304}
+]
