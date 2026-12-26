@@ -78,24 +78,34 @@ function markPresent(device, ip) {
   present.set(device, { at: Date.now(), ip });
 }
 /**
- * How many people are here: those connected to the chat, plus those elsewhere in the app. Someone
- * whose app went to the background keeps their place in a chat or in the queue for a while, but is
- * not here: they count again when they come back. One address counts for no more people outside the
- * chat than it may open sockets, so the figure cannot be inflated.
+ * Someone of the chat who can be met now: their app is open, or they are looking for a chat and
+ * will be called back by a notification. Someone who left the app in the middle of a chat, or who
+ * cannot be notified, keeps their place for a while but is not around.
+ */
+function around(client) {
+  if (client.ws) return true;
+  return (client.state === 'waiting' || client.state === 'proposed') && pusher.enabled && client.push !== null;
+}
+/**
+ * How many people are here: those around in the chat, plus those elsewhere in the app. Anyone who
+ * can be offered to someone looking for a chat is counted, so the figure is never below the people
+ * one meets. One address counts for no more people outside the chat than it may open sockets, so
+ * the figure cannot be inflated.
  */
 let onlineNow = 0;
 function countOnline() {
   const limit = Date.now() - PRESENT_MS;
   const perAddress = new Map();
   let connected = 0;
-  for (const client of sessions.values()) if (client.ws) connected += 1;
+  for (const client of sessions.values()) if (around(client)) connected += 1;
   let elsewhere = 0;
   for (const [device, seen] of present) {
     if (seen.at < limit) {
       present.delete(device);
       continue;
     }
-    if (sessions.get(device)?.ws) continue;
+    const session = sessions.get(device);
+    if (session && around(session)) continue;
     const n = perAddress.get(seen.ip) ?? 0;
     if (n >= config.maxPerIp) continue;
     perAddress.set(seen.ip, n + 1);
@@ -918,11 +928,11 @@ const handlers = {
   push: onPushToken,
 };
 
-/** How many people are waiting or chatting in each lounge right now; empty lounges are left out. */
+/** How many people around are waiting or chatting in each lounge right now; empty lounges are left out. */
 function loungeCounts() {
   const counts = {};
   for (const client of sessions.values()) {
-    if (client.state === 'idle') continue;
+    if (client.state === 'idle' || !around(client)) continue;
     counts[client.lounge] = (counts[client.lounge] ?? 0) + 1;
   }
   return counts;
