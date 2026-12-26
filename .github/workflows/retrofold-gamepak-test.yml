@@ -778,7 +778,7 @@ jobs:
           photo() { xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "out/tranches/$1.png" > /dev/null 2>&1; }
           lance() { xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1; xcrun simctl launch "$UDID" "$BID" "$@" > /dev/null 2>&1; }
           echo "===== tranches" | tee -a out/journal.txt
-          for P in 0 2 2.5 15 25; do
+          for P in 0 2.5 15; do
             lance -AppleLanguages "(en)" -shot library -shotSpines $P; sleep 7; photo "en-$P"
           done
           lance -AppleLanguages "(fr)" -shot library -shotSpines 15; sleep 7; photo "fr-15"
@@ -798,6 +798,11 @@ jobs:
           sleep 24
           if [ -n "$REC" ]; then kill -INT $REC; wait $REC; fi
           xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
+          # Le film brut pèse trop pour la branche des résultats : il est recompressé, puis retiré.
+          if [ -f out/tranches/film.mov ]; then
+            xcrun avconvert --preset Preset1920x1080 --source out/tranches/film.mov --output out/tranches/film.mp4 2>&1 | tail -2 | tee -a out/journal.txt
+            [ -s out/tranches/film.mp4 ] && rm -f out/tranches/film.mov
+          fi
           ls -la out/tranches | tee -a out/journal.txt
       - name: iPad (étagère, console, Game Pak, menus, boutique ; portrait et paysage)
         if: always() && inputs.ipad != '' && inputs.libre != 'seul' && inputs.tranches != 'seul'

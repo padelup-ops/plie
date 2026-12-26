@@ -298,7 +298,7 @@ public struct FullScreenLayout: View {
             )
 
             ShelfLedge()
-                .frame(width: width + Self.libraryPadding * 2, height: 12)
+                .frame(width: width, height: 12)
 
             if let picked {
                 let isLocked = !storeManager.isUnlocked(picked)
@@ -496,6 +496,18 @@ private struct SpineRack: View {
 
     /// How long a move lasts, at most.
     private static let settle = 0.65
+    /// How far past its own width the row shows, fading out.
+    private static let fade: CGFloat = 28
+    /// How strongly the far side of a turning cartridge shrinks.
+    private static let perspective: CGFloat = 0.5
+
+    /// How wide the edge and the face of a cartridge look, turned by `angle` (0: edge on, a quarter turn: facing).
+    /// The far side of each is further away, so it looks nearer the hinge than a flat drawing would put it.
+    private func seen(angle: CGFloat, cover: CGFloat, spine: CGFloat) -> (spine: CGFloat, cover: CGFloat) {
+        let depth = Self.perspective / max(height, 1)
+        return (spine * cos(angle) / (1 + spine * sin(angle) * depth),
+                cover * sin(angle) / (1 + cover * cos(angle) * depth))
+    }
 
     /// Simulator test, « -shotSpines 2.5 »: the row held at that place; « -shotSpines auto »: it walks by itself.
     static let test = UserDefaults.standard.string(forKey: "shotSpines")
@@ -530,6 +542,17 @@ private struct SpineRack: View {
             row(at: moving ? position(at: timeline.date) : target)
         }
         .frame(width: width, height: height, alignment: .topLeading)
+        // A row longer than the display fades out at both ends, short of the toolbar.
+        .mask {
+            HStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: Self.fade)
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: Self.fade)
+            }
+            .padding(.horizontal, -Self.fade)
+        }
         .contentShape(Rectangle())
         .simultaneousGesture(drag)
         .onAppear {
@@ -537,6 +560,7 @@ private struct SpineRack: View {
                 ?? CGFloat(games.firstIndex(of: selection) ?? 0)
             from = place
             target = place
+            pick(Int(place.rounded()))
         }
         .onChange(of: selection) { _, picked in
             guard dragOrigin == nil, let index = games.firstIndex(of: picked), index != Int(target.rounded()) else { return }
@@ -584,7 +608,8 @@ private struct SpineRack: View {
             let open = near * near * (3 - 2 * near)
             let angle = open * .pi / 2
             // A box turning on itself: its edge narrows as its face widens.
-            let w = spine * cos(angle) + cover * sin(angle)
+            let sides = seen(angle: angle, cover: cover, spine: spine)
+            let w = sides.spine + sides.cover
             slots.append(Slot(game: game, index: index, x: x, width: w, open: open, angle: angle))
             x += w
         }
@@ -611,7 +636,7 @@ private struct SpineRack: View {
     private func item(_ slot: Slot, cover: CGFloat, spine: CGFloat) -> some View {
         let game = slot.game
         let locked = isLocked(game)
-        let hinge = spine * cos(slot.angle)
+        let hinge = seen(angle: slot.angle, cover: cover, spine: spine).spine
         let leaving = inserting == game
 
         return ZStack(alignment: .topLeading) {
@@ -619,7 +644,7 @@ private struct SpineRack: View {
                 CartridgeSpine(game: game, number: slot.index + 1, isLocked: locked)
                     .frame(width: spine, height: height)
                     .brightness(-0.45 * Double(slot.open))
-                    .rotation3DEffect(.radians(-Double(slot.angle)), axis: (x: 0, y: 1, z: 0), anchor: .trailing, perspective: 0.5)
+                    .rotation3DEffect(.radians(-Double(slot.angle)), axis: (x: 0, y: 1, z: 0), anchor: .trailing, perspective: Self.perspective)
                     .offset(x: hinge - spine)
             }
             if slot.open > 0.005 {
@@ -633,7 +658,7 @@ private struct SpineRack: View {
                 )
                 .frame(width: cover, height: height)
                 .brightness(-0.4 * Double(1 - slot.open))
-                .rotation3DEffect(.radians(.pi / 2 - Double(slot.angle)), axis: (x: 0, y: 1, z: 0), anchor: .leading, perspective: 0.5)
+                .rotation3DEffect(.radians(.pi / 2 - Double(slot.angle)), axis: (x: 0, y: 1, z: 0), anchor: .leading, perspective: Self.perspective)
                 // Sliding down into the slot, behind the shelf
                 .offset(x: hinge, y: leaving ? height * 0.3 : 0)
                 .opacity(leaving ? 0 : 1)
