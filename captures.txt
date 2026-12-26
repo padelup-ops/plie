@@ -1,0 +1,8 @@
+FICHE  ok 6852574260 | langue principale fr-FR
+VERSION 1.0 PREPARE_FOR_SUBMISSION
+LANGUES en-US, fr-FR
+ok     6 capture(s) envoyée(s) pour en-US
+ok     6 capture(s) envoyée(s) pour fr-FR
+       en-US : COMPLETE, COMPLETE, COMPLETE, COMPLETE, COMPLETE, COMPLETE
+       fr-FR : COMPLETE, COMPLETE, COMPLETE, COMPLETE, COMPLETE, COMPLETE
+RÉSULTAT captures en place
