@@ -9,7 +9,6 @@ enum Cutout {
     /// L'image sans son fond, ou nil si l'iPhone n'a pas trouvé de sujet (ou ne sait pas détourer).
     static func apply(_ image: CGImage) -> CGImage? {
         let request = VNGenerateForegroundInstanceMaskRequest()
-        VisionSetup.prepare(request)
         let handler = VNImageRequestHandler(cgImage: image, options: [:])
         do {
             try handler.perform([request])

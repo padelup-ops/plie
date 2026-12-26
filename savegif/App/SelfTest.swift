@@ -283,7 +283,7 @@ final class SelfTest {
         let found = Library.shared.filtered(query: "bravo", favoritesOnly: false, collection: nil).map(\.id)
         ok("recherche par le texte lu dans le GIF", found.contains("demo-1"), "« bravo » trouve \(found)")
         let tagged = Library.shared.items.filter { !$0.tags.isEmpty }.count
-        let distinct = Set(Library.shared.items.map { $0.tags.joined(separator: ",") }).count
+        let distinct = Set(Library.shared.items.map { $0.tags.sorted().joined(separator: ",") }).count
         info("reconnaissance d'images", "\(tagged)/\(Library.shared.items.count) GIFs ont reçu des étiquettes"
              + (distinct <= 1 && Library.shared.items.count > 1 ? " ; toutes identiques : pas fiable sur cet appareil" : ""))
 

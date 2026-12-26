@@ -222,7 +222,8 @@ enum FrameRenderer {
         format.scale = 1
         format.opaque = false
         let size = CGSize(width: width, height: height)
-        let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+        let image = UIGraphicsImageRenderer(size: size, format: format).image { renderer in
+            renderer.cgContext.setLineJoin(.round)
             let fontSize = max(12, CGFloat(width) * 0.1)
             let style = NSMutableParagraphStyle()
             style.alignment = .center
