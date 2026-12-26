@@ -43,6 +43,8 @@ jobs:
           echo "idées : $(curl -s ${{ inputs.url }}/api/ideas | head -c 300)"
           echo "modération sans clé : $(curl -s -o /dev/null -w '%{http_code}' ${{ inputs.url }}/api/ideas/admin)"
           for p in allonoel/ allonoel/privacy/ allonoel/fr/ allonoel/en/privacy.html allonoel/pt/privacy.html; do echo "$(curl -s -o /dev/null -w '%{http_code}' ${{ inputs.url }}/$p) $p"; done
+          for p in retrofold/en/ retrofold/fr/ retrofold/en/privacy.html retrofold/fr/privacy.html; do echo "$(curl -s -o /dev/null -w '%{http_code}' ${{ inputs.url }}/$p) $p"; done
+          echo "RetroFold, rangée de tranches : page $(curl -s ${{ inputs.url }}/retrofold/en/ | grep -c 'class="rack"'), script $(curl -s ${{ inputs.url }}/retrofold/assets/rf.js | grep -c 'the Spines view'), style $(curl -s ${{ inputs.url }}/retrofold/assets/rf.css | grep -c '^.rack{'), étiquette « $(curl -s ${{ inputs.url }}/retrofold/fr/ | grep -o 'LES 12 CARTOUCHES' | head -1) », confidentialité $(curl -s ${{ inputs.url }}/retrofold/en/privacy.html | grep -c 'Compatibility reports')"
           echo "entraide Vicefold : $(curl -s ${{ inputs.url }}/api/vicefold/counts | head -c 300)"
           echo "modération Vicefold sans clé : $(curl -s -o /dev/null -w '%{http_code}' ${{ inputs.url }}/api/vicefold/admin)"
           echo "page de modération : $(curl -s -o /dev/null -w '%{http_code}' ${{ inputs.url }}/vicefold/moderation/)"
