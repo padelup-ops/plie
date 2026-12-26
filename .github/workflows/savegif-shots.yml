@@ -117,7 +117,7 @@ jobs:
             xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
             xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($SHOT_LANG)" -shot "$R" > /dev/null 2>&1 || true
             # Les écrans qui interrogent X ont besoin d'un peu plus de temps.
-            case "$R" in find|share) sleep 14 ;; *) sleep 7 ;; esac
+            case "$R" in find|share) sleep 14 ;; sticker) sleep 25 ;; *) sleep 7 ;; esac
             xcrun simctl io "$UDID" screenshot "shots/$(printf %02d $N)-$R.png" 2>>shots/erreurs-captures.txt || true
           done
           cp ~/Library/Logs/DiagnosticReports/SaveGIF* shots/ 2>/dev/null || true

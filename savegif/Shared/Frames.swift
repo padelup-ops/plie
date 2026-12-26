@@ -137,6 +137,7 @@ enum FrameRenderer {
             guard reader.startReading() else { throw reader.error ?? RenderError.unreadable }
 
             var failures = 0
+            var tried = 0
             var lastGood: CGImage?
             let space = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
 
@@ -157,8 +158,16 @@ enum FrameRenderer {
                 }
                 guard needsCanvas else { return image }
                 if let filter {
-                    if let cut = filter(image) { image = cut; lastGood = cut }
-                    else { failures += 1; if let lastGood { image = lastGood } }
+                    // Deux échecs d'entrée : pas de sujet, ou détourage indisponible. Inutile d'insister sur chaque image.
+                    let givenUp = tried >= 2 && failures == tried
+                    tried += 1
+                    if !givenUp, let cut = filter(image) {
+                        image = cut
+                        lastGood = cut
+                    } else {
+                        failures += 1
+                        if let lastGood { image = lastGood }
+                    }
                 }
                 guard let ctx = CGContext(data: nil, width: canvas.w, height: canvas.h, bitsPerComponent: 8, bytesPerRow: 0,
                                           space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
@@ -218,20 +227,22 @@ enum FrameRenderer {
             let style = NSMutableParagraphStyle()
             style.alignment = .center
             style.lineBreakMode = .byWordWrapping
-            let attributes: [NSAttributedString.Key: Any] = [
-                .font: UIFont.systemFont(ofSize: fontSize, weight: .black, width: .condensed),
-                .foregroundColor: UIColor.white,
-                .strokeColor: UIColor.black,
-                .strokeWidth: -5.0,
-                .paragraphStyle: style,
-            ]
+            let font = UIFont.systemFont(ofSize: fontSize, weight: .black, width: .condensed)
+            // Le contour noir d'abord, le blanc par-dessus : les traits qui se croisent dans les lettres sont recouverts.
+            let outline = NSAttributedString(string: caption.uppercased(), attributes: [
+                .font: font, .strokeColor: UIColor.black, .strokeWidth: 12.0, .paragraphStyle: style,
+            ])
+            let fill = NSAttributedString(string: caption.uppercased(), attributes: [
+                .font: font, .foregroundColor: UIColor.white, .paragraphStyle: style,
+            ])
             let margin = CGFloat(width) * 0.05
             let box = CGSize(width: CGFloat(width) - 2 * margin, height: CGFloat(height) * 0.5)
-            let string = NSAttributedString(string: caption.uppercased(), attributes: attributes)
             let options: NSStringDrawingOptions = [.usesLineFragmentOrigin, .usesFontLeading]
-            let needed = ceil(string.boundingRect(with: box, options: options, context: nil).height)
+            let needed = ceil(fill.boundingRect(with: box, options: options, context: nil).height)
             let y = top ? margin : CGFloat(height) - margin - needed
-            string.draw(with: CGRect(x: margin, y: y, width: box.width, height: needed), options: options, context: nil)
+            let rect = CGRect(x: margin, y: y, width: box.width, height: needed)
+            outline.draw(with: rect, options: options, context: nil)
+            fill.draw(with: rect, options: options, context: nil)
         }
         return image.cgImage
     }

@@ -207,15 +207,15 @@ struct KeyboardPanel: View {
                             copied = cell.id
                         }
                     } label: {
-                        ZStack {
-                            if cell.sticker {
-                                StickerThumb(url: cell.url).padding(4)
-                            } else {
-                                ThumbView(id: cell.id)
+                        Color.primary.opacity(0.08)
+                            .aspectRatio(1, contentMode: .fit)
+                            .overlay {
+                                if cell.sticker {
+                                    StickerThumb(url: cell.url).padding(4)
+                                } else {
+                                    ThumbView(id: cell.id)
+                                }
                             }
-                        }
-                        .aspectRatio(1, contentMode: .fit)
-                        .background(Color.primary.opacity(0.08))
                         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                         .overlay(alignment: .topTrailing) {
                             if copied == cell.id {

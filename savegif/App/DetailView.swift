@@ -248,7 +248,7 @@ struct DetailView: View {
     private func action(_ icon: String, _ title: String, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
             VStack(spacing: 5) {
-                Image(systemName: icon).font(.system(size: 18, weight: .semibold))
+                Image(systemName: icon).font(.system(size: 18, weight: .semibold)).frame(height: 22)
                 Text(title)
                     .font(.system(size: 12, weight: .bold))
                     .lineLimit(1)

@@ -179,7 +179,8 @@ struct HomeView: View {
 
     /// Regarde seulement s'il y a un lien dans le presse-papiers, sans le lire (donc sans alerte du système).
     private func checkClipboard() {
-        UIPasteboard.general.detectPatterns(for: [UIPasteboard.DetectionPattern.probableWebURL]) { result in
+        let wanted: Set<PartialKeyPath<UIPasteboard.DetectedValues>> = [\UIPasteboard.DetectedValues.probableWebURL]
+        UIPasteboard.general.detectPatterns(for: wanted) { result in
             let found = (try? result.get())?.isEmpty == false
             Task { @MainActor in clipboardHasLink = found }
         }

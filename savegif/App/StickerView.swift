@@ -19,14 +19,15 @@ enum StickerMaker {
     static let maxBytes = 500_000
 
     /// Les images du sticker : le GIF dans un carré transparent, sujet détouré si demandé.
-    static func render(video: URL, animated: Bool, cutout: Bool) async throws -> RenderedFrames {
+    static func render(video: URL, animated: Bool, cutout: Bool,
+                       progress: (@Sendable (Double) -> Void)? = nil) async throws -> RenderedFrames {
         var spec = RenderSpec()
         spec.maxWidth = side
         spec.square = side
         spec.fps = 10
         spec.maxSeconds = animated ? 3 : 0.1
         if cutout { spec.filter = Cutout.apply }
-        return try await FrameRenderer.render(url: video, spec: spec)
+        return try await FrameRenderer.render(url: video, spec: spec, progress: progress)
     }
 
     /// Enregistre le sticker : un fichier pour iMessage et le clavier (500 Ko au plus), et un WebP pour WhatsApp.
@@ -35,19 +36,16 @@ enum StickerMaker {
             guard !frames.images.isEmpty else { throw RenderError.unreadable }
             let animated = frames.images.count > 1
             let url = files.newStickerURL(animated ? "gif" : "png")
-            // Du plus beau au plus léger : d'abord plus petit, puis moins d'images, puis encore plus petit.
-            func write(_ candidate: RenderedFrames) throws -> Bool {
-                if animated { try Encode.gif(candidate, to: url) } else { try Encode.png(candidate.images[0], to: url) }
-                return files.size(url) <= maxBytes
-            }
-            var current = frames
+            // Du plus beau au plus léger. Un sticker s'affiche petit : on préfère garder le mouvement
+            // (une image sur deux au pire) plutôt que les pixels. (côté en pixels, une image sur combien)
+            let ladder = [(408, 1), (320, 1), (300, 1), (300, 2), (240, 1), (240, 2), (200, 1), (200, 2), (160, 2), (160, 4)]
+            let half = frames.thinned(), quarter = half.thinned()
             var fits = false
-            for side in [408, 320, 300] where !fits { fits = try write(current.scaled(toSquare: side)) }
-            for _ in 0..<2 where !fits && current.images.count > 4 {
-                current = current.thinned()
-                fits = try write(current.scaled(toSquare: 300))
+            for (side, step) in ladder where !fits {
+                let candidate = (step == 1 ? frames : step == 2 ? half : quarter).scaled(toSquare: side)
+                if animated { try Encode.gif(candidate, to: url) } else { try Encode.png(candidate.images[0], to: url) }
+                fits = files.size(url) <= maxBytes
             }
-            for side in [240, 200, 160] where !fits { fits = try write(current.scaled(toSquare: side)) }
             guard fits else {
                 try? FileManager.default.removeItem(at: url)
                 throw StickerError.tooHeavy
@@ -79,6 +77,7 @@ struct StickerView: View {
     @State private var frames: RenderedFrames?
     @State private var token = 0
     @State private var note = ""
+    @State private var progress = 0.0
     @State private var rendering: Task<Void, Never>?
     @State private var job = Job()
     @State private var share: ShareItem?
@@ -98,7 +97,15 @@ struct StickerView: View {
                         AnimatedFramesView(frames: frames.images, delay: frames.delay, token: token)
                             .accessibilityLabel(tr("Sticker preview", "Aperçu du sticker"))
                     } else {
-                        ProgressView().tint(Theme.forest)
+                        VStack(spacing: 8) {
+                            ProgressView().tint(Theme.forest)
+                            Text((cutout ? tr("Cutting out… ", "Détourage… ") : tr("Getting ready… ", "Préparation… ")) + "\(Int(progress * 100)) %")
+                                .font(.system(size: 13, weight: .semibold))
+                                .monospacedDigit()
+                                .foregroundStyle(Theme.forest)
+                        }
+                        .padding(14)
+                        .background(Color.white.opacity(0.9), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     }
                 }
                 .aspectRatio(1, contentMode: .fit)
@@ -172,9 +179,13 @@ struct StickerView: View {
     private func render() {
         rendering?.cancel()
         frames = nil
+        progress = 0
         let animated = animated, wantsCutout = cutout
+        let report: @Sendable (Double) -> Void = { value in
+            Task { @MainActor in progress = value }
+        }
         rendering = Task {
-            var made = try? await StickerMaker.render(video: files.mediaURL(id), animated: animated, cutout: wantsCutout)
+            var made = try? await StickerMaker.render(video: files.mediaURL(id), animated: animated, cutout: wantsCutout, progress: report)
             guard !Task.isCancelled else { return }
             if wantsCutout, let result = made, result.filterFailures >= result.images.count {
                 // Aucun sujet trouvé (ou détourage indisponible) : on montre l'image entière.

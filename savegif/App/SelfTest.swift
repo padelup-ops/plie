@@ -4,6 +4,7 @@
 import AppIntents
 import AVFoundation
 import ImageIO
+import Messages
 import Observation
 import Photos
 import SwiftUI
@@ -282,10 +283,12 @@ final class SelfTest {
         let found = Library.shared.filtered(query: "bravo", favoritesOnly: false, collection: nil).map(\.id)
         ok("recherche par le texte lu dans le GIF", found.contains("demo-1"), "« bravo » trouve \(found)")
         let tagged = Library.shared.items.filter { !$0.tags.isEmpty }.count
-        info("reconnaissance d'images", "\(tagged)/\(Library.shared.items.count) GIFs ont reçu des étiquettes")
+        let distinct = Set(Library.shared.items.map { $0.tags.joined(separator: ",") }).count
+        info("reconnaissance d'images", "\(tagged)/\(Library.shared.items.count) GIFs ont reçu des étiquettes"
+             + (distinct <= 1 && Library.shared.items.count > 1 ? " ; toutes identiques : pas fiable sur cet appareil" : ""))
 
         await step("raccourci « Enregistrer un GIF de X »") {
-            var intent = SaveGIFIntent()
+            let intent = SaveGIFIntent()
             intent.link = Shot.example
             intent.saveToPhotos = false
             let result = try await intent.perform()
@@ -317,7 +320,7 @@ final class SelfTest {
                 keep(url, as: "sticker-detoure.gif")
                 info("détourage", "\(done)/\(cut.images.count) images détourées")
             } else {
-                info("détourage", "indisponible ici (simulateur) : l'app garde alors l'image entière et le dit")
+                info("détourage", "indisponible ici (" + Cutout.lastError + ") : l'app garde alors l'image entière et le dit")
             }
         }
         await step("sticker animé") {
@@ -354,6 +357,10 @@ final class SelfTest {
                && files.size(webp) <= WhatsApp.maxBytes(animated: false) && tray != nil,
                "PNG \(sizeText(files.size(url))), WebP \(sizeText(files.size(webp))), icône de paquet \(tray?.count ?? 0) octets")
         }
+        // Le tiroir iMessage ne montre que les fichiers que Messages accepte.
+        let all = files.stickerFiles()
+        let accepted = all.filter { (try? MSSticker(contentsOfFileURL: $0, localizedDescription: "Sticker")) != nil }.count
+        ok("stickers acceptés par Messages", accepted == all.count && !all.isEmpty, "\(accepted)/\(all.count)")
         Library.shared.reload()
     }
 

@@ -1,7 +1,21 @@
 // SAVEGIF : la recherche par contenu. L'iPhone regarde trois images de la vidéo et note ce qu'il y voit
 // (étiquettes) et ce qui y est écrit. Tout se fait sur l'appareil.
 import AVFoundation
+import CoreML
 import Vision
+
+enum VisionSetup {
+    /// Sur le simulateur, Vision ne calcule juste qu'avec le processeur. Sur un iPhone, rien ne change.
+    static func prepare(_ request: VNRequest) {
+        #if targetEnvironment(simulator)
+        let cpu = MLComputeDevice.allComputeDevices.first { device in
+            if case .cpu = device { return true }
+            return false
+        }
+        if let cpu { request.setComputeDevice(cpu, for: .main) }
+        #endif
+    }
+}
 
 enum Analysis {
     static func analyze(_ url: URL) async -> (tags: [String], ocr: String) {
@@ -19,6 +33,7 @@ enum Analysis {
             for image in frames {
                 let handler = VNImageRequestHandler(cgImage: image, options: [:])
                 let classify = VNClassifyImageRequest()
+                VisionSetup.prepare(classify)
                 try? handler.perform([classify])
                 for seen in classify.results ?? [] where seen.confidence >= 0.3 {
                     scores[seen.identifier] = max(scores[seen.identifier] ?? 0, seen.confidence)
