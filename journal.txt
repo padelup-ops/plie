@@ -1,0 +1,16 @@
+stringsdata:       72
+catalogue: 530 phrases
+===== tranches
+film : écran primary-1
+total 237096
+drwxr-xr-x  11 runner  staff       352 Dec 26 20:32 .
+drwxr-xr-x   8 runner  staff       256 Dec 26 20:28 ..
+-rw-r--r--@  1 runner  staff   5257926 Dec 26 20:28 en-0.png
+-rw-r--r--@  1 runner  staff   5274817 Dec 26 20:30 en-15.png
+-rw-r--r--@  1 runner  staff   5485240 Dec 26 20:30 en-2.5.png
+-rw-r--r--@  1 runner  staff   5391382 Dec 26 20:29 en-2.png
+-rw-r--r--@  1 runner  staff   5265553 Dec 26 20:30 en-25.png
+-rw-r--r--   1 runner  staff        18 Dec 26 20:31 film.log
+-rw-r--r--@  1 runner  staff  76314777 Dec 26 20:31 film.mov
+-rw-r--r--@  1 runner  staff   5271090 Dec 26 20:31 fr-15.png
+-rw-r--r--@  1 runner  staff   5527159 Dec 26 20:31 fr-verrou.png
