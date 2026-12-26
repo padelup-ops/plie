@@ -1,0 +1,146 @@
+# Carrure
+
+Un coach de musculation gratuit pour s'entraîner : programme sur mesure, séances guidées, suivi,
+récupération, nutrition. Pas de compte, pas d'abonnement, pas de publicité. Les données restent sur
+le téléphone.
+
+Une app web (JavaScript sans bibliothèque ni étape de construction) dans `public/`, enveloppée pour
+iPhone avec Capacitor dans `ios/`, comme Lumen.
+
+## D'où ça part
+
+Carrure répond aux avis laissés sur une app de coaching sportif du même genre. Tous les avis négatifs
+disent la même chose : l'app est présentée comme gratuite, puis tout est payant, et l'écran d'achat
+revient en boucle sans pouvoir être fermé. Les avis positifs, eux, aiment le suivi et la progression.
+
+| Ce que disent les avis | Ce que fait Carrure |
+| --- | --- |
+| « 100 % payante, ce n'est pas clair du tout » | Le prix est dit sur le premier écran, avant toute question : 0 € pour s'entraîner. La liste complète gratuit / payant est à un appui, dès l'accueil. |
+| « Impossible à utiliser sans payer » | Tout ce qui sert à s'entraîner est gratuit : programme, séances, chrono, exercices, historique, courbes, récupération, nutrition, export. La liste est figée dans `core/offer.js` et gardée par un test. |
+| « Avant on pouvait l'utiliser sans payer » | Ce qui est gratuit le reste : une fonction gratuite ne peut pas devenir payante sans faire échouer `tests/offer.test.js`. |
+| « Un paywall en boucle, impossible à fermer » | L'écran du Pass ne s'ouvre jamais seul (ni au lancement, ni après une séance, ni sur un minuteur). Croix active tout de suite, « Non merci » en un appui, aucune contre-offre, aucun rappel. Vérifié dans un vrai navigateur par `tests/e2e.mjs`. |
+| « Tout mis sur le design de l'onboarding » | L'accueil est soigné mais ne retient personne : quatre questions, toutes passables, boutons actifs dès la première image, puis on arrive sur son programme. |
+| « Abonnement obligatoire » | Aucun abonnement. Un seul achat existe, facultatif et définitif : le Pass (4,99 €), pour quatre extras de confort. |
+
+Ce que Carrure ne reprend pas : le mannequin 3D, le scan du corps, la discussion avec une IA, le lien
+avec Santé et le classement. Le nom, les textes, le dessin et le contenu sont originaux.
+
+## Gratuit et payant
+
+- **Gratuit, sans limite de temps** : programme sur mesure et modifiable, séances guidées, séance libre,
+  chrono de repos, charges conseillées, 153 exercices avec fiches, historique complet, courbes et records,
+  carte de récupération, forme du jour, conseils du coach, nutrition (besoins, menus, liste de courses),
+  sauvegarde et export, français et anglais, kg et lb.
+- **Pass Carrure, 4,99 € une seule fois** (`com.padelup.carrure.pass`) : couleurs de l'app, équilibre
+  musculaire, projection des records, accent sur un muscle.
+
+## Lancer
+
+```sh
+npm start        # http://localhost:8080 (PORT=… pour en changer)
+npm test         # tests unitaires (Node, sans navigateur)
+npm run e2e      # parcours complet dans Chromium (Playwright) ; SHOTS=1 garde des captures
+```
+
+Aucune dépendance n'est nécessaire pour l'app web : `public/` se sert tel quel.
+
+## Comment c'est rangé
+
+```
+public/
+  index.html, css/app.css, fonts/, icons/
+  js/
+    core/        logique pure, testée : programme, progression, récupération, nutrition, coach, offre
+    data/        153 exercices, 36 repas, schéma des muscles et du matériel
+    lang/        français, anglais
+    ui/          écrans (aujourd'hui, programme, exercices, progrès, nutrition, séance, réglages, Pass)
+    ui/intro.js  l'ouverture animée de l'accueil ; ui/motion.js, son petit moteur de temps
+    store.js     état local (localStorage) ; native.js : achat, vibreur, veille de l'écran
+scripts/         serveur local, construction de l'app iPhone et du site
+tests/           unitaires (*.test.js) et parcours navigateur (e2e.mjs)
+ios/             projet Xcode (Capacitor, Swift Package Manager)
+site/            la page d'accueil (index.html, site.css, site.js, images, film allégé)
+film/            le film de lancement : source Canvas, son, plan de montage, film fini
+store/           les affiches de la fiche App Store (fr/, en/) et le script qui les fabrique
+docs/            les textes de la fiche App Store
+tools/           fiche.py : lit l'état de la fiche côté Apple, sans rien modifier
+```
+
+## Le dessin
+
+Une affiche de club de force : papier, encre, filets nets, aplats. Pas d'ombre, pas de dégradé, pas
+de flou. Une couleur d'app (le jaune fonte, toujours avec du texte à l'encre dessus) et les quatre
+couleurs des disques d'haltérophilie pour reconnaître les séances : rouge pour le haut du corps et la
+poussée, bleu pour le tirage, jaune pour les jambes, vert pour le corps entier. Titres, boutons et
+chiffres en Big Shoulders Display, une police dessinée pour des enseignes. Le mode sombre est une
+ardoise : mêmes aplats, craie à la place de l'encre.
+
+## L'ouverture animée
+
+L'accueil s'ouvre sur une courte scène dirigée avec la méthode de [Cinetic Studio](https://github.com/Leonxlnx/cinetic)
+(une idée qu'on peut raconter, les mots dans l'action, un seul endroit à lire) :
+
+1. le « 0 » de « 0 € » est un disque de fonte : il tombe, rebondit, et le prix se lit ;
+2. le sol sur lequel il a rebondi monte et devient la barre, le zéro pivote et s'y glisse ;
+3. chaque paire de disques qui se pose fait prendre du poids au mot CARRURE (la graisse de la police
+   variable est animée) et amène une promesse à l'écran ;
+4. la barre est soulevée, la phrase du début revient en signature.
+
+La scène est une fonction du temps (`render(t)` dans `ui/intro.js`) : on peut la jouer, la passer d'un
+appui, la figer à une image précise pour les tests et le film. Avec « réduire les animations », elle
+affiche directement la dernière image. Les questions montrent en direct ce que chaque réponse change,
+avec les vrais chiffres du programme, et la barre d'en-tête se charge d'une paire de disques par question.
+
+## Le site
+
+`site/` est la page d'accueil, dans la même identité que l'app : l'ouverture animée (la vraie scène de
+l'app, importée telle quelle), les trois zéros, les écrans, le film, la liste gratuit / payant, les
+questions. Français et anglais.
+
+```sh
+npm run site:build   # → site-build/ : la page à la racine, l'app web dans /app/, à publier tel quel
+```
+
+Tous les boutons principaux pointent vers **un seul lien**, `APP_STORE_URL` en tête de `site/site.js`.
+Tant qu'il est vide, ils ouvrent l'app dans le navigateur (`/app/`) ; dès qu'il est rempli, ils
+deviennent « Télécharger sur l'App Store ». `CONTACT_EMAIL`, au même endroit, ajoute un lien de contact
+en bas de page. La page de confidentialité est `/app/privacy.html`.
+
+## Le film
+
+`film/out/carrure-film.mp4` : 27 secondes, 1920 × 1080, 60 images par seconde, fait avec la méthode et
+les outils de [Cinetic Studio](https://github.com/Leonxlnx/cinetic). Une seule règle visuelle : le « 0 »
+est un disque de fonte, et tout ce qui arrive à l'écran tombe comme un disque. Les écrans sont des
+captures de la vraie app (`film/capture.mjs`), avec un historique de huit semaines fabriqué pour
+l'occasion et une réponse de l'App Store simulée pour l'écran du Pass. Le son est une bande originale
+synthétisée par `film/sound.py` (aucun échantillon, aucune musique sous licence).
+
+```sh
+CINETIC=/chemin/vers/cinetic/skills/cinetic-studio/scripts PYTHON=python npm run film:build
+```
+
+`film/film.js` est une fonction de l'image demandée : `film/index.html` la joue dans un navigateur et
+l'expose à l'outil de rendu de Cinetic. `film/edit.json` et `film/cues.json` décrivent le montage et les
+points de contact son / image pour le contrôle.
+
+## La fiche App Store
+
+Les textes (français et anglais), les réglages, l'achat intégré et les notes pour la vérification sont
+dans `docs/app-store.md`. `npm run store:shots` refait les affiches 1290 × 2796 de `store/fr/` et
+`store/en/` à partir de la vraie app.
+
+## iPhone
+
+```sh
+npm install
+npm run app:build    # copie public/ vers app-build/, puis npx cap sync ios
+npm run app:open     # ouvre Xcode (sur un Mac)
+```
+
+`.github/workflows/carrure-testflight.yml` compile sur les branches `claude/**` et n'envoie sur
+TestFlight que depuis `main`.
+
+## Crédits
+
+Big Shoulders Display, © The Big Shoulders Project Authors, licence SIL Open Font 1.1
+(`public/fonts/OFL.txt`).

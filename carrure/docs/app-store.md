@@ -1,0 +1,137 @@
+# Carrure : la fiche App Store
+
+Tout ce qu'il faut saisir dans App Store Connect, prêt à copier. Rien ici n'est envoyé à Apple
+automatiquement : la fiche se crée à la main.
+
+## Avant le premier envoi
+
+1. **Identifiant** : enregistrer `com.padelup.carrure` (developer.apple.com, Identifiers, App IDs, App, identifiant explicite).
+2. **App** : la créer dans App Store Connect (iOS, identifiant de lot `com.padelup.carrure`, langue principale : français).
+3. **Achat intégré** : un achat non consommable, identifiant `com.padelup.carrure.pass`, 4,99 € (voir plus bas).
+   Sans lui, l'écran du Pass affiche « L'App Store ne répond pas » et le bouton d'achat reste inactif ; tout le reste marche.
+4. **Testeurs** : un groupe de testeurs internes dans TestFlight.
+5. **Adresses** : mettre le site en ligne (`npm run site:build`, dossier `site-build/`), puis reporter son adresse ci-dessous
+   et coller le lien de l'app dans `site/site.js` (`APP_STORE_URL`).
+
+Le flux `.github/workflows/carrure-testflight.yml` compile sur les branches `claude/**` et n'envoie sur TestFlight que
+depuis `main`. `tools/fiche.py` ne fait que lire l'état du compte (identifiant, app, achat).
+
+## Adresses
+
+| Champ | Valeur |
+| --- | --- |
+| Site (marketing) | `https://<site>/` |
+| Assistance | `https://<site>/#questions` |
+| Confidentialité | `https://<site>/app/privacy.html` |
+
+## Réglages
+
+- Catégorie : Forme et santé. Catégorie secondaire : Sports.
+- Prix : gratuit. Âge : 4+.
+- Confidentialité de l'app : **aucune donnée collectée** (ni compte, ni serveur, ni mesure d'audience, ni publicité).
+- Chiffrement : l'app n'utilise que le chiffrement du système (déjà déclaré dans `Info.plist` si la clé
+  `ITSAppUsesNonExemptEncryption` vaut `false` ; sinon répondre « non »).
+
+## Français
+
+**Nom** (30 max) : `Carrure : coach de muscu`
+
+**Sous-titre** (30 max) : `Programme, séances et suivi`
+
+**Texte promotionnel** (170 max) :
+Un programme taillé sur tes réponses, des séances guidées série par série et tout ton suivi. Sans compte, sans abonnement, sans pub.
+
+**Mots-clés** (100 max) :
+`musculation,muscu,fitness,salle,programme,séance,haltères,sport,entraînement,exercices,force,coach`
+
+**Description** :
+
+Carrure te fait un programme de musculation à ta mesure et te guide séance après séance. Tout ce qui sert à s'entraîner est gratuit, sans limite de temps : pas de compte à créer, pas d'abonnement, pas de publicité.
+
+UN PROGRAMME À TA MESURE
+Quatre questions, toutes passables : ton objectif, ton niveau, ton matériel, ta semaine. Le programme n'utilise que ce que tu as (salle, maison, barre de traction, ou rien du tout). Chaque exercice se remplace, s'ajoute ou se retire.
+
+CHAQUE SÉRIE GUIDÉE
+La charge à viser d'après ta dernière séance, un chrono de repos qui part tout seul, les disques à mettre sur la barre, et une fiche claire pour chacun des 153 exercices.
+
+TOUT TON SUIVI
+Ton historique complet, une courbe par exercice, tes records, ton poids. Rien de tout ça n'est limité ni verrouillé.
+
+TON CORPS A SON MOT À DIRE
+La carte des muscles prêts et de ceux qui récupèrent, une séance allégée les jours sans, tes besoins en calories et en protéines, une semaine de menus et la liste de courses.
+
+GRATUIT ET PAYANT, EN CLAIR
+Gratuit pour de bon : programme, séances guidées et libres, chrono, charges conseillées, exercices, historique, courbes, records, récupération, forme du jour, nutrition, sauvegarde et export.
+Un seul achat existe, facultatif : le Pass Carrure, payé une fois, pour quatre extras de confort (couleurs de l'app, équilibre musculaire, projection des records, accent sur un muscle). L'écran du Pass ne s'ouvre jamais tout seul et se ferme d'un geste.
+
+TES DONNÉES RESTENT CHEZ TOI
+Tout est enregistré sur ton iPhone. Tu peux exporter ou effacer tes données quand tu veux.
+
+Carrure n'est pas un dispositif médical : les charges, les temps de récupération et les repères de nutrition sont des estimations.
+
+**Nouveautés (1.0)** : Première version.
+
+## English
+
+**Name** : `Carrure: Lifting Coach`
+
+**Subtitle** : `Program, workouts, tracking`
+
+**Promotional text** :
+A program built from your answers, workouts guided set by set, and all your tracking. No account, no subscription, no ads.
+
+**Keywords** :
+`strength,gym,workout,lifting,bodybuilding,fitness,program,dumbbell,barbell,training,exercise,planner`
+
+**Description** :
+
+Carrure builds a strength program around you and guides you through every workout. Everything you need to train is free, with no time limit: no account, no subscription, no ads.
+
+A PROGRAM THAT FITS YOU
+Four questions, all skippable: your goal, your level, your equipment, your week. The program only uses what you have (gym, home, a pull-up bar, or nothing at all). Every exercise can be swapped, added or removed.
+
+EVERY SET, GUIDED
+The load to aim for based on your last session, a rest timer that starts by itself, the plates to load on the bar, and clear instructions for each of the 153 exercises.
+
+ALL YOUR PROGRESS
+Your full history, a chart per exercise, your records, your body weight. None of it is limited or locked.
+
+YOUR BODY GETS A SAY
+A map of which muscles are ready and which are recovering, a lighter session on rough days, your calorie and protein targets, a week of menus and the shopping list.
+
+FREE AND PAID, SPELLED OUT
+Free for good: program, guided and free workouts, timer, suggested loads, exercises, history, charts, records, recovery, daily check-in, nutrition, backup and export.
+There is a single optional purchase: the Carrure Pass, paid once, for four comfort extras (app colours, muscle balance, record forecast, focus on one muscle). The Pass screen never opens by itself and closes with one tap.
+
+YOUR DATA STAYS WITH YOU
+Everything is stored on your iPhone. You can export or erase your data at any time.
+
+Carrure is not a medical device: loads, recovery times and nutrition targets are estimates.
+
+## L'achat intégré
+
+| Champ | Valeur |
+| --- | --- |
+| Type | Non consommable |
+| Nom de référence | Pass Carrure |
+| Identifiant du produit | `com.padelup.carrure.pass` |
+| Prix | 4,99 € (palier équivalent dans les autres pays) |
+| Nom affiché (fr / en) | Pass Carrure / Carrure Pass |
+| Description (fr, 45 max) | Couleurs, équilibre, projection, accent |
+| Description (en, 45 max) | Colours, balance, forecast, muscle focus |
+| Capture pour la vérification | l'écran du Pass (`store/` : image 05) |
+
+## Notes pour la vérification
+
+- Aucun compte ni identifiant : l'app s'utilise dès l'ouverture. Les quatre questions du départ peuvent toutes être passées.
+- Tout le contenu d'entraînement est gratuit. Le seul achat est le Pass (non consommable), accessible depuis
+  Réglages (icône en haut à droite de l'écran Aujourd'hui), ligne « Pass Carrure », ou depuis Progrès, « Analyses du Pass ».
+- « Restaurer mes achats » se trouve sur l'écran du Pass.
+- L'app ne collecte aucune donnée et ne se connecte à aucun serveur.
+
+## Captures d'écran
+
+Six affiches 1290 × 2796 (iPhone 6,7 et 6,9 pouces) par langue, dans `store/fr/` et `store/en/`, faites à partir de
+la vraie app : le prix, les séances guidées, le suivi, la récupération, le Pass, le programme.
+`npm run store:shots` les refait. Le film (`film/out/carrure-film.mp4`,
+1920 × 1080) sert pour le site et les réseaux ; un aperçu App Store demande un format portrait, à refaire au besoin.

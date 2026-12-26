@@ -1,0 +1,285 @@
+"""La bande-son du film de Carrure, entièrement synthétisée ici : aucun enregistrement, aucune musique sous licence.
+
+    python film/sound.py <dossier scripts de Cinetic Studio> <image.mp4> <film.mp4>
+
+Une pulsation à 120 (un temps = 0,5 s) sur laquelle tombent les disques, les fonds et les appuis.
+Les instants sont ceux de T dans film.js : si l'un bouge, l'autre doit suivre.
+"""
+
+import sys
+from pathlib import Path
+
+import numpy as np
+from scipy import signal
+
+RATE = 48000
+SECONDS = 27.0
+N = int(SECONDS * RATE)
+rng = np.random.default_rng(7)
+
+# ——— Les instants du film (secondes) ———
+DROP, BOUNCES = 0.5, (0.88, 1.10)
+TAIL, TAIL2 = 1.5, 2.0
+SWAPS = (3.0, 4.0, 5.0)
+TURN = 6.0
+LAND = (7.0, 7.5, 8.0)
+CLIP, LIFT = 8.5, 9.0
+FIELDS = (10.0, 13.0, 16.5, 19.5, 23.5)
+START = 12.5
+CHECKS = (14.0, 14.5, 15.0)
+COUNT = (16.8, 17.5)
+ZERO = 18.0
+OPEN, CLOSE = 20.0, 21.5
+BAR, SIGN = 24.0, 24.5
+
+bus = np.zeros((N, 2), dtype=np.float64)
+
+
+def t_axis(seconds):
+    return np.arange(int(seconds * RATE)) / RATE
+
+
+def place(sound, at, gain=1.0, pan=0.0):
+    """Pose un son (mono ou stéréo) à l'instant `at` ; pan de -1 (gauche) à 1 (droite)."""
+    start = int(round(at * RATE))
+    if start >= N:
+        return
+    if sound.ndim == 1:
+        left, right = np.cos((pan + 1) * np.pi / 4), np.sin((pan + 1) * np.pi / 4)
+        sound = np.stack([sound * left, sound * right], axis=1) * np.sqrt(2)
+    end = min(N, start + len(sound))
+    bus[start:end] += gain * sound[: end - start]
+
+
+def band(noise, low=None, high=None, order=2):
+    if low and high:
+        sos = signal.butter(order, [low, high], btype="band", fs=RATE, output="sos")
+    elif low:
+        sos = signal.butter(order, low, btype="high", fs=RATE, output="sos")
+    else:
+        sos = signal.butter(order, high, btype="low", fs=RATE, output="sos")
+    return signal.sosfilt(sos, noise)
+
+
+def noise(seconds):
+    return rng.standard_normal(int(seconds * RATE))
+
+
+def fade_edges(x, attack=0.002, release=0.01):
+    a, r = int(attack * RATE), int(release * RATE)
+    x = x.copy()
+    if a:
+        x[:a] *= np.linspace(0, 1, a)
+    if r:
+        x[-r:] *= np.linspace(1, 0, r)
+    return x
+
+
+# ——— Les instruments ———
+def thud(weight=1.0, seconds=0.5):
+    """Une masse qui touche le sol : un grave qui descend, plus un souffle court."""
+    t = t_axis(seconds)
+    freq = 46 + 70 * np.exp(-t / 0.035)
+    body = np.sin(2 * np.pi * np.cumsum(freq) / RATE) * np.exp(-t / (0.13 * weight))
+    slap = band(noise(seconds), high=420) * np.exp(-t / 0.03) * 0.5
+    return fade_edges(body + slap, 0.0005, 0.02)
+
+
+def clank(base=520.0, seconds=1.1, bright=1.0):
+    """De la fonte contre de la fonte : des partiels qui ne tombent pas juste, et un clic à l'attaque."""
+    t = t_axis(seconds)
+    out = np.zeros((len(t), 2))
+    ratios = (1.0, 1.59, 2.14, 2.65, 3.16, 3.89, 4.62, 5.4)
+    for i, ratio in enumerate(ratios):
+        for ch in (0, 1):
+            f = base * ratio * (1 + rng.uniform(-0.006, 0.006))
+            tau = (0.34 / (1 + 0.55 * i)) * rng.uniform(0.85, 1.15)
+            out[:, ch] += (bright ** i) * np.sin(2 * np.pi * f * t + rng.uniform(0, 6.28)) * np.exp(-t / tau) / (1 + 0.35 * i)
+    click = band(noise(0.012), low=2500) * np.linspace(1, 0, int(0.012 * RATE)) ** 2
+    out[: len(click)] += click[:, None] * 1.4
+    return out * 0.32
+
+
+def tick(freq=1700.0, seconds=0.06):
+    t = t_axis(seconds)
+    return fade_edges(np.sin(2 * np.pi * freq * t) * np.exp(-t / 0.012) + 0.4 * np.sin(2 * np.pi * freq * 2.01 * t) * np.exp(-t / 0.006), 0.0003, 0.01)
+
+
+def whoosh(seconds, rising=True, low=300, high=4200):
+    """Un souffle : celui d'une chose lourde qui tombe (il enfle jusqu'au contact) ou d'un panneau qui glisse."""
+    n = int(seconds * RATE)
+    k = np.linspace(0, 1, n)
+    src = noise(seconds)
+    # Deux bandes fondues l'une dans l'autre pour que le souffle « monte » ou « descende ».
+    lo, hi = band(src, low, low * 3), band(src, high / 2.5, high)
+    sweep = k if rising else 1 - k
+    env = (k ** 2.2 if rising else (1 - k) ** 1.5) * np.minimum(1, (1 - k) * 60 + 0.02 if rising else k * 40)
+    return (lo * (1 - sweep) + hi * sweep) * env
+
+
+def kick():
+    t = t_axis(0.32)
+    freq = 44 + 95 * np.exp(-t / 0.028)
+    return fade_edges(np.sin(2 * np.pi * np.cumsum(freq) / RATE) * np.exp(-t / 0.11), 0.0005, 0.02)
+
+
+def clap():
+    seconds = 0.22
+    t = t_axis(seconds)
+    env = np.zeros_like(t)
+    for delay in (0.0, 0.011, 0.023):
+        env += np.where(t >= delay, np.exp(-(t - delay) / 0.008), 0)
+    env += 0.5 * np.exp(-t / 0.06)
+    return band(noise(seconds), 900, 3200) * env * 0.5
+
+
+def hat(seconds=0.05):
+    t = t_axis(seconds)
+    return band(noise(seconds), low=7000) * np.exp(-t / 0.012) * 0.5
+
+
+def saw(freq, seconds, cutoff, detune=0.0):
+    t = t_axis(seconds)
+    wave = np.zeros_like(t)
+    for d in (-detune, 0, detune) if detune else (0,):
+        wave += 2 * ((freq * (1 + d) * t) % 1) - 1
+    return band(wave / (3 if detune else 1), high=cutoff, order=2)
+
+
+def bass_note(freq, seconds=0.24):
+    t = t_axis(seconds)
+    return fade_edges(saw(freq, seconds, 320) * np.exp(-t / 0.16) + 0.6 * np.sin(2 * np.pi * freq * t) * np.exp(-t / 0.2), 0.003, 0.03)
+
+
+def stab(freqs, seconds=0.5, cutoff=1800):
+    t = t_axis(seconds)
+    chord = sum(saw(f, seconds, cutoff, 0.004) for f in freqs) / len(freqs)
+    return fade_edges(chord * np.exp(-t / 0.14), 0.002, 0.05)
+
+
+def pad(freqs, seconds):
+    """L'accord tenu de la fin."""
+    t = t_axis(seconds)
+    out = np.zeros((len(t), 2))
+    for f in freqs:
+        for ch, d in ((0, -0.003), (1, 0.003)):
+            out[:, ch] += saw(f * (1 + d), seconds, 1100, 0.0025)
+    env = np.minimum(1, t / 0.03) * np.exp(-t / (seconds * 0.38))
+    return out * env[:, None] / len(freqs)
+
+
+E2 = 82.41
+semitone = lambda n: E2 * 2 ** (n / 12)
+EM7 = [semitone(n) for n in (12, 15, 19, 22)]          # mi sol si ré
+CMAJ = [semitone(n) for n in (8, 12, 15, 19)]          # do mi sol si
+BEAT = 0.5
+
+# ——— Acte 1 : le zéro tombe, la phrase se pose ———
+place(thud(1.3), DROP, 1.0)
+place(clank(430, 1.4), DROP, 0.7)
+place(thud(0.7, 0.3), BOUNCES[0], 0.45)
+place(clank(430, 0.6, 0.8), BOUNCES[0], 0.25)
+place(thud(0.5, 0.2), BOUNCES[1], 0.2)
+place(tick(1250), TAIL + 0.08, 0.25, -0.2)
+place(thud(0.8, 0.3), TAIL2, 0.7)                       # le coup de tampon
+place(band(noise(0.05), 600, 3000) * np.exp(-t_axis(0.05) / 0.012), TAIL2, 0.5)
+
+# Un grave tenu sous les deux premiers actes, pour que le silence ait un fond.
+drone_t = t_axis(TURN + 1)
+drone = np.sin(2 * np.pi * E2 / 2 * drone_t) * np.minimum(1, drone_t / 2.5) * np.minimum(1, (TURN + 1 - drone_t) / 1.0)
+place(drone, 0.0, 0.16)
+
+# ——— Acte 2 : le zéro roule d'un mot à l'autre ———
+for i, at in enumerate(SWAPS):
+    place(kick(), at, 0.8)
+    place(tick(900 + 140 * i), at + 0.2, 0.3, 0.25)
+    roll = band(noise(0.34), 60, 240) * np.sin(np.pi * np.linspace(0, 1, int(0.34 * RATE))) ** 2
+    place(roll, at, 0.6, -0.3 + 0.3 * i)
+    place(hat(), at + 0.5, 0.18, 0.3)
+
+# ——— Acte 3 : le sol devient la barre, les disques se posent ———
+place(whoosh(0.5, True, 200, 3000), TURN - 0.05, 0.35)
+place(band(noise(0.6), 1500, 5200) * np.linspace(0, 1, int(0.6 * RATE)) ** 2 * 0.5, LAND[0] - 0.6, 0.3, -0.5)   # le zéro glisse sur le fût
+for i, at in enumerate(LAND):
+    place(clank(470 + 70 * i, 1.2), at, 0.9 - 0.08 * i)
+    place(thud(0.9 - 0.15 * i, 0.3), at, 0.6)
+    place(kick(), at, 0.5)
+    if i:
+        place(whoosh(0.28, True, 400, 5000), at - 0.3, 0.2)
+place(tick(2100), CLIP - 0.03, 0.35, -0.6)
+place(tick(2100), CLIP, 0.35, 0.6)
+place(clank(610, 0.5, 0.7), LIFT, 0.3)                  # la barre décolle : un cliquetis
+for k in range(4):                                      # la pulsation s'installe
+    place(hat(), TURN + 0.25 + 0.5 * k, 0.12, 0.3)
+
+# ——— Les fonds qui tombent ———
+for i, at in enumerate(FIELDS):
+    place(whoosh(0.42, True, 120, 2600), at - 0.42, 0.55)
+    place(thud(1.5, 0.7), at, 1.0)
+    place(band(noise(0.25), high=180) * np.exp(-t_axis(0.25) / 0.07), at, 0.8)
+
+# ——— Acte 4 : la pulsation complète, de 10 s à 23,5 s ———
+RIFF = (0, 0, None, 0, 3, None, 5, 3)
+RIFF_B = (0, 0, None, 0, 7, None, 5, 7)
+beat_times = np.arange(FIELDS[0], FIELDS[4] - 0.01, BEAT)
+for n, at in enumerate(beat_times):
+    quiet = FIELDS[3] <= at < CLOSE                     # l'écran d'achat : la musique retient son souffle
+    place(kick(), at, 0.85 if not quiet else (0.6 if n % 2 == 0 else 0.0))
+    if n % 2 == 1 and not quiet:
+        place(clap(), at, 0.5)
+    place(hat(), at + 0.25, 0.22 if not quiet else 0.1, 0.35)
+    if not quiet:
+        place(hat(0.03), at + 0.125, 0.07, -0.35)
+        place(hat(0.03), at + 0.375, 0.07, -0.35)
+    bar = int((at - FIELDS[0]) // 2)
+    step = int(round(((at - FIELDS[0]) % 2) / 0.25))
+    riff = RIFF_B if bar % 2 else RIFF
+    for half in (0, 1):
+        note = riff[(step + half) % 8]
+        if note is not None and not (quiet and half):
+            place(bass_note(semitone(note - 12)), at + 0.25 * half, 0.55)
+    if step == 0 and not quiet:
+        place(stab(CMAJ if bar % 4 == 3 else EM7), at, 0.3)
+        place(stab(CMAJ if bar % 4 == 3 else EM7), at + 0.75, 0.2, 0.2)
+
+# Les appuis et ce qu'ils déclenchent.
+place(tick(1500), START, 0.5, 0.4)
+place(whoosh(0.3, True, 500, 4000), START + 0.04, 0.2, 0.4)
+for i, at in enumerate(CHECKS):
+    place(tick(1300 * 2 ** (i * 2 / 12)), at, 0.6, 0.4)
+    place(tick(2600 * 2 ** (i * 2 / 12), 0.09), at + 0.02, 0.25, 0.4)
+for k in range(12):                                     # le compteur qui monte à 32
+    u = k / 11
+    place(tick(1000 + 500 * u, 0.03), COUNT[0] + (COUNT[1] - COUNT[0]) * (1 - (1 - u) ** 2), 0.16, -0.5)
+place(thud(1.2), ZERO, 0.9)
+place(clank(430, 1.2), ZERO, 0.6, )
+place(thud(0.6, 0.3), ZERO + 0.42, 0.3)
+place(tick(1500), OPEN, 0.5, 0.4)
+place(whoosh(0.36, True, 300, 2400), OPEN + 0.04, 0.3, 0.4)
+place(tick(1900), CLOSE, 0.6, 0.5)
+place(whoosh(0.34, False, 300, 2400), CLOSE + 0.04, 0.35, 0.4)
+place(thud(0.6, 0.25), CLOSE + 0.38, 0.35, 0.4)
+
+# ——— La fin : la barre se pose, un accord tenu, puis le silence ———
+place(pad(EM7 + [semitone(-12)], 3.2), FIELDS[4], 0.55)
+place(whoosh(0.36, True, 200, 3000), BAR - 0.36, 0.4)
+place(clank(470, 1.8), BAR, 0.9)
+place(clank(610, 1.4), BAR + 0.01, 0.6)
+place(thud(1.4, 0.7), BAR, 1.0)
+place(kick(), BAR, 0.7)
+place(clank(540, 0.7, 0.8), BAR + 0.31, 0.3)
+place(thud(0.6, 0.25), BAR + 0.31, 0.3)
+place(tick(1250), SIGN + 0.1, 0.22)
+
+# Un écrêtage doux, puis le fondu final.
+bus = np.tanh(bus * 0.9) / 0.9
+tail = int(0.6 * RATE)
+bus[-tail:] *= np.linspace(1, 0, tail)[:, None] ** 2
+
+if __name__ == "__main__":
+    scripts, picture, output = sys.argv[1:4]
+    sys.path.insert(0, scripts)
+    import stage
+
+    result = stage.finish(picture, output, SECONDS, 60, bus.astype("f4"), fade=0.5, lufs=-14.5)
+    print(result)

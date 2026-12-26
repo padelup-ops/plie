@@ -1,0 +1,13 @@
+node_modules/
+app-build/
+site-build/
+tests/shots/
+*.log
+*.zip
+# Fabriqués par film/build.sh et film/capture.mjs ; seul le film fini est gardé.
+film/shots/
+film/assets/
+film/out/*
+!film/out/carrure-film.mp4
+store/shots/
+store/shots-en/
