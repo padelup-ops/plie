@@ -1,0 +1,61 @@
+APP 6836120890 RetroFold: Pocket Console
+build 68 | traitement VALID | expiré False | interne IN_BETA_TESTING | externe READY_FOR_BETA_SUBMISSION | envoyé 2026-12-26T09:00
+build 67 | traitement VALID | expiré False | interne IN_BETA_TESTING | externe READY_FOR_BETA_SUBMISSION | envoyé 2026-12-24T14:32
+build 66 | traitement VALID | expiré False | interne IN_BETA_TESTING | externe READY_FOR_BETA_SUBMISSION | envoyé 2026-12-24T10:10
+build 64 | traitement VALID | expiré False | interne IN_BETA_TESTING | externe READY_FOR_BETA_SUBMISSION | envoyé 2026-12-24T08:39
+build 63 | traitement VALID | expiré False | interne IN_BETA_TESTING | externe READY_FOR_BETA_SUBMISSION | envoyé 2026-12-23T23:27
+build 61 | traitement VALID | expiré False | interne IN_BETA_TESTING | externe READY_FOR_BETA_SUBMISSION | envoyé 2026-12-22T17:44
+build 60 | traitement VALID | expiré False | interne IN_BETA_TESTING | externe READY_FOR_BETA_SUBMISSION | envoyé 2026-12-22T01:52
+build 56 | traitement VALID | expiré False | interne IN_BETA_TESTING | externe READY_FOR_BETA_SUBMISSION | envoyé 2026-12-21T00:58
+envoi 8 1.0 | AWAITING_UPLOAD | {"errors": [], "warnings": [], "infos": [], "state": "AWAITING_UPLOAD"}
+envoi 42 1.0.9 | AWAITING_UPLOAD | {"errors": [], "warnings": [], "infos": [], "state": "AWAITING_UPLOAD"}
+envoi 46 1.0.9 | AWAITING_UPLOAD | {"errors": [], "warnings": [], "infos": [], "state": "AWAITING_UPLOAD"}
+envoi 38 1.0.6 | AWAITING_UPLOAD | {"errors": [], "warnings": [], "infos": [], "state": "AWAITING_UPLOAD"}
+envoi 37 1.0.6 | AWAITING_UPLOAD | {"errors": [], "warnings": [], "infos": [], "state": "AWAITING_UPLOAD"}
+envoi 25 1.0.2 | AWAITING_UPLOAD | {"errors": [], "warnings": [], "infos": [], "state": "AWAITING_UPLOAD"}
+version App Store 1.0.18 | WAITING_FOR_REVIEW
+version App Store 1.0.17 | READY_FOR_SALE
+version App Store 1.0.16 | READY_FOR_SALE
+version App Store 1.0.15 | READY_FOR_SALE
+version App Store 1.0.14 | READY_FOR_SALE
+captures 1.0.18 de-DE ['APP_IPAD_PRO_3GEN_129:4', 'APP_IPHONE_DUO:6', 'APP_IPHONE_67:6']
+captures 1.0.18 ko ['APP_IPAD_PRO_3GEN_129:4', 'APP_IPHONE_DUO:6', 'APP_IPHONE_67:6']
+captures 1.0.18 es-ES ['APP_IPHONE_67:6', 'APP_IPAD_PRO_3GEN_129:4', 'APP_IPHONE_DUO:6']
+captures 1.0.18 fr-FR ['APP_IPHONE_DUO:6', 'APP_IPAD_PRO_3GEN_129:4', 'APP_IPHONE_67:6']
+captures 1.0.18 en-US ['APP_IPHONE_DUO:6', 'APP_IPAD_PRO_3GEN_129:4', 'APP_IPHONE_67:6']
+captures 1.0.18 zh-Hans ['APP_IPAD_PRO_3GEN_129:4', 'APP_IPHONE_67:6', 'APP_IPHONE_DUO:6']
+captures 1.0.18 ja ['APP_IPHONE_DUO:6', 'APP_IPHONE_67:6', 'APP_IPAD_PRO_3GEN_129:4']
+build choisi 1.0.18 68
+captures 1.0.17 ko ['APP_IPHONE_DUO:6', 'APP_IPAD_PRO_3GEN_129:4', 'APP_IPHONE_67:6']
+captures 1.0.17 ja ['APP_IPHONE_DUO:6', 'APP_IPHONE_67:6', 'APP_IPAD_PRO_3GEN_129:4']
+captures 1.0.17 zh-Hans ['APP_IPHONE_DUO:6', 'APP_IPHONE_67:6', 'APP_IPAD_PRO_3GEN_129:4']
+captures 1.0.17 en-US ['APP_IPHONE_DUO:6', 'APP_IPAD_PRO_3GEN_129:4', 'APP_IPHONE_67:6']
+captures 1.0.17 es-ES ['APP_IPHONE_DUO:6', 'APP_IPHONE_67:6', 'APP_IPAD_PRO_3GEN_129:4']
+captures 1.0.17 fr-FR ['APP_IPHONE_67:6', 'APP_IPAD_PRO_3GEN_129:4', 'APP_IPHONE_DUO:6']
+captures 1.0.17 de-DE ['APP_IPHONE_DUO:6', 'APP_IPHONE_67:6', 'APP_IPAD_PRO_3GEN_129:4']
+build choisi 1.0.17 63
+captures 1.0.16 fr-FR ['APP_IPHONE_DUO:6', 'APP_IPAD_PRO_3GEN_129:4', 'APP_IPHONE_67:6']
+captures 1.0.16 zh-Hans ['APP_IPAD_PRO_3GEN_129:4', 'APP_IPHONE_67:6', 'APP_IPHONE_DUO:6']
+captures 1.0.16 ko ['APP_IPHONE_67:6', 'APP_IPHONE_DUO:6', 'APP_IPAD_PRO_3GEN_129:4']
+captures 1.0.16 ja ['APP_IPHONE_DUO:6', 'APP_IPAD_PRO_3GEN_129:4', 'APP_IPHONE_67:6']
+captures 1.0.16 es-ES ['APP_IPHONE_DUO:6', 'APP_IPAD_PRO_3GEN_129:4', 'APP_IPHONE_67:6']
+captures 1.0.16 de-DE ['APP_IPAD_PRO_3GEN_129:4', 'APP_IPHONE_DUO:6', 'APP_IPHONE_67:6']
+captures 1.0.16 en-US ['APP_IPHONE_DUO:6', 'APP_IPAD_PRO_3GEN_129:4', 'APP_IPHONE_67:6']
+build choisi 1.0.16 61
+prix : ['']
+catégories READY_FOR_DISTRIBUTION {'primaryCategory': 'GAMES', 'secondaryCategory': None, 'primarySubcategoryOne': 'GAMES_ACTION', 'primarySubcategoryTwo': 'GAMES_CASUAL'}
+catégories WAITING_FOR_REVIEW {'primaryCategory': 'GAMES', 'secondaryCategory': None, 'primarySubcategoryOne': 'GAMES_ACTION', 'primarySubcategoryTwo': 'GAMES_CASUAL'}
+Game Center : non
+disponibilité : oui
+achats intégrés : [('com.padelup.retrofold.trial1', 'APPROVED'), ('com.padelup.retrofold.pro', 'APPROVED')]
+demande WAITING_FOR_REVIEW 2026-12-26T17:17:55.271Z | éléments 1 ['?:READY_FOR_REVIEW']
+demande COMPLETE 2026-12-24T22:35:11.003Z | éléments 1 ['?:REMOVED']
+demande COMPLETE 2026-12-24T18:12:00.431Z | éléments 1 ['?:REMOVED']
+demande COMPLETE 2026-12-24T07:29:24.183Z | éléments 1 ['?:APPROVED']
+demande COMPLETE 2026-12-23T01:46:39.534Z | éléments 1 ['?:APPROVED']
+usage build 68 : {'installCount': 0, 'crashCount': 0, 'sessionCount': 0, 'inviteCount': 3, 'feedbackCount': 0}
+usage build 67 : {'installCount': 3, 'crashCount': 0, 'sessionCount': 0, 'inviteCount': 3, 'feedbackCount': 0}
+usage build 66 : {'installCount': 2, 'crashCount': 0, 'sessionCount': 2, 'inviteCount': 3, 'feedbackCount': 0}
+usage build 64 : {'installCount': 2, 'crashCount': 0, 'sessionCount': 1, 'inviteCount': 3, 'feedbackCount': 0}
+testeurs groupe « RetroFold interne » (interne) : 3 · invitation {'EMAIL': 3} · état {'INSTALLED': 3}
+testeurs au total : 3 · état {'INSTALLED': 3} · invitation {'EMAIL': 3}
