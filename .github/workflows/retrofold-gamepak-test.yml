@@ -793,6 +793,10 @@ jobs:
             xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
             xcrun avconvert --preset Preset1920x1080 --source out/tranches/lent.mov --output out/tranches/lent.mp4 2>&1 | tail -2 | tee -a out/journal.txt
             [ -s out/tranches/lent.mp4 ] && rm -f out/tranches/lent.mov
+            # La publication écarte les fichiers de plus de 50 Mo : le film part en morceaux (cat lent.mp4.part-* pour le refaire).
+            if [ "$(stat -f %z out/tranches/lent.mp4)" -gt 45000000 ]; then
+              (cd out/tranches && split -b 40m lent.mp4 lent.mp4.part- && rm -f lent.mp4)
+            fi
             ls -la out/tranches | tee -a out/journal.txt
             exit 0
           fi
