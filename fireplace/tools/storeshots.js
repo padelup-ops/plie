@@ -11,6 +11,7 @@
 //   left.jpg, right.jpg    l'écran entier du Duo ouvert (535 x 760 points), l'œil parti à gauche puis à droite
 //                          (?tilt=-1,0.2 et ?tilt=1,0.2)
 //   floor.jpg              la moitié basse seule (le sol), en plus grand
+//   floor-dog.jpg          la même, avec le teckel à la place du chat (?t=31.4&kind=dog)
 // Les polices (Fraunces et Instrument Sans, licence OFL) ne sont pas dans le dépôt : `npm install
 // @fontsource-variable/fraunces @fontsource-variable/instrument-sans`, puis donner le dossier node_modules.
 const fs = require("fs");
@@ -37,6 +38,8 @@ const TEXT = {
     fourSub: "Quinze minutes offertes, jusqu'à deux heures avec Fireplace+. Le feu retombe en braises, puis l'écran s'éteint.",
     five: ["À Noël,", "il se <em>décore</em>."],
     fiveSub: "Guirlande lumineuse, cadeaux, bonnet pour le chat : le décor de Noël, avec l'achat unique Fireplace+.",
+    six: ["Plutôt", "<em>chien</em> ?"],
+    sixSub: "Un teckel nain prend la place du chat sur le tapis. Caressez-le : il bat de la queue.",
     foot: "Ni compte, ni publicité, ni abonnement.",
   },
   en: {
@@ -52,6 +55,8 @@ const TEXT = {
     fourSub: "Fifteen minutes free, up to two hours with Fireplace+. The fire dies down to embers, then the screen goes dark.",
     five: ["At Christmas,", "it dresses <em>up</em>."],
     fiveSub: "Fairy lights, presents, a hat for the cat: the Christmas décor, with the one-time Fireplace+ purchase.",
+    six: ["More of a", "<em>dog</em> person?"],
+    sixSub: "A miniature dachshund takes the cat's place on the rug. Stroke it: its tail wags.",
     foot: "No account, no ads, no subscription.",
   },
 };
@@ -92,7 +97,7 @@ const stage = (image, top, height, text) => `
     : `<div class="fade" style="top:${top + height - 300}px;height:300px;background:linear-gradient(rgba(13,8,7,0),#0d0807)"></div>`}`;
 const frame = (n, t, body) => `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body>
   ${body}
-  <div class="folio">0${n} — 05</div><div class="foot">${n === 5 ? t.foot : "Fireplace"}</div>${grain}</body></html>`;
+  <div class="folio">0${n} — 06</div><div class="foot">${n === 6 ? t.foot : "Fireplace"}</div>${grain}</body></html>`;
 
 function pages(t) {
   return [
@@ -129,6 +134,14 @@ function pages(t) {
       <div class="kicker" style="top:196px">${t.kicker}</div>
       <h1 style="top:292px">${title(t.five)}</h1>
       <div class="sub" style="top:700px">${t.fiveSub}</div>`),
+    // Le teckel, à la place du chat : la même planche que la troisième, cadrée sur lui.
+    frame(6, t, `
+      <div class="plate" style="top:1180px;height:1688px;background-image:url('${img("floor-dog.jpg")}');background-size:2280px auto;background-position:-730px 0"></div>
+      <div style="position:absolute;left:0;right:0;top:1180px;height:420px;background:linear-gradient(#0d0807,rgba(13,8,7,0))"></div>
+      <div style="position:absolute;left:0;right:0;bottom:0;height:300px;background:linear-gradient(rgba(13,8,7,0),rgba(13,8,7,0.9))"></div>
+      <div class="kicker" style="top:196px">${t.kicker}</div>
+      <h1 style="top:292px">${title(t.six)}</h1>
+      <div class="sub" style="top:700px">${t.sixSub}</div>`),
   ];
 }
 
