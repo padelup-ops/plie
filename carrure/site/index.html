@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Carrure : le coach de muscu gratuit pour de bon</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Carrure : programme de musculation sur mesure, séances guidées, suivi et récupération. 0 € pour t'entraîner, sans compte, sans abonnement, sans pub.">
+<meta name="theme-color" content="#f0ebdf">
+<meta property="og:title" content="Carrure : 0 € pour t'entraîner. Pour de bon.">
+<meta property="og:description" content="Programme sur mesure, séances guidées, suivi complet. Sans compte, sans abonnement, sans pub.">
+<meta property="og:image" content="img/og.jpg">
+<meta property="og:type" content="website">
+<link rel="icon" href="app/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="app/icons/icon-180.png">
+<link rel="preload" href="app/fonts/big-shoulders-display-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="#haut" aria-label="Carrure">
+    <svg viewBox="0 0 64 28" aria-hidden="true"><path d="M4 14h56" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><rect x="14" y="2" width="6" height="24" rx="2.5" fill="#d6302b" stroke="currentColor" stroke-width="1.5"/><rect x="44" y="2" width="6" height="24" rx="2.5" fill="#d6302b" stroke="currentColor" stroke-width="1.5"/><rect x="8" y="6" width="5" height="16" rx="2" fill="#1f4fd1" stroke="currentColor" stroke-width="1.5"/><rect x="51" y="6" width="5" height="16" rx="2" fill="#1f4fd1" stroke="currentColor" stroke-width="1.5"/></svg>
+    <span>Carrure</span>
+  </a>
+  <nav aria-label="Sections">
+    <a href="#app" data-en="The app">L'app</a>
+    <a href="#prix" data-en="Free vs paid">Gratuit / payant</a>
+    <a href="#questions" data-en="FAQ">Questions</a>
+  </nav>
+  <button class="lang" type="button" id="lang" aria-label="Language">EN</button>
+  <a class="btn primary small" data-store href="app/"><span data-store-label>Ouvrir l'app</span></a>
+</header>
+
+<main id="haut">
+
+  <!-- Le prix d'abord : la même ouverture que dans l'app. -->
+  <section class="hero">
+    <div class="hero-text">
+      <div id="stage" class="stage" aria-hidden="true"></div>
+      <h1><span data-en="The lifting coach that doesn't charge you to train.">Le coach de muscu qui ne te fait pas payer pour t'entraîner.</span></h1>
+      <p class="lead" data-en="A program built from your answers, guided workouts, full tracking, recovery and nutrition. All of it free, for good. No account, no subscription, no ads.">Un programme taillé sur tes réponses, des séances guidées, un suivi complet, la récupération et la nutrition. Tout ça gratuit, pour de bon. Sans compte, sans abonnement, sans pub.</p>
+      <div class="actions">
+        <a class="btn primary" data-store href="app/">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M6 10l6 6 6-6M4 21h16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span data-store-label>Ouvrir l'app</span>
+        </a>
+        <a class="btn" href="#film"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg><span data-en="Watch the film">Voir le film</span></a>
+      </div>
+      <p class="note" data-store-note data-en="Coming soon to the App Store. Until then, the app runs in your browser.">Bientôt sur l'App Store. En attendant, l'app tourne dans ton navigateur.</p>
+    </div>
+    <div class="hero-phone tone-red">
+      <div class="phone"><img src="img/today.webp" width="720" height="1558" alt="L'écran Aujourd'hui : la séance du jour, « Haut du corps A », six exercices, 55 minutes" data-en-alt="The Today screen: today's workout, Upper body A, six exercises, 55 minutes"></div>
+    </div>
+  </section>
+
+  <!-- Ce qui manque, et c'est voulu. -->
+  <section class="zeros" aria-label="Ce qu'il n'y a pas">
+    <div class="zero tone-red"><i></i><div><h2 data-en="subscription">abonnement</h2><p data-en="Nothing renews, nothing gets charged later. There is no trial that turns into a payment.">Rien ne se renouvelle, rien n'est prélevé plus tard. Aucun essai qui se transforme en paiement.</p></div></div>
+    <div class="zero tone-blue"><i></i><div><h2 data-en="account">compte</h2><p data-en="No email to give. Your workouts stay on your phone, and you can export them any time.">Pas d'e-mail à donner. Tes séances restent sur ton téléphone, et tu peux les exporter quand tu veux.</p></div></div>
+    <div class="zero tone-yellow"><i></i><div><h2 data-en="ads">pub</h2><p data-en="No ads, no tracking, no pop-up asking you to pay between two sets.">Ni publicité, ni mesure d'audience, ni fenêtre qui te demande de payer entre deux séries.</p></div></div>
+  </section>
+
+  <!-- L'app, écran par écran. -->
+  <section id="app" class="block">
+    <h2 class="title"><span data-en="What you get">Ce que tu as</span></h2>
+    <div class="posters">
+      <article class="poster tone-red">
+        <div class="poster-text"><p class="num">01</p><h3 data-en="A program that fits you">Un programme à ta mesure</h3><p data-en="Four questions, all skippable: your goal, your level, your equipment, your week. The program only uses what you have, and every exercise can be swapped.">Quatre questions, toutes passables : ton objectif, ton niveau, ton matériel, ta semaine. Le programme n'utilise que ce que tu as, et chaque exercice se remplace.</p></div>
+        <div class="phone"><img loading="lazy" src="img/plan.webp" width="720" height="1558" alt="L'écran Programme : quatre séances par semaine, exercices, séries et repos" data-en-alt="The Plan screen: four workouts a week with exercises, sets and rest"></div>
+      </article>
+      <article class="poster tone-blue">
+        <div class="poster-text"><p class="num">02</p><h3 data-en="Every set, guided">Chaque série guidée</h3><p data-en="The load to aim for, based on last time. A rest timer that starts by itself. The plates to put on the bar.">La charge à viser, d'après ta dernière séance. Un chrono de repos qui part tout seul. Les disques à mettre sur la barre.</p></div>
+        <div class="phone"><img loading="lazy" src="img/workout.webp" width="720" height="1558" alt="Une séance en cours : développé couché, trois séries validées, chrono de repos" data-en-alt="A workout in progress: bench press, three sets done, rest timer running"></div>
+      </article>
+      <article class="poster tone-yellow">
+        <div class="poster-text"><p class="num">03</p><h3 data-en="All your progress">Tout ton suivi</h3><p data-en="Your full history with no limit, a chart per exercise, your records, your body weight. Nothing here is locked.">Tout ton historique, sans limite, une courbe par exercice, tes records, ton poids. Rien de tout ça n'est verrouillé.</p></div>
+        <div class="phone"><img loading="lazy" src="img/progress.webp" width="720" height="1558" alt="L'écran Progrès : 32 séances, 8 semaines d'affilée, records par exercice" data-en-alt="The Progress screen: 32 workouts, 8 weeks in a row, records per exercise"></div>
+      </article>
+      <article class="poster tone-green">
+        <div class="poster-text"><p class="num">04</p><h3 data-en="Your body gets a say">Ton corps a son mot à dire</h3><p data-en="A map of which muscles are ready and which are still recovering. A lighter session on rough days. Your nutrition targets and a week of menus.">La carte des muscles prêts et de ceux qui récupèrent. Une séance allégée les jours sans. Tes besoins en calories et une semaine de menus.</p></div>
+        <div class="phone"><img loading="lazy" src="img/recovery.webp" width="720" height="1558" alt="La carte de récupération : les muscles prêts en vert, ceux qui récupèrent en jaune et rouge" data-en-alt="The recovery map: ready muscles in green, recovering ones in yellow and red"></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- Le film. -->
+  <section id="film" class="block">
+    <h2 class="title"><span data-en="The film">Le film</span></h2>
+    <div class="film">
+      <video controls playsinline preload="none" poster="media/poster.jpg" width="1280" height="720">
+        <source src="media/carrure-film.mp4" type="video/mp4">
+      </video>
+    </div>
+  </section>
+
+  <!-- Gratuit et payant, noir sur blanc. -->
+  <section id="prix" class="block">
+    <h2 class="title"><span data-en="Free and paid, spelled out">Gratuit et payant, en clair</span></h2>
+    <div class="price">
+      <div class="free">
+        <p class="tag" data-en="Free, with no time limit">Gratuit, sans limite de temps</p>
+        <ul>
+          <li data-en="Custom program, editable">Programme sur mesure, modifiable</li>
+          <li data-en="Guided workouts and free workouts">Séances guidées et séances libres</li>
+          <li data-en="Rest timer and suggested loads">Chrono de repos et charges conseillées</li>
+          <li data-en="153 exercises with instructions">153 exercices avec leur fiche</li>
+          <li data-en="Full history, charts and records">Historique complet, courbes et records</li>
+          <li data-en="Recovery map and daily check-in">Carte de récupération et forme du jour</li>
+          <li data-en="Nutrition: targets, menus, shopping list">Nutrition : besoins, menus, liste de courses</li>
+          <li data-en="Backup and export of your data">Sauvegarde et export de tes données</li>
+        </ul>
+        <p class="promise" data-en="What is free stays free.">Ce qui est gratuit le reste.</p>
+      </div>
+      <div class="pass">
+        <p class="tag ink" data-en="Carrure Pass · optional">Pass Carrure · facultatif</p>
+        <p class="amount"><strong>4,99 €</strong> <span data-en="once, no subscription">une seule fois, sans abonnement</span></p>
+        <ul>
+          <li data-en="App colours">Couleurs de l'app</li>
+          <li data-en="Muscle balance over four weeks">Équilibre musculaire sur quatre semaines</li>
+          <li data-en="Record forecast">Projection des records</li>
+          <li data-en="Extra focus on one muscle">Accent sur un muscle</li>
+        </ul>
+        <p class="rules" data-en="The Pass screen never opens by itself. One tap on the cross closes it. No reminder, no counter-offer.">L'écran du Pass ne s'ouvre jamais tout seul. Un appui sur la croix le ferme. Aucune relance, aucune contre-offre.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="questions" class="block">
+    <h2 class="title"><span data-en="Questions">Questions</span></h2>
+    <div class="faq">
+      <details><summary data-en="Is it really free?">C'est vraiment gratuit ?</summary><p data-en="Yes. Everything you need to train is free and stays free: program, workouts, tracking, recovery, nutrition. The only purchase is the Pass, a one-time €4.99 for four comfort extras. You never need it to train.">Oui. Tout ce qui sert à s'entraîner est gratuit et le reste : programme, séances, suivi, récupération, nutrition. Le seul achat est le Pass, 4,99 € une fois, pour quatre extras de confort. Tu n'en as jamais besoin pour t'entraîner.</p></details>
+      <details><summary data-en="Do I need an account?">Faut-il créer un compte ?</summary><p data-en="No. There is no account and no server: everything you enter stays on your device. You can export it or erase it from Settings.">Non. Il n'y a ni compte ni serveur : tout ce que tu saisis reste sur ton appareil. Tu peux l'exporter ou l'effacer depuis les réglages.</p></details>
+      <details><summary data-en="I train at home with little equipment. Does it work?">Je m'entraîne chez moi avec peu de matériel, ça marche ?</summary><p data-en="Yes. Tell the app what you have (dumbbells, a pull-up bar, a band, or nothing at all) and the program only uses that.">Oui. Tu indiques ce que tu as (haltères, barre de traction, élastique, ou rien du tout) et le programme n'utilise que ça.</p></details>
+      <details><summary data-en="What happens if I change phones?">Et si je change de téléphone ?</summary><p data-en="Export your data from Settings, then restore the file on the new phone. The Pass follows your Apple account.">Exporte tes données depuis les réglages, puis restaure le fichier sur le nouveau téléphone. Le Pass, lui, suit ton compte Apple.</p></details>
+      <details><summary data-en="Is this medical advice?">Est-ce un avis médical ?</summary><p data-en="No. Loads, recovery times and nutrition targets are estimates. For any health question, ask a professional.">Non. Les charges, les temps de récupération et les repères de nutrition sont des estimations. Pour toute question de santé, demande conseil à un professionnel.</p></details>
+    </div>
+  </section>
+
+  <section class="cta">
+    <p class="big"><i></i> € <span data-en="to train. For good.">pour t'entraîner. Pour de bon.</span></p>
+    <a class="btn primary" data-store href="app/"><span data-store-label>Ouvrir l'app</span></a>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>Carrure</span>
+  <nav aria-label="Liens">
+    <a href="app/privacy.html" data-en="Privacy">Confidentialité</a>
+    <a href="#questions" data-en="Help">Aide</a>
+    <a href="#" data-contact hidden data-en="Contact">Contact</a>
+    <a href="app/" data-en="Open in the browser">Ouvrir dans le navigateur</a>
+  </nav>
+</footer>
+
+<script type="module" src="site.js"></script>
+</body>
+</html>

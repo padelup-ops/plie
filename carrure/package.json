@@ -1,0 +1,28 @@
+{
+  "name": "carrure",
+  "version": "1.0.0",
+  "description": "Coach de musculation gratuit pour s'entraîner, sans abonnement ni paywall imposé",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "node --test tests/*.test.js",
+    "e2e": "node tests/e2e.mjs",
+    "app:build": "node scripts/build-app.mjs && cap sync ios",
+    "app:open": "cap open ios",
+    "site:build": "node scripts/build-site.mjs",
+    "film:shots": "node film/capture.mjs",
+    "store:shots": "node film/capture.mjs && node store/make.mjs && LOCALE=en-GB OUT=store/shots-en node film/capture.mjs && STORE_LANG=en node store/make.mjs",
+    "film:build": "film/build.sh"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.1",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/haptics": "^8.0.3",
+    "@capacitor/ios": "^8.7.1",
+    "@capacitor/splash-screen": "^8.0.3"
+  }
+}

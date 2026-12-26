@@ -1,0 +1,452 @@
+// Le film de lancement de Carrure : 27 secondes, 1920 × 1080, 60 images par seconde.
+// Une seule règle visuelle : tout tombe comme de la fonte. Le zéro du prix est un disque ; il compte ce qui manque
+// (abonnement, compte, pub), se charge sur la barre, et les couleurs des disques deviennent les fonds des écrans.
+// Chaque image est une fonction de son numéro : draw(f) ne dépend d'aucune image précédente.
+// Les écrans du téléphone sont des captures de la vraie app (film/capture.mjs).
+
+const W = 1920, H = 1080;
+export const FPS = 60;
+export const DURATION = 27;
+export const FRAMES = DURATION * FPS;
+
+const C = { paper: '#f0ebdf', ink: '#141312', red: '#d6302b', blue: '#1f4fd1', yellow: '#f5b914', green: '#17804a', on: '#fbf8f1', muted: '#5b564c', slate: '#3d3a36' };
+const FACE = '"Big Shoulders Display"';
+
+// ——— Le temps (secondes). Tout est posé sur une pulsation à 120 : un temps = 0,5 s. ———
+export const T = {
+  drop: 0.5,                       // le zéro touche le sol
+  tail: 1.5, tail2: 2.0,           // « pour t'entraîner. » puis « pour de bon. »
+  swaps: [3, 4, 5],                // 0 abonnement, 0 compte, 0 pub
+  turn: 6,                         // le sol devient la barre
+  land: [7, 7.5, 8],               // les trois paires de disques
+  clip: 8.5, lift: 9,
+  fields: [10, 13, 16.5, 19.5, 23.5],   // rouge, bleu, jaune, encre, puis retour au papier
+  start: 12.5,                     // appui sur « Commencer »
+  checks: [14, 14.5, 15],          // trois séries validées
+  zero: 18,                        // « 0 € » retombe
+  open: 20, close: 21.5,           // le Pass s'ouvre à la demande, se ferme d'un geste
+  bar: 24, sign: 24.5              // la barre se pose, la signature
+};
+// Premières images de plans : aucune coupe franche, tout est raccordé par un volet.
+export const CUTS = [];
+
+const clamp01 = x => (x < 0 ? 0 : x > 1 ? 1 : x);
+const lerp = (a, b, k) => a + (b - a) * k;
+const seg = (t, a, b) => clamp01((t - a) / (b - a));
+const hop = (t, a, b, height) => { const u = seg(t, a, b); return height * 4 * u * (1 - u); };
+const ease = {
+  in: k => k * k,
+  out: k => 1 - (1 - k) ** 3,
+  out4: k => 1 - (1 - k) ** 4,
+  inOut: k => (k < 0.5 ? 4 * k ** 3 : 1 - ((-2 * k + 2) ** 3) / 2),
+  back: k => { const c = 1.70158; return 1 + (c + 1) * (k - 1) ** 3 + c * (k - 1) ** 2; }
+};
+
+export const canvas = document.getElementById('film');
+canvas.width = W; canvas.height = H;
+const g = canvas.getContext('2d', { alpha: false });
+
+// ——— Images et repères des captures ———
+const shots = {};
+let meta = null;
+const NAMES = ['today', 'w0', 'w1', 'w2', 'w3', 'w4', 'progress-long', 'progress', 'pass'];
+export const ready = (async () => {
+  meta = await (await fetch('shots/meta.json')).json();
+  await Promise.all([
+    ...NAMES.map(async name => { const img = new Image(); img.src = `shots/${name}.png`; await img.decode(); shots[name] = img; }),
+    ...[100, 380, 600, 620, 700, 800, 860, 900].map(w => document.fonts.load(`${w} 100px ${FACE}`, 'CARRURE 0 €ÉÎÀ'))
+  ]);
+})();
+
+// ——— Outils de dessin ———
+function type(str, x, y, { size, weight = 800, color = C.ink, align = 'left', track = 0, alpha = 1 }) {
+  if (alpha <= 0) return 0;
+  g.font = `${Math.round(weight)} ${size}px ${FACE}`;
+  g.letterSpacing = `${track * size}px`;
+  g.textAlign = align; g.textBaseline = 'alphabetic';
+  g.globalAlpha = alpha; g.fillStyle = color;
+  g.fillText(str, x, y);
+  g.globalAlpha = 1;
+  return g.measureText(str).width;
+}
+function widthOf(str, size, weight = 800, track = 0) {
+  g.font = `${Math.round(weight)} ${size}px ${FACE}`;
+  g.letterSpacing = `${track * size}px`;
+  return g.measureText(str).width;
+}
+// Rectangle arrondi centré, ajouté au tracé courant.
+function box(cx, cy, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  g.roundRect(cx - w / 2, cy - h / 2, w, h, r);
+}
+// Un disque (ou sa tranche) : aplat cerné d'un trait, avec ou sans trou.
+function plate(cx, cy, w, h, r, color, hole = null, line = 5) {
+  g.beginPath();
+  box(cx, cy, w, h, r);
+  if (hole && hole.w > 1) box(cx, cy, hole.w, hole.h, Math.min(hole.w, hole.h) / 2);
+  g.fillStyle = color; g.fill('evenodd');
+  g.lineWidth = line; g.strokeStyle = C.ink; g.lineJoin = 'round'; g.stroke();
+}
+// Une ligne qui monte de derrière sa ligne de base.
+function rise(str, x, base, size, k, opts = {}) {
+  if (k <= 0) return;
+  g.save();
+  g.beginPath(); g.rect(x - 20, base - size * 0.98, W, size * 1.2); g.clip();
+  type(str, x, base + size * 1.05 * (1 - k), { size, ...opts });
+  g.restore();
+}
+
+// ——— Actes 1 à 3 : le prix, ce qui manque, la barre ———
+const F1 = 288;                    // corps de la grande ligne
+const R = 0.4 * F1;                // rayon du zéro : la hauteur de capitale
+const RING = 0.366 * R;
+const FLOOR = 610;
+const GAP = 34;
+const WORDS = ['€', 'ABONNEMENT', 'COMPTE', 'PUB'];
+const TAIL = ['POUR T\'ENTRAÎNER.', 'POUR DE BON.'];
+
+const BY = 400;                    // hauteur de la barre chargée
+const HALF = 483;
+const PLATES = [
+  { x: 303, w: 48, h: 394, r: 17, color: C.red },
+  { x: 354, w: 41, h: 306, r: 15, color: C.blue },
+  { x: 398, w: 34, h: 218, r: 14, color: C.yellow }
+];
+const WEIGHTS = [100, 380, 620, 860];
+const SHAKE = [9, 7, 5];
+const WORD = { size: 272, base: 883 };
+const SIGN = '0 € POUR T\'ENTRAÎNER. POUR DE BON.';
+
+let lay = null;
+function layout() {
+  // Où se tient le zéro pour chaque mot : la ligne « 0 mot » reste centrée.
+  lay = WORDS.map(word => {
+    const w = widthOf(word, F1, 800);
+    const left = W / 2 - (2 * R + GAP + w) / 2;
+    return { zx: left + R, tx: left + 2 * R + GAP, w };
+  });
+}
+
+// L'état de la ligne à l'instant t : quel mot, et où roule le zéro.
+function lineAt(t) {
+  let i = 0;
+  T.swaps.forEach((at, k) => { if (t >= at) i = k + 1; });
+  const at = i ? T.swaps[i - 1] : -1;
+  const k = i ? ease.inOut(seg(t, at, at + 0.34)) : 1;
+  const zx = i ? lerp(lay[i - 1].zx, lay[i].zx, k) : lay[0].zx;
+  return { i, at, zx };
+}
+
+// La barre et tout ce qu'elle porte. `load` : combien de paires sont posées (pour la fin du film).
+function barbell(t, { y = BY, dx = 0, bend = 0, gear = 1, lands = T.land, clip = T.clip, skipZero = false }) {
+  const ends = y + bend * 0.8;
+  g.lineCap = 'round';
+  g.strokeStyle = C.ink; g.lineWidth = 17;
+  g.beginPath(); g.moveTo(W / 2 - HALF + dx, y + bend); g.quadraticCurveTo(W / 2 + dx, y - bend * 0.6, W / 2 + HALF + dx, y + bend); g.stroke();
+  if (gear > 0) {
+    g.globalAlpha = gear; g.fillStyle = C.ink;
+    for (const side of [-1, 1]) {
+      g.beginPath(); g.roundRect(W / 2 + dx + (side < 0 ? -HALF : 272), ends - 13.5, 211, 27, 8); g.fill();
+      g.beginPath(); box(W / 2 + dx + side * 265, ends, 17, 75 * ease.back(gear), 6); g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+  // Les disques : du plus petit (au bout) au plus grand, pour que le grand passe devant.
+  for (let i = PLATES.length - 1; i >= 0; i--) {
+    const p = PLATES[i], at = lands[i];
+    for (const side of [-1, 1]) {
+      if (i === 0 && side < 0 && skipZero) continue;
+      if (t < at - 0.3) continue;
+      const k = ease.in(seg(t, at - 0.3, at));
+      const x = lerp(side < 0 ? -90 : W + 90, W / 2 + side * p.x, k) + dx;
+      plate(x, ends, p.w, p.h, p.r, p.color);
+    }
+  }
+  if (t > clip - 0.22) {
+    const k = ease.out(seg(t, clip - 0.22, clip));
+    g.fillStyle = C.ink;
+    for (const side of [-1, 1]) { g.beginPath(); box(lerp(side < 0 ? -60 : W + 60, W / 2 + side * 432, k) + dx, ends, 20, 68, 6); g.fill(); }
+  }
+}
+
+function opening(t) {
+  g.fillStyle = C.paper; g.fillRect(-60, -60, W + 120, H + 120);
+  const line = lineAt(t);
+
+  // Le sol, tracé depuis le centre ; à T.turn il monte, s'épaissit et devient la barre.
+  const up = ease.inOut(seg(t, T.turn, T.turn + 0.4));
+  const lift = ease.out4(seg(t, T.lift, T.lift + 0.42));
+  const bend = 14 * Math.sin(Math.PI * seg(t, T.lift, T.lift + 0.6));
+  let shake = 0;
+  T.land.forEach((at, i) => { if (t > at) shake += SHAKE[i] * Math.exp(-18 * (t - at)) * Math.sin(60 * (t - at)); });
+  const barY = lerp(FLOOR, BY, up) - 44 * lift;
+
+  if (up < 1) {
+    const half = lerp(860 * ease.out(seg(t, 0.05, 0.45)), HALF, up);
+    g.strokeStyle = C.ink; g.lineCap = 'round'; g.lineWidth = lerp(5, 17, up);
+    g.beginPath(); g.moveTo(W / 2 - half, barY); g.lineTo(W / 2 + half, barY); g.stroke();
+  } else {
+    barbell(t, { y: barY, dx: shake, bend, gear: seg(t, T.turn + 0.4, T.turn + 0.6), skipZero: true });
+  }
+
+  // Le mot à droite du zéro : il saute au premier contact, puis chaque mot chasse le précédent dans le sol.
+  g.save();
+  g.beginPath(); g.rect(0, 0, W, FLOOR - 3); g.clip();
+  WORDS.forEach((word, i) => {
+    const born = i ? T.swaps[i - 1] : T.drop;
+    const dies = i < WORDS.length - 1 ? T.swaps[i] : T.turn - 0.08;
+    if (t < born || t > dies + 0.2) return;
+    const sink = ease.in(seg(t, dies, dies + 0.18));
+    const y = FLOOR - (i ? 70 * (1 - ease.out(seg(t, born, born + 0.2))) + hop(t, born + 0.2, born + 0.36, 14) : hop(t, T.drop, T.drop + 0.36, 70)) + F1 * sink;
+    const x = lay[i].tx + (line.i === i ? line.zx - lay[i].zx : 0);
+    type(word, x, y, { size: F1, alpha: seg(t, born + (i ? 0.1 : 0), born + (i ? 0.18 : 0.08)) });   // le mot d'avant a le temps de s'enfoncer
+  });
+  g.restore();
+
+  // La phrase sous le sol, en deux temps ; elle s'efface quand le zéro se met à compter.
+  const tailOut = seg(t, T.swaps[0] + 0.25, T.swaps[0] + 0.5);
+  if (t > T.tail && tailOut < 1) {
+    const size = 84, track = 0.05;
+    const w0 = widthOf(TAIL[0] + ' ', size, 600, track), w1 = widthOf(TAIL[1], size, 800, track);
+    const x = W / 2 - (w0 + w1) / 2, base = FLOOR + 128;
+    rise(TAIL[0], x, base, size, ease.out4(seg(t, T.tail, T.tail + 0.3)), { weight: 600, track, alpha: 1 - tailOut });
+    const k = seg(t, T.tail2, T.tail2 + 0.12);
+    if (k > 0) {
+      // Un coup de tampon : le mot arrive trop grand et se pose.
+      const s = lerp(1.35, 1, ease.out(k));
+      g.save(); g.translate(x + w0 + w1 / 2, base - size * 0.4); g.scale(s, s);
+      type(TAIL[1], -w1 / 2, size * 0.4, { size, weight: 800, track, alpha: k * (1 - tailOut) });
+      g.restore();
+    }
+  }
+
+  // Le mot CARRURE : maigre à l'arrivée, il prend du poids à chaque paire posée.
+  if (t > T.turn + 0.1) {
+    let weight = WEIGHTS[0];
+    T.land.forEach((at, i) => { weight += (WEIGHTS[i + 1] - WEIGHTS[i]) * ease.back(seg(t, at, at + 0.34)); });
+    const k = seg(t, T.turn + 0.1, T.turn + 0.45);
+    type('CARRURE', W / 2, WORD.base + 26 * (1 - ease.out(k)), { size: WORD.size, weight, align: 'center', track: 0.01, alpha: k });
+  }
+
+  // Le zéro : chute, deux rebonds, il roule d'un mot à l'autre, puis pivote et se glisse sur la barre.
+  if (t > 0.12) {
+    const squash = 0.18 * Math.sin(Math.PI * seg(t, T.drop, T.drop + 0.06)) + 0.08 * Math.sin(Math.PI * seg(t, 0.88, 0.92));
+    const fall = lerp(-R - 30, FLOOR - R, ease.in(seg(t, 0.12, T.drop)));
+    const rest = fall - hop(t, T.drop + 0.06, 0.88, 110) - hop(t, 0.92, 1.1, 26);
+    const turn = ease.inOut(seg(t, T.turn, T.turn + 0.4));
+    const slide = ease.in(seg(t, T.turn + 0.4, T.land[0]));
+    const P0 = PLATES[0];
+    const zw = lerp(2 * R * (1 + 0.55 * squash), P0.w, turn);
+    const zh = lerp(2 * R * (1 - squash), P0.h, turn);
+    const zx = lerp(lerp(line.zx, W / 2 - 560, turn), W / 2 - P0.x, slide) + (turn >= 1 ? shake : 0);
+    const zy = lerp(rest + R * squash, barY + bend * 0.8, turn);
+    const holeW = Math.min(lerp(2 * (R - RING), 0, ease.out(seg(turn, 0, 0.7))), zw - 14);
+    const holeH = Math.min(lerp(2 * (R - RING), 290, turn), zh - 2 * RING * (1 - 0.5 * turn));
+    plate(zx, zy, zw, zh, lerp(R, P0.r, turn), C.red, { w: holeW, h: holeH });
+    // Deux repères sur le flanc : on voit le disque rouler.
+    if (turn < 0.2 && squash < 0.02) {
+      const a = (zx - lay[0].zx) / R;
+      g.fillStyle = C.ink; g.globalAlpha = 1 - turn * 5;
+      for (const b of [a, a + Math.PI]) { g.beginPath(); g.arc(zx + (R - RING / 2) * Math.cos(b), zy + (R - RING / 2) * Math.sin(b), 6, 0, 7); g.fill(); }
+      g.globalAlpha = 1;
+    }
+  }
+}
+
+// ——— Acte 4 : l'app. Quatre fonds, un téléphone qui reste, une ligne par fond. ———
+const FIELDS = [
+  { color: C.red, text: C.on },
+  { color: C.blue, text: C.on },
+  { color: C.yellow, text: C.ink },
+  { color: C.ink, text: C.paper },
+  { color: C.paper, text: C.ink }
+];
+const BIG = 1500;                  // rayon du disque qui sert de volet
+const FALL = 0.4;
+
+const K = 1.36;                    // échelle du téléphone
+const PH = { x: 1175, y: 64, w: 390 * K, h: 844 * K, r: 60, bezel: 12 };
+const LINE_X = 120, LINE_W = 950;
+
+// Deux lignes centrées en hauteur, au corps qui tient dans la colonne.
+function block(lines, max = 164) {
+  const size = Math.min(max, ...lines.map(l => Math.floor(LINE_W / (widthOf(l.fit || l.text, 100) / 100))));
+  const top = 560 - (0.8 * size + 0.94 * size * (lines.length - 1)) / 2;
+  return { size, bases: lines.map((_, i) => top + 0.8 * size + 0.94 * size * i) };
+}
+function lines(t, at, list, color, { out = 1e9, max } = {}) {
+  const b = block(list, max);
+  list.forEach((l, i) => {
+    const k = ease.out4(seg(t, at + 0.1 + 0.09 * i, at + 0.44 + 0.09 * i)) - ease.in(seg(t, out + 0.05 * i, out + 0.2 + 0.05 * i));
+    rise(typeof l.text === 'function' ? l.text(t) : l.text, LINE_X, b.bases[i], b.size, k, { color });
+  });
+  return b;
+}
+
+function tap(t, at, x, y, color) {
+  const down = seg(t, at - 0.2, at), ring = seg(t, at, at + 0.32);
+  if (down <= 0 || ring >= 1) return;
+  g.save();
+  g.globalAlpha = 0.3 * (1 - ring); g.fillStyle = color;
+  g.beginPath(); g.arc(x, y, 22 * ease.out(down), 0, 7); g.fill();
+  if (ring > 0) { g.globalAlpha = 1 - ring; g.strokeStyle = color; g.lineWidth = 3; g.beginPath(); g.arc(x, y, lerp(22, 52, ease.out(ring)), 0, 7); g.stroke(); }
+  g.restore();
+}
+
+// Ce que montre l'écran, en points de l'app (390 × 844).
+function screen(t) {
+  const b = meta.boxes, mid = r => [r[0] + r[2] / 2, r[1] + r[3] / 2];
+  const full = name => g.drawImage(shots[name], 0, 0, 390, 844);
+  const [f1, f2, f3] = [T.fields[1], T.fields[2], T.fields[3]];
+
+  if (t < f2 - 0.2) {
+    // Aujourd'hui, puis la séance qui monte quand on appuie sur « Commencer », puis les séries validées.
+    const up = ease.out4(seg(t, T.start + 0.04, T.start + 0.4));
+    if (up < 1) { full('today'); tap(t, T.start, ...mid(b['today.start']), C.paper); }
+    if (up > 0) {
+      let name = 'w0';
+      T.checks.forEach((at, i) => { if (t >= at) name = `w${i + 1}`; });
+      if (t >= T.checks[2] + 1) name = 'w4';
+      g.save(); g.translate(0, 844 * (1 - up)); full(name);
+      T.checks.forEach((at, i) => tap(t, at, ...mid(b[`w.check${i}`]), C.ink));
+      g.restore();
+    }
+    return;
+  }
+  // Les progrès : la page défile jusqu'aux extras du Pass ; un appui l'ouvre, la croix le ferme.
+  const push = ease.out4(seg(t, f2 - 0.2, f2 + 0.14));
+  const long = meta.long, target = b['long.balance'][1] - 470;
+  const scroll = target * ease.inOut(seg(t, f2 + 1.9, f3 + 0.3));
+  if (push < 1) { g.save(); g.translate(-390 * push, 0); full('w4'); g.restore(); }
+  g.save();
+  g.translate(390 * (1 - push), 0);
+  g.save(); g.beginPath(); g.rect(0, 0, 390, long.view); g.clip();
+  g.drawImage(shots['progress-long'], 0, -scroll, 390, long.height);
+  const card = b['long.balance'];
+  tap(t, T.open, card[0] + card[2] / 2, card[1] + card[3] / 2 - scroll, C.ink);
+  g.restore();
+  g.drawImage(shots.progress, 0, long.tabsTop * 3, 1170, (844 - long.tabsTop) * 3, 0, long.tabsTop, 390, 844 - long.tabsTop);
+  const open = ease.out4(seg(t, T.open + 0.05, T.open + 0.42)) - ease.in(seg(t, T.close + 0.05, T.close + 0.38));
+  if (open > 0) {
+    const sh = b['pass.sheet'];
+    g.fillStyle = `rgba(20, 19, 18, ${0.5 * open})`; g.fillRect(0, 0, 390, 844);
+    g.save();
+    g.translate(0, sh[1] + (sh[3] + 10) * (1 - open));
+    g.beginPath(); g.roundRect(0, 0, 390, sh[3] + 40, 14); g.clip();
+    g.drawImage(shots.pass, 0, 0, 390, sh[3]);
+    g.restore();
+    const x = b['pass.close'];
+    tap(t, T.close, x[0] + x[2] / 2, x[1] + x[3] / 2, C.ink);
+  }
+  g.restore();
+}
+
+function phone(t) {
+  const enter = ease.out4(seg(t, T.fields[0] - 0.12, T.fields[0] + 0.42));
+  const leave = ease.in(seg(t, T.fields[4] - 0.5, T.fields[4] - 0.08));
+  if (enter <= 0 || leave >= 1) return;
+  // Il remonte pour montrer le chrono de repos, puis redescend.
+  const pan = -164 * (ease.inOut(seg(t, T.checks[0] + 0.05, T.checks[0] + 0.45)) - ease.inOut(seg(t, T.fields[2] - 0.25, T.fields[2] + 0.2)));
+  const y = PH.y + pan + (H + 40) * (1 - enter) + (H + 200) * leave;
+  g.fillStyle = C.ink;
+  g.beginPath(); g.roundRect(PH.x - PH.bezel, y - PH.bezel, PH.w + 2 * PH.bezel, PH.h + 2 * PH.bezel, PH.r + PH.bezel); g.fill();
+  if (t > T.fields[3] - FALL) { g.strokeStyle = C.slate; g.lineWidth = 3; g.stroke(); }
+  g.save();
+  g.beginPath(); g.roundRect(PH.x, y, PH.w, PH.h, PH.r); g.clip();
+  g.translate(PH.x, y); g.scale(K, K);
+  g.fillStyle = C.paper; g.fillRect(0, 0, 390, 844);
+  screen(t);
+  g.restore();
+}
+
+function copy(i, t) {
+  const at = T.fields[i], color = FIELDS[i].text;
+  type('CARRURE', LINE_X, 126, { size: 46, color, track: 0.1, alpha: seg(t, at + 0.1, at + 0.4) });
+  if (i === 0) lines(t, at, [{ text: 'UN PROGRAMME' }, { text: 'À TA MESURE.' }], color);
+  if (i === 1) {
+    const b = lines(t, at, [{ text: 'CHAQUE SÉRIE' }, { text: 'GUIDÉE.' }], color);
+    // Les coches de l'écran se posent aussi sous la phrase.
+    T.checks.forEach((c, k) => {
+      const show = ease.out(seg(t, at + 0.4 + 0.06 * k, at + 0.7 + 0.06 * k));
+      if (show <= 0) return;
+      const s = 84, x = LINE_X + k * (s + 22), y = b.bases[1] + 78 + 30 * (1 - show);
+      const on = seg(t, c, c + 0.22);
+      g.save();
+      g.translate(x + s / 2, y + s / 2); g.scale(1 + 0.16 * Math.sin(Math.PI * on), 1 + 0.16 * Math.sin(Math.PI * on));
+      g.globalAlpha = show;
+      g.beginPath(); g.roundRect(-s / 2, -s / 2, s, s, 12);
+      if (on > 0) { g.fillStyle = color; g.fill(); } else { g.strokeStyle = color; g.lineWidth = 5; g.stroke(); }
+      if (on > 0) {
+        g.strokeStyle = FIELDS[1].color; g.lineWidth = 9; g.lineCap = 'round'; g.lineJoin = 'round';
+        g.beginPath(); g.moveTo(-20, 2); g.lineTo(-6, 16); g.lineTo(21, -15); g.stroke();
+      }
+      g.restore();
+    });
+  }
+  if (i === 2) {
+    const n = t => Math.round(32 * ease.out(seg(t, at + 0.3, at + 1.0)));
+    const b = lines(t, at, [{ text: t => `${n(t)} SÉANCES.`, fit: '32 SÉANCES.' }, { text: '' }], color, { max: 190 });
+    // Le zéro du début retombe : 32 séances, 0 €.
+    const size = b.size, r = 0.4 * size, base = b.bases[1] + 0.1 * size;
+    if (t > T.zero - 0.34) {
+      const squash = 0.18 * Math.sin(Math.PI * seg(t, T.zero, T.zero + 0.06));
+      const cy = lerp(-r - 20, base - r, ease.in(seg(t, T.zero - 0.34, T.zero))) - hop(t, T.zero + 0.06, T.zero + 0.4, 70) - hop(t, T.zero + 0.44, T.zero + 0.6, 16);
+      plate(LINE_X + r, cy + r * squash, 2 * r * (1 + 0.55 * squash), 2 * r * (1 - squash), r, C.red, { w: 2 * (r - 0.366 * r), h: 2 * (r - 0.366 * r) * (1 - squash) }, 5);
+      const k = seg(t, T.zero, T.zero + 0.08);
+      type('€.', LINE_X + 2 * r + 0.12 * size, base - hop(t, T.zero, T.zero + 0.34, 46), { size, color, alpha: k });
+    }
+  }
+  if (i === 3) {
+    lines(t, at, [{ text: 'UN SEUL ACHAT,' }, { text: 'FACULTATIF.' }], color, { out: T.close - 0.05 });
+    lines(t, T.close + 0.12, [{ text: 'FERMÉ D\'UN GESTE.' }, { text: 'IL NE REVIENT PAS.' }], color);
+  }
+}
+
+// La fin : le papier revient, la barre chargée se pose sur le nom, la phrase du début signe.
+function ending(t) {
+  const at = T.fields[4];
+  const fall = ease.in(seg(t, T.bar - 0.36, T.bar));
+  const y = lerp(-420, BY, fall) - hop(t, T.bar + 0.02, T.bar + 0.3, 40) - hop(t, T.bar + 0.32, T.bar + 0.46, 10);
+  const weight = lerp(620, 860, ease.back(seg(t, T.bar, T.bar + 0.34)));
+  const k = ease.out4(seg(t, at + 0.06, at + 0.45));
+  type('CARRURE', W / 2, WORD.base + 60 * (1 - k), { size: WORD.size, weight, align: 'center', track: 0.01, alpha: seg(t, at + 0.06, at + 0.2) });
+  if (t > T.bar - 0.36) barbell(1e3, { y, lands: [0, 0, 0], clip: 0 });
+  const s = ease.out4(seg(t, T.sign, T.sign + 0.4));
+  if (s > 0) {
+    g.save(); g.beginPath(); g.rect(0, 925, W, 80); g.clip();
+    type(SIGN, W / 2, 985 + 70 * (1 - s), { size: 58, weight: 700, color: C.muted, align: 'center', track: 0.07 });
+    g.restore();
+  }
+}
+
+// ——— L'image f ———
+export function draw(f) {
+  const t = f / FPS;
+  if (!lay) layout();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalAlpha = 1;
+  g.fillStyle = C.ink; g.fillRect(0, 0, W, H);
+
+  // Quel fond est posé, lequel est en train de tomber.
+  let cur = -1;
+  T.fields.forEach((at, i) => { if (t >= at) cur = i; });
+  const next = cur + 1 < T.fields.length && t >= T.fields[cur + 1] - FALL ? cur + 1 : -1;
+
+  // Chaque fond qui se pose secoue un peu l'image.
+  let shake = 0;
+  T.fields.forEach(at => { if (t >= at) shake += 12 * Math.exp(-14 * (t - at)) * Math.sin(52 * (t - at)); });
+  g.translate(0, shake);
+
+  if (cur < 0) opening(t);
+  else {
+    g.fillStyle = FIELDS[cur].color; g.fillRect(-60, -60, W + 120, H + 120);
+    if (cur < 4) copy(cur, t); else ending(t);
+  }
+  if (next >= 0) {
+    const cy = lerp(-BIG - 20, -60, ease.in(seg(t, T.fields[next] - FALL, T.fields[next])));
+    g.beginPath(); g.arc(W / 2, cy, BIG, 0, 7);
+    g.fillStyle = FIELDS[next].color; g.fill();
+    g.strokeStyle = C.ink; g.lineWidth = 6; g.stroke();
+  }
+  phone(t);
+}

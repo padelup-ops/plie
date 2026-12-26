@@ -1,0 +1,17 @@
+{
+  "appId": "com.padelup.carrure",
+  "appName": "Carrure",
+  "webDir": "app-build",
+  "backgroundColor": "#f0ebdf",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "allowsLinkPreview": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": true,
+      "launchShowDuration": 3000
+    }
+  }
+}

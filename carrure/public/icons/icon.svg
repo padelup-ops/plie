@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Carrure : une barre chargée à l'encre, sur le jaune fonte. -->
+  <rect width="1024" height="1024" fill="#f5b914"/>
+  <g transform="translate(512 512) scale(0.88) translate(-512 -512)" fill="#141312">
+    <rect x="84" y="496" width="856" height="32" rx="6"/>
+    <rect x="84" y="486" width="216" height="52" rx="8"/>
+    <rect x="724" y="486" width="216" height="52" rx="8"/>
+    <rect x="300" y="456" width="24" height="112" rx="6"/>
+    <rect x="700" y="456" width="24" height="112" rx="6"/>
+    <rect x="104" y="362" width="46" height="300" rx="12"/>
+    <rect x="874" y="362" width="46" height="300" rx="12"/>
+    <rect x="160" y="292" width="58" height="440" rx="14"/>
+    <rect x="806" y="292" width="58" height="440" rx="14"/>
+    <rect x="228" y="222" width="66" height="580" rx="16"/>
+    <rect x="730" y="222" width="66" height="580" rx="16"/>
+  </g>
+</svg>
