@@ -509,8 +509,12 @@ private struct SpineRack: View {
                 cover * sin(angle) / (1 + cover * cos(angle) * depth))
     }
 
-    /// Simulator test, « -shotSpines 2.5 »: the row held at that place; « -shotSpines auto »: it walks by itself.
+    /// Simulator test, « -shotSpines 2.5 »: the row held at that place; « -shotSpines auto »: it walks by itself;
+    /// « -shotSpines slow »: it walks eight times slower, for a film that is sped back up (the simulator's
+    /// recording keeps few pictures a second).
     static let test = UserDefaults.standard.string(forKey: "shotSpines")
+    /// How many times slower than normal the row moves.
+    private static let pace: Double = test == "slow" ? 8 : 1
 
     /// Letters on a label's colour: black on a light one, white on a dark one.
     static func ink(on hex: String) -> Color {
@@ -556,7 +560,7 @@ private struct SpineRack: View {
         .contentShape(Rectangle())
         .simultaneousGesture(drag)
         .onAppear {
-            let place = Self.test.flatMap { Double($0) }.map { CGFloat($0) }
+            let place = Self.test == "slow" ? 4 : Self.test.flatMap { Double($0) }.map { CGFloat($0) }
                 ?? CGFloat(games.firstIndex(of: selection) ?? 0)
             from = place
             target = place
@@ -575,10 +579,18 @@ private struct SpineRack: View {
         // The clock stops once the row has settled.
         .task(id: run) {
             guard moving else { return }
-            try? await Task.sleep(for: .milliseconds(Int(Self.settle * 1000) + 50))
+            try? await Task.sleep(for: .milliseconds(Int(Self.settle * Self.pace * 1000) + 50))
             if !Task.isCancelled { moving = false }
         }
         .task {
+            if Self.test == "slow" {
+                try? await Task.sleep(for: .seconds(4))
+                for index in [14, 15, 16, 17, 16, 15, 14] where index < games.count {
+                    go(to: index)
+                    try? await Task.sleep(for: .milliseconds(Int(1000 * Self.pace)))
+                }
+                return
+            }
             guard Self.test == "auto" else { return }
             try? await Task.sleep(for: .seconds(3))
             for index in [1, 2, 3, 4, 14, 15, 16, 17, 16, 15] where index < games.count {
@@ -592,7 +604,7 @@ private struct SpineRack: View {
 
     /// The row's place at a moment of its move: a spring without bounce.
     private func position(at date: Date) -> CGFloat {
-        let t = date.timeIntervalSince(started)
+        let t = date.timeIntervalSince(started) / Self.pace
         guard t < Self.settle, !reduceMotion else { return target }
         guard t > 0 else { return from }
         let w = 15.0

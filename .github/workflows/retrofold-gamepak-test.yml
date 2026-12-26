@@ -27,7 +27,7 @@ on:
         description: "1 : aussi les prises sans RetroFold Pro (étagère, boutique, options verrouillées) ; seul : seulement elles"
         required: false
       tranches:
-        description: "1 : aussi la rangée de cartouches sur la tranche (photos et film) ; seul : seulement elle"
+        description: "1 : aussi la rangée de cartouches sur la tranche (photos et film) ; seul : seulement elle ; lent : seulement son film au ralenti"
         required: false
 
 jobs:
@@ -136,7 +136,7 @@ jobs:
           DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" open 2>&1 | tail -2 || true
           sleep 3
       - name: Jouer
-        if: inputs.ipad != 'seul' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.libre != 'seul' && inputs.tranches != 'seul'
+        if: inputs.ipad != 'seul' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.libre != 'seul' && inputs.tranches != 'seul' && inputs.tranches != 'lent'
         timeout-minutes: 50
         run: |
           BID=com.padelup.retrofold
@@ -190,7 +190,7 @@ jobs:
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i retro | tee out/crashs.txt || true
           for f in ~/Library/Logs/DiagnosticReports/*Retro*; do [ -f "$f" ] && head -120 "$f" > "out/crash-$(basename "$f").txt"; done 2>/dev/null || true
       - name: Switch Pak (bibliothèque, sans clés ni jeu)
-        if: always() && inputs.ipad != 'seul' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.libre != 'seul' && inputs.tranches != 'seul'
+        if: always() && inputs.ipad != 'seul' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.libre != 'seul' && inputs.tranches != 'seul' && inputs.tranches != 'lent'
         run: |
           set +e
           BID=com.padelup.retrofold
@@ -336,7 +336,7 @@ jobs:
           xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
           true
       - name: NSZ (jeux Switch compressés, faux fichiers ; le .nsp rendu doit être celui d'origine)
-        if: always() && inputs.ipad != 'seul' && inputs.libre != 'seul' && inputs.tranches != 'seul'
+        if: always() && inputs.ipad != 'seul' && inputs.libre != 'seul' && inputs.tranches != 'seul' && inputs.tranches != 'lent'
         timeout-minutes: 10
         run: |
           set +e
@@ -365,7 +365,7 @@ jobs:
           ls "$DATA/Library/Application Support/GamePak" | grep -c "nsz-unpack" | sed 's/^/dossier de travail restant : /' | tee -a out/journal.txt
           true
       - name: Écran extérieur réel (simulateur plié ; debout, puis couché charnière en haut)
-        if: always() && inputs.plie != '' && inputs.ipad != 'seul' && inputs.libre != 'seul' && inputs.tranches != 'seul'
+        if: always() && inputs.plie != '' && inputs.ipad != 'seul' && inputs.libre != 'seul' && inputs.tranches != 'seul' && inputs.tranches != 'lent'
         timeout-minutes: 40
         run: |
           set +e
@@ -531,7 +531,7 @@ jobs:
           ls out/plie | wc -l | tee -a out/journal.txt
           true
       - name: Options de la Game Pak (emplacements, avance rapide, triche, page GAME OPTIONS)
-        if: always() && inputs.ipad != 'seul' && inputs.court != '1' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.libre != 'seul' && inputs.tranches != 'seul'
+        if: always() && inputs.ipad != 'seul' && inputs.court != '1' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.libre != 'seul' && inputs.tranches != 'seul' && inputs.tranches != 'lent'
         run: |
           set +e
           BID=com.padelup.retrofold
@@ -594,7 +594,7 @@ jobs:
           kill $LP 2>/dev/null
           true
       - name: 3DS Pak (bibliothèque, puis un homebrew libre)
-        if: always() && inputs.ipad != 'seul' && inputs.court != '1' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.libre != 'seul' && inputs.tranches != 'seul'
+        if: always() && inputs.ipad != 'seul' && inputs.court != '1' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.libre != 'seul' && inputs.tranches != 'seul' && inputs.tranches != 'lent'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -643,7 +643,7 @@ jobs:
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i retro >> out/3ds.txt
           true
       - name: Switch Pak (mise à jour et DLC, faux fichiers chiffrés)
-        if: always() && inputs.ipad != 'seul' && inputs.court != '1' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.libre != 'seul' && inputs.tranches != 'seul'
+        if: always() && inputs.ipad != 'seul' && inputs.court != '1' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.libre != 'seul' && inputs.tranches != 'seul' && inputs.tranches != 'lent'
         run: |
           set +e
           BID=com.padelup.retrofold
@@ -722,7 +722,7 @@ jobs:
       # Sans RetroFold Pro (« -shotFree YES ») : ce qui est gratuit se joue sans limite ; ce qui est dans Pro le dit et
       # ouvre la boutique, par-dessus le jeu.
       - name: Sans RetroFold Pro (étagère, boutique, options verrouillées, jeu DS dans la Game Pak)
-        if: always() && inputs.libre != '' && inputs.ipad != 'seul' && inputs.tranches != 'seul'
+        if: always() && inputs.libre != '' && inputs.ipad != 'seul' && inputs.tranches != 'seul' && inputs.tranches != 'lent'
         timeout-minutes: 15
         run: |
           set +e
@@ -778,6 +778,21 @@ jobs:
           photo() { xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "out/tranches/$1.png" > /dev/null 2>&1; }
           lance() { xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1; xcrun simctl launch "$UDID" "$BID" "$@" > /dev/null 2>&1; }
           echo "===== tranches" | tee -a out/journal.txt
+          # « tranches = lent » : seulement le film au ralenti (huit fois plus lent, à accélérer ensuite : l'enregistrement
+          # du simulateur garde peu d'images par seconde).
+          if [ "${{ inputs.tranches }}" = "lent" ]; then
+            xcrun simctl io "$UDID" recordVideo --codec=h264 --display=primary-1 --mask=black --force out/tranches/lent.mov 2> out/tranches/lent.log &
+            REC=$!
+            for i in $(seq 1 40); do grep -q "Recording started" out/tranches/lent.log && break; sleep 0.25; done
+            lance -AppleLanguages "(en)" -shot library -shotSpines slow
+            sleep 72
+            kill -INT $REC; wait $REC
+            xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
+            xcrun avconvert --preset Preset1280x720 --source out/tranches/lent.mov --output out/tranches/lent.mp4 2>&1 | tail -2 | tee -a out/journal.txt
+            [ -s out/tranches/lent.mp4 ] && rm -f out/tranches/lent.mov
+            ls -la out/tranches | tee -a out/journal.txt
+            exit 0
+          fi
           for P in 0 2.5 15; do
             lance -AppleLanguages "(en)" -shot library -shotSpines $P; sleep 7; photo "en-$P"
           done
@@ -805,7 +820,7 @@ jobs:
           fi
           ls -la out/tranches | tee -a out/journal.txt
       - name: iPad (étagère, console, Game Pak, menus, boutique ; portrait et paysage)
-        if: always() && inputs.ipad != '' && inputs.libre != 'seul' && inputs.tranches != 'seul'
+        if: always() && inputs.ipad != '' && inputs.libre != 'seul' && inputs.tranches != 'seul' && inputs.tranches != 'lent'
         timeout-minutes: 35
         run: |
           set +e
