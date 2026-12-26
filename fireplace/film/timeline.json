@@ -1,0 +1,433 @@
+{
+  "fps": 60,
+  "seconds": 31.0,
+  "screen": {
+    "width": 535,
+    "height": 760,
+    "density": 3.589
+  },
+  "app": {
+    "from": 2.5,
+    "to": 27.6,
+    "start": {
+      "pet": "cat",
+      "level": 1
+    }
+  },
+  "duo": {
+    "open": {
+      "from": 0.0,
+      "to": 3.5,
+      "cover": 1.45,
+      "stage": [
+        0.5,
+        0.56,
+        0.5,
+        0.0,
+        0.3
+      ],
+      "query": ""
+    },
+    "end": {
+      "from": 26.5,
+      "to": 31.0,
+      "cover": 6.0,
+      "stage": [
+        0.5,
+        0.6,
+        0.44,
+        0.0,
+        0.3
+      ],
+      "query": "kind=golden&xmas=1"
+    }
+  },
+  "tilt": [
+    [
+      2.5,
+      -0.3,
+      0.05
+    ],
+    [
+      5.95,
+      -0.3,
+      0.05
+    ],
+    [
+      6.8,
+      0.55,
+      0.1
+    ],
+    [
+      7.6,
+      -0.1,
+      0.0
+    ],
+    [
+      8.68,
+      0.0,
+      0.0
+    ],
+    [
+      11.0,
+      0.15,
+      0.0
+    ],
+    [
+      14.6,
+      -0.12,
+      0.0
+    ],
+    [
+      17.36,
+      0.0,
+      0.0
+    ],
+    [
+      18.25,
+      0.22,
+      0.05
+    ],
+    [
+      23.2,
+      -0.2,
+      0.05
+    ],
+    [
+      24.7,
+      0.1,
+      0.05
+    ],
+    [
+      27.6,
+      0.0,
+      0.0
+    ]
+  ],
+  "calls": [
+    [
+      13.6,
+      "setPet",
+      "dog"
+    ],
+    [
+      15.21,
+      "setPet",
+      "golden"
+    ],
+    [
+      19.28,
+      "setOut",
+      true
+    ],
+    [
+      21.56,
+      "setOut",
+      false
+    ],
+    [
+      23.2,
+      "setXmas",
+      true
+    ]
+  ],
+  "fingers": [
+    {
+      "name": "poke",
+      "path": [
+        [
+          4.68,
+          262,
+          190
+        ],
+        [
+          4.76,
+          262,
+          190
+        ]
+      ]
+    },
+    {
+      "name": "stroke",
+      "path": [
+        [
+          9.4,
+          420,
+          584
+        ],
+        [
+          10.05,
+          300,
+          578
+        ],
+        [
+          10.45,
+          408,
+          586
+        ],
+        [
+          11.0,
+          296,
+          580
+        ]
+      ]
+    },
+    {
+      "name": "drag",
+      "path": [
+        [
+          11.6,
+          165,
+          640
+        ],
+        [
+          11.95,
+          105,
+          632
+        ],
+        [
+          12.55,
+          215,
+          626
+        ],
+        [
+          12.95,
+          150,
+          632
+        ],
+        [
+          13.2,
+          185,
+          630
+        ]
+      ]
+    },
+    {
+      "name": "stroke the golden",
+      "path": [
+        [
+          16.25,
+          372,
+          600
+        ],
+        [
+          16.75,
+          250,
+          608
+        ],
+        [
+          17.2,
+          360,
+          602
+        ]
+      ]
+    }
+  ],
+  "camera": [
+    [
+      0.0,
+      60
+    ],
+    [
+      7.75,
+      60
+    ],
+    [
+      8.68,
+      1648
+    ],
+    [
+      17.36,
+      1648
+    ],
+    [
+      18.25,
+      60
+    ],
+    [
+      24.7,
+      60
+    ],
+    [
+      25.6,
+      1648
+    ],
+    [
+      26.3,
+      1648
+    ],
+    [
+      27.0,
+      824
+    ],
+    [
+      31.0,
+      824
+    ]
+  ],
+  "travels": [
+    [
+      7.75,
+      8.68
+    ],
+    [
+      17.36,
+      18.25
+    ],
+    [
+      24.7,
+      25.6
+    ],
+    [
+      26.3,
+      27.0
+    ]
+  ],
+  "through": {
+    "from": 2.8,
+    "to": 3.35
+  },
+  "split": {
+    "from": 26.85,
+    "to": 27.5
+  },
+  "lines": [
+    {
+      "text": "Your iPhone Duo folds.",
+      "groups": [
+        "Your iPhone Duo",
+        "folds."
+      ],
+      "at": [
+        1.16,
+        1.86
+      ],
+      "out": 2.85
+    },
+    {
+      "text": "So we lit a fire in the fold.",
+      "groups": [
+        "So we lit a fire",
+        "in the fold."
+      ],
+      "at": [
+        3.68,
+        4.38
+      ],
+      "out": 5.75
+    },
+    {
+      "text": "Turn it. It has depth.",
+      "groups": [
+        "Turn it.",
+        "It has depth."
+      ],
+      "at": [
+        6.16,
+        6.52
+      ],
+      "out": 7.7
+    },
+    {
+      "text": "Someone's asleep on the rug.",
+      "groups": [
+        "Someone's asleep",
+        "on the rug."
+      ],
+      "at": [
+        8.68,
+        9.4
+      ],
+      "out": 11.0
+    },
+    {
+      "text": "Drag the rug. It wrinkles.",
+      "groups": [
+        "Drag the rug.",
+        "It wrinkles."
+      ],
+      "at": [
+        11.57,
+        12.32
+      ],
+      "out": 13.5
+    },
+    {
+      "text": "Or a dachshund. Or a golden.",
+      "groups": [
+        "Or a dachshund.",
+        "Or a golden."
+      ],
+      "at": [
+        14.12,
+        15.93
+      ],
+      "out": 17.25
+    },
+    {
+      "text": "Snap twice. Lights out.",
+      "groups": [
+        "Snap",
+        "twice.",
+        "Lights out."
+      ],
+      "at": [
+        18.86,
+        19.23,
+        20.08
+      ],
+      "out": 21.0
+    },
+    {
+      "text": "Snap once.",
+      "groups": [
+        "Snap once."
+      ],
+      "at": [
+        21.54
+      ],
+      "out": 23.15
+    },
+    {
+      "text": "Dressed for Christmas.",
+      "groups": [
+        "Dressed",
+        "for Christmas."
+      ],
+      "at": [
+        23.78,
+        24.26
+      ],
+      "out": 26.45
+    }
+  ],
+  "snaps": [
+    18.86,
+    19.23,
+    21.54
+  ],
+  "end": {
+    "title": "Fireplace Fold",
+    "titleAt": 27.53,
+    "sub": "Free on the App Store · Made for iPhone Duo",
+    "subAt": 28.4
+  },
+  "music": {
+    "start": 263.89,
+    "note": "the last bars of the Aria, uncut: the final chord (292.29 s in the recording) lands on the end card"
+  },
+  "push": [
+    [
+      8.68,
+      1.0
+    ],
+    [
+      17.36,
+      1.055
+    ],
+    [
+      18.25,
+      1.0
+    ]
+  ]
+}

@@ -1,0 +1,131 @@
+[
+ {
+  "frame": 0,
+  "kind": "product",
+  "label": "A closed iPhone Duo on a dark floor, a glow in its seam: it opens and a fire lights inside",
+  "sample": 30
+ },
+ {
+  "frame": 70,
+  "kind": "product",
+  "label": "The Duo stands open, the fire on its upright half, the rug on its flat half",
+  "line": "Your iPhone Duo folds.",
+  "role": "promise",
+  "readable": 117,
+  "read_until": 171,
+  "carry": "the open Duo"
+ },
+ {
+  "frame": 168,
+  "kind": "effect",
+  "label": "The camera enters the upright screen"
+ },
+ {
+  "frame": 221,
+  "kind": "action",
+  "label": "The wall half of the screen: brick, clock, fire. A finger pokes the fire and sparks fly",
+  "line": "So we lit a fire in the fold.",
+  "role": "promise",
+  "readable": 268,
+  "read_until": 345,
+  "carry": "the fire",
+  "feature": "Poke the fire"
+ },
+ {
+  "frame": 370,
+  "kind": "action",
+  "label": "The view turns with the phone and shows the sides of the firebox",
+  "line": "Turn it. It has depth.",
+  "role": "proof",
+  "readable": 396,
+  "read_until": 462,
+  "carry": "the firebox",
+  "feature": "Parallax"
+ },
+ {
+  "frame": 465,
+  "kind": "effect",
+  "label": "The camera crosses the hinge down to the floor"
+ },
+ {
+  "frame": 521,
+  "kind": "action",
+  "label": "A finger strokes the cat asleep on the rug",
+  "line": "Someone's asleep on the rug.",
+  "role": "detail",
+  "readable": 569,
+  "read_until": 660,
+  "carry": "the cat",
+  "feature": "Stroke the pet"
+ },
+ {
+  "frame": 694,
+  "kind": "action",
+  "label": "A finger drags the rug and it wrinkles",
+  "line": "Drag the rug. It wrinkles.",
+  "role": "detail",
+  "readable": 744,
+  "read_until": 810,
+  "carry": "the rug",
+  "feature": "Drag the rug"
+ },
+ {
+  "frame": 847,
+  "kind": "result",
+  "label": "The cat gives way to a dachshund, then to a golden retriever",
+  "line": "Or a dachshund. Or a golden.",
+  "role": "detail",
+  "readable": 961,
+  "read_until": 1035,
+  "carry": "the golden retriever"
+ },
+ {
+  "frame": 1042,
+  "kind": "effect",
+  "label": "The camera crosses the hinge back up to the fire"
+ },
+ {
+  "frame": 1132,
+  "kind": "action",
+  "label": "Two finger snaps: the fire dies and the room goes dark",
+  "line": "Snap twice. Lights out.",
+  "role": "proof",
+  "readable": 1210,
+  "read_until": 1260,
+  "carry": "the dark hearth",
+  "feature": "Finger snaps"
+ },
+ {
+  "frame": 1292,
+  "kind": "action",
+  "label": "One snap: the fire lights again",
+  "line": "Snap once.",
+  "role": "proof",
+  "readable": 1297,
+  "read_until": 1389,
+  "carry": "the fire",
+  "feature": "Finger snaps"
+ },
+ {
+  "frame": 1427,
+  "kind": "result",
+  "label": "Garland and lights on the arch, then presents and a hat on the floor",
+  "line": "Dressed for Christmas.",
+  "role": "detail",
+  "readable": 1461,
+  "read_until": 1587,
+  "carry": "the decorations"
+ },
+ {
+  "frame": 1611,
+  "kind": "effect",
+  "label": "The picture opens along the hinge"
+ },
+ {
+  "frame": 1652,
+  "kind": "brand",
+  "label": "The name under the open Duo",
+  "line": "Fireplace Fold",
+  "readable": 1676
+ }
+]
