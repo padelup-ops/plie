@@ -1,0 +1,4 @@
+# Site de Carrure : la page d'accueil à la racine, l'app web dans /app/, la confidentialité dans /app/privacy.html.
+# Le dossier publié est celui que fabrique `npm run site:build` (site-build/), tel quel, sans étape de construction.
+[build]
+  publish = "."

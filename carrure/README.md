@@ -101,6 +101,8 @@ questions. Français et anglais.
 npm run site:build   # → site-build/ : la page à la racine, l'app web dans /app/, à publier tel quel
 ```
 
+Le site est publié sur Netlify (projet `carrure-app`) : https://carrure-app.netlify.app
+
 Tous les boutons principaux pointent vers **un seul lien**, `APP_STORE_URL` en tête de `site/site.js`.
 Tant qu'il est vide, ils ouvrent l'app dans le navigateur (`/app/`) ; dès qu'il est rempli, ils
 deviennent « Télécharger sur l'App Store ». `CONTACT_EMAIL`, au même endroit, ajoute un lien de contact
