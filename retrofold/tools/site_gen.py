@@ -9,7 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(HERE, "..", "..", "clapet", "tools", "site", "retrofold")
 STORE = "https://apps.apple.com/app/id6836120890"
 MAIL = "hfreecsapple@gmail.com"
-UPDATED = {"en": "November 18, 2026", "fr": "18 novembre 2026"}
+UPDATED = {"en": "December 26, 2026", "fr": "26 décembre 2026"}
 
 CARTS = [  # (clé du dessin, couleur de l'étiquette, nom, genre en/fr, sous-titre en/fr)
     ("brick", "#FF6B6B", "Brick Breaker", ("Arcade", "Arcade"), ("Twelve walls, four power-ups", "Douze murs, quatre bonus")),
@@ -45,6 +45,10 @@ T = {
         carts_h="12 cartridges",
         carts_intro="Each one has its own label, its own sounds, high scores in every mode and a round of the day. Slide one in on the cover screen, then unfold.",
         hinge_badge="Uses the hinge",
+        view_label="Main view", views=("Spines", "Grid"),
+        rack_label="The 12 cartridges, standing on their spines. Left and right arrows to pick one.",
+        rack_new="New",
+        rack_note="The Spines view. In the app, open Settings, then Main view: your cartridges stand side by side like games on a shelf, and the one you pick turns to face you.",
         how_h="Closed, it's a shelf. Open, it's a console.",
         steps=[("Pick a cartridge", "On the cover screen, swipe through your cartridges and choose one."),
                ("Unfold", "Open your iPhone Duo like a clamshell: the game on the top half, the D-pad and buttons on the bottom half."),
@@ -53,18 +57,20 @@ T = {
         shot_open="Open: screen above the fold, buttons below.",
         deal_h="Try every cartridge",
         deal_p="All twelve cartridges are free, with no time limit. RetroFold Pro adds more consoles for your own games, rewind, fast-forward and cheat codes, and every skin, sound pack and screen, for one purchase of 2.99&nbsp;€ ($2.99 in the US). You can try it free for a day.",
-        deal_list=["No subscription", "No ads", "No account, nothing collected", "8 console skins and 4 screens: Pocket LCD, Color CRT, Trinitron, Arcade Monitor"],
-        sticker=("3 MIN", "A DAY"),
+        deal_list=["No subscription", "No ads", "No account, no tracking", "8 console skins and 4 screens: Pocket LCD, Color CRT, Trinitron, Arcade Monitor"],
+        sticker=("FREE", "ALL 12 CARTRIDGES"),
         support_h="Support",
         faq=[("How do I play?", "Closed: pick a cartridge on the cover screen. Unfold your iPhone Duo like a clamshell: the screen is above the fold, the controls below. Fold it again to pause, unfold to resume."),
              ("Can I try RetroFold Pro first?", "Yes. The Store offers one free day of RetroFold Pro: everything is unlocked for 24 hours, nothing is charged and it ends by itself."),
              ("How do I get RetroFold Pro back on another iPhone?", "Open the store and tap Restore Purchases, signed in with the same Apple Account you bought it with."),
-             ("Does RetroFold collect anything?", "No. No account, no ads, no analytics. Your scores, achievements and settings stay on your iPhone. <a href=\"privacy.html\">Privacy</a>")],
+             ("Does RetroFold collect anything?", "No account, no ads, no analytics. Your games, saves, scores and settings stay on your iPhone. Only two things use the internet: the covers of the games you import, and the compatibility reports for Switch and 3DS games, which are anonymous. <a href=\"privacy.html\">Privacy</a>")],
         contact="Questions, ideas, a bug? Write to",
         foot="Made for iPhone Duo.", privacy="Privacy", home="RetroFold",
         p_title="RetroFold: privacy", p_h1="Privacy",
-        p_short="RetroFold collects no data. No account, no ads, no analytics, no third-party services, no internet access.",
-        p_sections=[("On your iPhone", "Your scores, achievements, settings and demo time stay on your iPhone. They never leave it."),
+        p_short="RetroFold has no account, no ads, no analytics and no tracking. It uses the internet for two things only: game covers and anonymous compatibility reports.",
+        p_sections=[("On your iPhone", "Your games, saves, scores, achievements and settings stay on your iPhone. They never leave it."),
+                    ("Game covers", "To show the cover of a game you import, RetroFold looks it up online from the game's name or identifier. Nothing about you is sent."),
+                    ("Compatibility reports", "For Switch and 3DS games, RetroFold asks our server how well each game runs on each iPhone model, from the game's identifier. If you choose to say how a game runs, your answer is sent with the game's identifier, your iPhone model and the app's version, nothing else: no name, no account, nothing that points to you."),
                     ("Purchase", "The purchase of RetroFold Pro is handled by Apple. We receive no payment information."),
                     ("This website", "This site uses no cookies and no trackers. Its fonts are hosted here, not loaded from another service."),
                     ("Contact", f"<a href=\"mailto:{MAIL}\">{MAIL}</a>")],
@@ -87,6 +93,10 @@ T = {
         carts_h="12 cartouches",
         carts_intro="Chacune a son étiquette, ses sons, ses records dans chaque mode et sa partie du jour. Glisse-la sur l'écran extérieur, puis déplie.",
         hinge_badge="Se joue avec la charnière",
+        view_label="Vue principale", views=("Tranches", "Grille"),
+        rack_label="Les 12 cartouches, rangées sur la tranche. Flèches gauche et droite pour en choisir une.",
+        rack_new="Nouveau",
+        rack_note="La vue Tranches. Dans l'app, ouvre Réglages, puis Vue principale : tes cartouches se rangent côte à côte comme des jeux sur une étagère, et celle que tu choisis se tourne vers toi.",
         how_h="Fermé, c'est une étagère. Ouvert, c'est une console.",
         steps=[("Choisis une cartouche", "Sur l'écran extérieur, fais défiler tes cartouches et choisis-en une."),
                ("Déplie", "Ouvre ton iPhone Duo comme une console à clapet : le jeu sur la moitié du haut, la croix et les boutons sur celle du bas."),
@@ -95,18 +105,20 @@ T = {
         shot_open="Ouvert : l'écran au-dessus de la charnière, les boutons en dessous.",
         deal_h="Essaie toutes les cartouches",
         deal_p="Les douze cartouches sont gratuites, sans limite de temps. RetroFold Pro ajoute des consoles pour tes propres jeux, le retour arrière, l'avance rapide et les codes de triche, et toutes les coques, packs de sons et écrans, pour un seul achat de 2,99&nbsp;€. Tu peux l'essayer gratuitement pendant un jour.",
-        deal_list=["Pas d'abonnement", "Pas de pub", "Pas de compte, rien n'est collecté", "8 coques et 4 écrans : LCD de poche, cathodique couleur, Trinitron, moniteur d'arcade"],
-        sticker=("3 MIN", "PAR JOUR"),
+        deal_list=["Pas d'abonnement", "Pas de pub", "Pas de compte, aucun pistage", "8 coques et 4 écrans : LCD de poche, cathodique couleur, Trinitron, moniteur d'arcade"],
+        sticker=("0 €", "LES 12 CARTOUCHES"),
         support_h="Assistance",
         faq=[("Comment on joue ?", "Fermé : choisis une cartouche sur l'écran extérieur. Déplie ton iPhone Duo comme une console à clapet : l'écran au-dessus de la charnière, les commandes en dessous. Replie-le pour faire pause, déplie pour reprendre."),
              ("Puis-je essayer RetroFold Pro avant ?", "Oui. La boutique offre un jour gratuit de RetroFold Pro, une seule fois : tout est débloqué pendant 24 heures, rien n'est débité et l'essai s'arrête tout seul."),
              ("Comment récupérer RetroFold Pro sur un autre iPhone ?", "Ouvre la boutique et touche Restore Purchases, avec le même compte Apple que pour l'achat."),
-             ("RetroFold collecte-t-il des données ?", "Non. Pas de compte, pas de pub, pas de statistiques. Tes scores, succès et réglages restent sur ton iPhone. <a href=\"privacy.html\">Confidentialité</a>")],
+             ("RetroFold collecte-t-il des données ?", "Pas de compte, pas de pub, pas de statistiques. Tes jeux, sauvegardes, scores et réglages restent sur ton iPhone. Seules deux choses passent par internet : les jaquettes des jeux que tu importes, et les retours de compatibilité des jeux Switch et 3DS, qui sont anonymes. <a href=\"privacy.html\">Confidentialité</a>")],
         contact="Une question, une idée, un bug ? Écris à",
         foot="Fait pour l'iPhone Duo.", privacy="Confidentialité", home="RetroFold",
         p_title="RetroFold : confidentialité", p_h1="Confidentialité",
-        p_short="RetroFold ne collecte aucune donnée. Pas de compte, pas de pub, pas de statistiques, aucun service tiers, aucun accès à internet.",
-        p_sections=[("Sur ton iPhone", "Tes scores, succès, réglages et ton temps de démo restent sur ton iPhone. Ils n'en sortent jamais."),
+        p_short="RetroFold n'a ni compte, ni pub, ni statistiques, ni pistage. Il utilise internet pour deux choses seulement : les jaquettes des jeux et les retours de compatibilité, anonymes.",
+        p_sections=[("Sur ton iPhone", "Tes jeux, sauvegardes, scores, succès et réglages restent sur ton iPhone. Ils n'en sortent jamais."),
+                    ("Jaquettes des jeux", "Pour afficher la jaquette d'un jeu que tu importes, RetroFold la cherche en ligne à partir du nom ou de l'identifiant du jeu. Rien sur toi n'est envoyé."),
+                    ("Retours de compatibilité", "Pour les jeux Switch et 3DS, RetroFold demande à notre serveur comment chaque jeu tourne sur chaque modèle d'iPhone, à partir de l'identifiant du jeu. Si tu choisis de dire comment un jeu tourne, ta réponse est envoyée avec l'identifiant du jeu, le modèle de ton iPhone et la version de l'app, rien d'autre : ni nom, ni compte, rien qui te désigne."),
                     ("Achat", "L'achat de RetroFold Pro est géré par Apple. Nous ne recevons aucune information de paiement."),
                     ("Ce site", "Ce site n'utilise ni cookies ni traceurs. Ses polices sont hébergées ici, pas chargées depuis un autre service."),
                     ("Contact", f"<a href=\"mailto:{MAIL}\">{MAIL}</a>")],
@@ -209,6 +221,13 @@ def index(t):
   <div class="wrap">
     <h2>{t['carts_h']}</h2>
     <p class="intro">{E(t['carts_intro'])}</p>
+    <div class="views" hidden><span class="k">{E(t['view_label'])}</span><button class="pill" type="button" data-view="spines" aria-pressed="true">{E(t['views'][0])}</button><button class="pill" type="button" data-view="grid" aria-pressed="false">{E(t['views'][1])}</button></div>
+    <div class="spines" hidden>
+      <div class="rack" role="listbox" tabindex="0" aria-label="{E(t['rack_label'])}"></div>
+      <div class="ledge"></div>
+      <p class="picked"></p>
+      <p class="racknote"><span class="new">{E(t['rack_new'])}</span> {E(t['rack_note'])}</p>
+    </div>
     <ul class="shelf">
 {carts}
     </ul>
