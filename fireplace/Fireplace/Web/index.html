@@ -45,6 +45,9 @@ uniform vec2 uTilt;     // -1..1 where the eye went, right and up, as the phone 
 uniform float uCover;   // 0..1 the phone is closed: the outer screen shows a small Duo opening on a table
 uniform float uCoverT;  // seconds since that picture came up
 uniform vec3 uClock;    // the time on the wall clock: hours (0..12), minutes (0..60), seconds (0..60)
+uniform float uKind;    // who sleeps on the rug: 0 the cat, 1 the dachshund
+uniform vec2 uRug;      // how far the rug was dragged from its place: to the right, and away from the wall
+uniform vec4 uPush;     // a finger pushing the rug: where it is on the floor (xy), which way it goes (angle), how hard (0..1)
 out vec4 fragColor;
 
 // ---------------------------------------------------------------- the room
@@ -627,6 +630,119 @@ float catHeight(Cat c) {
   return h;
 }
 
+// ---------------------------------------------------------------- the dog
+// A miniature dachshund, asleep on its side like the cat: its long back to the fire, its short legs toward us, its
+// head to the right, seen in profile, one long ear folded over its cheek. p is in dog units: 1 = the length of its body.
+const vec2 DOG_HEAD = vec2(0.565, 0.045);
+const float DOG_HEAD_TURN = -0.40;         // the muzzle points to the right and a little toward us
+Cat dog(vec2 p, float t) {
+  Cat c;
+  float breath = sin(t * 1.55);
+  // The trunk: round hips, a long loin, a deep chest that rises and falls.
+  float trunk = ellipse(p - vec2(-0.090, 0.000), vec2(0.330, 0.150 + 0.005 * breath));
+  trunk = smin(trunk, ellipse(p - vec2(0.215, -0.004), vec2(0.215, 0.176 + 0.011 * breath)), 0.12);
+  trunk = smin(trunk, length(p - vec2(-0.365, 0.022)) - 0.166, 0.10);
+  // The neck, stretched out on the rug.
+  trunk = smin(trunk, seg(p, vec2(0.36, -0.015), vec2(0.50, 0.030), 0.135, 0.108), 0.07);
+  c.body = trunk;
+  // The head: a round skull, a long muzzle that keeps some depth to the nose.
+  float head = length(p - DOG_HEAD) - 0.128;
+  head = smin(head, seg(p, DOG_HEAD + vec2(0.06, 0.03), vec2(0.775, 0.150), 0.094, 0.060), 0.05);
+  c.head = head;
+  // The ear: long and soft, it lies back along the neck. Now and then it twitches.
+  float beat = floor(t / 6.1), when = fract(t / 6.1) * 6.1 - 2.5 - 2.0 * hash11(beat * 2.3);
+  float flick = (hash11(beat + 5.0) < 0.6 ? 1.0 : 0.0) * exp(-when * when * 50.0) * 0.20;
+  vec2 ep = turn(p - vec2(0.512, -0.035), flick);
+  c.ears = seg(ep, vec2(0.0, 0.0), vec2(-0.066, 0.176), 0.054, 0.074);
+  // Four short legs. The front ones reach forward; the hind ones drop from the thigh, the foot turned forward.
+  // One front paw twitches when the dog dreams.
+  float dbeat = floor(t / 8.3), dwhen = fract(t / 8.3) * 8.3 - 4.0;
+  float dream = (hash11(dbeat * 1.3 + 2.0) < 0.5 ? 1.0 : 0.0) * exp(-dwhen * dwhen * 9.0) * sin(t * 19.0) * 0.012;
+  float legs = seg(p, vec2(0.270, 0.095), vec2(0.345 + dream, 0.250), 0.070, 0.047);
+  legs = min(legs, ellipse(turn(p - vec2(0.362 + dream, 0.270), -0.55), vec2(0.060, 0.043)));
+  legs = min(legs, seg(p, vec2(0.150, 0.105), vec2(0.205, 0.235), 0.060, 0.044));
+  legs = min(legs, ellipse(turn(p - vec2(0.222, 0.252), -0.60), vec2(0.055, 0.040)));
+  legs = min(legs, seg(p, vec2(-0.335, 0.075), vec2(-0.345, 0.225), 0.108, 0.056));
+  legs = smin(legs, seg(p, vec2(-0.345, 0.225), vec2(-0.268, 0.272), 0.052, 0.044), 0.025);
+  legs = min(legs, ellipse(turn(p - vec2(-0.245, 0.282), -0.35), vec2(0.060, 0.042)));
+  legs = min(legs, seg(p, vec2(-0.205, 0.105), vec2(-0.222, 0.208), 0.064, 0.046));
+  legs = smin(legs, seg(p, vec2(-0.222, 0.208), vec2(-0.158, 0.250), 0.045, 0.040), 0.025);
+  legs = min(legs, ellipse(turn(p - vec2(-0.138, 0.258), -0.35), vec2(0.054, 0.039)));
+  c.legs = legs;
+  // The tail: thin, it lies behind on the rug. A hand on the dog and it thumps.
+  float wag = sin(t * 0.8) * 0.25 + uPet * sin(t * 11.0);
+  vec2 a = vec2(-0.500, 0.045), b = vec2(-0.720, 0.030), tip = vec2(-0.895 + 0.020 * wag, 0.130 + 0.085 * wag);
+  float tail = 1e3;
+  vec2 prev = a;
+  for (int i = 1; i <= 7; i++) {
+    float u = float(i) / 7.0;
+    vec2 pt = mix(mix(a, b, u), mix(b, tip, u), u);
+    tail = min(tail, seg(p, prev, pt, mix(0.050, 0.017, u - 1.0 / 7.0), mix(0.050, 0.017, u)));
+    prev = pt;
+  }
+  c.tail = tail;
+  float d = smin(trunk, legs, 0.05);
+  d = smin(d, tail, 0.04);
+  d = smin(d, head, 0.03);
+  d = min(d, c.ears);
+  c.d = d;
+  return c;
+}
+// A rounded back: how high a shape of half-width `r` stands, `d` inside its outline.
+float dome(float d, float r) { float u = clamp(-d / r, 0.0, 1.0); return sqrt(u * (2.0 - u)); }
+float dogHeight(Cat c) {
+  float h = 0.50 * dome(c.body, 0.185);
+  h = max(h, 0.21 * dome(c.legs, 0.062));
+  h = max(h, 0.11 * dome(c.tail, 0.045));
+  h = max(h, 0.42 * dome(c.head, 0.125));
+  h = max(h, (0.36 + 0.10 * dome(c.ears, 0.07)) * step(c.ears, 0.0));
+  return h;
+}
+// The colour of its coat at one point: short and smooth, red, darker along the back and on the ear, paler under the
+// chest, on the paws and along the jaw.
+vec3 dogCoat(Cat c, vec2 cp) {
+  vec2 hp = turn(cp - DOG_HEAD, DOG_HEAD_TURN);     // x along the muzzle, y from the top of the skull to the jaw
+  float isEar = smoothstep(0.008, -0.008, c.ears);
+  float isHead = smoothstep(0.012, -0.012, c.head) * (1.0 - isEar);
+  float isLeg = smoothstep(0.02, -0.02, c.legs) * smoothstep(0.11, 0.18, cp.y) * (1.0 - isHead) * (1.0 - isEar);
+  float isTail = smoothstep(0.015, -0.015, c.tail) * smoothstep(-0.50, -0.58, cp.x);
+  vec3 red = vec3(0.53, 0.215, 0.085), dark = vec3(0.27, 0.100, 0.042), pale = vec3(0.84, 0.52, 0.27);
+  float back = smoothstep(0.04, -0.13, cp.y) * (1.0 - isHead) * (1.0 - isTail);
+  vec3 coat = mix(red, dark, back * 0.62);
+  float under = smoothstep(0.04, 0.16, cp.y) * (1.0 - isLeg) * (1.0 - isHead) * (1.0 - isTail);
+  coat = mix(coat, pale, under * 0.42);
+  coat = mix(coat, pale, isLeg * smoothstep(0.19, 0.28, cp.y) * 0.70);
+  coat = mix(coat, dark, isTail * 0.40);
+  coat = mix(coat, pale, isHead * smoothstep(0.00, 0.08, hp.y) * 0.60);
+  coat = mix(coat, pale, isHead * smoothstep(0.10, 0.24, hp.x) * 0.30);
+  // The hair lies flat, from the nose to the tail.
+  float strand = vnoise(vec2(cp.x * 26.0 + cp.y * 5.0, cp.y * 120.0 - cp.x * 10.0)) * 0.6
+               + vnoise(vec2(cp.x * 60.0, cp.y * 240.0) + 7.0) * 0.4;
+  coat *= 0.88 + 0.20 * strand;
+  // Each leg stands out from the one behind it and from the belly.
+  coat *= 1.0 - 0.30 * isLeg * smoothstep(0.030, 0.004, -c.legs);
+  // The ear, and the shadow it lays on the cheek and the neck.
+  coat *= 1.0 - 0.40 * (1.0 - isEar) * smoothstep(0.045, 0.0, c.ears);
+  vec3 velvet = dark * (0.85 + 0.25 * vnoise(cp * 70.0)) * (0.80 + 0.55 * smoothstep(0.0, -0.05, c.ears));
+  coat = mix(coat, velvet, isEar);
+  // A closed eye under its brow, the nose, the line of the mouth.
+  vec2 eyeP = hp - vec2(0.086, -0.032);
+  float eye = smoothstep(0.012, 0.005, abs(length(eyeP - vec2(0.0, -0.034)) - 0.044)) * step(0.0, eyeP.y) * step(abs(eyeP.x), 0.036);
+  coat = mix(coat, pale, isHead * smoothstep(0.034, 0.012, length(hp - vec2(0.094, -0.066))) * 0.55);
+  coat = mix(coat, vec3(0.085, 0.045, 0.035), eye * 0.92 * isHead);
+  float mouth = smoothstep(0.0070, 0.0025, seg(hp, vec2(0.268, 0.042), vec2(0.118, 0.070), 0.0, 0.0));
+  coat = mix(coat, vec3(0.15, 0.06, 0.035), mouth * 0.60 * isHead);
+  float nose = smoothstep(0.005, -0.005, ellipse(hp - vec2(0.276, -0.002), vec2(0.034, 0.043)));
+  coat = mix(coat, vec3(0.040, 0.030, 0.030), nose * step(c.head, 0.014));
+  return coat;
+}
+const vec2  DOG_AT = vec2(0.125, 0.365);
+const float DOG_SIZE = 0.262;
+const float DOG_TILT = -0.05;
+// Whoever is on the rug.
+Cat pet(vec2 p, float t) { if (uKind > 0.5) { return dog(p, t); } return cat(p, t); }
+float petHeight(Cat c) { return uKind > 0.5 ? dogHeight(c) : catHeight(c); }
+
 const vec2  CAT_AT = vec2(0.160, 0.350);  // on the floor: x, distance from the wall
 const float CAT_SIZE = 0.250;             // length of its body, in U
 const float CAT_TILT = -0.08;
@@ -665,31 +781,59 @@ vec3 floorPanel(vec2 f, float px, float glow, float level) {
     albedo *= 1.0 - 0.75 * smoothstep(0.012, 0.0, f.y - HEARTH);
   }
 
-  // The rug.
-  vec2 rc = vec2(0.0, 0.295 + 0.33);
+  // The rug. A finger drags it over the boards; pushed, it bunches up ahead of the finger.
+  vec2 rc = vec2(0.0, 0.295 + 0.33) + uRug;
   vec2 rh = vec2(0.352, 0.33);
   vec2 rq = abs(f - rc) - rh;
   float rug = max(rq.x, rq.y);
   float rugMask = 1.0 - smoothstep(-px, px, rug);
+  // The folds: three ridges across the way the finger goes, each lower than the one before, fading to the sides
+  // and toward the edges of the rug.
+  float foldH = 0.0, foldHollow = 0.0; vec2 foldSlope = vec2(0.0); vec2 bunch = vec2(0.0);
+  if (uPush.w > 0.002 && rug < 0.0) {
+    vec2 dir = vec2(cos(uPush.z), sin(uPush.z));
+    vec2 rel = f - uPush.xy;
+    float ahead = dot(rel, dir), side = dot(rel, vec2(-dir.y, dir.x));
+    float wide = exp(-side * side / (0.115 * 0.115)) * smoothstep(0.0, 0.030, -rug) * uPush.w;
+    float wobble = 0.0045 * sin(side * 38.0 + 1.3) + 0.0025 * sin(side * 83.0);
+    for (int i = 0; i < 3; i++) {
+      float at = 0.036 + 0.040 * float(i) + wobble * (1.0 + 0.5 * float(i));
+      float tall = 1.0 - 0.27 * float(i);
+      float g = tall * exp(-(ahead - at) * (ahead - at) / (0.0135 * 0.0135));
+      foldH += g;
+      foldSlope += dir * g * (-2.0 * (ahead - at) / (0.0135 * 0.0135)) * 0.0135;
+    }
+    // Between two ridges the cloth lies in a hollow.
+    foldHollow = wide * smoothstep(0.012, 0.030, ahead) * smoothstep(0.150, 0.118, ahead) * (1.0 - min(foldH, 1.0));
+    foldH *= wide; foldSlope *= wide;
+    // The cloth gathered in the folds comes from behind them: the pattern slides toward the finger.
+    bunch = dir * 0.020 * wide * smoothstep(0.0, 0.05, ahead) * smoothstep(0.24, 0.10, ahead);
+  }
+  vec2 rf = f - uRug + bunch;          // a point of the rug, wherever the rug has gone
   // Fringe at both ends.
-  float fringeX = abs(fract(f.x / 0.0062) - 0.5) * 0.0062;
-  float fringeLen = 0.017 * (0.75 + 0.5 * hash11(floor(f.x / 0.0062)));
+  float fringeX = abs(fract(rf.x / 0.0062) - 0.5) * 0.0062;
+  float fringeLen = 0.017 * (0.75 + 0.5 * hash11(floor(rf.x / 0.0062)));
   float fringe = step(abs(f.x - rc.x), rh.x - 0.003) * step(0.0, rq.y) * step(rq.y, fringeLen)
                  * smoothstep(0.0017 + px, 0.0017 - px, fringeX);
   if (rugMask > 0.0) {
-    float weave = vnoise(f * vec2(520.0, 150.0)) * 0.5 + vnoise(f * vec2(150.0, 520.0)) * 0.5;
-    float speck = smoothstep(0.70, 0.86, vnoise(f * 420.0));
+    float weave = vnoise(rf * vec2(520.0, 150.0)) * 0.5 + vnoise(rf * vec2(150.0, 520.0)) * 0.5;
+    float speck = smoothstep(0.70, 0.86, vnoise(rf * 420.0));
     vec3 pile = vec3(0.055, 0.022, 0.026) * (0.55 + 0.9 * weave) + vec3(0.16, 0.05, 0.04) * speck * 0.5;
     // Woven bands near the two ends, a thin line along the sides.
-    float fromEnd = rh.y - abs(f.y - rc.y);
+    float fromEnd = rh.y - abs(f.y + bunch.y - rc.y);
     float band = smoothstep(0.004, 0.0, abs(fromEnd - 0.022) - 0.0045) + smoothstep(0.003, 0.0, abs(fromEnd - 0.044) - 0.0025)
                + smoothstep(0.003, 0.0, abs(fromEnd - 0.058) - 0.0012);
-    float fromSide = rh.x - abs(f.x - rc.x);
+    float fromSide = rh.x - abs(f.x + bunch.x - rc.x);
     band += smoothstep(0.003, 0.0, abs(fromSide - 0.020) - 0.0022) * step(0.066, fromEnd);
     band = min(band, 1.0);
     pile = mix(pile, vec3(0.42, 0.15, 0.10) * (0.6 + 0.7 * weave), band * 0.85);
     albedo = mix(albedo, pile, rugMask);
-    relief = mix(relief, (vec2(vnoise(f * 600.0), vnoise(f * 600.0 + 9.0)) - 0.5) * 1.1, rugMask);
+    relief = mix(relief, (vec2(vnoise(rf * 600.0), vnoise(rf * 600.0 + 9.0)) - 0.5) * 1.1, rugMask);
+    // A fold catches the fire on the side that faces it and is dark in the hollow behind.
+    relief -= foldSlope * 2.6;
+    float faces = clamp(dot(-foldSlope, normalize(vec2(-f.x, -f.y - 0.20))), -1.0, 1.0);
+    albedo = mix(albedo, vec3(0.30, 0.10, 0.075) * (0.7 + 0.6 * weave), min(foldH, 1.0) * 0.55);
+    albedo *= (1.0 + 0.9 * foldH + 0.8 * faces) * (1.0 - 0.62 * foldHollow);
     rough = mix(rough, 1.0, rugMask);
   }
   if (fringe > 0.0) { albedo = mix(albedo, vec3(0.55, 0.36, 0.24), fringe); }
@@ -717,29 +861,33 @@ vec3 floorPanel(vec2 f, float px, float glow, float level) {
   float shade = 1.0 - rugShadow;
 
   vec3 col;
-  // The cat.
+  // The cat, or the dog: it sleeps on the rug and goes where the rug goes.
   float catA = 0.0; vec3 catCol = vec3(0.0);
   if (uCat > 0.0) {
-    vec2 cp = turn(f - CAT_AT, CAT_TILT) / CAT_SIZE;
+    bool isDog = uKind > 0.5;
+    float petTilt = isDog ? DOG_TILT : CAT_TILT;
+    vec2 cp = turn(f - (isDog ? DOG_AT : CAT_AT) - uRug, petTilt) / (isDog ? DOG_SIZE : CAT_SIZE);
     if (abs(cp.x) < 1.05 && cp.y > -0.5 && cp.y < 1.05) {
       float t = uTime;
-      // Fur: the outline is soft and a little ragged.
-      float fluff = (vnoise(cp * 21.0) - 0.5) * 0.034 + (vnoise(cp * vec2(70.0, 55.0)) - 0.5) * 0.014;
-      Cat c = cat(cp, t);
+      // Fur: the outline is soft and a little ragged. The dog's coat is short: its outline is cleaner.
+      float fluff = ((vnoise(cp * 21.0) - 0.5) * 0.034 + (vnoise(cp * vec2(70.0, 55.0)) - 0.5) * 0.014) * (isDog ? 0.30 : 1.0);
+      Cat c = pet(cp, t);
       float edge = c.d + fluff;
-      catA = (1.0 - smoothstep(-0.030, 0.012, edge)) * uCat;
+      catA = (1.0 - smoothstep(isDog ? -0.014 : -0.030, isDog ? 0.008 : 0.012, edge)) * uCat;
       // Its shadow falls away from the fire.
       vec2 away = normalize(f - vec2(0.0, -0.20));
-      Cat cs = cat(cp - turn(away, CAT_TILT) * 0.085, t);
+      Cat cs = pet(cp - turn(away, petTilt) * 0.085, t);
       shade *= 1.0 - 0.66 * (1.0 - smoothstep(-0.06, 0.07, cs.d)) * uCat;
       if (catA > 0.0) {
         float e = 0.014;
-        float h0 = catHeight(c);
-        float hx = catHeight(cat(cp + vec2(e, 0.0), t));
-        float hy = catHeight(cat(cp + vec2(0.0, e), t));
+        float h0 = petHeight(c);
+        float hx = petHeight(pet(cp + vec2(e, 0.0), t));
+        float hy = petHeight(pet(cp + vec2(0.0, e), t));
         vec2 slope = vec2(hx - h0, hy - h0) / e;
-        slope = turn(slope, -CAT_TILT);
+        slope = turn(slope, -petTilt);
         vec3 cn = normalize(vec3(-slope.x * 0.50, 1.0, -slope.y * 0.50));
+        vec3 coat;
+        if (isDog) { coat = dogCoat(c, cp); } else {
         vec2 hp = turn(cp - HEAD_AT, HEAD_TURN);
         float isHead = smoothstep(0.015, -0.015, min(c.head, c.ears));
         float isLeg = smoothstep(0.03, -0.02, c.legs) * smoothstep(0.17, 0.25, cp.y) * (1.0 - isHead);
@@ -759,7 +907,7 @@ vec3 floorPanel(vec2 f, float px, float glow, float level) {
         mark = max(mark, rings * isLeg);
         mark = max(mark, tailRings * isTail);
         mark = max(mark, isHead * smoothstep(0.0, -0.06, hp.y) * smoothstep(0.55, 0.85, sin(hp.x * 62.0) * 0.5 + 0.5) * 0.7);
-        vec3 coat = mix(cream, tabby, mark * 0.70);
+        coat = mix(cream, tabby, mark * 0.70);
         float belly = smoothstep(0.08, 0.22, cp.y) * (1.0 - isLeg) * (1.0 - isTail) * (1.0 - isHead);
         coat = mix(coat, white, belly * 0.75);
         // White socks: the end of each paw.
@@ -775,22 +923,27 @@ vec3 floorPanel(vec2 f, float px, float glow, float level) {
         coat = mix(coat, vec3(0.15, 0.09, 0.07), eye * 0.9 * isHead);
         float nose = smoothstep(0.022, 0.012, length((hp - vec2(0.0, 0.118)) * vec2(1.0, 1.35)));
         coat = mix(coat, vec3(0.70, 0.34, 0.32), nose * isHead);
+        }
         // Light: the fire from the top of the screen, soft on the fur, and a glowing edge on the back.
         vec3 cl = normalize(vec3(-f.x * 0.6, 0.48, -1.0));
         float wrap = clamp(dot(cn, cl) * 0.50 + 0.58, 0.0, 1.0);
         float rim = smoothstep(-0.09, 0.0, edge) * clamp(-slope.y * 0.5, 0.0, 1.0);
         float occl = 0.72 + 0.28 * smoothstep(0.0, 0.22, h0);
         vec3 cl2 = lightColour * (0.70 / (r2 + 0.45)) * overSill;
-        catCol = coat * (ambient * 2.2 + cl2 * (wrap * 1.10 + rim * 0.50)) * occl;
+        // A short coat shines where it faces the fire.
+        float gloss = isDog ? pow(max(dot(cn, normalize(cl + vec3(0.0, 1.0, 0.0))), 0.0), 16.0) * 0.26 : 0.0;
+        catCol = (coat * (ambient * 2.2 + cl2 * (wrap * 1.10 + rim * 0.50)) + cl2 * gloss) * occl;
       }
       // Christmas: a little red hat, slipped over one ear.
       if (uXmas > 0.0) {
-        vec2 hh = turn(cp - HEAD_AT, HEAD_TURN);
+        // The dog's head is smaller: so is its hat.
+        float hs = isDog ? 0.74 : 1.0;
+        vec2 hh = (isDog ? turn(cp - DOG_HEAD, DOG_HEAD_TURN) : turn(cp - HEAD_AT, HEAD_TURN)) / hs;
         float cone = triangle(hh, vec2(-0.118, -0.092), vec2(0.118, -0.092), vec2(0.185, -0.350)) - 0.016;
         float trim = seg(hh, vec2(-0.120, -0.084), vec2(0.120, -0.084), 0.034, 0.034);
         float pom = length(hh - vec2(0.196, -0.372)) - 0.050;
         float soft = min(trim, pom) + (vnoise(cp * 60.0) - 0.5) * 0.020;
-        float hat = min(cone, soft);
+        float hat = min(cone, soft) * hs;
         float hatA = (1.0 - smoothstep(-0.012, 0.010, hat)) * uXmas * uCat;
         if (hatA > 0.0) {
           vec3 felt = vec3(0.66, 0.045, 0.050) * (0.80 + 0.35 * vnoise(cp * 90.0)) * (0.75 + 0.25 * smoothstep(0.0, -0.05, cone));
@@ -1177,7 +1330,7 @@ void main() {
     var at = gl.getAttribLocation(program, "a");
     gl.enableVertexAttribArray(at);
     gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-    ["uRes", "uTime", "uSplit", "uLevel", "uCat", "uPet", "uBurst", "uCorner", "uTilt", "uXmas", "uCover", "uCoverT", "uOut", "uClock"].forEach(function (name) {
+    ["uRes", "uTime", "uSplit", "uLevel", "uCat", "uPet", "uBurst", "uCorner", "uTilt", "uXmas", "uCover", "uCoverT", "uOut", "uClock", "uKind", "uRug", "uPush"].forEach(function (name) {
       uniforms[name] = gl.getUniformLocation(program, name);
     });
   }
@@ -1188,7 +1341,10 @@ void main() {
     split: 0.5,          // where the hinge is, from the top
     level: 1,            // where the fire is heading: 1 burning, 0 embers
     shown: 1,            // where it is now
-    cat: 1, catShown: 1,
+    cat: 1, catShown: 1,  // is someone asleep on the rug
+    kind: 0, kindShown: 0,           // who: 0 the cat, 1 the dachshund
+    rug: [0, 0],                     // how far the rug was dragged from its place
+    push: { x: 0, y: 0, angle: 0, amount: 0, wanted: 0 },   // the finger that pushes it, and the folds it raises
     pet: 0, petShown: 0,
     burst: -1,           // when the fire was last poked (scene time)
     corner: 0.55,
@@ -1212,6 +1368,12 @@ void main() {
   // "stage=x,y,size,azimuth,height" places that phone for the pictures of the App Store page.
   var stage = params.has("stage") ? params.get("stage").split(",").map(parseFloat) : null;
   if (params.has("cat")) { state.cat = state.catShown = parseFloat(params.get("cat")); }
+  if (params.get("kind") === "dog") { state.kind = state.kindShown = 1; }
+  if (params.has("rug")) { state.rug = params.get("rug").split(",").map(parseFloat); }
+  if (params.has("push")) {
+    var pushed = params.get("push").split(",").map(parseFloat);
+    state.push = { x: pushed[0], y: pushed[1], angle: pushed[2], amount: pushed[3], wanted: pushed[3] };
+  }
   if (params.has("level")) { state.level = state.shown = parseFloat(params.get("level")); }
   if (params.has("split")) { state.split = parseFloat(params.get("split")); }
   if (params.has("scale")) { state.scale = parseFloat(params.get("scale")); }
@@ -1263,7 +1425,13 @@ void main() {
       state.shown += toward * Math.min(1, dt * (toward > 0 ? 1.6 : (state.out > 0.5 ? 1.5 : 0.35)));
       state.outShown = Math.max(0, Math.min(1, state.outShown + (state.out > 0.5 ? dt / 3.4 : -dt / 1.2)));
       if (state.sparkAt !== null && clock >= state.sparkAt) { state.sparkAt = null; state.burst = clock; }
-      state.catShown += (state.cat - state.catShown) * Math.min(1, dt * 3.0);
+      // The cat gives way to the dog, or the dog to the cat: one goes, then the other comes.
+      var petWanted = state.kindShown === state.kind ? state.cat : 0;
+      state.catShown += (petWanted - state.catShown) * Math.min(1, dt * (petWanted > 0 ? 3.0 : 7.0));
+      if (state.kindShown !== state.kind && state.catShown < 0.03) { state.kindShown = state.kind; }
+      // The folds rise under the finger and fall back when it stops.
+      state.push.amount += (state.push.wanted - state.push.amount) * Math.min(1, dt * (state.push.wanted > state.push.amount ? 14.0 : 3.2));
+      state.push.wanted *= Math.exp(-dt * 5.0);
       state.petShown += (state.pet - state.petShown) * Math.min(1, dt * 4.0);
       state.xmasShown += (state.xmas - state.xmasShown) * Math.min(1, dt * 2.5);
       state.coverShown += (state.cover - state.coverShown) * Math.min(1, dt * 3.5);
@@ -1326,6 +1494,9 @@ void main() {
     gl.uniform1f(uniforms.uSplit, model ? 0.5 : state.split);
     gl.uniform1f(uniforms.uLevel, model ? model.level : state.shown);
     gl.uniform1f(uniforms.uCat, state.catShown);
+    gl.uniform1f(uniforms.uKind, state.kindShown);
+    gl.uniform2f(uniforms.uRug, state.rug[0], state.rug[1]);
+    gl.uniform4f(uniforms.uPush, state.push.x, state.push.y, state.push.angle, model ? 0 : state.push.amount);
     gl.uniform1f(uniforms.uPet, model ? 0 : state.petShown);
     gl.uniform1f(uniforms.uBurst, burst);
     gl.uniform1f(uniforms.uCorner, model ? 0.18 : state.corner);
@@ -1360,13 +1531,41 @@ void main() {
       return "wall";
     }
     var fz = (y - hinge) / U;
+    var rx = fx - state.rug[0], rz = fz - state.rug[1];      // the same point, on the rug
     if (state.cat > 0.5) {
-      var cx = fx - 0.175, cz = fz - 0.375;
-      if (cx * cx / (0.19 * 0.19) + cz * cz / (0.12 * 0.12) < 1) { return "cat"; }
+      var dog = state.kindShown > 0.5;
+      var cx = rx - (dog ? 0.130 : 0.175), cz = rz - (dog ? 0.385 : 0.375);
+      var ax = dog ? 0.225 : 0.19, az = dog ? 0.105 : 0.12;
+      if (cx * cx / (ax * ax) + cz * cz / (az * az) < 1) { return "cat"; }
     }
     // The presents by the rug.
     if (state.xmas > 0.5 && fx > -0.51 && fx < -0.35 && fz > 0.27 && fz < 0.55) { return "gift"; }
+    if (Math.abs(rx) < 0.352 && rz > 0.295 && rz < 0.955) { return "rug"; }
     return "floor";
+  }
+  // The rug follows the finger that drags it, as far as the hearth, the walls and the edge of the screen allow.
+  var RUG_SIDE = 0.125, RUG_NEAR = -0.045, RUG_FAR = 0.200;
+  function dragRug(e) {
+    var W = canvas.clientWidth, H = canvas.clientHeight;
+    var U = Math.min(W, H * Math.min(state.split, 1 - state.split) / 0.70);
+    var now = performance.now();
+    var dx = (e.clientX - down.lastX) / U, dz = (e.clientY - down.lastY) / U;
+    var dt = Math.max(0.004, (now - down.lastAt) / 1000);
+    down.lastX = e.clientX; down.lastY = e.clientY; down.lastAt = now;
+    var x = state.rug[0] + dx, z = state.rug[1] + dz;
+    var nx = Math.max(-RUG_SIDE, Math.min(RUG_SIDE, x)), nz = Math.max(RUG_NEAR, Math.min(RUG_FAR, z));
+    state.rug = [nx, nz];
+    var far = Math.sqrt(dx * dx + dz * dz);
+    if (far > 0.0005) {
+      // It bunches up with the speed of the finger, and more when the rug can go no further.
+      var held = (nx !== x || nz !== z) ? 0.55 : 0;
+      var angle = Math.atan2(dz, dx), turnBy = angle - state.push.angle;
+      turnBy = Math.atan2(Math.sin(turnBy), Math.cos(turnBy));
+      state.push.angle += turnBy * (state.push.amount < 0.05 ? 1 : 0.35);
+      state.push.wanted = Math.max(state.push.wanted, Math.min(1, far / dt * 0.95 + held));
+    }
+    state.push.x = (e.clientX - W / 2) / U;
+    state.push.y = (e.clientY - H * state.split) / U;
   }
   var stroking = false, petUntil = 0, onCat = false;
   function stroke() {
@@ -1387,14 +1586,23 @@ void main() {
 
   var down = null;
   canvas.addEventListener("pointerdown", function (e) {
-    down = { x: e.clientX, y: e.clientY, at: performance.now(), what: where(e.clientX, e.clientY), moved: false };
+    down = { x: e.clientX, y: e.clientY, at: performance.now(), what: where(e.clientX, e.clientY), moved: false,
+             lastX: e.clientX, lastY: e.clientY, lastAt: performance.now() };
     touch(down.what === "cat");
   });
   canvas.addEventListener("pointermove", function (e) {
     if (!down) { return; }
     if (Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y) > 12) { down.moved = true; }
+    // A finger that came down on the rug takes the rug with it, and whoever sleeps on it.
+    if (down.what === "rug") { if (down.moved) { dragRug(e); } return; }
     touch(where(e.clientX, e.clientY) === "cat");
   });
+  // The finger lets go of the rug it was dragging.
+  function dropRug(d) {
+    if (d.what !== "rug" || !d.moved) { return false; }
+    tell({ type: "rug", x: state.rug[0], y: state.rug[1] });
+    return true;
+  }
   function up(e) {
     if (!down) { return; }
     var d = down;
@@ -1402,13 +1610,15 @@ void main() {
     touch(false);
     // In the dark, any finger lights the fire again, however long it stayed.
     if (d.what === "dark") { tell({ type: "tap" }); return; }
+    // The rug stays where the finger left it: the app remembers the place.
+    if (dropRug(d)) { return; }
     if (d.moved || performance.now() - d.at > 600) { return; }
     if (d.what === "fire" || d.what === "cover") { api.poke(); tell({ type: "poke" }); }
     else if (d.what === "gift") { tell({ type: "gift" }); }
     else if (d.what !== "cat") { tell({ type: "tap" }); }
   }
   canvas.addEventListener("pointerup", up);
-  canvas.addEventListener("pointercancel", function () { down = null; touch(false); });
+  canvas.addEventListener("pointercancel", function () { var d = down; down = null; touch(false); if (d) { dropRug(d); } });
 
   // ---- what the app calls
   var api = {
@@ -1417,6 +1627,16 @@ void main() {
     // 1 the fire burns, 0 only embers are left.
     setLevel: function (level) { state.level = level; },
     setCat: function (on) { state.cat = on ? 1 : 0; },
+    // Who sleeps on the rug: "cat", "dog" (a miniature dachshund) or "none".
+    setPet: function (who) {
+      state.cat = who === "none" ? 0 : 1;
+      if (who !== "none") { state.kind = who === "dog" ? 1 : 0; }
+      if (frozen !== null || state.catShown < 0.03) { state.kindShown = state.kind; }
+    },
+    // Where the rug was left the last time.
+    setRug: function (x, y) {
+      state.rug = [Math.max(-RUG_SIDE, Math.min(RUG_SIDE, x || 0)), Math.max(RUG_NEAR, Math.min(RUG_FAR, y || 0))];
+    },
     setRate: function (fps) { state.fps = fps; },
     // The Christmas decorations: garland and lights on the arch, presents by the rug, a hat for the cat.
     setXmas: function (on) { state.xmas = on ? 1 : 0; if (frozen !== null) { state.xmasShown = state.xmas; } },
@@ -1433,7 +1653,7 @@ void main() {
     // For pictures: stop the clock at one instant, with the fire at one height.
     // `coverT`, when given, is the instant of the outer screen's seventeen seconds.
     still: function (t, level, coverT) {
-      frozen = t; clock = t; state.level = state.shown = level; state.catShown = state.cat;
+      frozen = t; clock = t; state.level = state.shown = level; state.catShown = state.cat; state.kindShown = state.kind;
       state.xmasShown = state.xmas; state.coverShown = state.cover;
       if (coverT !== undefined) { state.coverHold = coverT; }
     },

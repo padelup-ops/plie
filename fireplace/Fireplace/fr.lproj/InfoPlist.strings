@@ -1,2 +1,3 @@
 /* Français */
 "NSMicrophoneUsageDescription" = "Fireplace écoute les claquements de doigts pour éteindre le feu et le rallumer. Le son est analysé sur votre iPhone : rien n'est enregistré, rien n'est envoyé.";
+"NSCameraUsageDescription" = "Fireplace cherche votre visage avec la caméra de devant pour que la cheminée garde son relief quand vous bougez la tête. L'image est analysée sur votre iPhone : rien n'est enregistré, rien n'est envoyé.";

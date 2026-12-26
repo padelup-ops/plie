@@ -38,6 +38,46 @@ def save(name, samples, peak=0.9):
         f.writeframes(data.tobytes())
 
 
+# Quand on écoute les claquements de doigts, le feu sort du haut-parleur à deux doigts du micro et couvre tout. Le
+# feu de ces moments-là laisse donc libre une bande étroite, là où un doigt claque le plus fort : l'app y écoute
+# (Ears.swift, la bande de garde autour de 1,8 kHz) et n'y entend plus que le doigt, même le son à fond.
+GUARD = (1450.0, 2150.0)
+
+
+def guarded(samples, edge=40.0):
+    """Le même son, sans la bande de garde (le fichier tourne en boucle : on la retire d'un bloc, par son spectre)."""
+    spectrum = np.fft.rfft(samples)
+    freqs = np.fft.rfftfreq(len(samples), 1.0 / RATE)
+    low, high = GUARD
+    keep = np.ones(len(freqs))
+    keep[(freqs >= low) & (freqs <= high)] = 0.0
+    rise = (freqs > low - edge) & (freqs < low)
+    keep[rise] = 0.5 * (1 + np.cos(np.pi * (freqs[rise] - (low - edge)) / edge))
+    fall = (freqs > high) & (freqs < high + edge)
+    keep[fall] = 0.5 * (1 - np.cos(np.pi * (freqs[fall] - high) / edge))
+    return np.fft.irfft(spectrum * keep, len(samples))
+
+
+# Sans la bande de garde, deux craquements du feu (graine 7) ne sont plus assez couverts par leur escorte : leur
+# retombée ressemblerait d'un peu trop près à celle d'un doigt (snap.py --sons, seuils desserrés). On leur en rend une.
+MENDED = (2.76, 9.49)
+
+
+def mended(samples):
+    """Le son, avec un petit frère 30 ms après chacun des craquements de MENDED."""
+    out = np.array(samples, dtype=np.float64)
+    length = int(0.020 * RATE)
+    ramp = int(0.002 * RATE)
+    window = np.ones(length)
+    window[:ramp] = 0.5 * (1 - np.cos(np.pi * np.arange(ramp) / ramp))
+    window[-ramp:] = window[:ramp][::-1]
+    for time in MENDED:
+        start = int((time - 0.006) * RATE)
+        later = start + int(0.030 * RATE)
+        out[later:later + length] += 0.72 * samples[start:start + length] * window
+    return out
+
+
 def shaped_noise(n, rng, gain):
     """Du bruit dont on choisit le timbre fréquence par fréquence. Fabriqué par transformée de Fourier,
     il est périodique : rejoué en boucle, on n'entend pas la couture."""
@@ -299,7 +339,10 @@ def music_box(seed=11):
 
 def main():
     save("musicbox", music_box(), peak=0.8)
-    save("fire", fire(), peak=None)
+    burning = fire()
+    save("fire", burning, peak=None)
+    # Le feu qu'on joue quand les claquements de doigts sont écoutés.
+    save("fire-snap", guarded(mended(guarded(burning))), peak=None)
     for i in range(3):
         save("crackle%d" % (i + 1), crackle_burst(40 + i), peak=0.8)
     save("purr", purr(), peak=0.7)

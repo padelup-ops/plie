@@ -10,6 +10,11 @@ import AVFoundation
 // entre 1,2 et 3,8 kHz. Les craquements du feu de l'app lui ressembleraient : tools/sounds.py ne les laisse donc
 // jamais seuls (un plus petit les précède ou les suit de trois centièmes de seconde), si bien qu'aucun n'a à la fois
 // l'attaque et la retombée d'un doigt, et l'app n'écoute pas pendant la gerbe qu'elle joue quand on attise le feu.
+//
+// Le feu sort du haut-parleur, à deux doigts du micro : dès que le son était un peu fort, il couvrait le doigt, et
+// un claquement sur cinq passait. Il y a donc une seconde écoute, dans une bande de garde étroite autour de 1,8 kHz,
+// là où un doigt claque le plus fort. Le feu joué pendant qu'on écoute (fire-snap.wav) n'y met rien : le micro n'y
+// entend plus que le doigt, même le son à fond. Un claquement entendu par l'une ou l'autre écoute compte une fois.
 
 /// Écoute le micro et signale chaque claquement de doigts.
 final class Ears {
@@ -166,6 +171,8 @@ final class SnapDetector {
 
     private static let size = 1024          // cases gardées : deux secondes
     private static let wait = 22            // cases d'attente avant de juger un sommet : 44 ms
+    private static let tone = 1800.0        // le milieu de la bande de garde, en hertz
+    private static let null = 380.0         // ce qui s'en écarte de 380 Hz ou plus n'y entre pas
 
     private let rate: Double
     private let hop: Int
@@ -179,6 +186,22 @@ final class SnapDetector {
     private var frame = 0
     private var last = -1_000_000
 
+    // La bande de garde. On ramène 1,8 kHz à zéro (un tour de cadran par période), puis quatre moyennes glissantes
+    // de suite ne laissent passer que ce qui en est tout près. Elle sort avec `lag` cases de retard sur le reste.
+    private let span: Int
+    private let lag: Int
+    private let stepCos: Double, stepSin: Double
+    private var dialRe = 1.0, dialIm = 0.0
+    private var ring: [Double]              // les quatre moyennes, l'une après l'autre : partie réelle, puis imaginaire
+    private var sums = [Double](repeating: 0, count: 8)
+    private var ringAt = 0
+    private var guardPeak = [Float](repeating: 0, count: SnapDetector.size)   // le sommet de la bande de garde, par case
+    private var inGuard = [Float](repeating: 0, count: SnapDetector.size)     // son énergie
+    private var topGuard = 0.0, sumGuard = 0.0
+    private var lastGuard = -1_000_000
+    /// L'heure du dernier claquement annoncé : les deux écoutes entendent souvent le même.
+    private var told = -10.0
+
     init(rate: Double) {
         self.rate = rate
         hop = max(1, Int((rate * 0.002).rounded()))
@@ -187,11 +210,18 @@ final class SnapDetector {
         low1 = Biquad(high: false, at: 3800, rate: rate)
         low2 = Biquad(high: false, at: 3800, rate: rate)
         body = Biquad(high: true, at: 250, rate: rate)
+        span = max(2, Int((rate / SnapDetector.null).rounded()))
+        lag = Int((2.0 * Double(span - 1) / Double(hop)).rounded())
+        let step = 2 * Double.pi * SnapDetector.tone / rate
+        stepCos = cos(step)
+        stepSin = sin(step)
+        ring = [Double](repeating: 0, count: 8 * span)
     }
 
     /// Donne la suite du son ; rend l'heure (en secondes depuis le début de l'écoute) de chaque claquement reconnu.
     func feed(_ samples: UnsafePointer<Float>, count: Int) -> [Double] {
         var hits: [Double] = []
+        let width = Double(span)
         for i in 0..<count {
             let s = samples[i]
             let m = low2.run(low1.run(high2.run(high1.run(s))))
@@ -199,18 +229,50 @@ final class SnapDetector {
             top = max(top, abs(m))
             sumBand += m * m
             sumAll += a * a
+            // La bande de garde : le son, tourné de façon que 1,8 kHz ne bouge plus, puis moyenné quatre fois.
+            var re = Double(s) * dialRe
+            var im = -Double(s) * dialIm
+            let turned = dialRe * stepCos - dialIm * stepSin
+            dialIm = dialRe * stepSin + dialIm * stepCos
+            dialRe = turned
+            for k in 0..<4 {
+                let real = 2 * k * span + ringAt
+                let imaginary = real + span
+                sums[2 * k] += re - ring[real]
+                ring[real] = re
+                re = sums[2 * k] / width
+                sums[2 * k + 1] += im - ring[imaginary]
+                ring[imaginary] = im
+                im = sums[2 * k + 1] / width
+            }
+            ringAt = (ringAt + 1) % span
+            let power = 4 * (re * re + im * im)                  // le carré de l'enveloppe dans la bande de garde
+            topGuard = max(topGuard, power)
+            sumGuard += power / 2
             filled += 1
             if filled == hop {
                 let slot = frame & (SnapDetector.size - 1)
                 peak[slot] = top
                 inBand[slot] = sumBand
                 overall[slot] = sumAll
+                guardPeak[slot] = Float(topGuard.squareRoot())
+                inGuard[slot] = Float(sumGuard)
                 top = 0
                 sumBand = 0
                 sumAll = 0
+                topGuard = 0
+                sumGuard = 0
                 filled = 0
                 frame += 1
-                if let time = judge() { hits.append(time) }
+                // Le cadran reste de longueur 1, à force de tourner.
+                let norm = (dialRe * dialRe + dialIm * dialIm).squareRoot()
+                dialRe /= norm
+                dialIm /= norm
+                for time in [judge(), judgeGuard()] {
+                    guard let time, time - told >= 0.1 else { continue }   // les deux écoutes ont entendu le même
+                    told = time
+                    hits.append(time)
+                }
             }
         }
         return hits
@@ -218,22 +280,22 @@ final class SnapDetector {
 
     private func at(_ values: [Float], _ n: Int) -> Float { values[n & (SnapDetector.size - 1)] }
 
-    private func most(_ from: Int, _ to: Int) -> Float {
+    private func most(_ values: [Float], _ from: Int, _ to: Int) -> Float {
         var value: Float = 0
-        for k in from...to { value = max(value, at(peak, k)) }
+        for k in from...to { value = max(value, at(values, k)) }
         return value
     }
 
-    /// Le sommet d'il y a 44 ms est-il un claquement de doigts ?
+    /// L'écoute large : le sommet d'il y a 44 ms est-il un claquement de doigts ?
     private func judge() -> Double? {
         let n = frame - 1 - SnapDetector.wait
         guard n >= 640 else { return nil }                       // il faut une seconde de fond derrière soi
         let p = at(peak, n)
         guard p >= 0.008 else { return nil }
         guard n - last >= 60 else { return nil }                 // 120 ms de repos après un claquement
-        guard p >= most(n - 10, n + 10) else { return nil }      // le sommet, à 20 ms près (un doigt fait souvent deux bruits)
-        let before = most(n - 22, n - 11)                        // de 44 à 22 ms avant
-        let after = most(n + 11, n + 22)                         // de 22 à 44 ms après
+        guard p >= most(peak, n - 10, n + 10) else { return nil }   // le sommet, à 20 ms près (un doigt fait souvent deux bruits)
+        let before = most(peak, n - 22, n - 11)                  // de 44 à 22 ms avant
+        let after = most(peak, n + 11, n + 22)                   // de 22 à 44 ms après
         guard before * 8 <= p else { return nil }                // il arrive d'un coup
         guard after * 3.5 <= p else { return nil }               // et il retombe aussitôt
         var sum: Float = 0
@@ -253,5 +315,43 @@ final class SnapDetector {
             peak[slot] = min(peak[slot], mean)
         }
         return Double(n * hop) / rate
+    }
+
+    /// L'écoute dans la bande de garde : le même jugement, là où le feu de l'app ne met rien.
+    private func judgeGuard() -> Double? {
+        let n = frame - 1 - SnapDetector.wait
+        guard n >= 640 + lag else { return nil }
+        let p = at(guardPeak, n)
+        guard p >= 0.008 else { return nil }
+        guard n - lastGuard >= 60 else { return nil }
+        guard p >= most(guardPeak, n - 10, n + 10) else { return nil }
+        let before = most(guardPeak, n - 22, n - 11)
+        let after = most(guardPeak, n + 11, n + 22)
+        guard before * 8 <= p else { return nil }
+        guard after * 3.5 <= p else { return nil }
+        var sum: Float = 0, bandBefore: Float = 0, allBefore: Float = 0
+        for k in (n - 600)..<(n - 22) {
+            sum += at(guardPeak, k)
+            bandBefore += at(inGuard, k)
+            allBefore += at(overall, k - lag)
+        }
+        let mean = sum / 578
+        guard p >= 10 * mean else { return nil }
+        // Son timbre : la part de la bande de garde dans tout ce que le claquement a ajouté. Le feu joue fort
+        // par-dessus : on retire, des deux côtés, ce qu'on entendait en moyenne dans la seconde d'avant.
+        var band: Float = 0, all: Float = 0
+        for k in (n - 2)...(n + 3) {
+            band += at(inGuard, k)
+            all += at(overall, k - lag)
+        }
+        band -= 6 * bandBefore / 578
+        all -= 6 * allBefore / 578
+        guard all > 0, band >= 0.10 * all else { return nil }
+        lastGuard = n
+        for k in (n - 12)...(n + 22) {
+            let slot = k & (SnapDetector.size - 1)
+            guardPeak[slot] = min(guardPeak[slot], mean)
+        }
+        return Double((n - lag) * hop) / rate
     }
 }

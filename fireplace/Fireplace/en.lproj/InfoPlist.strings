@@ -1,2 +1,3 @@
 /* English */
 "NSMicrophoneUsageDescription" = "Fireplace listens for finger snaps to put the fire out and light it again. The sound is analysed on your iPhone: nothing is recorded, nothing is sent.";
+"NSCameraUsageDescription" = "Fireplace looks for your face with the front camera so the fireplace keeps its depth as you move your head. The picture is analysed on your iPhone: nothing is recorded, nothing is sent.";

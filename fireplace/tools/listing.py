@@ -21,7 +21,7 @@ FR = {
     "subtitle": "Un feu et un chat dans le pli",
     "promo": "Pliez l'iPhone Duo à moitié : le volet debout devient le mur et le feu, le volet couché devient le sol, "
              "avec un chat qui dort sur le tapis.",
-    "keywords": "cheminée,feu,chat,ambiance,cosy,détente,crépitement,hiver,noël,pliable,duo,sommeil,ronron,veille",
+    "keywords": "cheminée,feu,chat,chien,teckel,ambiance,cosy,détente,crépitement,hiver,noël,pliable,duo,sommeil",
     "description": (
         "Un feu de cheminée qui se plie en deux.\n\n"
         "Pliez l'iPhone Duo à moitié et posez-le sur la table. Le volet debout devient le mur : une cheminée en briques, "
@@ -38,11 +38,14 @@ FR = {
         "sur l'appareil : rien n'est enregistré, rien n'est envoyé.\n\n"
         "DU RELIEF\n"
         "• Tournez un peu le téléphone : le foyer se creuse. On voit une joue de la cheminée, puis l'autre, "
-        "les bûches devant les flammes, comme dans une vraie niche.\n\n"
-        "LE CHAT\n"
-        "• Il respire, remue une oreille, rêve en bougeant une patte.\n"
-        "• Caressez-le : il ronronne, et on le sent sous le doigt.\n"
-        "• Vous préférez le feu seul ? Le chat peut aller dormir ailleurs.\n\n"
+        "les bûches devant les flammes, comme dans une vraie niche.\n"
+        "• En option, le relief suit votre tête : penchez-vous d'un côté, le foyer se découvre, sans toucher au "
+        "téléphone. La caméra de devant ne cherche que votre visage, sur l'appareil : rien n'est enregistré, rien n'est envoyé.\n\n"
+        "SUR LE TAPIS : UN CHAT, OU UN TECKEL\n"
+        "• Le chat respire, remue une oreille, rêve en bougeant une patte. Caressez-le : il ronronne, et on le sent sous le doigt.\n"
+        "• Plutôt chien ? Un teckel nain prend sa place, de tout son long. Caressez-le : il bat de la queue.\n"
+        "• Tirez le tapis du doigt, où vous voulez devant le feu : il se plisse quand on le pousse, et le dormeur part avec lui.\n"
+        "• Vous préférez le feu seul ? Le tapis peut rester vide.\n\n"
         "POUR LA SOIRÉE, POUR LA NUIT\n"
         "• Une horloge au mur donne l'heure : sur la table de nuit, l'iPhone Duo fait aussi pendule, "
         "même quand il ne reste que des braises.\n"
@@ -50,7 +53,7 @@ FR = {
         "• Une veille de 15 minutes : le feu retombe en braises, puis l'écran peut s'éteindre.\n"
         "• Rien devant le feu : les réglages n'apparaissent que si on touche l'écran, et s'effacent seuls.\n\n"
         "FIREPLACE+ (ACHAT UNIQUE, FACULTATIF)\n"
-        "• Le décor de Noël : guirlande lumineuse sur l'arche, cadeaux près du tapis, bonnet pour le chat, "
+        "• Le décor de Noël : guirlande lumineuse sur l'arche, cadeaux près du tapis, bonnet pour le chat ou le chien, "
         "et une boîte à musique qui joue « Douce nuit ».\n"
         "• Les veilles longues : 30 minutes, 1 heure, 2 heures.\n"
         "• Les ambiances à venir, sans rien repayer. Pas d'abonnement.\n\n"
@@ -67,7 +70,7 @@ EN = {
     "subtitle": "A fire and a cat in the fold",
     "promo": "Half-fold your iPhone Duo: the upright half becomes the wall and the fire, the flat half becomes the floor, "
              "with a cat asleep on the rug.",
-    "keywords": "fire,cat,cosy,ambience,relax,crackling,winter,christmas,foldable,duo,sleep,purr,yule,log,flames",
+    "keywords": "fire,cat,dog,dachshund,cosy,ambience,relax,crackling,winter,christmas,foldable,duo,sleep,yule,log",
     "description": (
         "A fireplace that folds in two.\n\n"
         "Half-fold your iPhone Duo and set it on the table. The upright half becomes the wall: a brick fireplace, "
@@ -84,11 +87,14 @@ EN = {
         "on the device: nothing is recorded, nothing is sent.\n\n"
         "REAL DEPTH\n"
         "• Turn the phone a little: the firebox opens up. You see one cheek of the fireplace, then the other, "
-        "the logs in front of the flames, as in a real recess.\n\n"
-        "THE CAT\n"
-        "• It breathes, flicks an ear, twitches a paw in its dreams.\n"
-        "• Stroke it: it purrs, and you can feel it under your finger.\n"
-        "• Prefer the fire alone? The cat can go and sleep somewhere else.\n\n"
+        "the logs in front of the flames, as in a real recess.\n"
+        "• Optionally, the 3D view follows your head: lean to one side and the firebox opens up, without touching "
+        "the phone. The front camera only looks for your face, on the device: nothing is recorded, nothing is sent.\n\n"
+        "ON THE RUG: A CAT, OR A DACHSHUND\n"
+        "• The cat breathes, flicks an ear, twitches a paw in its dreams. Stroke it: it purrs, and you can feel it under your finger.\n"
+        "• More of a dog person? A miniature dachshund takes its place, stretched out. Stroke it: its tail wags.\n"
+        "• Drag the rug with a finger, wherever you like in front of the fire: it wrinkles when pushed, and the sleeper goes with it.\n"
+        "• Prefer the fire alone? The rug can stay empty.\n\n"
         "FOR THE EVENING, FOR THE NIGHT\n"
         "• A clock on the wall tells the time: on the bedside table, your iPhone Duo doubles as a clock, "
         "even when the fire is down to embers.\n"
@@ -96,7 +102,7 @@ EN = {
         "• A 15-minute sleep timer: the fire dies down to embers, then the screen may turn off.\n"
         "• Nothing in front of the fire: the settings only appear when you tap the screen, and fade on their own.\n\n"
         "FIREPLACE+ (ONE-TIME PURCHASE, OPTIONAL)\n"
-        "• The Christmas décor: fairy lights on the arch, presents by the rug, a hat for the cat, "
+        "• The Christmas décor: fairy lights on the arch, presents by the rug, a hat for the cat or the dog, "
         "and a music box that plays Silent Night.\n"
         "• Long sleep timers: 30 minutes, 1 hour, 2 hours.\n"
         "• The ambiences to come, at no extra cost. No subscription.\n\n"
@@ -116,12 +122,22 @@ LOCALES = {
 
 # « Nouveautés de cette version » : demandé par Apple pour toute mise à jour (pas pour la première version).
 _NEWS = {
-    "fr": "• Une horloge au mur, à gauche de la cheminée : l'iPhone Duo donne l'heure, même quand il ne reste que des braises.\n"
+    "fr": "• Un teckel nain peut prendre la place du chat sur le tapis : le bouton Chat passe du chat au chien, puis à personne. "
+          "Caressez-le : il bat de la queue.\n"
+          "• Le tapis se tire du doigt, et se plisse quand on le pousse.\n"
+          "• Les claquements de doigts sont entendus même quand le feu joue fort.\n"
+          "• Le relief va maintenant dans le bon sens quand on tourne l'iPhone Duo. En option (bouton 3D), il suit votre tête.\n"
+          "• Une horloge au mur, à gauche de la cheminée : l'iPhone Duo donne l'heure.\n"
           "• Des craquements refaits, plus proches du bois qui claque dans un vrai feu.\n\n"
-          "Merci pour vos retours : ces deux idées viennent de vous.",
-    "en": "• A clock on the wall, left of the fireplace: your iPhone Duo tells the time, even when the fire is down to embers.\n"
+          "Merci pour vos retours : tout ceci vient de vous.",
+    "en": "• A miniature dachshund can take the cat's place on the rug: the Cat button goes from cat to dog, then to nobody. "
+          "Stroke it: its tail wags.\n"
+          "• Drag the rug with a finger: it wrinkles when pushed.\n"
+          "• Finger snaps are now heard even when the fire plays loud.\n"
+          "• The parallax now goes the right way when you turn your iPhone Duo. Optionally (3D button), it follows your head.\n"
+          "• A clock on the wall, left of the fireplace: your iPhone Duo tells the time.\n"
           "• Reworked crackling, closer to wood snapping in a real fire.\n\n"
-          "Thank you for the feedback: both ideas came from you.",
+          "Thank you for the feedback: all of this came from you.",
 }
 WHATS_NEW = {code: _NEWS[lang] for code, (_, lang) in LOCALES.items()}
 
@@ -132,27 +148,34 @@ BETA_NOTES = {
              "Tournez un peu le téléphone : le foyer doit prendre du relief. Fermez le Duo : l'écran extérieur invite à le rouvrir. "
              "Nouveau : le réglage « Clac ». Une fois allumé, claquez deux fois des doigts pour éteindre le feu, une fois "
              "(ou un doigt sur l'écran) pour le rallumer. Dites-nous s'il vous entend bien, et s'il lui arrive de s'éteindre tout seul. "
-             "Nouveau dans la 1.1 : une horloge au mur, à gauche de la cheminée, et des craquements refaits. "
+             "Nouveau dans la 1.1 : une horloge au mur, des craquements refaits, un teckel au choix à la place du chat "
+             "(bouton Chat), un tapis qu'on tire du doigt, et le bouton 3D : le relief suit votre tête, vue par la caméra de "
+             "devant. Dites-nous si le relief va dans le bon sens, téléphone tourné puis tête penchée, de gauche à droite "
+             "et de haut en bas, et si les claquements de doigts passent le son à fond. "
              "Dites-nous si le crépitement et le ronronnement sonnent juste, et si l'app chauffe ou consomme trop.",
     "en-US": "Please try: on iPhone Duo, half-fold it and set it down like a laptop (wall on top, floor below). "
              "Tap the fire to stoke it, stroke the cat, tap elsewhere for the settings (sound, cat, sleep timer). "
              "Turn the phone a little: the firebox should gain depth. Close the Duo: the outer screen invites you to open it again. "
              "New: the Snap setting. Once it is on, snap your fingers twice to put the fire out, once (or tap the screen) "
              "to light it again. Tell us whether it hears you well, and whether the fire ever goes out by itself. "
-             "New in 1.1: a clock on the wall, left of the fireplace, and reworked crackling. "
+             "New in 1.1: a clock on the wall, reworked crackling, a dachshund you can choose instead of the cat (Cat button), "
+             "a rug you can drag, and the 3D button: the parallax follows your head, seen by the front camera. Tell us "
+             "whether the parallax goes the right way, turning the phone and then leaning your head, left to right and up "
+             "and down, and whether finger snaps are heard with the sound all the way up. "
              "Tell us whether the crackling and the purring sound right, and whether the app runs hot or drains the battery.",
 }
 
 REVIEW = (
-    "Fireplace is an ambience app: a fireplace with a live, procedurally drawn fire and a sleeping cat. "
+    "Fireplace is an ambience app: a fireplace with a live, procedurally drawn fire and a sleeping cat or dog. "
     "No account, no ads, no data collected. One optional non-consumable purchase, Fireplace+ (StoreKit 2).\n\n"
     "WHAT TO TRY\n"
     "1. Launch the app: the fire burns and crackles (turn the volume up; the sound follows the silent switch).\n"
     "2. Tap the fire: the flames jump, sparks fly, you hear a burst of crackling and feel a haptic tap.\n"
-    "3. Stroke the cat on the rug with a finger: it purrs (sound and haptics) and its tail swishes.\n"
-    "4. Tap anywhere else: five buttons appear at the bottom for five seconds. Sound on/off, Cat on/off, "
-    "Sleep timer (15 minutes, off), Snap, Xmas. When the timer ends the fire dies down to embers and the screen "
-    "is allowed to sleep; tap the screen to light it again.\n"
+    "3. Stroke the cat on the rug with a finger: it purrs (sound and haptics) and its tail swishes. Drag the rug "
+    "itself: it moves over the floor and wrinkles ahead of the finger.\n"
+    "4. Tap anywhere else: six buttons appear at the bottom for five seconds. Sound on/off, Cat (cat, then a "
+    "miniature dachshund, then nobody), Sleep timer (15 minutes, off), Snap, 3D, Xmas. When the timer ends the fire "
+    "dies down to embers and the screen is allowed to sleep; tap the screen to light it again.\n"
     "5. Fireplace+: tap Xmas (or tap Sleep twice) to open the purchase card. It unlocks the Christmas decorations "
     "(shown behind the card as a preview) and the 30, 60 and 120 minute timers. Restore purchases is on the card. "
     "After the purchase, and when the presents are tapped, a short music box tune plays: Silent Night (1818, public "
@@ -161,7 +184,12 @@ REVIEW = (
     "than a second apart: the fire goes out and the room goes dark. Snap once, or tap the screen: it lights again. "
     "The microphone is used for nothing else, and only while the fire is on screen with this setting on. The sound "
     "is analysed on the device by a small transient detector (an AVAudioEngine input tap); it is never recorded, "
-    "stored or sent, and the setting can be turned off with the same button.\n\n"
+    "stored or sent, and the setting can be turned off with the same button.\n"
+    "7. 3D (optional, off by default): tap 3D; iOS asks for the camera. The front camera is used only to find where "
+    "the user's face is (Vision face rectangles, on the device, about twelve times a second), so that the point of "
+    "view inside the firebox follows the head: lean left or right and you see one side of the firebox, then the "
+    "other. No camera image is shown, recorded, stored or sent. With no face in view the gyroscope is used instead, "
+    "as without the setting, and the same button turns it off.\n\n"
     "IPHONE DUO\n"
     "The app is designed for iPhone Duo half folded and set on a table like a laptop: the picture is cut exactly at "
     "the hinge, the upright half shows the wall and the fireplace (the firebox is drawn in perspective), the half "

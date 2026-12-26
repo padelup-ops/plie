@@ -38,6 +38,8 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         # Une option, éteinte par défaut : deux claquements de doigts éteignent le feu, un seul le rallume (Ears.swift).
         NSMicrophoneUsageDescription: "Fireplace listens for finger snaps to put the fire out and light it again. The sound is analysed on your iPhone: nothing is recorded, nothing is sent."
+        # Une autre option, éteinte par défaut : le relief suit la tête, vue par la caméra de devant (Head.swift).
+        NSCameraUsageDescription: "Fireplace looks for your face with the front camera so the fireplace keeps its depth as you move your head. The picture is analysed on your iPhone: nothing is recorded, nothing is sent."
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.padelup.fireplace

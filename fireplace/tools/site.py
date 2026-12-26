@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(HERE, "..", "..", "clapet", "tools", "site", "fireplace")
 ICON = os.path.join(HERE, "..", "Fireplace", "Assets.xcassets", "AppIcon.appiconset", "icon.png")
 MAIL = "hfreecsapple@gmail.com"
-UPDATED = {"en": "December 23, 2026", "fr": "23 décembre 2026"}
+UPDATED = {"en": "December 26, 2026", "fr": "26 décembre 2026"}
 
 CSS = """
 :root{--night:#120806;--coal:#1d0f0b;--brick:#8f3a24;--ember:#ff8a3c;--flame:#ffc46b;--ash:#e9d8cc;--soft:#b9a093}
@@ -74,9 +74,11 @@ TEXT = {
         "privacy_title": "Privacy Policy",
         "privacy": [
             ("In one sentence", "Fireplace collects nothing, stores nothing on a server and shares nothing."),
-            ("No account, nothing sent", "The app works entirely on your device. It contains no advertising, no analytics and no third-party code. Its only connection is to the App Store, when you look at or buy Fireplace+: the purchase is handled by Apple, and we never see your name or your payment details. The motion sensor that gives the firebox its depth is read on the device and never recorded. If you turn on the finger-snap setting, the microphone is listened to while the fire is on screen, only to recognise that sound: it is analysed on the device, never recorded and never sent."),
-            ("What stays on your device", "Your three settings (sound, cat, whether the first hint was shown) are saved on the device only. Deleting the app deletes them."),
-            ("Camera, microphone, location, contacts", "The app asks for none of them."),
+            ("No account, nothing sent", "The app works entirely on your device. It contains no advertising, no analytics and no third-party code. Its only connection is to the App Store, when you look at or buy Fireplace+: the purchase is handled by Apple, and we never see your name or your payment details. The motion sensor that gives the firebox its depth is read on the device and never recorded."),
+            ("What stays on your device", "Your settings (sound, the cat or the dog, where you left the rug, the options below, whether the first hint was shown) are saved on the device only. Deleting the app deletes them."),
+            ("Microphone", "Only if you turn on the finger-snap setting, which is off until you do. The microphone is then listened to while the fire is on screen, only to recognise that sound: it is analysed on the device, never recorded and never sent. The same button turns it off."),
+            ("Camera", "Only if you turn on the 3D setting, which is off until you do. The front camera then looks for your face while the fire is on screen, only to know where your head is and give the fireplace its depth: the picture is analysed on the device, never shown, never recorded and never sent. The same button turns it off."),
+            ("Location, contacts, photos", "The app asks for none of them."),
             ("Children", "The app is suitable for all ages and collects no data from anyone."),
             ("Changes", "If this policy changes, the new version will be published on this page with its date."),
             ("Contact", 'Questions: <a href="mailto:%s">%s</a>.' % (MAIL, MAIL)),
@@ -113,9 +115,11 @@ TEXT = {
         "privacy_title": "Politique de confidentialité",
         "privacy": [
             ("En une phrase", "Fireplace ne collecte rien, ne stocke rien sur un serveur et ne partage rien."),
-            ("Ni compte, ni envoi", "L'app fonctionne entièrement sur votre appareil. Elle ne contient ni publicité, ni mesure d'audience, ni code d'un tiers. Sa seule connexion est celle de l'App Store, quand vous regardez ou achetez Fireplace+ : l'achat est traité par Apple, et nous ne voyons ni votre nom ni vos moyens de paiement. Le capteur de mouvement qui donne du relief au foyer est lu sur l'appareil et jamais enregistré. Si vous allumez le réglage des claquements de doigts, le micro est écouté tant que le feu est à l'écran, uniquement pour reconnaître ce bruit : le son est analysé sur l'appareil, jamais enregistré, jamais envoyé."),
-            ("Ce qui reste sur votre appareil", "Vos trois réglages (le son, le chat, le fait d'avoir vu le premier conseil) sont enregistrés sur l'appareil uniquement. Supprimer l'app les supprime."),
-            ("Caméra, micro, position, contacts", "L'app n'en demande aucun."),
+            ("Ni compte, ni envoi", "L'app fonctionne entièrement sur votre appareil. Elle ne contient ni publicité, ni mesure d'audience, ni code d'un tiers. Sa seule connexion est celle de l'App Store, quand vous regardez ou achetez Fireplace+ : l'achat est traité par Apple, et nous ne voyons ni votre nom ni vos moyens de paiement. Le capteur de mouvement qui donne du relief au foyer est lu sur l'appareil et jamais enregistré."),
+            ("Ce qui reste sur votre appareil", "Vos réglages (le son, le chat ou le chien, la place où vous avez laissé le tapis, les options ci-dessous, le fait d'avoir vu le premier conseil) sont enregistrés sur l'appareil uniquement. Supprimer l'app les supprime."),
+            ("Micro", "Seulement si vous allumez le réglage des claquements de doigts, éteint tant que vous ne l'avez pas choisi. Le micro est alors écouté tant que le feu est à l'écran, uniquement pour reconnaître ce bruit : le son est analysé sur l'appareil, jamais enregistré, jamais envoyé. Le même bouton l'éteint."),
+            ("Caméra", "Seulement si vous allumez le réglage 3D, éteint tant que vous ne l'avez pas choisi. La caméra de devant cherche alors votre visage tant que le feu est à l'écran, uniquement pour savoir où est votre tête et donner son relief à la cheminée : l'image est analysée sur l'appareil, jamais affichée, jamais enregistrée, jamais envoyée. Le même bouton l'éteint."),
+            ("Position, contacts, photos", "L'app n'en demande aucun."),
             ("Enfants", "L'app convient à tous les âges et ne collecte de données sur personne."),
             ("Modifications", "Si cette politique change, la nouvelle version sera publiée sur cette page avec sa date."),
             ("Contact", 'Une question : <a href="mailto:%s">%s</a>.' % (MAIL, MAIL)),

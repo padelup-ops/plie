@@ -10,7 +10,8 @@ import AVFoundation
 // avec un aperçu du feu coupé au milieu de l'écran.
 //
 // Le dessin lui-même est dans Web/index.html (un seul shader). Ici : la coque, la charnière, les sons,
-// les vibrations, la veille, les claquements de doigts (Ears.swift) et les réglages.
+// les vibrations, la veille, les claquements de doigts (Ears.swift), le relief qui suit le regard (Head.swift)
+// et les réglages.
 
 @main
 struct FireplaceApp: App {
@@ -82,8 +83,7 @@ struct RootView: View {
                     }
                     if hearth.showHint {
                         // Les claquements de doigts ne sont rappelés que s'ils sont en route.
-                        Text(T("Touchez le feu pour l'attiser.\nCaressez le chat.", "Tap the fire to stoke it.\nStroke the cat.")
-                             + (hearth.snapOn ? T("\nClaquez deux fois des doigts : le feu s'éteint.", "\nSnap your fingers twice: the fire goes out.") : ""))
+                        Text(hearth.hint)
                             .font(.system(.callout, design: .rounded).weight(.semibold))
                             .multilineTextAlignment(.center)
                             .foregroundStyle(.white.opacity(0.92))
@@ -142,20 +142,25 @@ struct RootView: View {
 
 // MARK: - Les réglages
 //
-// Cinq boutons, qui n'apparaissent que si on touche l'écran ailleurs que sur le feu ou le chat,
+// Six boutons, qui n'apparaissent que si on touche l'écran ailleurs que sur le feu, le tapis ou l'animal,
 // et qui s'effacent seuls : rien ne doit rester devant le feu.
 
 struct Controls: View {
     @Environment(Hearth.self) private var hearth
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             ControlButton(symbol: hearth.soundOn ? "speaker.wave.2.fill" : "speaker.slash.fill",
                           label: T("Son", "Sound"), on: hearth.soundOn) { hearth.toggleSound() }
-            ControlButton(symbol: "cat.fill", label: T("Chat", "Cat"), on: hearth.catOn) { hearth.toggleCat() }
+            // Qui dort sur le tapis : le chat, puis le teckel, puis personne.
+            ControlButton(symbol: hearth.pet == .dog ? "dog.fill" : (hearth.pet == .cat ? "cat.fill" : "pawprint.fill"),
+                          label: hearth.pet == .dog ? T("Chien", "Dog") : (hearth.pet == .cat ? T("Chat", "Cat") : T("Seul", "None")),
+                          on: hearth.pet != .nobody) { hearth.cyclePet() }
             ControlButton(symbol: "moon.zzz.fill", label: hearth.timerLabel, on: hearth.timerEnd != nil) { hearth.cycleTimer() }
             // Deux claquements de doigts éteignent le feu, un seul le rallume (le micro est demandé à ce moment-là).
             ControlButton(symbol: "ear.fill", label: T("Clac", "Snap"), on: hearth.snapOn) { hearth.toggleSnap() }
+            // Le relief suit le regard (la caméra est demandée à ce moment-là).
+            ControlButton(symbol: "view.3d", label: "3D", on: hearth.headOn) { hearth.toggleHead() }
             ControlButton(symbol: "gift.fill", label: T("Noël", "Xmas"), on: hearth.xmasOn) { hearth.toggleXmas() }
         }
         .padding(10)
@@ -188,7 +193,7 @@ struct ControlButton: View {
                     .minimumScaleFactor(0.7)
             }
             .foregroundStyle(on ? Self.ember : Color.white.opacity(0.55))
-            .frame(minWidth: 52, maxWidth: 72, minHeight: 62, maxHeight: 62)
+            .frame(minWidth: 46, maxWidth: 72, minHeight: 62, maxHeight: 62)
             .background(Color.white.opacity(on ? 0.10 : 0.04), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .contentShape(Rectangle())
         }

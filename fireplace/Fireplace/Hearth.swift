@@ -9,11 +9,20 @@ import UIKit
 //
 // Tout ce qui vit autour du dessin : les réglages, la veille, les sons, les vibrations, la charnière.
 
+/// Qui dort sur le tapis : le chat, le teckel, ou personne.
+enum Pet: String {
+    case cat, dog
+    case nobody = "none"
+}
+
 @Observable
 final class Hearth {
     // Les réglages, gardés d'un lancement à l'autre.
     private(set) var soundOn: Bool
-    private(set) var catOn: Bool
+    private(set) var pet: Pet
+    /// Le relief suit le regard : la caméra de devant dit où est le visage, et l'œil du dessin s'y met.
+    /// Éteint tant qu'on ne l'a pas demandé ; l'image reste sur l'appareil.
+    private(set) var headOn: Bool
     /// Le décor de Noël est mis (il fait partie de Fireplace+).
     private(set) var xmasOn = false
     /// La carte de Fireplace+ est affichée.
@@ -65,6 +74,9 @@ final class Hearth {
     @ObservationIgnored private let sounds = Sounds()
     @ObservationIgnored private let motion = Motion()
     @ObservationIgnored private let ears = Ears()
+    @ObservationIgnored private let head = Head()
+    /// La caméra voit un visage : c'est lui qui place l'œil, plus le gyroscope.
+    @ObservationIgnored private var headLeads = false
     /// L'heure du dernier claquement resté seul, sur l'horloge du micro.
     @ObservationIgnored private var lastSnap = -10.0
     /// On n'écoute pas tout de suite après avoir éteint ou rallumé : le geste est fini.
@@ -89,15 +101,28 @@ final class Hearth {
     init() {
         let saved = UserDefaults.standard
         soundOn = saved.object(forKey: "sound") as? Bool ?? true
-        catOn = saved.object(forKey: "cat") as? Bool ?? true
-        // Le micro a pu être refusé depuis, dans Réglages : l'option retombe.
+        if let kept = saved.string(forKey: "pet").flatMap(Pet.init(rawValue:)) {
+            pet = kept
+        } else {
+            // Avant le teckel, le réglage ne disait que si le chat était là.
+            pet = (saved.object(forKey: "cat") as? Bool ?? true) ? .cat : .nobody
+        }
+        // Le micro ou la caméra ont pu être refusés depuis, dans Réglages : l'option retombe.
         snapOn = saved.bool(forKey: "snap") && Ears.allowed
+        headOn = saved.bool(forKey: "head") && Head.allowed
         bridge.hearth = self
         ears.onSnap = { [weak self] time in self?.snapped(at: time) }
         ears.onSessionChange = { [weak self] in self?.sounds.resume() }
         motion.onTilt = { [weak self] x, y in
-            self?.js(String(format: "setTilt(%.3f, %.3f)", x, y))
+            guard let self, !self.headLeads else { return }
+            self.js(String(format: "setTilt(%.3f, %.3f)", x, y))
         }
+        head.onEye = { [weak self] x, y in
+            guard let self, self.headOn else { return }
+            self.headLeads = true
+            self.js(String(format: "setTilt(%.3f, %.3f)", x, y))
+        }
+        head.onLost = { [weak self] in self?.headLost() }
         powerWatch = NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { [weak self] _ in
             self?.pushRate()
         }
@@ -135,13 +160,15 @@ final class Hearth {
     }
 
     /// Un message de la scène : elle est prête, ou un doigt a touché quelque chose.
-    func received(_ type: String, on: Bool) {
+    func received(_ type: String, on: Bool, x: Double = 0, y: Double = 0) {
         switch type {
         case "ready":
             ready = true
             pushFold()
             pushRate()
-            js("setCat(\(catOn))")
+            js("setPet('\(pet.rawValue)')")
+            // Le tapis est resté là où on l'avait tiré.
+            js(String(format: "setRug(%.4f, %.4f)", defaults.double(forKey: "rugX"), defaults.double(forKey: "rugY")))
             js("setXmas(\(xmasOn))")
             js("setLevel(\(asleep ? 0 : 1))")
             js("setOut(\(out))")
@@ -149,6 +176,7 @@ final class Hearth {
             pushPaused()
             updateMotion()
             updateEars()
+            updateHead()
             updateWake()
             updateXmas()
             staged()
@@ -167,6 +195,11 @@ final class Hearth {
             if plus && xmasOn { playMusic() }
         case "lit":
             coverLit = on
+        case "rug":
+            // Le tapis a été tiré du doigt : on retient sa place.
+            defaults.set(x, forKey: "rugX")
+            defaults.set(y, forKey: "rugY")
+            hideHint()
         default:
             break
         }
@@ -228,6 +261,7 @@ final class Hearth {
         if other != foreign { foreign = other }
         guard now != cover else { return }
         cover = now
+        updateHead()
         if now {
             showControls = false
             hideHint()
@@ -284,6 +318,7 @@ final class Hearth {
         pushPaused()
         updateMotion()
         updateEars()
+        updateHead()
         if now {
             // La veille a pu sonner pendant l'absence.
             if let end = timerEnd, end <= Date() { fallAsleep() }
@@ -329,24 +364,25 @@ final class Hearth {
         lastSnap = -10
     }
 
-    /// Le chat ronronne tant qu'on le caresse, et encore un instant après.
+    /// Le chat ronronne tant qu'on le caresse, et encore un instant après. Le teckel, lui, bat de la queue.
     private func petting(_ on: Bool) {
-        let wanted = on && active && !cover && !out
-        sounds.setPurr(wanted && soundOn ? 0.9 : 0)
+        let wanted = on && active && !cover && !out && pet != .nobody
+        sounds.setPurr(wanted && soundOn && pet == .cat ? 0.9 : 0)
         guard wanted else {
             if purring { purr.stop() }
             purring = false
             return
         }
         hideHint()
-        // Le ronronnement se sent aussi sous le doigt, battement par battement, en même temps que le son.
+        // Le ronronnement se sent aussi sous le doigt, battement par battement, en même temps que le son ;
+        // la queue du chien, elle, bat le tapis à petits coups.
         purring = true
-        purr.start(at: sounds.purrTime)
+        purr.start(at: sounds.purrTime, wagging: pet == .dog)
     }
 
-    /// Le doigt se pose sur le chat, ou le quitte.
+    /// Le doigt se pose sur l'animal, ou le quitte.
     private func touching(_ on: Bool) {
-        guard active, !cover, !out else { return }
+        guard active, !cover, !out, pet != .nobody else { return }
         // Un petit coup sourd quand le doigt arrive ; puis le ronronnement est plein sous le doigt, plus léger sans lui.
         if on { Haptics.touch() }
         purr.press(on)
@@ -390,12 +426,58 @@ final class Hearth {
         setControls(true)
     }
 
-    func toggleCat() {
-        catOn.toggle()
-        defaults.set(catOn, forKey: "cat")
-        js("setCat(\(catOn))")
-        if !catOn { petting(false) }
+    /// Le bouton de l'animal : le chat, puis le teckel, puis personne.
+    func cyclePet() {
+        switch pet {
+        case .cat: pet = .dog
+        case .dog: pet = .nobody
+        case .nobody: pet = .cat
+        }
+        defaults.set(pet.rawValue, forKey: "pet")
+        petting(false)
+        js("setPet('\(pet.rawValue)')")
         setControls(true)
+    }
+
+    // MARK: Le relief qui suit le regard
+
+    /// Le bouton : la première fois, le système demande la caméra.
+    func toggleHead() {
+        setControls(true)
+        if headOn {
+            headOn = false
+            defaults.set(false, forKey: "head")
+            updateHead()
+            say(nil)
+            return
+        }
+        Head.ask { [weak self] granted in
+            guard let self else { return }
+            guard granted else {
+                self.say(T("La caméra est refusée. Pour le relief qui suit le regard, autorisez-la dans Réglages › Fireplace.",
+                           "The camera is off. For the 3D view that follows you, allow it in Settings › Fireplace."))
+                return
+            }
+            self.headOn = true
+            self.defaults.set(true, forKey: "head")
+            self.updateHead()
+            self.say(T("Le relief suit votre regard : bougez la tête.\nL'image de la caméra ne quitte pas l'iPhone.",
+                       "The 3D view follows your head: move a little.\nThe camera image never leaves your iPhone."))
+        }
+    }
+
+    /// La caméra ne regarde que devant le feu, l'app au premier plan.
+    private func updateHead() {
+        let on = headOn && active && !cover && ready && shot.isEmpty
+        head.watch(on, over: web?.layer)
+        if !on { headLost() }
+    }
+
+    /// Plus de visage devant la caméra (ou la caméra est refermée) : le gyroscope reprend la main.
+    private func headLost() {
+        guard headLeads else { return }
+        headLeads = false
+        motion.again()
     }
 
     // MARK: Les claquements de doigts
@@ -429,6 +511,9 @@ final class Hearth {
 
     /// Le micro n'est ouvert que devant le feu, l'app au premier plan.
     private func updateEars() {
+        // Tant qu'on écoute, le feu joue sans la bande où claque un doigt : le micro, à deux doigts du haut-parleur,
+        // n'y entend plus que le doigt (voir Ears.swift).
+        sounds.guarded = snapOn
         ears.listen(snapOn && active && !cover && ready && shot.isEmpty)
     }
 
@@ -651,6 +736,19 @@ final class Hearth {
         if showHint { showHint = false }
     }
 
+    /// Les gestes à connaître, la première fois. Les claquements de doigts ne sont rappelés que s'ils sont en route.
+    var hint: String {
+        var lines = [T("Touchez le feu pour l'attiser.", "Tap the fire to stoke it.")]
+        switch pet {
+        case .cat: lines.append(T("Caressez le chat.", "Stroke the cat."))
+        case .dog: lines.append(T("Caressez le chien.", "Stroke the dog."))
+        case .nobody: break
+        }
+        lines.append(T("Tirez le tapis du doigt.", "Drag the rug with a finger."))
+        if snapOn { lines.append(T("Claquez deux fois des doigts : le feu s'éteint.", "Snap your fingers twice: the fire goes out.")) }
+        return lines.joined(separator: "\n")
+    }
+
     // MARK: Les captures d'écran
 
     /// Fige l'app sur l'écran demandé par `-shot`.
@@ -663,8 +761,11 @@ final class Hearth {
         case "embers":
             js("still(31.4, 0.04)")
         case "alone":
-            js("setCat(false)")
+            js("setPet('none')")
             js("still(47.0, 1)")
+        case "dog":
+            js("setPet('dog')")
+            js("still(31.4, 1)")
         case "hint":
             js("still(12.0, 1)")
             showHint = true
@@ -689,7 +790,7 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
-        hearth?.received(type, on: body["on"] as? Bool ?? false)
+        hearth?.received(type, on: body["on"] as? Bool ?? false, x: body["x"] as? Double ?? 0, y: body["y"] as? Double ?? 0)
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
@@ -710,6 +811,8 @@ struct FireView: UIViewRepresentable {
 /// Le feu et le ronronnement tournent en boucle ; les craquements se jouent une fois.
 final class Sounds {
     private let fire = Sounds.player("fire", loops: true)
+    /// Le même feu, sans la bande étroite où l'on écoute les claquements de doigts (tools/sounds.py, `guarded`).
+    private let fireSnap = Sounds.player("fire-snap", loops: true)
     private let purr = Sounds.player("purr", loops: true)
     private let crackles = ["crackle1", "crackle2", "crackle3"].compactMap { Sounds.player($0, loops: false) }
     private let music = Sounds.player("musicbox", loops: false)
@@ -728,8 +831,23 @@ final class Sounds {
         return player
     }
 
+    /// Les claquements de doigts sont écoutés : le feu passe à sa version qui leur laisse la place, sans s'arrêter.
+    var guarded = false {
+        didSet {
+            guard guarded != oldValue, let before = oldValue ? (fireSnap ?? fire) : fire, let after = burning,
+                  before !== after, before.isPlaying, fireVolume > 0 else { return }
+            after.currentTime = before.currentTime
+            after.volume = fireVolume
+            after.play()
+            before.pause()
+        }
+    }
+
+    /// Le feu qui joue en ce moment.
+    private var burning: AVAudioPlayer? { guarded ? (fireSnap ?? fire) : fire }
+
     func setFire(_ volume: Float, over seconds: TimeInterval) {
-        guard let fire else { return }
+        guard let fire = burning else { return }
         fireTurn += 1
         fireVolume = volume
         if volume > 0 {
@@ -751,7 +869,7 @@ final class Sounds {
 
     /// Le micro vient de s'ouvrir ou de se refermer : le système a pu couper le feu au passage, on le relance.
     func resume() {
-        guard let fire, fireVolume > 0, !fire.isPlaying else { return }
+        guard let fire = burning, fireVolume > 0, !fire.isPlaying else { return }
         fire.play()
     }
 
@@ -848,26 +966,27 @@ final class Purr {
     private var turn = 0
     private var pressed = true
 
-    /// Le chat se met à ronronner ; `time` dit où en est le son dans sa boucle.
-    func start(at time: TimeInterval) {
+    /// Le chat se met à ronronner ; `time` dit où en est le son dans sa boucle. `wagging` : c'est le teckel, qui ne
+    /// ronronne pas mais bat de la queue sur le tapis.
+    func start(at time: TimeInterval, wagging: Bool = false) {
         turn += 1
         halt()
         guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else {
-            fallback()
+            fallback(every: wagging ? Purr.wag / 2 : 0.085)
             return
         }
         do {
             let engine = try ready()
             try engine.start()
-            let pattern = try CHHapticPattern(events: Purr.events(from: time), parameters: [])
+            let pattern = try CHHapticPattern(events: wagging ? Purr.thumps() : Purr.events(from: time), parameters: [])
             let player = try engine.makeAdvancedPlayer(with: pattern)
             player.loopEnabled = true
-            player.loopEnd = Purr.period
+            player.loopEnd = wagging ? Purr.wag : Purr.period
             try player.start(atTime: CHHapticTimeImmediate)
             self.player = player
             press(pressed)
         } catch {
-            fallback()
+            fallback(every: wagging ? Purr.wag / 2 : 0.085)
         }
     }
 
@@ -918,9 +1037,22 @@ final class Purr {
     }
 
     /// Sans moteur de vibrations fines : de petits coups réguliers.
-    private func fallback() {
+    private func fallback(every interval: TimeInterval) {
         Haptics.purr()
-        clock = Timer.scheduledTimer(withTimeInterval: 0.085, repeats: true) { _ in Haptics.purr() }
+        clock = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { _ in Haptics.purr() }
+    }
+
+    /// Un aller et retour de la queue du teckel : le dessin la fait battre au même rythme (index.html, `dog`).
+    private static let wag = 2 * Double.pi / 11
+
+    /// La queue touche le tapis d'un côté, puis de l'autre : deux petits coups sourds par aller et retour.
+    private static func thumps() -> [CHHapticEvent] {
+        [(0.0, Float(0.62)), (wag / 2, Float(0.50))].map { beat in
+            CHHapticEvent(eventType: .hapticTransient, parameters: [
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: beat.1),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.18)
+            ], relativeTime: beat.0)
+        }
     }
 
     /// Les battements d'une respiration entière, en partant de l'instant `offset` de la boucle du son.
@@ -986,7 +1118,10 @@ final class Motion {
     private var orientation: UIInterfaceOrientation = .portrait
     private var orientationAt: TimeInterval = -10
     /// L'image est sur l'écran intérieur du Duo. Le gyroscope, lui, parle dans le repère du téléphone fermé : vu de
-    /// l'intérieur, ses axes sont retournés et croisés (essayé sur l'appareil : pencher à gauche faisait descendre).
+    /// l'intérieur, ses axes sont croisés, et celui qui sort de l'écran est retourné. Essayé deux fois sur l'appareil :
+    /// sans rien changer, tourner le téléphone faisait monter et le pencher faisait glisser de côté ; avec les deux
+    /// axes croisés et inversés, tourner l'écran vers la droite montrait la joue gauche du foyer. Il faut donc les
+    /// croiser sans les inverser.
     var inner = false {
         didSet {
             guard inner != oldValue else { return }
@@ -1003,6 +1138,12 @@ final class Motion {
             guard let self, let motion else { return }
             self.read(motion)
         }
+    }
+
+    /// Autre chose a placé l'œil entre-temps (le regard suivi par la caméra) : à la prochaine mesure, on redit où il est.
+    func again() {
+        sentX = 9
+        sentY = 9
     }
 
     func stop() {
@@ -1029,7 +1170,7 @@ final class Motion {
         // La rotation dans le repère de l'écran qu'on regarde : autour de son axe horizontal, de son axe vertical,
         // et autour de la perpendiculaire à l'écran.
         var rate = (x: motion.rotationRate.x, y: motion.rotationRate.y, z: motion.rotationRate.z)
-        if inner { rate = (x: -rate.y, y: -rate.x, z: -rate.z) }
+        if inner { rate = (x: rate.y, y: rate.x, z: -rate.z) }
         var across = rate.x
         var along = rate.y
         switch orientation {
@@ -1051,7 +1192,7 @@ final class Motion {
         let ease = exp(-dt / 6.0)
         turn = max(-0.6, min(0.6, (turn + around * dt) * ease))
         nod = max(-0.6, min(0.6, (nod + across * dt) * ease))
-        // Tourner l'écran vers la droite, c'est se retrouver à sa gauche.
+        // Tourner l'écran vers la droite, c'est se retrouver à sa gauche : on doit voir la joue droite du foyer.
         let x = max(-1, min(1, -turn / 0.30))
         let y = max(-1, min(1, nod / 0.30))
         if abs(x - sentX) > 0.004 || abs(y - sentY) > 0.004 {
