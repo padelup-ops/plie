@@ -17,8 +17,14 @@ réglages et les détails de l'achat sont ensuite déposés par `tools/release.p
 Le flux `.github/workflows/carrure-testflight.yml` compile sur les branches `claude/**` et n'envoie sur TestFlight que
 depuis `main`. `tools/fiche.py` ne fait que lire l'état du compte (identifiant, app, achat).
 
-Reste à faire à la main sur App Store Connect : la « Confidentialité de l'app » (répondre « aucune donnée collectée »),
-que l'API ne permet pas de remplir. L'envoi à la vérification se fait en passant `"submit"` à `true` dans
+Reste à faire à la main sur App Store Connect, car l'API ne le permet pas :
+
+- la « Confidentialité de l'app » : répondre « aucune donnée collectée » ;
+- la déclaration « dispositif médical réglementé », exigée depuis 2026 pour la catégorie Forme et santé :
+  Informations sur l'app, « App Store Regulations & Permits », « Declare Regulated Medical Device », répondre « Non »
+  pour chaque région (Carrure n'est ni autorisée ni enregistrée comme dispositif médical). Sans elle, Apple refuse
+  l'envoi avec `CANNOT_SUBMIT_MISSING_REGULATED_MEDICAL_DEVICE_APP_DECLARATION`. Rôle requis : titulaire du compte ou admin.
+ L'envoi à la vérification se fait en passant `"submit"` à `true` dans
 `store/release.json`.
 
 ## Adresses
