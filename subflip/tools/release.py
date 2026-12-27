@@ -62,11 +62,12 @@ AGE_LEVELS = {"alcoholTobaccoOrDrugUseOrReferences", "contests", "gamblingSimula
               "horrorOrFearThemes", "matureOrSuggestiveThemes", "medicalOrTreatmentInformation",
               "profanityOrCrudeHumor", "sexualContentGraphicAndNudity", "sexualContentOrNudity",
               "violenceCartoonOrFantasy", "violenceRealistic", "violenceRealisticProlongedGraphicOrSadistic"}
-AGE_YES_NO = {"advertising", "ageAssurance", "gambling", "healthOrWellnessTopics", "lootBox", "messagingAndChat",
-              "parentalControls", "unrestrictedWebAccess", "userGeneratedContent"}
+AGE_YES_NO = {"advertising", "ageAssurance", "datingAndRelationships", "gambling", "healthOrWellnessTopics", "lootBox",
+              "messagingAndChat", "parentalControls", "sharedLocation", "socialMedia", "socialMediaAgeRestricted",
+              "unrestrictedWebAccess", "userGeneratedContent"}
 # Des réglages facultatifs, pas des questions : laissés tels quels.
-AGE_FREE = {"ageRatingOverride", "ageRatingOverrideV2", "developerAgeRatingInfoUrl", "kidsAgeBand",
-            "koreaAgeRatingOverride", "seventeenPlus"}
+AGE_FREE = {"ageRatingOverride", "ageRatingOverrideV2", "developerAgeRatingInfoUrl", "gracRatingClassificationNumber",
+            "kidsAgeBand", "koreaAgeRatingOverride", "seventeenPlus"}
 
 # Les états d'une version : celles qu'on peut encore remplir, celles qui sont chez Apple, celles qui sont sorties.
 EDITABLE = ("PREPARE_FOR_SUBMISSION", "READY_FOR_REVIEW", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED",
@@ -573,16 +574,31 @@ else:
     hand("déclaration sur les contenus de tiers (l'app montre les logos de services connus), dans Informations sur l'app")
 print("SORTIE après validation :", version["attributes"].get("releaseType") or "non précisée")
 
-# 11. Ce qu'Apple ne montre pas à l'outil
-purchase = None
+# 11. L'achat intégré : il doit partir à l'examen avec la première version de l'app
+PENDING = ("PREPARE_FOR_SUBMISSION", "READY_FOR_REVIEW", "DEVELOPER_REJECTED", "REJECTED")
+purchase, purchase_version = None, None
 r = read("achat intégré", "/v1/apps/%s/inAppPurchasesV2?limit=50" % app_id)
 for p in (r or {}).get("data") or []:
     if (p.get("attributes") or {}).get("productId") == bundle + ".pro":
-        purchase = p["attributes"].get("state")
-print("ACHAT ", PRODUCT, "|", purchase or "introuvable")
+        purchase = p
+purchase_state = ((purchase or {}).get("attributes") or {}).get("state")
+print("ACHAT ", PRODUCT, "|", purchase_state or "introuvable")
+if purchase:
+    # La version de l'achat est ce qui se joint à une soumission. Un compte qui n'en a pas : l'achat se coche à la main.
+    r = call("GET", "/v2/inAppPurchases/%s/versions?limit=20" % purchase["id"])
+    if "error" in r:
+        print("       versions de l'achat : Apple n'en donne pas (HTTP %s %s)" % (r["error"], r["detail"]))
+    for v in r.get("data") or []:
+        print("       version %s de l'achat : %s" % ((v.get("attributes") or {}).get("version"), state_of(v)))
+        if purchase_version is None and state_of(v) in PENDING:
+            purchase_version = v
+alone = purchase_state == "READY_TO_SUBMIT" and purchase_version is None   # l'outil ne sait pas emmener l'achat
+
 BLIND = ["Confidentialité de l'app : répondre « Données non collectées », puis publier les réponses",
-         "Achat intégré : cocher « %s » dans la page de la version (section Achats intégrés et abonnements)" % PRODUCT,
          "Contrats : celui des apps payantes doit être signé pour vendre %s" % PRODUCT]
+if alone:
+    BLIND.insert(1, "Achat intégré : cocher « %s » dans la page de la version (section Achats intégrés et abonnements), "
+                    "puis soumettre depuis App Store Connect" % PRODUCT)
 print("À VÉRIFIER À LA MAIN (Apple ne le montre pas à l'outil) :")
 for line in BLIND:
     print("  - " + line)
@@ -612,26 +628,52 @@ if MODE == "submit":
         finish("pas de soumission : " + " ; ".join(
             ["erreurs : " + ", ".join(problems)] * bool(problems) + ["manque : " + ", ".join(lacks)] * bool(lacks)
             + ["à la main : %d point(s) ci-dessus" % len(by_hand)] * bool(by_hand)), 1)
-    if draft is None:
-        made = write("soumission créée", "POST", "/v1/reviewSubmissions", {"data": {
+    if alone:
+        # Une app examinée sans son achat serait refusée : son bouton « Débloquer » ne répondrait pas.
+        finish("pas de soumission par l'outil : il ne sait pas joindre %s à la version. Cocher l'achat dans la page "
+               "de la version, puis soumettre depuis App Store Connect." % PRODUCT, 1)
+    if draft is not None:
+        inside = read("contenu de la soumission", "/v1/reviewSubmissions/%s/items?limit=50" % draft["id"])
+        if inside is None or inside.get("data"):
+            finish("pas de soumission par l'outil : un brouillon de soumission existe déjà dans App Store Connect, "
+                   "avec du contenu. Le terminer ou le vider là-bas, puis relancer.", 1)
+    else:
+        made = write("soumission ouverte", "POST", "/v1/reviewSubmissions", {"data": {
             "type": "reviewSubmissions", "attributes": {"platform": "IOS"}, "relationships": {"app": rel("apps", app_id)}}})
         if made is None:
             finish("pas de soumission : Apple a refusé de l'ouvrir (voir plus haut).", 1)
         draft = made["data"]
-    items = read("contenu de la soumission", "/v1/reviewSubmissions/%s/items?include=appStoreVersion&limit=50" % draft["id"])
-    inside = any((((i.get("relationships") or {}).get("appStoreVersion") or {}).get("data") or {}).get("id") == vid
-                 for i in (items or {}).get("data") or [])
-    if not inside:
-        # C'est ici qu'Apple dit ce qui manque encore à la version, s'il manque quelque chose.
-        if write("version ajoutée à la soumission", "POST", "/v1/reviewSubmissionItems", {"data": {
-                "type": "reviewSubmissionItems", "relationships": {
-                    "reviewSubmission": rel("reviewSubmissions", draft["id"]),
-                    "appStoreVersion": rel("appStoreVersions", vid)}}}) is None:
-            finish("pas de soumission : Apple refuse la version telle quelle (la liste est dans la ligne ÉCHEC "
-                   "ci-dessus). La soumission reste en brouillon, vide.", 1)
+    added = []
+
+
+    def add(label, relation, kind, ident):
+        """Joint quelque chose à la soumission. C'est ici qu'Apple dit ce qui manque, s'il manque quelque chose."""
+        made = write(label, "POST", "/v1/reviewSubmissionItems", {"data": {
+            "type": "reviewSubmissionItems", "relationships": {
+                "reviewSubmission": rel("reviewSubmissions", draft["id"]), relation: rel(kind, ident)}}})
+        if made is not None:
+            added.append(made["data"]["id"])
+        return made is not None
+
+
+    def undo():
+        """Vide la soumission : la version redevient un brouillon, comme avant."""
+        for item in reversed(added):
+            step("retiré de la soumission", call("DELETE", "/v1/reviewSubmissionItems/" + item))
+
+
+    if not add("version jointe à la soumission", "appStoreVersion", "appStoreVersions", vid):
+        finish("pas de soumission : Apple refuse la version telle quelle (ce qui manque est dans la ligne ÉCHEC "
+               "ci-dessus).", 1)
+    if purchase_version is not None and not add("%s joint à la soumission" % PRODUCT, "inAppPurchaseVersion",
+                                                "inAppPurchaseVersions", purchase_version["id"]):
+        undo()
+        finish("pas de soumission : Apple refuse d'y joindre %s (ligne ÉCHEC ci-dessus). Rien n'est parti. Cocher "
+               "l'achat dans la page de la version, puis soumettre depuis App Store Connect." % PRODUCT, 1)
     if write("soumission envoyée à l'examen d'Apple", "PATCH", "/v1/reviewSubmissions/" + draft["id"], {"data": {
             "type": "reviewSubmissions", "id": draft["id"], "attributes": {"submitted": True}}}) is None:
-        finish("pas de soumission : Apple a refusé l'envoi (voir plus haut). Elle reste en brouillon.", 1)
+        undo()
+        finish("pas de soumission : Apple a refusé l'envoi (ligne ÉCHEC ci-dessus). Rien n'est parti.", 1)
     after = call("GET", "/v1/appStoreVersions/" + vid).get("data") or version
     print("VERSION", after["attributes"].get("versionString"), "|", state_of(after))
     r = call("GET", "/v1/apps/%s/inAppPurchasesV2?limit=50" % app_id)
@@ -639,7 +681,7 @@ if MODE == "submit":
                 if (p.get("attributes") or {}).get("productId") == bundle + ".pro"), None)
     print("ACHAT ", PRODUCT, "|", now or "introuvable")
     if now == "READY_TO_SUBMIT":
-        print("ATTENTION  %s n'est pas parti avec la version : le cocher dans la page de la version, sinon Apple "
+        print("ATTENTION  %s n'est pas parti avec la version : le vérifier dans App Store Connect, sinon Apple "
               "examinera une app dont l'achat ne répond pas." % PRODUCT)
     finish("version soumise à l'examen d'Apple.")
 
