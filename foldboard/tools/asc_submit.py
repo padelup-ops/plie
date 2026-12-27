@@ -4,6 +4,7 @@ Ne change que les nouveautés, le type de sortie, le chiffrement (comme les vers
 précédentes : pas de chiffrement exempté) et le build joint. Pas le prix, pas les
 captures, pas les catégories. Ne touche pas aux autres apps.
 
+PREVIEWS (dossier) : y ajoute les aperçus vidéo « apercu-duo.mp4 », « apercu-ipad.mp4 » (une langue : « apercu-duo-fr.mp4 »).
 SHOTS (dossier) : y ajoute les captures iPad « ipad-<langue>-N.png » ou « .jpg » (jeu APP_IPAD_PRO_3GEN_129), pour une app
 qui s'ouvre à l'iPad. Les autres jeux de captures ne bougent pas.
 """
@@ -230,6 +231,87 @@ if SHOTS:
         time.sleep(10)
     if problems:
         # Sans captures iPad, Apple refuse la version : on n'envoie rien.
+        print("À REVOIR", ", ".join(problems))
+        raise SystemExit(1)
+
+# Aperçus vidéo (PREVIEWS=dossier) : « apercu-duo.mp4 » et « apercu-ipad.mp4 » (ou « apercu-duo-<langue>.mp4 »), un par
+# type d'écran et par langue, remplacés seulement si le fichier a changé. Si Apple en refuse un, rien n'est envoyé.
+PREVIEWS = os.environ.get("PREVIEWS", "").strip()
+PREVIEW_TYPES = {"duo": "IPHONE_DUO", "ipad": "IPAD_PRO_3GEN_129", "iphone": "IPHONE_67"}
+POSTER = os.environ.get("PREVIEW_POSTER", "").strip()   # l'image d'affiche, « 00:00:03:00 »
+if PREVIEWS:
+    films_dir = os.path.join(ROOT, PREVIEWS)
+    waiting_ids = []
+    for loc in call("GET", f"/v1/appStoreVersions/{vid}/appStoreVersionLocalizations?limit=50").get("data", []):
+        locale = loc["attributes"]["locale"]
+        sets = call("GET", f"/v1/appStoreVersionLocalizations/{loc['id']}/appPreviewSets?limit=50").get("data", [])
+        for device, kind in PREVIEW_TYPES.items():
+            f = next((x for x in (os.path.join(films_dir, f"apercu-{device}{tail}.mp4") for tail in (f"-{locale}", f"-{locale.split('-')[0]}", ""))
+                      if os.path.exists(x)), None)
+            if not f:
+                continue
+            data = open(f, "rb").read()
+            digest = hashlib.md5(data).hexdigest()
+            film_set = next((x for x in sets if x["attributes"].get("previewType") == kind), None)
+            if not film_set:
+                made = step(f"jeu d'aperçus {kind} {locale}", call("POST", "/v1/appPreviewSets", {"data": {
+                    "type": "appPreviewSets", "attributes": {"previewType": kind},
+                    "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"]}}}}}))
+                if "error" in made:
+                    continue
+                film_set = made["data"]
+            have = call("GET", f"/v1/appPreviewSets/{film_set['id']}/appPreviews?limit=50").get("data", [])
+            if [x["attributes"].get("sourceFileChecksum") for x in have] == [digest]:
+                print(f"ok     aperçu {kind} {locale} déjà à jour")
+                waiting_ids.append((have[0]["id"], f"{kind} {locale}"))
+                continue
+            for old in have:
+                call("DELETE", f"/v1/appPreviews/{old['id']}")
+            attrs = {"fileName": os.path.basename(f), "fileSize": len(data), "mimeType": "video/mp4"}
+            if POSTER:
+                attrs["previewFrameTimeCode"] = POSTER
+            made = call("POST", "/v1/appPreviews", {"data": {"type": "appPreviews", "attributes": attrs,
+                        "relationships": {"appPreviewSet": {"data": {"type": "appPreviewSets", "id": film_set["id"]}}}}})
+            if "error" in made:
+                step(f"aperçu {kind} {locale}", made)
+                continue
+            pid = made["data"]["id"]
+            for op in made["data"]["attributes"].get("uploadOperations", []):
+                req = urllib.request.Request(op["url"], data=data[op["offset"]:op["offset"] + op["length"]], method=op["method"],
+                                             headers={h["name"]: h["value"] for h in op.get("requestHeaders", [])})
+                urllib.request.urlopen(req).read()
+            done = step(f"aperçu {kind} {locale} déposé ({len(data) // 1000} ko)", call("PATCH", f"/v1/appPreviews/{pid}", {"data": {
+                "type": "appPreviews", "id": pid, "attributes": {"uploaded": True, "sourceFileChecksum": digest}}}))
+            if "error" not in done:
+                waiting_ids.append((pid, f"{kind} {locale}"))
+    # Apple traite chaque film (quelques minutes) : la version ne part qu'une fois tous prêts.
+    pending = []
+    for attempt in range(150):
+        states, errors = {}, {}
+        for pid, label in waiting_ids:
+            a = call("GET", f"/v1/appPreviews/{pid}").get("data", {}).get("attributes", {})
+            d = a.get("videoDeliveryState") or a.get("assetDeliveryState") or {}
+            states[label] = d.get("state")
+            if d.get("errors"):
+                errors[label] = d["errors"]
+        pending = [k for k, v in states.items() if v not in ("COMPLETE", "FAILED")]
+        failed = [k for k, v in states.items() if v == "FAILED"]
+        if failed:
+            problems.append("aperçus refusés")
+            print("ÉCHEC  aperçus refusés", json.dumps({k: errors.get(k) for k in failed}, ensure_ascii=False)[:3000])
+            break
+        if not pending:
+            print(f"ok     {len(waiting_ids)} aperçus traités" if waiting_ids else "ÉCHEC  aucun aperçu déposé")
+            if not waiting_ids:
+                problems.append("aucun aperçu")
+            break
+        if attempt % 6 == 0:
+            print("aperçus en traitement", len(pending), sorted(set(states.values()), key=str))
+        time.sleep(10)
+    else:
+        problems.append("aperçus encore en traitement")
+        print("ÉCHEC  aperçus encore en traitement", pending)
+    if problems:
         print("À REVOIR", ", ".join(problems))
         raise SystemExit(1)
 

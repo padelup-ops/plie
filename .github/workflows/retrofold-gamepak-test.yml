@@ -874,14 +874,15 @@ jobs:
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 > /dev/null 2>&1
           toutes duo "$UDID" "--display=primary-1"
           echo "===== aperçu : iPad" | tee -a out/journal.txt
-          RUNTIME=$(xcrun simctl list runtimes -j | python3 -c "
+          # Le dernier système installé qui sait faire un iPad Pro 13 pouces (celui du Duo ne le sait pas).
+          PAIRE=$(xcrun simctl list runtimes -j | python3 -c "
           import json, sys
-          rs = [r for r in json.load(sys.stdin)['runtimes'] if r.get('platform') == 'iOS' and r.get('isAvailable')]
-          print(rs[-1]['identifier'] if rs else '')")
-          DT=$(xcrun simctl list devicetypes -j | python3 -c "
-          import json, sys
-          d = [x for x in json.load(sys.stdin)['devicetypes'] if 'iPad Pro' in x['name'] and '13' in x['name']]
-          print(d[-1]['identifier'] if d else '')")
+          for r in reversed([r for r in json.load(sys.stdin)['runtimes'] if r.get('platform') == 'iOS' and r.get('isAvailable')]):
+              t = [x for x in r.get('supportedDeviceTypes', []) if 'iPad Pro' in x.get('name', '') and '13' in x.get('name', '')]
+              if t:
+                  print(t[-1]['identifier'], r['identifier'])
+                  break")
+          DT=${PAIRE% *}; RUNTIME=${PAIRE#* }
           IPAD=$(xcrun simctl create "RetroFold iPad" "$DT" "$RUNTIME" 2>> out/journal.txt)
           echo "iPad : $DT $IPAD" | tee -a out/journal.txt
           xcrun simctl boot "$IPAD"; xcrun simctl bootstatus "$IPAD" -b > /dev/null 2>&1
@@ -900,14 +901,15 @@ jobs:
           set +e
           BID=com.padelup.retrofold
           mkdir -p out/ipad
-          RUNTIME=$(xcrun simctl list runtimes -j | python3 -c "
+          # Le dernier système installé qui sait faire un iPad Pro 13 pouces (celui du Duo ne le sait pas).
+          PAIRE=$(xcrun simctl list runtimes -j | python3 -c "
           import json, sys
-          rs = [r for r in json.load(sys.stdin)['runtimes'] if r.get('platform') == 'iOS' and r.get('isAvailable')]
-          print(rs[-1]['identifier'] if rs else '')")
-          DT=$(xcrun simctl list devicetypes -j | python3 -c "
-          import json, sys
-          d = [x for x in json.load(sys.stdin)['devicetypes'] if 'iPad Pro' in x['name'] and '13' in x['name']]
-          print(d[-1]['identifier'] if d else '')")
+          for r in reversed([r for r in json.load(sys.stdin)['runtimes'] if r.get('platform') == 'iOS' and r.get('isAvailable')]):
+              t = [x for x in r.get('supportedDeviceTypes', []) if 'iPad Pro' in x.get('name', '') and '13' in x.get('name', '')]
+              if t:
+                  print(t[-1]['identifier'], r['identifier'])
+                  break")
+          DT=${PAIRE% *}; RUNTIME=${PAIRE#* }
           if [ -z "$DT" ]; then DT=$(xcrun simctl list devicetypes | grep -i "iPad Pro" | tail -1 | sed -E 's/.*\((com[^)]*)\).*/\1/'); fi
           xcrun simctl list devicetypes | grep -i ipad > out/ipad/modeles.txt
           echo "runtime=$RUNTIME device=$DT" | tee out/ipad/simulateur.txt

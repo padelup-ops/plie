@@ -28,6 +28,12 @@ on:
       shots:
         description: "Dossier des captures iPad à joindre (ipad-<langue>-N.png ou .jpg)"
         required: false
+      previews:
+        description: "Dossier des aperçus vidéo à joindre (apercu-duo.mp4, apercu-ipad.mp4)"
+        required: false
+      preview_poster:
+        description: "Image d'affiche des aperçus (ex. 00:00:03:00)"
+        required: false
       cancel_pending:
         description: "1 : retire d'abord la demande en attente ; only : la retire sans rien renvoyer"
         required: false
@@ -38,7 +44,7 @@ on:
 jobs:
   submit:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -51,6 +57,8 @@ jobs:
       REVIEW_NOTES: ${{ inputs.review_notes }}
       SET_LISTING: ${{ inputs.set_listing }}
       SHOTS: ${{ inputs.shots }}
+      PREVIEWS: ${{ inputs.previews }}
+      PREVIEW_POSTER: ${{ inputs.preview_poster }}
       CANCEL_PENDING: ${{ inputs.cancel_pending }}
       DRY_RUN: ${{ inputs.dry_run }}
     steps:
