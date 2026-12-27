@@ -130,7 +130,9 @@ final class Tracker {
             handError = String(describing: error)
         }
         guard body else { return out }
-        if bodyFailures < 3 {
+        // Après trois refus de suite, Vision n'est plus sollicité que de loin en loin : il peut se remettre à répondre.
+        let retry = runs % 180 == 0
+        if bodyFailures < 3 || retry {
             do {
                 try handler.perform([bodyRequest])
                 bodyFailures = 0
@@ -140,7 +142,7 @@ final class Tracker {
                 bodyError = String(describing: error)
             }
         }
-        if maskFailures < 3 {
+        if maskFailures < 3 || retry {
             do {
                 try handler.perform([maskRequest])
                 maskFailures = 0

@@ -105,7 +105,7 @@ jobs:
           for KIND in $DEVICES; do
             case "$KIND" in duo|iphone|ipad) ;; *) continue ;; esac
             PICK=$(xcrun simctl list -j runtimes devicetypes | KIND=$KIND python3 -c "
-          import json, os, sys
+          import json, os, re, sys
           data = json.load(sys.stdin)
           kind = os.environ['KIND']
           def fits(d):
@@ -113,9 +113,12 @@ jobs:
               if kind == 'duo': return 'Duo' in name
               if kind == 'ipad': return name.startswith('iPad Pro') and ('13' in name or '12.9' in name)
               return name.startswith('iPhone') and 'Duo' not in name and name.endswith(' Pro Max')
+          def rank(d):  # le modèle le plus récent : l'iPad de 13 pouces d'abord, puis le plus grand nombre du nom (iPhone 17, puce M5…)
+              name = d.get('name', '')
+              return ('13-inch' in name, max([int(n) for n in re.findall(r'\d+', name.replace('12.9', '').replace('13-inch', ''))] or [0]))
           runtimes = [r for r in data['runtimes'] if r.get('platform') == 'iOS' and r.get('isAvailable')]
           for runtime in reversed(runtimes):
-              found = [d for d in runtime.get('supportedDeviceTypes', []) if fits(d)]
+              found = sorted([d for d in runtime.get('supportedDeviceTypes', []) if fits(d)], key=rank)
               if found:
                   print(runtime['identifier'], found[-1]['identifier'])
                   break
@@ -143,7 +146,7 @@ jobs:
                 xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "$1.png" 2>>shots/erreurs-captures.txt \
                   || xcrun simctl io "$UDID" screenshot --display=primary --mask=black "$1.png" 2>>shots/erreurs-captures.txt || true
                 xcrun simctl io "$UDID" screenshot --display=1 --mask=black "$1-ext.png" 2>/dev/null || true
-                if [ -f "$1-ext.png" ] && [ "$(wc -c < "$1-ext.png")" -lt 30000 ]; then rm -f "$1-ext.png"; fi
+                if [ -f "$1-ext.png" ] && [ "$(wc -c < "$1-ext.png")" -lt 60000 ]; then rm -f "$1-ext.png"; fi
               else
                 xcrun simctl io "$UDID" screenshot "$1.png" 2>>shots/erreurs-captures.txt || true
               fi
@@ -172,26 +175,40 @@ jobs:
             N=0
             for R in $ROUTES; do
               N=$((N+1))
+              # La position à demi ouvert n'existe que sur l'iPhone Duo.
+              case "$R" in *+pli) [ "$KIND" = duo ] || continue ;; esac
               xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
               xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -shot "$R" > /dev/null 2>&1 || true
               sleep 9
               shoot "shots/$KIND-$(printf %02d $N)-$(echo "$R" | tr ':' '-')"
             done
-            # Les mêmes écrans, appli couchée. Le simulateur ne tourne pas l'appareil : c'est l'appli qui se présente
-            # dans ce sens (-orient couche), et la capture, prise dans le sens de l'appareil, est redressée ensuite.
+            # Les mêmes écrans, appli couchée (-orient couche), car le simulateur ne tourne pas l'appareil. Sur iPhone le
+            # système couche l'appli et la capture sort dans le bon sens. Sur iPad et sur iPhone Duo il ne le fait pas :
+            # l'appli se dessine alors tournée dans l'écran resté droit, et la capture est redressée ici.
             if [ -n "$ROUTES" ]; then
               for R in $ROUTES; do
                 N=$((N+1))
+                case "$R" in *+pli) [ "$KIND" = duo ] || continue ;; esac
                 xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
                 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -orient couche -shot "$R" > /dev/null 2>&1 || true
                 sleep 9
                 F="shots/$KIND-$(printf %02d $N)-$(echo "$R" | tr ':' '-')-couche"
                 shoot "$F"
-                [ -f "$F.png" ] && sips -r "$TURN" "$F.png" > /dev/null 2>&1 || true
+                if [ "$KIND" != iphone ] && [ -f "$F.png" ]; then sips -r "$TURN" "$F.png" > /dev/null 2>&1 || true; fi
               done
             fi
             xcrun simctl shutdown "$UDID" || true
           done
+      - name: Vérifier que l'appli compile aussi pour un vrai appareil
+        # Sans signature ni envoi : seulement la preuve que la version destinée aux iPhone et aux iPad se construit.
+        run: |
+          set -o pipefail
+          xcodebuild build -project kiai/Kiai.xcodeproj -scheme Kiai -configuration Release \
+            -destination "generic/platform=iOS" -derivedDataPath build-appareil CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee "$RUNNER_TEMP/appareil.log" | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          { grep -E "error:" "$RUNNER_TEMP/appareil.log" | sed "s#$PWD/##" | sort -u | cut -c1-400 | head -100;
+            grep -E "BUILD (SUCCEEDED|FAILED)" "$RUNNER_TEMP/appareil.log"; } > shots/appareil.txt || true
+          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/appareil.log"
       - name: Publier
         if: always()
         env:

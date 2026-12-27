@@ -38,7 +38,18 @@ struct RootView: View {
         GeometryReader { outer in
             let safe = outer.safeAreaInsets
             GeometryReader { geo in
-                screen(geo.size, safe)
+                if Launch.lying && !Launch.turned {
+                    // Captures automatiques sur iPad et sur iPhone Duo, où le système ne couche pas l'appli à sa
+                    // demande : elle se dessine elle-même tournée d'un quart de tour dans l'écran resté droit, et la
+                    // capture est redressée ensuite.
+                    let lying = CGSize(width: geo.size.height, height: geo.size.width)
+                    screen(lying, EdgeInsets())
+                        .frame(width: lying.width, height: lying.height)
+                        .rotationEffect(.degrees(90))
+                        .frame(width: geo.size.width, height: geo.size.height)
+                } else {
+                    screen(geo.size, safe)
+                }
             }
             .ignoresSafeArea()
         }
@@ -346,9 +357,10 @@ struct PlayScreen: View {
         if half {
             // Posé à demi ouvert : l'image en haut, les commandes et la liste des techniques sur la moitié à plat.
             VStack(spacing: 0) {
+                // La consigne en haut de l'image : en bas, elle couvrirait le nom de la technique.
                 VStack {
+                    hintView.padding(.top, max(12, safe.top + 4))
                     Spacer(minLength: 0)
-                    hintView.padding(.bottom, 12)
                 }
                 .frame(width: size.width, height: size.height / 2)
                 VStack(alignment: .leading, spacing: 10) {
@@ -368,10 +380,12 @@ struct PlayScreen: View {
                     bar(small: size.width < 500)
                         .padding(.top, max(12, safe.top + 4))
                         .padding(.leading, max(12, safe.leading + 4))
-                        .padding(.trailing, max(12, safe.trailing + 4))
+                        .padding(.trailing, free < size.width ? 12 : max(12, safe.trailing + 4))
                     hintView
                     Spacer(minLength: 0)
                 }
+                .frame(width: free)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 if dojo.panelOpen { panel }
             }
             .frame(width: size.width, height: size.height)
@@ -389,10 +403,19 @@ struct PlayScreen: View {
                 .padding(.vertical, 8).padding(.horizontal, 14)
                 .background(Ink.ink.opacity(0.84))
                 .overlay(Rectangle().strokeBorder(Ink.paper, lineWidth: 2))
-                .frame(maxWidth: min(size.width * 0.92, 560))
+                .frame(maxWidth: min(free * 0.92, 560))
                 .padding(.horizontal, 12)
                 .accessibilityAddTraits(.updatesFrequently)
         }
+    }
+
+    private var panelWidth: CGFloat { min(400, size.width) }
+
+    /// La largeur que le panneau des techniques laisse aux commandes et à la consigne. Sur un écran étroit, le
+    /// panneau couvre tout : elles gardent alors toute la largeur, dessous.
+    private var free: CGFloat {
+        let left = size.width - panelWidth
+        return dojo.panelOpen && !half && left >= 300 ? left : size.width
     }
 
     private func bar(small: Bool) -> some View {
@@ -423,7 +446,7 @@ struct PlayScreen: View {
     }
 
     private var panel: some View {
-        let width = min(400, size.width)
+        let width = panelWidth
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text(L("Techniques")).font(Ink.display(18)).foregroundStyle(Ink.paper).accessibilityAddTraits(.isHeader)

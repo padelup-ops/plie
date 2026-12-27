@@ -223,8 +223,11 @@ final class Effects {
     }
     private func say(_ s: String, _ x: Double, _ y: Double, _ size: Double, _ key: String = "white") {
         let fs = (size * u).rounded()
+        // Le mot reste en entier dans l'image : sa demi-largeur compte un carré par signe, moitié moins pour un « ! ».
+        let squares = s.reduce(0.0) { $0 + ($1 == "!" ? 0.5 : 1) }
+        let half = min(W * 0.48, max(fs * 2.2, (squares * 0.56 + 0.4) * fs))
         let q = Kana(s: s, key: key, size: fs, rot: rnd(-0.22, 0.1), life: 1.1, max: 1.1,
-                     x: clamp(x + rnd(-6, 6) * u, fs * 2.2, W - fs * 2.2), y: clamp(y, fs * 1.4, H - fs * 1.2))
+                     x: clamp(x + rnd(-6, 6) * u, half, W - half), y: clamp(y, fs * 1.4, H - fs * 1.2))
         texts = texts.filter { hypot($0.x - q.x, $0.y - q.y) > 22 * u }
         texts.append(q)
         if texts.count > 6 { texts.removeFirst() }

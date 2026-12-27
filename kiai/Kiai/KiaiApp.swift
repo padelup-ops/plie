@@ -42,6 +42,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 enum Launch {
     /// `-orient couche` : l'appli se présente couchée, quel que soit le sens de l'appareil.
     static let lying = UserDefaults.standard.string(forKey: "orient") == "couche"
+    /// Le système a-t-il couché l'appli comme demandé ? Il le fait sur iPhone, pas sur iPad ni sur iPhone Duo.
+    static var turned: Bool {
+        UIApplication.shared.connectedScenes.contains { ($0 as? UIWindowScene)?.interfaceOrientation.isLandscape == true }
+    }
     /// `-selftest sonde,demo,mains` (ou `tout`).
     static let selftest: String? = UserDefaults.standard.string(forKey: "selftest")
     /// `-shot écran[:instant][+pli]` : `home`, `demo:22.5`, `panel`, `demo:59+pli`…
