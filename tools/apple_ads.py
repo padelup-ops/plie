@@ -300,7 +300,7 @@ elif MODE in ("noel", "etat", "duo"):
             "countries": ["US", "GB", "DE", "CA", "AU"],
             "keywords": ["retrofold", "retro fold", "iphone duo games", "duo games", "foldable games", "fold games"]}]
     if MODE == "duo":
-        START, END = "2026-12-27T03:00:00.000", "2027-01-03T03:00:00.000"   # UTC
+        START, END = "2026-12-27T02:00:00.000", "2027-01-03T02:00:00.000"   # UTC
     ok = True
 
     def groups_of(cid):
