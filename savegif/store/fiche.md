@@ -198,8 +198,9 @@ Coordonnées de contact : les mêmes que pour tes autres apps. Pas de compte de 
   Netlify `savegif-app`) et `savegif/tools/links.py` les inscrit dans la fiche là où le champ est vide.
   Confidentialité : `https://savegif-app.netlify.app/fr/privacy.html` et `/en/privacy.html`.
   Assistance : `https://savegif-app.netlify.app/fr/` et `/en/`. Relis la page de confidentialité : elle t'engage.
-- **Captures d'écran** iPhone 6,5 pouces (1242 × 2688) ou 6,9 pouces (1320 × 2868). Celles du simulateur ont la
-  bonne taille, mais il faut un jeu fait uniquement avec les GIFs de démonstration, sans le GIF d'un tiers.
+- **Captures d'écran** : faites. Cinq affiches par langue (`savegif/store/fr` et `en`, 1290 × 2796), composées
+  par `savegif/store/make.mjs` à partir de captures du simulateur prises avec les seuls GIFs de démonstration
+  (flux « SaveGIF - captures » lancé avec `store=1`). `savegif/tools/captures.py` les dépose sur la fiche.
 - **Un build envoyé à TestFlight** et essayé sur un vrai iPhone : le détourage, les étiquettes de contenu, le clavier
   dans une autre app, le partage depuis X, iCloud et l'envoi vers WhatsApp ne se vérifient pas sur le simulateur.
 
