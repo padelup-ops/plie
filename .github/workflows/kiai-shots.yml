@@ -1,0 +1,246 @@
+# KIAI (dossier kiai) : compile l'appli pour le simulateur, fait tourner son autotest (la démonstration rendue image par image,
+# sans attendre l'horloge) et capture les écrans sur iPhone Duo, iPhone et iPad (branche ci-kiai-shots).
+# Ne touche ni à la signature ni à App Store Connect. Se lance aussi à chaque envoi sur une branche claude/**
+# qui modifie l'appli : c'est la vérification de compilation des sessions de travail.
+# Sur un envoi, les appareils viennent de kiai/ci.txt (« devices=aucun » : compilation seule, c'est le plus rapide).
+name: Kiai - captures
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "kiai/Kiai/**"
+      - "kiai/project.yml"
+      - "kiai/ci.txt"
+      - "kiai/tools/**"
+      - ".github/workflows/kiai-shots.yml"
+  workflow_dispatch:
+    inputs:
+      devices:
+        description: "Appareils, séparés par un espace (duo iphone ipad), ou aucun"
+        required: false
+        default: "duo iphone ipad"
+      routes:
+        description: "Écrans à capturer"
+        required: false
+        default: "home demo:4.3 demo:69 panel demo:59+pli"
+      selftest:
+        description: "Autotest : liste de vues à rendre (vide = tout)"
+        required: false
+        default: ""
+
+concurrency:
+  group: kiai-shots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    runs-on: xcode-27
+    timeout-minutes: 75
+    permissions:
+      contents: write
+    env:
+      IN_DEVICES: ${{ inputs.devices }}
+      IN_ROUTES: ${{ inputs.routes }}
+      IN_SELFTEST: ${{ inputs.selftest }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Choisir Xcode 27.1
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
+          sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
+          xcodebuild -version
+      - name: Générer et compiler pour le simulateur
+        run: |
+          mkdir -p shots
+          echo "commit ${{ github.sha }} - $(date -u)" > shots/build.txt
+          command -v xcodegen >/dev/null || brew install xcodegen >/dev/null 2>&1
+          cd kiai && xcodegen generate && cd ..
+          set -o pipefail
+          xcodebuild build -project kiai/Kiai.xcodeproj -scheme Kiai -configuration Debug -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
+            -IDEBuildingContinueBuildingAfterErrors=YES 2>&1 | tee shots/build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          # D'abord chaque erreur une seule fois, puis les mêmes avec leur contexte.
+          grep -E "error:" shots/build.log | sed "s#$PWD/##" | sort -u | cut -c1-400 | head -300 > shots/erreurs.txt || true
+          echo "----- avec le contexte -----" >> shots/erreurs.txt
+          grep -n -B2 -A8 -E "error:" shots/build.log | cut -c1-500 | head -700 >> shots/erreurs.txt || true
+          grep -n -E "warning:" shots/build.log | grep "kiai/Kiai" | sort -u | cut -c1-400 | head -120 > shots/avertissements.txt || true
+          tail -n 60 shots/build.log > shots/fin-build.txt
+          rm -f shots/build.log
+          grep -q "BUILD SUCCEEDED" shots/fin-build.txt
+      - name: Suivi des mains et du corps, essayé sur le Mac
+        # Le simulateur d'iPhone ne fait pas tourner Vision en entier. Le Mac, si : le code de suivi de l'appli
+        # (Tracker.swift) et son moteur de gestes y lisent des photos, récupérées au moment du job et jamais copiées
+        # dans le dépôt. Compte rendu dans suivi.txt, photos annotées dans suivi-NN.jpg.
+        run: |
+          conf() { grep "^$1=" kiai/ci.txt 2>/dev/null | head -1 | cut -d= -f2-; }
+          mkdir -p "$RUNNER_TEMP/mains"
+          N=0
+          for U in $(conf photos); do
+            N=$((N+1))
+            curl -sSL -m 60 -o "$RUNNER_TEMP/mains/$(printf %02d $N)-$(basename "$U")" "$U" || true
+          done
+          if [ "$N" -gt 0 ]; then
+            if xcrun swiftc -O -o "$RUNNER_TEMP/suivi" kiai/Kiai/Gestures.swift kiai/Kiai/Tracker.swift kiai/tools/suivi/main.swift \
+                 2> shots/suivi-compilation.txt; then
+              "$RUNNER_TEMP/suivi" shots "$RUNNER_TEMP"/mains/* > shots/suivi.txt 2>&1 || echo "arrêt du programme : $?" >> shots/suivi.txt
+              cat shots/suivi.txt
+            else
+              cut -c1-400 shots/suivi-compilation.txt | head -60
+            fi
+          fi
+      - name: Autotest et captures sur les simulateurs
+        run: |
+          BID=com.padelup.kiai
+          APP=$(find build -name "Kiai.app" -path "*iphonesimulator*" | head -1)
+          conf() { grep "^$1=" kiai/ci.txt 2>/dev/null | head -1 | cut -d= -f2-; }
+          DEVICES="${IN_DEVICES:-$(conf devices)}"
+          ROUTES="${IN_ROUTES:-$(conf routes)}"
+          SELFTEST="${IN_SELFTEST:-$(conf selftest)}"
+          [ -z "$SELFTEST" ] && SELFTEST=tout
+          # De combien redresser une capture de l'appli couchée (degrés, sens des aiguilles d'une montre).
+          TURN=$(conf turn); [ -z "$TURN" ] && TURN=270
+          echo "appareils=$DEVICES ; écrans=$ROUTES ; autotest=$SELFTEST" | tee shots/simulateur.txt
+          ls "$RUNNER_TEMP/mains" >> shots/simulateur.txt 2>&1 || true
+          for KIND in $DEVICES; do
+            case "$KIND" in duo|iphone|ipad) ;; *) continue ;; esac
+            PICK=$(xcrun simctl list -j runtimes devicetypes | KIND=$KIND python3 -c "
+          import json, os, re, sys
+          data = json.load(sys.stdin)
+          kind = os.environ['KIND']
+          def fits(d):
+              name = d.get('name', '')
+              if kind == 'duo': return 'Duo' in name
+              if kind == 'ipad': return name.startswith('iPad Pro') and ('13' in name or '12.9' in name)
+              return name.startswith('iPhone') and 'Duo' not in name and name.endswith(' Pro Max')
+          def rank(d):  # le modèle le plus récent : l'iPad de 13 pouces d'abord, puis le plus grand nombre du nom (iPhone 17, puce M5…)
+              name = d.get('name', '')
+              return ('13-inch' in name, max([int(n) for n in re.findall(r'\d+', name.replace('12.9', '').replace('13-inch', ''))] or [0]))
+          runtimes = [r for r in data['runtimes'] if r.get('platform') == 'iOS' and r.get('isAvailable')]
+          for runtime in reversed(runtimes):
+              found = sorted([d for d in runtime.get('supportedDeviceTypes', []) if fits(d)], key=rank)
+              if found:
+                  print(runtime['identifier'], found[-1]['identifier'])
+                  break
+          else:
+              print('')") || PICK=""
+            if [ -z "$PICK" ]; then echo "$KIND : aucun simulateur" | tee -a shots/simulateur.txt; continue; fi
+            RUNTIME=${PICK% *}; DT=${PICK#* }
+            echo "$KIND : runtime=$RUNTIME device=$DT" | tee -a shots/simulateur.txt
+            UDID=$(xcrun simctl create "Kiai $KIND" "$DT" "$RUNTIME") || continue
+            xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b || continue
+            xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
+            xcrun simctl install "$UDID" "$APP" || continue
+            xcrun simctl privacy "$UDID" grant camera "$BID" 2>/dev/null || true
+            xcrun simctl privacy "$UDID" grant photos-add "$BID" 2>/dev/null || true
+            if [ "$KIND" = duo ]; then
+              # Déplier le simulateur (outil libre duo-hinge, récupéré au moment du job, jamais copié dans le dépôt)
+              [ -d "$RUNNER_TEMP/hinge" ] || git clone -q --depth 1 https://github.com/BugenZhao/duo-hinge-skill "$RUNNER_TEMP/hinge" || true
+              DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" open 2>&1 | tail -3 >> shots/simulateur.txt || true
+              sleep 3
+            fi
+            shoot() {  # nom du fichier, sans extension
+              for TRY in 1 2 3 4; do
+                if [ "$KIND" = duo ]; then
+                  # Le Duo a deux écrans : la capture ordinaire échoue. « primary-1 » est l'écran intérieur (celui qu'on voit,
+                  # téléphone déplié) ; « 1 » est l'écran extérieur, gardé seulement s'il montre quelque chose.
+                  xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "$1.png" 2>>shots/erreurs-captures.txt \
+                    || xcrun simctl io "$UDID" screenshot --display=primary --mask=black "$1.png" 2>>shots/erreurs-captures.txt || true
+                  xcrun simctl io "$UDID" screenshot --display=1 --mask=black "$1-ext.png" 2>/dev/null || true
+                  if [ -f "$1-ext.png" ] && [ "$(wc -c < "$1-ext.png")" -lt 60000 ]; then rm -f "$1-ext.png"; fi
+                else
+                  xcrun simctl io "$UDID" screenshot "$1.png" 2>>shots/erreurs-captures.txt || true
+                fi
+                # Une image presque unie : l'appli n'avait pas fini de s'ouvrir (premier lancement sur un simulateur
+                # tout neuf). On attend un peu et on recommence.
+                if [ -f "$1.png" ] && [ "$(wc -c < "$1.png")" -gt 150000 ]; then break; fi
+                sleep 6
+              done
+            }
+            DATA=$(xcrun simctl get_app_container "$UDID" "$BID" data 2>/dev/null) || DATA=""
+            # L'autotest : l'appli rend ses vues elle-même et les écrit dans ses documents. Une seule fois, sur le premier appareil.
+            if [ -n "$SELFTEST" ] && [ ! -f shots/autotest-fait.txt ]; then
+              if [ -n "$DATA" ]; then
+                mkdir -p "$DATA/Documents/mains" && cp "$RUNNER_TEMP"/mains/* "$DATA/Documents/mains/" 2>/dev/null || true
+              fi
+              touch "$RUNNER_TEMP/avant-autotest"
+              xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -selftest "$SELFTEST" > /dev/null 2>&1 || true
+              for I in $(seq 1 90); do
+                DATA=$(xcrun simctl get_app_container "$UDID" "$BID" data 2>/dev/null) || DATA=""
+                [ -n "$DATA" ] && [ -f "$DATA/Documents/selftest/done.txt" ] && break
+                # Un rapport de plantage tout neuf : inutile d'attendre davantage.
+                [ -n "$(find "$HOME/Library/Logs/DiagnosticReports" -name 'Kiai*.ips' -newer "$RUNNER_TEMP/avant-autotest" 2>/dev/null | head -1)" ] && break
+                sleep 2
+              done
+              shoot "shots/$KIND-00-autotest"
+              if [ -z "$DATA" ] || [ ! -f "$DATA/Documents/selftest/done.txt" ]; then
+                # L'autotest n'est pas allé au bout : s'il a planté, le rapport du simulateur dit où.
+                echo "$KIND : l'autotest ne s'est pas terminé" >> shots/simulateur.txt
+                sleep 8
+                REPORT=$(ls -t "$HOME"/Library/Logs/DiagnosticReports/Kiai*.ips 2>/dev/null | head -1)
+                if [ -n "$REPORT" ]; then
+                  python3 kiai/tools/plantage.py "$REPORT" > shots/plantage.txt 2>&1 || head -c 20000 "$REPORT" > shots/plantage.txt
+                else
+                  echo "aucun rapport de plantage" > shots/plantage.txt
+                  ls -t "$HOME"/Library/Logs/DiagnosticReports 2>/dev/null | head -10 >> shots/plantage.txt
+                fi
+              fi
+              if [ -n "$DATA" ] && [ -d "$DATA/Documents/selftest" ]; then
+                cp -R "$DATA/Documents/selftest/." shots/ 2>/dev/null || true
+                echo "$KIND" > shots/autotest-fait.txt
+              else
+                echo "$KIND : l'autotest n'a rien écrit" >> shots/simulateur.txt
+              fi
+              xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+            fi
+            N=0
+            for R in $ROUTES; do
+              N=$((N+1))
+              # La position à demi ouvert n'existe que sur l'iPhone Duo.
+              case "$R" in *+pli) [ "$KIND" = duo ] || continue ;; esac
+              xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+              xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -shot "$R" > /dev/null 2>&1 || true
+              sleep 9
+              shoot "shots/$KIND-$(printf %02d $N)-$(echo "$R" | tr ':' '-')"
+            done
+            # Les mêmes écrans, appli couchée, car le simulateur ne tourne pas l'appareil. Sur iPhone le système couche
+            # l'appli (-orient couche) et la capture sort dans le bon sens. Sur iPad et sur iPhone Duo il ne le fait pas :
+            # l'appli se dessine tournée dans l'écran resté droit (-orient tourne), et la capture est redressée ici.
+            ORIENT=tourne; [ "$KIND" = iphone ] && ORIENT=couche
+            if [ -n "$ROUTES" ]; then
+              for R in $ROUTES; do
+                N=$((N+1))
+                case "$R" in *+pli) [ "$KIND" = duo ] || continue ;; esac
+                xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+                xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -orient "$ORIENT" -shot "$R" > /dev/null 2>&1 || true
+                sleep 9
+                F="shots/$KIND-$(printf %02d $N)-$(echo "$R" | tr ':' '-')-couche"
+                shoot "$F"
+                if [ "$ORIENT" = tourne ] && [ -f "$F.png" ]; then sips -r "$TURN" "$F.png" > /dev/null 2>&1 || true; fi
+              done
+            fi
+            xcrun simctl shutdown "$UDID" || true
+          done
+      - name: Vérifier que l'appli compile aussi pour un vrai appareil
+        # Sans signature ni envoi : seulement la preuve que la version destinée aux iPhone et aux iPad se construit.
+        run: |
+          set -o pipefail
+          xcodebuild build -project kiai/Kiai.xcodeproj -scheme Kiai -configuration Release \
+            -destination "generic/platform=iOS" -derivedDataPath build-appareil CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee "$RUNNER_TEMP/appareil.log" | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          { grep -E "error:" "$RUNNER_TEMP/appareil.log" | sed "s#$PWD/##" | sort -u | cut -c1-400 | head -100;
+            grep -E "BUILD (SUCCEEDED|FAILED)" "$RUNNER_TEMP/appareil.log"; } > shots/appareil.txt || true
+          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/appareil.log"
+      - name: Publier
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p shots && cd shots
+          rm -f build.log
+          echo "commit ${{ github.sha }} - $(date -u)" > commit.txt
+          git init -q -b ci-kiai-shots
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Captures Kiai"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-kiai-shots
