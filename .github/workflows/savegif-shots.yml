@@ -122,6 +122,50 @@ jobs:
           done
           cp ~/Library/Logs/DiagnosticReports/SaveGIF* shots/ 2>/dev/null || true
           ls -la shots
+      # Répétition de l'envoi TestFlight, sans clé ni signature Apple : la version « Release » pour iPhone
+      # compile-t-elle, l'archive contient-elle les trois extensions, les droits s'y posent-ils ?
+      # (Le vrai envoi, savegif-testflight.yml, ne part que de main.)
+      - name: Répéter l'envoi TestFlight (sans signer ni envoyer)
+        run: |
+          R=shots/repetition.txt
+          : > "$R"
+          xcodebuild archive -project savegif/SaveGIF.xcodeproj -scheme SaveGIF -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SaveGIF.xcarchive" -derivedDataPath build-release \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CURRENT_PROJECT_VERSION=999 \
+            > "$RUNNER_TEMP/archive.log" 2>&1 || true
+          tail -n 40 "$RUNNER_TEMP/archive.log" > shots/fin-archive.txt
+          if grep -q "ARCHIVE SUCCEEDED" "$RUNNER_TEMP/archive.log"; then
+            echo "OK    archive Release pour iPhone" >> "$R"
+          else
+            echo "ECHEC archive Release pour iPhone" >> "$R"
+            grep -E "error:" "$RUNNER_TEMP/archive.log" | sed -E 's/^.*savegif\//savegif\//' | sort -u | head -60 >> "$R"
+          fi
+          APP="$RUNNER_TEMP/SaveGIF.xcarchive/Products/Applications/SaveGIF.app"
+          if [ -d "$APP" ]; then
+            printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' '<plist version="1.0"><dict>' \
+              '<key>com.apple.security.application-groups</key><array><string>group.com.padelup.savegif</string></array>' \
+              '</dict></plist>' > "$RUNNER_TEMP/extension.entitlements"
+            printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' '<plist version="1.0"><dict>' \
+              '<key>com.apple.security.application-groups</key><array><string>group.com.padelup.savegif</string></array>' \
+              '<key>com.apple.developer.ubiquity-kvstore-identifier</key><string>ABCDE12345.com.padelup.savegif</string>' \
+              '</dict></plist>' > "$RUNNER_TEMP/app.entitlements"
+            for EXT in SaveGIFKeyboard SaveGIFShare SaveGIFMessages; do
+              if codesign -f -s - --entitlements "$RUNNER_TEMP/extension.entitlements" "$APP/PlugIns/$EXT.appex" 2>>"$R"; then
+                echo "OK    droits posés sur $EXT ($(/usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$APP/PlugIns/$EXT.appex/Info.plist"), build $(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/PlugIns/$EXT.appex/Info.plist"))" >> "$R"
+              else
+                echo "ECHEC droits sur $EXT" >> "$R"
+              fi
+            done
+            if codesign -f -s - --entitlements "$RUNNER_TEMP/app.entitlements" "$APP" 2>>"$R"; then
+              echo "OK    droits posés sur l'app (build $(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist"), version $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist"))" >> "$R"
+            else
+              echo "ECHEC droits sur l'app" >> "$R"
+            fi
+            echo "INFO  droits lus dans l'app signée : $(codesign -d --entitlements - "$APP" 2>/dev/null | tr -d '\n' | grep -o 'group.com.padelup.savegif\|ubiquity-kvstore-identifier' | sort -u | tr '\n' ' ')" >> "$R"
+            echo "INFO  taille de l'app : $(du -sh "$APP" | cut -f1) ; bibliothèques embarquées : $(ls "$APP/Frameworks" 2>/dev/null | tr '\n' ' ')" >> "$R"
+            echo "INFO  icônes : $(ls "$APP" | grep -c -i 'AppIcon') fichier(s) AppIcon ; Assets.car $( [ -f "$APP/Assets.car" ] && echo présent || echo absent)" >> "$R"
+          fi
+          cat "$R"
       - name: Publier
         if: always()
         env:
