@@ -20,9 +20,9 @@ const UI = 'Inter, sans-serif';
 const LANG = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'fr';
 const COPY = {
   fr: { hook: ['Tu as vu passer un', '.'], lines: ['Colle le lien.', 'Garde-le.', 'À la bonne taille.', 'Coupe.', 'Accélère.', 'Dans ton clavier.'],
-        sign: 'Ne le laisse plus passer.', sizes: ['Sans limite', 'Discord · 10 MB', 'X · 15 MB'] },
+        sign: 'Ne le laisse plus passer.', sizes: ['Sans limite', 'Discord · 10 MB', 'X · 15 MB'], chips: [[36, 332], [351, 735], [754, 1016]] },
   en: { hook: ['You saw a', 'go by.'], lines: ['Paste the link.', 'Keep it.', 'At the right size.', 'Trim.', 'Speed up.', 'In your keyboard.'],
-        sign: 'Don’t let it go by again.', sizes: ['No limit', 'Discord · 10 MB', 'X · 15 MB'] }
+        sign: 'Don’t let it go by again.', sizes: ['No limit', 'Discord · 10 MB', 'X · 15 MB'], chips: [[36, 268], [287, 671], [690, 952]] }
 }[LANG];
 
 // ——— Le temps, en secondes. Pulsation à 120 : un temps = 0,5 s, et chaque appui tombe sur un temps. ———
@@ -273,22 +273,23 @@ function screenHome(t) {
 
 // Une puce de choix redessinée dans son état du moment (la capture ne montre que l'état de départ).
 function chip(x0, x1, y0, y1, label, on, size = 35) {
-  rounded(x0, y0, x1 - x0 + 1, y1 - y0 + 1, 60, C.white);
+  rounded(x0 - 8, y0 - 8, x1 - x0 + 17, y1 - y0 + 17, 68, C.white);          // efface aussi le liseré de l'ancienne puce
   rounded(x0, y0, x1 - x0 + 1, y1 - y0 + 1, 60, on ? C.lime : C.mist);
   type(label, (x0 + x1 + 1) / 2, (y0 + y1) / 2 + 0.36 * size, { size, weight: 600, color: on ? C.forest : C.grey, align: 'center', face: UI, track: -0.01 });
 }
-const SIZE_CHIPS = [[36, 332], [351, 735], [754, 1016]];
+// Les puces de taille cible n'ont pas la même largeur dans les deux langues : COPY.chips donne leurs bords.
+const mid = i => (COPY.chips[i][0] + COPY.chips[i][1]) / 2;
 function screenDetail(t) {
   g.drawImage(shots.detail, 0, 0);
   bravo(60, 354, 1122, loop(t));
   const chosen = t < T.sizes[0] ? 0 : t < T.sizes[1] ? 1 : 2;
-  if (chosen) SIZE_CHIPS.forEach(([x0, x1], i) => chip(x0, x1, 1921, 2018, COPY.sizes[i], i === chosen));
+  if (chosen) COPY.chips.forEach(([x0, x1], i) => chip(x0, x1, 1921, 2018, COPY.sizes[i], i === chosen));
   // L'appui sur le grand bouton : il s'éclaire un instant.
   const press = seg(t, T.keep, T.keep + 0.08) * (1 - seg(t, T.keep + 0.08, T.keep + 0.4));
   if (press > 0) rounded(36, 2054, 1170, 151, 76, C.lime, 0.28 * press);
   tap(620, 2129, t, T.keep, { color: C.white, scale: 2 });
-  tap(543, 1970, t, T.sizes[0], { scale: 2 });
-  tap(885, 1970, t, T.sizes[1], { scale: 2 });
+  tap(mid(1), 1970, t, T.sizes[0], { scale: 2 });
+  tap(mid(2), 1970, t, T.sizes[1], { scale: 2 });
   tap(173, 2321, t, T.edit, { scale: 2 });
 }
 

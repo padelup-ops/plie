@@ -16,7 +16,7 @@ CINETIC=/chemin/vers/cinetic/skills/cinetic-studio/scripts savegif/film/build.sh
 
 Il faut Python avec NumPy, SciPy, OpenCV et Playwright, FFmpeg, et la police Inter installée sur la machine.
 `index.html` s'ouvre aussi dans un navigateur (servi en local) pour lire le film et le parcourir image par
-image ; `?lang=en` passe les phrases et les écrans en anglais.
+image ; `?lang=en` y passe les phrases et les écrans en anglais (seul le film français a été rendu).
 
 | Fichier | Rôle |
 | --- | --- |
