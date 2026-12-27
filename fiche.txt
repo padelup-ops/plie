@@ -1,0 +1,12 @@
+ok     identifiant déjà là : com.padelup.savegif
+ok     identifiant déjà là : com.padelup.savegif.keyboard
+ok     identifiant déjà là : com.padelup.savegif.share
+ok     identifiant déjà là : com.padelup.savegif.messages
+       droits de com.padelup.savegif : APP_GROUPS, ICLOUD, IN_APP_PURCHASE
+       droits de com.padelup.savegif.keyboard : APP_GROUPS, IN_APP_PURCHASE
+       droits de com.padelup.savegif.share : APP_GROUPS, IN_APP_PURCHASE
+       droits de com.padelup.savegif.messages : APP_GROUPS, IN_APP_PURCHASE
+FICHE  ok 6852588051 | SaveGIF – Clavier GIF
+ACHAT  com.padelup.savegif.pro | READY_TO_SUBMIT | NON_CONSUMABLE
+ok     groupe interne déjà là : Test int
+ok     groupe interne gardé tel quel : 1 testeur(s)
