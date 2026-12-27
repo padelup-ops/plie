@@ -5,6 +5,9 @@ Lancé seul, vérifie les longueurs imposées par l'App Store :
     python3 carrure/tools/listing.py
 """
 
+import json
+import os
+
 BASE = "https://carrure-app.netlify.app"
 MARKETING = BASE + "/"
 SUPPORT = BASE + "/#questions"
@@ -16,6 +19,21 @@ CATEGORIES = ["HEALTH_AND_FITNESS", "SPORTS"]
 # Classification par âge : tout est à « non » ou « aucun », sauf ce qui suit.
 # L'app parle d'entraînement, de récupération et d'alimentation : des sujets de santé et de bien-être.
 AGE = {"healthOrWellnessTopics": True}
+
+# L'adaptation à l'iPhone Duo n'est annoncée (texte, notes pour Apple, captures Duo) que si store/release.json
+# dit "duo": true. À n'allumer qu'avec un build qui contient cette adaptation : une fiche qui montre des écrans
+# que le build attaché n'a pas serait refusée, à raison.
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "store", "release.json"), encoding="utf-8") as _f:
+    DUO = bool(json.load(_f).get("duo"))
+
+DUO_TEXT = {
+    "fr-FR": """SUR IPHONE DUO
+Fermé, Carrure tient dans une main. Ouvert, chaque écran se déplie en deux pages : la séance du jour à gauche, ta semaine à droite. Posé à moitié plié sur le banc, le haut de l'écran affiche l'exercice et le chrono de repos en grand, le bas garde tes séries sous les doigts.""",
+    "en-US": """ON IPHONE DUO
+Closed, Carrure fits in one hand. Open, every screen unfolds into two pages: today's workout on the left, your week on the right. Half-folded on the bench, the top half shows the lift and the rest clock in large type, and the bottom half keeps your sets under your fingers.""",
+}
+# Le paragraphe se glisse avant celui des données, que la description garde en dernier.
+DUO_BEFORE = {"fr-FR": "TES DONNÉES RESTENT CHEZ TOI", "en-US": "YOUR DATA STAYS WITH YOU"}
 
 # Ni le nom, ni le sous-titre, ni les captures ne parlent de prix : Apple le refuse à ces endroits.
 # Le texte promotionnel et la description, eux, peuvent le dire.
@@ -102,9 +120,21 @@ REVIEW = (
     "Today screen tap the settings icon (top right), then \"Carrure Pass\"; or open the Progress tab and tap a card "
     "under \"Pass analyses\". The sheet never opens by itself and closes with the cross. \"Restore purchases\" is "
     "on the same sheet.\n\n"
-    "DEVICE SUPPORT: iPhone. The app asks for no permission (no camera, photos, location, notifications or tracking).\n\n"
+    "DEVICE SUPPORT: %s The app asks for no permission (no camera, photos, location, notifications or tracking).\n\n"
     "Carrure is not a medical device: loads, recovery times and nutrition targets are estimates."
+) % (
+    "iPhone, including iPhone Duo. On iPhone Duo the layout follows every pose: closed (one column); open like a "
+    "book (two pages, with nothing interactive on the fold); half-folded on a table during a workout (the upright "
+    "half shows the exercise, the next set and the rest clock in large type, the flat half keeps the controls); "
+    "closed in landscape. Every pose offers the same controls and no feature depends on the hinge. On other "
+    "iPhones the app stays in portrait." if DUO else "iPhone."
 )
+
+if DUO:
+    for _code, _text in DUO_TEXT.items():
+        _d = LOCALES[_code]["description"]
+        assert _d.count(DUO_BEFORE[_code]) == 1, (_code, "repère introuvable dans la description")
+        LOCALES[_code]["description"] = _d.replace(DUO_BEFORE[_code], _text + "\n\n" + DUO_BEFORE[_code])
 
 
 def check():
@@ -126,4 +156,4 @@ if __name__ == "__main__":
         m = LOCALES[code]
         print(code.ljust(8), "| nom", len(m["name"]), "| sous-titre", len(m["subtitle"]), "| mots-clés", len(m["keywords"]),
               "| promo", len(m["promo"]), "| description", len(m["description"]))
-    print(len(LOCALES), "langues | notes pour Apple :", len(REVIEW), "caractères")
+    print(len(LOCALES), "langues | notes pour Apple :", len(REVIEW), "caractères | iPhone Duo annoncé :", "oui" if DUO else "non")

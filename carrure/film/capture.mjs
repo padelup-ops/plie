@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import { mkdir, writeFile, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { serve } from '../scripts/serve.mjs';
+import { fakeBridge, priceFor, seedHistory } from './seed.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const [VW, VH] = (process.env.SIZE || '390x844').split('x').map(Number);
@@ -22,14 +23,7 @@ const context = await browser.newContext({
 });
 // Le film montre l'app iPhone : on lui présente le pont natif, avec la réponse que donnera l'App Store
 // (Pass disponible, 4,99 €). C'est la seule chose mise en scène ; aucun achat n'est simulé.
-await context.addInitScript(price => {
-  window.CARRURE_APP = true;
-  const replies = { entitlement: { owned: false }, product: { available: true, price } };
-  window.Capacitor = {
-    Plugins: { CarrureStore: { addListener() {} } },
-    nativePromise: async (plugin, method) => (plugin === 'CarrureStore' && replies[method]) || {}
-  };
-}, (process.env.LOCALE || 'fr-FR').startsWith('fr') ? '4,99 €' : '€4.99');
+await context.addInitScript(fakeBridge, priceFor(process.env.LOCALE));
 const page = await context.newPage();
 const problems = [];
 page.on('console', m => { if (m.type() === 'error') problems.push(m.text()); });
@@ -56,51 +50,7 @@ await tap('[data-act="next"]');
 await page.waitForSelector('#tabs');
 
 // Huit semaines d'entraînement, quatre séances par semaine, jusqu'à hier.
-const seeded = await page.evaluate(async () => {
-  const store = await import('/js/store.js');
-  const { EXERCISES } = await import('/js/data/exercises.js');
-  const EX = new Map(EXERCISES.map(e => [e.id, e]));
-  const KNOWN = { bench_press: 60, barbell_row: 50, overhead_press: 37.5, back_squat: 80, deadlift: 100, romanian_deadlift: 70, barbell_curl: 25, hip_thrust: 80, leg_press: 120 };
-  const start = ex => {
-    if (ex.unit !== 'weight') return null;
-    if (KNOWN[ex.id]) return KNOWN[ex.id];
-    const has = k => ex.equipment.includes(k);
-    if (has('barbell')) return ex.kind === 'compound' ? 50 : 25;
-    if (has('dumbbell')) return ex.kind === 'compound' ? 18 : 8;
-    if (has('kettlebell')) return 16;
-    return ex.kind === 'compound' ? 45 : 25;
-  };
-  const step = ex => (ex.equipment.includes('barbell') ? 2.5 : ex.equipment.includes('dumbbell') ? 1 : 2.5);
-  const sessions = store.state.program.sessions;
-  const now = new Date();
-  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
-  const history = [];
-  let n = 0;
-  for (let week = 7; week >= 0; week--) {
-    for (const day of [0, 1, 3, 4]) {
-      const date = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() - week * 7 + day, 18, 30);
-      if (date > now) continue;
-      const session = sessions[n % sessions.length];
-      const age = 7 - week;                        // 0 = première semaine
-      history.push({
-        id: 'film' + n, sessionId: session.id, name: session.name,
-        start: date.toISOString(), end: new Date(date.getTime() + (52 + (n * 7) % 12) * 60000).toISOString(), light: false,
-        items: session.items.map(it => {
-          const ex = EX.get(it.exId);
-          const base = start(ex);
-          const w = base === null ? null : Math.round(base * (1 + 0.026 * age) / step(ex)) * step(ex);
-          const span = it.repMax - it.repMin;
-          return { exId: it.exId, sets: Array.from({ length: it.sets }, (_, i) => ({
-            w, r: Math.max(it.repMin, Math.min(it.repMax, it.repMin + Math.round(span * ((age % 3) / 2)) - i)), done: true })) };
-        })
-      });
-      n++;
-    }
-  }
-  store.update(s => { s.history = history; s.next = n % sessions.length; s.active = null; });
-  store.flush();
-  return { sessions: history.length, next: n % sessions.length };
-});
+const seeded = await page.evaluate(seedHistory);
 meta.seeded = seeded;
 await page.reload();
 await page.waitForSelector('#tabs');

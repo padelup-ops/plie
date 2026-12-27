@@ -140,11 +140,25 @@ Carrure is not a medical device: loads, recovery times and nutrition targets are
   Réglages (icône en haut à droite de l'écran Aujourd'hui), ligne « Pass Carrure », ou depuis Progrès, « Analyses du Pass ».
 - « Restaurer mes achats » se trouve sur l'écran du Pass.
 - L'app ne collecte aucune donnée et ne se connecte à aucun serveur.
+- Avec `"duo": true` : l'app suit toutes les positions de l'iPhone Duo (fermé, ouvert en deux pages, posé à moitié
+  plié pendant une séance, fermé et couché), avec les mêmes commandes partout et rien d'interactif sur la pliure.
 
 ## Captures d'écran
 
 Six affiches 1290 × 2796 (iPhone 6,7 et 6,9 pouces) par langue, dans `store/fr/` et `store/en/`, faites à partir de
 la vraie app : les trois zéros (abonnement, compte, pub), les séances guidées, le suivi, la récupération,
 la fiche d'un exercice, le programme. Aucune ne cite de prix : Apple n'en veut pas dans les captures.
-`npm run store:shots` les refait. Le film (`film/out/carrure-film.mp4`,
+`npm run store:shots` les refait.
+
+Six affiches 2007 × 2853 (iPhone Duo, l'écran intérieur) par langue, dans `store/fr/duo/` et `store/en/duo/` :
+les trois zéros sur deux pages, le tableau d'affichage quand l'appareil est posé à moitié plié, la séance
+sur deux pages, le suivi, la fiche d'un exercice, l'app fermée et ouverte. `npm run store:duo` les refait.
+Ce sont elles qui valent à la fiche la mention « iPhone Duo ». Elles ne sont déposées, avec le paragraphe
+« Sur iPhone Duo » de la description et la ligne correspondante des notes pour Apple, que si
+`store/release.json` dit `"duo": true` : à n'allumer qu'avec un build qui contient l'adaptation au Duo, sur
+une version encore modifiable. Sur le site d'App Store Connect, cocher alors « optimisé pour iPhone Duo » et
+« prend en charge toutes les positions de l'appareil » si ces cases sont proposées. Le nom de l'app ne cite
+pas l'appareil : Apple l'a refusé ailleurs.
+
+Le film (`film/out/carrure-film.mp4`,
 1920 × 1080) sert pour le site et les réseaux ; un aperçu App Store demande un format portrait, à refaire au besoin.

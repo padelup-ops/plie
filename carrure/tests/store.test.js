@@ -1,0 +1,45 @@
+// La fiche App Store : les affiches ont la taille que demande chaque jeu de captures, et l'iPhone Duo n'est
+// annoncé (texte, notes pour Apple, captures) que si store/release.json le dit.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const here = p => fileURLToPath(new URL(p, import.meta.url));
+const read = p => readFileSync(here(p), 'utf8');
+// Largeur et hauteur d'un PNG : les deux entiers qui ouvrent son bloc IHDR.
+const size = file => { const b = readFileSync(file); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+const posters = dir => readdirSync(here(dir)).filter(f => /^\d\d-[a-z0-9-]+\.png$/.test(f)).sort();
+
+test('affiches : six par langue et par écran, à la taille du jeu de captures', () => {
+  for (const lang of ['fr', 'en']) {
+    const phone = posters(`../store/${lang}/`);
+    const duo = posters(`../store/${lang}/duo/`);
+    assert.equal(phone.length, 6, `${lang} : affiches iPhone`);
+    assert.equal(duo.length, 6, `${lang} : affiches iPhone Duo`);
+    for (const f of phone) assert.deepEqual(size(here(`../store/${lang}/${f}`)), [1290, 2796], `${lang}/${f}`);
+    for (const f of duo) assert.deepEqual(size(here(`../store/${lang}/duo/${f}`)), [2007, 2853], `${lang}/duo/${f}`);
+  }
+  assert.deepEqual(posters('../store/fr/duo/'), posters('../store/en/duo/'), 'les mêmes affiches Duo dans les deux langues');
+});
+
+test('iPhone Duo : annoncé sur la fiche seulement quand release.json le dit', () => {
+  const plan = JSON.parse(read('../store/release.json'));
+  assert.equal(typeof plan.duo, 'boolean');
+  const captures = read('../tools/captures.py');
+  const listing = read('../tools/listing.py');
+  assert.match(captures, /\("APP_IPHONE_67", "", [^)]*\), \("APP_IPHONE_DUO", "duo", /, 'deux jeux : 6,7 pouces et Duo');
+  assert.match(captures, /if sub == "duo" and not DUO:/, 'les captures Duo attendent le feu vert');
+  assert.match(listing, /if DUO else "iPhone\."/, 'les notes pour Apple ne parlent du Duo que sur feu vert');
+  assert.match(listing, /^if DUO:\n    for _code, _text in DUO_TEXT\.items\(\):/m, 'la description aussi');
+  // Le nom et le sous-titre ne citent jamais l'appareil : Apple l'a refusé pour une autre app.
+  for (const [, value] of listing.matchAll(/"(?:name|subtitle)": "([^"]*)"/g)) assert.doesNotMatch(value, /duo/i);
+});
+
+test('captures : une version déjà chez Apple est laissée telle quelle, sans erreur', () => {
+  const captures = read('../tools/captures.py');
+  const idle = captures.slice(captures.indexOf('if not version:'), captures.indexOf('locs = call('));
+  assert.match(idle, /captures inchangées/);
+  assert.match(idle, /sys\.exit\(0\)/);
+  assert.doesNotMatch(idle.slice(idle.indexOf('captures inchangées')), /"POST"|"PATCH"|"DELETE"/);
+});
