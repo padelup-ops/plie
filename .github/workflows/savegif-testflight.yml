@@ -205,7 +205,20 @@ jobs:
 
       - name: Afficher les erreurs de signature ou d'envoi
         if: failure()
-        run: grep -n -E "error:|Error|failed" archive.log export-local.log export.log 2>/dev/null | head -60 || true
+        run: |
+          grep -n -E "error:|Error|failed" archive.log export-local.log export.log 2>/dev/null | head -60 || true
+          # Le détail que Xcode garde sur un échec de signature : seulement les messages d'erreur du portail,
+          # sans nom d'équipe, adresse ni identifiant de compte (ce journal est public).
+          logs=$(grep -o '/[^"]*\.xcdistributionlogs' export-local.log export.log 2>/dev/null | tail -1 | cut -d: -f2-)
+          if [ -d "$logs" ]; then
+            ls "$logs"
+            cat "$logs"/*.log 2>/dev/null \
+              | grep -E "userString|resultString|resultCode|NSLocalizedDescription|NSLocalizedFailureReason|NSLocalizedRecoverySuggestion|Error Domain|[Aa]pp [Gg]roup|application-groups|[Cc]apabilit|status code|statusCode" \
+              | grep -v -E "@|Distribution:|Development:|teamName|[Uu]ser[Nn]ame|Apple ID|firstName|lastName" \
+              | sed -E "s/[Tt]eam [“\"'][^”\"']*[”\"']/team <equipe>/g; s/[A-Z0-9]{10}/<id>/g; s/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/<uuid>/g; s#/Users/[^/ ]+#/Users/<moi>#g; s/^[0-9-]+ [0-9:.+-]+ //" \
+              | cut -c1-500 | awk '!seen[$0]++' | head -120 > signature-detail.txt || true
+            wc -l signature-detail.txt
+          fi
 
       - name: Garder les symboles du build (pour lire une pile d'appels après un plantage)
         if: always()
@@ -225,7 +238,7 @@ jobs:
           git init -q -b ci-savegif-logs
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          for f in fiche.txt; do [ -f "$GITHUB_WORKSPACE/$f" ] && cp "$GITHUB_WORKSPACE/$f" .; done
+          for f in fiche.txt signature-detail.txt; do [ -f "$GITHUB_WORKSPACE/$f" ] && cp "$GITHUB_WORKSPACE/$f" .; done
           for f in build.log archive.log export-local.log export.log; do
             if [ -f "$GITHUB_WORKSPACE/$f" ]; then
               grep -n -B2 -A6 -E "error:" "$GITHUB_WORKSPACE/$f" | head -1500 > "erreurs-${f%.log}.txt" || true
