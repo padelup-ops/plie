@@ -1,0 +1,25 @@
+stringsdata:       72
+catalogue: 530 phrases
+ffmpeg : /Users/runner/work/_temp/ff/lib/python3.15/site-packages/imageio_ffmpeg/binaries/ffmpeg-macos-aarch64-v9.0
+===== aperçu : iPad
+iPad : com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M4-8GB C0A9E44D-FB7F-4B43-A474-50773E74FA2B
+Sun Dec 27 02:26:43 UTC 2026
+Sun Dec 27 02:49:28 UTC 2026
+total 90384
+drwxr-xr-x  17 runner  staff       544 Dec 27 02:49 .
+drwxr-xr-x   8 runner  staff       256 Dec 27 02:21 ..
+-rw-r--r--   1 runner  staff    203348 Dec 27 02:42 ipad-brickbreaker-fin.jpg
+-rw-r--r--   1 runner  staff       131 Dec 27 02:39 ipad-brickbreaker.log
+-rw-r--r--   1 runner  staff   5866953 Dec 27 02:42 ipad-brickbreaker.mp4
+-rw-r--r--   1 runner  staff    197367 Dec 27 02:44 ipad-fallingblocks-fin.jpg
+-rw-r--r--   1 runner  staff       131 Dec 27 02:42 ipad-fallingblocks.log
+-rw-r--r--   1 runner  staff   6561499 Dec 27 02:44 ipad-fallingblocks.mp4
+-rw-r--r--   1 runner  staff    205293 Dec 27 02:49 ipad-paddleduel-fin.jpg
+-rw-r--r--   1 runner  staff       131 Dec 27 02:47 ipad-paddleduel.log
+-rw-r--r--   1 runner  staff   6460256 Dec 27 02:49 ipad-paddleduel.mp4
+-rw-r--r--   1 runner  staff    306242 Dec 27 02:39 ipad-rangee-fin.jpg
+-rw-r--r--   1 runner  staff       131 Dec 27 02:35 ipad-rangee.log
+-rw-r--r--   1 runner  staff  17309905 Dec 27 02:39 ipad-rangee.mp4
+-rw-r--r--   1 runner  staff    221418 Dec 27 02:47 ipad-snake-fin.jpg
+-rw-r--r--   1 runner  staff       131 Dec 27 02:44 ipad-snake.log
+-rw-r--r--   1 runner  staff   6272591 Dec 27 02:47 ipad-snake.mp4
