@@ -27,7 +27,8 @@ final class Recorder {
 
     /// Enregistre une image BGRA (celle que rend `Renderer.read`) dans la photothèque.
     func photo(bytes: [UInt8], width: Int, height: Int, done: @escaping (Outcome) -> Void) {
-        queue.async {
+        // Hors de la file du film : préparer la photo ne doit pas retarder les images d'un film en cours.
+        DispatchQueue.global(qos: .userInitiated).async {
             guard let png = Recorder.png(bytes: bytes, width: width, height: height) else { return Recorder.finish(.failed, done) }
             Recorder.save(done) { PHAssetCreationRequest.forAsset().addResource(with: .photo, data: png, options: nil) }
         }
@@ -141,9 +142,15 @@ final class Recorder {
         recording = false
         queue.async {
             guard let writer = self.writer, let url = self.url else { return done(nil) }
-            self.video?.markAsFinished()
-            self.audio?.markAsFinished()
+            let video = self.video, audio = self.audio
             self.writer = nil; self.video = nil; self.audio = nil; self.adaptor = nil; self.url = nil
+            // Un film qui a échoué en route (plus de place, encodeur refusé) ne peut pas être terminé : on le jette.
+            guard writer.status == .writing else {
+                try? FileManager.default.removeItem(at: url)
+                return done(nil)
+            }
+            video?.markAsFinished()
+            audio?.markAsFinished()
             let empty = self.lastVideo < 0
             writer.finishWriting {
                 guard writer.status == .completed, !empty else {

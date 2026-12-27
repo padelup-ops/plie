@@ -20,6 +20,7 @@ private let ENGLISH: [String: String] = [
     "Caméra active": "Camera on",
     "Montre tes mains à la caméra": "Show your hands to the camera",
     "Ouverture de la caméra…": "Opening the camera…",
+    "La caméra est en pause.": "The camera is paused.",
     "Photo enregistrée dans Photos": "Photo saved to Photos",
     "Vidéo enregistrée dans Photos": "Video saved to Photos",
     "L’enregistrement a échoué.": "Saving failed.",

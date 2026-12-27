@@ -67,6 +67,10 @@ final class Dojo: NSObject, ObservableObject, MTKViewDelegate {
     private var lastDetTime = 0.0
     private var facing: AVCaptureDevice.Position = .front
     private var opening = false
+    /// Change chaque fois que la caméra est arrêtée : une ouverture demandée avant ne doit plus aboutir.
+    private var cameraEpoch = 0
+    /// Le système a suspendu la caméra (une autre appli l'utilise, un appel arrive).
+    private var cameraPaused = false
     private var recStart = 0.0
     private var wantPhoto = false
     private var toastToken = 0
@@ -97,6 +101,7 @@ final class Dojo: NSObject, ObservableObject, MTKViewDelegate {
         sound.muted = muted
         sound.active = false
         camera.onFrame = { [weak self] buffer, _ in self?.tracker.feed(buffer) }
+        camera.onInterruption = { [weak self] paused in self?.cameraPaused = paused }
     }
 
     // MARK: - Écrans
@@ -155,9 +160,16 @@ final class Dojo: NSObject, ObservableObject, MTKViewDelegate {
         guard !opening else { return }
         opening = true
         status = L("Ouverture de la caméra…"); statusWarn = false; needsSettings = false
+        let epoch = cameraEpoch
         camera.start(facing) { [weak self] failure in
             guard let self = self else { return }
             self.opening = false
+            // « Accueil » a été touché pendant l'ouverture : la caméra ne doit pas revenir toute seule.
+            guard epoch == self.cameraEpoch else {
+                self.camera.stop()
+                if self.mode != .live { self.status = "" }
+                return
+            }
             if let failure = failure {
                 switch failure {
                 case .denied: self.status = L("La caméra n’est pas autorisée. Ouvre Réglages, puis Kiai, et active Caméra.")
@@ -171,6 +183,7 @@ final class Dojo: NSObject, ObservableObject, MTKViewDelegate {
             }
             self.status = ""
             self.tracker.reset()
+            self.cameraPaused = false
             self.cameraOn = true
             self.canFlip = Camera.hasBothSides
             if self.mode != .live { self.setMode(.live) } else { self.engine.reset() }
@@ -178,16 +191,19 @@ final class Dojo: NSObject, ObservableObject, MTKViewDelegate {
     }
 
     func flipCamera() {
+        // Tant qu'une ouverture est en cours, un second appui ne compte pas : le côté voulu resterait faux.
+        guard !opening else { return }
         facing = facing == .front ? .back : .front
         startCamera()
     }
 
     private func stopCamera() {
-        guard cameraOn || opening else { return }
+        cameraEpoch += 1
         camera.stop()
         tracker.reset()
-        cameraOn = false
-        canFlip = false
+        cameraPaused = false
+        if cameraOn { cameraOn = false }
+        if canFlip { canFlip = false }
     }
 
     /// L'appli passe à l'arrière-plan ou revient.
@@ -218,7 +234,16 @@ final class Dojo: NSObject, ObservableObject, MTKViewDelegate {
         guard recording else { return }
         recording = false
         sound.onBuffer = nil
-        recorder.stop { [weak self] outcome in self?.report(outcome, saved: L("Vidéo enregistrée dans Photos")) }
+        // Si l'appli passe à l'arrière-plan à ce moment, le système lui laisse le temps de finir le film et de le ranger.
+        var task = UIBackgroundTaskIdentifier.invalid
+        let release = {
+            if task != .invalid { UIApplication.shared.endBackgroundTask(task); task = .invalid }
+        }
+        task = UIApplication.shared.beginBackgroundTask(expirationHandler: release)
+        recorder.stop { [weak self] outcome in
+            self?.report(outcome, saved: L("Vidéo enregistrée dans Photos"))
+            release()
+        }
     }
 
     private func report(_ outcome: Recorder.Outcome, saved: String) {
@@ -388,7 +413,9 @@ final class Dojo: NSObject, ObservableObject, MTKViewDelegate {
         switch mode {
         case .home: text = ""
         case .demo: text = L(demo.caption)
-        case .live: text = opening ? L("Ouverture de la caméra…") : (now - lastHands > 3.5 ? L("Montre tes mains à la caméra") : "")
+        case .live:
+            text = opening ? L("Ouverture de la caméra…") : cameraPaused ? L("La caméra est en pause.")
+                : (now - lastHands > 3.5 ? L("Montre tes mains à la caméra") : "")
         }
         if text != hint { hint = text }
         let on = mode == .live ? engine.label : demo.tech

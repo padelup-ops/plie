@@ -14,6 +14,8 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     weak var previewLayer: CALayer?
     /// Appelé pour chaque image, sur la file de la caméra.
     var onFrame: ((CVPixelBuffer, Double) -> Void)?
+    /// Le système suspend la caméra (vrai) ou la rend (faux). Appelé sur le fil principal.
+    var onInterruption: ((Bool) -> Void)?
 
     private let queue = DispatchQueue(label: "com.padelup.kiai.camera")
     private let output = AVCaptureVideoDataOutput()
@@ -22,6 +24,7 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     private var newestCount = 0
     private var coordinator: AVCaptureDevice.RotationCoordinator?
     private var watch: NSKeyValueObservation?
+    private var observers: [NSObjectProtocol] = []
     private(set) var position: AVCaptureDevice.Position = .front
     private(set) var running = false
 
@@ -49,6 +52,7 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
 
     /// Demande l'autorisation, puis lance la caméra voulue. `done` sur le fil principal : nil si tout va bien.
     func start(_ position: AVCaptureDevice.Position, done: @escaping (Failure?) -> Void) {
+        observe()
         let layer = previewLayer
         AVCaptureDevice.requestAccess(for: .video) { allowed in
             guard allowed else { DispatchQueue.main.async { done(.denied) }; return }
@@ -77,6 +81,8 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
         guard let input = try? AVCaptureDeviceInput(device: camera) else { return .busy }
         session.beginConfiguration()
         defer { session.commitConfiguration() }
+        // Sur iPad, la caméra continue quand Kiai partage l'écran avec une autre appli.
+        if session.isMultitaskingCameraAccessSupported { session.isMultitaskingCameraAccessEnabled = true }
         // La caméra ne touche pas aux réglages du son : sans micro, elle n'en a pas besoin, et le son de l'appli continue.
         session.automaticallyConfiguresApplicationAudioSession = false
         if session.canSetSessionPreset(.hd1280x720) { session.sessionPreset = .hd1280x720 }
@@ -84,6 +90,8 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
         guard session.canAddInput(input) else { return .busy }
         session.addInput(input)
         self.position = camera.position
+        // La dernière image de l'ancienne caméra s'efface : montrée avec le miroir de la nouvelle, elle se retournerait.
+        lock.lock(); newest = nil; lock.unlock()
         if !session.outputs.contains(output) {
             output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
                                     kCVPixelBufferMetalCompatibilityKey as String: true]
@@ -105,6 +113,25 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
             self?.queue.async { self?.apply(angle) }
         }
         return nil
+    }
+
+    /// Ce qui arrête la caméra sans nous prévenir : une autre appli, un appel, les services de capture qui redémarrent.
+    private func observe() {
+        guard observers.isEmpty else { return }
+        let center = NotificationCenter.default
+        observers.append(center.addObserver(forName: AVCaptureSession.wasInterruptedNotification, object: session, queue: .main) { [weak self] _ in
+            self?.onInterruption?(true)
+        })
+        observers.append(center.addObserver(forName: AVCaptureSession.interruptionEndedNotification, object: session, queue: .main) { [weak self] _ in
+            self?.onInterruption?(false)
+        })
+        observers.append(center.addObserver(forName: AVCaptureSession.runtimeErrorNotification, object: session, queue: .main) { [weak self] _ in
+            // La session s'est arrêtée sur une erreur : on la relance si elle devait tourner.
+            guard let self = self else { return }
+            self.queue.async {
+                if self.running, !self.session.isRunning { self.session.startRunning() }
+            }
+        })
     }
 
     private func apply(_ angle: CGFloat) {

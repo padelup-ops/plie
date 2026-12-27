@@ -106,8 +106,8 @@ enum SelfTest {
         let W = 1280, H = 900
         dojo.offscreen(width: W, height: H, points: CGSize(width: 951, height: 669))
         dojo.setMode(.demo)
-        // La fusion : deux orbes, la charge, puis le tir.
-        dojo.demo.seek(33.6)
+        // La vague d'énergie : la charge, puis le tir.
+        dojo.demo.seek(DEMO_STARTS["wave"] ?? 1.6)
         dojo.engine.reset()
         mark("démonstration placée")
         dojo.sound.start()
