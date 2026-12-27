@@ -9,8 +9,9 @@ on:
     branches: ["claude/**"]
     paths:
       - "savegif/**"
-      # La fiche App Store, ses outils et le site ne changent pas l'app : pas de compilation pour eux.
+      # La fiche App Store, ses outils, le site et le film ne changent pas l'app : pas de compilation pour eux.
       - "!savegif/store/**"
+      - "!savegif/film/**"
       - "!savegif/site/**"
       - "!savegif/tools/*.py"
       - ".github/workflows/savegif-shots.yml"
