@@ -2,7 +2,7 @@
 // Deux analyses de confort font partie du Pass : l'équilibre musculaire et la projection des records.
 
 import { h, put, icon, button, iconButton } from './dom.js';
-import { openSheet, screenHead, section, card, confirmDialog, toast } from './shell.js';
+import { openSheet, screenHead, section, card, confirmDialog, toast, pages } from './shell.js';
 import { t, tn, L } from '../i18n.js';
 import { state, update, today } from '../store.js';
 import { EX, can, deleteWorkout } from '../app.js';
@@ -143,12 +143,12 @@ function passBlock() {
 }
 
 export function renderProgress(root) {
-  put(root,
-    screenHead(t('tab.progress'), t('prog.sub')),
+  put(root, pages(
+    [screenHead(t('tab.progress'), t('prog.sub')),
     tiles(),
     weeksChart(),
-    recordsBlock(),
-    bodyWeight(),
+    recordsBlock()],
+    [bodyWeight(),
     historyBlock(),
-    passBlock());
+    passBlock()]));
 }

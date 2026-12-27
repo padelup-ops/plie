@@ -1,7 +1,7 @@
 // Les exercices : tout le catalogue, la recherche, les filtres, et la fiche de chaque mouvement. Tout est gratuit.
 
 import { h, clear, icon, button, chip } from './dom.js';
-import { openSheet, screenHead, toast } from './shell.js';
+import { openSheet, screenHead, toast, pages } from './shell.js';
 import { t, tn, L, lang } from '../i18n.js';
 import { state } from '../store.js';
 import { EX, EXERCISES, app, startWorkout, addToSession, addToWorkout } from '../app.js';
@@ -132,22 +132,28 @@ export function renderLibrary(root) {
   };
 
   const muscles = h('div', { class: 'chips scroll', role: 'group', 'aria-label': t('lib.by_muscle') });
+  // Sur le Duo ouvert, la page de gauche a la place d'une carte du corps : toucher un muscle filtre la liste,
+  // exactement comme les pastilles au-dessus. Ailleurs elle est masquée (css/duo.css).
+  const figure = h('div', { class: 'lib-map wide-only' });
+  const pick = m => { view.muscle = view.muscle === m ? null : m; drawChips(); drawList(); };
   const drawChips = () => {
     clear(muscles);
     muscles.append(chip(t('lib.all'), !view.muscle, () => { view.muscle = null; drawChips(); drawList(); }, { value: 'all' }));
-    for (const m of MUSCLE_IDS) muscles.append(chip(L(MUSCLES[m]), view.muscle === m, () => { view.muscle = view.muscle === m ? null : m; drawChips(); drawList(); }, { value: m }));
+    for (const m of MUSCLE_IDS) muscles.append(chip(L(MUSCLES[m]), view.muscle === m, () => pick(m), { value: m }));
+    clear(figure).append(bodyMap({ classOf: m => (view.muscle === m ? 'hit' : ''), label: t('lib.by_muscle'), onPick: pick }));
   };
 
   const mine = chip(t('lib.mine'), view.mine, () => { view.mine = !view.mine; mine.classList.toggle('on', view.mine); mine.setAttribute('aria-pressed', String(view.mine)); drawList(); }, { value: 'mine' });
 
-  clear(root).append(
-    screenHead(t('tab.library'), t('lib.sub', { n: EXERCISES.length })),
+  clear(root).append(...pages(
+    [screenHead(t('tab.library'), t('lib.sub', { n: EXERCISES.length })),
     h('label', { class: 'search' }, icon('search', 18),
       h('input', { type: 'search', id: 'lib-search', value: view.query, placeholder: t('lib.search'), 'aria-label': t('lib.search'),
         oninput: e => { view.query = e.target.value; drawList(); } })),
     muscles,
     h('div', { class: 'filter-line' }, mine, count),
-    list);
+    figure],
+    list));
   drawChips();
   drawList();
 }
