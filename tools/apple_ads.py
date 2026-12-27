@@ -280,7 +280,7 @@ elif MODE == "relaunch":
         print("  état", c["name"], c["status"], c.get("servingStatus"), c.get("servingStateReasons"),
               (c.get("dailyBudgetAmount") or {}).get("amount"), "€/jour · total", (c.get("budgetAmount") or {}).get("amount"))
 
-elif MODE in ("noel", "etat", "janvier"):
+elif MODE in ("noel", "etat", "duo"):
     # Test de Noël de Foldly (24 déc. → 1er janv., heure de Paris) : une campagne aux États-Unis sur quatre mots-clés exacts,
     # et Marque relancée à petit budget. Les groupes commencent et s'arrêtent tout seuls chez Apple ; le garde-fou (mode guard)
     # ajoute le plafond de dépense. « etat » ne fait que lire. On peut relancer « noel » sans risque : rien n'est créé deux fois.
@@ -288,14 +288,19 @@ elif MODE in ("noel", "etat", "janvier"):
     TEST = {"name": "Foldly – Noël (US)", "daily": "3.5", "group": "Noël (exact)", "bid": "0.25",
             "keywords": ["fold counter", "hinge counter", "fold tracker", "iphone duo"]}
     BRAND = {"name": "Foldly – Marque", "daily": "1", "group": "Marque (Noël)", "bid": "0.3", "keywords": ["foldly"]}
-    # Test de janvier (27 déc.) : après la promo, quand Foldly+ est revenu à son prix normal. Mêmes mots-clés exacts, enchère à
-    # 0,60 € au lieu de 0,25 € (le test de Noël ne s'affichait presque pas), dans les sept pays où Foldly est le plus téléchargé
-    # (la Chine exclue : Apple y demande un dossier à part). 5 €/jour pendant 7 jours ; le garde-fou plafonne la dépense.
-    JAN = {"name": "Foldly – Duo (janvier)", "daily": "5", "group": "Janvier (exact)", "bid": "0.6",
-           "countries": ["US", "GB", "DE", "JP", "FR", "AU", "CA"],
-           "keywords": ["fold counter", "hinge counter", "fold tracker", "iphone duo"]}
-    if MODE == "janvier":
-        START, END = "2027-01-02T06:00:00.000", "2027-01-09T06:00:00.000"   # UTC
+    # Tests du 27 déc. au 3 janv. (7 jours, lancés à la demande sans attendre la fin de la promo de Foldly) :
+    #  - Foldly : mêmes mots-clés exacts que le test de Noël, enchère à 0,60 € au lieu de 0,25 € (il ne s'affichait presque pas),
+    #    dans les sept pays où l'app est la plus téléchargée (la Chine exclue : Apple y demande un dossier à part) ;
+    #  - RetroFold : petit test sur son nom et les recherches de jeux pour le Duo, dans les cinq pays où un téléchargement rapporte le plus.
+    # Les groupes commencent et s'arrêtent tout seuls chez Apple ; le garde-fou (mode guard) plafonne la dépense.
+    DUO = [{"name": "Foldly – Duo (janvier)", "adam": 6827349081, "daily": "5", "group": "Duo (27 déc.)", "bid": "0.6",
+            "countries": ["US", "GB", "DE", "JP", "FR", "AU", "CA"],
+            "keywords": ["fold counter", "hinge counter", "fold tracker", "iphone duo"]},
+           {"name": "RetroFold – Duo", "adam": 6836120890, "daily": "2", "group": "Duo (27 déc.)", "bid": "0.3",
+            "countries": ["US", "GB", "DE", "CA", "AU"],
+            "keywords": ["retrofold", "retro fold", "iphone duo games", "duo games", "foldable games", "fold games"]}]
+    if MODE == "duo":
+        START, END = "2026-12-27T03:00:00.000", "2027-01-03T03:00:00.000"   # UTC
     ok = True
 
     def groups_of(cid):
@@ -367,33 +372,39 @@ elif MODE in ("noel", "etat", "janvier"):
             r = call("PUT", f"/campaigns/{c['id']}", {"campaign": {"dailyBudgetAmount": {"amount": spec["daily"], "currency": CUR}, "status": "ENABLED"}})
             print("  activée à", spec["daily"], "€/jour", "ÉCHEC " + str(r)[:400] if r.get("error") else "ok")
             if r.get("error"): ok = False
-    if MODE == "janvier":
-        # La campagne est créée en pause, puis activée seulement quand son seul groupe actif est le groupe daté : rien ne peut
-        # donc être diffusé avant le 2 janvier. On peut relancer ce mode sans risque, rien n'est créé deux fois.
-        t = by_name.get(JAN["name"])
-        if not t:
-            r = call("POST", "/campaigns", {"name": JAN["name"], "adamId": 6827349081, "countriesOrRegions": JAN["countries"],
-                     "dailyBudgetAmount": {"amount": JAN["daily"], "currency": CUR}, "adChannelType": "SEARCH",
-                     "supplySources": ["APPSTORE_SEARCH_RESULTS"], "billingEvent": "TAPS", "status": "PAUSED"})
-            if r.get("error"):
-                print("ÉCHEC campagne", JAN["name"], r); ok = False
-            else:
-                t = r["data"]; print("ok campagne", JAN["name"], t["id"])
-        gid = group(t["id"], JAN) if t else None
-        if gid:
-            others = [g["name"] for g in groups_of(t["id"]) if g["id"] != gid and g.get("status") != "PAUSED"]
+    if MODE == "duo":
+        # Chaque campagne est créée en pause, puis activée seulement quand son seul groupe actif est le groupe daté.
+        # On peut relancer ce mode sans risque : rien n'est créé deux fois.
+        for spec in DUO:
+            print("—", spec["name"])
+            t = by_name.get(spec["name"])
+            if not t:
+                r = call("POST", "/campaigns", {"name": spec["name"], "adamId": spec["adam"], "countriesOrRegions": spec["countries"],
+                         "dailyBudgetAmount": {"amount": spec["daily"], "currency": CUR}, "adChannelType": "SEARCH",
+                         "supplySources": ["APPSTORE_SEARCH_RESULTS"], "billingEvent": "TAPS", "status": "PAUSED"})
+                if r.get("error"):
+                    print("ÉCHEC campagne", spec["name"], r); ok = False; continue
+                t = r["data"]; print("ok campagne", spec["name"], t["id"])
+            gid = group(t["id"], spec)
+            if not gid:
+                continue
+            clean = True
+            for g in groups_of(t["id"]):
+                if g["id"] != gid and g.get("status") != "PAUSED":
+                    pr = call("PUT", f"/campaigns/{t['id']}/adgroups/{g['id']}", {"status": "PAUSED"})
+                    print("  autre groupe en pause :", g["name"], "ÉCHEC " + str(pr)[:300] if pr.get("error") else "ok")
+                    if pr.get("error"): clean = False
             fresh = next((x for x in groups_of(t["id"]) if x["id"] == gid), {})
-            if others or (fresh.get("startTime") or "")[:13] != START[:13] or (fresh.get("endTime") or "")[:13] != END[:13]:
-                print("  PAS ACTIVÉE : groupe daté non conforme", fresh.get("startTime"), fresh.get("endTime"), others); ok = False
-            elif sorted(t.get("countriesOrRegions") or []) != sorted(JAN["countries"]):
-                print("  PAS ACTIVÉE : pays non conformes", t.get("countriesOrRegions")); ok = False
-            else:
-                r = call("PUT", f"/campaigns/{t['id']}", {"campaign": {"dailyBudgetAmount": {"amount": JAN["daily"], "currency": CUR}, "status": "ENABLED"}})
-                print("  activée à", JAN["daily"], "€/jour", "ÉCHEC " + str(r)[:400] if r.get("error") else "ok")
-                if r.get("error"): ok = False
+            if not clean or (fresh.get("startTime") or "")[:13] != START[:13] or (fresh.get("endTime") or "")[:13] != END[:13]:
+                print("  PAS ACTIVÉE : groupe daté non conforme", fresh.get("startTime"), fresh.get("endTime")); ok = False; continue
+            if sorted(t.get("countriesOrRegions") or []) != sorted(spec["countries"]):
+                print("  PAS ACTIVÉE : pays non conformes", t.get("countriesOrRegions")); ok = False; continue
+            r = call("PUT", f"/campaigns/{t['id']}", {"campaign": {"dailyBudgetAmount": {"amount": spec["daily"], "currency": CUR}, "status": "ENABLED"}})
+            print("  activée à", spec["daily"], "€/jour", "ÉCHEC " + str(r)[:400] if r.get("error") else "ok")
+            if r.get("error"): ok = False
     print("ÉTAT")
     for c in call("GET", "/campaigns?limit=100").get("data", []):
-        if c["name"].startswith("Foldly"):
+        if c["name"].startswith(("Foldly", "RetroFold")):
             show(c)
     print("RÉSULTAT", MODE, "ok" if ok else "À REVOIR")
 
