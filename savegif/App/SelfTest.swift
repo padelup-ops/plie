@@ -206,14 +206,19 @@ final class SelfTest {
             ok("vidéos de démonstration", made == Demo.clips.count, "\(made)/\(Demo.clips.count) écrites en H.264")
         }
 
-        await step("post X réel") {
-            let post = try await XResolver.resolve(Shot.example)
-            let added = try await Importer.add(post, files: files)
-            liveID = added.first?.id
-            let size = added.first.map { sizeText(files.size(files.mediaURL($0.id))) } ?? "?"
-            ok("post X réel", !added.isEmpty, "@\(post.author), \(added.count) vidéo(s), \(size), source : \(post.source)")
+        if Shot.demoOnly {
+            // Captures de la fiche App Store : rien d'autre que les GIFs de démonstration dans la bibliothèque.
+            info("post X réel", "pas demandé : GIFs de démonstration seulement")
+        } else {
+            await step("post X réel") {
+                let post = try await XResolver.resolve(Shot.example)
+                let added = try await Importer.add(post, files: files)
+                liveID = added.first?.id
+                let size = added.first.map { sizeText(files.size(files.mediaURL($0.id))) } ?? "?"
+                ok("post X réel", !added.isEmpty, "@\(post.author), \(added.count) vidéo(s), \(size), source : \(post.source)")
+            }
+            info("sources interrogées", XResolver.lastReport.joined(separator: " | "))
         }
-        info("sources interrogées", XResolver.lastReport.joined(separator: " | "))
 
         await step("lien sans rapport") {
             do {
@@ -289,14 +294,16 @@ final class SelfTest {
 
         await pro()
 
-        await step("raccourci « Enregistrer un GIF de X »") {
-            let intent = SaveGIFIntent()
-            intent.link = Shot.example
-            intent.saveToPhotos = false
-            let result = try await intent.perform()
-            let file: IntentFile? = unwrap(result.value)
-            ok("raccourci « Enregistrer un GIF de X »", file?.filename.hasSuffix(".gif") == true,
-               "rend le fichier " + (file?.filename ?? "aucun"))
+        if !Shot.demoOnly {
+            await step("raccourci « Enregistrer un GIF de X »") {
+                let intent = SaveGIFIntent()
+                intent.link = Shot.example
+                intent.saveToPhotos = false
+                let result = try await intent.perform()
+                let file: IntentFile? = unwrap(result.value)
+                ok("raccourci « Enregistrer un GIF de X »", file?.filename.hasSuffix(".gif") == true,
+                   "rend le fichier " + (file?.filename ?? "aucun"))
+            }
         }
 
         await step("raccourci « Obtenir mon dernier GIF »") {
@@ -446,7 +453,8 @@ final class SelfTest {
             await Importer.ensureKeyboardGIF(item, files: files)
             let found = await Analysis.analyze(files.mediaURL(item.id))
             var fresh = item
-            fresh.tags = found.tags
+            // Le simulateur donne les mêmes étiquettes à toutes les images : on ne les montre pas sur la fiche.
+            fresh.tags = Shot.demoOnly ? [] : found.tags
             fresh.ocr = found.ocr
             fresh.analyzed = true
             if item.id == "demo-1" { fresh.favorite = true }
