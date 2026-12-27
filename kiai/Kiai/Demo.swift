@@ -392,7 +392,9 @@ final class Demo {
     /// La taille de l'image de silhouette pour une scène W × H.
     static func maskSize(_ W: Double, _ H: Double) -> (w: Int, h: Int) {
         let mw = MASK_WIDTH
-        let mh = max(8, Int(((192 * H) / W + 0.5).rounded(.down)))
+        // Une scène pas encore mesurée (largeur nulle) ne doit pas faire planter la conversion en entier.
+        let r = ((Double(mw) * H) / W + 0.5).rounded(.down)
+        let mh = r.isFinite ? max(8, Int(r)) : 8
         return (mw, mh)
     }
 

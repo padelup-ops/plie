@@ -106,7 +106,7 @@ static float threads(float3 n, float tt) {
     return s;
 }
 
-fragment float4 fxOrb(FxV in, constant FxU &u [[buffer(0)]]) {
+fragment float4 fxOrb(FxV in [[stage_in]], constant FxU &u [[buffer(0)]]) {
     float t = u.t, lv = u.lv; float4 p = u.p; float3 cA = u.cA.rgb, cB = u.cB.rgb; float2 v = in.v;
     float2 q = v * 3.0; float r = length(q), tt = t * p.x, a = atan2(q.y, q.x);
     float3 col = float3(0.0);
@@ -140,7 +140,7 @@ fragment float4 fxOrb(FxV in, constant FxU &u [[buffer(0)]]) {
 // un bord déchiqueté, et un renflement là où il quitte les mains.
 // p.x longueur en largeurs de faisceau, p.y 1 = deux brins de couleur (cC, cD) s'enroulent autour
 
-fragment float4 fxBeam(FxV in, constant FxU &u [[buffer(0)]]) {
+fragment float4 fxBeam(FxV in [[stage_in]], constant FxU &u [[buffer(0)]]) {
     float t = u.t, lv = u.lv; float4 p = u.p; float3 cA = u.cA.rgb, cB = u.cB.rgb, cC = u.cC.rgb, cD = u.cD.rgb; float2 v = in.v;
     float x = mix(-3.0, p.x, v.x * 0.5 + 0.5), y = v.y * 3.0, fl = t * 6.0;
     float n1 = fbm(float2(x * 0.2 - fl, y * 2.8));
@@ -178,7 +178,7 @@ fragment float4 fxBeam(FxV in, constant FxU &u [[buffer(0)]]) {
 }
 
 // La même décharge vue de face : un disque de lumière qui fonce sur la caméra, des rayons, des ondes de choc.
-fragment float4 fxBlast(FxV in, constant FxU &u [[buffer(0)]]) {
+fragment float4 fxBlast(FxV in [[stage_in]], constant FxU &u [[buffer(0)]]) {
     float t = u.t, lv = u.lv; float4 p = u.p; float3 cA = u.cA.rgb, cB = u.cB.rgb, cC = u.cC.rgb, cD = u.cD.rgb; float2 v = in.v;
     float2 q = v * 2.2; float r = length(q), a = atan2(q.y, q.x);
     float2 ring = float2(cos(a), sin(a));
@@ -202,7 +202,7 @@ fragment float4 fxBlast(FxV in, constant FxU &u [[buffer(0)]]) {
 }
 
 // Un petit soleil : une surface qui bout, un limbe brillant, une couronne de flammes lentes.
-fragment float4 fxSun(FxV in, constant FxU &u [[buffer(0)]]) {
+fragment float4 fxSun(FxV in [[stage_in]], constant FxU &u [[buffer(0)]]) {
     float t = u.t, lv = u.lv; float3 cA = u.cA.rgb, cB = u.cB.rgb; float2 v = in.v;
     float2 q = v * 2.4; float r = length(q), a = atan2(q.y, q.x);
     float3 col = float3(0.0);
@@ -225,7 +225,7 @@ fragment float4 fxSun(FxV in, constant FxU &u [[buffer(0)]]) {
 }
 
 // Des flammes qui montent d'une silhouette. Le rectangle couvre toute la prise de vue. p.x 1 = image en miroir.
-fragment float4 fxFlame(FxV in, constant FxU &u [[buffer(0)]], texture2d<float> m [[texture(0)]], sampler s [[sampler(0)]]) {
+fragment float4 fxFlame(FxV in [[stage_in]], constant FxU &u [[buffer(0)]], texture2d<float> m [[texture(0)]], sampler s [[sampler(0)]]) {
     float t = u.t, lv = u.lv; float4 p = u.p; float3 cA = u.cA.rgb, cB = u.cB.rgb; float2 v = in.v;
     float2 uv = v * 0.5 + 0.5; if (p.x > 0.5) uv.x = 1.0 - uv.x;
     float n = fbm(float2(uv.x * 12.0, uv.y * 7.0 + t * 2.2));
@@ -245,7 +245,7 @@ fragment float4 fxFlame(FxV in, constant FxU &u [[buffer(0)]], texture2d<float> 
 }
 
 // Un rayon fin. p.x = sa longueur, pour les pulsations qui le parcourent.
-fragment float4 fxRay(FxV in, constant FxU &u [[buffer(0)]]) {
+fragment float4 fxRay(FxV in [[stage_in]], constant FxU &u [[buffer(0)]]) {
     float t = u.t, lv = u.lv; float4 p = u.p; float3 cA = u.cA.rgb, cB = u.cB.rgb; float2 v = in.v;
     float x = v.x * 0.5 + 0.5, y = v.y;
     float core = exp(-y * y * 110.0), mid = exp(-y * y * 16.0), gl = exp(-abs(y) * 4.2);
@@ -255,7 +255,7 @@ fragment float4 fxRay(FxV in, constant FxU &u [[buffer(0)]]) {
 }
 
 // Un jet de feu. Il part du bord gauche du rectangle, s'ouvre en cône et se défait en langues.
-fragment float4 fxFire(FxV in, constant FxU &u [[buffer(0)]]) {
+fragment float4 fxFire(FxV in [[stage_in]], constant FxU &u [[buffer(0)]]) {
     float t = u.t, lv = u.lv; float3 cA = u.cA.rgb, cB = u.cB.rgb; float2 v = in.v;
     float x = v.x * 0.5 + 0.5, y = v.y, fl = t * 3.4;
     float wid = 0.06 + 0.6 * pow(x, 0.82);
@@ -288,7 +288,7 @@ static float4 hexg(float2 q) {
 static float hexd(float2 q) { q = abs(q); return max(dot(q, float2(0.5, 0.8660254)), q.x); }
 static float2 unroll(float2 q) { float r = min(length(q), 0.999); return q * (asin(r) / max(r, 1e-4)); }
 
-fragment float4 fxShield(FxV in, constant FxU &u [[buffer(0)]]) {
+fragment float4 fxShield(FxV in [[stage_in]], constant FxU &u [[buffer(0)]]) {
     float t = u.t, lv = u.lv; float4 p = u.p; float3 cA = u.cA.rgb, cB = u.cB.rgb; float2 v = in.v;
     float2 q = v * 1.3; float r = length(q), up = ss(0.0, 0.5, p.w);
     float3 col = float3(0.0);
@@ -319,7 +319,7 @@ fragment float4 fxShield(FxV in, constant FxU &u [[buffer(0)]]) {
 }
 
 // Une lame de lumière tirée de deux doigts : large à la main, effilée jusqu'à la pointe.
-fragment float4 fxBlade(FxV in, constant FxU &u [[buffer(0)]]) {
+fragment float4 fxBlade(FxV in [[stage_in]], constant FxU &u [[buffer(0)]]) {
     float t = u.t, lv = u.lv; float3 cA = u.cA.rgb, cB = u.cB.rgb; float2 v = in.v;
     float x = v.x * 0.5 + 0.5, y = v.y;
     float prof = pow(max(1.0 - x, 0.0), 0.55) * ss(0.0, 0.1, x);
@@ -332,7 +332,7 @@ fragment float4 fxBlade(FxV in, constant FxU &u [[buffer(0)]]) {
 }
 
 // Un croissant en vol : une lame courbe et fine, tranchant vers +x, des traits de vitesse derrière elle.
-fragment float4 fxCrescent(FxV in, constant FxU &u [[buffer(0)]]) {
+fragment float4 fxCrescent(FxV in [[stage_in]], constant FxU &u [[buffer(0)]]) {
     float t = u.t, lv = u.lv; float3 cA = u.cA.rgb, cB = u.cB.rgb; float2 v = in.v;
     float2 q = v * 1.15 + float2(0.45, 0.0);
     float d1 = length(q) - 1.0, d2 = length(q + float2(0.3526, 0.0)) - 1.1926;
@@ -364,7 +364,7 @@ static float stars(float2 q, float dens, float tw, float t) {
     return b * b * exp(-d * d * 130.0) * twk * 3.2 + b * b * b * exp(-d * 16.0) * 0.14;
 }
 
-fragment float4 fxCosmos(FxV in, constant FxU &u [[buffer(0)]], texture2d<float> m [[texture(0)]], sampler s [[sampler(0)]]) {
+fragment float4 fxCosmos(FxV in [[stage_in]], constant FxU &u [[buffer(0)]], texture2d<float> m [[texture(0)]], sampler s [[sampler(0)]]) {
     float t = u.t, lv = u.lv; float3 cA = u.cA.rgb, cB = u.cB.rgb, cC = u.cC.rgb; float2 v = in.v; float2 uRes = u.uRes;
     float2 px = (v * 0.5 + 0.5) * uRes;
     float2 q = (px - uRes * 0.5) / min(uRes.x, uRes.y);
@@ -396,7 +396,7 @@ fragment float4 fxCosmos(FxV in, constant FxU &u [[buffer(0)]], texture2d<float>
 }
 
 // Une plaine de roche fendue jusqu'à l'horizon, ses failles en feu, sous un ciel de fumée éclairée et un soleil énorme.
-fragment float4 fxEmber(FxV in, constant FxU &u [[buffer(0)]], texture2d<float> m [[texture(0)]], sampler s [[sampler(0)]]) {
+fragment float4 fxEmber(FxV in [[stage_in]], constant FxU &u [[buffer(0)]], texture2d<float> m [[texture(0)]], sampler s [[sampler(0)]]) {
     float t = u.t, lv = u.lv; float3 cA = u.cA.rgb, cB = u.cB.rgb; float2 v = in.v; float2 uRes = u.uRes;
     float2 px = (v * 0.5 + 0.5) * uRes;
     float2 q = (px - uRes * 0.5) / min(uRes.x, uRes.y);
@@ -444,7 +444,7 @@ fragment float4 fxEmber(FxV in, constant FxU &u [[buffer(0)]], texture2d<float> 
 }
 
 // L'eau profonde : des rais de lumière qui descendent de la surface, un filet de lumière qui ondule, des bulles.
-fragment float4 fxAbyss(FxV in, constant FxU &u [[buffer(0)]], texture2d<float> m [[texture(0)]], sampler s [[sampler(0)]]) {
+fragment float4 fxAbyss(FxV in [[stage_in]], constant FxU &u [[buffer(0)]], texture2d<float> m [[texture(0)]], sampler s [[sampler(0)]]) {
     float t = u.t, lv = u.lv; float3 cA = u.cA.rgb, cB = u.cB.rgb; float2 v = in.v; float2 uRes = u.uRes;
     float2 px = (v * 0.5 + 0.5) * uRes;
     float2 q = (px - uRes * 0.5) / min(uRes.x, uRes.y);
@@ -481,7 +481,7 @@ fragment float4 fxAbyss(FxV in, constant FxU &u [[buffer(0)]], texture2d<float> 
 }
 
 // Un éclat en étoile, à longues traînées. p.x = finesse des traînées, p.y = quantité de centre blanc.
-fragment float4 fxFlare(FxV in, constant FxU &u [[buffer(0)]]) {
+fragment float4 fxFlare(FxV in [[stage_in]], constant FxU &u [[buffer(0)]]) {
     float lv = u.lv; float4 p = u.p; float3 cA = u.cA.rgb; float2 v = in.v;
     float2 q = v; float r = length(q);
     float h = exp(-abs(q.y) * p.x) * exp(-abs(q.x) * 2.4);
@@ -495,7 +495,7 @@ fragment float4 fxFlare(FxV in, constant FxU &u [[buffer(0)]]) {
 // ---------------------------------------------------------------------------------------------------------------
 // Le voile d'un territoire : la pièce est noircie dans le cercle qui s'ouvre, partout sauf sur la personne.
 // Rectangle plein écran. cA = la couleur du voile, lv = son opacité, p.xy = centre, p.z = rayon.
-fragment float4 fxVeil(FxV in, constant FxU &u [[buffer(0)]], texture2d<float> m [[texture(0)]], sampler s [[sampler(0)]]) {
+fragment float4 fxVeil(FxV in [[stage_in]], constant FxU &u [[buffer(0)]], texture2d<float> m [[texture(0)]], sampler s [[sampler(0)]]) {
     float2 px = (in.v * 0.5 + 0.5) * u.uRes;
     float d = length(px - u.p.xy);
     float inC = clamp(u.p.z - d + 0.5, 0.0, 1.0);
@@ -589,7 +589,7 @@ static inline float coverLine(float dist, float hw, float px) {
     return clamp((hw - dist) * px + 0.5, 0.0, 1.0);
 }
 
-fragment float4 primFragment(PrimV in, constant Frame2D &f [[buffer(1)]]) {
+fragment float4 primFragment(PrimV in [[stage_in]], constant Frame2D &f [[buffer(1)]]) {
     float kind = in.q.x;
     float3 rgb = in.color.rgb; float alpha = in.color.a; float cov = 1.0;
     if (kind == K_LINE) {
@@ -656,7 +656,7 @@ vertex TriV triVertex(uint vid [[vertex_id]], const device TriIn *verts [[buffer
 
 struct TriU { float4 main; float4 deep; };
 
-fragment float4 triFragment(TriV in, constant Frame2D &f [[buffer(1)]], constant TriU &u [[buffer(2)]]) {
+fragment float4 triFragment(TriV in [[stage_in]], constant Frame2D &f [[buffer(1)]], constant TriU &u [[buffer(2)]]) {
     float3 rgb = in.color.rgb; float alpha = in.color.a; float cov;
     if (in.k.y > 1.5) {
         cov = coverLine(abs(in.edge.x), in.edge.y, f.px);
@@ -701,7 +701,7 @@ vertex ImageV imageVertex(uint vid [[vertex_id]], constant ImageU &u [[buffer(0)
     return o;
 }
 
-fragment float4 imageFragment(ImageV in, constant ImageU &u [[buffer(0)]],
+fragment float4 imageFragment(ImageV in [[stage_in]], constant ImageU &u [[buffer(0)]],
                               texture2d<float> tex [[texture(0)]], texture2d<float> mask [[texture(1)]],
                               sampler s [[sampler(0)]]) {
     float a = u.tint.a;
