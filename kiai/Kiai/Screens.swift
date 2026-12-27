@@ -108,10 +108,20 @@ struct HomeScreen: View {
     let safe: EdgeInsets
     let half: Bool
 
+    /// La colonne de l'accueil défile. Sauf quand l'appli se dessine elle-même couchée, pour les captures : le
+    /// système floute une vue défilante que l'on a tournée, alors on la pose telle quelle, coupée à l'écran.
+    @ViewBuilder private func scroller<V: View>(@ViewBuilder _ content: () -> V) -> some View {
+        if Launch.selfTurned {
+            content().frame(height: size.height, alignment: .top).clipped()
+        } else {
+            ScrollView(.vertical, showsIndicators: false) { content() }
+        }
+    }
+
     var body: some View {
         let layout = HomeLayout.make(size, half: half)
         if layout.wide {
-            ScrollView(.vertical, showsIndicators: false) {
+            scroller {
                 sheet(wide: true)
                     .padding(.leading, max(pad, safe.leading + 12))
                     .padding(.trailing, min(110, max(40, size.width * 0.08)))

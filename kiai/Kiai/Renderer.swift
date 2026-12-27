@@ -40,7 +40,8 @@ final class Renderer {
     private var textureCache: CVMetalTextureCache?
     /// Ce qui doit rester en mémoire tant que la carte graphique n'a pas fini l'image en cours.
     private var keepAlive: [AnyObject] = []
-    private var copies: [MTLTexture?] = []
+    /// Trois copies tournantes de l'image finie, pour la photo et le film : celle qu'on écrit n'est jamais celle qu'on lit.
+    private var copies: [MTLTexture?] = [nil, nil, nil]
     private var copyIndex = 0
     private let blank: MTLTexture
     /// Y a-t-il une silhouette pour cette image ? Où la prise de vue se place-t-elle dans l'image ?
@@ -321,8 +322,7 @@ final class Renderer {
 
         var copy: MTLTexture?
         if capture != nil {
-            copyIndex = (copyIndex + 1) % 3
-            if copies.count <= copyIndex { copies.append(nil) }
+            copyIndex = (copyIndex + 1) % copies.count
             if copies[copyIndex] == nil || copies[copyIndex]!.width != canvas.width || copies[copyIndex]!.height != canvas.height {
                 let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: canvas.width, height: canvas.height, mipmapped: false)
                 d.usage = [.shaderRead]

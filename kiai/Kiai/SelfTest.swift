@@ -89,7 +89,7 @@ enum SelfTest {
     // MARK: Un film
 
     /// Ce que l'on a pu lire d'un film une fois écrit.
-    private final class FilmFacts { var text = "illisible" }
+    private final class FilmFacts { var text = "illisible"; var photo = 0 }
 
     /// Trois secondes de démonstration passent par l'enregistreur, comme quand on touche « Filmer », avec le son si
     /// le moteur audio démarre ici. Le film n'est pas rangé dans Photos : il est gardé dans le dossier de l'autotest
@@ -116,20 +116,29 @@ enum SelfTest {
         mark("enregistreur démarré")
         dojo.sound.onBuffer = { buffer, when in dojo.recorder.add(buffer, when) }
         mark("écoute du son posée")
+        let facts = FilmFacts()
         let begin = CACurrentMediaTime()
         var last = begin, frames = 0
         while CACurrentMediaTime() - begin < 3 {
             let now = CACurrentMediaTime()
             dojo.advance(min(0.1, max(0.001, now - last)), now, draws: true)
             last = now
-            renderer.commit(drawable: nil, wait: true) { dojo.recorder.add($0) }
+            let index = frames
+            renderer.commit(drawable: nil, wait: true) { texture in
+                dojo.recorder.add(texture)
+                // « Photo » prend le même chemin dans l'appli : une copie de l'image finie, puis un PNG.
+                if index == 20, let shot = renderer.read(texture),
+                   let png = Recorder.png(bytes: shot.bytes, width: shot.width, height: shot.height) {
+                    try? png.write(to: dir.appendingPathComponent("photo.png"))
+                    facts.photo = png.count
+                }
+            }
             frames += 1
             if frames <= 3 || frames % 30 == 0 { mark("image \(frames)") }
             Thread.sleep(forTimeInterval: 0.012)
         }
         dojo.sound.onBuffer = nil
         mark("\(frames) images, fermeture demandée")
-        let facts = FilmFacts()
         let done = DispatchSemaphore(value: 0)
         let kept = dir.appendingPathComponent("film.mp4")
         dojo.recorder.close { url in
@@ -151,7 +160,8 @@ enum SelfTest {
         let waited = done.wait(timeout: .now() + 20)
         dojo.sound.stop()
         return ["film : \(frames) images rendues en 3 s, moteur audio \(sound != nil ? "en marche" : "à l'arrêt") ; "
-                + (waited == .success ? facts.text : "pas de réponse de l'enregistreur")]
+                + (waited == .success ? facts.text : "pas de réponse de l'enregistreur"),
+                "photo : " + (facts.photo > 0 ? "\(facts.photo / 1024) Ko" : "ÉCHEC")]
     }
 
     // MARK: Des photos de mains
