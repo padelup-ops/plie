@@ -243,6 +243,34 @@ elif MODE == "kwtrim":
         if not changes:
             print("  aucun mot-clé à baisser")
 
+elif MODE == "kwreport":
+    # Lecture seule : ce que chaque mot-clé a coûté et rapporté sur les DAYS derniers jours (BUDGETS="Campagne A;Campagne B").
+    days = int(os.environ.get("DAYS", "7"))
+    end = datetime.date.today(); start = end - datetime.timedelta(days=days - 1)
+    for name in [n.split("=")[0].strip() for n in os.environ.get("BUDGETS", "").split(";") if n.strip()]:
+        c = by_name.get(name)
+        if not c:
+            print("introuvable", name); continue
+        print("MOTS-CLÉS", name, start, "→", end)
+        r = call("POST", f"/reports/campaigns/{c['id']}/keywords", {"startTime": str(start), "endTime": str(end), "granularity": None,
+                 "selector": {"orderBy": [{"field": "localSpend", "sortOrder": "DESCENDING"}], "pagination": {"offset": 0, "limit": 1000}},
+                 "returnRowTotals": True, "returnRecordsWithNoMetrics": True})
+        if r.get("error"):
+            print("  rapport mots-clés ÉCHEC", str(r)[:400]); continue
+        for row in r.get("data", {}).get("reportingDataResponse", {}).get("row", []):
+            m, t = row.get("metadata", {}), row.get("total", {})
+            print(f"  {m.get('keyword')!r} [{m.get('matchType')}] {m.get('keywordStatus')} · dépensé {(t.get('localSpend') or {}).get('amount')} · impressions {t.get('impressions')}"
+                  f" · appuis {t.get('taps')} · installations {t.get('totalInstalls', t.get('installs'))} · enchère {(m.get('bidAmount') or {}).get('amount')}")
+        r = call("POST", f"/reports/campaigns/{c['id']}/adgroups", {"startTime": str(start), "endTime": str(end), "granularity": None,
+                 "groupBy": ["countryOrRegion"], "selector": {"orderBy": [{"field": "localSpend", "sortOrder": "DESCENDING"}], "pagination": {"offset": 0, "limit": 1000}},
+                 "returnRowTotals": True, "returnRecordsWithNoMetrics": False})
+        if r.get("error"):
+            print("  rapport par pays ÉCHEC", str(r)[:300]); continue
+        for row in r.get("data", {}).get("reportingDataResponse", {}).get("row", []):
+            m, t = row.get("metadata", {}), row.get("total", {})
+            print(f"  pays {m.get('countryOrRegion')} ({m.get('adGroupName')}) · dépensé {(t.get('localSpend') or {}).get('amount')} · impressions {t.get('impressions')}"
+                  f" · appuis {t.get('taps')} · installations {t.get('totalInstalls', t.get('installs'))}")
+
 elif MODE == "relaunch":
     # BUDGETS="Foldly – Marque=2;Foldly – Découverte=5" et DAYS=5 : relance ces campagnes pour DAYS jours avec ce budget par jour,
     # avec un plafond strict : les groupes s'arrêtent tout seuls dans DAYS jours.
