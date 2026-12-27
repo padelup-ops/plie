@@ -2,31 +2,14 @@
 // l'ajout, la modification, la suppression, les réglages, le français.
 //
 // Avec SHOTS_DIR=/chemin et --update-goldens, chaque étape laisse aussi une image dans ce dossier.
-import 'dart:io';
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:subflip/app.dart';
 import 'package:subflip/calendar_pad.dart';
 import 'package:subflip/design.dart';
 import 'package:subflip/home.dart';
-import 'package:subflip/store.dart';
 
 import 'support.dart';
-
-Future<void> snap(WidgetTester tester, String name) async {
-  final dir = Platform.environment['SHOTS_DIR'];
-  if (dir == null) return;
-  await expectLater(find.byType(SubflipApp), matchesGoldenFile(Uri.file('$dir/$name.png')));
-}
-
-Future<AppStore> start(WidgetTester tester, {Locale locale = const Locale('en', 'US'), bool empty = false}) async {
-  usePhone(tester);
-  final store = demoStore(locale: locale, empty: empty);
-  await tester.pumpWidget(SubflipApp(store: store));
-  await tester.pump();
-  return store;
-}
 
 /// Le centre d'une flèche du calendrier, là où elle se trouve à l'écran.
 Offset arrow(WidgetTester tester, double x) {
@@ -234,6 +217,30 @@ void main() {
     expect(store.subs, hasLength(5));
     expect(find.text('Spotify'), findsNothing);
     expect(find.bySemanticsLabel(r'$45.98'), findsOneWidget);
+  });
+
+  testWidgets('supprimer le dernier abonnement ramène à l\'accueil', (tester) async {
+    final store = await start(tester);
+    for (final sub in store.subs.skip(1).toList()) {
+      store.remove(sub.id);
+    }
+    await tester.pumpAndSettle();
+    // Un seul abonnement : la liste défile encore sous le calendrier.
+    expect(find.byType(ScrollingRows), findsOneWidget);
+    await tester.tapAt(arrow(tester, D.nextX));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Notion'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Delete this subscription'));
+    await tester.tap(find.text('Delete this subscription'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tap again to delete'));
+    await tester.pumpAndSettle();
+    expect(store.subs, isEmpty);
+    expect(tester.takeException(), isNull);
+    expect(find.byType(ScrollingRows), findsNothing);
+    expect(find.text('Your subscriptions\non one calendar'), findsOneWidget);
+    expect(find.text('Subscriptions'), findsOneWidget);
   });
 
   testWidgets('toucher un jour : vide il propose l\'ajout à cette date, occupé il ouvre le paiement', (tester) async {

@@ -20,6 +20,7 @@ class Subscription {
     this.color = 0xFF3B5BDB,
     this.unit = CycleUnit.month,
     this.every = 1,
+    this.example = false,
   });
 
   final String id;
@@ -35,6 +36,10 @@ class Subscription {
   final CycleUnit unit;
   final int every;
 
+  /// Vrai pour un abonnement de l'exemple (« Voir un exemple ») : il ne compte pas dans la limite de la
+  /// version gratuite, n'a pas de rappel, et s'en va quand on ajoute un abonnement à soi.
+  final bool example;
+
   Subscription copyWith({
     String? name,
     String? serviceId,
@@ -44,6 +49,7 @@ class Subscription {
     DateTime? start,
     CycleUnit? unit,
     int? every,
+    bool? example,
   }) {
     return Subscription(
       id: id,
@@ -54,6 +60,7 @@ class Subscription {
       start: start ?? this.start,
       unit: unit ?? this.unit,
       every: every ?? this.every,
+      example: example ?? this.example,
     );
   }
 
@@ -113,6 +120,7 @@ class Subscription {
     'start': '${start.year}-${start.month}-${start.day}',
     'unit': unit.name,
     'every': every,
+    if (example) 'example': true,
   };
 
   static Subscription? fromJson(Object? json) {
@@ -129,6 +137,7 @@ class Subscription {
         start: day(parts[0], parts[1], parts[2]),
         unit: CycleUnit.values.firstWhere((u) => u.name == json['unit'], orElse: () => CycleUnit.month),
         every: every < 1 ? 1 : every,
+        example: json['example'] == true,
       );
     } catch (_) {
       // Une entrée abîmée est ignorée plutôt que de faire perdre toute la liste.

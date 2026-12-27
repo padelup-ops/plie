@@ -6,6 +6,9 @@ import 'home.dart';
 import 'l10n.dart';
 import 'model.dart';
 import 'money.dart';
+import 'pro.dart';
+import 'pro_sheet.dart';
+import 'reminders.dart';
 import 'store.dart';
 import 'widgets.dart';
 
@@ -32,10 +35,12 @@ class _SettingsSheetState extends State<SettingsSheet> {
   void initState() {
     super.initState();
     store.addListener(_changed);
+    store.pro.addListener(_changed);
   }
 
   @override
   void dispose() {
+    store.pro.removeListener(_changed);
     store.removeListener(_changed);
     super.dispose();
   }
@@ -87,6 +92,8 @@ class _SettingsSheetState extends State<SettingsSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      _ProRow(store: store),
+                      const Hairline(),
                       Pressable(
                         onTap: () => setState(() => _currencies = !_currencies),
                         child: SizedBox(
@@ -151,6 +158,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
                         ),
                       ),
                       const Hairline(),
+                      if (store.canRemind) ...[_Reminders(store: store), const Hairline()],
                     ],
                   ),
                 ),
@@ -196,6 +204,210 @@ class _SettingsSheetState extends State<SettingsSheet> {
             ),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// La ligne de Subflip Pro : où en est la version gratuite, et le bouton qui ouvre la feuille d'achat.
+class _ProRow extends StatelessWidget {
+  const _ProRow({required this.store});
+
+  final AppStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    final pro = store.pro;
+    final used = store.counted > Pro.freeLimit ? Pro.freeLimit : store.counted;
+    final row = SizedBox(
+      height: 66,
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('$appName Pro', style: inter(15, medium, D.ink)),
+                const SizedBox(height: 3),
+                Text(
+                  pro.owned
+                      ? tr('Unlimited subscriptions', 'Abonnements illimités')
+                      : tr(
+                          '$used of ${Pro.freeLimit} subscriptions in the free version',
+                          '$used abonnements sur ${Pro.freeLimit} dans la version gratuite',
+                        ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: inter(12, regular, D.grey),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          if (pro.owned) ...[
+            const GlyphIcon(Glyph.check, size: 16, color: D.green, stroke: 2.4),
+            const SizedBox(width: 6),
+            Text(tr('Unlocked', 'Débloqué'), style: inter(15, medium, D.green)),
+          ] else
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              decoration: BoxDecoration(color: D.ink, borderRadius: BorderRadius.circular(18)),
+              child: Text(tr('Unlock', 'Débloquer'), style: inter(14, medium, D.paper)),
+            ),
+        ],
+      ),
+    );
+    if (pro.owned) return row;
+    return Pressable(onTap: () => openPro(context, store), child: row);
+  }
+}
+
+/// Les rappels de paiement : l'interrupteur, puis combien de jours avant et à quelle heure.
+class _Reminders extends StatefulWidget {
+  const _Reminders({required this.store});
+
+  final AppStore store;
+
+  @override
+  State<_Reminders> createState() => _RemindersState();
+}
+
+class _RemindersState extends State<_Reminders> with WidgetsBindingObserver {
+  /// Vrai quand le téléphone n'affiche pas les notifications de l'app : les rappels ne peuvent pas arriver.
+  bool _blocked = false;
+
+  /// Vrai quand on a voulu activer les rappels et que le téléphone a refusé : à réessayer au retour de ses réglages.
+  bool _wanted = false;
+  bool _asking = false;
+
+  AppStore get store => widget.store;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _check();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    // De retour des réglages du téléphone : les notifications y ont peut-être été permises.
+    if (_wanted) {
+      _set(true);
+    } else {
+      _check();
+    }
+  }
+
+  Future<void> _check() async {
+    final blocked = await store.remindersBlocked();
+    if (mounted && blocked != _blocked) setState(() => _blocked = blocked);
+  }
+
+  Future<void> _set(bool on) async {
+    if (_asking) return;
+    _asking = true;
+    final done = await store.setRemind(on);
+    _asking = false;
+    if (!mounted) return;
+    setState(() {
+      _wanted = on && !done;
+      _blocked = _wanted;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final use24h = MediaQuery.alwaysUse24HourFormatOf(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: 62,
+          child: Row(
+            children: [
+              Expanded(child: Text(tr('Payment reminders', 'Rappels de paiement'), style: inter(15, medium, D.ink))),
+              Toggle(value: store.remind, onChanged: _set, label: tr('Payment reminders', 'Rappels de paiement')),
+            ],
+          ),
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          alignment: Alignment.topCenter,
+          child: store.remind
+              ? Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final days in remindLeads)
+                            Choice(
+                              remindLeadLabel(days),
+                              selected: days == store.remindDays,
+                              onTap: () => store.setRemindDays(days),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final time in remindTimes)
+                            Choice(
+                              remindTimeLabel(time, use24h: use24h),
+                              selected: time == store.remindAt,
+                              onTap: () => store.setRemindAt(time),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                )
+              : const SizedBox(width: double.infinity),
+        ),
+        if (_blocked)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    tr(
+                      'Notifications are turned off for $appName on this phone, so reminders can’t show.',
+                      'Les notifications de $appName sont coupées sur ce téléphone : les rappels ne peuvent pas s’afficher.',
+                    ),
+                    style: inter(13, regular, D.red, height: 1.35),
+                  ),
+                ),
+                Pressable(
+                  onTap: store.openNotificationSettings,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 8, bottom: 4, right: 12),
+                    child: Text(
+                      tr('Open the phone’s settings', 'Ouvrir les réglages du téléphone'),
+                      style: inter(14, medium, D.ink),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }

@@ -2,11 +2,13 @@
 //   SHOTS_DIR=/chemin flutter test test/shots_test.dart --update-goldens
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:subflip/app.dart';
 import 'package:subflip/design.dart';
 import 'package:subflip/home.dart';
+import 'package:subflip/pro.dart';
 
 import 'support.dart';
 
@@ -73,5 +75,27 @@ void main() {
     await tester.pump();
     await tester.pump();
     await shot(tester, 'list_end');
+  }, skip: dir == null);
+
+  // La capture demandée par Apple pour vérifier l'achat : la feuille de Subflip Pro telle qu'un iPhone la montre
+  // quand la version gratuite est pleine, à 1242 × 2688 pixels. À copier dans store/iap-review.png.
+  testWidgets('capture : la feuille de Subflip Pro, pour la vérification de l\'achat par Apple', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      usePhone(tester, size: const Size(414, 896), pixelRatio: 3);
+      await loadFonts();
+      final pro = Pro(shop: FakeShop());
+      await pro.start();
+      final store = demoStore(pro: pro);
+      await tester.pumpWidget(SubflipApp(store: store));
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel('Add a subscription'));
+      await tester.pumpAndSettle();
+      expect(find.text(r'Unlock for $4.99'), findsOneWidget);
+      expect(find.text('Yours on every iPhone signed in to your Apple account'), findsOneWidget);
+      await shot(tester, 'iap_review');
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
   }, skip: dir == null);
 }

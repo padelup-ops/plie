@@ -6,10 +6,13 @@ plugins {
 
 android {
     namespace = "com.padelup.subflip"
-    compileSdk = flutter.compileSdkVersion
+    // 37 au moins : les notifications locales (les rappels de paiement) le demandent.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // Les rappels planifiés se servent des dates de Java, à apporter aux anciens Android.
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -26,6 +29,7 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        multiDexEnabled = true
     }
 
     // La clé d'envoi de Google Play arrive par l'environnement (workflow GitHub), alias « upload ».
@@ -60,4 +64,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

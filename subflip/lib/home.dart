@@ -30,7 +30,12 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final _pad = GlobalKey<CalendarPadState>();
-  final _scroll = ScrollController();
+
+  /// Le défilement des lignes sous le calendrier, et celui de la page entière sur un petit écran. Deux
+  /// contrôleurs : quand l'écran passe d'une disposition à l'autre (le dernier abonnement supprimé), l'ancienne
+  /// vue et la nouvelle existent ensemble le temps d'une image, et un seul contrôleur ne saurait pas laquelle lire.
+  final _listScroll = ScrollController();
+  final _pageScroll = ScrollController();
 
   /// Le mois du montant et de la liste : il suit le calendrier une fois la page tournée.
   late DateTime _shown;
@@ -64,7 +69,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _auto?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     store.removeListener(_changed);
-    _scroll.dispose();
+    _listScroll.dispose();
+    _pageScroll.dispose();
     super.dispose();
   }
 
@@ -83,7 +89,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// La page est tournée : le montant et la liste passent au nouveau mois, et la liste repart du haut.
   void _turned(DateTime month) {
-    if (_scroll.hasClients && _scroll.offset != 0) _scroll.jumpTo(0);
+    for (final scroll in [_listScroll, _pageScroll]) {
+      if (scroll.hasClients && scroll.offset != 0) scroll.jumpTo(0);
+    }
     setState(() => _shown = month);
   }
 
@@ -172,14 +180,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ...head,
             _listTitle(view),
             Expanded(
-              child: ScrollingRows(controller: _scroll, bottomInset: media.padding.bottom, child: _rows(view)),
+              child: ScrollingRows(controller: _listScroll, bottomInset: media.padding.bottom, child: _rows(view)),
             ),
           ],
         ),
       );
     } else {
       body = SingleChildScrollView(
-        controller: _scroll,
+        controller: _pageScroll,
         padding: EdgeInsets.only(top: top + D.barH, bottom: media.padding.bottom + 28),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -211,9 +219,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             left: 0,
             right: 0,
             child: ListenableBuilder(
-              listenable: _scroll,
+              listenable: _pageScroll,
               builder: (context, child) {
-                final scrolled = !pinned && _scroll.hasClients && _scroll.offset > 2;
+                final scrolled = !pinned && _pageScroll.hasClients && _pageScroll.offset > 2;
                 return Container(
                   height: top + D.barH,
                   padding: EdgeInsets.only(top: top),
@@ -311,6 +319,40 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 style: inter(14, regular, D.grey),
               ),
             ),
+          if (store.hasExamples) _ExamplesNote(onRemove: store.removeExamples),
+        ],
+      ),
+    );
+  }
+}
+
+/// Sous la liste, tant que l'app montre les abonnements de l'exemple : ce qu'ils sont, et comment s'en défaire.
+class _ExamplesNote extends StatelessWidget {
+  const _ExamplesNote({required this.onRemove});
+
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(26.9, 12, 26, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            tr(
+              'These are examples. They make way for the first subscription you add.',
+              'Ce sont des exemples. Ils laisseront la place au premier abonnement que vous ajouterez.',
+            ),
+            style: inter(12.5, regular, D.grey, height: 1.35),
+          ),
+          Pressable(
+            onTap: onRemove,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: 8, right: 12),
+              child: Text(tr('Remove the examples', 'Retirer les exemples'), style: inter(13.5, medium, D.pillText)),
+            ),
+          ),
         ],
       ),
     );

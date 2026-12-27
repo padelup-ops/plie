@@ -6,13 +6,19 @@ import 'catalog.dart';
 import 'design.dart';
 import 'l10n.dart';
 import 'model.dart';
+import 'pro_sheet.dart';
 import 'store.dart';
 import 'tile.dart';
 import 'widgets.dart';
 
 /// Ouvre le panneau d'un abonnement : [existing] pour le modifier, sinon pour en ajouter un
-/// (prélevé le [date] si on vient d'un jour du calendrier).
-Future<void> openEditor(BuildContext context, AppStore store, {Subscription? existing, DateTime? date}) {
+/// (prélevé le [date] si on vient d'un jour du calendrier). Quand la version gratuite est pleine, la feuille
+/// de Subflip Pro passe d'abord ; l'ajout suit si l'achat est fait.
+Future<void> openEditor(BuildContext context, AppStore store, {Subscription? existing, DateTime? date}) async {
+  if (existing == null && !store.canAdd) {
+    await openPro(context, store);
+    if (!store.canAdd || !context.mounted) return;
+  }
   return showSheet<void>(context, (_) => EditorSheet(store: store, existing: existing, date: date));
 }
 

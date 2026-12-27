@@ -59,6 +59,12 @@ String dueLine(DateTime date, DateTime today) {
   return '${_daysEn[date.weekday - 1]}, $day';
 }
 
+/// « Thursday, Jan 28 » ou « jeudi 28 janv. » : un jour au milieu d'une phrase.
+String dayInSentence(DateTime date) {
+  if (L.fr) return '${_daysFr[date.weekday - 1].toLowerCase()} ${date.day} ${_shortFr[date.month - 1]}';
+  return '${_daysEn[date.weekday - 1]}, ${_shortEn[date.month - 1]} ${date.day}';
+}
+
 /// « December 18, 2026 » : une date entière, dans le formulaire.
 String fullDate(DateTime date) {
   if (L.fr) return '${date.day == 1 ? '1er' : date.day} ${_monthsFr[date.month - 1]} ${date.year}';

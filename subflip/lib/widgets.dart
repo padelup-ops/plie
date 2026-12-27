@@ -188,6 +188,56 @@ class Choice extends StatelessWidget {
   }
 }
 
+/// Un interrupteur : noir quand il est allumé.
+class Toggle extends StatelessWidget {
+  const Toggle({super.key, required this.value, required this.onChanged, required this.label});
+
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  /// Ce que l'interrupteur allume, lu par VoiceOver et TalkBack.
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      toggled: value,
+      label: label,
+      onTap: () => onChanged(!value),
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => onChanged(!value),
+        child: Padding(
+          // La zone à toucher dépasse le dessin : 44 points de haut.
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+            width: 48,
+            height: 28,
+            padding: const EdgeInsets.all(3),
+            alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+            decoration: BoxDecoration(
+              color: value ? D.ink : const Color(0xFFDCDCE1),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Container(
+              width: 22,
+              height: 22,
+              decoration: const BoxDecoration(
+                color: D.paper,
+                shape: BoxShape.circle,
+                boxShadow: [BoxShadow(color: Color(0x26000000), blurRadius: 3, offset: Offset(0, 1))],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Ouvre un panneau qui monte du bas de l'écran.
 Future<T?> showSheet<T>(BuildContext context, WidgetBuilder builder) {
   return showModalBottomSheet<T>(

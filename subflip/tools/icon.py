@@ -116,6 +116,33 @@ def artwork(px, scale=1.0, background=True):
     return img.resize((px, px), Image.LANCZOS)
 
 
+def notification_icon(px):
+    """L'icône des rappels dans la barre d'état d'Android : la page à spirale, en blanc sur du vide.
+
+    Android n'en garde que la silhouette (la couche de transparence) et la colore lui-même. Décrite sur une
+    grille de 24, avec la marge de 2 que demande Android.
+    """
+    n = px * 8
+    k = n / 24
+    alpha = Image.new("L", (n, n), 0)
+    d = ImageDraw.Draw(alpha)
+
+    def box(x0, y0, x1, y1):
+        return (x0 * k, y0 * k, x1 * k, y1 * k)
+
+    d.rounded_rectangle(box(3, 6.5, 21, 21.5), 3.6 * k, fill=255)
+    # Trois anneaux à cheval sur le haut de la page : un vide autour de chacun les détache de la page.
+    for x in (7.5, 12, 16.5):
+        d.rounded_rectangle(box(x - 2.1, 2, x + 2.1, 10.3), 2.1 * k, fill=0)
+        d.rounded_rectangle(box(x - 1.05, 2.6, x + 1.05, 9.2), 1.05 * k, fill=255)
+    # La tuile d'un abonnement, découpée dans la page.
+    d.rounded_rectangle(box(8.6, 12.4, 15.4, 18.8), 1.9 * k, fill=0)
+    alpha = alpha.resize((px, px), Image.LANCZOS)
+    img = Image.new("RGBA", (px, px), (255, 255, 255, 0))
+    img.putalpha(alpha)
+    return img
+
+
 def save(img, *parts, opaque=False):
     path = os.path.join(ROOT, *parts)
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -154,6 +181,13 @@ def main():
         legacy = round(48 * dp)
         small = master.resize((legacy, legacy), Image.LANCZOS)
         save(rounded(small, legacy * 0.22), res, f"mipmap-{name}", "ic_launcher.png")
+        save(notification_icon(round(24 * dp)), res, f"drawable-{name}", "ic_stat_subflip.png")
+    # L'app ne nomme cette icône que depuis Dart : sans cette ligne, la version publiée la jetterait.
+    with open(os.path.join(ROOT, res, "raw", "keep.xml"), "w", encoding="utf8") as f:
+        f.write(
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/ic_stat_subflip" />\n'
+        )
     with open(os.path.join(ROOT, res, "mipmap-anydpi-v26", "ic_launcher.xml"), "w", encoding="utf8") as f:
         f.write(
             '<?xml version="1.0" encoding="utf-8"?>\n'
@@ -169,7 +203,7 @@ def main():
             '    <color name="ic_launcher_background">#18181B</color>\n'
             "</resources>\n"
         )
-    print("ok     icône : store/icon-1024.png, iPhone (%d tailles), Android" % len(contents["images"]))
+    print("ok     icône : store/icon-1024.png, iPhone (%d tailles), Android, rappels Android" % len(contents["images"]))
 
 
 if __name__ == "__main__":

@@ -79,6 +79,14 @@ jobs:
           flutter --version 2>&1 | tee flutter.log
           grep -q "Flutter $FLUTTER_VERSION" flutter.log
 
+      # Les rappels de paiement (notifications locales) se compilent avec la plateforme Android 37.
+      - name: Installer la plateforme Android 37
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" "platforms;android-37.0" 2>&1 | tail -2 || echo "::warning::plateforme Android 37 non installée ici : Gradle la téléchargera"
+          ls "$ANDROID_HOME/platforms" | tr '\n' ' '
+
       - name: Vérifier l'app (analyse et tests)
         run: |
           set -o pipefail
