@@ -20,7 +20,7 @@ SITE = ROOT / "site"
 
 # L'adresse du site une fois en ligne, sans barre finale (« https://subflip.netlify.app »). Vide : les pages ne
 # portent ni adresse canonique ni image de partage.
-SITE_URL = ""
+SITE_URL = "https://subflip.netlify.app"
 
 # Les liens des stores. Vides : la page dit « bientôt ».
 APP_STORE = ""
