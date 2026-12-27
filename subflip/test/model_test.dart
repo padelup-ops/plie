@@ -171,15 +171,22 @@ void main() {
 
     test('des données abîmées ne font pas planter l\'app', () async {
       SharedPreferences.setMockInitialValues({
-        'subflip.state.v1': '{"subs":[{"id":"a"},{"id":"b","name":"Ok","cents":100,"start":"2026-1-5"},7],"currency":"???"}',
+        'subflip.state.v1':
+            '{"subs":[{"id":"a"},{"id":"b","name":"Ok","cents":100,"start":"2026-1-5"},7],"currency":"???"}',
       });
-      final store = AppStore(catalog: loadCatalog(), locale: const Locale('en', 'US'), prefs: await SharedPreferences.getInstance())
-        ..load();
+      final store = AppStore(
+        catalog: loadCatalog(),
+        locale: const Locale('en', 'US'),
+        prefs: await SharedPreferences.getInstance(),
+      )..load();
       expect(store.subs.single.name, 'Ok');
       expect(store.currency, 'USD');
       SharedPreferences.setMockInitialValues({'subflip.state.v1': 'pas du json'});
-      final broken = AppStore(catalog: loadCatalog(), locale: const Locale('en', 'US'), prefs: await SharedPreferences.getInstance())
-        ..load();
+      final broken = AppStore(
+        catalog: loadCatalog(),
+        locale: const Locale('en', 'US'),
+        prefs: await SharedPreferences.getInstance(),
+      )..load();
       expect(broken.subs, isEmpty);
     });
   });

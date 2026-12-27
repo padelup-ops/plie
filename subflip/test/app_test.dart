@@ -92,6 +92,48 @@ void main() {
     expect(find.text('Remaining this month'), findsOneWidget);
   });
 
+  testWidgets('la liste défile sous le calendrier, qui reste en place ; sur un petit écran, toute la page défile', (
+    tester,
+  ) async {
+    await start(tester);
+    await tester.tapAt(arrow(tester, D.nextX));
+    await tester.pumpAndSettle();
+    final list = find.descendant(of: find.byType(ScrollingRows), matching: find.byType(Scrollable));
+    final position = tester.state<ScrollableState>(list).position;
+    // Six paiements en janvier, quatre lignes à l'écran : il en reste deux à faire défiler, exactement.
+    expect(position.pixels, 0);
+    expect(position.maxScrollExtent, closeTo(2 * D.rowH, 0.5));
+    final screen = tester.getRect(find.byType(SubflipApp));
+    final pad = tester.getRect(find.byType(CalendarPad));
+    expect(tester.getRect(find.text('Netflix')).top, greaterThan(screen.bottom));
+
+    await tester.drag(find.text('Spotify'), const Offset(0, -150));
+    await tester.pumpAndSettle();
+    expect(position.pixels, closeTo(position.maxScrollExtent, 0.01));
+    expect(tester.getRect(find.byType(CalendarPad)), pad);
+    expect(tester.getRect(find.text('Upcoming')).top, closeTo(pad.bottom + 26.3, 8));
+    // La dernière ligne s'arrête au-dessus de la barre d'accueil (34 points en bas de l'écran).
+    expect(tester.getRect(find.text('Thursday, Jan 28')).bottom, lessThan(screen.bottom - 34));
+    expect(tester.takeException(), isNull);
+    await snap(tester, 'tour_list_end');
+
+    // Un autre mois : la liste repart du haut.
+    await tester.tapAt(arrow(tester, D.nextX));
+    await tester.pumpAndSettle();
+    expect(find.text('Due in February'), findsOneWidget);
+    expect(tester.state<ScrollableState>(list).position.pixels, 0);
+
+    // Petit écran : trop peu de place sous le calendrier pour y faire défiler la liste.
+    usePhone(tester, size: const Size(320, 568));
+    await tester.pumpWidget(SubflipApp(key: const ValueKey('small'), store: demoStore()));
+    await tester.pump();
+    expect(find.byType(ScrollingRows), findsNothing);
+    final before = tester.getRect(find.byType(CalendarPad));
+    await tester.drag(find.text('Remaining this month'), const Offset(0, -120));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.byType(CalendarPad)).top, closeTo(before.top - 120, 1));
+  });
+
   testWidgets('premier lancement : l\'accueil, puis l\'ajout d\'un abonnement du catalogue', (tester) async {
     final store = await start(tester, empty: true);
     expect(find.text('Your subscriptions\non one calendar'), findsOneWidget);
@@ -198,7 +240,8 @@ void main() {
     await start(tester);
     final pad = tester.getRect(find.byType(CalendarPad));
     final k = pad.width / D.cardW;
-    Offset cell(int row, int col) => pad.topLeft +
+    Offset cell(int row, int col) =>
+        pad.topLeft +
         Offset((D.gridInset + D.colPitch * (col + 0.5)) * k, (D.padTop + D.gridTop + D.rowPitch * (row + 0.5)) * k);
     // Mardi 22 décembre : rien ce jour-là.
     await tester.tapAt(cell(3, 1));
@@ -260,7 +303,12 @@ void main() {
   });
 
   testWidgets('petit écran, grand écran et texte agrandi : rien ne déborde', (tester) async {
-    for (final (size, scale) in [(const Size(320, 568), 1.0), (const Size(360, 640), 1.3), (const Size(430, 932), 1.0), (const Size(820, 1180), 1.0)]) {
+    for (final (size, scale) in [
+      (const Size(320, 568), 1.0),
+      (const Size(360, 640), 1.3),
+      (const Size(430, 932), 1.0),
+      (const Size(820, 1180), 1.0),
+    ]) {
       usePhone(tester, size: size);
       tester.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);

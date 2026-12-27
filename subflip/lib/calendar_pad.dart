@@ -228,10 +228,7 @@ class CalendarPadState extends State<CalendarPad> with SingleTickerProviderState
           onTapUp: _tapUp,
           onTapCancel: () => setState(() => _pressed = 0),
           onHorizontalDragEnd: _dragEnd,
-          child: CustomPaint(
-            size: Size(width, height),
-            painter: _PadPainter(this, _turn),
-          ),
+          child: CustomPaint(size: Size(width, height), painter: _PadPainter(this, _turn)),
         );
       },
     );
@@ -278,7 +275,11 @@ class _PadPainter extends CustomPainter {
     final data = state._data(month);
     final money = state.widget.store.money;
     Rect around(Offset center, double half) {
-      return Rect.fromCenter(center: (center + const Offset(0, D.padTop)) * k, width: half * 2 * k, height: half * 2 * k);
+      return Rect.fromCenter(
+        center: (center + const Offset(0, D.padTop)) * k,
+        width: half * 2 * k,
+        height: half * 2 * k,
+      );
     }
 
     return [

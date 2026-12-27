@@ -64,16 +64,20 @@ class _SettingsSheetState extends State<SettingsSheet> {
                     padding: const EdgeInsets.fromLTRB(24, 4, 24, 14),
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 16),
-                      decoration: BoxDecoration(color: const Color(0xFFF7F7F9), borderRadius: BorderRadius.circular(18)),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF7F7F9),
+                        borderRadius: BorderRadius.circular(18),
+                      ),
                       child: Row(
                         children: [
                           Expanded(
-                            child: _Figure(money.format(perMonth.round()), tr('per month on average', 'par mois en moyenne')),
+                            child: _Figure(
+                              money.format(perMonth.round()),
+                              tr('per month on average', 'par mois en moyenne'),
+                            ),
                           ),
                           Container(width: 0.5, height: 34, color: D.line),
-                          Expanded(
-                            child: _Figure(money.format((perMonth * 12).round()), tr('per year', 'par an')),
-                          ),
+                          Expanded(child: _Figure(money.format((perMonth * 12).round()), tr('per year', 'par an'))),
                         ],
                       ),
                     ),
@@ -155,10 +159,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
                     padding: const EdgeInsets.fromLTRB(24, 20, 24, 6),
                     child: Semantics(
                       header: true,
-                      child: Text(
-                        tr('All subscriptions', 'Tous les abonnements'),
-                        style: inter(13, semibold, D.grey),
-                      ),
+                      child: Text(tr('All subscriptions', 'Tous les abonnements'), style: inter(13, semibold, D.grey)),
                     ),
                   ),
                   for (final sub in subs)

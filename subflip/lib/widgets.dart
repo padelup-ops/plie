@@ -65,10 +65,7 @@ class _GlyphPainter extends CustomPainter {
         canvas.drawCircle(const Offset(9.6, 9.6), 5.8, pen);
         canvas.drawPath(line([14, 14, 18.2, 18.2]), pen);
       case Glyph.calendar:
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(const Rect.fromLTWH(3.5, 5, 15, 13.5), const Radius.circular(3)),
-          pen,
-        );
+        canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(3.5, 5, 15, 13.5), const Radius.circular(3)), pen);
         canvas.drawPath(line([3.5, 9.4, 18.5, 9.4]), pen);
         canvas.drawPath(line([7.5, 3, 7.5, 6.4]), pen);
         canvas.drawPath(line([14.5, 3, 14.5, 6.4]), pen);
@@ -133,7 +130,11 @@ class BarButton extends StatelessWidget {
     return Pressable(
       label: label,
       onTap: onTap,
-      child: SizedBox(width: 44, height: 44, child: Center(child: GlyphIcon(glyph, size: size))),
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        child: Center(child: GlyphIcon(glyph, size: size)),
+      ),
     );
   }
 }
@@ -265,6 +266,10 @@ class Hairline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(height: 0.5, margin: EdgeInsets.only(left: indent), color: D.line);
+    return Container(
+      height: 0.5,
+      margin: EdgeInsets.only(left: indent),
+      color: D.line,
+    );
   }
 }

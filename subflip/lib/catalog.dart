@@ -50,9 +50,7 @@ class Service {
 
   /// Le logo, dans une case de 24 x 24 : un tracé par couleur. Lu à la première utilisation.
   List<(Color, Path)> get glyph {
-    return _glyph ??= [
-      for (final (color, data) in _layers) (color, _parse(data)),
-    ];
+    return _glyph ??= [for (final (color, data) in _layers) (color, _parse(data))];
   }
 
   static Path _parse(String data) {
@@ -75,7 +73,8 @@ class _PathWriter extends PathProxy {
   void close() => path.close();
 
   @override
-  void cubicTo(double x1, double y1, double x2, double y2, double x3, double y3) => path.cubicTo(x1, y1, x2, y2, x3, y3);
+  void cubicTo(double x1, double y1, double x2, double y2, double x3, double y3) =>
+      path.cubicTo(x1, y1, x2, y2, x3, y3);
 
   @override
   void lineTo(double x, double y) => path.lineTo(x, y);

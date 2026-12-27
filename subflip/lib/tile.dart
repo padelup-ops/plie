@@ -6,14 +6,7 @@ import 'catalog.dart';
 import 'design.dart';
 
 /// Dessine la tuile d'un service, centrée en [center] : un carré aux coins ronds, son logo ou ses lettres.
-void paintTile(
-  Canvas canvas,
-  Service service,
-  Offset center,
-  double size, {
-  double tilt = 0,
-  bool shadow = false,
-}) {
+void paintTile(Canvas canvas, Service service, Offset center, double size, {double tilt = 0, bool shadow = false}) {
   canvas.save();
   canvas.translate(center.dx, center.dy);
   if (tilt != 0) canvas.rotate(tilt * math.pi / 180);

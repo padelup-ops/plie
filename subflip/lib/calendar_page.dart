@@ -113,10 +113,7 @@ void _badge(Canvas canvas, Offset cell, int dayNumber, {required bool paid, requ
   final tw = textWidth(text, style);
   final w = paid ? tw + 16.2 : math.max(D.badgeH + 0.5, tw + 4.6);
   final left = cell.dx + (paid ? 0.0 : 4.3) - (w > 20 && !paid ? 1.5 : 0);
-  final rect = RRect.fromRectAndRadius(
-    Rect.fromLTWH(left, cell.dy + 2.9, w, D.badgeH),
-    const Radius.circular(5.6),
-  );
+  final rect = RRect.fromRectAndRadius(Rect.fromLTWH(left, cell.dy + 2.9, w, D.badgeH), const Radius.circular(5.6));
   canvas.drawRRect(
     rect.shift(const Offset(0, 0.7)),
     Paint()
@@ -171,12 +168,7 @@ void paintCalendarPage(Canvas canvas, PageData data, {int pressed = 0}) {
   final weekdayStyle = inter(D.weekdaysSize, regular, D.weekday);
   for (var col = 0; col < 7; col++) {
     final weekday = (data.weekStart - 1 + col) % 7 + 1;
-    drawText(
-      canvas,
-      weekdayShort(weekday),
-      weekdayStyle,
-      Offset(D.gridInset + D.colPitch * (col + 0.5), D.weekdaysY),
-    );
+    drawText(canvas, weekdayShort(weekday), weekdayStyle, Offset(D.gridInset + D.colPitch * (col + 0.5), D.weekdaysY));
   }
 
   // Jours : un numéro, ou la tuile du service prélevé ce jour-là avec le numéro dans une pastille.
@@ -247,11 +239,10 @@ void paintRings(Canvas canvas) {
     canvas.drawRRect(
       rect,
       Paint()
-        ..shader = ui.Gradient.linear(
-          const Offset(0, D.ringBottom - 7),
-          const Offset(0, D.ringBottom),
-          const [Color(0x00000000), Color(0x47000000)],
-        ),
+        ..shader = ui.Gradient.linear(const Offset(0, D.ringBottom - 7), const Offset(0, D.ringBottom), const [
+          Color(0x00000000),
+          Color(0x47000000),
+        ]),
     );
     canvas.drawRRect(
       rect,
@@ -266,10 +257,7 @@ void paintRings(Canvas canvas) {
 /// Sous la page du dessus : l'ombre du bloc et la tranche des pages suivantes.
 void paintPadBase(Canvas canvas) {
   canvas.drawRRect(
-    RRect.fromRectAndRadius(
-      const Rect.fromLTWH(4, 32, D.cardW - 8, D.cardH - 14),
-      const Radius.circular(D.cardRadius),
-    ),
+    RRect.fromRectAndRadius(const Rect.fromLTWH(4, 32, D.cardW - 8, D.cardH - 14), const Radius.circular(D.cardRadius)),
     Paint()
       ..color = const Color(0x1A000000)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 11),

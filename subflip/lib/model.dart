@@ -158,8 +158,7 @@ List<Occurrence> occurrencesIn(List<Subscription> subs, int year, int month) {
 
 /// Ce que l'écran montre pour un mois : les paiements, le montant du haut et la liste du bas.
 class MonthView {
-  MonthView(List<Subscription> subs, this.year, this.month, this.today)
-    : all = occurrencesIn(subs, year, month);
+  MonthView(List<Subscription> subs, this.year, this.month, this.today) : all = occurrencesIn(subs, year, month);
 
   final int year;
   final int month;

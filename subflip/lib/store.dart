@@ -10,13 +10,9 @@ import 'money.dart';
 
 /// L'état de l'app : les abonnements et les réglages, gardés sur le téléphone.
 class AppStore extends ChangeNotifier {
-  AppStore({
-    required this.catalog,
-    required this.locale,
-    this._prefs,
-    DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now,
-       _currency = Money.guess(locale) {
+  AppStore({required this.catalog, required this.locale, this._prefs, DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now,
+      _currency = Money.guess(locale) {
     _money = Money(_currency, locale);
   }
 
@@ -53,9 +49,7 @@ class AppStore extends ChangeNotifier {
     if (text == null) return;
     try {
       final json = jsonDecode(text) as Map<String, dynamic>;
-      _subs = [
-        for (final e in (json['subs'] as List? ?? const [])) ?Subscription.fromJson(e),
-      ];
+      _subs = [for (final e in (json['subs'] as List? ?? const [])) ?Subscription.fromJson(e)];
       final currency = json['currency'];
       if (currency is String && currencies.contains(currency)) {
         _currency = currency;

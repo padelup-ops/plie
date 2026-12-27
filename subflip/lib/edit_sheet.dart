@@ -395,11 +395,7 @@ class _EditorSheetState extends State<EditorSheet> {
         ),
         Padding(
           padding: EdgeInsets.fromLTRB(24, 8, 24, adding ? 20 : 4),
-          child: MainButton(
-            adding ? tr('Add', 'Ajouter') : tr('Save', 'Enregistrer'),
-            enabled: _valid,
-            onTap: _save,
-          ),
+          child: MainButton(adding ? tr('Add', 'Ajouter') : tr('Save', 'Enregistrer'), enabled: _valid, onTap: _save),
         ),
         if (!adding)
           Pressable(
@@ -510,23 +506,11 @@ class _MiniCalendarState extends State<MiniCalendar> {
           Row(
             children: [
               const SizedBox(width: 10),
-              Expanded(
-                child: Text('${monthTitle(_month.month)} ${_month.year}', style: inter(15, semibold, D.ink)),
-              ),
-              BarButton(
-                Glyph.back,
-                size: 18,
-                label: tr('Previous month', 'Mois précédent'),
-                onTap: () => _move(-1),
-              ),
+              Expanded(child: Text('${monthTitle(_month.month)} ${_month.year}', style: inter(15, semibold, D.ink))),
+              BarButton(Glyph.back, size: 18, label: tr('Previous month', 'Mois précédent'), onTap: () => _move(-1)),
               Transform.flip(
                 flipX: true,
-                child: BarButton(
-                  Glyph.back,
-                  size: 18,
-                  label: tr('Next month', 'Mois suivant'),
-                  onTap: () => _move(1),
-                ),
+                child: BarButton(Glyph.back, size: 18, label: tr('Next month', 'Mois suivant'), onTap: () => _move(1)),
               ),
             ],
           ),
@@ -545,11 +529,7 @@ class _MiniCalendarState extends State<MiniCalendar> {
           ),
           const SizedBox(height: 4),
           for (var row = 0; row < grid.rows; row++)
-            Row(
-              children: [
-                for (var col = 0; col < 7; col++) Expanded(child: _cell(grid, grid.days[row * 7 + col])),
-              ],
-            ),
+            Row(children: [for (var col = 0; col < 7; col++) Expanded(child: _cell(grid, grid.days[row * 7 + col]))]),
         ],
       ),
     );
@@ -576,9 +556,7 @@ class _MiniCalendarState extends State<MiniCalendar> {
                 color: selected ? D.ink : const Color(0x00000000),
                 border: today && !selected ? Border.all(color: D.greyLight) : null,
               ),
-              child: ExcludeSemantics(
-                child: Text('${date.day}', style: inter(14, medium, selected ? D.paper : D.ink)),
-              ),
+              child: ExcludeSemantics(child: Text('${date.day}', style: inter(14, medium, selected ? D.paper : D.ink))),
             ),
           ),
         ),

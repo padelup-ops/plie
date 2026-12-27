@@ -88,10 +88,7 @@ class SheetImage {
     canvas.translate(margin, margin);
     paint(canvas);
     final picture = recorder.endRecording();
-    image = picture.toImageSync(
-      ((D.cardW + margin * 2) * scale).ceil(),
-      ((D.cardH + margin * 2) * scale).ceil(),
-    );
+    image = picture.toImageSync(((D.cardW + margin * 2) * scale).ceil(), ((D.cardH + margin * 2) * scale).ceil());
     picture.dispose();
     shader = ui.ImageShader(
       image,

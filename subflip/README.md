@@ -21,7 +21,9 @@ aucune donnée envoyée.
   ce qui a été payé. Les chiffres défilent quand on change de mois.
 - **Tourner la page** : flèches, ou balayer le calendrier. La feuille se soulève, passe par-dessus la reliure et
   disparaît derrière. Toucher le nom du mois ramène à aujourd'hui.
-- **La liste** : les paiements à venir du mois, triés par date, prix ou nom.
+- **La liste** : les paiements à venir du mois, triés par date, prix ou nom. Le calendrier reste en place et
+  la liste défile dessous ; ce qui continue au-delà d'un bord s'y floute et s'efface, comme sur la vidéo. Sur
+  un petit écran, où il n'y a pas la place, c'est toute la page qui défile.
 - **Ajouter** : bouton « + », ou toucher un jour. On choisit un service dans le catalogue (143, avec recherche)
   ou on saisit un nom libre, puis le prix, le rythme (semaine, mois, 3 mois, 6 mois, an) et la date du
   prélèvement. Toucher un paiement l'ouvre pour le modifier ou le supprimer.
