@@ -45,8 +45,8 @@ func drawHand(_ g: CGContext, _ pts: [Vec], _ color: CGColor, _ lw: Double) {
 
 extension Demo {
     /// La tuile de la trame de points, fabriquée une fois et gardée dans `dots`.
-    /// Peinte dans son repère d'origine (y vers le haut) : posée en tuiles dans un contexte retourné,
-    /// chaque point retombe aux mêmes coordonnées que sur le canevas d'origine.
+    /// Peinte dans le repère natif de son image (y vers le haut) : posée en tuiles dans un contexte retourné,
+    /// chaque point retombe aux coordonnées de `DOT_CENTRES`, y vers le bas.
     private func dotsTile() -> CGImage? {
         if let d = dots { return (d as! CGImage) }
         let n = Int(Demo.DOT_TILE)
@@ -108,7 +108,7 @@ extension Demo {
         let colors = Demo.BG_STOPS.map { cgColor($0.rgb) } as CFArray
         let stops = Demo.BG_STOPS.map { CGFloat($0.at) }
         if let grad = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: colors, locations: stops) {
-            // Les couleurs se prolongent en dedans du premier cercle et au-delà du second, comme sur le canevas.
+            // Les couleurs se prolongent en dedans du premier cercle et au-delà du second : tout le fond est couvert.
             g.drawRadialGradient(grad, startCenter: pt(bg.centre), startRadius: CGFloat(bg.r0),
                                  endCenter: pt(bg.centre), endRadius: CGFloat(bg.r1),
                                  options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])

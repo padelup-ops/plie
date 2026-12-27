@@ -82,6 +82,8 @@ final class Dojo: NSObject, ObservableObject, MTKViewDelegate {
     /// Pour les captures automatiques : avancer la démonstration jusqu'à cet instant, puis figer l'image.
     var freezeAt: Double?
     private var frozen = false
+    /// L'image figée est-elle déjà dessinée ? Tant qu'elle l'est, on la remontre telle quelle.
+    private var frozenDrawn = false
 
     override init() {
         let d = UserDefaults.standard
@@ -109,6 +111,7 @@ final class Dojo: NSObject, ObservableObject, MTKViewDelegate {
         sinceStart = 0
         lastHands = CACurrentMediaTime()
         frozen = false
+        frozenDrawn = false
         if m == .demo { demo.seek(0.6) }
         placeDemo()
         UIApplication.shared.isIdleTimerDisabled = m == .live
@@ -132,6 +135,7 @@ final class Dojo: NSObject, ObservableObject, MTKViewDelegate {
         demo.seek(at)
         engine.reset()
         frozen = false
+        frozenDrawn = false
         if mode == .demo { panelOpen = false }
     }
 
@@ -251,6 +255,7 @@ final class Dojo: NSObject, ObservableObject, MTKViewDelegate {
     }
 
     private func placeDemo() {
+        frozenDrawn = false
         demo.cx = 0.5; demo.cy = 0.52; demo.u = 0; demo.flip = false
         guard mode == .home, stagePoints.width > 0, W > 0 else { return }
         let width = Double(stagePoints.width), k = Double(W) / width
@@ -291,7 +296,9 @@ final class Dojo: NSObject, ObservableObject, MTKViewDelegate {
             frozen = true
         }
         if frozen { dt = 0.001 }
-        advance(dt, now, draws: true)
+        // Une image figée n'est calculée qu'une fois : la recalculer ferait s'accumuler les étincelles.
+        if !(frozen && frozenDrawn) { advance(dt, now, draws: true) }
+        frozenDrawn = frozen
 
         var capture: ((MTLTexture) -> Void)?
         let filming = recording, snap = wantPhoto

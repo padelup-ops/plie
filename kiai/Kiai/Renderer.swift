@@ -36,13 +36,13 @@ final class Renderer {
     private(set) var H = 0
 
     private var maskTexture: MTLTexture?
+    private var wideTexture: MTLTexture?
     private var textureCache: CVMetalTextureCache?
     /// Ce qui doit rester en mémoire tant que la carte graphique n'a pas fini l'image en cours.
     private var keepAlive: [AnyObject] = []
     private var copies: [MTLTexture?] = []
     private var copyIndex = 0
     private let blank: MTLTexture
-    private var maskDirty = false
     /// Y a-t-il une silhouette pour cette image ? Où la prise de vue se place-t-elle dans l'image ?
     private var hasMask = false
     private var maskPlace = SIMD4<Float>(0, 0, 1, 1)
@@ -157,18 +157,26 @@ final class Renderer {
     /// La silhouette de la personne pour les images à venir : un octet par pixel, 255 sur le corps. `nil` : pas de corps connu.
     func setMask(bytes: UnsafeRawPointer?, width: Int, height: Int, bytesPerRow: Int) {
         guard let bytes = bytes, width > 1, height > 1 else { hasMask = false; return }
-        if maskTexture == nil || maskTexture!.width != width || maskTexture!.height != height {
-            let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r8Unorm, width: width, height: height, mipmapped: true)
-            d.usage = [.shaderRead, .renderTarget]
-            maskTexture = device.makeTexture(descriptor: d)
+        let wide = MaskImage.wide(bytes.assumingMemoryBound(to: UInt8.self), w: width, h: height, rowBytes: bytesPerRow)
+        func fitted(_ tex: MTLTexture?, _ w: Int, _ h: Int) -> MTLTexture? {
+            if let tex = tex, tex.width == w, tex.height == h { return tex }
+            let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r8Unorm, width: w, height: h, mipmapped: false)
+            d.usage = [.shaderRead]
+            return device.makeTexture(descriptor: d)
         }
-        guard let tex = maskTexture else { hasMask = false; return }
+        maskTexture = fitted(maskTexture, width, height)
+        wideTexture = fitted(wideTexture, wide.w, wide.h)
+        guard let tex = maskTexture, let far = wideTexture else { hasMask = false; return }
         tex.replace(region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0, withBytes: bytes, bytesPerRow: bytesPerRow)
-        maskDirty = true
+        wide.bytes.withUnsafeBytes {
+            far.replace(region: MTLRegionMake2D(0, 0, wide.w, wide.h), mipmapLevel: 0, withBytes: $0.baseAddress!, bytesPerRow: wide.w)
+        }
         hasMask = true
     }
 
     var mask: MTLTexture { hasMask ? (maskTexture ?? blank) : blank }
+    /// La même silhouette, très floue.
+    private var maskWide: MTLTexture { hasMask ? (wideTexture ?? blank) : blank }
 
     // MARK: Une image
 
@@ -237,12 +245,6 @@ final class Renderer {
         keepAlive.removeAll()
         let identity = Frame2D(res: SIMD2(Float(W), Float(H)), scale: 1, px: 1, shift: .zero, pad: .zero)
 
-        if maskDirty, let m = maskTexture, let blit = cb.makeBlitCommandEncoder() {
-            blit.generateMipmaps(for: m)
-            blit.endEncoding()
-            maskDirty = false
-        }
-
         // 1. Les ailes.
         if !wings.cmds.isEmpty {
             let k = min(1, max(0.45, 900 / Double(max(W, H))))
@@ -274,6 +276,7 @@ final class Renderer {
                 let pd = pass(layer, clear: MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1))
                 if let enc = cb.makeRenderCommandEncoder(descriptor: pd) {
                     enc.setFragmentTexture(mask, index: 0)
+                    enc.setFragmentTexture(maskWide, index: 1)
                     enc.setFragmentSamplerState(sampler, index: 0)
                     for (i, item) in fx.enumerated() {
                         guard let p = fxPipes[item.0] else { continue }
@@ -466,6 +469,7 @@ final class Renderer {
                 enc.setVertexBuffer(b, offset: index * stride, index: 0)
                 enc.setFragmentBuffer(b, offset: index * stride, index: 0)
                 enc.setFragmentTexture(mask, index: 0)
+                enc.setFragmentTexture(maskWide, index: 1)
                 enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
             }
         }

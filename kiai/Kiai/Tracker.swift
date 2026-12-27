@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreML
 import CoreVideo
 import Foundation
 import QuartzCore
@@ -30,8 +31,10 @@ final class Tracker {
     private var bodyEvery = 2
     private var bodyFailures = 0
     private var maskFailures = 0
-    /// La raison du dernier refus de Vision pour le corps, pour le compte rendu des essais.
+    /// La raison du dernier refus de Vision pour les mains, le corps et la silhouette, pour le compte rendu des essais.
+    private(set) var handError: String?
     private(set) var bodyError: String?
+    private(set) var maskError: String?
 
     private let handRequest: VNDetectHumanHandPoseRequest = {
         let r = VNDetectHumanHandPoseRequest()
@@ -45,6 +48,18 @@ final class Tracker {
         r.outputPixelFormat = kCVPixelFormatType_OneComponent8
         return r
     }()
+
+    init() {
+        #if targetEnvironment(simulator)
+        // Le simulateur n'a ni puce neuronale ni carte graphique utilisable par Vision : tout se calcule sur le processeur.
+        if let cpu = MLComputeDevice.allComputeDevices.first(where: { if case .cpu = $0 { return true } else { return false } }) {
+            for request in [handRequest, bodyRequest, maskRequest] as [VNRequest] {
+                request.setComputeDevice(cpu, for: .main)
+                request.setComputeDevice(cpu, for: .postProcessing)
+            }
+        }
+        #endif
+    }
 
     private static let handJoints: [VNHumanHandPoseObservation.JointName] = [
         .wrist, .thumbCMC, .thumbMP, .thumbIP, .thumbTip,
@@ -112,13 +127,11 @@ final class Tracker {
             }
         } catch {
             // Une image illisible : pas de mains cette fois.
+            handError = String(describing: error)
         }
         guard body else { return out }
         if bodyFailures < 3 {
             do {
-                #if targetEnvironment(simulator)
-                bodyRequest.usesCPUOnly = true
-                #endif
                 try handler.perform([bodyRequest])
                 bodyFailures = 0
                 if let obs = bodyRequest.results?.first { out.pose = Tracker.body(obs) }
@@ -134,6 +147,7 @@ final class Tracker {
                 if let buffer = maskRequest.results?.first?.pixelBuffer { out.mask = Tracker.mask(buffer) }
             } catch {
                 maskFailures += 1
+                maskError = String(describing: error)
             }
         }
         return out

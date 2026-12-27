@@ -89,6 +89,39 @@ final class MaskImage {
     let h: Int
     var bytes: [UInt8]
     init(w: Int, h: Int, bytes: [UInt8]) { self.w = w; self.h = h; self.bytes = bytes }
+
+    /// La silhouette très floue, où les flammes et les décors lisent la chaleur du corps : la silhouette réduite deux
+    /// fois de suite à quelques points, que l'affichage étire ensuite. Chaque point d'une réduction est pris entre ses
+    /// quatre voisins de l'image d'avant, et non sur la moyenne de toute la zone qu'il couvre : un bras fin y reste
+    /// presque plein au lieu de s'y diluer, et les flammes montent aussi haut des bras que du torse.
+    static func wide(_ src: UnsafePointer<UInt8>, w: Int, h: Int, rowBytes: Int) -> (bytes: [UInt8], w: Int, h: Int) {
+        // Les tailles sont celles d'une silhouette de 256 points de long : au-delà, on réduit d'autant plus.
+        let k = max(1, Double(max(w, h)) / 256)
+        let tw = max(4, Int((Double(w) / k / 6).rounded())), th = max(4, Int((Double(h) / k / 6).rounded()))
+        let ww = max(3, Int((Double(w) / k / 15).rounded())), wh = max(3, Int((Double(h) / k / 15).rounded()))
+        let tiny = shrink(src, w, h, rowBytes, tw, th)
+        let out = tiny.withUnsafeBufferPointer { shrink($0.baseAddress!, tw, th, tw, ww, wh) }
+        return (out, ww, wh)
+    }
+
+    /// Une image réduite : chaque point lu au centre de sa case, entre les quatre points voisins de l'image d'origine.
+    private static func shrink(_ src: UnsafePointer<UInt8>, _ sw: Int, _ sh: Int, _ row: Int, _ dw: Int, _ dh: Int) -> [UInt8] {
+        var out = [UInt8](repeating: 0, count: dw * dh)
+        for j in 0..<dh {
+            let y = (Double(j) + 0.5) * Double(sh) / Double(dh) - 0.5
+            let y0 = Int(y.rounded(.down)), fy = y - Double(y0)
+            let ya = min(max(y0, 0), sh - 1) * row, yb = min(max(y0 + 1, 0), sh - 1) * row
+            for i in 0..<dw {
+                let x = (Double(i) + 0.5) * Double(sw) / Double(dw) - 0.5
+                let x0 = Int(x.rounded(.down)), fx = x - Double(x0)
+                let xa = min(max(x0, 0), sw - 1), xb = min(max(x0 + 1, 0), sw - 1)
+                let top = Double(src[ya + xa]) * (1 - fx) + Double(src[ya + xb]) * fx
+                let low = Double(src[yb + xa]) * (1 - fx) + Double(src[yb + xb]) * fx
+                out[j * dw + i] = UInt8(min(255, max(0, (top * (1 - fy) + low * fy).rounded())))
+            }
+        }
+        return out
+    }
 }
 
 final class Effects {

@@ -59,18 +59,18 @@ static float fbm(float2 q) {
     return s;
 }
 
-// La silhouette : nette au niveau 0 de la texture, largement floue plus haut dans ses réductions successives.
-constant float kWide = 3.9;
+// La silhouette : nette dans la première texture ; dans la seconde, très floue (quelques points seulement, que la
+// lecture étire d'un point à l'autre).
 static inline float maskSharp(texture2d<float> m, sampler s, float2 uv) { return m.sample(s, uv, level(0.0)).r; }
-static inline float maskWide(texture2d<float> m, sampler s, float2 uv) { return m.sample(s, uv, level(kWide)).r; }
+static inline float maskWide(texture2d<float> mw, sampler s, float2 uv) { return mw.sample(s, uv, level(0.0)).r; }
 
 // La silhouette sous ce pixel : x = le corps, y = le même, très flou. Zéro partout quand on ne connaît pas le corps.
-static float2 bodyAt(float2 fragPos, constant FxU &u, texture2d<float> m, sampler s) {
+static float2 bodyAt(float2 fragPos, constant FxU &u, texture2d<float> m, texture2d<float> mw, sampler s) {
     if (u.uK.w < 0.5) return float2(0.0);
     float2 px = fragPos * u.uK.x;
     float2 uv = (px - u.uM.xy) * u.uM.zw;
     if (u.uK.z > 0.5) uv.x = 1.0 - uv.x;
-    return float2(maskSharp(m, s, uv), maskWide(m, s, uv));
+    return float2(maskSharp(m, s, uv), maskWide(mw, s, uv));
 }
 
 // La fin de chaque décor plein écran : il s'ouvre en cercle (p.xy centre, p.z rayon, p.w largeur du bord, en pixels),
@@ -225,7 +225,8 @@ fragment float4 fxSun(FxV in [[stage_in]], constant FxU &u [[buffer(0)]]) {
 }
 
 // Des flammes qui montent d'une silhouette. Le rectangle couvre toute la prise de vue. p.x 1 = image en miroir.
-fragment float4 fxFlame(FxV in [[stage_in]], constant FxU &u [[buffer(0)]], texture2d<float> m [[texture(0)]], sampler s [[sampler(0)]]) {
+fragment float4 fxFlame(FxV in [[stage_in]], constant FxU &u [[buffer(0)]], texture2d<float> m [[texture(0)]],
+        texture2d<float> mw [[texture(1)]], sampler s [[sampler(0)]]) {
     float t = u.t, lv = u.lv; float4 p = u.p; float3 cA = u.cA.rgb, cB = u.cB.rgb; float2 v = in.v;
     float2 uv = v * 0.5 + 0.5; if (p.x > 0.5) uv.x = 1.0 - uv.x;
     float n = fbm(float2(uv.x * 12.0, uv.y * 7.0 + t * 2.2));
@@ -234,10 +235,10 @@ fragment float4 fxFlame(FxV in [[stage_in]], constant FxU &u [[buffer(0)]], text
     for (int i = 0; i < 7; i++) {
         float h = float(i) / 6.0;
         float2 o = float2((n - 0.5) * 0.1 * h, h * (0.04 + 0.34 * n * n2));
-        heat = max(heat, maskWide(m, s, uv + o) * (1.0 - h * 0.72));
+        heat = max(heat, maskWide(mw, s, uv + o) * (1.0 - h * 0.72));
     }
     float person = maskSharp(m, s, uv);
-    float rim = maskWide(m, s, uv);
+    float rim = maskWide(mw, s, uv);
     float fl = clamp(heat * (0.45 + 1.35 * n2) + heat * heat * 0.6 + rim * rim * 0.9 - 0.1, 0.0, 1.6) * (1.0 - ss(0.3, 0.6, person));
     float3 col = cB * ss(0.0, 0.55, fl) * 0.85 + cA * ss(0.3, 0.95, fl) * 1.05 + float3(1.0) * ss(0.95, 1.5, fl) * 0.8;
     col = 1.0 - exp(-col * 1.5);
@@ -364,7 +365,8 @@ static float stars(float2 q, float dens, float tw, float t) {
     return b * b * exp(-d * d * 130.0) * twk * 3.2 + b * b * b * exp(-d * 16.0) * 0.14;
 }
 
-fragment float4 fxCosmos(FxV in [[stage_in]], constant FxU &u [[buffer(0)]], texture2d<float> m [[texture(0)]], sampler s [[sampler(0)]]) {
+fragment float4 fxCosmos(FxV in [[stage_in]], constant FxU &u [[buffer(0)]], texture2d<float> m [[texture(0)]],
+        texture2d<float> mw [[texture(1)]], sampler s [[sampler(0)]]) {
     float t = u.t, lv = u.lv; float3 cA = u.cA.rgb, cB = u.cB.rgb, cC = u.cC.rgb; float2 v = in.v; float2 uRes = u.uRes;
     float2 px = (v * 0.5 + 0.5) * uRes;
     float2 q = (px - uRes * 0.5) / min(uRes.x, uRes.y);
@@ -391,12 +393,13 @@ fragment float4 fxCosmos(FxV in [[stage_in]], constant FxU &u [[buffer(0)]], tex
         float tail = ss(-0.42, 0.0, al) * step(al, 0.0);
         col += float3(0.9, 0.95, 1.0) * go * step(tt, 1.0) * sin(tt * 3.14159) * (tail * exp(-ac * 300.0) * 1.5 + exp(-dot(rel, rel) * 6000.0) * 2.2);
     }
-    float2 b = bodyAt(in.position.xy, u, m, s);
+    float2 b = bodyAt(in.position.xy, u, m, mw, s);
     return float4(scene(1.0 - exp(-col * 1.1), px, b, u) * lv, 1.0);
 }
 
 // Une plaine de roche fendue jusqu'à l'horizon, ses failles en feu, sous un ciel de fumée éclairée et un soleil énorme.
-fragment float4 fxEmber(FxV in [[stage_in]], constant FxU &u [[buffer(0)]], texture2d<float> m [[texture(0)]], sampler s [[sampler(0)]]) {
+fragment float4 fxEmber(FxV in [[stage_in]], constant FxU &u [[buffer(0)]], texture2d<float> m [[texture(0)]],
+        texture2d<float> mw [[texture(1)]], sampler s [[sampler(0)]]) {
     float t = u.t, lv = u.lv; float3 cA = u.cA.rgb, cB = u.cB.rgb; float2 v = in.v; float2 uRes = u.uRes;
     float2 px = (v * 0.5 + 0.5) * uRes;
     float2 q = (px - uRes * 0.5) / min(uRes.x, uRes.y);
@@ -439,12 +442,13 @@ fragment float4 fxEmber(FxV in [[stage_in]], constant FxU &u [[buffer(0)]], text
         float ed = length(ef - (float2(eh, fract(eh * 13.3)) - 0.5) * 0.6);
         col += mix(cA, float3(1.0, 0.9, 0.6), 0.5) * step(0.7, eh) * exp(-ed * ed * (120.0 + 80.0 * kf)) * (0.5 + 0.5 * sin(t * 5.0 + eh * 30.0)) * 1.6;
     }
-    float2 b = bodyAt(in.position.xy, u, m, s);
+    float2 b = bodyAt(in.position.xy, u, m, mw, s);
     return float4(scene(1.0 - exp(-col * 1.3), px, b, u) * lv, 1.0);
 }
 
 // L'eau profonde : des rais de lumière qui descendent de la surface, un filet de lumière qui ondule, des bulles.
-fragment float4 fxAbyss(FxV in [[stage_in]], constant FxU &u [[buffer(0)]], texture2d<float> m [[texture(0)]], sampler s [[sampler(0)]]) {
+fragment float4 fxAbyss(FxV in [[stage_in]], constant FxU &u [[buffer(0)]], texture2d<float> m [[texture(0)]],
+        texture2d<float> mw [[texture(1)]], sampler s [[sampler(0)]]) {
     float t = u.t, lv = u.lv; float3 cA = u.cA.rgb, cB = u.cB.rgb; float2 v = in.v; float2 uRes = u.uRes;
     float2 px = (v * 0.5 + 0.5) * uRes;
     float2 q = (px - uRes * 0.5) / min(uRes.x, uRes.y);
@@ -476,7 +480,7 @@ fragment float4 fxAbyss(FxV in [[stage_in]], constant FxU &u [[buffer(0)]], text
     float2 pi = floor(pk); float ph = hash(pi + 3.7);
     float pd = length(fract(pk) - 0.5 - (float2(ph, fract(ph * 9.1)) - 0.5) * 0.7);
     col += mix(cA, float3(1.0), 0.5) * step(0.55, ph) * exp(-pd * pd * 160.0) * (0.6 + 0.4 * sin(t * 2.0 + ph * 40.0)) * 0.5 * exp(-depth * 0.8);
-    float2 b = bodyAt(in.position.xy, u, m, s);
+    float2 b = bodyAt(in.position.xy, u, m, mw, s);
     return float4(scene(1.0 - exp(-col * 1.5), px, b, u) * lv, 1.0);
 }
 
@@ -495,11 +499,12 @@ fragment float4 fxFlare(FxV in [[stage_in]], constant FxU &u [[buffer(0)]]) {
 // ---------------------------------------------------------------------------------------------------------------
 // Le voile d'un territoire : la pièce est noircie dans le cercle qui s'ouvre, partout sauf sur la personne.
 // Rectangle plein écran. cA = la couleur du voile, lv = son opacité, p.xy = centre, p.z = rayon.
-fragment float4 fxVeil(FxV in [[stage_in]], constant FxU &u [[buffer(0)]], texture2d<float> m [[texture(0)]], sampler s [[sampler(0)]]) {
+fragment float4 fxVeil(FxV in [[stage_in]], constant FxU &u [[buffer(0)]], texture2d<float> m [[texture(0)]],
+        texture2d<float> mw [[texture(1)]], sampler s [[sampler(0)]]) {
     float2 px = (in.v * 0.5 + 0.5) * u.uRes;
     float d = length(px - u.p.xy);
     float inC = clamp(u.p.z - d + 0.5, 0.0, 1.0);
-    float2 b = bodyAt(in.position.xy, u, m, s);
+    float2 b = bodyAt(in.position.xy, u, m, mw, s);
     float a = inC * (1.0 - b.x) * (1.0 - b.x) * u.lv;
     return float4(u.cA.rgb * a, a);
 }

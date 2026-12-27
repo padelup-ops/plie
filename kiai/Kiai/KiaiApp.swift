@@ -2,10 +2,12 @@ import SwiftUI
 import UIKit
 
 // Le point d'entrée. En temps normal : l'accueil. Les captures automatiques passent des arguments de lancement
-// pour ouvrir un écran précis (`-shot`) ou faire rendre à l'appli ses propres images d'essai (`-selftest`).
+// pour ouvrir un écran précis (`-shot`), coucher l'appli (`-orient couche`) ou lui faire rendre ses propres images
+// d'essai (`-selftest`).
 
 @main
 struct KiaiApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var dojo = Dojo()
     @Environment(\.scenePhase) private var phase
 
@@ -27,8 +29,19 @@ struct KiaiApp: App {
     }
 }
 
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    /// Les sens permis sont ceux du réglage de l'appli, sauf quand une capture demande l'appli couchée : le simulateur
+    /// ne sait pas tourner l'appareil, c'est donc l'appli qui se présente dans ce sens.
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        if Launch.lying { return .landscapeRight }
+        return UIDevice.current.userInterfaceIdiom == .pad ? .all : .allButUpsideDown
+    }
+}
+
 /// Ce que demandent les arguments de lancement.
 enum Launch {
+    /// `-orient couche` : l'appli se présente couchée, quel que soit le sens de l'appareil.
+    static let lying = UserDefaults.standard.string(forKey: "orient") == "couche"
     /// `-selftest sonde,demo,mains` (ou `tout`).
     static let selftest: String? = UserDefaults.standard.string(forKey: "selftest")
     /// `-shot écran[:instant][+pli]` : `home`, `demo:22.5`, `panel`, `demo:59+pli`…

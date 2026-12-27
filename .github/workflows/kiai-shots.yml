@@ -12,6 +12,7 @@ on:
       - "kiai/Kiai/**"
       - "kiai/project.yml"
       - "kiai/ci.txt"
+      - "kiai/tools/**"
       - ".github/workflows/kiai-shots.yml"
   workflow_dispatch:
     inputs:
@@ -67,6 +68,27 @@ jobs:
           tail -n 60 shots/build.log > shots/fin-build.txt
           rm -f shots/build.log
           grep -q "BUILD SUCCEEDED" shots/fin-build.txt
+      - name: Suivi des mains et du corps, essayé sur le Mac
+        # Le simulateur d'iPhone ne fait pas tourner Vision en entier. Le Mac, si : le code de suivi de l'appli
+        # (Tracker.swift) et son moteur de gestes y lisent des photos, récupérées au moment du job et jamais copiées
+        # dans le dépôt. Compte rendu dans suivi.txt, photos annotées dans suivi-NN.jpg.
+        run: |
+          conf() { grep "^$1=" kiai/ci.txt 2>/dev/null | head -1 | cut -d= -f2-; }
+          mkdir -p "$RUNNER_TEMP/mains"
+          N=0
+          for U in $(conf photos); do
+            N=$((N+1))
+            curl -sSL -m 60 -o "$RUNNER_TEMP/mains/$(printf %02d $N)-$(basename "$U")" "$U" || true
+          done
+          if [ "$N" -gt 0 ]; then
+            if xcrun swiftc -O -o "$RUNNER_TEMP/suivi" kiai/Kiai/Gestures.swift kiai/Kiai/Tracker.swift kiai/tools/suivi/main.swift \
+                 2> shots/suivi-compilation.txt; then
+              "$RUNNER_TEMP/suivi" shots "$RUNNER_TEMP"/mains/* > shots/suivi.txt 2>&1 || echo "arrêt du programme : $?" >> shots/suivi.txt
+              cat shots/suivi.txt
+            else
+              cut -c1-400 shots/suivi-compilation.txt | head -60
+            fi
+          fi
       - name: Autotest et captures sur les simulateurs
         run: |
           BID=com.padelup.kiai
@@ -76,13 +98,10 @@ jobs:
           ROUTES="${IN_ROUTES:-$(conf routes)}"
           SELFTEST="${IN_SELFTEST:-$(conf selftest)}"
           [ -z "$SELFTEST" ] && SELFTEST=tout
+          # De combien redresser une capture de l'appli couchée (degrés, sens des aiguilles d'une montre).
+          TURN=$(conf turn); [ -z "$TURN" ] && TURN=270
           echo "appareils=$DEVICES ; écrans=$ROUTES ; autotest=$SELFTEST" | tee shots/simulateur.txt
-          # Des photos de mains pour vérifier le suivi (récupérées au moment du job, jamais copiées dans le dépôt).
-          mkdir -p "$RUNNER_TEMP/mains"
-          for U in $(conf photos); do
-            curl -sSL -m 60 -o "$RUNNER_TEMP/mains/$(basename "$U")" "$U" || true
-          done
-          ls -la "$RUNNER_TEMP/mains" >> shots/simulateur.txt 2>&1 || true
+          ls "$RUNNER_TEMP/mains" >> shots/simulateur.txt 2>&1 || true
           for KIND in $DEVICES; do
             case "$KIND" in duo|iphone|ipad) ;; *) continue ;; esac
             PICK=$(xcrun simctl list -j runtimes devicetypes | KIND=$KIND python3 -c "
@@ -158,16 +177,17 @@ jobs:
               sleep 9
               shoot "shots/$KIND-$(printf %02d $N)-$(echo "$R" | tr ':' '-')"
             done
-            # Les mêmes écrans, appareil couché.
-            if [ -n "$ROUTES" ] && [ "$KIND" != ipad ]; then
-              xcrun devicectl device orientation set --device "$UDID" landscapeLeft 2>&1 | tail -2 >> shots/simulateur.txt || true
-              sleep 4
+            # Les mêmes écrans, appli couchée. Le simulateur ne tourne pas l'appareil : c'est l'appli qui se présente
+            # dans ce sens (-orient couche), et la capture, prise dans le sens de l'appareil, est redressée ensuite.
+            if [ -n "$ROUTES" ]; then
               for R in $ROUTES; do
                 N=$((N+1))
                 xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
-                xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -shot "$R" > /dev/null 2>&1 || true
+                xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -orient couche -shot "$R" > /dev/null 2>&1 || true
                 sleep 9
-                shoot "shots/$KIND-$(printf %02d $N)-$(echo "$R" | tr ':' '-')-couche"
+                F="shots/$KIND-$(printf %02d $N)-$(echo "$R" | tr ':' '-')-couche"
+                shoot "$F"
+                [ -f "$F.png" ] && sips -r "$TURN" "$F.png" > /dev/null 2>&1 || true
               done
             fi
             xcrun simctl shutdown "$UDID" || true

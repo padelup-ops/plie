@@ -131,7 +131,9 @@ enum SelfTest {
             out.append("mains \(file.lastPathComponent) \(W)x\(H) : \(found.hands.count) main(s) [\(shapes)], corps \(found.pose != nil ? "vu" : "non vu"), "
                        + "silhouette \(found.mask != nil ? "oui" : "non"), techniques \(labels.isEmpty ? "-" : labels.joined(separator: " ")), image \(ok ? "ok" : "ÉCHEC")")
         }
+        if let why = dojo.tracker.handError { out.append("mains : Vision refuse les mains ici : \(why)") }
         if let why = dojo.tracker.bodyError { out.append("mains : Vision refuse le corps ici : \(why)") }
+        if let why = dojo.tracker.maskError { out.append("mains : Vision refuse la silhouette ici : \(why)") }
         return out
     }
 
