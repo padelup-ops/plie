@@ -304,6 +304,11 @@ if PREVIEWS:
             print(f"ok     {len(waiting_ids)} aperçus traités" if waiting_ids else "ÉCHEC  aucun aperçu déposé")
             if not waiting_ids:
                 problems.append("aucun aperçu")
+            # L'image d'affiche se règle une fois le film traité (Apple remet la sienne à 5 s) ; sans gravité si refusé.
+            for pid, label in waiting_ids if POSTER else []:
+                r = call("PATCH", f"/v1/appPreviews/{pid}", {"data": {"type": "appPreviews", "id": pid, "attributes": {"previewFrameTimeCode": POSTER}}})
+                got = r.get("data", {}).get("attributes", {}).get("previewFrameTimeCode") if "error" not in r else f"refusée ({r['detail'][:120]})"
+                print(f"affiche {label} : {got}")
             break
         if attempt % 6 == 0:
             print("aperçus en traitement", len(pending), sorted(set(states.values()), key=str))

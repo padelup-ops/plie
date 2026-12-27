@@ -1,6 +1,6 @@
 """The App Store preview's picture: the app's own screen only, cut to the music. python cut.py CONFIG.json OUT.mp4
 
-CONFIG: {"size": [W, H], "shelf": {"dir", "moves": [four move starts, recording seconds], "pace"},
+CONFIG: {"size": [W, H], "fit": true (the whole screen inside the frame, not cropped to fill it), "shelf": {"dir", "moves": [four move starts, recording seconds], "pace"},
          "games": [{"dir", "start", "pace"} x3]}   (dirs as written by footage.py)
 The recordings are slow (the shelf eight times, the games twice): each film frame takes the last picture the
 recording held at that moment, at real speed. 30 frames a second, no drawn device, no text over the app.
@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 import cv2 as cv
+import numpy as np
 
 FPS, TOTAL = 30, 18.5
 TURNS = [1.0, 2.0, 3.0]            # the row turns to the next cartridge, on the beat
@@ -41,6 +42,14 @@ def frame(d, times, tau):
             cache.clear()
         im = cv.imread(str(d / f"{i:06d}.jpg"))
         h, w = im.shape[:2]
+        if cfg.get("fit"):                         # the whole screen inside the frame, black on the sides
+            k = min(W / w, H / h)
+            im = cv.resize(im, (round(w * k) // 2 * 2, round(h * k) // 2 * 2), interpolation=cv.INTER_AREA)
+            y, x = (H - im.shape[0]) // 2, (W - im.shape[1]) // 2
+            out = np.zeros((H, W, 3), np.uint8)
+            out[y:y + im.shape[0], x:x + im.shape[1]] = im
+            cache[key] = out
+            return out
         k = max(W / w, H / h)                      # fill the frame; what little overflows is cropped evenly
         im = cv.resize(im, (round(w * k), round(h * k)), interpolation=cv.INTER_AREA if k < 1 else cv.INTER_CUBIC)
         y, x = (im.shape[0] - H) // 2, (im.shape[1] - W) // 2
