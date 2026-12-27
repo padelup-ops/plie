@@ -71,9 +71,40 @@ for info in call(f"/v1/apps/{aid}/appInfos?limit=5").get("data", []):
         la = attrs(l)
         print("   ", la.get("locale"), "|", la.get("name"), "| confidentialité", la.get("privacyPolicyUrl") or "ABSENTE")
 
+def rel_id(item, name):
+    return (((item.get("relationships") or {}).get(name) or {}).get("data") or {}).get("id")
+
+
+# Le prix de l'app elle-même (0 = gratuite), dans le pays de référence et là où un prix a été fixé à la main.
+base = call(f"/v1/appPriceSchedules/{aid}/baseTerritory")
+r = call(f"/v1/appPriceSchedules/{aid}/manualPrices?include=appPricePoint,territory&limit=20")
+points = {i["id"]: attrs(i).get("customerPrice") for i in r.get("included", []) if i.get("type") == "appPricePoints"}
+if r.get("data"):
+    for p in r["data"]:
+        print("PRIX DE L'APP", rel_id(p, "territory"), points.get(rel_id(p, "appPricePoint")),
+              "du", attrs(p).get("startDate"), "au", attrs(p).get("endDate"),
+              "| pays de référence", (base.get("data") or {}).get("id"))
+else:
+    print("PRIX DE L'APP : pas encore fixé", r.get("error") or "")
+
 for x in call(f"/v1/apps/{aid}/inAppPurchasesV2?limit=20").get("data", []):
     a = attrs(x)
     print("ACHAT", a.get("productId"), a.get("state"), a.get("inAppPurchaseType"))
+    for l in call(f"/v2/inAppPurchases/{x['id']}/inAppPurchaseLocalizations?limit=50").get("data", []):
+        la = attrs(l)
+        print("   texte", la.get("locale"), "|", la.get("name"), "|", la.get("description"))
+    ibase = call(f"/v1/inAppPurchasePriceSchedules/{x['id']}/baseTerritory")
+    r = call(f"/v1/inAppPurchasePriceSchedules/{x['id']}/manualPrices?include=inAppPurchasePricePoint,territory&limit=20")
+    points = {i["id"]: attrs(i).get("customerPrice") for i in r.get("included", []) if i.get("type") == "inAppPurchasePricePoints"}
+    if r.get("data"):
+        for p in r["data"]:
+            print("   prix", rel_id(p, "territory"), points.get(rel_id(p, "inAppPurchasePricePoint")),
+                  "du", attrs(p).get("startDate"), "au", attrs(p).get("endDate"),
+                  "| pays de référence", (ibase.get("data") or {}).get("id"))
+    else:
+        print("   prix : pas encore fixé", r.get("error") or "")
+    shot = call(f"/v2/inAppPurchases/{x['id']}/appStoreReviewScreenshot")
+    print("   capture pour la vérification :", "oui" if isinstance(shot.get("data"), dict) else "non")
 for g in call(f"/v1/apps/{aid}/subscriptionGroups?limit=10").get("data", []):
     print("GROUPE", attrs(g).get("referenceName"))
     for s in call(f"/v1/subscriptionGroups/{g['id']}/subscriptions?limit=20").get("data", []):
