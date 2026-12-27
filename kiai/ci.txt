@@ -1,0 +1,4 @@
+devices=duo
+routes=home
+selftest=sonde
+photos=
