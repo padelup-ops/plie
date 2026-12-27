@@ -207,16 +207,17 @@ jobs:
         if: failure()
         run: |
           grep -n -E "error:|Error|failed" archive.log export-local.log export.log 2>/dev/null | head -60 || true
-          # Le détail que Xcode garde sur un échec de signature : seulement les messages d'erreur du portail,
-          # sans nom d'équipe, adresse ni identifiant de compte (ce journal est public).
+          # Le détail que Xcode garde sur un échec de signature : seulement les adresses demandées, le code de
+          # réponse et le message d'erreur. Ce journal est public : toute ligne qui porte un nom, une adresse ou
+          # un jeton est écartée (les réponses d'Apple nomment la personne qui a demandé le certificat).
           logs=$(grep -o '/[^"]*\.xcdistributionlogs' export-local.log export.log 2>/dev/null | tail -1 | cut -d: -f2-)
           if [ -d "$logs" ]; then
             ls "$logs"
             cat "$logs"/*.log 2>/dev/null \
-              | grep -E "status code|Error Domain|userString|resultString|resultCode|\"(detail|title|code|status)\" *:|urlEncodedQueryParams|[Rr]equest|[Rr]esponse|Method" \
-              | grep -v -E "@|Distribution:|Development:|teamName|[Uu]ser[Nn]ame|Apple ID|firstName|lastName|Authorization|Bearer [A-Za-z0-9]|[Cc]ookie|eyJ[A-Za-z0-9_-]{8}|OPTIONAL|\"(self|related)\"" \
-              | sed -E "s/[Tt]eam [“\"'][^”\"']*[”\"']/team <equipe>/g; s/[A-Z0-9]{10}/<id>/g; s/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/<uuid>/g; s#/Users/[^/ ]+#/Users/<moi>#g; s/^[0-9-]+ [0-9:.]+ [+-][0-9]+ +//" \
-              | cut -c1-420 | awk '!seen[$0]++' | head -400 > signature-detail.txt || true
+              | grep -E "Sending request [^ ]+ to <https://|^Method: |urlEncodedQueryParams| status code: |\"(status|code|title|detail)\" *:|Error Domain=(DeveloperAPIService|IDEProfileLocator|IDEDistribution[A-Za-z]*)ErrorDomain" \
+              | grep -v -i -E "name|requester|e-?mail|phone|@|Distribution:|Development:|Authorization|Bearer [A-Za-z0-9]|cookie|eyJ[A-Za-z0-9_-]{8}" \
+              | sed -E "s/^.*Sending request [^ ]+ to <(https:[^>]+)>.*$/demande : \\1/; s/[Tt]eam [“\"'][^”\"']*[”\"']/team <equipe>/g; s/[A-Z0-9]{10}/<id>/g; s/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/<uuid>/g; s#/Users/[^/ ]+#/Users/<moi>#g; s/^[0-9-]+ [0-9:.]+ [+-][0-9]+ +//" \
+              | cut -c1-420 | head -300 > signature-detail.txt || true
             wc -l signature-detail.txt
           fi
 
