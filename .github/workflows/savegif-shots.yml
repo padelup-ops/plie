@@ -1,0 +1,179 @@
+# SAVEGIF : compile l'app et ses trois extensions pour le simulateur, lance l'auto-test de l'app (elle essaie
+# pour de vrai ses exports, stickers, Live Photo et raccourcis), puis capture les écrans (branche ci-savegif-shots).
+# Ne touche ni à la signature ni à App Store Connect. Se lance aussi à chaque envoi sur une branche claude/**
+# qui modifie l'app : c'est la vérification de compilation des sessions de travail.
+name: SaveGIF - captures
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "savegif/**"
+      - ".github/workflows/savegif-shots.yml"
+  workflow_dispatch:
+    inputs:
+      routes:
+        description: "Écrans à capturer"
+        required: false
+        default: "home find detail editor sticker library search keyboard share settings paywall"
+      lang:
+        description: "Langue (fr ou en)"
+        required: false
+        default: "fr"
+
+concurrency:
+  group: savegif-shots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      ROUTES: ${{ inputs.routes || 'home find detail editor sticker library search keyboard share settings paywall' }}
+      SHOT_LANG: ${{ inputs.lang || 'fr' }}
+      BID: com.padelup.savegif
+    steps:
+      - uses: actions/checkout@v5
+      - name: Choisir Xcode 27.1
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
+          sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
+          xcodebuild -version
+      - name: Préparer un simulateur iPhone
+        run: |
+          mkdir -p shots
+          echo "commit ${{ github.sha }} - $(date -u)" > shots/build.txt
+          PICK=$(xcrun simctl list -j runtimes devicetypes | python3 -c "
+          import json, sys
+          data = json.load(sys.stdin)
+          def fits(d):
+              name = d.get('name', '')
+              return name.startswith('iPhone') and 'Duo' not in name and name.endswith(' Pro Max')
+          runtimes = [r for r in data['runtimes'] if r.get('platform') == 'iOS' and r.get('isAvailable')]
+          for runtime in reversed(runtimes):
+              found = [d for d in runtime.get('supportedDeviceTypes', []) if fits(d)]
+              if found:
+                  print(runtime['identifier'], found[-1]['identifier'])
+                  break
+          else:
+              print('')")
+          RUNTIME=${PICK% *}; DT=${PICK#* }
+          echo "runtime=$RUNTIME device=$DT" | tee shots/simulateur.txt
+          [ -n "$PICK" ]
+          UDID=$(xcrun simctl create "SaveGIF" "$DT" "$RUNTIME")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
+      - name: Générer et compiler
+        run: |
+          command -v xcodegen >/dev/null || brew install xcodegen >/dev/null 2>&1
+          cd savegif && xcodegen generate && cd ..
+          set -o pipefail
+          xcodebuild build -project savegif/SaveGIF.xcodeproj -scheme SaveGIF -configuration Debug -sdk iphonesimulator \
+            -destination "id=$UDID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee shots/build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -n -E "error:" shots/build.log | sort -u | head -150 > shots/erreurs.txt || true
+          # Les avertissements du code de l'app (pas ceux de libwebp), et tout ce qui touche aux raccourcis.
+          grep -E "warning:" shots/build.log | grep -E "savegif/|AppShortcuts|ppintents|App Intents" | sed -E 's/^.*savegif\//savegif\//' | sort -u | head -200 > shots/avertissements.txt || true
+          tail -n 80 shots/build.log > shots/fin-build.txt
+          rm -f shots/build.log
+          grep -q "BUILD SUCCEEDED" shots/fin-build.txt
+      - name: Vérifier ce que contient l'app
+        run: |
+          APP=$(find build -name "SaveGIF.app" -path "*iphonesimulator*" | head -1)
+          {
+            echo "Extensions embarquées :"; ls "$APP/PlugIns" 2>&1
+            echo; echo "Raccourcis (métadonnées App Intents) :"; ls "$APP/Metadata.appintents" 2>&1
+            echo; echo "Phrases des raccourcis en français :"; plutil -p "$APP/fr.lproj/AppShortcuts.strings" 2>&1
+            echo; echo "Noms des raccourcis trouvés dans les métadonnées :"
+            grep -a -o -E "Save the copied GIF|Save a GIF from X|Get my latest GIF" -r "$APP/Metadata.appintents" 2>/dev/null | sort | uniq -c
+            echo; echo "Réglages de l'app :"; plutil -p "$APP/Info.plist" | grep -E "CFBundleIdentifier|CFBundleDisplayName|NSPhotoLibraryAdd|whatsapp|savegif|MinimumOSVersion"
+            for X in "$APP"/PlugIns/*.appex; do echo; echo "$(basename "$X") :"; plutil -p "$X/Info.plist" | grep -E "CFBundleIdentifier|NSExtensionPointIdentifier|NSExtensionPrincipalClass|RequestsOpenAccess|NSExtensionActivation"; done
+          } > shots/contenu-app.txt 2>&1 || true
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl privacy "$UDID" grant photos-add "$BID" || true
+      - name: Auto-test dans l'app
+        run: |
+          xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -shot selftest > /dev/null 2>&1 || true
+          DATA=$(xcrun simctl get_app_container "$UDID" "$BID" data 2>/dev/null || true)
+          # L'app écrit « fini.txt » quand elle a tout essayé (dix minutes au plus).
+          for I in $(seq 1 150); do
+            [ -f "$DATA/Documents/selftest/fini.txt" ] && break
+            sleep 4
+          done
+          xcrun simctl io "$UDID" screenshot "shots/00-selftest.png" 2>>shots/erreurs-captures.txt || true
+          cp -R "$DATA/Documents/selftest" shots/selftest 2>/dev/null || echo "L'auto-test n'a rien écrit." > shots/selftest-absent.txt
+          [ -f shots/selftest/fini.txt ] || echo "L'auto-test n'est pas allé au bout." > shots/selftest-inacheve.txt
+          # Si l'app s'est arrêtée toute seule, son rapport d'arrêt.
+          cp ~/Library/Logs/DiagnosticReports/SaveGIF* shots/ 2>/dev/null || true
+          cat shots/selftest/selftest.txt 2>/dev/null || true
+      - name: Capturer
+        run: |
+          N=0
+          for R in $ROUTES; do
+            N=$((N+1))
+            xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+            xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($SHOT_LANG)" -shot "$R" -price "0,99 €" > /dev/null 2>&1 || true
+            # Les écrans qui interrogent X ont besoin d'un peu plus de temps.
+            case "$R" in find|share) sleep 14 ;; sticker) sleep 25 ;; *) sleep 7 ;; esac
+            xcrun simctl io "$UDID" screenshot "shots/$(printf %02d $N)-$R.png" 2>>shots/erreurs-captures.txt || true
+          done
+          cp ~/Library/Logs/DiagnosticReports/SaveGIF* shots/ 2>/dev/null || true
+          ls -la shots
+      # Répétition de l'envoi TestFlight, sans clé ni signature Apple : la version « Release » pour iPhone
+      # compile-t-elle, l'archive contient-elle les trois extensions, les droits s'y posent-ils ?
+      # (Le vrai envoi, savegif-testflight.yml, ne part que de main.)
+      - name: Répéter l'envoi TestFlight (sans signer ni envoyer)
+        run: |
+          R=shots/repetition.txt
+          : > "$R"
+          xcodebuild archive -project savegif/SaveGIF.xcodeproj -scheme SaveGIF -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SaveGIF.xcarchive" -derivedDataPath build-release \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CURRENT_PROJECT_VERSION=999 \
+            > "$RUNNER_TEMP/archive.log" 2>&1 || true
+          tail -n 40 "$RUNNER_TEMP/archive.log" > shots/fin-archive.txt
+          if grep -q "ARCHIVE SUCCEEDED" "$RUNNER_TEMP/archive.log"; then
+            echo "OK    archive Release pour iPhone" >> "$R"
+          else
+            echo "ECHEC archive Release pour iPhone" >> "$R"
+            grep -E "error:" "$RUNNER_TEMP/archive.log" | sed -E 's/^.*savegif\//savegif\//' | sort -u | head -60 >> "$R"
+          fi
+          APP="$RUNNER_TEMP/SaveGIF.xcarchive/Products/Applications/SaveGIF.app"
+          if [ -d "$APP" ]; then
+            printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' '<plist version="1.0"><dict>' \
+              '<key>com.apple.security.application-groups</key><array><string>group.com.padelup.savegif</string></array>' \
+              '</dict></plist>' > "$RUNNER_TEMP/extension.entitlements"
+            printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' '<plist version="1.0"><dict>' \
+              '<key>com.apple.security.application-groups</key><array><string>group.com.padelup.savegif</string></array>' \
+              '<key>com.apple.developer.ubiquity-kvstore-identifier</key><string>ABCDE12345.com.padelup.savegif</string>' \
+              '</dict></plist>' > "$RUNNER_TEMP/app.entitlements"
+            for EXT in SaveGIFKeyboard SaveGIFShare SaveGIFMessages; do
+              if codesign -f -s - --entitlements "$RUNNER_TEMP/extension.entitlements" "$APP/PlugIns/$EXT.appex" 2>>"$R"; then
+                echo "OK    droits posés sur $EXT ($(/usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$APP/PlugIns/$EXT.appex/Info.plist"), build $(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/PlugIns/$EXT.appex/Info.plist"))" >> "$R"
+              else
+                echo "ECHEC droits sur $EXT" >> "$R"
+              fi
+            done
+            if codesign -f -s - --entitlements "$RUNNER_TEMP/app.entitlements" "$APP" 2>>"$R"; then
+              echo "OK    droits posés sur l'app (build $(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist"), version $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist"))" >> "$R"
+            else
+              echo "ECHEC droits sur l'app" >> "$R"
+            fi
+            echo "INFO  droits lus dans l'app signée : $(codesign -d --entitlements - "$APP" 2>/dev/null | tr -d '\n' | grep -o 'group.com.padelup.savegif\|ubiquity-kvstore-identifier' | sort -u | tr '\n' ' ')" >> "$R"
+            echo "INFO  taille de l'app : $(du -sh "$APP" | cut -f1) ; bibliothèques embarquées : $(ls "$APP/Frameworks" 2>/dev/null | tr '\n' ' ')" >> "$R"
+            echo "INFO  icônes : $(ls "$APP" | grep -c -i 'AppIcon') fichier(s) AppIcon ; Assets.car $( [ -f "$APP/Assets.car" ] && echo présent || echo absent)" >> "$R"
+          fi
+          cat "$R"
+      - name: Publier
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p shots && cd shots
+          git init -q -b ci-savegif-shots
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Captures SaveGIF"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-savegif-shots

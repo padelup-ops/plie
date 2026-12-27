@@ -1,0 +1,9 @@
+/* Noms des raccourcis et de leurs réglages (app Raccourcis, Siri). Le reste de l'app passe par tr(). */
+"Save the copied GIF" = "Save the copied GIF";
+"Opens SaveGIF and saves the GIF of the X post link you just copied." = "Opens SaveGIF and saves the GIF of the X post link you just copied.";
+"Save a GIF from X" = "Save a GIF from X";
+"Finds the GIF of an X post, adds it to your SaveGIF library and returns the GIF file." = "Finds the GIF of an X post, adds it to your SaveGIF library and returns the GIF file.";
+"X post link" = "X post link";
+"Save to Photos" = "Save to Photos";
+"Get my latest GIF" = "Get my latest GIF";
+"Returns the last GIF you saved in SaveGIF." = "Returns the last GIF you saved in SaveGIF.";

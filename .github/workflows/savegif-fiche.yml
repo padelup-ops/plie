@@ -1,0 +1,54 @@
+# SAVEGIF : complète la fiche App Store Connect, sans rien soumettre. Dépose la capture de vérification de l'achat
+# « SaveGIF Pro » (savegif/tools/iap.py), puis renseigne les adresses de confidentialité et d'assistance là où
+# elles manquent (savegif/tools/links.py). Les pages sont celles de savegif/site, publiées sur Netlify.
+# Rapport : branche ci-savegif-fiche (iap.txt, links.txt). Il ne contient ni nom de personne, ni adresse e-mail.
+name: SaveGIF - fiche
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "savegif/tools/iap.py"
+      - "savegif/tools/links.py"
+      - "savegif/store/iap-review.png"
+      - ".github/workflows/savegif-fiche.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: savegif-fiche
+  cancel-in-progress: false
+
+jobs:
+  fiche:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Compléter la fiche
+        run: |
+          set -o pipefail
+          python3 -m pip install --quiet pyjwt cryptography
+          result=0
+          python3 savegif/tools/iap.py 2>&1 | tee iap.txt || result=1
+          python3 savegif/tools/links.py 2>&1 | tee links.txt || result=1
+          exit $result
+      - name: Publier le rapport dans la branche ci-savegif-fiche
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/ci" && cd "$RUNNER_TEMP/ci"
+          git init -q -b ci-savegif-fiche
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          for f in iap.txt links.txt; do cp "$GITHUB_WORKSPACE/$f" "$f" 2>/dev/null || true; done
+          echo "commit ${{ github.sha }} - $(date -u)" > run.txt
+          git add -A
+          git commit -qm "Rapport de la fiche SaveGIF"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-savegif-fiche || echo "::warning::Impossible de publier le rapport"

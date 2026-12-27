@@ -1,0 +1,37 @@
+{
+  "identifier": "savegif",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "0.99",
+      "familyShareable": false,
+      "internalID": "PRO",
+      "localizations": [
+        {
+          "description": "Keyboard, stickers, editor, Live Photo",
+          "displayName": "SaveGIF Pro",
+          "locale": "en_US"
+        },
+        {
+          "description": "Clavier, stickers, éditeur, Live Photo",
+          "displayName": "SaveGIF Pro",
+          "locale": "fr_FR"
+        }
+      ],
+      "productID": "com.padelup.savegif.pro",
+      "referenceName": "SaveGIF Pro",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "fr_FR",
+    "_storefront": "FRA",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}
