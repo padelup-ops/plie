@@ -16,6 +16,7 @@ STATUS=1 pour seulement lire où en sont la version, la vérification, les build
 """
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -25,7 +26,7 @@ import jwt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from listing import AGE, BETA_NOTES, CATEGORIES, LOCALES, MARKETING, PRIVACY, REVIEW, SUPPORT  # noqa: E402
+from listing import AGE, BETA_NOTES, CATEGORIES, DUO, LOCALES, MARKETING, PRIVACY, REVIEW, SUPPORT, WHATS_NEW  # noqa: E402
 
 API = "https://api.appstoreconnect.apple.com"
 with open(os.path.join(HERE, "..", "capacitor.config.json"), encoding="utf-8") as f:
@@ -36,9 +37,17 @@ BUILD = (os.environ.get("RELEASE_BUILD") or str(PLAN.get("build") or "")).strip(
 SUBMIT = (os.environ.get("SUBMIT") or ("1" if PLAN.get("submit") else "0")) == "1"
 WITHDRAW = (os.environ.get("WITHDRAW") or ("1" if PLAN.get("withdraw") else "0")) == "1"
 STATUS = (os.environ.get("STATUS") or "0") == "1"
+# La version que ces outils préparent : celle de store/release.json. Une autre version n'est jamais touchée.
+TARGET = str(PLAN.get("version") or "").strip()
+# ENSURE=1 : seulement s'assurer que cette version existe sur la fiche (la créer si c'est une mise à jour d'une
+# app déjà en vente), puis s'arrêter. Le flux le fait avant de déposer les captures.
+ENSURE = (os.environ.get("ENSURE") or "0") == "1"
 # "manual" : la version approuvée attend que tu appuies sur « Publier ». "auto" : elle sort dès l'accord d'Apple.
 RELEASE_TYPE = "AFTER_APPROVAL" if PLAN.get("release") == "auto" else "MANUAL"
 EDITABLE = ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY")
+LIVE = ("READY_FOR_SALE", "READY_FOR_DISTRIBUTION")
+# Une version qui n'est plus nulle part : ni en préparation, ni chez Apple, ni en vente.
+GONE = ("REPLACED_WITH_NEW_VERSION", "REMOVED_FROM_SALE", "DEVELOPER_REMOVED_FROM_SALE")
 # D'autres apps du même compte, où le copyright et les coordonnées de vérification ont déjà été saisis.
 SIBLINGS = (os.environ.get("BUNDLE_ID") or "", "com.padelup.lumenclash", "com.padelup.clapet")
 
@@ -161,126 +170,170 @@ if WITHDRAW:
     sys.exit(1 if problems else 0)
 
 # ---------------------------------------------------------------- la version
+def label(v):
+    return f"{v['attributes'].get('versionString')} {v['attributes'].get('appStoreState')}"
+
+
+def version_key(text):
+    return tuple(int(x) for x in re.findall(r"\d+", text or ""))
+
+
 all_versions = versions()
 version = next((v for v in all_versions if v["attributes"].get("appStoreState") in EDITABLE), None)
-if not version:
-    print("       aucune version modifiable :",
-          [(v["attributes"].get("versionString"), v["attributes"].get("appStoreState")) for v in all_versions])
-    for sub in call("GET", f"/v1/reviewSubmissions?filter[app]={app_id}&limit=5").get("data", []):
-        print("       demande de vérification :", sub["attributes"].get("state"))
+if version and TARGET and version["attributes"].get("versionString") != TARGET:
+    # Par exemple une 1.0 refusée alors qu'on prépare la 1.1 : la corriger se décide, ça ne se fait pas d'office.
+    print(f"       la version modifiable est la {label(version)} ; store/release.json vise la {TARGET} : rien n'est fait")
     sys.exit(0)
+if not version:
+    same = next((v for v in all_versions if v["attributes"].get("versionString") == TARGET), None)
+    busy = [v for v in all_versions if v["attributes"].get("appStoreState") not in LIVE + GONE]
+    live = [v for v in all_versions if v["attributes"].get("appStoreState") in LIVE]
+    if same:
+        print(f"       la version {label(same)} n'est plus modifiable : rien à préparer")
+    elif busy:
+        print(f"       la version {label(busy[0])} est encore chez Apple : la {TARGET or 'suivante'} sera créée quand elle sera en vente")
+    elif live and TARGET and version_key(TARGET) > max(version_key(v["attributes"].get("versionString")) for v in all_versions):
+        # Une mise à jour : Apple reprend les textes et les captures de la version en vente.
+        r = step(f"version {TARGET} créée (mise à jour de la {live[0]['attributes'].get('versionString')} en vente)",
+                 call("POST", "/v1/appStoreVersions", {"data": {
+                     "type": "appStoreVersions",
+                     "attributes": {"platform": "IOS", "versionString": TARGET, "releaseType": RELEASE_TYPE},
+                     "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}}))
+        version = r.get("data")
+    else:
+        print("       aucune version modifiable :", [label(v) for v in all_versions])
+    if not version:
+        for sub in call("GET", f"/v1/reviewSubmissions?filter[app]={app_id}&limit=5").get("data", []):
+            print("       demande de vérification :", sub["attributes"].get("state"))
+        sys.exit(1 if problems else 0)
 vid = version["id"]
-print("VERSION", version["attributes"].get("versionString"), version["attributes"].get("appStoreState"))
+print("VERSION", label(version))
+if ENSURE:
+    sys.exit(0)
+# Une autre version existe : celle-ci est une mise à jour, Apple demande alors le texte « Nouveautés ».
+UPDATE = any(v["id"] != vid for v in versions())
+NEWS = WHATS_NEW.get(version["attributes"].get("versionString")) or {}
+if UPDATE and not NEWS:
+    problems.append("texte des nouveautés")
+    print("ÉCHEC  pas de texte « Nouveautés » dans listing.py pour la version", version["attributes"].get("versionString"))
 
 # ---------------------------------------------------------------- fiche de l'app
-infos = call("GET", f"/v1/apps/{app_id}/appInfos").get("data", [])
-info = next((i for i in infos if (i["attributes"].get("appStoreState") or i["attributes"].get("state"))
-             not in ("READY_FOR_SALE", "READY_FOR_DISTRIBUTION")), infos[0])
-info_id = info["id"]
-rel = {"primaryCategory": {"data": {"type": "appCategories", "id": CATEGORIES[0]}}}
-if len(CATEGORIES) > 1:
-    rel["secondaryCategory"] = {"data": {"type": "appCategories", "id": CATEGORIES[1]}}
-step("catégories " + " / ".join(CATEGORIES), call("PATCH", f"/v1/appInfos/{info_id}",
-     {"data": {"type": "appInfos", "id": info_id, "relationships": rel}}))
-
-# Prix : l'app est gratuite (base France). Un prix déjà choisi à la main n'est pas changé d'office.
-manual = call("GET", f"/v1/appPriceSchedules/{app_id}/manualPrices?include=appPricePoint&limit=50")
-paid = [x for x in manual.get("included", []) if x["type"] == "appPricePoints"
-        and float(x["attributes"].get("customerPrice") or 0) > 0]
-if manual.get("data") and paid:
-    problems.append("prix")
-    print("ÉCHEC  la fiche porte déjà un prix payant : laissé tel quel, à régler à la main")
-elif manual.get("data"):
-    print("ok     app gratuite (déjà en place)")
+# Pour une mise à jour, tout ceci a été réglé et accepté avec la version en vente : on n'y retouche pas.
+if UPDATE:
+    print("ok     fiche de l'app déjà en place avec la version en vente : catégories, prix, âge, droits, pays,")
+    print("       nom et sous-titre gardés tels quels")
 else:
-    point, url = None, f"/v1/apps/{app_id}/appPricePoints?filter[territory]=FRA&limit=200"
-    while url and not point:
-        page = call("GET", url)
-        point = next((p for p in page.get("data", []) if float(p["attributes"].get("customerPrice") or -1) == 0.0), None)
-        url = (page.get("links", {}).get("next") or "").replace(API, "") or None
-    if not point:
+    infos = call("GET", f"/v1/apps/{app_id}/appInfos").get("data", [])
+    info = next((i for i in infos if (i["attributes"].get("appStoreState") or i["attributes"].get("state"))
+                 not in ("READY_FOR_SALE", "READY_FOR_DISTRIBUTION")), infos[0])
+    info_id = info["id"]
+    rel = {"primaryCategory": {"data": {"type": "appCategories", "id": CATEGORIES[0]}}}
+    if len(CATEGORIES) > 1:
+        rel["secondaryCategory"] = {"data": {"type": "appCategories", "id": CATEGORIES[1]}}
+    step("catégories " + " / ".join(CATEGORIES), call("PATCH", f"/v1/appInfos/{info_id}",
+         {"data": {"type": "appInfos", "id": info_id, "relationships": rel}}))
+
+    # Prix : l'app est gratuite (base France). Un prix déjà choisi à la main n'est pas changé d'office.
+    manual = call("GET", f"/v1/appPriceSchedules/{app_id}/manualPrices?include=appPricePoint&limit=50")
+    paid = [x for x in manual.get("included", []) if x["type"] == "appPricePoints"
+            and float(x["attributes"].get("customerPrice") or 0) > 0]
+    if manual.get("data") and paid:
         problems.append("prix")
-        print("ÉCHEC  palier gratuit introuvable")
+        print("ÉCHEC  la fiche porte déjà un prix payant : laissé tel quel, à régler à la main")
+    elif manual.get("data"):
+        print("ok     app gratuite (déjà en place)")
     else:
-        step("app gratuite", call("POST", "/v1/appPriceSchedules", {
-            "data": {"type": "appPriceSchedules", "relationships": {
-                "app": {"data": {"type": "apps", "id": app_id}},
-                "baseTerritory": {"data": {"type": "territories", "id": "FRA"}},
-                "manualPrices": {"data": [{"type": "appPrices", "id": "${prix}"}]}}},
-            "included": [{"type": "appPrices", "id": "${prix}", "attributes": {"startDate": None},
-                          "relationships": {"appPricePoint": {"data": {"type": "appPricePoints", "id": point["id"]}}}}]}))
-
-# Classification par âge : tout à « non » ou « aucun », sauf ce que listing.AGE déclare.
-age = call("GET", f"/v1/appInfos/{info_id}/ageRatingDeclaration").get("data")
-if age:
-    BOOLS = {"advertising", "gambling", "healthOrWellnessTopics", "lootBox", "messagingAndChat", "parentalControls",
-             "ageAssurance", "unrestrictedWebAccess", "userGeneratedContent", "socialMedia", "socialMediaAgeRestricted",
-             "seventeenPlus"}
-    LEVELS = {"alcoholTobaccoOrDrugUseOrReferences", "contests", "gamblingSimulated", "gunsOrOtherWeapons",
-              "medicalOrTreatmentInformation", "profanityOrCrudeHumor", "sexualContentGraphicAndNudity",
-              "sexualContentOrNudity", "horrorOrFearThemes", "matureOrSuggestiveThemes", "violenceCartoonOrFantasy",
-              "violenceRealisticProlongedGraphicOrSadistic", "violenceRealistic"}
-    attrs = {}
-    for k in age["attributes"]:
-        if k in BOOLS:
-            attrs[k] = False
-        elif k in LEVELS:
-            attrs[k] = "NONE"
-    declared = []
-    for k, v in AGE.items():
-        if k in attrs:
-            attrs[k] = v
-            declared.append(f"{k}={v}")
+        point, url = None, f"/v1/apps/{app_id}/appPricePoints?filter[territory]=FRA&limit=200"
+        while url and not point:
+            page = call("GET", url)
+            point = next((p for p in page.get("data", []) if float(p["attributes"].get("customerPrice") or -1) == 0.0), None)
+            url = (page.get("links", {}).get("next") or "").replace(API, "") or None
+        if not point:
+            problems.append("prix")
+            print("ÉCHEC  palier gratuit introuvable")
         else:
-            print("       question d'âge absente du formulaire d'Apple :", k)
-    r = step("classification par âge (" + (", ".join(declared) or "aucun contenu sensible") + ")",
-             call("PATCH", f"/v1/ageRatingDeclarations/{age['id']}",
-                  {"data": {"type": "ageRatingDeclarations", "id": age["id"], "attributes": attrs}}))
-    if "error" in r:
-        print("       attributs envoyés :", json.dumps(attrs)[:800])
-    rated = call("GET", f"/v1/appInfos/{info_id}").get("data", {}).get("attributes", {})
-    print("       âge calculé par Apple :", rated.get("appStoreAgeRating") or "pas encore indiqué")
-else:
-    problems.append("classification par âge")
-    print("ÉCHEC  formulaire de classification par âge introuvable")
+            step("app gratuite", call("POST", "/v1/appPriceSchedules", {
+                "data": {"type": "appPriceSchedules", "relationships": {
+                    "app": {"data": {"type": "apps", "id": app_id}},
+                    "baseTerritory": {"data": {"type": "territories", "id": "FRA"}},
+                    "manualPrices": {"data": [{"type": "appPrices", "id": "${prix}"}]}}},
+                "included": [{"type": "appPrices", "id": "${prix}", "attributes": {"startDate": None},
+                              "relationships": {"appPricePoint": {"data": {"type": "appPricePoints", "id": point["id"]}}}}]}))
 
-step("droits sur le contenu (aucun contenu tiers)", call("PATCH", f"/v1/apps/{app_id}", {"data": {
-    "type": "apps", "id": app_id, "attributes": {"contentRightsDeclaration": "DOES_NOT_USE_THIRD_PARTY_CONTENT"}}}))
+    # Classification par âge : tout à « non » ou « aucun », sauf ce que listing.AGE déclare.
+    age = call("GET", f"/v1/appInfos/{info_id}/ageRatingDeclaration").get("data")
+    if age:
+        BOOLS = {"advertising", "gambling", "healthOrWellnessTopics", "lootBox", "messagingAndChat", "parentalControls",
+                 "ageAssurance", "unrestrictedWebAccess", "userGeneratedContent", "socialMedia", "socialMediaAgeRestricted",
+                 "seventeenPlus"}
+        LEVELS = {"alcoholTobaccoOrDrugUseOrReferences", "contests", "gamblingSimulated", "gunsOrOtherWeapons",
+                  "medicalOrTreatmentInformation", "profanityOrCrudeHumor", "sexualContentGraphicAndNudity",
+                  "sexualContentOrNudity", "horrorOrFearThemes", "matureOrSuggestiveThemes", "violenceCartoonOrFantasy",
+                  "violenceRealisticProlongedGraphicOrSadistic", "violenceRealistic"}
+        attrs = {}
+        for k in age["attributes"]:
+            if k in BOOLS:
+                attrs[k] = False
+            elif k in LEVELS:
+                attrs[k] = "NONE"
+        declared = []
+        for k, v in AGE.items():
+            if k in attrs:
+                attrs[k] = v
+                declared.append(f"{k}={v}")
+            else:
+                print("       question d'âge absente du formulaire d'Apple :", k)
+        r = step("classification par âge (" + (", ".join(declared) or "aucun contenu sensible") + ")",
+                 call("PATCH", f"/v1/ageRatingDeclarations/{age['id']}",
+                      {"data": {"type": "ageRatingDeclarations", "id": age["id"], "attributes": attrs}}))
+        if "error" in r:
+            print("       attributs envoyés :", json.dumps(attrs)[:800])
+        rated = call("GET", f"/v1/appInfos/{info_id}").get("data", {}).get("attributes", {})
+        print("       âge calculé par Apple :", rated.get("appStoreAgeRating") or "pas encore indiqué")
+    else:
+        problems.append("classification par âge")
+        print("ÉCHEC  formulaire de classification par âge introuvable")
 
-# ---------------------------------------------------------------- disponibilité
-avail = call("GET", f"/v1/apps/{app_id}/appAvailabilityV2")
-if avail.get("data"):
-    print("ok     disponibilité déjà définie")
-else:
-    lands = [t["id"] for t in get_all("/v1/territories?limit=200")]
-    step(f"disponibilité ({len(lands)} pays)", call("POST", "/v2/appAvailabilities", {
-        "data": {"type": "appAvailabilities", "attributes": {"availableInNewTerritories": True},
-                 "relationships": {"app": {"data": {"type": "apps", "id": app_id}},
-                                   "territoryAvailabilities": {"data": [{"type": "territoryAvailabilities", "id": f"${{{t}}}"} for t in lands]}}},
-        "included": [{"type": "territoryAvailabilities", "id": f"${{{t}}}", "attributes": {"available": True},
-                      "relationships": {"territory": {"data": {"type": "territories", "id": t}}}} for t in lands]}))
+    step("droits sur le contenu (aucun contenu tiers)", call("PATCH", f"/v1/apps/{app_id}", {"data": {
+        "type": "apps", "id": app_id, "attributes": {"contentRightsDeclaration": "DOES_NOT_USE_THIRD_PARTY_CONTENT"}}}))
+
+    # ---------------------------------------------------------------- disponibilité
+    avail = call("GET", f"/v1/apps/{app_id}/appAvailabilityV2")
+    if avail.get("data"):
+        print("ok     disponibilité déjà définie")
+    else:
+        lands = [t["id"] for t in get_all("/v1/territories?limit=200")]
+        step(f"disponibilité ({len(lands)} pays)", call("POST", "/v2/appAvailabilities", {
+            "data": {"type": "appAvailabilities", "attributes": {"availableInNewTerritories": True},
+                     "relationships": {"app": {"data": {"type": "apps", "id": app_id}},
+                                       "territoryAvailabilities": {"data": [{"type": "territoryAvailabilities", "id": f"${{{t}}}"} for t in lands]}}},
+            "included": [{"type": "territoryAvailabilities", "id": f"${{{t}}}", "attributes": {"available": True},
+                          "relationships": {"territory": {"data": {"type": "territories", "id": t}}}} for t in lands]}))
 
 # ---------------------------------------------------------------- textes dans chaque langue
-have_i = {l["attributes"]["locale"]: l for l in get_all(f"/v1/appInfos/{info_id}/appInfoLocalizations?limit=50")}
+have_i = {} if UPDATE else {l["attributes"]["locale"]: l for l in get_all(f"/v1/appInfos/{info_id}/appInfoLocalizations?limit=50")}
 have_v = {l["attributes"]["locale"]: l for l in get_all(f"/v1/appStoreVersions/{vid}/appStoreVersionLocalizations?limit=50")}
-print("       langues déjà sur la fiche :", ", ".join(sorted(have_i)) or "aucune")
+print("       langues déjà sur la fiche :", ", ".join(sorted(have_v if UPDATE else have_i)) or "aucune")
 done = 0
 for loc, m in LOCALES.items():
     before = len(problems)
-    attrs_i = {"subtitle": m["subtitle"], "privacyPolicyUrl": PRIVACY}
-    if loc in have_i:
-        # Le nom saisi à la création de la fiche reste tel quel.
-        print(f"       nom {loc} gardé : « {have_i[loc]['attributes'].get('name')} »")
-        r = call("PATCH", f"/v1/appInfoLocalizations/{have_i[loc]['id']}", {"data": {
-            "type": "appInfoLocalizations", "id": have_i[loc]["id"], "attributes": attrs_i}})
-    else:
-        r = call("POST", "/v1/appInfoLocalizations", {"data": {
-            "type": "appInfoLocalizations", "attributes": {"locale": loc, "name": m["name"], **attrs_i},
-            "relationships": {"appInfo": {"data": {"type": "appInfos", "id": info_id}}}}})
-    if "error" in r:
-        step(f"nom et sous-titre {loc}", r)
+    if not UPDATE:
+        attrs_i = {"subtitle": m["subtitle"], "privacyPolicyUrl": PRIVACY}
+        if loc in have_i:
+            # Le nom saisi à la création de la fiche reste tel quel.
+            print(f"       nom {loc} gardé : « {have_i[loc]['attributes'].get('name')} »")
+            r = call("PATCH", f"/v1/appInfoLocalizations/{have_i[loc]['id']}", {"data": {
+                "type": "appInfoLocalizations", "id": have_i[loc]["id"], "attributes": attrs_i}})
+        else:
+            r = call("POST", "/v1/appInfoLocalizations", {"data": {
+                "type": "appInfoLocalizations", "attributes": {"locale": loc, "name": m["name"], **attrs_i},
+                "relationships": {"appInfo": {"data": {"type": "appInfos", "id": info_id}}}}})
+        if "error" in r:
+            step(f"nom et sous-titre {loc}", r)
     attrs_v = {"description": m["description"], "keywords": m["keywords"], "promotionalText": m["promo"],
                "supportUrl": SUPPORT, "marketingUrl": MARKETING}
+    if UPDATE and NEWS.get(loc):
+        attrs_v["whatsNew"] = NEWS[loc]
     if loc not in have_v:
         # Ajouter une langue à la fiche l'ajoute aussi à la version : on relit.
         have_v = {l["attributes"]["locale"]: l for l in get_all(f"/v1/appStoreVersions/{vid}/appStoreVersionLocalizations?limit=50")}
@@ -296,7 +349,8 @@ for loc, m in LOCALES.items():
     if "error" in r:
         step(f"description {loc}", r)
     done += len(problems) == before
-print(f"ok     textes en place : {done} langue(s) sur {len(LOCALES)}")
+print(f"ok     textes en place : {done} langue(s) sur {len(LOCALES)}" + (" | avec les nouveautés" if UPDATE and NEWS else "")
+      + (" | iPhone Duo annoncé" if DUO else ""))
 for loc in sorted(set(have_v) - set(LOCALES)):
     print(f"       langue {loc} présente sur la fiche mais sans texte ici : laissée telle quelle")
 
@@ -372,22 +426,27 @@ else:
 
 # ---------------------------------------------------------------- captures d'écran (déposées par captures.py)
 def shots_state():
-    """Par langue : le nombre de captures, et combien Apple n'a pas encore fini de traiter."""
+    """Par langue : le nombre de captures, combien Apple n'a pas fini de traiter, combien sont pour l'iPhone Duo."""
     out = {}
     for loc, l in have_v.items():
-        total = pending = 0
+        total = pending = duo = 0
         for s_ in call("GET", f"/v1/appStoreVersionLocalizations/{l['id']}/appScreenshotSets").get("data", []):
             for x in call("GET", f"/v1/appScreenshotSets/{s_['id']}/appScreenshots?limit=20").get("data", []):
                 total += 1
                 pending += ((x["attributes"].get("assetDeliveryState") or {}).get("state")) != "COMPLETE"
-        out[loc] = (total, pending)
+                duo += (s_.get("attributes") or {}).get("screenshotDisplayType") == "APP_IPHONE_DUO"
+        out[loc] = (total, pending, duo)
     return out
 
 
-for loc, (total, pending) in sorted(shots_state().items()):
-    print(f"       captures {loc} : {total}" + (f", dont {pending} encore en traitement" if pending else ""))
+for loc, (total, pending, duo) in sorted(shots_state().items()):
+    print(f"       captures {loc} : {total}" + (f", dont {duo} pour l'iPhone Duo" if duo else "")
+          + (f", dont {pending} encore en traitement" if pending else ""))
     if not total:
         problems.append(f"captures {loc}")
+    elif DUO and loc in LOCALES and not duo:
+        # La fiche annonce l'iPhone Duo : elle doit le montrer.
+        problems.append(f"captures iPhone Duo {loc}")
 
 # ---------------------------------------------------------------- le build
 def find_build():
@@ -468,7 +527,7 @@ if problems:
 
 # Les captures doivent avoir été traitées par Apple.
 for attempt in range(30):
-    pending = sum(p for _, p in shots_state().values())
+    pending = sum(state[1] for state in shots_state().values())
     if not pending:
         print("ok     captures traitées par Apple")
         break

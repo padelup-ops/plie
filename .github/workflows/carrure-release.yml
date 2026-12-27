@@ -1,7 +1,7 @@
 # CARRURE : remplit la fiche App Store et, seulement si carrure/store/release.json le demande, envoie la version
 # à la vérification d'Apple. Dans l'ordre : captures d'écran (captures.py), achat intégré (iap.py), puis textes,
 # catégories, âge, prix, pages, coordonnées et build (release.py).
-# Rapport : branche ci-carrure-release (captures.txt, iap.txt, release.txt). Il ne contient ni nom de personne,
+# Rapport : branche ci-carrure-release (version.txt, captures.txt, iap.txt, release.txt). Il ne contient ni nom de personne,
 # ni adresse, ni téléphone.
 name: Carrure - fiche et mise en production
 
@@ -65,6 +65,8 @@ jobs:
           python3 carrure/tools/listing.py
           result=0
           if [ "$STATUS" != "1" ] && [ "$WITHDRAW" != "1" ]; then
+            # La version visée par store/release.json doit exister avant qu'on y dépose des captures.
+            ENSURE=1 python3 carrure/tools/release.py 2>&1 | tee version.txt || result=1
             python3 carrure/tools/captures.py 2>&1 | tee captures.txt || result=1
             python3 carrure/tools/iap.py 2>&1 | tee iap.txt || result=1
           fi
@@ -79,7 +81,7 @@ jobs:
           git init -q -b ci-carrure-release
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          for f in captures.txt iap.txt release.txt; do cp "$GITHUB_WORKSPACE/$f" "$f" 2>/dev/null || true; done
+          for f in version.txt captures.txt iap.txt release.txt; do cp "$GITHUB_WORKSPACE/$f" "$f" 2>/dev/null || true; done
           echo "commit ${{ github.sha }} - $(date -u)" > run.txt
           git add -A
           git commit -qm "Rapport de la fiche Carrure"

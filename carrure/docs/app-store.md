@@ -27,6 +27,18 @@ Reste à faire à la main sur App Store Connect, car l'API ne le permet pas :
  L'envoi à la vérification se fait en passant `"submit"` à `true` dans
 `store/release.json`.
 
+## Une mise à jour
+
+1. Monter le numéro dans le projet Xcode (`MARKETING_VERSION`), l'écran des réglages et `package.json` ; un test
+   vérifie qu'ils s'accordent, et que `store/release.json` vise le même numéro.
+2. Écrire le texte « Nouveautés » de ce numéro dans `tools/listing.py` (`WHATS_NEW`), en français et en anglais.
+3. Fusionner dans `main` : le build part sur TestFlight.
+4. Relancer le flux `carrure-release.yml` : dès que la version précédente est en vente, il crée la nouvelle version
+   sur la fiche, y dépose les textes et les captures, choisit le build de ce numéro. Tant qu'une version est encore
+   chez Apple, il ne touche à rien. Pour une mise à jour, les réglages de l'app acceptés avec la version en vente
+   (catégories, prix, âge, pays, nom, sous-titre) ne sont pas redéposés.
+5. Envoyer à la vérification : `"submit": true`, ou le flux lancé à la main avec `submit` à 1.
+
 ## Adresses
 
 | Champ | Valeur |
