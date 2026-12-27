@@ -56,7 +56,7 @@ et débloque les widgets de l'écran d'accueil. Les rappels de paiement sont gra
 | Prix | 4,99 € en France, équivalents ailleurs |
 | Partage familial | Non |
 | Nom affiché / description | `Subflip Pro` / `Unlimited subscriptions and widgets.` — `Abonnements illimités et widgets.` |
-| Capture pour la vérification | `store/iap-review.png` (la feuille de Subflip Pro, faite par `test/shots_test.dart`) |
+| Capture pour la vérification | `store/iap-review.png` (la feuille de Subflip Pro, faite par `test/shots_test.dart`, puis aplatie : voir plus bas) |
 
 Le workflow `Subflip - achat intégré` s'en charge (`tools/iap.py`) :
 
@@ -71,6 +71,13 @@ version, l'ajouter dans la section « Achats intégrés et abonnements » de la 
 Sur TestFlight, l'achat se fait sans rien payer (compte de test) dès que le produit existe.
 
 Pour changer la limite de la version gratuite : `Pro.freeLimit` dans `lib/pro.dart`.
+
+La capture ne doit garder aucune couche de transparence : Apple la refuse, et l'outil s'arrête avant de l'envoyer.
+L'image que fait le test en a une ; après l'avoir refaite, l'aplatir :
+
+```sh
+python3 -c "from PIL import Image; p = 'subflip/store/iap-review.png'; Image.open(p).convert('RGB').save(p, optimize=True)"
+```
 
 ### 5. Avant la mise en vente
 

@@ -118,6 +118,15 @@ try:
 except ValueError:
     sys.exit("ÉCHEC  prix illisible : %r" % PRICE_EUR)
 
+# La capture du dépôt. Apple refuse une image qui garde une couche de transparence, même entièrement opaque.
+blob = open(SCREENSHOT, "rb").read() if os.path.exists(SCREENSHOT) else None
+shot_flaw = None
+if blob is None:
+    shot_flaw = "absente du dépôt : " + os.path.relpath(SCREENSHOT, os.path.join(HERE, ".."))
+elif blob[:8] == b"\x89PNG\r\n\x1a\n" and (blob[25] in (4, 6) or b"tRNS" in blob):
+    shot_flaw = "à aplatir : elle garde une couche de transparence, qu'Apple refuse (voir store/README.md)"
+    blob = None
+
 base = os.environ["BUNDLE_ID"].rsplit(".", 1)[0]
 app_bundle = base + "." + (os.environ.get("APP_SUFFIX") or "subflip")
 product_id = app_bundle + ".pro"
@@ -157,10 +166,14 @@ else:
         for label in ("textes : " + ", ".join(sorted(TEXTS)) + " (« %s » ; « %s »)" % (TEXTS["en-US"][1], TEXTS["fr-FR"][1]),
                       "prix %s EUR (France), équivalents ailleurs" % PRICE_EUR,
                       "disponible dans tous les pays",
-                      "capture de vérification " + ("(présente dans le dépôt)" if os.path.exists(SCREENSHOT) else "(ABSENTE du dépôt)")):
+                      "capture de vérification (présente dans le dépôt)"):
+            if label.startswith("capture") and shot_flaw:
+                print("ÉCHEC  capture de vérification " + shot_flaw)
+                continue
             todo.append(label)
             print("à faire  " + label)
-        print("BILAN  vérification seulement : rien n'a été créé. Le produit n'existe pas encore chez Apple.")
+        print("BILAN  vérification seulement : rien n'a été créé. Le produit n'existe pas encore chez Apple."
+              + (" À revoir : la capture." if shot_flaw else ""))
         sys.exit(0)
     iap = r["data"]
 pid = iap["id"]
@@ -226,7 +239,9 @@ else:
 
 # 5. la capture pour l'équipe de vérification : remplacée si Apple ne l'a pas acceptée ou si le fichier a changé
 shot = call("GET", "/v2/inAppPurchases/%s/appStoreReviewScreenshot" % pid).get("data")
-blob = open(SCREENSHOT, "rb").read() if os.path.exists(SCREENSHOT) else None
+if shot_flaw:
+    problems.append("capture")
+    print("ÉCHEC  capture de vérification " + shot_flaw)
 if shot:
     at = shot["attributes"]
     delivery = at.get("assetDeliveryState") or {}
@@ -239,44 +254,40 @@ if shot:
         shot = None
     else:
         print("ok     capture de vérification gardée")
-if not shot:
-    if blob is None:
-        problems.append("capture")
-        print("ÉCHEC  capture absente du dépôt :", os.path.relpath(SCREENSHOT, os.path.join(HERE, "..")))
-    else:
-        r = write("capture de vérification envoyée (%d octets)" % len(blob), "POST",
-                  "/v1/inAppPurchaseAppStoreReviewScreenshots", {"data": {
-                      "type": "inAppPurchaseAppStoreReviewScreenshots",
-                      "attributes": {"fileName": os.path.basename(SCREENSHOT), "fileSize": len(blob)},
-                      "relationships": {"inAppPurchaseV2": rel("inAppPurchases", pid)}}})
-        if r is not None:
-            sent = True
-            for op in r["data"]["attributes"].get("uploadOperations") or []:
-                part = blob[op["offset"]:op["offset"] + op["length"]]
-                req = urllib.request.Request(op["url"], method=op["method"], data=part,
-                                             headers={h["name"]: h["value"] for h in op.get("requestHeaders") or []})
-                try:
-                    urllib.request.urlopen(req).read()
-                except urllib.error.HTTPError as e:
-                    sent = False
-                    problems.append("envoi de la capture")
-                    print("ÉCHEC  envoi de la capture :", e.code)
-            if sent:
-                step("capture de vérification confirmée",
-                     call("PATCH", "/v1/inAppPurchaseAppStoreReviewScreenshots/" + r["data"]["id"], {"data": {
-                         "type": "inAppPurchaseAppStoreReviewScreenshots", "id": r["data"]["id"],
-                         "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(blob).hexdigest()}}}))
-                d = {}
-                for _ in range(12):
-                    time.sleep(5)
-                    d = (call("GET", "/v2/inAppPurchases/%s/appStoreReviewScreenshot" % pid).get("data") or {}).get(
-                        "attributes", {}).get("assetDeliveryState") or {}
-                    if d.get("state") in ("COMPLETE", "FAILED"):
-                        break
-                print("       capture de vérification, verdict d'Apple :", d.get("state"),
-                      "; ".join("%s %s" % (e.get("code"), e.get("description")) for e in d.get("errors") or []))
-                if d.get("state") == "FAILED":
-                    problems.append("capture refusée par Apple")
+if not shot and blob is not None:
+    r = write("capture de vérification envoyée (%d octets)" % len(blob), "POST",
+              "/v1/inAppPurchaseAppStoreReviewScreenshots", {"data": {
+                  "type": "inAppPurchaseAppStoreReviewScreenshots",
+                  "attributes": {"fileName": os.path.basename(SCREENSHOT), "fileSize": len(blob)},
+                  "relationships": {"inAppPurchaseV2": rel("inAppPurchases", pid)}}})
+    if r is not None:
+        sent = True
+        for op in r["data"]["attributes"].get("uploadOperations") or []:
+            part = blob[op["offset"]:op["offset"] + op["length"]]
+            req = urllib.request.Request(op["url"], method=op["method"], data=part,
+                                         headers={h["name"]: h["value"] for h in op.get("requestHeaders") or []})
+            try:
+                urllib.request.urlopen(req).read()
+            except urllib.error.HTTPError as e:
+                sent = False
+                problems.append("envoi de la capture")
+                print("ÉCHEC  envoi de la capture :", e.code)
+        if sent:
+            step("capture de vérification confirmée",
+                 call("PATCH", "/v1/inAppPurchaseAppStoreReviewScreenshots/" + r["data"]["id"], {"data": {
+                     "type": "inAppPurchaseAppStoreReviewScreenshots", "id": r["data"]["id"],
+                     "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(blob).hexdigest()}}}))
+            d = {}
+            for _ in range(12):
+                time.sleep(5)
+                d = (call("GET", "/v2/inAppPurchases/%s/appStoreReviewScreenshot" % pid).get("data") or {}).get(
+                    "attributes", {}).get("assetDeliveryState") or {}
+                if d.get("state") in ("COMPLETE", "FAILED"):
+                    break
+            print("       capture de vérification, verdict d'Apple :", d.get("state"),
+                  "; ".join("%s %s" % (e.get("code"), e.get("description")) for e in d.get("errors") or []))
+            if d.get("state") == "FAILED":
+                problems.append("capture refusée par Apple")
 
 state = call("GET", "/v2/inAppPurchases/" + pid).get("data", {}).get("attributes", {}).get("state")
 print("ÉTAT   ", state)
