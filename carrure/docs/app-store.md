@@ -39,6 +39,11 @@ Reste à faire à la main sur App Store Connect, car l'API ne le permet pas :
    (catégories, prix, âge, pays, nom, sous-titre) ne sont pas redéposés.
 5. Envoyer à la vérification : `"submit": true`, ou le flux lancé à la main avec `submit` à 1.
 
+Cas particulier, la première version n'a jamais été en vente : Apple ne permet pas d'en ouvrir une deuxième à côté.
+Pour la remplacer avant sa vérification, la retirer (flux lancé à la main avec `withdraw` à 1), puis mettre son numéro
+dans `"replaces"` : la version retirée prend le numéro de `"version"`, le build de ce numéro et les captures du jour.
+C'est ainsi que la 1.1 (iPhone Duo) a remplacé la 1.0 avant sa sortie.
+
 ## Adresses
 
 | Champ | Valeur |

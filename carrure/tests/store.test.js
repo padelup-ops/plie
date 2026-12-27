@@ -45,7 +45,13 @@ test('fiche : les outils ne préparent que la version de release.json', () => {
   const release = read('../tools/release.py');
   const captures = read('../tools/captures.py');
   // Une autre version modifiable (une 1.0 refusée, par exemple) n'est jamais touchée d'office.
-  assert.match(release, /if version and TARGET and version\["attributes"\]\.get\("versionString"\) != TARGET:\n(?:    #.*\n)*    print\(.*\n    sys\.exit\(0\)/);
+  const other = release.slice(release.indexOf('if version and TARGET and version["attributes"].get("versionString") != TARGET:'), release.indexOf('if not version:'));
+  assert.match(other, /else:\n(?:        #.*\n)*        print\(.*rien n'est fait.*\n        sys\.exit\(0\)/);
+  // Seule exception, demandée noir sur blanc par "replaces" : une première version jamais mise en vente, que
+  // nous avons nous-mêmes retirée ou pas encore envoyée, prend le nouveau numéro. Un refus d'Apple n'en fait pas partie.
+  assert.match(other, /ours = version\["attributes"\]\.get\("appStoreState"\) in \("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED"\)/);
+  assert.match(other, /if \(REPLACES and version\["attributes"\]\.get\("versionString"\) == REPLACES and ours and never_sold/);
+  assert.ok(!('replaces' in plan) || /^\d+\.\d+$/.test(plan.replaces));
   assert.match(captures, /if TARGET and version\["attributes"\]\.get\("versionString"\) != TARGET:\n    print\(.*\n    sys\.exit\(0\)/);
   // Une mise à jour ne se crée que si rien n'est en cours chez Apple et qu'une version est en vente.
   const create = release.slice(release.indexOf('if not version:'), release.indexOf('vid = version["id"]'));

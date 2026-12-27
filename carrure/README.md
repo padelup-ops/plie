@@ -177,7 +177,7 @@ branche `claude/**` qui touche ces fichiers :
 | `tools/captures.py` | dépose les affiches de `store/fr/` et `store/en/` (6,7 pouces) et, si `"duo": true`, celles de `store/*/duo/` (iPhone Duo) |
 | `tools/iap.py` | complète le Pass : textes, prix, pays, note et capture pour la vérification |
 | `tools/release.py` | catégories, prix, âge, textes, coordonnées, build ; envoie à Apple seulement si on le demande |
-| `store/release.json` | `"version"` : la version que les outils préparent, et la seule qu'ils touchent. Si elle n'existe pas encore et qu'une version plus ancienne est en vente, elle est créée (mise à jour) ; tant qu'une autre version est chez Apple, rien n'est fait. `"submit": true` envoie la version à la vérification ; `false` prépare et dit ce qui manque. `"duo": true` annonce l'iPhone Duo (description, notes pour Apple, captures Duo) : à n'allumer qu'avec un build qui contient l'adaptation |
+| `store/release.json` | `"version"` : la version que les outils préparent, et la seule qu'ils touchent. Si elle n'existe pas encore et qu'une version plus ancienne est en vente, elle est créée (mise à jour) ; tant qu'une autre version est chez Apple, rien n'est fait. `"replaces"` : le numéro d'une première version jamais mise en vente que celle-ci remplace ; retirée de la vérification, elle prend le nouveau numéro. `"submit": true` envoie la version à la vérification ; `false` prépare et dit ce qui manque. `"duo": true` annonce l'iPhone Duo (description, notes pour Apple, captures Duo) : à n'allumer qu'avec un build qui contient l'adaptation |
 | `tools/fiche.py` | lit l'état du compte, sans rien modifier (utilisé par le flux TestFlight) |
 
 Le rapport de chaque passage est dans la branche `ci-carrure-release`. La « Confidentialité de l'app »

@@ -39,6 +39,10 @@ WITHDRAW = (os.environ.get("WITHDRAW") or ("1" if PLAN.get("withdraw") else "0")
 STATUS = (os.environ.get("STATUS") or "0") == "1"
 # La version que ces outils préparent : celle de store/release.json. Une autre version n'est jamais touchée.
 TARGET = str(PLAN.get("version") or "").strip()
+# "replaces" : le numéro d'une première version jamais mise en vente, que la version visée remplace. Retirée de la
+# vérification (ou encore en préparation), elle prend le nouveau numéro : Apple ne permet pas d'ouvrir une
+# deuxième version tant que la première n'a pas été en vente. Sans effet une fois le remplacement fait.
+REPLACES = str(PLAN.get("replaces") or "").strip()
 # ENSURE=1 : seulement s'assurer que cette version existe sur la fiche (la créer si c'est une mise à jour d'une
 # app déjà en vente), puis s'arrêter. Le flux le fait avant de déposer les captures.
 ENSURE = (os.environ.get("ENSURE") or "0") == "1"
@@ -181,9 +185,21 @@ def version_key(text):
 all_versions = versions()
 version = next((v for v in all_versions if v["attributes"].get("appStoreState") in EDITABLE), None)
 if version and TARGET and version["attributes"].get("versionString") != TARGET:
-    # Par exemple une 1.0 refusée alors qu'on prépare la 1.1 : la corriger se décide, ça ne se fait pas d'office.
-    print(f"       la version modifiable est la {label(version)} ; store/release.json vise la {TARGET} : rien n'est fait")
-    sys.exit(0)
+    ours = version["attributes"].get("appStoreState") in ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED")
+    never_sold = not any(v["attributes"].get("appStoreState") in LIVE + GONE for v in all_versions)
+    if (REPLACES and version["attributes"].get("versionString") == REPLACES and ours and never_sold
+            and version_key(TARGET) > version_key(REPLACES)):
+        r = step(f"version {REPLACES} renommée en {TARGET} (jamais mise en vente, remplacée avant sa vérification)",
+                 call("PATCH", f"/v1/appStoreVersions/{version['id']}", {"data": {
+                     "type": "appStoreVersions", "id": version["id"], "attributes": {"versionString": TARGET}}}))
+        if "error" in r:
+            sys.exit(1)
+        version["attributes"]["versionString"] = TARGET
+    else:
+        # Par exemple une 1.0 refusée par Apple alors qu'on prépare la 1.1 : la reprendre se décide, ça ne se fait
+        # pas d'office.
+        print(f"       la version modifiable est la {label(version)} ; store/release.json vise la {TARGET} : rien n'est fait")
+        sys.exit(0)
 if not version:
     same = next((v for v in all_versions if v["attributes"].get("versionString") == TARGET), None)
     busy = [v for v in all_versions if v["attributes"].get("appStoreState") not in LIVE + GONE]
