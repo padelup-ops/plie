@@ -140,13 +140,18 @@ func drawAll(fixtures: URL, into folder: URL) {
     let en = sample("widget")
     let fr = sample("widget_fr")
     let long = sample("widget_long")
-    // Les cases de l'iPhone : 148 de haut sur les plus petits écrans, 158 sur la plupart, 170 sur les plus grands.
+    // Les cases de l'iPhone : 148 de haut sur les plus petits écrans (141 quand l'affichage y est agrandi),
+    // 158 sur la plupart, 170 sur les plus grands.
     draw("small", en, .small, 158, 158, into: folder)
+    draw("small_141", en, .small, 141, 141, into: folder)
     draw("small_148", en, .small, 148, 148, into: folder)
     draw("small_170", en, .small, 170, 170, into: folder)
     draw("medium", en, .medium, 338, 158, into: folder)
+    draw("medium_141", en, .medium, 292, 141, into: folder)
     draw("medium_148", en, .medium, 321, 148, into: folder)
     draw("medium_170", en, .medium, 364, 170, into: folder)
+    draw("medium_fr_141", fr, .medium, 292, 141, into: folder)
+    draw("medium_fr_148", fr, .medium, 321, 148, into: folder)
     draw("small_today", en, .small, 158, 158, date: (2026, 12, 18), into: folder)
     draw("medium_end", en, .medium, 338, 158, date: (2026, 12, 29), into: folder)
     draw("small_fr", fr, .small, 158, 158, into: folder)

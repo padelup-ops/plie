@@ -86,19 +86,16 @@ struct SmallView: View {
 
     var body: some View {
         GeometryReader { box in
-            // Deux paiements quand la hauteur le permet, un seul sur les plus petits écrans.
-            let rows = data.rows(today: today, count: box.size.height >= 120 ? 2 : 1)
+            // Deux paiements quand la hauteur le permet (serrés sur les petits écrans), sinon un seul.
+            let compact = box.size.height < 120
+            let rows = data.rows(today: today, count: box.size.height >= 112 ? 2 : 1)
             VStack(alignment: .leading, spacing: 0) {
                 AmountView(caption: data.text("left"), amount: data.amount(today: today, month: month), size: 26)
-                Spacer(minLength: 4)
+                Spacer(minLength: compact ? 2 : 4)
                 if rows.isEmpty {
                     NoteView(text: data.text(data.empty ? "empty" : "none"))
                 } else {
-                    VStack(alignment: .leading, spacing: 4) {
-                        ForEach(rows) { row in
-                            RowView(row: row, priced: false)
-                        }
-                    }
+                    RowsView(rows: rows, priced: false, compact: compact)
                 }
             }
             .frame(width: box.size.width, height: box.size.height, alignment: .topLeading)
@@ -115,22 +112,68 @@ struct MediumView: View {
     var body: some View {
         GeometryReader { box in
             let rows = data.rows(today: today, count: max(1, min(4, Int((box.size.height + 4) / 36))))
-            HStack(alignment: .center, spacing: 14) {
+            // Le montant prend la place qu'il lui faut, sans dépasser 40 % de la case : le reste va aux paiements.
+            Columns(share: 0.4, spacing: 14) {
                 AmountView(caption: data.text("left"), amount: data.amount(today: today, month: month), size: 28)
-                    .frame(width: max(0, (box.size.width - 14) * 0.4), alignment: .leading)
                 if rows.isEmpty {
                     NoteView(text: data.text(data.empty ? "empty" : "none"))
                         .frame(maxWidth: .infinity, alignment: .leading)
                 } else {
-                    VStack(alignment: .leading, spacing: 4) {
-                        ForEach(rows) { row in
-                            RowView(row: row, priced: true)
-                        }
+                    // Les prix s'affichent quand chaque ligne a la place d'écrire son jour et son prix en entier ;
+                    // sinon ils laissent leur place aux noms. Un jour n'est jamais coupé.
+                    ViewThatFits(in: .horizontal) {
+                        RowsView(rows: rows, priced: true)
+                        RowsView(rows: rows, priced: false)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            .frame(width: box.size.width, height: box.size.height, alignment: .center)
+            .frame(width: box.size.width, height: box.size.height)
+        }
+    }
+}
+
+/// Deux colonnes côte à côte, centrées en hauteur : la première prend la largeur de son contenu, sans dépasser
+/// une part de la case ; la seconde prend le reste.
+struct Columns: Layout {
+    var share: CGFloat
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let first = subviews.first else { return }
+        let wanted = first.sizeThatFits(ProposedViewSize(width: nil, height: bounds.height)).width
+        let left = min(wanted, bounds.width * share)
+        first.place(
+            at: CGPoint(x: bounds.minX, y: bounds.midY),
+            anchor: .leading,
+            proposal: ProposedViewSize(width: left, height: bounds.height)
+        )
+        let rest = max(0, bounds.width - left - spacing)
+        for subview in subviews.dropFirst() {
+            subview.place(
+                at: CGPoint(x: bounds.minX + left + spacing, y: bounds.midY),
+                anchor: .leading,
+                proposal: ProposedViewSize(width: rest, height: bounds.height)
+            )
+        }
+    }
+}
+
+/// Les prochains paiements, l'un sous l'autre.
+struct RowsView: View {
+    let rows: [WidgetRow]
+    let priced: Bool
+    var compact = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: compact ? 2 : 4) {
+            ForEach(rows) { row in
+                RowView(row: row, priced: priced, compact: compact)
+            }
         }
     }
 }
@@ -162,22 +205,26 @@ struct AmountView: View {
 struct RowView: View {
     let row: WidgetRow
     let priced: Bool
+    var compact = false
 
     var body: some View {
         HStack(spacing: 8) {
-            TileView(row: row, size: 28)
+            TileView(row: row, size: compact ? 26 : 28)
             VStack(alignment: .leading, spacing: 1) {
+                // Le nom se raccourcit s'il le faut : il ne réclame que la place de quelques lettres, et prend
+                // toute celle qui reste.
                 Text(row.name)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
+                    .frame(minWidth: 0, idealWidth: 44, maxWidth: .infinity, alignment: .leading)
                 Text(row.when)
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
             if priced {
-                Spacer(minLength: 6)
                 Text(row.price)
                     .font(.system(size: 13))
                     .monospacedDigit()
@@ -186,7 +233,7 @@ struct RowView: View {
                     .fixedSize()
             }
         }
-        .frame(height: 32)
+        .frame(height: compact ? 30 : 32)
     }
 }
 
