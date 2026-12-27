@@ -11,6 +11,15 @@ struct IntentFailure: Error, CustomLocalizedStringResourceConvertible {
     var localizedStringResource: LocalizedStringResource { "\(text)" }
 }
 
+/// Les raccourcis d'automatisation font partie de SaveGIF Pro. L'achat a pu se faire sur un autre appareil
+/// ou avant une réinstallation : on revérifie auprès de l'App Store avant de refuser.
+@MainActor
+func requirePro() async throws {
+    if ProStore.shared.isPro { return }
+    await ProStore.shared.refresh()
+    guard ProStore.shared.isPro else { throw IntentFailure(text: ProAccess.lockedText) }
+}
+
 /// « Enregistrer le GIF copié » : on copie le lien d'un post sur X, on lance le raccourci, le GIF s'ouvre.
 struct SaveCopiedGIFIntent: AppIntent {
     static var title: LocalizedStringResource = "Save the copied GIF"
@@ -39,6 +48,7 @@ struct SaveGIFIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<IntentFile> & ProvidesDialog {
+        try await requirePro()
         do {
             let post = try await XResolver.resolve(link)
             let items = try await Library.shared.add(post)
@@ -75,6 +85,7 @@ struct LatestGIFIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<IntentFile> & ProvidesDialog {
+        try await requirePro()
         let files = LibraryFiles.shared
         guard let item = files.loadItems().first else {
             throw IntentFailure(text: tr("Your library is empty. Save a GIF first.", "Ta bibliothèque est vide. Enregistre d'abord un GIF."))

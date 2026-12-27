@@ -202,11 +202,11 @@ struct StickerView: View {
     }
 
     private func add() async {
-        guard let frames else { return }
+        guard let frames, ProStore.shared.allow(.sticker) else { return }
         await job.run(tr("Making the sticker…", "Création du sticker…")) { _ in
             let url = try await StickerMaker.save(frames)
             library.reload()
-            return tr("Sticker added · ", "Sticker ajouté · ") + sizeText(files.size(url))
+            return tr("Sticker added · ", "Sticker ajouté · ") + sizeText(files.size(url)) + ProStore.shared.used()
         }
     }
 

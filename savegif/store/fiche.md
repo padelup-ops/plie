@@ -39,11 +39,34 @@ appstoreconnect.apple.com → **Apps** → **+** → **Nouvelle app**
 | Chiffrement | Rien à déclarer : `ITSAppUsesNonExemptEncryption` est déjà à « non » dans l'app. |
 | Copyright | Le même que tes autres apps. |
 
-## 4. Prix
+## 4. Prix : app gratuite, un achat intégré
 
-**Tarifs et disponibilité** → choisis le prix, tous les pays. L'accord « Apps payantes » doit être actif
-(Accords, informations fiscales et bancaires). Si l'app devient gratuite avec un déblocage intégré, elle reste
-à 0 € ici et l'achat se crée dans « Achats intégrés ».
+**Tarifs et disponibilité** : gratuit (0 €), tous les pays.
+
+**Achats intégrés → +** (l'accord « Apps payantes » doit être actif dans Accords, informations fiscales et bancaires) :
+
+| Champ | Valeur |
+| --- | --- |
+| Type | Non consommable |
+| Nom de référence | `SaveGIF Pro` |
+| Identifiant du produit | `com.padelup.savegif.pro` (exactement : c'est celui que l'app demande) |
+| Prix | À toi de choisir. La boutique de test du projet affiche 3,99 €. |
+| Nom affiché, français et anglais | `SaveGIF Pro` |
+| Description, français (38/45) | `Clavier, stickers, éditeur, Live Photo` |
+| Description, anglais (38/45) | `Keyboard, stickers, editor, Live Photo` |
+| Capture pour la vérification | L'écran d'achat de l'app (capture `11-paywall.png` du simulateur). |
+
+Le premier achat intégré s'envoie avec la première version de l'app : sur la page de la version, section
+« Achats intégrés », ajoute `SaveGIF Pro` avant de soumettre.
+
+Ce que l'app fait :
+
+- **Gratuit** : enregistrer les GIFs de X en GIF ou MP4, la bibliothèque (recherche, favoris, collections, iCloud),
+  le partage depuis X, le raccourci « Enregistrer le GIF copié ».
+- **SaveGIF Pro** : le clavier GIF, les stickers, l'export de l'éditeur, la taille cible, la Live Photo, et les deux
+  raccourcis qui rendent le fichier GIF (« Enregistrer un GIF de X », « Obtenir mon dernier GIF »).
+- **Trois essais gratuits** des créations Pro (montage, sticker, Live Photo, taille cible) avant l'écran d'achat.
+  Le clavier et les deux raccourcis demandent Pro tout de suite.
 
 ## 5. Textes : français
 
@@ -54,7 +77,7 @@ appstoreconnect.apple.com → **Apps** → **+** → **Nouvelle app**
 | Texte promotionnel (147/170) | Tes GIFs dans toutes tes apps : un clavier qui les garde à portée de pouce, des stickers détourés, un éditeur, et l'export à la taille que tu veux. |
 | Mots-clés (100/100) | `mème,meme,animé,animation,boucle,réaction,mp4,vidéo,autocollant,drôle,créer,messages,recadrer,couper` |
 
-Description (1338/4000) :
+Description (1643/4000) :
 
 ```
 SaveGIF garde tes GIFs préférés et les met là où tu en as besoin.
@@ -82,6 +105,9 @@ Depuis X : Partager, puis SaveGIF. Trois raccourcis sont prêts dès l'installat
 LIVE PHOTO
 Transforme un GIF en Live Photo dans ta photothèque.
 
+GRATUIT, ET PRO SI TU VEUX
+Enregistrer les GIFs, la bibliothèque et le partage depuis X sont gratuits. SaveGIF Pro, un achat unique sans abonnement, débloque le clavier, les stickers, l'éditeur, la taille cible, la Live Photo et les raccourcis d'automatisation. Trois essais des outils Pro sont offerts.
+
 Pas de compte, pas de publicité, rien n'est collecté. N'enregistre que des contenus que tu as le droit d'utiliser. SaveGIF n'est pas affiliée à X Corp.
 ```
 
@@ -96,7 +122,7 @@ Pas de compte, pas de publicité, rien n'est collecté. N'enregistre que des con
 | Texte promotionnel (127/170) | Your GIFs in every app: a keyboard that keeps them one tap away, cut-out stickers, an editor, and exports at the size you need. |
 | Mots-clés (96/100) | `meme,memes,animated,loop,reaction,mp4,video,maker,funny,cutout,trim,crop,messages,save,boomerang` |
 
-Description (1254/4000) :
+Description (1533/4000) :
 
 ```
 SaveGIF keeps your favorite GIFs and puts them where you need them.
@@ -124,6 +150,9 @@ From X: Share, then SaveGIF. Three shortcuts are ready at install, for Siri, the
 LIVE PHOTO
 Turn a GIF into a Live Photo in your photo library.
 
+FREE, AND PRO IF YOU WANT
+Saving GIFs, your library and sharing from X are free. SaveGIF Pro, a one-time purchase with no subscription, unlocks the keyboard, stickers, the editor, target size, Live Photo and automation shortcuts. Three free tries of the Pro tools are included.
+
 No account, no ads, nothing is collected. Only save content you have the right to use. SaveGIF is not affiliated with X Corp.
 ```
 
@@ -147,6 +176,11 @@ Keyboard: Settings > General > Keyboard > Keyboards > Add New Keyboard > SaveGIF
 Share extension: in X, share a post and pick SaveGIF.
 Stickers: open a GIF > Sticker > Add to my stickers. They appear in the SaveGIF iMessage app.
 App Shortcuts: "Save the copied GIF", "Save a GIF from X" and "Get my latest GIF" are available in the Shortcuts app without setup.
+
+In-app purchase: "SaveGIF Pro" (non-consumable, com.padelup.savegif.pro), bought once, no subscription.
+Free: saving GIFs from X as GIF or MP4, the library, the share extension, the "Save the copied GIF" shortcut.
+Pro: the keyboard, stickers, exporting from the editor, target size, Live Photo, and the two shortcuts that return the GIF file. Three free uses of the Pro tools are offered before the purchase screen appears.
+To see the purchase screen: tab "Keyboard & more" > "Unlock SaveGIF Pro". "Restore my purchase" is on the same screen.
 
 No ads, no analytics, no data collected.
 ```

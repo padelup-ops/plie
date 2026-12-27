@@ -118,6 +118,8 @@ struct KeyboardPanel: View {
     var items: [LibraryItem]
     var stickers: [URL]
     var fullAccess: Bool
+    /// SaveGIF Pro débloqué (le clavier en fait partie).
+    var pro: Bool
     var showsGlobe: Bool
     /// Copie le fichier dans le presse-papiers ; renvoie faux si ça n'a pas marché.
     var onCopy: (URL) -> Bool
@@ -172,6 +174,7 @@ struct KeyboardPanel: View {
 
     private var hint: String {
         if copied != nil { return tr("Copied. Tap the message field, then Paste.", "Copié. Touche le champ du message, puis Coller.") }
+        if fullAccess && !pro { return "SaveGIF Pro" }
         return tr("Tap a GIF to copy it", "Touche un GIF pour le copier")
     }
 
@@ -179,6 +182,9 @@ struct KeyboardPanel: View {
         if !fullAccess {
             notice("lock.open", tr("Turn on “Allow Full Access” for SaveGIF in Settings › Keyboards to copy your GIFs.",
                                    "Active « Autoriser l'accès complet » pour SaveGIF dans Réglages › Claviers pour copier tes GIFs."))
+        } else if !pro {
+            notice("lock", tr("The GIF keyboard is part of SaveGIF Pro. Open SaveGIF to unlock it.",
+                              "Le clavier GIF fait partie de SaveGIF Pro. Ouvre SaveGIF pour le débloquer."))
         } else if tab == "stickers" {
             if stickers.isEmpty {
                 notice("face.smiling", tr("No stickers yet. Make one in SaveGIF.", "Pas encore de sticker. Crée-en un dans SaveGIF."))

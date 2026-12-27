@@ -25,7 +25,7 @@ final class KeyboardViewController: UIInputViewController {
     private func show() {
         let ready = files.loadItems().filter { files.exists(files.gifURL($0.id)) }
         let panel = KeyboardPanel(
-            items: ready, stickers: files.stickerFiles(), fullAccess: hasFullAccess, showsGlobe: needsInputModeSwitchKey,
+            items: ready, stickers: files.stickerFiles(), fullAccess: hasFullAccess, pro: ProAccess.unlocked, showsGlobe: needsInputModeSwitchKey,
             onCopy: { [weak self] url in self?.copy(url) ?? false },
             onGlobe: { [weak self] in self?.advanceToNextInputMode() },
             onBackspace: { [weak self] in self?.textDocumentProxy.deleteBackward() })

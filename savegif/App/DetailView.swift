@@ -209,7 +209,7 @@ struct DetailView: View {
                 .disabled(mp4)
             }
             VStack(spacing: 5) {
-                FieldLabel(text: tr("Target size", "Taille cible"))
+                FieldLabel(text: tr("Target size", "Taille cible") + (ProStore.shared.isPro ? "" : " · Pro"))
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
                         ForEach(SizeTarget.all) { target in
@@ -228,9 +228,9 @@ struct DetailView: View {
             .buttonStyle(PillButtonStyle())
             .disabled(job.busy || !files.exists(files.mediaURL(item.id)))
             HStack(spacing: 8) {
-                action("scissors", tr("Edit", "Éditer")) { AppModel.shared.open(.editor(id: item.id)) }
-                action("face.smiling", "Sticker") { AppModel.shared.open(.sticker(id: item.id)) }
-                action("livephoto", "Live Photo") { Task { await livePhoto(item) } }
+                action("scissors", tr("Edit", "Éditer"), pro: true) { AppModel.shared.open(.editor(id: item.id)) }
+                action("face.smiling", "Sticker", pro: true) { AppModel.shared.open(.sticker(id: item.id)) }
+                action("livephoto", "Live Photo", pro: true) { Task { await livePhoto(item) } }
                 action("square.and.arrow.up", tr("Share", "Partager")) { Task { await shareFile(item) } }
             }
             if job.busy {
@@ -245,7 +245,7 @@ struct DetailView: View {
         }
     }
 
-    private func action(_ icon: String, _ title: String, _ run: @escaping () -> Void) -> some View {
+    private func action(_ icon: String, _ title: String, pro: Bool = false, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
             VStack(spacing: 5) {
                 Image(systemName: icon).font(.system(size: 18, weight: .semibold)).frame(height: 22)
@@ -258,10 +258,16 @@ struct DetailView: View {
             .frame(height: 58)
             .foregroundStyle(Theme.forest)
             .background(Theme.mist, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(alignment: .topTrailing) {
+                if pro && !ProStore.shared.isPro { ProBadge().padding(5) }
+            }
         }
         .buttonStyle(.plain)
         .disabled(job.busy)
     }
+
+    /// Passer sous une taille cible est un outil Pro (seulement pour un GIF : le MP4 n'a pas de cible).
+    private var usesTarget: Bool { options.format == .gif && options.target != "none" }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
@@ -309,31 +315,37 @@ struct DetailView: View {
 
     private func save(_ item: LibraryItem) async {
         let options = options
+        let pro = usesTarget
+        if pro, !ProStore.shared.allow(.target) { return }
         let start = options.format == .gif ? tr("Making your GIF…", "Création du GIF…") : tr("Getting the video ready…", "Préparation de la vidéo…")
         await job.run(start) { progress in
             let result = try await Exporter.export(video: files.mediaURL(item.id), edit: EditSettings(), options: options,
                                                    name: Exporter.fileName(for: item), progress: progress)
             try await PhotoSaver.save(result.url, isVideo: options.format == .mp4)
-            return savedText(result)
+            return savedText(result) + (pro ? ProStore.shared.used() : "")
         }
     }
 
     private func shareFile(_ item: LibraryItem) async {
         let options = options
+        let pro = usesTarget
+        if pro, !ProStore.shared.allow(.target) { return }
         await job.run(tr("Getting the file ready…", "Préparation du fichier…")) { progress in
             let result = try await Exporter.export(video: files.mediaURL(item.id), edit: EditSettings(), options: options,
                                                    name: Exporter.fileName(for: item), progress: progress)
             share = ShareItem(url: result.url)
-            return sizeText(result.bytes)
+            return sizeText(result.bytes) + (pro ? ProStore.shared.used() : "")
         }
     }
 
     private func livePhoto(_ item: LibraryItem) async {
+        guard ProStore.shared.allow(.livePhoto) else { return }
         await job.run(tr("Making the Live Photo…", "Création de la Live Photo…")) { _ in
             let made = try await LivePhoto.make(video: files.mediaURL(item.id), edit: EditSettings(), name: Exporter.fileName(for: item))
             try await PhotoSaver.saveLivePhoto(photo: made.photo, video: made.movie)
             return tr("Live Photo saved. For a wallpaper: Photos › Share › Use as Wallpaper.",
                       "Live Photo enregistrée. Pour un fond d'écran : Photos › Partager › Utiliser en fond d'écran.")
+                + ProStore.shared.used()
         }
     }
 

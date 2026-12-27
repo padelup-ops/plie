@@ -15,7 +15,7 @@ on:
       routes:
         description: "Écrans à capturer"
         required: false
-        default: "home find detail editor sticker library search keyboard share settings"
+        default: "home find detail editor sticker library search keyboard share settings paywall"
       lang:
         description: "Langue (fr ou en)"
         required: false
@@ -32,7 +32,7 @@ jobs:
     permissions:
       contents: write
     env:
-      ROUTES: ${{ inputs.routes || 'home find detail editor sticker library search keyboard share settings' }}
+      ROUTES: ${{ inputs.routes || 'home find detail editor sticker library search keyboard share settings paywall' }}
       SHOT_LANG: ${{ inputs.lang || 'fr' }}
       BID: com.padelup.savegif
     steps:
@@ -115,7 +115,7 @@ jobs:
           for R in $ROUTES; do
             N=$((N+1))
             xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
-            xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($SHOT_LANG)" -shot "$R" > /dev/null 2>&1 || true
+            xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($SHOT_LANG)" -shot "$R" -price "3,99 €" > /dev/null 2>&1 || true
             # Les écrans qui interrogent X ont besoin d'un peu plus de temps.
             case "$R" in find|share) sleep 14 ;; sticker) sleep 25 ;; *) sleep 7 ;; esac
             xcrun simctl io "$UDID" screenshot "shots/$(printf %02d $N)-$R.png" 2>>shots/erreurs-captures.txt || true

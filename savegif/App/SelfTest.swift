@@ -287,6 +287,8 @@ final class SelfTest {
         info("reconnaissance d'images", "\(tagged)/\(Library.shared.items.count) GIFs ont reçu des étiquettes"
              + (distinct <= 1 && Library.shared.items.count > 1 ? " ; toutes identiques : pas fiable sur cet appareil" : ""))
 
+        await pro()
+
         await step("raccourci « Enregistrer un GIF de X »") {
             let intent = SaveGIFIntent()
             intent.link = Shot.example
@@ -303,6 +305,7 @@ final class SelfTest {
             ok("raccourci « Obtenir mon dernier GIF »", file?.filename.hasSuffix(".gif") == true, "rend le fichier " + (file?.filename ?? "aucun"))
         }
 
+        leaveFree()
         lines.append("")
         lines.append(failures == 0 ? "TOUT EST BON" : "\(failures) ECHEC(S)")
         write()
@@ -362,6 +365,46 @@ final class SelfTest {
         let accepted = all.filter { (try? MSSticker(contentsOfFileURL: $0, localizedDescription: "Sticker")) != nil }.count
         ok("stickers acceptés par Messages", accepted == all.count && !all.isEmpty, "\(accepted)/\(all.count)")
         Library.shared.reload()
+    }
+
+    /// La version gratuite (trois essais, puis l'écran d'achat ; clavier et raccourcis fermés), puis Pro.
+    private func pro() async {
+        let store = ProStore.shared
+        #if targetEnvironment(simulator)
+        store.simulatorPro(false)
+        store.resetTries()
+        var granted = 0
+        for _ in 0..<ProAccess.freeTries where store.allow(.editor) {
+            granted += 1
+            _ = store.used()
+        }
+        let extra = store.allow(.sticker)
+        ok("version gratuite : \(ProAccess.freeTries) essais, puis l'écran d'achat", granted == ProAccess.freeTries && !extra && store.paywall,
+           "\(granted) créations accordées ; la suivante est " + (extra ? "acceptée" : "refusée") + ", écran d'achat " + (store.paywall ? "ouvert" : "fermé"))
+        store.paywall = false
+        ok("version gratuite : le clavier lit « pas débloqué »", !ProAccess.unlocked)
+        var refusal = "aucun refus"
+        do {
+            _ = try await LatestGIFIntent().perform()
+        } catch let failure as IntentFailure {
+            refusal = failure.text
+        } catch {
+            refusal = error.localizedDescription
+        }
+        ok("version gratuite : le raccourci « Obtenir mon dernier GIF » demande Pro", refusal == ProAccess.lockedText, refusal)
+        store.simulatorPro(true)
+        ok("Pro : tout est ouvert, le clavier le sait", store.isPro && store.allow(.livePhoto) && !store.paywall && ProAccess.unlocked)
+        #else
+        info("SaveGIF Pro", "les deux modes ne se simulent que sur le simulateur")
+        #endif
+    }
+
+    /// Après l'auto-test : la version gratuite, essais intacts (c'est elle que les captures montrent).
+    private func leaveFree() {
+        #if targetEnvironment(simulator)
+        ProStore.shared.simulatorPro(false)
+        #endif
+        ProStore.shared.resetTries()
     }
 
     private func livePhoto(_ main: String) async {

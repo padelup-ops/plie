@@ -17,6 +17,24 @@ enum AppTab: Hashable { case home, library, settings }
 enum Shot {
     static let route = UserDefaults.standard.string(forKey: "shot") ?? ""
     static let example = "https://x.com/ASHxy240113/status/2130368465982964207"
+
+    /// Sur le simulateur seulement : `-pro 1` fait comme si SaveGIF Pro était acheté.
+    static var pro: Bool {
+        #if targetEnvironment(simulator)
+        return UserDefaults.standard.bool(forKey: "pro")
+        #else
+        return false
+        #endif
+    }
+
+    /// Sur le simulateur seulement : `-price "3,99 €"` donne un prix à l'écran d'achat (pas d'App Store en test).
+    static var price: String? {
+        #if targetEnvironment(simulator)
+        return UserDefaults.standard.string(forKey: "price")
+        #else
+        return nil
+        #endif
+    }
 }
 
 @MainActor @Observable
@@ -119,6 +137,8 @@ struct SaveGIFApp: App {
     init() {
         // Les aperçus sont muets : ils ne coupent pas la musique de l'utilisateur.
         try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
+        // SaveGIF Pro : le prix, et ce qui est déjà acheté (aussi quand un raccourci lance l'app en arrière-plan).
+        Task { @MainActor in ProStore.shared.start() }
     }
 
     var body: some Scene {
@@ -144,6 +164,7 @@ struct SaveGIFApp: App {
 
 struct RootView: View {
     @Bindable private var model = AppModel.shared
+    @Bindable private var store = ProStore.shared
 
     var body: some View {
         switch Shot.route {
@@ -166,6 +187,7 @@ struct RootView: View {
                 .tabItem { Label(tr("Keyboard & more", "Clavier et plus"), systemImage: "keyboard") }
                 .tag(AppTab.settings)
         }
+        .sheet(isPresented: $store.paywall) { PaywallView(reason: store.paywallReason) }
         .task {
             if Shot.route.isEmpty {
                 CloudSync.start()
@@ -184,6 +206,7 @@ struct RootView: View {
         switch Shot.route {
         case "library", "search": model.tab = .library
         case "settings": model.tab = .settings
+        case "paywall": store.showPaywall()
         case "detail": if let first { model.homePath = [.detail(ids: [first.id] + items.filter { $0.id != first.id }.prefix(2).map(\.id), index: 0)] }
         case "editor": if let demo = items.first(where: { $0.id == "demo-2" }) ?? first { model.homePath = [.editor(id: demo.id)] }
         case "sticker": if let first { model.homePath = [.sticker(id: first.id)] }

@@ -197,6 +197,7 @@ struct EditorView: View {
     }
 
     private func export(toShare: Bool) async {
+        guard ProStore.shared.allow(.editor) else { return }
         let options = options
         let final = finalEdit()
         let name = "savegif-" + id + "-edit"
@@ -205,10 +206,10 @@ struct EditorView: View {
             let result = try await Exporter.export(video: video, edit: final, options: options, name: name, progress: progress)
             if toShare {
                 share = ShareItem(url: result.url)
-                return sizeText(result.bytes)
+                return sizeText(result.bytes) + ProStore.shared.used()
             }
             try await PhotoSaver.save(result.url, isVideo: options.format == .mp4)
-            return savedText(result)
+            return savedText(result) + ProStore.shared.used()
         }
     }
 }

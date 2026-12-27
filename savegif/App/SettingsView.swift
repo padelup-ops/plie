@@ -19,6 +19,7 @@ struct SettingsView: View {
                     Spacer()
                 }
                 .padding(.top, 14)
+                proCard
                 card("keyboard", tr("SaveGIF keyboard", "Clavier SaveGIF")) {
                     step(1, tr("Settings › General › Keyboard › Keyboards › Add New Keyboard › SaveGIF.",
                                "Réglages › Général › Clavier › Claviers › Ajouter un clavier › SaveGIF."))
@@ -32,6 +33,9 @@ struct SettingsView: View {
                         Label(tr("Open Settings", "Ouvrir les réglages"), systemImage: "gear")
                     }
                     .buttonStyle(PillButtonStyle(kind: .lime))
+                    if !ProStore.shared.isPro {
+                        note(tr("The keyboard is part of SaveGIF Pro.", "Le clavier fait partie de SaveGIF Pro."))
+                    }
                     note(tr("Full Access is only used to copy the GIF you tap. The keyboard has no letters: it cannot read what you type, and it sends nothing.",
                             "L'accès complet sert seulement à copier le GIF que tu touches. Le clavier n'a pas de lettres : il ne peut pas lire ce que tu écris, et il n'envoie rien."))
                 }
@@ -53,6 +57,10 @@ struct SettingsView: View {
                         .frame(maxWidth: .infinity)
                     note(tr("Nothing to build: the shortcuts were added when you installed the app.",
                             "Rien à fabriquer : les raccourcis ont été ajoutés à l'installation de l'app."))
+                    if !ProStore.shared.isPro {
+                        note(tr("“Save the copied GIF” is free. “Save a GIF from X” and “Get my latest GIF”, which hand the GIF file to your own shortcuts, are part of SaveGIF Pro.",
+                                "« Enregistrer le GIF copié » est gratuit. « Enregistrer un GIF de X » et « Obtenir mon dernier GIF », qui donnent le fichier GIF à tes propres raccourcis, font partie de SaveGIF Pro."))
+                    }
                 }
                 card("icloud", "iCloud") {
                     Toggle(isOn: $icloud) {
@@ -85,6 +93,41 @@ struct SettingsView: View {
             .padding(.bottom, 24)
         }
         .background(Color.white)
+    }
+
+    /// SaveGIF Pro : ce qui est gratuit, ce que l'achat débloque, et où en sont les essais.
+    @ViewBuilder private var proCard: some View {
+        let store = ProStore.shared
+        card("star.fill", "SaveGIF Pro") {
+            if store.isPro {
+                bullet("checkmark.seal.fill", tr("Unlocked. Thank you!", "Débloqué. Merci !"))
+            } else {
+                note(tr("Free: save GIFs from X as GIF or MP4, your library, sharing from X. Pro: the keyboard, stickers, the editor, target size, Live Photo and automation shortcuts.",
+                        "Gratuit : enregistrer les GIFs de X en GIF ou MP4, ta bibliothèque, le partage depuis X. Pro : le clavier, les stickers, l'éditeur, la taille cible, la Live Photo et les raccourcis d'automatisation."))
+                bullet("gift", store.triesLeft == 0
+                       ? tr("Your free tries are used.", "Tes essais gratuits sont utilisés.")
+                       : tr("Free tries left for the Pro tools: \(store.triesLeft).", "Essais gratuits restants pour les outils Pro : \(store.triesLeft)."))
+                Button {
+                    store.showPaywall()
+                } label: {
+                    Label(tr("Unlock SaveGIF Pro", "Débloquer SaveGIF Pro"), systemImage: "lock.open")
+                }
+                .buttonStyle(PillButtonStyle())
+                note(tr("One purchase. No subscription.", "Un seul achat. Pas d'abonnement."))
+            }
+            // Versions de test (Xcode, TestFlight) : voir les deux modes sans payer.
+            if store.isTestBuild && Shot.route.isEmpty {
+                Toggle(isOn: Binding(get: { store.simulated }, set: { store.setSimulated($0) })) {
+                    Text(tr("Test build: pretend Pro is bought", "Version de test : faire comme si Pro était acheté"))
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.gray)
+                }
+                .tint(Theme.forest)
+                Button(tr("Test build: give the free tries back", "Version de test : rendre les essais gratuits")) { store.resetTries() }
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.gray)
+            }
+        }
     }
 
     private func card<Content: View>(_ icon: String, _ title: String, @ViewBuilder content: () -> Content) -> some View {
@@ -169,7 +212,7 @@ struct KeyboardPreviewScreen: View {
             .padding(.bottom, 10)
             .frame(maxHeight: .infinity)
             .background(Color.white)
-            KeyboardPanel(items: library.items, stickers: library.stickers, fullAccess: true, showsGlobe: true,
+            KeyboardPanel(items: library.items, stickers: library.stickers, fullAccess: true, pro: true, showsGlobe: true,
                           onCopy: { _ in true }, onGlobe: {}, onBackspace: {})
                 .frame(height: 290)
                 .background(Color(red: 0.82, green: 0.83, blue: 0.85).ignoresSafeArea(edges: .bottom))

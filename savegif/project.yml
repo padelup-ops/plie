@@ -1,5 +1,6 @@
 # SAVEGIF : l'app iOS du site save-gif (coller un lien X, enregistrer le GIF) et ce que le site ne fait pas.
 # Une app et trois extensions : le clavier GIF, le partage depuis X, les stickers dans Messages.
+# L'app est gratuite ; un achat unique (com.padelup.savegif.pro) débloque les outils Pro.
 # Projet généré par XcodeGen : `xcodegen generate` dans ce dossier.
 # La bibliothèque est partagée par le groupe d'app group.com.padelup.savegif : avant le premier envoi signé,
 # il faut le créer à la main dans le portail développeur (la signature automatique ne sait pas le créer).
@@ -62,7 +63,9 @@ targets:
         embed: true
       - package: libwebp
         product: libwebp
-    scheme: {}
+    # La boutique de test : SaveGIF Pro à 3,99 €, pour essayer l'achat depuis Xcode sans App Store.
+    scheme:
+      storeKitConfiguration: SaveGIF.storekit
   SaveGIFKeyboard:
     type: app-extension
     platform: iOS
