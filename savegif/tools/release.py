@@ -381,22 +381,27 @@ else:
 
 # ---------------------------------------------------------------- captures d'écran (déposées par captures.py)
 def shots_state():
-    """Par langue : le nombre de captures, et combien Apple n'a pas encore fini de traiter."""
+    """Par langue : les captures de l'app, celles de l'extension iMessage, et combien Apple n'a pas fini de traiter."""
     out = {}
     for loc, l in have_v.items():
-        total = pending = 0
+        total = messages = pending = 0
         for s_ in call("GET", f"/v1/appStoreVersionLocalizations/{l['id']}/appScreenshotSets").get("data", []):
+            imessage = (s_["attributes"].get("screenshotDisplayType") or "").startswith("IMESSAGE_")
             for x in call("GET", f"/v1/appScreenshotSets/{s_['id']}/appScreenshots?limit=20").get("data", []):
-                total += 1
+                total += not imessage
+                messages += imessage
                 pending += ((x["attributes"].get("assetDeliveryState") or {}).get("state")) != "COMPLETE"
-        out[loc] = (total, pending)
+        out[loc] = (total, messages, pending)
     return out
 
 
-for loc, (total, pending) in sorted(shots_state().items()):
-    print(f"       captures {loc} : {total}" + (f", dont {pending} encore en traitement" if pending else ""))
+# L'app embarque une extension iMessage (le tiroir de stickers) : Apple veut aussi une capture de ce type.
+for loc, (total, messages, pending) in sorted(shots_state().items()):
+    print(f"       captures {loc} : {total}, iMessage : {messages}" + (f", dont {pending} encore en traitement" if pending else ""))
     if not total:
         problems.append(f"captures {loc}")
+    if not messages:
+        problems.append(f"capture iMessage {loc}")
 
 # ---------------------------------------------------------------- le build
 def find_build():
@@ -442,6 +447,13 @@ else:
 
 # ---------------------------------------------------------------- où en est l'achat intégré
 # Vérifié avant toute demande de vérification : un achat incomplet ne doit pas laisser une demande à moitié faite.
+# Les refus d'Apple qui ne se lèvent que sur le site App Store Connect (rien de tout cela n'est ouvert à la clé d'API).
+MANUAL = {
+    "APP_DATA_USAGES_REQUIRED": "Confidentialité de l'app : répondre « Aucune donnée collectée », puis Publier.",
+    "SECURITYASF": "le formulaire de conformité sur la sécurité, demandé à la première soumission d'une app.",
+    "AIGENERATE": "le formulaire de conformité sur les contenus générés par IA, demandé à la première soumission d'une app.",
+    "SCREENSHOT_REQUIRED.IMESSAGE": "rien : relancer tools/captures.py, qui dépose la capture de l'extension iMessage.",
+}
 IN_SUBMISSION = ("READY_FOR_REVIEW", "WAITING_FOR_REVIEW", "IN_REVIEW")
 DONE = ("APPROVED", "ACCEPTED", "READY_FOR_SALE", "READY_FOR_DISTRIBUTION")
 SENDABLE = ("READY_TO_SUBMIT", "DEVELOPER_ACTION_NEEDED", "REJECTED")
@@ -464,7 +476,7 @@ if problems:
 
 # Les captures doivent avoir été traitées par Apple.
 for attempt in range(30):
-    pending = sum(p for _, p in shots_state().values())
+    pending = sum(p for _, _, p in shots_state().values())
     if not pending:
         print("ok     captures traitées par Apple")
         break
@@ -487,6 +499,10 @@ r = step("version ajoutée à la demande", call("POST", "/v1/reviewSubmissionIte
         "appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}}), tolerate=("already",))
 if "error" in r and "already" not in r.get("detail", ""):
     print("\nPAS ENVOYÉ : Apple refuse la version en l'état (voir ci-dessus ce qui manque)")
+    # Ce que la clé d'API ne peut pas faire : ces réponses se donnent sur le site App Store Connect.
+    for code, todo in MANUAL.items():
+        if code in r.get("detail", ""):
+            print("À FAIRE sur le site App Store Connect :", todo)
     sys.exit(1)
 
 # Le premier achat intégré d'une app part dans la même demande que sa première version : sans lui, Apple

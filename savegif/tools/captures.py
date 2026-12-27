@@ -2,7 +2,8 @@
 
 Ne touche à rien d'autre : ni textes, ni prix, ni build, ni envoi en vérification. Pour chaque langue déjà
 présente sur la fiche, les affiches de store/<langue>/*.png (1290 × 2796, iPhone 6,7 pouces) sont envoyées dans
-l'ordre de leur nom. Une langue absente de la fiche n'est pas créée : le rapport le dit.
+l'ordre de leur nom, puis celles de store/<langue>/imessage/*.png dans le jeu de l'extension iMessage.
+Une langue absente de la fiche n'est pas créée : le rapport le dit.
 Les affiches sont composées par store/make.mjs à partir des captures du simulateur, prises avec les seuls GIFs
 de démonstration.
 
@@ -36,7 +37,10 @@ BUNDLE = "com.padelup.savegif"
 STORE = os.path.join(HERE, "..", "store")
 # Les jeux de captures : (type côté Apple, sous-dossier de store/<langue>/, nom dans le rapport).
 # 1290 × 2796 est le format 6,7 pouces, que l'App Store réutilise pour les autres tailles d'iPhone.
-SETS = (("APP_IPHONE_67", "", "iPhone 6,7 pouces"),)
+# Le second jeu est celui de l'extension iMessage (le tiroir de stickers) : Apple refuse l'envoi en vérification
+# d'une app qui embarque une extension iMessage sans au moins une capture de ce type.
+SETS = (("APP_IPHONE_67", "", "iPhone 6,7 pouces"),
+        ("IMESSAGE_APP_IPHONE_67", "imessage", "iMessage, iPhone 6,7 pouces"))
 EDITABLE = ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY")
 REPLACE = os.environ.get("REPLACE") == "1"
 # Le nom de nos affiches : deux chiffres, un tiret, le nom de l'écran.
