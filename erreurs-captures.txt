@@ -1,0 +1,51 @@
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 2A00F5DC-2AC5-4C39-9283-2941713B9E90 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/00-selftest.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 2A00F5DC-2AC5-4C39-9283-2941713B9E90 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/store/fr/01-home.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 2A00F5DC-2AC5-4C39-9283-2941713B9E90 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/store/fr/02-detail.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 2A00F5DC-2AC5-4C39-9283-2941713B9E90 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/store/fr/03-keyboard.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 2A00F5DC-2AC5-4C39-9283-2941713B9E90 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/store/fr/04-editor.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 2A00F5DC-2AC5-4C39-9283-2941713B9E90 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/store/fr/05-sticker.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 2A00F5DC-2AC5-4C39-9283-2941713B9E90 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/store/fr/06-library.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 2A00F5DC-2AC5-4C39-9283-2941713B9E90 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/store/fr/07-search.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 2A00F5DC-2AC5-4C39-9283-2941713B9E90 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/store/fr/08-settings.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 2A00F5DC-2AC5-4C39-9283-2941713B9E90 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/store/en/01-home.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 2A00F5DC-2AC5-4C39-9283-2941713B9E90 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/store/en/02-detail.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 2A00F5DC-2AC5-4C39-9283-2941713B9E90 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/store/en/03-keyboard.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 2A00F5DC-2AC5-4C39-9283-2941713B9E90 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/store/en/04-editor.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 2A00F5DC-2AC5-4C39-9283-2941713B9E90 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/store/en/05-sticker.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 2A00F5DC-2AC5-4C39-9283-2941713B9E90 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/store/en/06-library.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 2A00F5DC-2AC5-4C39-9283-2941713B9E90 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/store/en/07-search.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 2A00F5DC-2AC5-4C39-9283-2941713B9E90 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/store/en/08-settings.png

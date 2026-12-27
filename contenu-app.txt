@@ -1,0 +1,53 @@
+Extensions embarquées :
+SaveGIFKeyboard.appex
+SaveGIFMessages.appex
+SaveGIFShare.appex
+
+Raccourcis (métadonnées App Intents) :
+extract.actionsdata
+root.ssu.yaml
+version.json
+
+Phrases des raccourcis en français :
+{
+  "Get my latest GIF from ${applicationName}" => "Donne-moi mon dernier GIF de ${applicationName}"
+  "Save a GIF from a link with ${applicationName}" => "Enregistre un GIF depuis un lien avec ${applicationName}"
+  "Save a GIF with ${applicationName}" => "Enregistre un GIF avec ${applicationName}"
+  "Save the copied GIF with ${applicationName}" => "Enregistre le GIF copié avec ${applicationName}"
+}
+
+Noms des raccourcis trouvés dans les métadonnées :
+   3 build/Build/Products/Debug-iphonesimulator/SaveGIF.app/Metadata.appintents/extract.actionsdata:Get my latest GIF
+   2 build/Build/Products/Debug-iphonesimulator/SaveGIF.app/Metadata.appintents/extract.actionsdata:Save a GIF from X
+   3 build/Build/Products/Debug-iphonesimulator/SaveGIF.app/Metadata.appintents/extract.actionsdata:Save the copied GIF
+   2 build/Build/Products/Debug-iphonesimulator/SaveGIF.app/Metadata.appintents/root.ssu.yaml:Get my latest GIF
+   1 build/Build/Products/Debug-iphonesimulator/SaveGIF.app/Metadata.appintents/root.ssu.yaml:Save a GIF from X
+   2 build/Build/Products/Debug-iphonesimulator/SaveGIF.app/Metadata.appintents/root.ssu.yaml:Save the copied GIF
+
+Réglages de l'app :
+  "CFBundleDisplayName" => "SaveGIF"
+  "CFBundleIdentifier" => "com.padelup.savegif"
+      "CFBundleURLName" => "com.padelup.savegif"
+        0 => "savegif"
+    0 => "whatsapp"
+  "MinimumOSVersion" => "17.0"
+  "NSPhotoLibraryAddUsageDescription" => "SaveGIF adds the GIFs, videos and Live Photos you export to your photo library."
+
+SaveGIFKeyboard.appex :
+  "CFBundleIdentifier" => "com.padelup.savegif.keyboard"
+      "RequestsOpenAccess" => true
+    "NSExtensionPointIdentifier" => "com.apple.keyboard-service"
+    "NSExtensionPrincipalClass" => "SaveGIFKeyboard.KeyboardViewController"
+
+SaveGIFMessages.appex :
+  "CFBundleIdentifier" => "com.padelup.savegif.messages"
+    "NSExtensionPointIdentifier" => "com.apple.message-payload-provider"
+    "NSExtensionPrincipalClass" => "SaveGIFMessages.MessagesViewController"
+
+SaveGIFShare.appex :
+  "CFBundleIdentifier" => "com.padelup.savegif.share"
+      "NSExtensionActivationRule" => {
+        "NSExtensionActivationSupportsText" => true
+        "NSExtensionActivationSupportsWebURLWithMaxCount" => 1
+    "NSExtensionPointIdentifier" => "com.apple.share-services"
+    "NSExtensionPrincipalClass" => "SaveGIFShare.ShareViewController"

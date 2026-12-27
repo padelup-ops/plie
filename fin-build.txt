@@ -1,0 +1,80 @@
+Copy /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/PlugIns/SaveGIFKeyboard.appex /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIFKeyboard.appex (in target 'SaveGIF' from project 'SaveGIF')
+    cd /Users/runner/work/plie/plie/savegif
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks -remove-static-executable /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIFKeyboard.appex /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/PlugIns
+
+ProcessInfoPlistFile /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/Info.plist /Users/runner/work/plie/plie/savegif/App/Info.plist (in target 'SaveGIF' from project 'SaveGIF')
+    cd /Users/runner/work/plie/plie/savegif
+    builtin-infoPlistUtility /Users/runner/work/plie/plie/savegif/App/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/SaveGIF.build/Debug-iphonesimulator/SaveGIF.build/assetcatalog_generated_info.plist -scanforprivacyfile /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/PlugIns/SaveGIFKeyboard.appex -scanforprivacyfile /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/PlugIns/SaveGIFMessages.appex -scanforprivacyfile /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/PlugIns/SaveGIFShare.appex -o /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/Info.plist
+
+CopySwiftLibs /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app (in target 'SaveGIF' from project 'SaveGIF')
+    cd /Users/runner/work/plie/plie/savegif
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/SaveGIF.debug.dylib --scan-folder /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/Frameworks --scan-folder /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/PlugIns --scan-folder /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/SystemExtensions --scan-folder /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.1.266.1.KCQYzw/Metal.xctoolchain --toolchain /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/SaveGIF.build/Debug-iphonesimulator/SaveGIF.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+ExtractAppIntentsMetadata (in target 'SaveGIF' from project 'SaveGIF')
+    cd /Users/runner/work/plie/plie/savegif
+    /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.1.266.1.KCQYzw/Metal.xctoolchain --module-name SaveGIF --sdk-root /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.1.sdk --xcode-version 27A9275 --platform-family iOS --deployment-target 17.0 --bundle-identifier com.padelup.savegif --output /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app --target-triple arm64-apple-ios17.0-simulator --binary-file /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/SaveGIF --dependency-file /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/SaveGIF.build/Debug-iphonesimulator/SaveGIF.build/Objects-normal/arm64/SaveGIF_dependency_info.dat --stringsdata-file /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/SaveGIF.build/Debug-iphonesimulator/SaveGIF.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/SaveGIF.build/Debug-iphonesimulator/SaveGIF.build/Objects-normal/arm64/SaveGIF.SwiftFileList --metadata-file-list /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/SaveGIF.build/Debug-iphonesimulator/SaveGIF.build/SaveGIF.DependencyMetadataFileList --static-metadata-file-list /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/SaveGIF.build/Debug-iphonesimulator/SaveGIF.build/SaveGIF.DependencyStaticMetadataFileList --swift-const-vals-list /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/SaveGIF.build/Debug-iphonesimulator/SaveGIF.build/Objects-normal/arm64/SaveGIF.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing
+2026-12-27 04:47:18.339 appintentsmetadataprocessor[14192:45836] Starting appintentsmetadataprocessor export
+2026-12-27 04:47:18.615 appintentsmetadataprocessor[14192:45836] Writing Metadata.appintents
+2026-12-27 04:47:18.615 appintentsmetadataprocessor[14192:45836] Metadata root: /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/Metadata.appintents
+
+ValidateEmbeddedBinary /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/PlugIns/SaveGIFShare.appex (in target 'SaveGIF' from project 'SaveGIF')
+    cd /Users/runner/work/plie/plie/savegif
+    /Applications/Xcode_27.1.app/Contents/Developer/usr/bin/embeddedBinaryValidationUtility /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/PlugIns/SaveGIFShare.appex -info-plist-path /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/Info.plist
+
+ValidateEmbeddedBinary /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/PlugIns/SaveGIFMessages.appex (in target 'SaveGIF' from project 'SaveGIF')
+    cd /Users/runner/work/plie/plie/savegif
+    /Applications/Xcode_27.1.app/Contents/Developer/usr/bin/embeddedBinaryValidationUtility /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/PlugIns/SaveGIFMessages.appex -info-plist-path /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/Info.plist
+
+ValidateEmbeddedBinary /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/PlugIns/SaveGIFKeyboard.appex (in target 'SaveGIF' from project 'SaveGIF')
+    cd /Users/runner/work/plie/plie/savegif
+    /Applications/Xcode_27.1.app/Contents/Developer/usr/bin/embeddedBinaryValidationUtility /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/PlugIns/SaveGIFKeyboard.appex -info-plist-path /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/Info.plist
+
+ValidateAppShortcutStringsMetadata (in target 'SaveGIF' from project 'SaveGIF')
+    cd /Users/runner/work/plie/plie/savegif
+    /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appshortcutstringsprocessor --source-file /Users/runner/work/plie/plie/savegif/App/en.lproj/AppShortcuts.strings --input-data-path /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/Metadata.appintents --platform-family iOS --deployment-target 17.0 --metadata-file-list /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/SaveGIF.build/Debug-iphonesimulator/SaveGIF.build/SaveGIF.DependencyMetadataFileList
+
+AppIntentsSSUTraining (in target 'SaveGIF' from project 'SaveGIF')
+    cd /Users/runner/work/plie/plie/savegif
+    /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/Info.plist --temp-dir-path /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/SaveGIF.build/Debug-iphonesimulator/SaveGIF.build/ssu --bundle-id com.padelup.savegif --product-path /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app --extracted-metadata-path /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/Metadata.appintents --metadata-file-list /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/SaveGIF.build/Debug-iphonesimulator/SaveGIF.build/SaveGIF.DependencyMetadataFileList --source-file /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/Info.plist --source-file /Users/runner/work/plie/plie/savegif/App/en.lproj/AppShortcuts.strings --archive-ssu-assets
+2026-12-27 04:47:24.311 appintentsnltrainingprocessor[14641:46829] Parsing options for appintentsnltrainingprocessor
+2026-12-27 04:47:24.315 appintentsnltrainingprocessor[14641:46829] Starting AppIntents SSU YAML Generation
+2026-12-27 04:47:24.391 appintentsnltrainingprocessor[14641:46829] Training 'Save a GIF with ${+applicationName}|Save the copied GIF with ${+applicationName}' for en
+2026-12-27 04:47:24.407 appintentsnltrainingprocessor[14641:46829] Training 'Enregistre un GIF avec ${+applicationName}|Enregistre le GIF copié avec ${+applicationName}' for fr
+2026-12-27 04:47:24.408 appintentsnltrainingprocessor[14641:46829] Training 'Save a GIF from a link with ${+applicationName}' for en
+2026-12-27 04:47:24.408 appintentsnltrainingprocessor[14641:46829] Training 'Enregistre un GIF depuis un lien avec ${+applicationName}' for fr
+2026-12-27 04:47:24.408 appintentsnltrainingprocessor[14641:46829] Training 'Get my latest GIF from ${+applicationName}' for en
+2026-12-27 04:47:24.408 appintentsnltrainingprocessor[14641:46829] Training 'Donne-moi mon dernier GIF de ${+applicationName}' for fr
+2026-12-27 04:47:24.408 appintentsnltrainingprocessor[14641:46829] Training Negative Phrases '' for en
+2026-12-27 04:47:24.409 appintentsnltrainingprocessor[14641:46829] Training Negative Phrases '' for fr
+2026-12-27 04:47:24.409 appintentsnltrainingprocessor[14641:46829] Application name 'SaveGIF' for en
+2026-12-27 04:47:24.409 appintentsnltrainingprocessor[14641:46829] Application name 'SaveGIF' for fr
+2026-12-27 04:47:24.465 appintentsnltrainingprocessor[14641:46829] Generated AppIntents SSU YAML files in file:///Users/runner/work/plie/plie/build/Build/Intermediates.noindex/SaveGIF.build/Debug-iphonesimulator/SaveGIF.build/ssu/
+2026-12-27 04:47:24.466 appintentsnltrainingprocessor[14641:46829] Copied AppIntents SSU YAML files to file:///Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/Metadata.appintents/
+Archiving all locales.
+[------------------------------------------------------------] 0% archiving en[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢------------------------------] 50% archived en[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢------------------------------] 50% archiving fr[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢] 100% archived fr[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢] 100% archived 2 locales/Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/en.lproj/nlu.appintents
+/Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/en.lproj/nlu.appintents/536bf8922f1697324accfb131f42cb7f.version
+/Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/fr.lproj/nlu.appintents
+/Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app/fr.lproj/nlu.appintents/0c794b77179c14f5cad3949b3dc226d4.version
+
+
+RegisterExecutionPolicyException /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app (in target 'SaveGIF' from project 'SaveGIF')
+    cd /Users/runner/work/plie/plie/savegif
+    builtin-RegisterExecutionPolicyException /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app
+
+Validate /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app (in target 'SaveGIF' from project 'SaveGIF')
+    cd /Users/runner/work/plie/plie/savegif
+    builtin-validationUtility /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app -shallow-bundle -infoplist-subpath Info.plist
+
+Touch /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app (in target 'SaveGIF' from project 'SaveGIF')
+    cd /Users/runner/work/plie/plie/savegif
+    /usr/bin/touch -c /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/SaveGIF.app
+
+PruneExplicitPrecompiledModules /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/runner/work/plie/plie/build/SDKExplicitPrecompiledModules
+
+** BUILD SUCCEEDED **
+

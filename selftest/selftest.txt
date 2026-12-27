@@ -1,0 +1,34 @@
+INFO  stockage : dossier de l'app seule (pas de groupe d'apps dans ce build non signé)
+INFO  iCloud : aucun compte iCloud sur ce simulateur
+OK    vidéos de démonstration : 4/4 écrites en H.264
+INFO  post X réel : pas demandé : GIFs de démonstration seulement
+OK    lien sans rapport : refusé : Ce n'est pas un lien de post X. Copie le lien depuis un post sur X.
+OK    export GIF 720 : 480×480, 30 images, 88 KB
+OK    taille cible : sans limite : 499 KB en 480 px ; limite 166 KB : 148 KB en 194 px, 28 images
+OK    montage GIF (carré, coupé à 2 s, vitesse 2, inversé, texte) : 360×360, 12 images, 0.96 s
+OK    montage MP4 (4:5, boomerang) : 288×360, 5.9 s pour une vidéo de 3 s
+OK    MP4 d'origine : copie exacte, 49 KB
+INFO  détourage : indisponible ici (aucun sujet trouvé) : l'app garde alors l'image entière et le dit
+INFO  premier sticker : GIF 54 KB, 20 images ; WebP 512×512, 20 images, 30 KB
+OK    stickers animés pour iMessage (500 Ko au plus) : 4 créés, 0 hors limite
+OK    stickers animés pour WhatsApp (WebP 512 × 512, 500 Ko au plus) : 4 créés, 0 hors limite
+OK    sticker fixe : PNG 26 KB, WebP 2 KB, icône de paquet 2997 octets
+OK    stickers acceptés par Messages : 5/5
+OK    Live Photo : la photo et la vidéo forment une paire pour iOS : photo 19 KB, vidéo 60 KB, 48 images
+OK    Live Photo : enregistrement dans Photos
+OK    enregistrement d'un GIF dans Photos : 74 KB
+OK    enregistrement d'un MP4 dans Photos
+INFO  contenu de demo-1 : étiquettes : outdoor, night_sky, sky ; texte lu : BRAVO
+INFO  contenu de demo-2 : étiquettes : outdoor, sky, night_sky ; texte lu : LOL
+INFO  contenu de demo-3 : étiquettes : outdoor, sky, night_sky ; texte lu : aucun
+INFO  contenu de demo-4 : étiquettes : outdoor, sky, night_sky ; texte lu : YES
+OK    GIFs prêts pour le clavier (3 Mo au plus) : 4/4
+OK    recherche par le texte lu dans le GIF : « bravo » trouve ["demo-1"]
+INFO  reconnaissance d'images : 0/4 GIFs ont reçu des étiquettes ; toutes identiques : pas fiable sur cet appareil
+OK    version gratuite : 3 essais, puis l'écran d'achat : 3 créations accordées ; la suivante est refusée, écran d'achat ouvert
+OK    version gratuite : le clavier lit « pas débloqué »
+OK    version gratuite : le raccourci « Obtenir mon dernier GIF » demande Pro : Cette fonction fait partie de SaveGIF Pro. Ouvre SaveGIF pour la débloquer.
+OK    Pro : tout est ouvert, le clavier le sait
+OK    raccourci « Obtenir mon dernier GIF » : rend le fichier savegif-demo.gif
+
+TOUT EST BON
