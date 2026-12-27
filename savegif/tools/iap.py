@@ -1,0 +1,136 @@
+"""SAVEGIF : dépose la capture d'écran de vérification de l'achat « SaveGIF Pro » sur App Store Connect.
+
+L'achat a été créé à la main, avec ses textes et son prix. Ce script n'y touche pas : il dit seulement où ils en
+sont. Il n'écrit qu'une chose, la capture demandée par l'équipe de vérification (savegif/store/iap-review.png),
+remplacée si Apple ne l'a pas acceptée ou si le fichier du dépôt a changé. Il ne soumet rien : l'achat part à la
+vérification avec la première version de l'app.
+Relançable sans risque. (L'envoi de la capture est repris de carrure/tools/iap.py.)
+
+Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY.
+"""
+import hashlib
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+
+import jwt
+
+API = "https://api.appstoreconnect.apple.com"
+HERE = os.path.dirname(os.path.abspath(__file__))
+BUNDLE = "com.padelup.savegif"
+# Le même identifiant que dans l'app (Shared/Access.swift) et dans la boutique de test (SaveGIF.storekit).
+PRODUCT = BUNDLE + ".pro"
+# L'écran d'achat tel qu'il s'affiche dans l'app, à une taille d'écran d'iPhone (1242 × 2688).
+SCREENSHOT = os.path.join(HERE, "..", "store", "iap-review.png")
+
+token = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time()) + 1200,
+                    "aud": "appstoreconnect-v1"}, os.environ["ASC_PRIVATE_KEY"], algorithm="ES256",
+                   headers={"kid": os.environ["ASC_KEY_ID"], "typ": "JWT"})
+
+
+def call(method, path, body=None):
+    req = urllib.request.Request(API + path, method=method, data=json.dumps(body).encode() if body else None,
+                                 headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req) as r:
+            raw = r.read()
+            return json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as e:
+        return {"error": e.code, "detail": e.read().decode()[:500]}
+
+
+def step(label, r):
+    """Affiche le résultat d'une écriture et dit si elle a réussi."""
+    ok = "error" not in r
+    print(("ok     " if ok else "ÉCHEC  ") + label, "" if ok else "%s %s" % (r.get("error"), r.get("detail")))
+    return ok
+
+
+def delivery_text(d):
+    return "; ".join("%s %s" % (e.get("code"), e.get("description")) for e in d.get("errors") or [])
+
+
+print("PRODUIT", PRODUCT)
+apps = call("GET", "/v1/apps?filter[bundleId]=" + BUNDLE).get("data", [])
+if not apps:
+    print("FICHE  absente : crée d'abord la fiche de l'app sur App Store Connect, puis relance.")
+    sys.exit(1)
+app = apps[0]["id"]
+
+found = call("GET", "/v1/apps/%s/inAppPurchasesV2?filter[productId]=%s&limit=50" % (app, PRODUCT)).get("data", [])
+if not found:
+    print("ÉCHEC  achat absent : crée l'achat non consommable", PRODUCT, "sur App Store Connect, puis relance.")
+    sys.exit(1)
+iap = found[0]
+pid = iap["id"]
+print("       état avant :", iap["attributes"].get("state"), "| type", iap["attributes"].get("inAppPurchaseType"))
+
+# Ce qui a été saisi à la main : lu, jamais modifié.
+locales = sorted(loc["attributes"]["locale"]
+                 for loc in call("GET", "/v2/inAppPurchases/%s/inAppPurchaseLocalizations?limit=50" % pid).get("data", []))
+print("       textes :", ", ".join(locales) or "aucun")
+sched = call("GET", "/v2/inAppPurchases/%s/iapPriceSchedule?include=manualPrices" % pid)
+print("       prix :", "fixé" if sched.get("included") else "pas encore fixé")
+avail = call("GET", "/v2/inAppPurchases/%s/inAppPurchaseAvailability" % pid)
+print("       disponibilité par pays :", "réglée" if avail.get("data") else "pas encore réglée")
+print("       note pour la vérification :", "présente" if (iap["attributes"].get("reviewNote") or "").strip() else "absente")
+
+# La capture d'écran pour l'équipe de vérification.
+if not os.path.exists(SCREENSHOT):
+    print("ÉCHEC  capture absente du dépôt :", os.path.relpath(SCREENSHOT, os.path.join(HERE, "..")))
+    sys.exit(1)
+blob = open(SCREENSHOT, "rb").read()
+checksum = hashlib.md5(blob).hexdigest()
+failed = False
+shot = call("GET", "/v2/inAppPurchases/%s/appStoreReviewScreenshot" % pid).get("data")
+if shot:
+    at = shot["attributes"]
+    delivery = at.get("assetDeliveryState") or {}
+    same = at.get("sourceFileChecksum") == checksum
+    print("       capture déjà chez Apple :", delivery.get("state"),
+          "| identique au dépôt" if same else "| différente du dépôt", "|", delivery_text(delivery))
+    if same and delivery.get("state") in ("COMPLETE", "UPLOAD_COMPLETE"):
+        print("ok     capture de vérification gardée")
+    elif step("ancienne capture de vérification retirée", call("DELETE", "/v1/inAppPurchaseAppStoreReviewScreenshots/" + shot["id"])):
+        shot = None
+    else:
+        failed = True
+if not shot and not failed:
+    r = call("POST", "/v1/inAppPurchaseAppStoreReviewScreenshots", {"data": {
+        "type": "inAppPurchaseAppStoreReviewScreenshots",
+        "attributes": {"fileName": os.path.basename(SCREENSHOT), "fileSize": len(blob)},
+        "relationships": {"inAppPurchaseV2": {"data": {"type": "inAppPurchases", "id": pid}}}}})
+    failed = not step("capture de vérification réservée (%d octets)" % len(blob), r)
+    if not failed:
+        for op in r["data"]["attributes"].get("uploadOperations") or []:
+            part = blob[op["offset"]:op["offset"] + op["length"]]
+            req = urllib.request.Request(op["url"], method=op["method"], data=part,
+                                         headers={h["name"]: h["value"] for h in op.get("requestHeaders") or []})
+            try:
+                urllib.request.urlopen(req).read()
+            except urllib.error.HTTPError as e:
+                failed = True
+                print("ÉCHEC  envoi de la capture :", e.code)
+    if not failed:
+        failed = not step("capture de vérification envoyée", call(
+            "PATCH", "/v1/inAppPurchaseAppStoreReviewScreenshots/" + r["data"]["id"], {"data": {
+                "type": "inAppPurchaseAppStoreReviewScreenshots", "id": r["data"]["id"],
+                "attributes": {"uploaded": True, "sourceFileChecksum": checksum}}}))
+    if not failed:
+        d = {}
+        for _ in range(12):
+            time.sleep(5)
+            d = ((call("GET", "/v2/inAppPurchases/%s/appStoreReviewScreenshot" % pid).get("data") or {})
+                 .get("attributes", {}).get("assetDeliveryState") or {})
+            if d.get("state") in ("COMPLETE", "FAILED"):
+                break
+        print("       verdict d'Apple sur la capture :", d.get("state"), delivery_text(d))
+        failed = d.get("state") == "FAILED"
+
+state = call("GET", "/v2/inAppPurchases/" + pid).get("data", {}).get("attributes", {}).get("state")
+print("ÉTAT   ", state)
+print("RESTE  l'achat part à la vérification avec la première version de l'app.")
+sys.exit(1 if failed else 0)

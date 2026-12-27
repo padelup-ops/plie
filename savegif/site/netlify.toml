@@ -1,0 +1,5 @@
+# Site de SaveGIF : assistance et confidentialité, en français (/fr/) et en anglais (/en/).
+# Pages statiques, publiées telles quelles sur Netlify (projet « savegif-app »), sans étape de construction.
+# Ces adresses sont celles de la fiche App Store (savegif/tools/links.py).
+[build]
+  publish = "."

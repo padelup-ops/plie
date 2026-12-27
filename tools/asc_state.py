@@ -1,6 +1,7 @@
-"""Sonde : où en est une app sur l'App Store (versions, builds, demandes, EULA, liens de la fiche, achats).
+"""Sonde : où en est une app sur l'App Store (versions, builds, demandes, EULA, liens de la fiche, achats,
+identifiants et leurs droits).
 Lecture seule. BUNDLE choisit l'app. N'écrit ni adresse, ni clé, ni chiffre."""
-import json, os, time, urllib.request, urllib.error
+import base64, json, os, plistlib, time, urllib.request, urllib.error
 import jwt
 
 API = "https://api.appstoreconnect.apple.com"
@@ -42,7 +43,7 @@ for v in call(f"/v1/apps/{aid}/appStoreVersions?filter[platform]=IOS&limit=6").g
             la = attrs(l)
             d = la.get("description") or ""
             print("   FICHE", la.get("locale"), "description", len(d), "lien EULA", "oui" if EULA_URL in d else "NON",
-                  "nouveautés", len(la.get("whatsNew") or ""))
+                  "nouveautés", len(la.get("whatsNew") or ""), "| assistance", la.get("supportUrl") or "ABSENTE")
 
 for b in call(f"/v1/builds?filter[app]={aid}&sort=-uploadedDate&limit=6").get("data", []):
     a = attrs(b)
@@ -110,3 +111,25 @@ for g in call(f"/v1/apps/{aid}/subscriptionGroups?limit=10").get("data", []):
     for s in call(f"/v1/subscriptionGroups/{g['id']}/subscriptions?limit=20").get("data", []):
         a = attrs(s)
         print("   ABONNEMENT", a.get("productId"), a.get("state"), a.get("subscriptionPeriod"))
+
+
+# Les identifiants de l'app et de ses extensions, avec leurs droits. L'API ne sait pas dire si un groupe d'app
+# existe : on lit seulement si le droit « App Groups » est coché et, quand un profil existe déjà, les groupes
+# qu'il porte.
+for b in call(f"/v1/bundleIds?filter[identifier]={BUNDLE}&limit=50").get("data", []):
+    ident = attrs(b).get("identifier") or ""
+    if ident != BUNDLE and not ident.startswith(BUNDLE + "."):
+        continue
+    caps = sorted(attrs(c).get("capabilityType") or "?"
+                  for c in call(f"/v1/bundleIds/{b['id']}/bundleIdCapabilities?limit=50").get("data", []))
+    print("IDENTIFIANT", ident, "| droits :", ", ".join(caps) or "aucun")
+    for p in call(f"/v1/bundleIds/{b['id']}/profiles?limit=20").get("data", []):
+        pa = attrs(p)
+        groups = "non lus"
+        try:
+            raw = base64.b64decode(pa.get("profileContent") or "")
+            ent = plistlib.loads(raw[raw.index(b"<?xml"):raw.index(b"</plist>") + 8]).get("Entitlements", {})
+            groups = ", ".join(ent.get("com.apple.security.application-groups") or []) or "aucun"
+        except Exception:
+            pass
+        print("   profil", pa.get("profileType"), pa.get("profileState"), "| groupes d'app :", groups)

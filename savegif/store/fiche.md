@@ -54,7 +54,7 @@ appstoreconnect.apple.com → **Apps** → **+** → **Nouvelle app**
 | Nom affiché, français et anglais | `SaveGIF Pro` |
 | Description, français (38/45) | `Clavier, stickers, éditeur, Live Photo` |
 | Description, anglais (38/45) | `Keyboard, stickers, editor, Live Photo` |
-| Capture pour la vérification | L'écran d'achat de l'app : `savegif/store/iap-review.png` (1242 × 2688, prise sur le simulateur, prix lu sur l'App Store). C'est le dernier champ qui manque (état « Métadonnées manquantes »). |
+| Capture pour la vérification | L'écran d'achat de l'app : `savegif/store/iap-review.png` (1242 × 2688, prise sur le simulateur, prix lu sur l'App Store). Déposée par `savegif/tools/iap.py` (workflow « SaveGIF - fiche »). |
 
 Le premier achat intégré s'envoie avec la première version de l'app : sur la page de la version, section
 « Achats intégrés », ajoute `SaveGIF Pro` avant de soumettre.
@@ -189,7 +189,10 @@ Coordonnées de contact : les mêmes que pour tes autres apps. Pas de compte de 
 
 ## 9. Ce qu'il manque encore avant l'envoi en vérification
 
-- **URL de la politique de confidentialité** et **URL d'assistance** : obligatoires, les pages n'existent pas encore.
+- **Pages de confidentialité et d'assistance** : faites. Les pages sont en ligne (`savegif/site`, projet
+  Netlify `savegif-app`) et `savegif/tools/links.py` les inscrit dans la fiche là où le champ est vide.
+  Confidentialité : `https://savegif-app.netlify.app/fr/privacy.html` et `/en/privacy.html`.
+  Assistance : `https://savegif-app.netlify.app/fr/` et `/en/`. Relis la page de confidentialité : elle t'engage.
 - **Captures d'écran** iPhone 6,5 pouces (1242 × 2688) ou 6,9 pouces (1320 × 2868). Celles du simulateur ont la
   bonne taille, mais il faut un jeu fait uniquement avec les GIFs de démonstration, sans le GIF d'un tiers.
 - **Un build envoyé à TestFlight** et essayé sur un vrai iPhone : le détourage, les étiquettes de contenu, le clavier
