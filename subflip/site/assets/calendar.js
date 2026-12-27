@@ -4,17 +4,17 @@
  * lib/rolling_amount.dart) : les mesures viennent de là. Il montre les abonnements d'exemple de l'app à la date
  * du jour ; les flèches, ou un balayage, tournent la page.
  *
+ * Le fichier a deux moitiés : ce qui dessine (la page, les anneaux, la feuille qui tourne, le montant qui
+ * défile), rangé dans window.SubflipKit et repris tel quel par la vidéo de présentation (promo/) ; puis le
+ * calendrier de l'accueil, qui s'en sert.
+ *
  * Pour les captures : ?date=2026-12-17 fixe le jour, ?still arrête les pages qui tournent toutes seules.
  */
 (function () {
   'use strict';
 
-  const stage = document.querySelector('[data-subflip]');
   const demo = window.SUBFLIP_DEMO;
-  if (!stage || !demo) return;
-  const canvas = stage.querySelector('canvas');
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
+  if (!demo) return;
 
   const fr = (document.documentElement.lang || 'en').slice(0, 2) === 'fr';
   const query = new URLSearchParams(location.search);
@@ -122,7 +122,7 @@
   }
 
   // ---- Outils de dessin.
-  const SPACED = 'letterSpacing' in ctx;
+  const SPACED = 'letterSpacing' in document.createElement('canvas').getContext('2d');
 
   function setFont(g, size, weight, spacing) {
     g.font = weight + ' ' + size + 'px ' + FAMILY;
@@ -267,7 +267,38 @@
     }
   }
 
-  function paintCalendarPage(g, v) {
+  /** La grille d'un mois : les jours des mois voisins qui complètent les semaines, et la place de chaque case. */
+  function gridOf(v) {
+    const lead = weekday(new Date(v.year, v.month, 1));
+    const count = new Date(v.year, v.month + 1, 0).getDate();
+    const rows = Math.ceil((lead + count) / 7);
+    const pitch = (D.rowPitch * 5) / rows;
+    return {
+      rows,
+      date: (i) => new Date(v.year, v.month, 1 - lead + i),
+      x: (i) => D.gridInset + D.colPitch * ((i % 7) + 0.5),
+      y: (i) => D.gridTop + pitch * (Math.floor(i / 7) + 0.5),
+      index: (day) => lead + day - 1,
+    };
+  }
+
+  /** Où tombent les paiements d'un mois sur sa page : la case, les paiements du jour, l'inclinaison de la tuile. */
+  function cells(v) {
+    const grid = gridOf(v);
+    const days = [];
+    for (const o of v.all) {
+      const last = days[days.length - 1];
+      if (last && last.date.getTime() === o.date.getTime()) last.due.push(o);
+      else days.push({ date: o.date, due: [o] });
+    }
+    return days.map((day, rank) => {
+      const i = grid.index(day.date.getDate());
+      return { date: day.date, due: day.due, cx: grid.x(i), cy: grid.y(i), tilt: TILTS[rank % TILTS.length] };
+    });
+  }
+
+  /** Une page du calendrier. [bare] : sans les paiements, les jours seuls. */
+  function paintCalendarPage(g, v, bare) {
     paintPaper(g);
 
     // En-tête : le mois, l'année, les deux flèches.
@@ -284,17 +315,13 @@
     }
 
     // La grille : les jours du mois et ceux des mois voisins qui complètent les semaines.
-    const lead = weekday(new Date(v.year, v.month, 1));
-    const count = new Date(v.year, v.month + 1, 0).getDate();
-    const rows = Math.ceil((lead + count) / 7);
-    const pitch = (D.rowPitch * 5) / rows;
+    const grid = gridOf(v);
     let rank = 0;
-    for (let i = 0; i < rows * 7; i++) {
-      const date = new Date(v.year, v.month, 1 - lead + i);
-      const cx = D.gridInset + D.colPitch * ((i % 7) + 0.5);
-      const cy = D.gridTop + pitch * (Math.floor(i / 7) + 0.5);
+    for (let i = 0; i < grid.rows * 7; i++) {
+      const date = grid.date(i);
+      const cx = grid.x(i), cy = grid.y(i);
       const inMonth = date.getMonth() === v.month && date.getFullYear() === v.year;
-      const due = inMonth ? v.all.filter((o) => o.date.getTime() === date.getTime()) : [];
+      const due = inMonth && !bare ? v.all.filter((o) => o.date.getTime() === date.getTime()) : [];
       const isToday = date.getTime() === today.getTime();
       if (due.length) {
         // La tuile du service prélevé ce jour-là, et le numéro du jour dans une pastille.
@@ -535,12 +562,12 @@
   const sheets = new Map();
   let paperSheet = null;
 
-  function makeSheet(paint) {
+  function makeSheet(paint, scale) {
     const image = document.createElement('canvas');
-    image.width = Math.ceil((D.cardW + M * 2) * k);
-    image.height = Math.ceil((D.cardH + M * 2) * k);
+    image.width = Math.ceil((D.cardW + M * 2) * scale);
+    image.height = Math.ceil((D.cardH + M * 2) * scale);
     const g = image.getContext('2d');
-    g.scale(k, k);
+    g.scale(scale, scale);
     g.translate(M, M);
     paint(g);
     // La même feuille en noir : posée par-dessus, plus ou moins transparente, elle l'assombrit.
@@ -559,14 +586,14 @@
     let sheet = sheets.get(offset);
     if (!sheet) {
       const v = view(offset);
-      sheet = makeSheet((g) => paintCalendarPage(g, v));
+      sheet = makeSheet((g) => paintCalendarPage(g, v), k);
       sheets.set(offset, sheet);
     }
     return sheet;
   }
 
   function paper() {
-    if (!paperSheet) paperSheet = makeSheet(paintPaper);
+    if (!paperSheet) paperSheet = makeSheet(paintPaper, k);
     return paperSheet;
   }
 
@@ -625,133 +652,170 @@
     return slots;
   }
 
-  let head = { from: view(0), to: view(0), start: -1e9 };
   let layer = null; // la fenêtre aux bords fondus derrière laquelle passent les chiffres
 
-  /** Dessine le montant et sa légende ; rend vrai tant qu'ils bougent. */
-  function paintHead(now) {
-    const elapsed = (now - head.start) / 1000;
-    const a = glyphs(ctx, head.from.amount), b = glyphs(ctx, head.to.amount);
+  /**
+   * Dessine un montant dont les chiffres défilent de [from] vers [to] ; rend vrai tant qu'il bouge.
+   * (cx, cy) : le milieu du montant, à mi-hauteur de ses chiffres. [limit] : la largeur à ne pas dépasser.
+   */
+  function paintRolling(g, from, to, elapsed, cx, cy, limit) {
+    const a = glyphs(g, from), b = glyphs(g, to);
     const slots = slotsOf(a.chars, b.chars);
     const changing = slots.filter((slot) => slot.changes).length;
     const seconds = EACH + STAGGER * Math.max(0, changing - 1);
     const rolling = changing > 0 && elapsed < seconds;
     const width = Math.max(a.width, b.width);
-    const fit = width > SW - 48 ? (SW - 48) / width : 1;
-    const baseline = TOP + 45.6 + (AMOUNT * CAP * fit) / 2;
+    const fit = width > limit ? limit / width : 1;
+    const baseline = cy + (AMOUNT * CAP * fit) / 2;
     const bx = (width - b.width) / 2, ax = (width - a.width) / 2;
+    const matrix = g.getTransform();
 
-    const place = (g) => {
-      g.translate(SW / 2, baseline);
-      g.scale(fit, fit);
-      g.translate(-width / 2, 0);
-      setFont(g, AMOUNT, 600, -0.4);
-      g.fillStyle = INK;
-      g.textAlign = 'left';
-      g.textBaseline = 'alphabetic';
+    const place = (target) => {
+      target.translate(cx, baseline);
+      target.scale(fit, fit);
+      target.translate(-width / 2, 0);
+      setFont(target, AMOUNT, 600, -0.4);
+      target.fillStyle = INK;
+      target.textAlign = 'left';
+      target.textBaseline = 'alphabetic';
     };
 
-    ctx.save();
-    place(ctx);
+    g.save();
+    place(g);
     if (!rolling) {
-      for (let i = 0; i < b.chars.length; i++) ctx.fillText(b.chars[i], bx + b.left[i], 0);
-      ctx.restore();
-    } else {
-      // La largeur passe de l'ancien montant au nouveau : les signes qui restent glissent à leur place.
-      const slide = easeInOut(elapsed / seconds);
-      const spot = (slot) => {
-        const xa = slot.a !== null ? ax + a.left[slot.a] : bx + b.left[slot.b];
-        const xb = slot.b !== null ? bx + b.left[slot.b] : ax + a.left[slot.a];
-        return xa + (xb - xa) * slide;
-      };
-      for (const slot of slots) if (!slot.changes) ctx.fillText(b.chars[slot.b], spot(slot), 0);
-      ctx.restore();
-
-      if (!layer) layer = document.createElement('canvas');
-      const tall = Math.ceil((TOP + HEAD) * k);
-      if (layer.width !== canvas.width || layer.height !== tall) {
-        layer.width = canvas.width;
-        layer.height = tall;
-      }
-      const g = layer.getContext('2d');
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      g.globalCompositeOperation = 'source-over';
-      g.clearRect(0, 0, layer.width, layer.height);
-      g.setTransform(k, 0, 0, k, 0, 0);
-      g.save();
-      place(g);
-      const travel = AMOUNT * PITCH;
-      let order = 0;
-      for (const slot of slots) {
-        if (!slot.changes) continue;
-        const moved = rollEase(clamp((elapsed - order * STAGGER) / EACH, 0, 1)) * travel;
-        order++;
-        const x = spot(slot);
-        if (slot.a !== null) g.fillText(a.chars[slot.a], x, -moved);
-        if (slot.b !== null) g.fillText(b.chars[slot.b], x, travel - moved);
-      }
-      // La fenêtre : opaque sur la hauteur d'un chiffre, fondue au-dessus et au-dessous.
-      const fade = g.createLinearGradient(0, -1.023 * AMOUNT, 0, 0.239 * AMOUNT);
-      fade.addColorStop(0, 'rgba(0,0,0,0)');
-      fade.addColorStop(0.168, '#000');
-      fade.addColorStop(0.821, '#000');
-      fade.addColorStop(1, 'rgba(0,0,0,0)');
-      g.globalCompositeOperation = 'destination-in';
-      g.fillStyle = fade;
-      g.fillRect(-SW, -4 * AMOUNT, SW * 3 + width, 8 * AMOUNT);
+      for (let i = 0; i < b.chars.length; i++) g.fillText(b.chars[i], bx + b.left[i], 0);
       g.restore();
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(layer, 0, 0);
-      ctx.restore();
+      return false;
     }
+    // La largeur passe de l'ancien montant au nouveau : les signes qui restent glissent à leur place.
+    const slide = easeInOut(elapsed / seconds);
+    const spot = (slot) => {
+      const xa = slot.a !== null ? ax + a.left[slot.a] : bx + b.left[slot.b];
+      const xb = slot.b !== null ? bx + b.left[slot.b] : ax + a.left[slot.a];
+      return xa + (xb - xa) * slide;
+    };
+    for (const slot of slots) if (!slot.changes) g.fillText(b.chars[slot.b], spot(slot), 0);
+    g.restore();
 
-    // La légende : l'ancienne s'efface, puis la nouvelle apparaît.
+    if (!layer) layer = document.createElement('canvas');
+    if (layer.width !== g.canvas.width || layer.height !== g.canvas.height) {
+      layer.width = g.canvas.width;
+      layer.height = g.canvas.height;
+    }
+    const l = layer.getContext('2d');
+    l.setTransform(1, 0, 0, 1, 0, 0);
+    l.globalCompositeOperation = 'source-over';
+    l.clearRect(0, 0, layer.width, layer.height);
+    l.setTransform(matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f);
+    place(l);
+    const travel = AMOUNT * PITCH;
+    let order = 0;
+    for (const slot of slots) {
+      if (!slot.changes) continue;
+      const moved = rollEase(clamp((elapsed - order * STAGGER) / EACH, 0, 1)) * travel;
+      order++;
+      const x = spot(slot);
+      if (slot.a !== null) l.fillText(a.chars[slot.a], x, -moved);
+      if (slot.b !== null) l.fillText(b.chars[slot.b], x, travel - moved);
+    }
+    // La fenêtre : opaque sur la hauteur d'un chiffre, fondue au-dessus et au-dessous.
+    const fade = l.createLinearGradient(0, -1.023 * AMOUNT, 0, 0.239 * AMOUNT);
+    fade.addColorStop(0, 'rgba(0,0,0,0)');
+    fade.addColorStop(0.168, '#000');
+    fade.addColorStop(0.821, '#000');
+    fade.addColorStop(1, 'rgba(0,0,0,0)');
+    l.globalCompositeOperation = 'destination-in';
+    l.fillStyle = fade;
+    l.fillRect(-4000, -4 * AMOUNT, 8000 + width, 8 * AMOUNT);
+    g.save();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(layer, 0, 0);
+    g.restore();
+    return true;
+  }
+
+  /** La légende sous le montant : l'ancienne s'efface, puis la nouvelle apparaît. Rend vrai tant qu'elle change. */
+  function paintCaption(g, from, to, elapsed, cx, cy) {
     const u = elapsed / 0.354;
-    const cy = TOP + 86.6;
     const caption = (text, alpha) => {
       if (alpha <= 0) return;
-      ctx.globalAlpha = alpha;
-      drawText(ctx, text, 14.3, 500, CAPTION, SW / 2, cy, 0.5, -0.4);
-      ctx.globalAlpha = 1;
+      const before = g.globalAlpha;
+      g.globalAlpha = before * alpha;
+      drawText(g, text, 14.3, 500, CAPTION, cx, cy, 0.5, -0.4);
+      g.globalAlpha = before;
     };
-    if (u >= 1 || head.from.caption === head.to.caption) {
-      caption(head.to.caption, 1);
-    } else {
-      caption(head.from.caption, clamp((1 - u - 0.448) / (0.753 - 0.448), 0, 1));
-      caption(head.to.caption, easeOut(clamp((u - 0.621) / 0.379, 0, 1)));
+    if (u >= 1 || from === to) {
+      caption(to, 1);
+      return false;
     }
-    return rolling || u < 1;
+    caption(from, clamp((1 - u - 0.448) / (0.753 - 0.448), 0, 1));
+    caption(to, easeOut(clamp((u - 0.621) / 0.379, 0, 1)));
+    return true;
   }
 
   // ---- Les premiers paiements de la liste.
-  function paintList(v, alpha) {
+  function paintListTitle(g, v, alpha) {
     if (alpha <= 0) return;
-    ctx.globalAlpha = alpha;
-    drawText(ctx, v.title, 18.75, 600, INK, 26.9, LIST_Y, 0, -0.7);
-    if (!v.list.length) {
-      drawText(ctx, v.empty, 14, 500, CAPTION, 26.9, LIST_Y + 42, 0, -0.2);
-    }
-    v.list.slice(0, ROWS).forEach((o, i) => {
-      const cy = LIST_Y + 45 + i * D.rowH;
-      paintTile(ctx, demo.services[o.sub.service], 26 + D.listTile / 2, cy + 0.9, D.listTile, 0, false);
-      drawText(ctx, o.sub.name, 14, 600, INK, 67.2, cy - 5.8, 0, -0.15);
-      drawText(ctx, dueLine(o.date), 11.3, 500, CAPTION, 67.2, cy + 9.6, 0, -0.2);
-      drawText(ctx, money(o.sub.cents), 14.1, 600, INK, SW - 25.1, cy, 1, -0.1);
-    });
-    ctx.globalAlpha = 1;
+    const before = g.globalAlpha;
+    g.globalAlpha = before * alpha;
+    drawText(g, v.title, 18.75, 600, INK, 26.9, LIST_Y, 0, -0.7);
+    if (!v.list.length) drawText(g, v.empty, 14, 500, CAPTION, 26.9, LIST_Y + 42, 0, -0.2);
+    g.globalAlpha = before;
+  }
+
+  /** Une ligne de la liste : la tuile, le nom et le jour, le prix. */
+  function paintListRow(g, o, i, alpha) {
+    if (alpha <= 0) return;
+    const before = g.globalAlpha;
+    g.globalAlpha = before * alpha;
+    const cy = LIST_Y + 45 + i * D.rowH;
+    paintTile(g, demo.services[o.sub.service], 26 + D.listTile / 2, cy + 0.9, D.listTile, 0, false);
+    drawText(g, o.sub.name, 14, 600, INK, 67.2, cy - 5.8, 0, -0.15);
+    drawText(g, dueLine(o.date), 11.3, 500, CAPTION, 67.2, cy + 9.6, 0, -0.2);
+    drawText(g, money(o.sub.cents), 14.1, 600, INK, SW - 25.1, cy, 1, -0.1);
+    g.globalAlpha = before;
+  }
+
+  function paintList(g, v, alpha) {
+    paintListTitle(g, v, alpha);
+    v.list.slice(0, ROWS).forEach((o, i) => paintListRow(g, o, i, alpha));
   }
 
   /** L'ancienne liste s'efface sous la nouvelle ; rend vrai tant qu'elles se croisent. */
   function paintLists(now) {
     const u = (now - head.start) / 360;
     if (u >= 1 || head.from.offset === head.to.offset) {
-      paintList(head.to, 1);
+      paintList(ctx, head.to, 1);
       return false;
     }
-    paintList(head.from, 1 - clamp(u / 0.55, 0, 1));
-    paintList(head.to, clamp((u - 0.45) / 0.55, 0, 1));
+    paintList(ctx, head.from, 1 - clamp(u / 0.55, 0, 1));
+    paintList(ctx, head.to, clamp((u - 0.45) / 0.55, 0, 1));
     return true;
+  }
+
+  // Ce qui précède dessine ; la vidéo de présentation (promo/) s'en sert aussi.
+  window.SubflipKit = {
+    D, SW, SH, M, TOP, HEAD, PAGE_X, PAGE_Y, LIST_Y, ROWS, FLIP, RINGS_FROM, RINGS_UNTIL, INK, CAPTION, FAMILY,
+    services: demo.services, today, view, money, cells, bezier, clamp, setFont, textWidth, drawText, rrect, soft,
+    paintTile, badge, paintPaper, paintCalendarPage, paintRings, paintPadBase, paintFlip, makeSheet,
+    paintRolling, paintCaption, paintListTitle, paintListRow,
+  };
+
+  // ---- Le calendrier de l'accueil.
+  const stage = document.querySelector('[data-subflip]');
+  if (!stage) return;
+  const canvas = stage.querySelector('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  let head = { from: view(0), to: view(0), start: -1e9 };
+
+  /** Dessine le montant et sa légende ; rend vrai tant qu'ils bougent. */
+  function paintHead(now) {
+    const elapsed = (now - head.start) / 1000;
+    const rolling = paintRolling(ctx, head.from.amount, head.to.amount, elapsed, SW / 2, TOP + 45.6, SW - 48);
+    const fading = paintCaption(ctx, head.from.caption, head.to.caption, elapsed, SW / 2, TOP + 86.6);
+    return rolling || fading;
   }
 
   // ---- L'état : le mois affiché, la page en train de tourner.

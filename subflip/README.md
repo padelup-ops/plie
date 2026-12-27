@@ -12,7 +12,11 @@ aucune donnée envoyée.
 - `assets/` — le catalogue de services (`catalog.json`) et la police Inter.
 - `widget_assets/` — les dessins des services, en images, pour les widgets de l'écran d'accueil.
 - `tools/` — fabrication du catalogue et de l'icône, préparation d'App Store Connect (identifiants, achat
-  intégré), envoi sur Google Play, vérification du widget de l'iPhone.
+  intégré), envoi sur Google Play, vérification du widget de l'iPhone, écriture du site, enregistrement de la
+  vidéo de présentation.
+- `site/` — le site : l'accueil avec le calendrier qui tourne ses pages, la confidentialité, l'assistance, en
+  anglais et en français.
+- `promo/` — la vidéo de présentation, dessinée dans le navigateur avec le calendrier du site.
 - `store/` — icônes des fiches et marche à suivre pour les créer (`store/README.md`).
 - `ios/`, `android/` — les deux projets natifs (générés par Flutter, puis réglés : nom, icône, portrait, signature),
   avec le widget de chaque système (`ios/SubflipWidget/`, `android/app/src/main/kotlin/.../SubflipWidget.kt`).
@@ -123,6 +127,49 @@ python3 tools/icon.py                                      # redessine l'icône 
 
 Les logos viennent de simple-icons (CC0) ; quand un service n'y est pas, sa tuile porte une ou deux lettres.
 Voir `NOTICE.md` pour les licences et les marques.
+
+## Le site
+
+`site/` est un site statique, sans étape de construction : le dossier se publie tel quel. Trois pages
+(`index.html`, `privacy.html`, `support.html`) en anglais, les mêmes en français dans `fr/`. Ni cookies, ni mesure
+d'audience, ni contenu tiers ; la police Inter, réduite aux signes utiles, est servie par le site, et `_headers`
+(format Netlify) interdit tout ce qui ne vient pas du site.
+
+```bash
+python3 tools/site.py            # réécrit les pages et assets/demo.js (les abonnements d'exemple, le catalogue)
+python3 tools/site.py --assets   # refait aussi les polices réduites et les icônes (il faut fonttools et brotli)
+python3 -m http.server --directory site 8000   # le voir : http://localhost:8000
+```
+
+Les textes et les réglages sont en tête de `tools/site.py` : `SITE_URL` (vide : pas d'adresse canonique ni
+d'image de partage), `APP_STORE` et `GOOGLE_PLAY` (vides : « Coming soon » à la place des boutons), `CONTACT`.
+
+`site/assets/calendar.js` est le calendrier de l'app redessiné pour le navigateur : mêmes mesures
+(`lib/design.dart`), même page qui tourne (`lib/flip.dart`), même montant qui défile. Il montre les abonnements
+d'exemple de l'app à la date du jour ; les pages tournent seules, ou avec les flèches et le doigt, et ne bougent
+pas chez qui a demandé moins d'animations. Pour une capture : `?date=2026-12-17` fixe le jour, `?still` arrête
+les pages. Sa première moitié, ce qui dessine, est rangée dans `window.SubflipKit` : la vidéo s'en sert.
+
+Le site n'est pas en ligne. Les autres sites du dépôt sont publiés sur Netlify (workflow `Clapet - site`, à la
+main, avec le dossier du site) ; celui-ci peut suivre le même chemin avec `subflip/site`.
+
+## La vidéo de présentation
+
+`promo/` : quatorze secondes, sans son. La phrase d'accroche arrive mot à mot pendant que l'écran de l'app la
+joue : les abonnements se posent sur le calendrier, le montant défile, la liste arrive, la page tourne vers le
+mois suivant puis revient ; un carton de fin porte l'icône et le nom. Chaque image est calculée à partir du temps
+(`promo/promo.js`), avec le dessin du site.
+
+```bash
+node tools/promo.js                    # promo/out/subflip-promo.mp4 : 1920 × 1080
+node tools/promo.js --format square    # promo/out/subflip-promo-square.mp4 : 1080 × 1080
+node tools/promo.js --cta "Now on the App Store and Google Play"   # la dernière ligne du carton de fin
+```
+
+Il faut Node, Playwright (avec son Chromium) et ffmpeg. Le fichier est en H.264, 60 images par seconde ;
+`--date` change le jour montré (par défaut le 17 décembre 2026, celui des captures). Les vidéos ne sont pas
+gardées dans le dépôt. Pour la regarder sans l'enregistrer : `python3 -m http.server 8000` dans ce dossier, puis
+`http://localhost:8000/promo/index.html` (`?format=square` pour le carré).
 
 ## Compilation et envoi
 
