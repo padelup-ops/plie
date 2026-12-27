@@ -38,7 +38,7 @@ struct RootView: View {
         GeometryReader { outer in
             let safe = outer.safeAreaInsets
             GeometryReader { geo in
-                if Launch.lying && !Launch.turned {
+                if Launch.selfTurned {
                     // Captures automatiques sur iPad et sur iPhone Duo, où le système ne couche pas l'appli à sa
                     // demande : elle se dessine elle-même tournée d'un quart de tour dans l'écran resté droit, et la
                     // capture est redressée ensuite.
@@ -409,14 +409,11 @@ struct PlayScreen: View {
         }
     }
 
-    private var panelWidth: CGFloat { min(400, size.width) }
+    /// Le panneau des techniques : une colonne à droite s'il reste de quoi loger les commandes à côté, sinon tout l'écran.
+    private var panelWidth: CGFloat { size.width - 400 >= 300 ? 400 : size.width }
 
-    /// La largeur que le panneau des techniques laisse aux commandes et à la consigne. Sur un écran étroit, le
-    /// panneau couvre tout : elles gardent alors toute la largeur, dessous.
-    private var free: CGFloat {
-        let left = size.width - panelWidth
-        return dojo.panelOpen && !half && left >= 300 ? left : size.width
-    }
+    /// La largeur que le panneau laisse aux commandes et à la consigne.
+    private var free: CGFloat { dojo.panelOpen && !half ? max(size.width - panelWidth, 0) : size.width }
 
     private func bar(small: Bool) -> some View {
         Flow(spacing: small ? 6 : 8, lineSpacing: small ? 6 : 8) {

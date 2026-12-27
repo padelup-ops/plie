@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 // Le point d'entrée. En temps normal : l'accueil. Les captures automatiques passent des arguments de lancement
-// pour ouvrir un écran précis (`-shot`), coucher l'appli (`-orient couche`) ou lui faire rendre ses propres images
+// pour ouvrir un écran précis (`-shot`), coucher l'appli (`-orient`) ou lui faire rendre ses propres images
 // d'essai (`-selftest`).
 
 @main
@@ -40,12 +40,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 
 /// Ce que demandent les arguments de lancement.
 enum Launch {
-    /// `-orient couche` : l'appli se présente couchée, quel que soit le sens de l'appareil.
-    static let lying = UserDefaults.standard.string(forKey: "orient") == "couche"
-    /// Le système a-t-il couché l'appli comme demandé ? Il le fait sur iPhone, pas sur iPad ni sur iPhone Duo.
-    static var turned: Bool {
-        UIApplication.shared.connectedScenes.contains { ($0 as? UIWindowScene)?.interfaceOrientation.isLandscape == true }
-    }
+    private static let orient = UserDefaults.standard.string(forKey: "orient")
+    /// `-orient couche` : le système présente l'appli couchée, quel que soit le sens de l'appareil (iPhone).
+    static let lying = orient == "couche"
+    /// `-orient tourne` : l'appli se dessine elle-même tournée d'un quart de tour (iPad et iPhone Duo, où le système
+    /// ne la couche pas à sa demande).
+    static let selfTurned = orient == "tourne"
     /// `-selftest sonde,demo,mains` (ou `tout`).
     static let selftest: String? = UserDefaults.standard.string(forKey: "selftest")
     /// `-shot écran[:instant][+pli]` : `home`, `demo:22.5`, `panel`, `demo:59+pli`…

@@ -182,19 +182,20 @@ jobs:
               sleep 9
               shoot "shots/$KIND-$(printf %02d $N)-$(echo "$R" | tr ':' '-')"
             done
-            # Les mêmes écrans, appli couchée (-orient couche), car le simulateur ne tourne pas l'appareil. Sur iPhone le
-            # système couche l'appli et la capture sort dans le bon sens. Sur iPad et sur iPhone Duo il ne le fait pas :
-            # l'appli se dessine alors tournée dans l'écran resté droit, et la capture est redressée ici.
+            # Les mêmes écrans, appli couchée, car le simulateur ne tourne pas l'appareil. Sur iPhone le système couche
+            # l'appli (-orient couche) et la capture sort dans le bon sens. Sur iPad et sur iPhone Duo il ne le fait pas :
+            # l'appli se dessine tournée dans l'écran resté droit (-orient tourne), et la capture est redressée ici.
+            ORIENT=tourne; [ "$KIND" = iphone ] && ORIENT=couche
             if [ -n "$ROUTES" ]; then
               for R in $ROUTES; do
                 N=$((N+1))
                 case "$R" in *+pli) [ "$KIND" = duo ] || continue ;; esac
                 xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
-                xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -orient couche -shot "$R" > /dev/null 2>&1 || true
+                xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -orient "$ORIENT" -shot "$R" > /dev/null 2>&1 || true
                 sleep 9
                 F="shots/$KIND-$(printf %02d $N)-$(echo "$R" | tr ':' '-')-couche"
                 shoot "$F"
-                if [ "$KIND" != iphone ] && [ -f "$F.png" ]; then sips -r "$TURN" "$F.png" > /dev/null 2>&1 || true; fi
+                if [ "$ORIENT" = tourne ] && [ -f "$F.png" ]; then sips -r "$TURN" "$F.png" > /dev/null 2>&1 || true; fi
               done
             fi
             xcrun simctl shutdown "$UDID" || true
