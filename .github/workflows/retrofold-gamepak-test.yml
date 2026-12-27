@@ -1000,7 +1000,7 @@ jobs:
         run: |
           mkdir -p out && cd out
           find . -type f -size +50M -delete
-          BRANCHE=${{ inputs.ipad == 'seul' && 'ci-retrofold-ipad' || 'ci-retrofold-gamepak' }}
+          BRANCHE=${{ (inputs.ipad == 'seul' || inputs.tranches == 'apercu-ipad') && 'ci-retrofold-ipad' || 'ci-retrofold-gamepak' }}
           git init -q -b $BRANCHE
           git config http.postBuffer 524288000
           git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
