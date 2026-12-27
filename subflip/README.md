@@ -194,9 +194,9 @@ Quatre workflows GitHub, sur le modèle des autres apps du dépôt :
 
 | Workflow | Quand | Ce qu'il fait |
 |---|---|---|
-| `Subflip - préparation` | branche `claude/**`, quand `tools/setup.py` change, ou à la main | Crée chez Apple les identifiants de l'app (`com.padelup.subflip`) et de son widget (`com.padelup.subflip.widget`), regarde si la fiche existe, crée le groupe de testeurs internes. Rapport : branche `ci-subflip-setup`. |
+| `Subflip - préparation` | branche `claude/**`, quand `tools/setup.py` change, ou à la main | Crée chez Apple les identifiants de l'app (`com.padelup.subflip`) et de son widget (`com.padelup.subflip.widget`), regarde si la fiche existe, crée le groupe de testeurs internes, puis dit quels builds Apple a reçus et où en est leur traitement. Rapport : branche `ci-subflip-setup`. |
 | `Subflip - achat intégré` | branche `claude/**`, quand `tools/iap.py` ou la capture change : vérification seulement. À la main avec `mode = create` : création | Regarde l'achat intégré « Subflip Pro » sur App Store Connect et dit ce qui manque ; en mode `create`, crée le produit en brouillon avec ses textes, son prix, ses pays et sa capture. Rapport : branche `ci-subflip-iap`. |
-| `Subflip - TestFlight` | `main` et `claude/**` | Vérifie et dessine le widget, puis compile sur un Mac de GitHub. Sur `claude/**` : vérifie seulement que l'app compile, widget compris. Sur `main` : signe et, si la fiche existe, envoie sur TestFlight. Journaux et images du widget : branche `ci-subflip-logs`. |
+| `Subflip - TestFlight` | `main` et `claude/**` | Vérifie et dessine le widget, puis compile sur un Mac de GitHub. Sur `claude/**` : vérifie seulement que l'app compile, widget compris. Sur `main` : signe et, si la fiche existe, envoie sur TestFlight. À la main avec `send = testflight` : signe et envoie aussi depuis la branche choisie. Journaux et images du widget : branche `ci-subflip-logs`. |
 | `Subflip - Android` | `claude/**`, ou à la main | Analyse, tests, APK et AAB gardés avec le run, puis vérification du widget. À la main avec `play = upload` : envoie l'AAB signé sur Google Play. Journaux et images du widget : branche `ci-subflip-android`. |
 
 La création des fiches (App Store Connect et Google Play) se fait à la main : voir `store/README.md`.

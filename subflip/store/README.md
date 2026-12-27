@@ -36,7 +36,9 @@ Le rapport de `Subflip - préparation` dit `FICHE  ok 6852589381` et le groupe �
 ### 3. TestFlight
 
 Le workflow `Subflip - TestFlight` envoie un build à chaque changement de l'app sur `main`, dès que la fiche existe
-(sans fiche, il signe l'app mais n'envoie rien). Le build apparaît dans TestFlight après 15 à 30 minutes.
+(sans fiche, il signe l'app mais n'envoie rien). Pour envoyer le build d'une autre branche, le lancer à la main
+avec `send = testflight`. Le build apparaît dans TestFlight après 15 à 30 minutes ; le rapport de
+`Subflip - préparation` (à relancer à la main) dit quels builds Apple a reçus et où en est leur traitement.
 Le groupe « Subflip interne » reçoit tous les builds. Il reste à y ajouter les testeurs (App Store Connect →
 TestFlight → Subflip interne → « + »), qui doivent être membres de l'équipe App Store Connect.
 

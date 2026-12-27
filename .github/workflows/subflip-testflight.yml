@@ -1,7 +1,8 @@
 # SUBFLIP : compile l'app Flutter sur un Mac de GitHub et l'envoie sur TestFlight (quand la fiche existe sur App Store Connect).
 #
 # Sur main : compile, signe et envoie. Sur une branche claude/** : vérifie seulement que l'app compile,
-# sans toucher au compte Apple.
+# sans toucher au compte Apple — sauf si on le demande en lançant le workflow à la main avec send = testflight :
+# le build de cette branche est alors signé et envoyé comme celui de main.
 
 name: Subflip - TestFlight
 
@@ -19,6 +20,11 @@ on:
       - "subflip/pubspec.lock"
       - ".github/workflows/subflip-testflight.yml"
   workflow_dispatch:
+    inputs:
+      send:
+        description: "testflight = signer ce build et l'envoyer sur TestFlight depuis cette branche (main le fait toujours)"
+        required: false
+        default: "no"
 
 concurrency:
   group: subflip-testflight-${{ github.ref }}
@@ -39,8 +45,8 @@ jobs:
       BUILD_NUMBER: ${{ github.run_number }}
       # La version de Flutter avec laquelle l'app est écrite et testée.
       FLUTTER_VERSION: "3.50.4"
-      # Seule la branche main signe et envoie.
-      SEND: ${{ github.ref == 'refs/heads/main' }}
+      # main signe et envoie toujours ; une autre branche seulement quand on le demande à la main.
+      SEND: ${{ github.ref == 'refs/heads/main' || inputs.send == 'testflight' }}
       CI: "1"
 
     steps:

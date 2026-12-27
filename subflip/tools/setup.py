@@ -1,4 +1,5 @@
-"""SUBFLIP : prépare App Store Connect (identifiants de l'app et de son widget, fiche, groupe de testeurs).
+"""SUBFLIP : prépare App Store Connect (identifiants de l'app et de son widget, fiche, groupe de testeurs),
+puis dit quels builds Apple a reçus et où ils en sont.
 
 Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY, BUNDLE_ID (celui d'Origamo, pour trouver le préfixe).
 Écrit le rapport sur la sortie standard. N'invente rien : la fiche de l'app doit être créée à la main
@@ -79,3 +80,31 @@ if not any(g["attributes"].get("isInternalGroup") for g in groups):
                                                                                         "hasAccessToAllBuilds": True},
                                                  "relationships": {"app": {"data": {"type": "apps", "id": cid}}}}})
     print("ok     groupe interne créé" if "data" in r else "ÉCHEC  groupe interne " + json.dumps(r)[:400])
+    if "data" in r:
+        groups.append(r["data"])
+
+# Combien de testeurs dans chaque groupe (leur nombre seulement : ce rapport est public).
+for g in groups:
+    r = call("GET", f"/v1/betaGroups/{g['id']}/betaTesters?limit=200&fields[betaTesters]=inviteType")
+    if "data" in r:
+        print("TESTEURS", g["attributes"]["name"], "|", len(r["data"]))
+    else:
+        print("TESTEURS", g["attributes"]["name"], "| illisible", r.get("error"))
+
+# Les builds reçus par Apple, du plus récent au plus ancien : où en est leur traitement, et s'ils sont en test.
+r = call("GET", f"/v1/builds?filter[app]={cid}&sort=-uploadedDate&limit=10&include=preReleaseVersion,buildBetaDetail"
+                "&fields[builds]=version,processingState,uploadedDate,expired,minOsVersion,usesNonExemptEncryption,preReleaseVersion,buildBetaDetail"
+                "&fields[preReleaseVersions]=version&fields[buildBetaDetails]=internalBuildState,externalBuildState")
+if "data" not in r:
+    print("BUILDS illisibles", r.get("error"), str(r.get("detail"))[:300])
+else:
+    extra = {(x["type"], x["id"]): x.get("attributes", {}) for x in r.get("included", [])}
+    if not r["data"]:
+        print("BUILDS aucun build reçu par Apple pour l'instant")
+    for b in r["data"]:
+        a, rel = b["attributes"], b.get("relationships", {})
+        linked = lambda name: extra.get(((rel.get(name, {}).get("data") or {}).get("type"), (rel.get(name, {}).get("data") or {}).get("id")), {})
+        print("BUILD ", linked("preReleaseVersion").get("version", "?"), f"({a.get('version')})", "|", a.get("processingState"),
+              "| reçu le", (a.get("uploadedDate") or "?")[:16], "| expiré" if a.get("expired") else "| en cours de validité",
+              "| test interne :", linked("buildBetaDetail").get("internalBuildState", "?"),
+              "| chiffrement à déclarer :", {True: "oui", False: "non", None: "question en attente"}[a.get("usesNonExemptEncryption")])
