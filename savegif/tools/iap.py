@@ -1,10 +1,13 @@
-"""SAVEGIF : dépose la capture d'écran de vérification de l'achat « SaveGIF Pro » sur App Store Connect.
+"""SAVEGIF : complète l'achat intégré « SaveGIF Pro » sur App Store Connect.
 
-L'achat a été créé à la main, avec ses textes et son prix. Ce script n'y touche pas : il dit seulement où ils en
-sont. Il n'écrit qu'une chose, la capture demandée par l'équipe de vérification (savegif/store/iap-review.png),
-remplacée si Apple ne l'a pas acceptée ou si le fichier du dépôt a changé. Il ne soumet rien : l'achat part à la
-vérification avec la première version de l'app.
-Relançable sans risque. (L'envoi de la capture est repris de carrure/tools/iap.py.)
+L'achat a été créé à la main, avec ses textes et son prix : ils sont lus, jamais modifiés. Ce script ajoute ce
+qui manque encore, sans toucher à ce qui est déjà là :
+  - la disponibilité : tous les pays, et les nouveaux à venir ;
+  - la note pour l'équipe de vérification (tools/listing.py), si le champ est vide ;
+  - la capture demandée par l'équipe de vérification (savegif/store/iap-review.png), remplacée si Apple ne l'a
+    pas acceptée ou si le fichier du dépôt a changé.
+Il ne soumet rien : l'achat part à la vérification avec la première version de l'app (tools/release.py).
+Relançable sans risque. (Repris de carrure/tools/iap.py.)
 
 Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY.
 """
@@ -20,6 +23,9 @@ import jwt
 
 API = "https://api.appstoreconnect.apple.com"
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from listing import IAP_REVIEW_NOTE  # noqa: E402
+
 BUNDLE = "com.padelup.savegif"
 # Le même identifiant que dans l'app (Shared/Access.swift) et dans la boutique de test (SaveGIF.storekit).
 PRODUCT = BUNDLE + ".pro"
@@ -74,9 +80,34 @@ locales = sorted(loc["attributes"]["locale"]
 print("       textes :", ", ".join(locales) or "aucun")
 sched = call("GET", "/v2/inAppPurchases/%s/iapPriceSchedule?include=manualPrices" % pid)
 print("       prix :", "fixé" if sched.get("included") else "pas encore fixé")
+failed = False
+
+# La disponibilité : tous les pays, et les nouveaux à venir. Une disponibilité déjà réglée à la main est gardée.
 avail = call("GET", "/v2/inAppPurchases/%s/inAppPurchaseAvailability" % pid)
-print("       disponibilité par pays :", "réglée" if avail.get("data") else "pas encore réglée")
-print("       note pour la vérification :", "présente" if (iap["attributes"].get("reviewNote") or "").strip() else "absente")
+if avail.get("data"):
+    print("ok     disponibilité par pays déjà réglée, gardée")
+else:
+    lands, url = [], "/v1/territories?limit=200"
+    while url:
+        page = call("GET", url)
+        lands += [t["id"] for t in page.get("data", [])]
+        url = (page.get("links", {}).get("next") or "").replace(API, "") or None
+    if not lands:
+        failed = True
+        print("ÉCHEC  liste des pays illisible")
+    else:
+        failed = not step("disponible dans %d pays, et dans les nouveaux à venir" % len(lands), call(
+            "POST", "/v1/inAppPurchaseAvailabilities", {"data": {
+                "type": "inAppPurchaseAvailabilities", "attributes": {"availableInNewTerritories": True}, "relationships": {
+                    "inAppPurchase": {"data": {"type": "inAppPurchases", "id": pid}},
+                    "availableTerritories": {"data": [{"type": "territories", "id": t} for t in lands]}}}}))
+
+# La note pour l'équipe de vérification : écrite seulement si le champ est vide.
+if (iap["attributes"].get("reviewNote") or "").strip():
+    print("ok     note pour la vérification déjà saisie, gardée")
+else:
+    failed = not step("note pour la vérification", call("PATCH", "/v2/inAppPurchases/" + pid, {"data": {
+        "type": "inAppPurchases", "id": pid, "attributes": {"reviewNote": IAP_REVIEW_NOTE}}})) or failed
 
 # La capture d'écran pour l'équipe de vérification.
 if not os.path.exists(SCREENSHOT):
@@ -84,7 +115,7 @@ if not os.path.exists(SCREENSHOT):
     sys.exit(1)
 blob = open(SCREENSHOT, "rb").read()
 checksum = hashlib.md5(blob).hexdigest()
-failed = False
+upload_failed = False
 shot = call("GET", "/v2/inAppPurchases/%s/appStoreReviewScreenshot" % pid).get("data")
 if shot:
     at = shot["attributes"]
@@ -97,14 +128,14 @@ if shot:
     elif step("ancienne capture de vérification retirée", call("DELETE", "/v1/inAppPurchaseAppStoreReviewScreenshots/" + shot["id"])):
         shot = None
     else:
-        failed = True
-if not shot and not failed:
+        upload_failed = True
+if not shot and not upload_failed:
     r = call("POST", "/v1/inAppPurchaseAppStoreReviewScreenshots", {"data": {
         "type": "inAppPurchaseAppStoreReviewScreenshots",
         "attributes": {"fileName": os.path.basename(SCREENSHOT), "fileSize": len(blob)},
         "relationships": {"inAppPurchaseV2": {"data": {"type": "inAppPurchases", "id": pid}}}}})
-    failed = not step("capture de vérification réservée (%d octets)" % len(blob), r)
-    if not failed:
+    upload_failed = not step("capture de vérification réservée (%d octets)" % len(blob), r)
+    if not upload_failed:
         for op in r["data"]["attributes"].get("uploadOperations") or []:
             part = blob[op["offset"]:op["offset"] + op["length"]]
             req = urllib.request.Request(op["url"], method=op["method"], data=part,
@@ -112,14 +143,14 @@ if not shot and not failed:
             try:
                 urllib.request.urlopen(req).read()
             except urllib.error.HTTPError as e:
-                failed = True
+                upload_failed = True
                 print("ÉCHEC  envoi de la capture :", e.code)
-    if not failed:
-        failed = not step("capture de vérification envoyée", call(
+    if not upload_failed:
+        upload_failed = not step("capture de vérification envoyée", call(
             "PATCH", "/v1/inAppPurchaseAppStoreReviewScreenshots/" + r["data"]["id"], {"data": {
                 "type": "inAppPurchaseAppStoreReviewScreenshots", "id": r["data"]["id"],
                 "attributes": {"uploaded": True, "sourceFileChecksum": checksum}}}))
-    if not failed:
+    if not upload_failed:
         d = {}
         for _ in range(12):
             time.sleep(5)
@@ -128,9 +159,9 @@ if not shot and not failed:
             if d.get("state") in ("COMPLETE", "FAILED"):
                 break
         print("       verdict d'Apple sur la capture :", d.get("state"), delivery_text(d))
-        failed = d.get("state") == "FAILED"
+        upload_failed = d.get("state") == "FAILED"
 
 state = call("GET", "/v2/inAppPurchases/" + pid).get("data", {}).get("attributes", {}).get("state")
 print("ÉTAT   ", state)
 print("RESTE  l'achat part à la vérification avec la première version de l'app.")
-sys.exit(1 if failed else 0)
+sys.exit(1 if failed or upload_failed else 0)
