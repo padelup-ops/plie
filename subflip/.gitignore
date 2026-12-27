@@ -49,3 +49,6 @@ app.*.map.json
 
 # Les vidéos de présentation enregistrées (tools/promo.js)
 /promo/out/
+
+# L'état local que laisse un déploiement Netlify lancé depuis le dossier du site
+/site/.netlify/

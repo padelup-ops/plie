@@ -141,8 +141,9 @@ python3 tools/site.py --assets   # refait aussi les polices réduites et les ic�
 python3 -m http.server --directory site 8000   # le voir : http://localhost:8000
 ```
 
-Les textes et les réglages sont en tête de `tools/site.py` : `SITE_URL` (vide : pas d'adresse canonique ni
-d'image de partage), `APP_STORE` et `GOOGLE_PLAY` (vides : « Coming soon » à la place des boutons), `CONTACT`.
+Les textes et les réglages sont en tête de `tools/site.py` : `SITE_URL` (l'adresse du site ; vide : pas
+d'adresse canonique ni d'image de partage), `APP_STORE` et `GOOGLE_PLAY` (vides : « Coming soon » à la place des
+boutons), `CONTACT`.
 
 `site/assets/calendar.js` est le calendrier de l'app redessiné pour le navigateur : mêmes mesures
 (`lib/design.dart`), même page qui tourne (`lib/flip.dart`), même montant qui défile. Il montre les abonnements
@@ -150,8 +151,12 @@ d'exemple de l'app à la date du jour ; les pages tournent seules, ou avec les f
 pas chez qui a demandé moins d'animations. Pour une capture : `?date=2026-12-17` fixe le jour, `?still` arrête
 les pages. Sa première moitié, ce qui dessine, est rangée dans `window.SubflipKit` : la vidéo s'en sert.
 
-Le site n'est pas en ligne. Les autres sites du dépôt sont publiés sur Netlify (workflow `Clapet - site`, à la
-main, avec le dossier du site) ; celui-ci peut suivre le même chemin avec `subflip/site`.
+Le site est en ligne : <https://subflip.netlify.app> (projet Netlify `subflip`). Pour le republier après un
+changement, comme les autres sites du dépôt : le workflow `Clapet - site`, à la main, avec `dir = subflip/site`,
+`url = https://subflip.netlify.app`, l'identifiant du projet et le chemin de déploiement que Netlify donne pour
+lui. Netlify ferme ses nouveaux projets par une connexion d'équipe : la production de celui-ci est ouverte au
+public, les aperçus de déploiement restent fermés. Netlify réécrit les liens internes sans `.html`
+(`/privacy`, `/fr/support`) ; les adresses en `.html` répondent aussi.
 
 ## La vidéo de présentation
 

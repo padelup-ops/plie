@@ -58,6 +58,9 @@ et débloque les widgets de l'écran d'accueil. Les rappels de paiement sont gra
 | Nom affiché / description | `Subflip Pro` / `Unlimited subscriptions and widgets.` — `Abonnements illimités et widgets.` |
 | Capture pour la vérification | `store/iap-review.png` (la feuille de Subflip Pro, faite par `test/shots_test.dart`, puis aplatie : voir plus bas) |
 
+Le produit existe chez Apple depuis le 27 décembre 2026, complet et prêt à être soumis (`READY_TO_SUBMIT`) :
+textes en anglais et en français, 4,99 € en France, 175 pays, capture acceptée.
+
 Le workflow `Subflip - achat intégré` s'en charge (`tools/iap.py`) :
 
 - à chaque changement de l'outil ou de la capture, il **regarde seulement** : son rapport (branche
@@ -94,8 +97,11 @@ python3 -c "from PIL import Image; p = 'subflip/store/iap-review.png'; Image.ope
   le téléphone, les widgets lisent une fiche qui ne quitte pas le téléphone, et l'achat passe par Apple : l'app
   n'envoie rien nulle part.
 - Icône de la fiche : `store/icon-1024.png` (elle est aussi dans l'app, App Store Connect la reprend du build).
-- Il faudra une adresse de politique de confidentialité (une page qui dit que l'app ne collecte rien) et des
-  captures d'écran : `flutter run --dart-define=DEMO=true` montre l'app avec les abonnements de l'exemple.
+- Adresses à saisir dans la fiche (le site de `subflip/site`, en ligne) : politique de confidentialité
+  `https://subflip.netlify.app/privacy.html`, assistance `https://subflip.netlify.app/support.html`,
+  site de l'app `https://subflip.netlify.app`.
+- Il faudra des captures d'écran : `flutter run --dart-define=DEMO=true` montre l'app avec les abonnements de
+  l'exemple.
 
 Description, en anglais :
 
