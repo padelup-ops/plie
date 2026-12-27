@@ -39,8 +39,12 @@ Le workflow `Subflip - TestFlight` envoie un build à chaque changement de l'app
 (sans fiche, il signe l'app mais n'envoie rien). Pour envoyer le build d'une autre branche, le lancer à la main
 avec `send = testflight`. Le build apparaît dans TestFlight après 15 à 30 minutes ; le rapport de
 `Subflip - préparation` (à relancer à la main) dit quels builds Apple a reçus et où en est leur traitement.
-Le groupe « Subflip interne » reçoit tous les builds. Il reste à y ajouter les testeurs (App Store Connect →
-TestFlight → Subflip interne → « + »), qui doivent être membres de l'équipe App Store Connect.
+Le groupe « Subflip interne » reçoit tous les builds, sans examen d'Apple. Pour y ajouter quelqu'un : App Store
+Connect → TestFlight → Subflip interne → « + » (la personne doit être membre de l'équipe App Store Connect).
+Chaque testeur installe l'app depuis l'app TestFlight de son iPhone.
+
+État : le build `1.0.0 (7)`, envoyé à la main depuis une branche le 27 décembre 2026, est validé par Apple et
+ouvert au groupe « Subflip interne », qui compte 18 testeurs.
 
 L'app déclare ne pas utiliser de chiffrement soumis à déclaration (`ITSAppUsesNonExemptEncryption`), donc
 aucune question n'est posée à chaque build.
@@ -84,72 +88,73 @@ L'image que fait le test en a une ; après l'avoir refaite, l'aplatir :
 python3 -c "from PIL import Image; p = 'subflip/store/iap-review.png'; Image.open(p).convert('RGB').save(p, optimize=True)"
 ```
 
-### 5. Avant la mise en vente
+### 5. La mise en vente
 
-| Champ | Anglais (États-Unis) | Français |
-|---|---|---|
-| Sous-titre (30) | Subscriptions on one calendar | Vos abonnements, un calendrier |
-| Texte promotionnel (170) | See what's due next and what's left to pay this month. | Voyez ce qui arrive et ce qu'il reste à payer ce mois-ci. |
-| Mots-clés (100) | tracker,recurring,bills,budget,renewal,payment,manager,monthly,expenses,spending,money,finance,cost | abonnement,suivi,prélèvement,factures,budget,renouvellement,paiement,mensuel,dépenses,argent,finance |
+Le workflow `Subflip - mise en vente` (`tools/release.py`) remplit la fiche puis, à la fin, la soumet :
 
-- Catégorie : Finance ; catégorie secondaire : Productivité.
-- Prix : gratuit, avec un achat intégré (« Subflip Pro », point 4).
-- Classification par âge : 4+ (aucun contenu sensible).
-- Confidentialité de l'app : « Données non collectées ». Les rappels sont des notifications posées par l'app sur
-  le téléphone, les widgets lisent une fiche qui ne quitte pas le téléphone, et l'achat passe par Apple : l'app
-  n'envoie rien nulle part.
-- Icône de la fiche : `store/icon-1024.png` (elle est aussi dans l'app, App Store Connect la reprend du build).
-- Adresses à saisir dans la fiche (le site de `subflip/site`, en ligne) : politique de confidentialité
-  `https://subflip.netlify.app/privacy.html`, assistance `https://subflip.netlify.app/support.html`,
-  site de l'app `https://subflip.netlify.app`.
-- Il faudra des captures d'écran : `flutter run --dart-define=DEMO=true` montre l'app avec les abonnements de
-  l'exemple.
+- à chaque changement de l'outil, des textes ou des captures, il **regarde seulement** : son rapport (branche
+  `ci-subflip-release`) dit ce que la fiche contient chez Apple et ce qui manque ;
+- lancé à la main avec `mode = prepare`, il remplit ce qu'il sait remplir, et ne soumet rien ;
+- lancé à la main avec `mode = submit`, il fait de même, puis soumet la version à l'examen d'Apple, seulement
+  s'il ne manque rien de ce qu'il peut voir. Le champ `build` choisit un build par son numéro ; vide, c'est le
+  dernier qu'Apple a validé.
 
-Description, en anglais :
+Ce que l'outil remplit :
 
+| Quoi | Valeur |
+|---|---|
+| Description, mots-clés, texte promotionnel, sous-titre | En anglais et en français, lus dans `store/listing/<langue>/` : `description.txt` (4000 caractères au plus), `keywords.txt` (100), `promo.txt` (170), `subtitle.txt` (30) |
+| Adresses | Assistance `https://subflip.netlify.app/support.html`, site `https://subflip.netlify.app`, politique de confidentialité `https://subflip.netlify.app/privacy.html` (le site de `subflip/site`, en ligne) |
+| Catégories | Finance, puis Productivité |
+| Classification par âge | « Aucun » ou « non » à toutes les questions : 4 ans et plus |
+| Prix | Gratuit, avec un achat intégré (« Subflip Pro », point 4) |
+| Pays | Tous, et ceux qu'Apple ajoutera |
+| Captures d'écran | Six par langue, lues dans `store/screenshots/en/` et `store/screenshots/fr/` : 1290 × 2796, la taille de l'iPhone de 6,9 pouces, qu'Apple réduit pour les autres |
+| Build | Le dernier validé ; la version de la fiche prend son numéro (`1.0.0`) |
+| Note pour l'équipe de vérification | Où trouver l'achat et les rappels (en tête de `tools/release.py`) ; écrite seulement si le champ est vide |
+
+Ce qui reste à faire à la main, dans App Store Connect. L'outil ne le remplit jamais : cela engage la personne
+qui publie l'app, ou donne ses coordonnées.
+
+1. **Confidentialité de l'app** (page « Confidentialité de l'app ») : « Données non collectées », puis publier.
+   Les rappels sont des notifications posées par l'app sur le téléphone, les widgets lisent une fiche qui ne
+   quitte pas le téléphone, et l'achat passe par Apple : l'app n'envoie rien nulle part.
+2. **Contact pour l'examen** (page de la version, « Informations utiles à la vérification ») : prénom, nom,
+   téléphone, e-mail.
+3. **Mention de copyright** (page de la version) : l'année, puis le nom du titulaire des droits.
+4. **Déclaration sur les contenus de tiers** (Informations sur l'app → Droits sur le contenu) : l'app montre les
+   logos de services connus (voir plus bas).
+5. **Achat intégré** : dans la page de la version, section « Achats intégrés et abonnements », cocher
+   « Subflip Pro ». Le premier achat d'une app ne part qu'avec une version, et Apple ne laisse pas l'outil
+   le cocher.
+6. **Contrats** (Accords, informations fiscales et bancaires) : celui des apps payantes doit être signé pour
+   vendre Subflip Pro.
+
+Le rapport marque `À LA MAIN` les points qu'il peut voir (2, 3 et 4) tant qu'ils manquent ; Apple ne lui montre
+pas les autres (1, 5 et 6). Une fois tout fait : `mode = submit`, ou le bouton « Ajouter pour vérification » de
+la page de la version, là où se coche l'achat. Après une soumission par l'outil, le rapport donne l'état de
+Subflip Pro : s'il est resté `READY_TO_SUBMIT`, l'achat n'est pas parti avec la version.
+
+Le rapport dit aussi comment la version sortira (`SORTIE après validation`) : `AFTER_APPROVAL`, toute seule dès
+qu'Apple l'a validée ; `MANUAL`, quand on appuie sur le bouton de la page de la version.
+
+**Captures d'écran.** Elles montrent l'app elle-même, avec les abonnements de l'exemple, dans un cadre de
+téléphone et sous une phrase. Pour les refaire :
+
+```sh
+SHOTS_DIR=/tmp/ecrans SHOTS_RATIO=2.5 flutter test test/store_shots_test.dart --update-goldens
+python3 tools/screens.py /tmp/ecrans
 ```
-Subflip puts every subscription you pay for on one calendar.
 
-Flip through a spiral-bound calendar and see, day by day, when each payment lands. The icon of the service marks its billing day, a green check shows what has already been paid, and the amount at the top tells you what is left to pay this month.
+Le test rend les écrans, en anglais et en français, avec l'allure de l'iPhone et celle d'Android ; l'outil met
+ceux de l'iPhone en page dans `store/screenshots/`. Les phrases sont en tête de `tools/screens.py`. La sixième
+image montre les widgets tels que les dessine le Mac de GitHub : `store/widgets/` en garde une copie, prise dans
+la branche `ci-subflip-logs` (`widget/small.png`, `medium.png`, `small_fr.png`, `medium_fr.png`) ; elle dit
+« With Subflip Pro », parce qu'une image qui montre ce qui s'achète doit le dire. L'écran de Subflip Pro n'est
+pas dans les captures : il affiche le prix de l'achat, et Apple ne veut pas de prix dans les images d'une fiche.
 
-• One glance: what's left this month, what's due next month, what you paid last month
-• Upcoming payments listed by date, price or name
-• Payment reminders: a notification the same day, the day before, 3 days or a week before, at the time you choose
-• 140+ services ready to pick, or type any name
-• Weekly, monthly, quarterly, half-yearly and yearly billing
-• Average cost per month and per year
-• Your currency, and weeks starting on Monday or Sunday
-• English and French
-
-Subflip is free for up to 5 subscriptions, reminders included. Subflip Pro is a one-time purchase, not a subscription: it removes the limit and adds Home Screen widgets that show what's left to pay this month and your next payments.
-
-Private by design: no account, no sign-up, nothing leaves your phone.
-
-Names and logos belong to their owners and only help you recognise your subscriptions. Subflip is not affiliated with any of these services.
-```
-
-Description, en français :
-
-```
-Subflip réunit tous vos abonnements sur un seul calendrier.
-
-Tournez les pages d'un calendrier à spirale et voyez, jour après jour, quand tombe chaque prélèvement. L'icône du service marque son jour, une coche verte signale ce qui est déjà payé, et le montant en haut indique ce qu'il vous reste à payer ce mois-ci.
-
-• En un coup d'œil : ce qu'il reste ce mois-ci, ce qui arrive le mois prochain, ce que vous avez payé le mois dernier
-• Les paiements à venir, triés par date, par prix ou par nom
-• Rappels de paiement : une notification le jour même, la veille, 3 jours ou une semaine avant, à l'heure choisie
-• Plus de 140 services prêts à choisir, ou n'importe quel nom
-• Prélèvements à la semaine, au mois, au trimestre, au semestre ou à l'année
-• Coût moyen par mois et par an
-• Votre devise, et la semaine qui commence le lundi ou le dimanche
-• En français et en anglais
-
-Subflip est gratuit jusqu'à 5 abonnements, rappels compris. Subflip Pro est un achat unique, pas un abonnement : il lève la limite et ajoute des widgets d'écran d'accueil qui montrent ce qu'il reste à payer ce mois-ci et vos prochains paiements.
-
-Confidentiel par construction : pas de compte, pas d'inscription, rien ne quitte votre téléphone.
-
-Les noms et logos appartiennent à leurs propriétaires et servent seulement à reconnaître vos abonnements. Subflip n'est affilié à aucun de ces services.
-```
+**Icône de la fiche.** `store/icon-1024.png` ; elle est aussi dans l'app, et App Store Connect la reprend du
+build.
 
 **Logos des services.** L'app montre les logos de services connus pour que chacun reconnaisse ses abonnements.
 Apple peut demander à l'examen de justifier ou de retirer des logos de marques : dans ce cas, `NOTICE.md` explique
@@ -214,7 +219,8 @@ testeurs de licence (console Play → Paramètres → Tests de licence).
 
 - Description courte (80) : `Your subscriptions on one calendar: what's due next, what's left this month.` /
   `Vos abonnements sur un calendrier : ce qui arrive, ce qu'il reste à payer.`
-- Description complète : celle de l'App Store, ci-dessus.
+- Description complète : celle de l'App Store (`store/listing/en-US/description.txt` et
+  `store/listing/fr-FR/description.txt`).
 - Catégorie : Finance. Icône : `store/play-icon-512.png`. Il faut aussi une bannière 1024 × 500 et des captures.
 - Sécurité des données : aucune donnée collectée ni partagée. Pas de publicité. L'app contient un achat
   intégré (à cocher dans le questionnaire de contenu).

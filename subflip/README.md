@@ -12,12 +12,12 @@ aucune donnée envoyée.
 - `assets/` — le catalogue de services (`catalog.json`) et la police Inter.
 - `widget_assets/` — les dessins des services, en images, pour les widgets de l'écran d'accueil.
 - `tools/` — fabrication du catalogue et de l'icône, préparation d'App Store Connect (identifiants, achat
-  intégré), envoi sur Google Play, vérification du widget de l'iPhone, écriture du site, enregistrement de la
-  vidéo de présentation.
+  intégré), mise en vente sur l'App Store, mise en page des captures d'écran des fiches, envoi sur Google Play,
+  vérification du widget de l'iPhone, écriture du site, enregistrement de la vidéo de présentation.
 - `site/` — le site : l'accueil avec le calendrier qui tourne ses pages, la confidentialité, l'assistance, en
   anglais et en français.
 - `promo/` — la vidéo de présentation, dessinée dans le navigateur avec le calendrier du site.
-- `store/` — icônes des fiches et marche à suivre pour les créer (`store/README.md`).
+- `store/` — icônes, textes et captures d'écran des fiches, et marche à suivre (`store/README.md`).
 - `ios/`, `android/` — les deux projets natifs (générés par Flutter, puis réglés : nom, icône, portrait, signature),
   avec le widget de chaque système (`ios/SubflipWidget/`, `android/app/src/main/kotlin/.../SubflipWidget.kt`).
 
@@ -78,6 +78,9 @@ flutter test
 - `test/shots_test.dart` : rend l'app image par image pour la comparer à la vidéo du concept. Ne tourne
   que sur demande : `SHOTS_DIR=/un/dossier flutter test test/shots_test.dart --update-goldens`
   (`test/app_test.dart` y dépose aussi une image de chaque écran avec la même variable).
+- `test/store_shots_test.dart` : rend les écrans que montrent les fiches des stores, en anglais et en français.
+  Sur demande aussi : `SHOTS_DIR=/un/dossier SHOTS_RATIO=2.5 flutter test test/store_shots_test.dart
+  --update-goldens`, puis `python3 tools/screens.py /un/dossier` les met en page (voir `store/README.md`).
 
 ## Les widgets
 
@@ -190,13 +193,15 @@ calé sur l'image, un autre le coupe.
 
 ## Compilation et envoi
 
-Quatre workflows GitHub, sur le modèle des autres apps du dépôt :
+Cinq workflows GitHub, sur le modèle des autres apps du dépôt :
 
 | Workflow | Quand | Ce qu'il fait |
 |---|---|---|
 | `Subflip - préparation` | branche `claude/**`, quand `tools/setup.py` change, ou à la main | Crée chez Apple les identifiants de l'app (`com.padelup.subflip`) et de son widget (`com.padelup.subflip.widget`), regarde si la fiche existe, crée le groupe de testeurs internes, puis dit quels builds Apple a reçus et où en est leur traitement. Rapport : branche `ci-subflip-setup`. |
 | `Subflip - achat intégré` | branche `claude/**`, quand `tools/iap.py` ou la capture change : vérification seulement. À la main avec `mode = create` : création | Regarde l'achat intégré « Subflip Pro » sur App Store Connect et dit ce qui manque ; en mode `create`, crée le produit en brouillon avec ses textes, son prix, ses pays et sa capture. Rapport : branche `ci-subflip-iap`. |
 | `Subflip - TestFlight` | `main` et `claude/**` | Vérifie et dessine le widget, puis compile sur un Mac de GitHub. Sur `claude/**` : vérifie seulement que l'app compile, widget compris. Sur `main` : signe et, si la fiche existe, envoie sur TestFlight. À la main avec `send = testflight` : signe et envoie aussi depuis la branche choisie. Journaux et images du widget : branche `ci-subflip-logs`. |
+| `Subflip - mise en vente` | branche `claude/**`, quand `tools/release.py`, les textes ou les captures de la fiche changent : vérification seulement. À la main avec `mode = prepare` ou `mode = submit` | Regarde la fiche de l'App Store et dit ce qui manque ; en mode `prepare`, la remplit (textes, catégories, classification par âge, prix, pays, captures, build) sans rien soumettre ; en mode `submit`, la soumet ensuite à l'examen d'Apple s'il ne manque rien. Rapport : branche `ci-subflip-release`. |
 | `Subflip - Android` | `claude/**`, ou à la main | Analyse, tests, APK et AAB gardés avec le run, puis vérification du widget. À la main avec `play = upload` : envoie l'AAB signé sur Google Play. Journaux et images du widget : branche `ci-subflip-android`. |
 
-La création des fiches (App Store Connect et Google Play) se fait à la main : voir `store/README.md`.
+La création des fiches (App Store Connect et Google Play) se fait à la main, comme quelques déclarations avant
+la mise en vente : voir `store/README.md`.
