@@ -1,0 +1,226 @@
+/* Carrure sur l'iPhone Duo.
+   js/display.js reconnaît l'écran et pose sur <html> : data-display (phone, outer, inner, pad),
+   data-layout (one, book, table, low) et data-rail (left, right). Cette feuille en tire la mise en page.
+
+   Quatre façons de tenir l'appareil :
+     fermé                 une colonne, comme un iPhone un peu plus large et plus court ;
+     ouvert comme un livre deux pages, la gouttière sur la pliure : rien d'important ne s'y pose ;
+     posé à moitié plié    la moitié debout se lit de loin, la moitié à plat reçoit les doigts ;
+     fermé, en largeur     (ou posé en tente) écran bas et large.
+   Sur un iPhone classique, rien ne change : les deux « pages » d'un écran se suivent dans la même colonne.
+   Toutes les positions ont les mêmes boutons : seule leur place change. */
+
+:root {
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --gutter: 20px;                                   /* la gouttière, centrée sur la pliure */
+  --fold-x: 50vw;                                   /* la pliure passe au milieu de l'écran entier, */
+  --fold-y: 50dvh;                                  /* pas au milieu de la zone sûre */
+  --page-a: calc(var(--fold-x) - var(--safe-l) - var(--gutter) / 2);
+  --tabs-h: calc(65.5px + var(--safe-b));
+  --column: 600px;                                  /* largeur de lecture sur un grand écran tenu en hauteur */
+}
+
+/* Marges latérales : nulles sur un iPhone tenu droit. Sur le Duo, l'une des deux est la colonne du système. */
+#app { padding-left: var(--safe-l); padding-right: var(--safe-r); }
+#workout { left: var(--safe-l); right: var(--safe-r); }
+.sheet { margin-left: var(--safe-l); margin-right: var(--safe-r); }
+.sheet.dialog { margin: auto calc(var(--pad) + var(--safe-r)) auto calc(var(--pad) + var(--safe-l)); }
+
+/* Par défaut : une seule colonne. Les enveloppes de page ne comptent pas. */
+.page, .w-page { display: contents; }
+.page > *, .w-page > * { flex-shrink: 0; }
+.w-board, .wide-only { display: none; }
+
+/* Sur le Duo, l'app occupe tout l'écran : pas de colonne étroite bordée de filets. */
+:root[data-display="outer"] body, :root[data-display="inner"] body { background: var(--bg); }
+:root[data-display="outer"] #app, :root[data-display="inner"] #app { max-width: none; border-inline: 0; }
+:root[data-display="outer"] { --pad: 20px; }
+:root[data-display="inner"] { --pad: 24px; }
+
+/* ------------------------------------------------------------------------------------------------------
+   La colonne du système (heure, batterie, caméra) : les onglets s'y rangent à la verticale, en bas,
+   là où les apps d'Apple rangent les leurs. L'écran y gagne toute sa hauteur. */
+:root[data-rail] #tabs { position: absolute; bottom: 0; flex-direction: column; gap: 4px; border-top: 0; padding: 6px 8px calc(8px + var(--safe-b)); z-index: 5; }
+:root[data-rail="right"] #tabs { right: 0; width: var(--safe-r); }
+:root[data-rail="left"] #tabs { left: 0; width: var(--safe-l); }
+:root[data-rail] #tabs button { flex: none; min-height: 54px; font-size: 11px; letter-spacing: 0.02em; }
+:root[data-rail] #toast { bottom: calc(24px + var(--safe-b)); }
+
+/* ------------------------------------------------------------------------------------------------------
+   Écran large tenu en hauteur et à plat (Duo ouvert, non plié) : une colonne de lecture centrée. */
+:root[data-display="inner"][data-layout="one"] #view,
+:root[data-layout="low"] #view { padding-inline: max(var(--pad), calc((100% - var(--column)) / 2)); }
+:root[data-display="inner"][data-layout="one"]:not([data-rail]) #tabs,
+:root[data-layout="low"]:not([data-rail]) #tabs { padding-inline: max(6px, calc((100% - var(--column)) / 2)); }
+:root[data-display="inner"][data-layout="one"] .sheet,
+:root[data-layout="table"] .sheet,
+:root[data-layout="low"] .sheet { width: calc(100% - var(--safe-l) - var(--safe-r)); max-width: var(--column); align-self: center; margin-inline: 0; border-inline: 1.5px solid var(--edge); }
+:root[data-display="inner"][data-layout="one"] .sheet.dialog,
+:root[data-layout="low"] .sheet.dialog { width: auto; min-width: 380px; margin: auto; }
+:root[data-display="inner"][data-layout="one"] :is(.w-top, .w-pills, .w-body, .w-foot, .rest-row) { padding-inline: max(var(--pad), calc((100% - var(--column)) / 2)); }
+
+/* ------------------------------------------------------------------------------------------------------
+   Ouvert comme un livre : deux pages. */
+:root[data-layout="book"] body:not(.onboarding) #view { display: grid; grid-template-columns: var(--page-a) minmax(0, 1fr); column-gap: var(--gutter); padding: 0; overflow: hidden; }
+:root[data-layout="book"] #view > .page { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: calc(var(--safe-t) + 14px) var(--pad) 28px; }
+:root[data-layout="book"] #view > .page.a { padding-right: 12px; }
+:root[data-layout="book"] #view > .page.b { padding-left: 12px; }
+:root[data-layout="book"] .page.a .chips.scroll { margin-right: -12px; padding-right: 12px; }
+:root[data-layout="book"] .page.b .chips.scroll { margin-left: -12px; padding-left: 12px; }
+:root[data-layout="book"] .wide-only { display: block; }
+:root[data-layout="book"] .lib-map { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; padding: 8px 0; }
+:root[data-layout="book"] .lib-map .bodymap { gap: 22px; width: 100%; }
+:root[data-layout="book"] .lib-map .bodymap figure { flex-basis: 132px; }
+
+/* Les onglets sous la page de droite (sauf s'ils sont déjà dans la colonne du système). */
+:root[data-layout="book"]:not([data-rail]) #tabs { position: absolute; left: calc(var(--fold-x) + var(--gutter) / 2); right: var(--safe-r); bottom: 0; z-index: 5; }
+:root[data-layout="book"]:not([data-rail]) body:not(.onboarding) #view > .page.b { margin-bottom: var(--tabs-h); }
+
+/* Les panneaux montent sur la page de droite ; le fond assombrit les deux. */
+:root[data-layout="book"] .sheet { margin-left: calc(var(--fold-x) + var(--gutter) / 2); margin-right: var(--safe-r); border-inline: 1.5px solid var(--edge); }
+:root[data-layout="book"] .sheet.dialog { margin: auto calc(var(--pad) + var(--safe-r)) auto calc(var(--fold-x) + var(--gutter) / 2 + var(--pad)); }
+:root[data-layout="book"] #toast { left: calc(var(--fold-x) + (var(--fold-x) - var(--safe-r)) / 2); max-width: calc(var(--fold-x) - var(--safe-r) - 48px); }
+
+/* La séance : l'exercice sur la page de gauche, les séries, le repos et la suite sur celle de droite. */
+:root[data-layout="book"] #workout:not([hidden]) { display: grid; grid-template-columns: var(--page-a) minmax(0, 1fr); column-gap: var(--gutter);
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto; }
+:root[data-layout="book"] .w-top { grid-column: 1; grid-row: 1; padding-left: calc(var(--pad) - 6px); padding-right: 0; }
+:root[data-layout="book"] .w-pills { grid-column: 1; grid-row: 2; padding-right: 0; }
+:root[data-layout="book"] .w-body { display: contents; }
+:root[data-layout="book"] .w-page { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; overflow-y: auto; }
+:root[data-layout="book"] .w-page.a { grid-column: 1; grid-row: 3 / 6; padding: 8px 0 calc(18px + var(--safe-b)) var(--pad); }
+:root[data-layout="book"] .w-page.b { grid-column: 2; grid-row: 1 / 4; padding: calc(var(--safe-t) + 14px) var(--pad) 18px 0; }
+:root[data-layout="book"] .rest-dock { grid-column: 2; grid-row: 4; border-left: 1.5px solid var(--edge); }
+:root[data-layout="book"] .w-foot { grid-column: 2; grid-row: 5; border-left: 1px solid var(--line); }
+:root[data-layout="book"] #workout.empty-workout .w-body { display: flex; grid-column: 1; grid-row: 3; padding-right: 0; }
+:root[data-layout="book"] .w-ex-head { gap: 10px; }
+:root[data-layout="book"] .w-ex-head h2 { font-size: 50px; }
+:root[data-layout="book"] .w-ex-head .target strong { font-size: 34px; }
+
+/* L'accueil et les questions : ce qui se regarde à gauche, ce qui se touche à droite. */
+:root[data-layout="book"] body.onboarding #view { padding: 0; overflow: hidden; }
+:root[data-layout="book"] .onb { display: grid; grid-template-columns: var(--page-a) minmax(0, 1fr); gap: 0 var(--gutter); height: 100%; min-height: 0; padding: calc(var(--safe-t) + 18px) 0 calc(18px + var(--safe-b)); }
+:root[data-layout="book"] .onb-body { display: contents; }
+:root[data-layout="book"] .onb > *, :root[data-layout="book"] .onb-body > * { min-width: 0; }
+:root[data-layout="book"] .onb-foot { grid-column: 2; margin: 14px var(--pad) 0 12px; padding-bottom: 0; }
+
+:root[data-layout="book"] .onb.welcome { grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr) auto; }
+:root[data-layout="book"] .onb.welcome .intro-stage { grid-column: 1; grid-row: 1 / -1; align-self: center; max-height: 78vh; margin: 0 12px 0 var(--pad); width: calc(100% - var(--pad) - 12px); }
+:root[data-layout="book"] .onb.welcome .promises { grid-column: 2; grid-row: 2; margin: 0 var(--pad) 0 12px; gap: 18px; }
+:root[data-layout="book"] .onb.welcome .promises strong { font-size: 24px; }
+:root[data-layout="book"] .onb.welcome .onb-body > .link { grid-column: 2; grid-row: 3; margin: 16px var(--pad) 0 12px; }
+:root[data-layout="book"] .onb.welcome .onb-foot { grid-row: 5; }
+
+:root[data-layout="book"] .onb.step { grid-template-rows: auto auto auto minmax(0, 1fr) auto; }
+:root[data-layout="book"] .onb.step .onb-head { grid-column: 1; grid-row: 1; margin: 0 12px 0 calc(var(--pad) - 8px); }
+:root[data-layout="book"] .onb.step .onb-body > :nth-child(1) { grid-column: 1; grid-row: 2; margin: 18px 12px 0 var(--pad); }
+:root[data-layout="book"] .onb.step .onb-body > :nth-child(2) { grid-column: 1; grid-row: 3; margin: 18px 12px 0 var(--pad); }
+:root[data-layout="book"] .onb.step .onb-body > :nth-child(3) { grid-column: 2; grid-row: 1 / 5; margin: 0 var(--pad) 0 12px; overflow-y: auto; align-content: start; }
+:root[data-layout="book"] .onb.step .onb-foot { grid-row: 5; }
+:root[data-layout="book"] .onb.step h1 { font-size: 52px; }
+:root[data-layout="book"] .onb-live .roll { font-size: 72px; }
+
+/* ------------------------------------------------------------------------------------------------------
+   Posé à moitié plié : en haut ce qui se lit, en bas ce qui se touche. */
+:root[data-layout="table"] body:not(.onboarding) #view { display: grid; grid-template-rows: calc(var(--fold-y) - var(--gutter) / 2) minmax(0, 1fr); row-gap: var(--gutter); padding: 0; overflow: hidden; }
+:root[data-layout="table"] #view > .page { display: flex; flex-direction: column; gap: var(--gap); min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px max(var(--pad), calc((100% - var(--column)) / 2)) 14px; }
+:root[data-layout="table"] #view > .page.a { padding-top: calc(var(--safe-t) + 14px); }
+:root[data-layout="table"]:not([data-rail]) #tabs { padding-inline: max(6px, calc((100% - var(--column)) / 2)); }
+:root[data-layout="table"] body.onboarding #view { padding-inline: max(var(--pad), calc((100% - var(--column)) / 2)); }
+/* Les panneaux restent sur la moitié à plat. */
+:root[data-layout="table"] .sheet { max-height: calc(100dvh - var(--fold-y) - var(--gutter) / 2); }
+:root[data-layout="table"] .sheet-wrap:has(.sheet.dialog) { justify-content: flex-end; }
+:root[data-layout="table"] .sheet.dialog { width: auto; min-width: 380px; margin: 0 auto calc((100dvh - var(--fold-y)) / 2 - 90px); }
+
+/* ------------------------------------------------------------------------------------------------------
+   Le tableau d'affichage de la séance (posé à moitié plié, ou écran bas et large). */
+:root[data-layout="table"] .w-board, :root[data-layout="low"] .w-board { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; overflow: hidden; }
+.w-board { background: var(--slab); color: var(--on-slab); }
+.w-board.resting { background: var(--accent); color: var(--accent-ink); }
+.b-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font: 800 17px/1 var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.8; }
+.b-elapsed { font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+.b-name { font: 900 64px/1 var(--font-display); letter-spacing: 0.01em; text-transform: uppercase; flex: none; padding-top: 0.08em;   /* la place des accents */
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+/* Pendant le repos, le chrono prend la place : le nom tient sur une ligne. */
+.w-board.resting .b-name { font-size: 34px; -webkit-line-clamp: 1; line-clamp: 1; }
+.b-now, .b-rest { margin-top: auto; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.b-rest { display: none; }
+.w-board.resting .b-now { display: none; }
+.w-board.resting .b-rest { display: flex; }
+.b-big { font: 900 92px/0.9 var(--font-display); letter-spacing: 0.01em; text-transform: uppercase; white-space: nowrap; }
+.b-sub { font: 800 34px/1.05 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.b-now .b-sub { color: var(--plate-yellow); }
+.b-rest-label { font: 800 20px/1 var(--font-display); letter-spacing: 0.16em; text-transform: uppercase; }
+.b-clock { font: 900 168px/0.84 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.b-bar { height: 10px; background: rgba(20, 19, 18, 0.22); margin: 6px 0 4px; }
+.b-bar span { display: block; height: 100%; background: var(--accent-ink); transition: width 0.25s linear; }
+.b-rest .b-sub { font-size: 24px; }
+
+/* Avec le tableau, l'en-tête de l'exercice ne répète pas le nom : il garde le conseil, la dernière fois
+   et ses trois boutons, sous les séries. Le chrono est sur le tableau ; la barre de repos garde ses boutons. */
+:root[data-layout="table"] .w-body, :root[data-layout="low"] .w-body { padding-top: 10px; }
+:root[data-layout="table"] .w-ex-head, :root[data-layout="low"] .w-ex-head { order: 5; }
+:root[data-layout="table"] .w-ex-head > :is(.eyebrow, h2, .row-sub),
+:root[data-layout="low"] .w-ex-head > :is(.eyebrow, h2, .row-sub) { display: none; }
+:root[data-layout="table"] .w-title, :root[data-layout="low"] .w-title { display: none; }
+:root[data-layout="table"] .w-top, :root[data-layout="low"] .w-top { display: contents; }
+:root[data-layout="table"] .rest-row > div:first-child, :root[data-layout="low"] .rest-row > div:first-child { display: none; }
+:root[data-layout="table"] .rest-actions, :root[data-layout="low"] .rest-actions { flex: 1; }
+:root[data-layout="table"] .rest-actions .btn, :root[data-layout="low"] .rest-actions .btn { flex: 1; }
+:root[data-layout="table"] #workout.empty-workout .w-title, :root[data-layout="low"] #workout.empty-workout .w-title { display: flex; }
+
+/* Posé à moitié plié : le tableau occupe la moitié debout. */
+:root[data-layout="table"] #workout:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: calc(var(--fold-y) - var(--gutter) / 2) auto minmax(0, 1fr) auto auto; }
+:root[data-layout="table"] .w-board { grid-column: 1 / -1; grid-row: 1; padding: calc(var(--safe-t) + 18px) 28px 22px; }
+:root[data-layout="table"] .w-top > .icon-btn { grid-column: 1; grid-row: 2; margin: var(--gutter) 0 0 10px; align-self: center; }
+:root[data-layout="table"] .w-top > .btn { grid-column: 3; grid-row: 2; margin: var(--gutter) 12px 0 0; align-self: center; min-height: 40px; }
+:root[data-layout="table"] .w-pills { grid-column: 2; grid-row: 2; margin-top: var(--gutter); padding: 4px 8px; align-self: center; }
+:root[data-layout="table"] .w-body { grid-column: 1 / -1; grid-row: 3; padding-inline: max(var(--pad), calc((100% - var(--column)) / 2)); }
+:root[data-layout="table"] .rest-dock { grid-column: 1 / -1; grid-row: 4; }
+:root[data-layout="table"] .w-foot { grid-column: 1 / -1; grid-row: 5; }
+:root[data-layout="table"] :is(.rest-row, .w-foot) { padding-inline: max(var(--pad), calc((100% - var(--column)) / 2)); }
+:root[data-layout="table"] #workout.empty-workout { grid-template-rows: auto minmax(0, 1fr); }
+:root[data-layout="table"] #workout.empty-workout .w-top > * { grid-row: 1; margin-top: calc(var(--safe-t) + 8px); }
+:root[data-layout="table"] #workout.empty-workout .w-title { grid-column: 2; grid-row: 1; }
+:root[data-layout="table"] #workout.empty-workout .w-body { grid-row: 2; }
+
+/* Écran bas et large : le tableau à gauche, les commandes à droite. */
+:root[data-layout="low"] #workout:not([hidden]) { display: grid; grid-template-columns: 42% auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto auto; }
+:root[data-layout="low"] .w-board { grid-column: 1; grid-row: 1 / -1; padding: calc(var(--safe-t) + 16px) 18px calc(var(--safe-b) + 16px); }
+:root[data-layout="low"] .w-top > .icon-btn { grid-column: 2; grid-row: 1; margin: calc(var(--safe-t) + 6px) 0 0 4px; align-self: center; }
+:root[data-layout="low"] .w-top > .btn { grid-column: 4; grid-row: 1; margin: calc(var(--safe-t) + 6px) 10px 0 0; align-self: center; min-height: 40px; }
+:root[data-layout="low"] .w-pills { grid-column: 3; grid-row: 1; margin-top: calc(var(--safe-t) + 6px); padding: 4px 6px; align-self: center; }
+:root[data-layout="low"] .w-body { grid-column: 2 / -1; grid-row: 2; padding-inline: 12px; }
+:root[data-layout="low"] .rest-dock { grid-column: 2 / -1; grid-row: 3; }
+:root[data-layout="low"] .w-foot { grid-column: 2 / -1; grid-row: 4; padding-inline: 12px; }
+:root[data-layout="low"] .rest-row { padding-inline: 12px; }
+:root[data-layout="low"] .b-top { font-size: 13px; }
+:root[data-layout="low"] .b-name { font-size: 38px; -webkit-line-clamp: 3; line-clamp: 3; }
+:root[data-layout="low"] .w-board.resting .b-name { font-size: 24px; -webkit-line-clamp: 2; line-clamp: 2; }
+:root[data-layout="low"] .b-big { font-size: 38px; }
+:root[data-layout="low"] .b-sub { font-size: 24px; }
+:root[data-layout="low"] .b-clock { font-size: 104px; }
+:root[data-layout="low"] .b-rest .b-sub { font-size: 16px; white-space: normal; }
+:root[data-layout="low"] #workout.empty-workout { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); }
+:root[data-layout="low"] #workout.empty-workout .w-top > .icon-btn { grid-column: 1; }
+:root[data-layout="low"] #workout.empty-workout .w-title { grid-column: 2; grid-row: 1; align-self: center; margin-top: calc(var(--safe-t) + 6px); }
+:root[data-layout="low"] #workout.empty-workout .w-top > .btn { grid-column: 3; }
+:root[data-layout="low"] #workout.empty-workout .w-body { grid-column: 1 / -1; }
+
+/* ------------------------------------------------------------------------------------------------------
+   Fermé : l'écran est plus large qu'un iPhone mais nettement plus court. On gagne de la hauteur là où
+   elle compte : le bouton de départ visible sans faire défiler, et trois séries à l'écran pendant la séance. */
+:root[data-display="outer"][data-layout="one"] .intro-stage { max-height: 24vh; margin-top: 0; }
+:root[data-display="outer"][data-layout="one"] .onb { gap: 12px; }
+:root[data-display="outer"][data-layout="one"] .promises { gap: 9px; }
+:root[data-display="outer"][data-layout="one"] .welcome .onb-body { gap: 10px; }
+:root[data-display="outer"][data-layout="one"] .onb-foot { gap: 8px; }
+:root[data-display="outer"][data-layout="one"] body.onboarding #view { padding-bottom: 12px; }
+:root[data-display="outer"][data-layout="one"] .w-ex-head { display: contents; }
+:root[data-display="outer"][data-layout="one"] .w-ex-head > .eyebrow { display: none; }
+:root[data-display="outer"][data-layout="one"] .w-ex-head > :is(.row-sub, .target, .hint, .fine) { margin-top: -6px; }
+:root[data-display="outer"][data-layout="one"] .w-ex-head h2 { font-size: 30px; }
+:root[data-display="outer"][data-layout="one"] .w-ex-actions { order: 9; }

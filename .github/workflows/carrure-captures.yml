@@ -1,0 +1,51 @@
+# CARRURE : dépose seulement les captures d'écran (carrure/store/fr, carrure/store/en) dans la fiche App Store.
+# Ne touche à rien d'autre : ni textes, ni prix, ni build, ni envoi en vérification.
+# À lancer à la main : à chaque poussée, c'est « Carrure - fiche et mise en production » qui dépose les captures.
+# Sert surtout à remplacer des captures déposées à la main (replace = 1).
+# Rapport : branche ci-carrure-fiche (captures.txt). Il ne contient ni nom, ni adresse.
+name: Carrure - captures de la fiche
+
+on:
+  workflow_dispatch:
+    inputs:
+      replace:
+        description: "1 = remplacer aussi des captures déposées à la main"
+        required: false
+        default: ""
+
+concurrency:
+  group: carrure-fiche
+  cancel-in-progress: false
+
+jobs:
+  captures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      REPLACE: ${{ inputs.replace }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Déposer les captures
+        run: |
+          set -o pipefail
+          python3 -m pip install --quiet pyjwt cryptography
+          python3 carrure/tools/captures.py 2>&1 | tee captures.txt
+      - name: Publier le rapport dans la branche ci-carrure-fiche
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/ci" && cd "$RUNNER_TEMP/ci"
+          git init -q -b ci-carrure-fiche
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          cp "$GITHUB_WORKSPACE/captures.txt" captures.txt || true
+          echo "commit ${{ github.sha }} - $(date -u)" > run.txt
+          git add -A
+          git commit -qm "Rapport des captures Carrure"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-carrure-fiche || echo "::warning::Impossible de publier le rapport"

@@ -1,18 +1,21 @@
-// Le film de lancement de Carrure : 27 secondes, 1920 × 1080, 60 images par seconde.
-// Une seule règle visuelle : tout tombe comme de la fonte. Le zéro du prix est un disque ; il compte ce qui manque
-// (abonnement, compte, pub), se charge sur la barre, et les couleurs des disques deviennent les fonds des écrans.
+// Le film de lancement de Carrure : 31 secondes, 1920 × 1080, 60 images par seconde.
+// Il part du ras-le-bol des abonnements : les étiquettes « par mois » s'empilent, une question les arrête,
+// et le zéro du prix tombe dessus. Une seule règle visuelle : tout tombe comme de la fonte. Le zéro est un
+// disque ; il compte ce qui manque (abonnement, compte, pub), se charge sur la barre, et les couleurs des
+// disques deviennent les fonds des écrans.
 // Chaque image est une fonction de son numéro : draw(f) ne dépend d'aucune image précédente.
 // Les écrans du téléphone sont des captures de la vraie app (film/capture.mjs).
 
 const W = 1920, H = 1080;
 export const FPS = 60;
-export const DURATION = 27;
+export const PRE = 4;               // le prologue : les quatre secondes avant que le zéro tombe
+export const DURATION = PRE + 27;
 export const FRAMES = DURATION * FPS;
 
 const C = { paper: '#f0ebdf', ink: '#141312', red: '#d6302b', blue: '#1f4fd1', yellow: '#f5b914', green: '#17804a', on: '#fbf8f1', muted: '#5b564c', slate: '#3d3a36' };
 const FACE = '"Big Shoulders Display"';
 
-// ——— Le temps (secondes). Tout est posé sur une pulsation à 120 : un temps = 0,5 s. ———
+// ——— Le temps (secondes), compté à partir de la fin du prologue. Pulsation à 120 : un temps = 0,5 s. ———
 export const T = {
   drop: 0.5,                       // le zéro touche le sol
   tail: 1.5, tail2: 2.0,           // « pour t'entraîner. » puis « pour de bon. »
@@ -115,7 +118,7 @@ const PLATES = [
 const WEIGHTS = [100, 380, 620, 860];
 const SHAKE = [9, 7, 5];
 const WORD = { size: 272, base: 883 };
-const SIGN = '0 € POUR T\'ENTRAÎNER. POUR DE BON.';
+const SIGN = '0 € POUR T\'ENTRAÎNER. SANS ABONNEMENT.';
 
 let lay = null;
 function layout() {
@@ -169,6 +172,89 @@ function barbell(t, { y = BY, dx = 0, bend = 0, gear = 1, lands = T.land, clip =
   }
 }
 
+// ——— Prologue : les abonnements s'empilent, jusqu'au ras-le-bol ———
+// Des étiquettes comme on en voit dans toutes les apps, sans marque. Elles claquent de plus en plus vite ;
+// la question se pose par-dessus ; le zéro tombe et les balaie. Instants comptés depuis le début du film.
+const TICKETS = [
+  { at: 0.25, text: '9,99 € / MOIS', x: 640, y: 372, rot: -6, size: 190, fill: C.on, ink: C.ink },
+  { at: 0.80, text: 'ESSAI GRATUIT*', sub: '*PUIS 12,99 € / MOIS', x: 1260, y: 668, rot: 4, size: 150, fill: C.yellow, ink: C.ink },
+  { at: 1.25, text: 'PASSE À PREMIUM', x: 1190, y: 236, rot: -3, size: 128, fill: C.ink, ink: C.paper, badge: '1' },
+  { at: 1.60, text: '59,99 € / AN', x: 560, y: 800, rot: 7, size: 160, fill: C.blue, ink: C.on },
+  { at: 1.88, text: 'DÉBLOQUE TA SÉANCE', x: 990, y: 505, rot: -9, size: 118, fill: C.on, ink: C.ink, badge: '3' },
+  { at: 2.10, text: '-50 % AUJOURD\'HUI SEULEMENT', x: 1010, y: 925, rot: -4, size: 92, fill: C.red, ink: C.on },
+  { at: 2.28, text: 'TU ES SÛR ? -30 %', x: 430, y: 160, rot: 5, size: 108, fill: C.yellow, ink: C.ink },
+  { at: 2.42, text: 'RENOUVELLEMENT AUTO', x: 1440, y: 440, rot: 8, size: 92, fill: C.on, ink: C.ink },
+  { at: 2.54, text: '7,99 € / SEMAINE', x: 340, y: 565, rot: -11, size: 108, fill: C.ink, ink: C.paper, badge: '9' },
+  { at: 2.64, text: 'DERNIÈRE CHANCE', x: 1560, y: 830, rot: -7, size: 108, fill: C.red, ink: C.on },
+  { at: 2.72, text: 'S\'ABONNER', x: 1590, y: 120, rot: 6, size: 118, fill: C.blue, ink: C.on },
+  { at: 2.79, text: 'S\'ABONNER', x: 900, y: 705, rot: 3, size: 136, fill: C.on, ink: C.ink },
+  // la question, posée sur le tas
+  { at: 2.95, ask: ['MARRE DES', 'ABONNEMENTS ?'], x: W / 2, y: H / 2 + 6, rot: -2.5, size: 236 },
+  // pendant qu'on la lit, ça continue sur les bords
+  { at: 3.35, text: 'S\'ABONNER', x: 236, y: 968, rot: -5, size: 104, fill: C.yellow, ink: C.ink, edge: true },
+  { at: 3.65, text: 'OFFRE LIMITÉE', x: 1668, y: 1004, rot: 4, size: 96, fill: C.on, ink: C.ink, edge: true },
+  { at: 3.90, text: 'PREMIUM+', x: 170, y: 76, rot: -8, size: 100, fill: C.red, ink: C.on, edge: true }
+];
+export const ASK_AT = TICKETS.find(k => k.ask).at;
+
+function prologue(t) {
+  const p = t + PRE;
+  if (p < TICKETS[0].at || t > T.drop + 0.6) return;
+  const blast = ease.out(seg(t, T.drop, T.drop + 0.55));
+  const ix = lay[0].zx, iy = FLOOR - R;
+  // La question reste devant les étiquettes des bords : on la dessine en dernier.
+  const order = [...TICKETS.filter(k => !k.ask), ...TICKETS.filter(k => k.ask)];
+  for (const k of order) {
+    if (p < k.at) continue;
+    const i = TICKETS.indexOf(k);
+    const land = ease.out(seg(p, k.at, k.at + (k.ask ? 0.12 : 0.1)));
+    // Chaque nouvelle étiquette bouscule celles d'avant ; elles insistent ensuite, chacune à son rythme.
+    let jx = 0, jy = 0;
+    for (const later of TICKETS) {
+      if (later.at <= k.at || p < later.at) continue;
+      const d = p - later.at, a = (later.ask ? 9 : 5) * Math.exp(-22 * d);
+      jx += a * Math.sin(80 * d + i); jy += a * Math.cos(70 * d + 2 * i);
+    }
+    const nag = k.ask ? 1 : 1 + 0.022 * Math.sin(2 * Math.PI * 2.6 * (p - k.at) + i * 1.7);
+    // Le zéro tombe : tout part d'un coup, loin du point de chute.
+    let dx = k.x - ix, dy = k.y - iy;
+    const far = Math.hypot(dx, dy) || 1;
+    dx /= far; dy /= far;
+    const reach = (2300 + 90 * (i % 5)) * blast;
+    const x = k.x + jx + dx * reach, y = k.y + jy + dy * reach + 520 * blast * blast;
+    const rot = (k.rot + (i % 2 ? 1 : -1) * (110 + 12 * (i % 4)) * blast) * Math.PI / 180;
+    const s = lerp(k.ask ? 1.5 : 1.7, 1, land) * nag;
+    g.save();
+    g.translate(x, y); g.rotate(rot); g.scale(s, s);
+    if (k.ask) {
+      const size = k.size, wide = Math.max(...k.ask.map(l => widthOf(l, size, 900)));
+      const w = wide + 190, h = 0.8 * size + 0.94 * size + 150;
+      g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 18);
+      g.fillStyle = C.ink; g.fill();
+      g.lineWidth = 8; g.strokeStyle = C.paper; g.stroke();
+      const first = -h / 2 + 75 + 0.8 * size;
+      type(k.ask[0], 0, first, { size, weight: 900, color: C.paper, align: 'center' });
+      type(k.ask[1], 0, first + 0.94 * size, { size, weight: 900, color: C.yellow, align: 'center' });
+    } else {
+      const size = k.size, w = widthOf(k.text, size, 900) + 0.7 * size, h = size * 1.1 + (k.sub ? 0.46 * size : 0);
+      g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 14);
+      g.fillStyle = k.fill; g.fill();
+      g.lineWidth = 5; g.strokeStyle = C.ink; g.lineJoin = 'round'; g.stroke();
+      const base = -h / 2 + 0.15 * size + 0.8 * size;
+      type(k.text, 0, base, { size, weight: 900, color: k.ink, align: 'center' });
+      if (k.sub) type(k.sub, 0, base + 0.44 * size, { size: 0.3 * size, weight: 700, color: k.ink, align: 'center', track: 0.05 });
+      if (k.badge) {
+        // La pastille des notifications : un rappel de plus.
+        const bx = w / 2 - 8, by = -h / 2 + 8;
+        g.beginPath(); g.arc(bx, by, 40, 0, 7);
+        g.fillStyle = C.red; g.fill(); g.lineWidth = 5; g.strokeStyle = C.ink; g.stroke();
+        type(k.badge, bx, by + 21, { size: 58, weight: 900, color: C.on, align: 'center' });
+      }
+    }
+    g.restore();
+  }
+}
+
 function opening(t) {
   g.fillStyle = C.paper; g.fillRect(-60, -60, W + 120, H + 120);
   const line = lineAt(t);
@@ -182,7 +268,7 @@ function opening(t) {
   const barY = lerp(FLOOR, BY, up) - 44 * lift;
 
   if (up < 1) {
-    const half = lerp(860 * ease.out(seg(t, 0.05, 0.45)), HALF, up);
+    const half = lerp(860 * ease.out(seg(t, T.drop - 0.02, T.drop + 0.32)), HALF, up);
     g.strokeStyle = C.ink; g.lineCap = 'round'; g.lineWidth = lerp(5, 17, up);
     g.beginPath(); g.moveTo(W / 2 - half, barY); g.lineTo(W / 2 + half, barY); g.stroke();
   } else {
@@ -227,6 +313,8 @@ function opening(t) {
     const k = seg(t, T.turn + 0.1, T.turn + 0.45);
     type('CARRURE', W / 2, WORD.base + 26 * (1 - ease.out(k)), { size: WORD.size, weight, align: 'center', track: 0.01, alpha: k });
   }
+
+  prologue(t);
 
   // Le zéro : chute, deux rebonds, il roule d'un mot à l'autre, puis pivote et se glisse sur la barre.
   if (t > 0.12) {
@@ -398,7 +486,7 @@ function copy(i, t) {
   }
   if (i === 3) {
     lines(t, at, [{ text: 'UN SEUL ACHAT,' }, { text: 'FACULTATIF.' }], color, { out: T.close - 0.05 });
-    lines(t, T.close + 0.12, [{ text: 'FERMÉ D\'UN GESTE.' }, { text: 'IL NE REVIENT PAS.' }], color);
+    lines(t, T.close + 0.12, [{ text: 'PAS D\'ABONNEMENT.' }, { text: 'IL NE REVIENT PAS.' }], color);
   }
 }
 
@@ -421,7 +509,7 @@ function ending(t) {
 
 // ——— L'image f ———
 export function draw(f) {
-  const t = f / FPS;
+  const t = f / FPS - PRE;          // T compte à partir de la fin du prologue
   if (!lay) layout();
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.globalAlpha = 1;
@@ -435,6 +523,9 @@ export function draw(f) {
   // Chaque fond qui se pose secoue un peu l'image.
   let shake = 0;
   T.fields.forEach(at => { if (t >= at) shake += 12 * Math.exp(-14 * (t - at)) * Math.sin(52 * (t - at)); });
+  // Les étiquettes du prologue cognent de plus en plus fort ; la chute du zéro secoue tout.
+  if (t < T.drop) TICKETS.forEach((k, i) => { const d = t + PRE - k.at; if (d >= 0) shake += (k.ask ? 16 : 3 + 0.5 * i) * Math.exp(-20 * d) * Math.sin(70 * d); });
+  if (t >= T.drop && t < T.drop + 1) shake += 20 * Math.exp(-12 * (t - T.drop)) * Math.sin(50 * (t - T.drop));
   g.translate(0, shake);
 
   if (cur < 0) opening(t);

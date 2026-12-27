@@ -81,20 +81,30 @@ function tick() {
   if (!a) return;
   const elapsed = document.getElementById('w-elapsed');
   if (elapsed) elapsed.textContent = clock((Date.now() - new Date(a.start).getTime()) / 1000);
+  const boardTime = document.getElementById('b-elapsed');
+  if (boardTime) boardTime.textContent = elapsed?.textContent || '';
   const dock = document.getElementById('rest-dock');
   if (!dock) return;
-  if (!a.rest) { dock.hidden = true; return; }
+  const board = document.getElementById('w-board');
+  if (!a.rest) { dock.hidden = true; board?.classList.remove('resting'); return; }
   const left = restRemaining();
   if (left <= 0) {
     a.rest = null; persist();
     dock.hidden = true;
+    board?.classList.remove('resting');
     buzz('HEAVY'); beep();
     toast(t('rest.done'));
     return;
   }
+  const share = `${Math.max(0, Math.min(100, (left / a.rest.total) * 100))}%`;
   dock.hidden = false;
   dock.querySelector('.rest-time').textContent = clock(left);
-  dock.querySelector('.rest-bar span').style.width = `${Math.max(0, Math.min(100, (left / a.rest.total) * 100))}%`;
+  dock.querySelector('.rest-bar span').style.width = share;
+  if (board) {
+    board.classList.add('resting');
+    board.querySelector('.b-clock').textContent = clock(left);
+    board.querySelector('.b-bar span').style.width = share;
+  }
 }
 
 function startRest(seconds) {
@@ -137,16 +147,47 @@ function platesLine(ex, kg) {
     p.perSide.flatMap(x => Array.from({ length: x.n }, () => h('span', { class: `plate ${x.color}`, text: num(x.kg, 2) }))));
 }
 
+// Le tableau d'affichage : ce qui se lit de loin (l'exercice, la série à faire, le chrono de repos).
+// Il ne s'affiche que lorsque l'écran se partage en deux : iPhone Duo posé à moitié plié (la moitié debout
+// devient le tableau, la moitié à plat garde les commandes) ou écran bas et large. Ailleurs, l'en-tête de
+// l'exercice dit la même chose : aucune information ni aucun bouton ne dépend de la façon de tenir l'appareil.
+function board(a, item, ex) {
+  const n = item.sets.findIndex(x => !x.done);
+  const set = n >= 0 ? item.sets[n] : null;
+  const reps = repRange(item.target, ex);
+  const goal = set
+    ? (ex.unit === 'weight' && set.w !== null && set.w !== undefined ? `${weight(set.w)} × ${reps}` : `${reps}${ex.unit === 'time' ? '' : ` ${t('w.reps').toLowerCase()}`}`)
+    : '';
+  const after = a.items[a.cur + 1];
+  const big = set ? t('board.set', { n: n + 1, total: item.sets.length }) : t('board.done');
+  const sub = set ? goal : after ? t('board.then', { what: L(EX.get(after.exId).name) }) : t('board.last');
+  return h('section', { class: 'w-board iron', id: 'w-board', 'aria-label': t('board.label') },
+    h('p', { class: 'b-top' },
+      h('span', { text: t('w.position', { n: a.cur + 1, total: a.items.length }) }),
+      h('span', { id: 'b-elapsed', class: 'b-elapsed', text: '0:00' })),
+    h('h2', { class: 'b-name', text: L(ex.name) }),
+    h('div', { class: 'b-now' },
+      h('strong', { class: 'b-big', text: big }),
+      h('span', { class: 'b-sub', text: sub })),
+    h('div', { class: 'b-rest', role: 'timer', 'aria-label': t('rest.label') },
+      h('span', { class: 'b-rest-label', text: t('rest.label') }),
+      h('strong', { class: 'b-clock', text: '0:00' }),
+      h('div', { class: 'b-bar' }, h('span', {})),
+      set ? h('span', { class: 'b-sub', text: t('board.then', { what: `${t('board.set', { n: n + 1, total: item.sets.length }).toLowerCase()} · ${goal}` }) }) : null));
+}
+
 function draw() {
   const a = state.active;
   const root = clear(el());
   if (!a) { minimizeWorkout(); return; }
   if (!a.items.length) {
+    root.classList.add('empty-workout');
     root.append(topBar(a), h('div', { class: 'w-body' },
       h('p', { class: 'empty', text: t('w.empty') }),
       button(t('w.add_exercise'), addExercise, { kind: 'primary', icon: 'plus', act: 'add-exercise' })));
     return;
   }
+  root.classList.remove('empty-workout');
   a.cur = Math.max(0, Math.min(a.cur, a.items.length - 1));
   const item = a.items[a.cur];
   const ex = EX.get(item.exId);
@@ -219,11 +260,14 @@ function draw() {
         button('+15 s', () => shiftRest(15), { act: 'rest-plus' }),
         button(t('rest.skip'), () => { a.rest = null; persist(); tick(); }, { kind: 'primary', act: 'rest-skip' }))));
 
-  root.append(topBar(a), pills, h('div', { class: 'w-body' }, head, rows,
-    h('div', { class: 'w-set-actions' },
-      button(t('w.add_set'), () => { const prev = item.sets[item.sets.length - 1]; item.sets.push({ w: prev?.w ?? null, r: prev?.r ?? item.target.repMax, done: false }); persist(); draw(); }, { icon: 'plus', act: 'add-set' }),
-      item.sets.length > 1 ? button(t('w.remove_set'), () => { item.sets.pop(); persist(); draw(); }, { icon: 'minus', act: 'remove-set' }) : null),
-    platesBox), foot, dock);
+  // L'exercice d'un côté, les séries de l'autre : deux pages sur le Duo ouvert, une seule colonne ailleurs.
+  root.append(board(a, item, ex), topBar(a), pills, h('div', { class: 'w-body' },
+    h('div', { class: 'w-page a' }, head),
+    h('div', { class: 'w-page b' }, rows,
+      h('div', { class: 'w-set-actions' },
+        button(t('w.add_set'), () => { const prev = item.sets[item.sets.length - 1]; item.sets.push({ w: prev?.w ?? null, r: prev?.r ?? item.target.repMax, done: false }); persist(); draw(); }, { icon: 'plus', act: 'add-set' }),
+        item.sets.length > 1 ? button(t('w.remove_set'), () => { item.sets.pop(); persist(); draw(); }, { icon: 'minus', act: 'remove-set' }) : null),
+      platesBox)), foot, dock);
   tick();
 }
 

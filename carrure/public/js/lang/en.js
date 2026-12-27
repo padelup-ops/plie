@@ -271,6 +271,11 @@ export const EN = {
   'hint.too_easy': 'Too easy: next sets at {w}.',
   'hint.too_heavy': 'Too heavy: next sets at {w}.',
 
+  'board.label': 'Workout board',
+  'board.set': 'Set {n} of {total}',
+  'board.then': 'Up next: {what}',
+  'board.done': 'Exercise done',
+  'board.last': 'That was the last exercise.',
   'rest.label': 'Rest',
   'rest.skip': 'Skip',
   'rest.done': 'Rest over, next set.',

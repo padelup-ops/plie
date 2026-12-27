@@ -13,11 +13,12 @@ const shots = lang === 'fr' ? '../film/shots/' : `./shots-${lang}/`;
 await mkdir(dir, { recursive: true });
 
 const POSTERS = [
-  { shot: 'today', tone: ['#d6302b', '#fbf8f1'], zero: true, fr: ['€ POUR', 'T\'ENTRAÎNER.', 'POUR DE BON.'], en: ['TO TRAIN.', 'FOR GOOD.'], pre: { en: '€' } },
+  // Aucun prix sur les affiches : Apple n'en veut pas dans les captures. Les trois zéros disent la même chose.
+  { shot: 'today', tone: ['#d6302b', '#fbf8f1'], zero: true, fr: ['ABONNEMENT.', 'COMPTE.', 'PUB.'], en: ['SUBSCRIPTIONS.', 'ACCOUNTS.', 'ADS.'] },
   { shot: 'w3', tone: ['#1f4fd1', '#fbf8f1'], fr: ['CHAQUE SÉRIE', 'GUIDÉE.'], en: ['EVERY SET,', 'GUIDED.'] },
   { shot: 'progress', tone: ['#f5b914', '#141312'], fr: ['TOUT TON SUIVI,', 'SANS LIMITE.'], en: ['YOUR PROGRESS,', 'NO LIMIT.'] },
   { shot: 'recovery', tone: ['#17804a', '#fbf8f1'], fr: ['TON CORPS A', 'SON MOT À DIRE.'], en: ['YOUR BODY', 'GETS A SAY.'] },
-  { shot: 'pass-full', tone: ['#141312', '#f0ebdf'], fr: ['UN SEUL ACHAT,', 'FACULTATIF.'], en: ['ONE PURCHASE,', 'OPTIONAL.'] },
+  { shot: 'exercise', tone: ['#141312', '#f0ebdf'], fr: ['153 EXERCICES,', 'FICHE PAR FICHE.'], en: ['153 EXERCISES,', 'STEP BY STEP.'] },
   { shot: 'plan', tone: ['#f0ebdf', '#141312'], fr: ['UN PROGRAMME', 'À TA MESURE.'], en: ['A PROGRAM', 'THAT FITS YOU.'] }
 ];
 const data = async file => `data:${file.endsWith('woff2') ? 'font/woff2' : 'image/png'};base64,${(await readFile(file)).toString('base64')}`;
@@ -26,7 +27,7 @@ const font = await data(here('../public/fonts/big-shoulders-display-latin-wght-n
 const browser = await chromium.launch();
 const page = await (await browser.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 3 })).newPage();
 for (const [i, p] of POSTERS.entries()) {
-  const lines = p[lang].map((l, k) => `<span>${k === 0 && p.zero ? `${p.pre?.[lang] || ''}<i></i>` : ''}${l}</span>`).join('');
+  const lines = p[lang].map(l => `<span>${p.zero ? '<i></i>' : ''}${l}</span>`).join('');
   await page.setContent(`<!DOCTYPE html><style>
     @font-face { font-family: B; font-weight: 100 900; src: url(${font}) format('woff2-variations'); }
     * { box-sizing: border-box; margin: 0; }

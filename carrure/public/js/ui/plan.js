@@ -3,7 +3,7 @@
 
 import { toneOf, plate } from './tones.js';
 import { h, put, icon, button, iconButton, chip, segmented } from './dom.js';
-import { openSheet, screenHead, card, confirmDialog, toast } from './shell.js';
+import { openSheet, screenHead, card, confirmDialog, toast, pages } from './shell.js';
 import { t, tn, L } from '../i18n.js';
 import { state } from '../store.js';
 import { EX, EXERCISES, app, can, setProfile, regenerateProgram, editSession, startWorkout, isLightDay } from '../app.js';
@@ -156,14 +156,18 @@ function focusRow() {
 export function renderPlan(root) {
   const p = state.profile;
   const summary = [t(`goal.${p.goal}`), t(`level.${p.level}`), L(PLACES[p.place]), tn('plan.days', p.days), t('fmt.min', { n: p.duration })].join(' · ');
-  put(root,
-    screenHead(t('tab.plan'), summary),
+  // Les séances se partagent entre les deux pages ; sur un iPhone elles se suivent comme avant.
+  const cards = state.program.sessions.map((s, i) => sessionCard(s, i));
+  const half = Math.ceil(cards.length / 2);
+  put(root, pages(
+    [screenHead(t('tab.plan'), summary),
     h('div', { class: 'row-actions' },
       button(t('plan.edit'), editProfile, { icon: 'gear', act: 'edit-profile' }),
       button(t('plan.regen'), async () => {
         const ok = await confirmDialog({ title: t('plan.regen_title'), text: t('plan.regen_text'), yes: t('plan.regen') });
         if (ok) { regenerateProgram(); toast(t('plan.rebuilt')); }
       }, { icon: 'swap', act: 'regen' })),
-    state.program.sessions.map((s, i) => sessionCard(s, i)),
-    focusRow());
+    cards.slice(0, half)],
+    [cards.slice(half),
+    focusRow()]));
 }

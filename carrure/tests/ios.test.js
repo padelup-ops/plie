@@ -45,7 +45,7 @@ test('module natif : ce que la page appelle existe côté Swift', () => {
 
 test('projet Xcode : chaque fichier Swift est référencé et compilé une seule fois', () => {
   const files = readdirSync(at('ios/App/App')).filter(f => f.endsWith('.swift')).sort();
-  assert.deepEqual(files, ['AppDelegate.swift', 'CarrureStorePlugin.swift', 'MainViewController.swift', 'SceneDelegate.swift']);
+  assert.deepEqual(files, ['AppDelegate.swift', 'CarrureStorePlugin.swift', 'HingePlugin.swift', 'MainViewController.swift', 'SceneDelegate.swift']);
   const sources = /\/\* Begin PBXSourcesBuildPhase section \*\/([\s\S]*?)\/\* End PBXSourcesBuildPhase section \*\//.exec(project)[1];
   for (const f of files) {
     assert.equal(count(project, new RegExp(`isa = PBXFileReference;[^\\n]*path = ${f.replace('.', '\\.')};`, 'g')), 1, `${f} : une référence`);
@@ -57,13 +57,50 @@ test('projet Xcode : chaque fichier Swift est référencé et compilé une seule
   assert.deepEqual([...cited].filter(id => !defined.includes(id)), [], 'identifiants cités mais jamais définis');
 });
 
-test('Info.plist : aucune autorisation demandée, portrait sur iPhone, chiffrement déclaré', () => {
+test('Info.plist : aucune autorisation demandée, chiffrement déclaré, un iPhone classique reste droit', () => {
   assert.ok(!/UsageDescription/.test(plist), 'l\'app n\'utilise ni caméra, ni photos, ni position : aucune demande d\'autorisation');
   assert.match(plist, /<key>ITSAppUsesNonExemptEncryption<\/key>\s*<false\/>/);
   assert.match(plist, /<key>CFBundleDisplayName<\/key>\s*<string>Carrure<\/string>/);
   const iphone = /<key>UISupportedInterfaceOrientations<\/key>\s*<array>([\s\S]*?)<\/array>/.exec(plist)[1];
-  assert.deepEqual(iphone.match(/UIInterfaceOrientation\w+/g), ['UIInterfaceOrientationPortrait'], 'comme manifest.webmanifest');
+  // La largeur est déclarée pour l'iPhone Duo (fermé, posé en tente). Un iPhone classique est retenu en hauteur
+  // par MainViewController : sans cette retenue, l'app tournerait sur tous les iPhone.
+  assert.deepEqual(iphone.match(/UIInterfaceOrientation\w+/g),
+    ['UIInterfaceOrientationPortrait', 'UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight']);
+  const controller = read('ios/App/App/MainViewController.swift');
+  assert.match(controller, /override open var supportedInterfaceOrientations: UIInterfaceOrientationMask \{\s*return MainViewController\.isDuoScreen\([^\n]*\) \? \.allButUpsideDown : \.portrait\s*\}/,
+    'un écran qui n\'est pas celui du Duo reste en hauteur');
   assert.equal(JSON.parse(read('public/manifest.webmanifest')).orientation, 'portrait');
+});
+
+test('iPhone Duo : la même règle de taille côté Swift et côté page', () => {
+  const controller = read('ios/App/App/MainViewController.swift');
+  const rule = /return short >= (\d+) && long \/ short < ([\d.]+)/.exec(controller);
+  assert.ok(rule, 'règle de taille introuvable dans MainViewController.swift');
+  const page = /if \(short >= (\d+) && ratio < ([\d.]+)\) return 'outer';/.exec(read('public/js/display.js'));
+  assert.ok(page, 'règle de taille introuvable dans js/display.js');
+  assert.deepEqual([rule[1], rule[2]], [page[1], page[2]], 'MainViewController.swift et js/display.js ne reconnaissent pas le même écran');
+  // Ce que la règle doit donner : les deux écrans du Duo oui, aucun iPhone classique.
+  const isDuo = (w, h) => Math.min(w, h) >= Number(rule[1]) && Math.max(w, h) / Math.min(w, h) < Number(rule[2]);
+  for (const [w, h] of [[466, 678], [678, 466], [669, 951], [951, 669], [669, 871]]) assert.ok(isDuo(w, h), `${w} × ${h}`);
+  for (const [w, h] of [[375, 667], [390, 844], [414, 736], [430, 932], [440, 956]]) assert.ok(!isDuo(w, h), `${w} × ${h}`);
+});
+
+test('iPhone Duo : la charnière, de Swift jusqu\'à la page', () => {
+  const hinge = read('ios/App/App/HingePlugin.swift');
+  assert.equal(/jsName = "(\w+)"/.exec(hinge)?.[1], 'Hinge');
+  assert.ok(native.includes("nativePromise('Hinge', 'status'"), 'js/native.js demande l\'état de la charnière');
+  assert.ok(hinge.includes('CAPPluginMethod(name: "status", returnType: CAPPluginReturnPromise)') && hinge.includes('@objc func status(_ call: CAPPluginCall)'));
+  assert.ok(native.includes("Hinge?.addListener?.('change'") && hinge.includes('notifyListeners("change"'), 'évènement « change » des deux côtés');
+  assert.ok(read('ios/App/App/MainViewController.swift').includes('registerPluginInstance(HingePlugin())'), 'module présenté à Capacitor');
+  // Les quatre états envoyés par Swift sont ceux que js/display.js sait lire.
+  const sent = [...new Set([...hinge.matchAll(/action\("(\w+)"/g)].map(m => m[1]))].sort();
+  assert.deepEqual(sent, ['closed', 'none', 'open', 'partial']);
+  assert.ok(read('public/js/display.js').includes("hinge.status !== 'partial'"), 'js/display.js lit l\'état « partial »');
+  // Le code de la charnière n'existe que derrière DUO_SDK : la condition doit être posée sur la cible App,
+  // en Debug comme en Release, sinon l'app compile mais ne voit jamais la charnière.
+  assert.ok(hinge.includes('#if DUO_SDK') && hinge.includes('#available(iOS 27.1, *)'));
+  const flags = [...project.matchAll(/SWIFT_ACTIVE_COMPILATION_CONDITIONS = ([^;]+);/g)].map(m => m[1].replace(/"/g, ''));
+  assert.equal(flags.filter(f => f.split(' ').includes('DUO_SDK')).length, 2, `DUO_SDK sur la cible App, Debug et Release : ${flags.join(' | ')}`);
 });
 
 test('projet Xcode : iPhone seulement (la fiche n\'a que des captures iPhone)', () => {
@@ -83,4 +120,12 @@ test('dossier embarqué : repère posé une fois avant le script de l\'app, pas 
   assert.ok(existsSync(at('app-build/js/main.js')) && existsSync(at('app-build/js/native.js')));
   assert.ok(existsSync(at('public/sw.js')) && !existsSync(at('app-build/sw.js')), 'sw.js reste sur le site, pas dans l\'app');
   assert.equal(config.webDir, 'app-build');
+});
+
+test('version : le projet Xcode, la page des réglages et package.json disent la même', () => {
+  const versions = [...read('ios/App/App.xcodeproj/project.pbxproj').matchAll(/MARKETING_VERSION = ([\d.]+);/g)].map(m => m[1]);
+  assert.equal(versions.length, 2);
+  assert.equal(new Set(versions).size, 1, 'Debug et Release');
+  assert.match(read('public/js/ui/settings.js'), new RegExp(`settings\\.about', \\{ v: '${versions[0].replace('.', '\\.')}' \\}`));
+  assert.ok(JSON.parse(read('package.json')).version.startsWith(versions[0] + '.'));
 });

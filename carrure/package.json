@@ -1,6 +1,6 @@
 {
   "name": "carrure",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Coach de musculation gratuit pour s'entraîner, sans abonnement ni paywall imposé",
   "private": true,
   "type": "module",
@@ -13,6 +13,7 @@
     "site:build": "node scripts/build-site.mjs",
     "film:shots": "node film/capture.mjs",
     "store:shots": "node film/capture.mjs && node store/make.mjs && LOCALE=en-GB OUT=store/shots-en node film/capture.mjs && STORE_LANG=en node store/make.mjs",
+    "store:duo": "node store/duo.mjs",
     "film:build": "film/build.sh"
   },
   "engines": {

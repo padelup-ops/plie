@@ -284,6 +284,11 @@ export const FR = {
   'hint.too_easy': 'Trop facile : séries suivantes à {w}.',
   'hint.too_heavy': 'Trop lourd : séries suivantes à {w}.',
 
+  'board.label': 'Tableau de la séance',
+  'board.set': 'Série {n} sur {total}',
+  'board.then': 'Ensuite : {what}',
+  'board.done': 'Exercice terminé',
+  'board.last': 'C\'était le dernier exercice.',
   'rest.label': 'Repos',
   'rest.skip': 'Passer',
   'rest.done': 'Repos terminé, série suivante.',

@@ -2,7 +2,7 @@
 // et l'état de chaque muscle.
 
 import { h, put, icon, button, iconButton } from './dom.js';
-import { openSheet, screenHead, section, card } from './shell.js';
+import { openSheet, screenHead, section, card, pages } from './shell.js';
 import { t, tn, L } from '../i18n.js';
 import { state, update, today } from '../store.js';
 import { EX, app, nextSession, startWorkout, trainedToday, todayCheckin, isLightDay } from '../app.js';
@@ -167,14 +167,14 @@ function recoveryBlock() {
 }
 
 export function renderToday(root) {
-  put(root,
-    screenHead(t('tab.today'), dateLong(Date.now()),
+  put(root, pages(
+    [screenHead(t('tab.today'), dateLong(Date.now()),
       iconButton('gear', t('settings.title'), () => app.openSettings(), { act: 'settings' })),
     resumeBanner(),
     doneCard(),
-    sessionCard(),
-    weekStrip(),
+    sessionCard()],
+    [weekStrip(),
     checkinCard(),
     coachCards(),
-    recoveryBlock());
+    recoveryBlock()]));
 }

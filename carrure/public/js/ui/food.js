@@ -2,7 +2,7 @@
 // Des repères pour s'organiser, pas un avis médical.
 
 import { h, put, icon, button, chip, segmented } from './dom.js';
-import { openSheet, screenHead, section, card, toast } from './shell.js';
+import { openSheet, screenHead, section, card, toast, pages } from './shell.js';
 import { t, tn, L, lang } from '../i18n.js';
 import { state, update, today } from '../store.js';
 import { MEAL, MEALS } from '../app.js';
@@ -141,7 +141,7 @@ function shopping(target) {
 
 export function renderFood(root) {
   if (!hasBody(state.body)) {
-    put(root, screenHead(t('tab.food'), t('food.sub')), card({ class: 'form-card' }, bodyForm()));
+    put(root, pages(screenHead(t('tab.food'), t('food.sub')), card({ class: 'form-card' }, bodyForm())));
     return;
   }
   const target = targets(state.body, state.profile);
@@ -165,13 +165,13 @@ export function renderFood(root) {
           onclick: () => update(s => { const x = s.food[today()]; x.eaten = eaten ? x.eaten.filter(id => id !== m.id) : [...x.eaten, m.id]; }) }, icon('check', 18))));
   };
 
-  put(root,
-    screenHead(t('tab.food'), t('food.sub')),
+  put(root, pages(
+    [screenHead(t('tab.food'), t('food.sub')),
     card({ class: 'targets' },
       meter(t('food.kcal'), sum.kcal, target.kcal, 'kcal'),
       meter(t('food.protein'), sum.protein, target.protein, 'g'),
-      h('p', { class: 'fine', text: t('food.targets', { c: target.carbs, f: target.fat, m: target.maintenance }) })),
-    section(t('food.menu'),
+      h('p', { class: 'fine', text: t('food.targets', { c: target.carbs, f: target.fat, m: target.maintenance }) }))],
+    [section(t('food.menu'),
       h('p', { class: 'fine', text: t('food.menu.note', { kcal: planned.kcal, p: planned.protein }) }),
       card({ class: 'meals' }, f.plan.map(mealRow)),
       f.extra.length ? h('ul', { class: 'plain extras' }, f.extra.map((x, i) => h('li', {},
@@ -184,5 +184,5 @@ export function renderFood(root) {
       h('div', { class: 'chips' },
         chip(t('food.veg'), state.foodPrefs.veg, () => update(s => { s.foodPrefs.veg = !s.foodPrefs.veg; }), { value: 'veg' })),
       button(t('food.edit_body'), () => openSheet({ title: t('food.edit_body'), id: 'body', build: close => bodyForm(close) }), { icon: 'gear', act: 'edit-body' })),
-    h('p', { class: 'fine disclaimer', text: t('food.disclaimer') }));
+    h('p', { class: 'fine disclaimer', text: t('food.disclaimer') })]));
 }

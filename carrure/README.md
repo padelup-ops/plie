@@ -48,22 +48,23 @@ Aucune dépendance n'est nécessaire pour l'app web : `public/` se sert tel quel
 
 ```
 public/
-  index.html, css/app.css, fonts/, icons/
+  index.html, css/app.css, css/duo.css (iPhone Duo), fonts/, icons/
   js/
     core/        logique pure, testée : programme, progression, récupération, nutrition, coach, offre
     data/        153 exercices, 36 repas, schéma des muscles et du matériel
     lang/        français, anglais
     ui/          écrans (aujourd'hui, programme, exercices, progrès, nutrition, séance, réglages, Pass)
     ui/intro.js  l'ouverture animée de l'accueil ; ui/motion.js, son petit moteur de temps
-    store.js     état local (localStorage) ; native.js : achat, vibreur, veille de l'écran
+    store.js     état local (localStorage) ; native.js : achat, vibreur, veille de l'écran, charnière
+    display.js   quel écran, quelle pliure, quelle position : la mise en page qui en découle (iPhone Duo)
 scripts/         serveur local, construction de l'app iPhone et du site
 tests/           unitaires (*.test.js) et parcours navigateur (e2e.mjs)
 ios/             projet Xcode (Capacitor, Swift Package Manager)
 site/            la page d'accueil (index.html, site.css, site.js, images, film allégé)
 film/            le film de lancement : source Canvas, son, plan de montage, film fini
-store/           les affiches de la fiche App Store (fr/, en/) et le script qui les fabrique
+store/           les affiches de la fiche App Store (fr/, en/ ; iPhone Duo dans fr/duo/, en/duo/) et leurs scripts
 docs/            les textes de la fiche App Store
-tools/           fiche.py : lit l'état de la fiche côté Apple, sans rien modifier
+tools/           la fiche App Store : textes, captures, achat intégré, envoi (voir « La fiche App Store »)
 ```
 
 ## Le dessin
@@ -74,6 +75,41 @@ couleurs des disques d'haltérophilie pour reconnaître les séances : rouge pou
 poussée, bleu pour le tirage, jaune pour les jambes, vert pour le corps entier. Titres, boutons et
 chiffres en Big Shoulders Display, une police dessinée pour des enseignes. Le mode sombre est une
 ardoise : mêmes aplats, craie à la place de l'encre.
+
+## iPhone Duo
+
+L'iPhone Duo se plie : un écran extérieur quand il est fermé (466 × 678 points), un grand écran intérieur
+quand il est ouvert (951 × 669, la pliure au milieu). Carrure suit l'appareil, sans rien changer sur un
+iPhone classique. `js/display.js` déduit la mise en page de la taille de la fenêtre et de la charnière,
+et la pose sur `<html>` (`data-layout`) ; `css/duo.css` fait le reste.
+
+| Position | `data-layout` | Ce que fait l'app |
+| --- | --- | --- |
+| Fermé, tenu droit | `one` | une colonne, resserrée pour le petit écran |
+| Ouvert comme un livre | `book` | deux pages de part et d'autre de la pliure, chacune avec son défilement ; les onglets sous la page de droite |
+| Posé à moitié plié | `table` | la moitié debout affiche l'exercice, la série à venir et le chrono de repos en grand ; la moitié à plat garde les commandes |
+| Ouvert à plat, tenu droit | `one` | une colonne centrée |
+| Fermé, tenu couché | `low` | le tableau d'affichage à gauche, les séries à droite, les onglets dans la colonne du système |
+
+Les règles suivies : rien d'interactif sur la pliure, les mêmes commandes dans toutes les positions,
+aucune fonction qui dépende de la charnière (sans elle, l'app retombe sur la taille de la fenêtre).
+Chaque écran rend deux « pages » (`pages()` dans `ui/shell.js`) ; sur un iPhone classique elles
+s'enchaînent dans la même colonne, comme avant.
+
+Côté iPhone, `ios/App/App/HingePlugin.swift` lit la charnière (`onHingeChange`, iOS 27.1) et la transmet
+à la page ; le code est derrière le drapeau `DUO_SDK`, qui demande Xcode 27.1. `MainViewController`
+laisse tourner l'écran sur un Duo et garde le portrait partout ailleurs.
+
+Pour essayer dans un navigateur : donner à la fenêtre la taille d'un écran du Duo, puis annoncer la
+charnière depuis la console.
+
+```js
+__carrure.setHinge({ status: 'partial', angle: 100 })   // à moitié plié ; null pour revenir à plat
+__carrure.display()                                     // { display, fold, posture, layout, rail }
+```
+
+`npm run e2e` parcourt les cinq positions après les deux parcours iPhone. Rien de tout cela n'a pu être
+essayé sur un vrai Duo : les tailles viennent du simulateur, la mise en page est vérifiée dans Chromium.
 
 ## L'ouverture animée
 
@@ -110,11 +146,15 @@ en bas de page. La page de confidentialité est `/app/privacy.html`.
 
 ## Le film
 
-`film/out/carrure-film.mp4` : 27 secondes, 1920 × 1080, 60 images par seconde, fait avec la méthode et
-les outils de [Cinetic Studio](https://github.com/Leonxlnx/cinetic). Une seule règle visuelle : le « 0 »
-est un disque de fonte, et tout ce qui arrive à l'écran tombe comme un disque. Les écrans sont des
+`film/out/carrure-film.mp4` : 31 secondes, 1920 × 1080, 60 images par seconde, fait avec la méthode et
+les outils de [Cinetic Studio](https://github.com/Leonxlnx/cinetic). Il part du ras-le-bol des abonnements :
+pendant quatre secondes, des étiquettes « par mois », « essai gratuit* », « dernière chance » s'empilent,
+la question « Marre des abonnements ? » s'impose, puis le zéro tombe et balaie tout (aucune marque n'est
+citée). Une seule règle visuelle ensuite : le « 0 » est un disque de fonte, et tout ce qui arrive à
+l'écran tombe comme un disque. Les écrans sont des
 captures de la vraie app (`film/capture.mjs`), avec un historique de huit semaines fabriqué pour
-l'occasion et une réponse de l'App Store simulée pour l'écran du Pass. Le son est une bande originale
+l'occasion et une réponse de l'App Store simulée pour l'écran du Pass (`film/seed.mjs`, que les affiches
+iPhone Duo réutilisent). Le son est une bande originale
 synthétisée par `film/sound.py` (aucun échantillon, aucune musique sous licence).
 
 ```sh
@@ -127,9 +167,24 @@ points de contact son / image pour le contrôle.
 
 ## La fiche App Store
 
-Les textes (français et anglais), les réglages, l'achat intégré et les notes pour la vérification sont
-dans `docs/app-store.md`. `npm run store:shots` refait les affiches 1290 × 2796 de `store/fr/` et
-`store/en/` à partir de la vraie app.
+La fiche se crée à la main sur App Store Connect (l'API d'Apple ne le permet pas), l'achat intégré aussi.
+Tout le reste est déposé par le flux `.github/workflows/carrure-release.yml`, à chaque poussée sur une
+branche `claude/**` qui touche ces fichiers :
+
+| Fichier | Rôle |
+| --- | --- |
+| `tools/listing.py` | les textes (français, anglais), les adresses, les catégories, l'âge, les notes pour Apple |
+| `tools/captures.py` | dépose les affiches de `store/fr/` et `store/en/` (6,7 pouces) et, si `"duo": true`, celles de `store/*/duo/` (iPhone Duo) |
+| `tools/iap.py` | complète le Pass : textes, prix, pays, note et capture pour la vérification |
+| `tools/release.py` | catégories, prix, âge, textes, coordonnées, build ; envoie à Apple seulement si on le demande |
+| `store/release.json` | `"submit": true` envoie la version à la vérification ; `false` prépare et dit ce qui manque. `"duo": true` annonce l'iPhone Duo (description, notes pour Apple, captures Duo) : à n'allumer qu'avec un build qui contient l'adaptation |
+| `tools/fiche.py` | lit l'état du compte, sans rien modifier (utilisé par le flux TestFlight) |
+
+Le rapport de chaque passage est dans la branche `ci-carrure-release`. La « Confidentialité de l'app »
+(aucune donnée collectée) ne se déclare que sur le site d'App Store Connect. `docs/app-store.md` reprend
+ce qui se saisit à la main. `npm run store:shots` refait les affiches 1290 × 2796 à partir de la vraie app,
+`npm run store:duo` les affiches iPhone Duo 2007 × 2853 ; elles ne citent aucun prix, Apple n'en veut pas
+dans les captures. Une version déjà chez Apple ne se modifie plus : les outils le disent et ne touchent à rien.
 
 ## iPhone
 

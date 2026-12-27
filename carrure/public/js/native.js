@@ -53,6 +53,17 @@ export function priceLabel(lang) {
   return store.price || PASS.fallbackPrice[lang] || PASS.fallbackPrice.fr;
 }
 
+// La charnière de l'iPhone Duo (module natif « Hinge ») : fermé, entrouvert ou ouvert, et l'angle.
+// Sur un autre iPhone le module répond « none » ; dans un navigateur il n'existe pas. Dans les deux cas
+// l'app se comporte comme à plat : seule la mise en page dépend de la charnière, jamais une fonction.
+export async function watchHinge(onChange) {
+  if (!inApp()) return;
+  try {
+    cap().Plugins?.Hinge?.addListener?.('change', onChange);
+    onChange(await cap().nativePromise('Hinge', 'status', {}));
+  } catch { /* pas de charnière, ou module absent */ }
+}
+
 // Petit coup dans la main à la fin d'un repos ou quand une série est validée.
 export function buzz(style = 'LIGHT') {
   try {

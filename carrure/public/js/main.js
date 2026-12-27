@@ -3,7 +3,8 @@
 
 import { state, subscribe } from './store.js';
 import { app } from './app.js';
-import { initStore, hideSplash, inApp } from './native.js';
+import { initStore, hideSplash, inApp, watchHinge } from './native.js';
+import { initDisplay, setHinge, display, refreshDisplay, onDisplayChange } from './display.js';
 import { renderTabs, closeAllSheets, sheetCount } from './ui/shell.js';
 import { renderOnboarding } from './ui/onboarding.js';
 import { renderToday } from './ui/today.js';
@@ -19,6 +20,8 @@ const VIEWS = { today: renderToday, plan: renderPlan, library: renderLibrary, pr
 let tab = 'today';
 
 const view = () => document.getElementById('view');
+// Ce qui défile : l'écran entier sur un iPhone, chaque page séparément sur le Duo ouvert.
+const scrollers = () => [view(), ...view().querySelectorAll(':scope > .page')];
 
 function render() {
   applyLook();
@@ -29,16 +32,16 @@ function render() {
   }
   document.body.classList.remove('onboarding');
   renderTabs(tab, go);
-  const scroll = view().scrollTop;
+  const marks = scrollers().map(el => el.scrollTop);
   VIEWS[tab](view());
-  view().scrollTop = scroll;
+  scrollers().forEach((el, i) => { el.scrollTop = marks[i] || 0; });
 }
 
 function go(next) {
-  if (next === tab) { view().scrollTo({ top: 0 }); return; }
+  if (next === tab) { for (const el of scrollers()) el.scrollTo({ top: 0 }); return; }
   tab = next;
   render();
-  view().scrollTop = 0;
+  for (const el of scrollers()) el.scrollTop = 0;
 }
 
 Object.assign(app, {
@@ -49,9 +52,14 @@ Object.assign(app, {
 // Chaque changement de données redessine l'écran courant, sauf pendant une séance (elle se redessine elle-même).
 subscribe(() => { if (!workoutOpen()) render(); });
 
+// L'écran (iPhone, Duo fermé, Duo ouvert) est connu avant le premier dessin ; la charnière arrive ensuite.
+initDisplay();
+// D'une mise en page à l'autre, ce qui défile change : on repart du haut plutôt que d'un endroit au hasard.
+onDisplayChange((now, before) => { if (now.layout !== before.layout) for (const el of scrollers()) el.scrollTop = 0; });
 render();
 hideSplash();
 initStore();
+watchHinge(setHinge);
 
 // Hors de l'app iPhone : la page fonctionne hors ligne après la première visite.
 if (!inApp() && 'serviceWorker' in navigator && location.protocol === 'https:') {
@@ -59,4 +67,4 @@ if (!inApp() && 'serviceWorker' in navigator && location.protocol === 'https:') 
 }
 
 // Pour les tests de bout en bout : un état lisible de l'extérieur.
-Object.assign(window.__carrure ||= {}, { state, sheetCount, tab: () => tab });
+Object.assign(window.__carrure ||= {}, { state, sheetCount, tab: () => tab, display, setHinge, refreshDisplay });

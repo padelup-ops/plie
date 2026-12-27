@@ -97,6 +97,13 @@ export function screenHead(title, sub, ...actions) {
     actions.length ? h('div', { class: 'head-actions' }, actions) : null);
 }
 
+// Un écran en deux pages : côte à côte sur l'iPhone Duo ouvert (la gouttière tombe sur la pliure),
+// l'une au-dessus de l'autre quand il est posé à moitié plié, et simplement à la suite partout ailleurs.
+// Le découpage est fait par css/duo.css : sur un iPhone, ces deux enveloppes ne changent rien.
+export function pages(first, second) {
+  return [h('div', { class: 'page a' }, first), h('div', { class: 'page b' }, second)];
+}
+
 export function section(title, ...children) {
   return h('section', { class: 'block' }, title ? h('h2', { class: 'block-title', text: title }) : null, children);
 }
