@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "probe, report, create, pause ou resume"
+        description: "probe, report, create, pause, resume, etat, guard, janvier…"
         required: false
         default: "probe"
       days:

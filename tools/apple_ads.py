@@ -280,7 +280,7 @@ elif MODE == "relaunch":
         print("  état", c["name"], c["status"], c.get("servingStatus"), c.get("servingStateReasons"),
               (c.get("dailyBudgetAmount") or {}).get("amount"), "€/jour · total", (c.get("budgetAmount") or {}).get("amount"))
 
-elif MODE in ("noel", "etat"):
+elif MODE in ("noel", "etat", "janvier"):
     # Test de Noël de Foldly (24 déc. → 1er janv., heure de Paris) : une campagne aux États-Unis sur quatre mots-clés exacts,
     # et Marque relancée à petit budget. Les groupes commencent et s'arrêtent tout seuls chez Apple ; le garde-fou (mode guard)
     # ajoute le plafond de dépense. « etat » ne fait que lire. On peut relancer « noel » sans risque : rien n'est créé deux fois.
@@ -288,6 +288,14 @@ elif MODE in ("noel", "etat"):
     TEST = {"name": "Foldly – Noël (US)", "daily": "3.5", "group": "Noël (exact)", "bid": "0.25",
             "keywords": ["fold counter", "hinge counter", "fold tracker", "iphone duo"]}
     BRAND = {"name": "Foldly – Marque", "daily": "1", "group": "Marque (Noël)", "bid": "0.3", "keywords": ["foldly"]}
+    # Test de janvier (27 déc.) : après la promo, quand Foldly+ est revenu à son prix normal. Mêmes mots-clés exacts, enchère à
+    # 0,60 € au lieu de 0,25 € (le test de Noël ne s'affichait presque pas), dans les sept pays où Foldly est le plus téléchargé
+    # (la Chine exclue : Apple y demande un dossier à part). 5 €/jour pendant 7 jours ; le garde-fou plafonne la dépense.
+    JAN = {"name": "Foldly – Duo (janvier)", "daily": "5", "group": "Janvier (exact)", "bid": "0.6",
+           "countries": ["US", "GB", "DE", "JP", "FR", "AU", "CA"],
+           "keywords": ["fold counter", "hinge counter", "fold tracker", "iphone duo"]}
+    if MODE == "janvier":
+        START, END = "2027-01-02T06:00:00.000", "2027-01-09T06:00:00.000"   # UTC
     ok = True
 
     def groups_of(cid):
@@ -359,6 +367,30 @@ elif MODE in ("noel", "etat"):
             r = call("PUT", f"/campaigns/{c['id']}", {"campaign": {"dailyBudgetAmount": {"amount": spec["daily"], "currency": CUR}, "status": "ENABLED"}})
             print("  activée à", spec["daily"], "€/jour", "ÉCHEC " + str(r)[:400] if r.get("error") else "ok")
             if r.get("error"): ok = False
+    if MODE == "janvier":
+        # La campagne est créée en pause, puis activée seulement quand son seul groupe actif est le groupe daté : rien ne peut
+        # donc être diffusé avant le 2 janvier. On peut relancer ce mode sans risque, rien n'est créé deux fois.
+        t = by_name.get(JAN["name"])
+        if not t:
+            r = call("POST", "/campaigns", {"name": JAN["name"], "adamId": 6827349081, "countriesOrRegions": JAN["countries"],
+                     "dailyBudgetAmount": {"amount": JAN["daily"], "currency": CUR}, "adChannelType": "SEARCH",
+                     "supplySources": ["APPSTORE_SEARCH_RESULTS"], "billingEvent": "TAPS", "status": "PAUSED"})
+            if r.get("error"):
+                print("ÉCHEC campagne", JAN["name"], r); ok = False
+            else:
+                t = r["data"]; print("ok campagne", JAN["name"], t["id"])
+        gid = group(t["id"], JAN) if t else None
+        if gid:
+            others = [g["name"] for g in groups_of(t["id"]) if g["id"] != gid and g.get("status") != "PAUSED"]
+            fresh = next((x for x in groups_of(t["id"]) if x["id"] == gid), {})
+            if others or (fresh.get("startTime") or "")[:13] != START[:13] or (fresh.get("endTime") or "")[:13] != END[:13]:
+                print("  PAS ACTIVÉE : groupe daté non conforme", fresh.get("startTime"), fresh.get("endTime"), others); ok = False
+            elif sorted(t.get("countriesOrRegions") or []) != sorted(JAN["countries"]):
+                print("  PAS ACTIVÉE : pays non conformes", t.get("countriesOrRegions")); ok = False
+            else:
+                r = call("PUT", f"/campaigns/{t['id']}", {"campaign": {"dailyBudgetAmount": {"amount": JAN["daily"], "currency": CUR}, "status": "ENABLED"}})
+                print("  activée à", JAN["daily"], "€/jour", "ÉCHEC " + str(r)[:400] if r.get("error") else "ok")
+                if r.get("error"): ok = False
     print("ÉTAT")
     for c in call("GET", "/campaigns?limit=100").get("data", []):
         if c["name"].startswith("Foldly"):
