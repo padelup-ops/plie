@@ -27,7 +27,7 @@ enum Shot {
         #endif
     }
 
-    /// Sur le simulateur seulement : `-price "3,99 €"` donne un prix à l'écran d'achat (pas d'App Store en test).
+    /// Sur le simulateur seulement : `-price "0,99 €"` donne un prix à l'écran d'achat (pas d'App Store en test).
     static var price: String? {
         #if targetEnvironment(simulator)
         return UserDefaults.standard.string(forKey: "price")

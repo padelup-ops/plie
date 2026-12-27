@@ -63,7 +63,7 @@ targets:
         embed: true
       - package: libwebp
         product: libwebp
-    # La boutique de test : SaveGIF Pro à 3,99 €, pour essayer l'achat depuis Xcode sans App Store.
+    # La boutique de test : SaveGIF Pro à 0,99 €, pour essayer l'achat depuis Xcode sans App Store.
     scheme:
       storeKitConfiguration: SaveGIF.storekit
   SaveGIFKeyboard:

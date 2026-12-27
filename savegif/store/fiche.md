@@ -50,11 +50,11 @@ appstoreconnect.apple.com → **Apps** → **+** → **Nouvelle app**
 | Type | Non consommable |
 | Nom de référence | `SaveGIF Pro` |
 | Identifiant du produit | `com.padelup.savegif.pro` (exactement : c'est celui que l'app demande) |
-| Prix | À toi de choisir. La boutique de test du projet affiche 3,99 €. |
+| Prix | 0,99 € (France, pays de référence) : déjà réglé. |
 | Nom affiché, français et anglais | `SaveGIF Pro` |
 | Description, français (38/45) | `Clavier, stickers, éditeur, Live Photo` |
 | Description, anglais (38/45) | `Keyboard, stickers, editor, Live Photo` |
-| Capture pour la vérification | L'écran d'achat de l'app (capture `11-paywall.png` du simulateur). |
+| Capture pour la vérification | L'écran d'achat de l'app : `savegif/store/iap-review.png`. C'est le dernier champ qui manque (état « Métadonnées manquantes »). |
 
 Le premier achat intégré s'envoie avec la première version de l'app : sur la page de la version, section
 « Achats intégrés », ajoute `SaveGIF Pro` avant de soumettre.
