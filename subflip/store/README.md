@@ -26,13 +26,15 @@ App Store Connect → Apps → « + » → Nouvelle app :
 Rien d'autre n'est nécessaire pour TestFlight : ni achat intégré, ni capacité, ni capture d'écran.
 Le nom affiché peut changer plus tard ; l'identifiant de lot et le SKU sont définitifs.
 
+État : la fiche existe (nom `Subflip`, anglais des États-Unis, SKU `subflip-001`, identifiant Apple `6852589381`).
+Le rapport de `Subflip - préparation` dit `FICHE  ok 6852589381` et le groupe « Subflip interne » est créé.
+
 ### 3. TestFlight
 
 Le workflow `Subflip - TestFlight` envoie un build à chaque changement de l'app sur `main`, dès que la fiche existe
 (sans fiche, il signe l'app mais n'envoie rien). Le build apparaît dans TestFlight après 15 à 30 minutes.
-Au premier passage après la création de la fiche, le groupe « Subflip interne » est créé : il reçoit tous les
-builds. Il reste à y ajouter les testeurs (App Store Connect → TestFlight → Subflip interne → « + »), qui
-doivent être membres de l'équipe App Store Connect.
+Le groupe « Subflip interne » reçoit tous les builds. Il reste à y ajouter les testeurs (App Store Connect →
+TestFlight → Subflip interne → « + »), qui doivent être membres de l'équipe App Store Connect.
 
 L'app déclare ne pas utiliser de chiffrement soumis à déclaration (`ITSAppUsesNonExemptEncryption`), donc
 aucune question n'est posée à chaque build.
