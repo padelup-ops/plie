@@ -292,7 +292,7 @@ def page(lang, name, title, description, body, scripts=False):
     other = {"en": root + name + ".html", "fr": root + "fr/" + name + ".html"}
     head = [
         '<meta charset="utf-8">',
-        '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
+        '<meta name="viewport" content="width=device-width, initial-scale=1">',
         f"<title>{esc(title)}</title>",
         f'<meta name="description" content="{esc(description)}">',
         '<meta name="theme-color" content="#ffffff">',
