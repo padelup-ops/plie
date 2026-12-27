@@ -120,9 +120,9 @@ for b in call(f"/v1/bundleIds?filter[identifier]={BUNDLE}&limit=50").get("data",
     ident = attrs(b).get("identifier") or ""
     if ident != BUNDLE and not ident.startswith(BUNDLE + "."):
         continue
-    caps = sorted(attrs(c).get("capabilityType") or "?"
-                  for c in call(f"/v1/bundleIds/{b['id']}/bundleIdCapabilities?limit=50").get("data", []))
-    print("IDENTIFIANT", ident, "| droits :", ", ".join(caps) or "aucun")
+    r = call(f"/v1/bundleIds/{b['id']}/bundleIdCapabilities")
+    caps = sorted(attrs(c).get("capabilityType") or "?" for c in r.get("data", []))
+    print("IDENTIFIANT", ident, "| droits :", ("non lus, erreur %s" % r["error"]) if "error" in r else (", ".join(caps) or "aucun"))
     for p in call(f"/v1/bundleIds/{b['id']}/profiles?limit=20").get("data", []):
         pa = attrs(p)
         groups = "non lus"

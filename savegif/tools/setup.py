@@ -1,6 +1,7 @@
 """SAVEGIF : prépare App Store Connect avant un envoi sur TestFlight.
 
-- crée les identifiants des trois extensions (clavier, partage, stickers) s'ils manquent ;
+- crée les identifiants des trois extensions (clavier, partage, stickers) s'ils manquent, et coche sur chacun
+  le droit « App Groups » ;
 - dit si la fiche de l'app existe et dans quel état est l'achat SaveGIF Pro ;
 - crée le groupe de testeurs internes et y met les mêmes testeurs internes que Foldboard.
 
@@ -53,14 +54,27 @@ for ident, name in IDENTIFIERS:
                                                 "attributes": {"identifier": ident, "name": name, "platform": "IOS"}}})
     print("ok     identifiant créé :" if "data" in r else "ÉCHEC  identifiant :", ident, "" if "data" in r else r)
 
-# Les droits déjà cochés sur l'identifiant de l'app (le groupe d'app et iCloud se cochent dans le portail).
-if APP in existing:
-    caps = call("GET", f"/v1/bundleIds/{existing[APP]}/bundleIdCapabilities?limit=50").get("data", [])
-    kinds = sorted(c["attributes"].get("capabilityType", "") for c in caps)
-    print("       droits de l'app :", ", ".join(kinds) or "aucun")
-    for wanted, label in (("APP_GROUPS", "App Groups"), ("ICLOUD", "iCloud")):
-        if wanted not in kinds:
-            print(f"       à savoir : « {label} » n'est pas coché sur {APP} ; la signature l'ajoute si elle le peut")
+# Les droits de chaque identifiant. L'app a les siens (groupe d'app, iCloud) : on les lit sans y toucher.
+# Les trois extensions lisent la bibliothèque par le groupe d'app : sans le droit « App Groups » sur leur
+# identifiant, la signature automatique ne leur fait pas de profil (« Authentication failed », puis
+# « No profiles for … were found »). On le coche ici ; le groupe lui-même, la signature le rattache.
+existing = {b["attributes"]["identifier"]: b["id"]
+            for b in call("GET", "/v1/bundleIds?limit=200&filter[platform]=IOS").get("data", [])}
+for ident, _ in IDENTIFIERS:
+    if ident not in existing:
+        continue
+    r = call("GET", f"/v1/bundleIds/{existing[ident]}/bundleIdCapabilities")
+    if failed(r):
+        print("       droits non lus :", ident, r.get("error"))
+        continue
+    kinds = sorted(c["attributes"].get("capabilityType", "") for c in r.get("data", []))
+    print("       droits de", ident, ":", ", ".join(kinds) or "aucun")
+    if ident != APP and "APP_GROUPS" not in kinds:
+        r = call("POST", "/v1/bundleIdCapabilities", {"data": {
+            "type": "bundleIdCapabilities", "attributes": {"capabilityType": "APP_GROUPS"},
+            "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": existing[ident]}}}}})
+        print("ÉCHEC  droit « App Groups » : %s %s" % (ident, r.get("error")) if failed(r)
+              else "ok     droit « App Groups » coché : " + ident)
 
 apps = call("GET", f"/v1/apps?filter[bundleId]={APP}&limit=5").get("data", [])
 mine = [a for a in apps if a["attributes"]["bundleId"] == APP]
@@ -106,7 +120,18 @@ if group:
         print("       aucun testeur interne à reprendre : ajoute-toi dans TestFlight > Testeurs internes")
     elif not missing:
         print(f"ok     testeurs internes déjà là : {len(here)}")
+    elif here:
+        # Un groupe fait à la main, avec ses testeurs : on le laisse comme il est.
+        print(f"ok     groupe interne gardé tel quel : {len(here)} testeur(s)")
     else:
         r = call("POST", f"/v1/betaGroups/{gid}/relationships/betaTesters",
                  {"data": [{"type": "betaTesters", "id": t} for t in missing]})
-        print(f"ÉCHEC  testeurs internes {json.dumps(r)[:300]}" if failed(r) else f"ok     testeurs internes ajoutés : {len(missing)}")
+        # Le détail de l'erreur peut nommer un testeur : on n'affiche que son code (ce journal est public).
+        code = ""
+        if failed(r):
+            try:
+                code = json.loads(r.get("detail") or "{}")["errors"][0].get("code", "")
+            except (ValueError, KeyError, IndexError):
+                pass
+        print(f"ÉCHEC  testeurs internes non ajoutés : {r.get('error')} {code} ; ajoute-toi dans TestFlight > Testeurs internes"
+              if failed(r) else f"ok     testeurs internes ajoutés : {len(missing)}")
