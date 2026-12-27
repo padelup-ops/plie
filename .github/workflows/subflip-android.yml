@@ -105,6 +105,16 @@ jobs:
           flutter build appbundle --release --build-number "$VERSION_CODE" 2>&1 | tee ../bundle.log | grep -E "Built|FAILED|error:|e: |What went wrong|Exception" || true
           rm -rf "$RUNNER_TEMP/keys"
           ls -la build/app/outputs/flutter-apk/*.apk build/app/outputs/bundle/release/*.aab
+          # Google Play refuse un fichier signé avec la clé d'essai : on regarde laquelle a servi, sans afficher
+          # le certificat (ce journal est public).
+          CERT=$(keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab 2>/dev/null || true)
+          if ! echo "$CERT" | grep -q "SHA256"; then
+            echo "AAB : signature illisible" | tee ../signature.txt
+          elif echo "$CERT" | grep -q "CN=Android Debug"; then
+            echo "AAB : signé avec la clé d'essai (à ne pas déposer sur Google Play)" | tee ../signature.txt
+          else
+            echo "AAB : signé avec la clé d'envoi" | tee ../signature.txt
+          fi
 
       - name: Garder l'APK
         uses: actions/upload-artifact@v4
@@ -143,7 +153,7 @@ jobs:
           git init -q -b ci-subflip-android
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          for f in secrets.txt play.txt; do
+          for f in secrets.txt signature.txt play.txt; do
             [ -f "$GITHUB_WORKSPACE/$f" ] && cp "$GITHUB_WORKSPACE/$f" . || true
           done
           for f in flutter.log analyze.log test.log apk.log bundle.log; do
