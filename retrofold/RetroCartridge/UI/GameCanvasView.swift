@@ -108,7 +108,7 @@ struct GameCanvasView: View {
 
                                 let delta = newDate.timeIntervalSince(oldDate)
                                 if let pilot = appState.shotPilot, pilot.game === activeGame {
-                                    pilot.step(deltaTime: min(max(delta, 0), 0.05))
+                                    pilot.step(deltaTime: min(max(delta, 0), 0.05) / ShotMode.pace)
                                 } else {
                                     activeGame.update(deltaTime: min(max(delta, 0), 0.05))
                                 }

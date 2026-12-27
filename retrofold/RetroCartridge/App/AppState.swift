@@ -379,6 +379,10 @@ enum ShotMode {
         }
     }
 
+    /// « -shotPace 2 » (film only): the game the app plays by itself runs that many times slower, for a recording
+    /// that is sped back up (the simulator's recording keeps few pictures a second).
+    static let pace: Double = max(1, UserDefaults.standard.double(forKey: "shotPace"))
+
     /// Tout est débloqué pour les captures, sauf celle de la boutique (qui montre l'achat).
     /// « -shotFree YES » : rien n'est débloqué, pour voir l'app comme quelqu'un qui n'a pas RetroFold Pro.
     static var unlockAll: Bool {
