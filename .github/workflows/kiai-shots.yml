@@ -57,8 +57,12 @@ jobs:
           cd kiai && xcodegen generate && cd ..
           set -o pipefail
           xcodebuild build -project kiai/Kiai.xcodeproj -scheme Kiai -configuration Debug -sdk iphonesimulator \
-            -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee shots/build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
-          grep -n -B2 -A8 -E "error:" shots/build.log | cut -c1-500 | head -600 > shots/erreurs.txt || true
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
+            -IDEBuildingContinueBuildingAfterErrors=YES 2>&1 | tee shots/build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          # D'abord chaque erreur une seule fois, puis les mêmes avec leur contexte.
+          grep -E "error:" shots/build.log | sed "s#$PWD/##" | sort -u | cut -c1-400 | head -300 > shots/erreurs.txt || true
+          echo "----- avec le contexte -----" >> shots/erreurs.txt
+          grep -n -B2 -A8 -E "error:" shots/build.log | cut -c1-500 | head -700 >> shots/erreurs.txt || true
           grep -n -E "warning:" shots/build.log | grep "kiai/Kiai" | sort -u | cut -c1-400 | head -120 > shots/avertissements.txt || true
           tail -n 60 shots/build.log > shots/fin-build.txt
           rm -f shots/build.log

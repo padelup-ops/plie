@@ -320,6 +320,8 @@ final class Demo {
     var caption = ""
     var tech: String? = nil
     var fig: DemoFig? = nil
+    /// La tuile de la trame de points du fond, fabriquée au premier dessin (une image Core Graphics).
+    var dots: AnyObject? = nil
 
     init() {}
 

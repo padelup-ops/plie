@@ -137,7 +137,9 @@ enum SelfTest {
 
     /// La photo remise droite et réduite, en octets BGRA.
     private static func upright(_ image: UIImage, longSide: CGFloat) -> (image: CGImage, bytes: [UInt8], width: Int, height: Int)? {
-        let k = min(1, longSide / max(image.size.width, image.size.height))
+        // Ni trop grande (le suivi n'y gagne rien), ni trop petite (les effets y seraient grossiers).
+        let long = max(image.size.width, image.size.height)
+        let k = min(max(long, 960), longSide) / long
         let w = max(2, Int((image.size.width * k).rounded())), h = max(2, Int((image.size.height * k).rounded()))
         var bytes = [UInt8](repeating: 0, count: w * h * 4)
         let made: CGImage? = bytes.withUnsafeMutableBytes { raw in

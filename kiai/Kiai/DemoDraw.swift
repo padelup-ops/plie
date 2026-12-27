@@ -44,10 +44,11 @@ func drawHand(_ g: CGContext, _ pts: [Vec], _ color: CGColor, _ lw: Double) {
 }
 
 extension Demo {
-    /// La tuile de la trame de points, fabriquée une fois.
+    /// La tuile de la trame de points, fabriquée une fois et gardée dans `dots`.
     /// Peinte dans son repère d'origine (y vers le haut) : posée en tuiles dans un contexte retourné,
     /// chaque point retombe aux mêmes coordonnées que sur le canevas d'origine.
-    private static let dotsTile: CGImage? = {
+    private func dotsTile() -> CGImage? {
+        if let d = dots { return (d as! CGImage) }
         let n = Int(Demo.DOT_TILE)
         guard let space = CGColorSpace(name: CGColorSpace.sRGB),
               let x = CGContext(data: nil, width: n, height: n, bitsPerComponent: 8, bytesPerRow: 0,
@@ -59,8 +60,10 @@ extension Demo {
             x.addEllipse(in: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
         }
         x.fillPath()
-        return x.makeImage()
-    }()
+        let tile = x.makeImage()
+        dots = tile
+        return tile
+    }
 
     /// Une passe du mannequin d'une seule couleur, en pixels de la scène, épaissie de `grow` pixels.
     func paint(in g: CGContext, color: CGColor, grow: Double) {
@@ -110,7 +113,7 @@ extension Demo {
                                  endCenter: pt(bg.centre), endRadius: CGFloat(bg.r1),
                                  options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
         }
-        if let tile = Demo.dotsTile {
+        if let tile = dotsTile() {
             g.draw(tile, in: CGRect(x: 0, y: 0, width: Demo.DOT_TILE, height: Demo.DOT_TILE), byTiling: true)
         }
         g.restoreGState()

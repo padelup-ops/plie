@@ -68,6 +68,8 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
         guard let input = try? AVCaptureDeviceInput(device: camera) else { return .busy }
         session.beginConfiguration()
         defer { session.commitConfiguration() }
+        // La caméra ne touche pas aux réglages du son : sans micro, elle n'en a pas besoin, et le son de l'appli continue.
+        session.automaticallyConfiguresApplicationAudioSession = false
         if session.canSetSessionPreset(.hd1280x720) { session.sessionPreset = .hd1280x720 }
         for old in session.inputs { session.removeInput(old) }
         guard session.canAddInput(input) else { return .busy }
