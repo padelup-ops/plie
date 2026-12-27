@@ -27,6 +27,28 @@ enum Shot {
         #endif
     }
 
+    /// Sur le simulateur seulement : `-demo 1` ne garde que les GIFs de démonstration. C'est le mode des captures
+    /// de la fiche App Store, où le GIF d'un tiers n'a rien à faire.
+    static var demoOnly: Bool {
+        #if targetEnvironment(simulator)
+        return UserDefaults.standard.bool(forKey: "demo")
+        #else
+        return false
+        #endif
+    }
+
+    /// Captures de la fiche : la collection de démonstration prend le nom de la langue de la capture
+    /// (l'auto-test l'a créée en français).
+    @MainActor static func localizeDemo() {
+        guard demoOnly, !route.isEmpty, route != "selftest" else { return }
+        let name = tr("Reactions", "Réactions")
+        for var item in Library.shared.items where !item.collections.isEmpty && item.collections != [name] {
+            item.collections = [name]
+            LibraryFiles.shared.save(item)
+        }
+        Library.shared.reload()
+    }
+
     /// Sur le simulateur seulement : `-price "0,99 €"` donne un prix à l'écran d'achat (pas d'App Store en test).
     static var price: String? {
         #if targetEnvironment(simulator)
@@ -138,7 +160,10 @@ struct SaveGIFApp: App {
         // Les aperçus sont muets : ils ne coupent pas la musique de l'utilisateur.
         try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
         // SaveGIF Pro : le prix, et ce qui est déjà acheté (aussi quand un raccourci lance l'app en arrière-plan).
-        Task { @MainActor in ProStore.shared.start() }
+        Task { @MainActor in
+            ProStore.shared.start()
+            Shot.localizeDemo()
+        }
     }
 
     var body: some Scene {

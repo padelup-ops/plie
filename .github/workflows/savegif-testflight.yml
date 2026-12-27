@@ -112,6 +112,14 @@ jobs:
           APP="$RUNNER_TEMP/SaveGIF.xcarchive/Products/Applications/SaveGIF.app"
           ls "$APP" "$APP/PlugIns"
           du -sh "$APP" || true
+          # L'app est pour iPhone seulement. Si l'iPad s'y glisse, Apple refuse le build à l'envoi (il exige alors
+          # les quatre orientations) : autant s'arrêter ici, avant de signer.
+          family=$(/usr/libexec/PlistBuddy -c "Print :UIDeviceFamily" "$APP/Info.plist" | tr -d ' \n')
+          echo "appareils visés : $family"
+          if [ "$family" != "Array{1}" ]; then
+            echo "::error::SaveGIF doit viser l'iPhone seul (UIDeviceFamily = 1). Vérifie TARGETED_DEVICE_FAMILY dans chaque cible de savegif/project.yml."
+            exit 1
+          fi
           cat > "$RUNNER_TEMP/extension.entitlements" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -205,7 +213,21 @@ jobs:
 
       - name: Afficher les erreurs de signature ou d'envoi
         if: failure()
-        run: grep -n -E "error:|Error|failed" archive.log export-local.log export.log 2>/dev/null | head -60 || true
+        run: |
+          grep -n -E "error:|Error|failed" archive.log export-local.log export.log 2>/dev/null | head -60 || true
+          # Le détail que Xcode garde sur un échec de signature : seulement les adresses demandées, le code de
+          # réponse et le message d'erreur. Ce journal est public : toute ligne qui porte un nom, une adresse ou
+          # un jeton est écartée (les réponses d'Apple nomment la personne qui a demandé le certificat).
+          logs=$(grep -o '/[^"]*\.xcdistributionlogs' export-local.log export.log 2>/dev/null | tail -1 | cut -d: -f2-)
+          if [ -d "$logs" ]; then
+            ls "$logs"
+            cat "$logs"/*.log 2>/dev/null \
+              | grep -E "Sending request [^ ]+ to <https://|^Method: |urlEncodedQueryParams| status code: |\"(status|code|title|detail)\" *:|Error Domain=(DeveloperAPIService|IDEProfileLocator|IDEDistribution[A-Za-z]*)ErrorDomain" \
+              | grep -v -i -E "name|requester|e-?mail|phone|@|Distribution:|Development:|Authorization|Bearer [A-Za-z0-9]|cookie|eyJ[A-Za-z0-9_-]{8}" \
+              | sed -E "s/^.*Sending request [^ ]+ to <(https:[^>]+)>.*$/demande : \\1/; s/[Tt]eam [“\"'][^”\"']*[”\"']/team <equipe>/g; s/[A-Z0-9]{10}/<id>/g; s/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/<uuid>/g; s#/Users/[^/ ]+#/Users/<moi>#g; s/^[0-9-]+ [0-9:.]+ [+-][0-9]+ +//" \
+              | cut -c1-420 | head -300 > signature-detail.txt || true
+            wc -l signature-detail.txt
+          fi
 
       - name: Garder les symboles du build (pour lire une pile d'appels après un plantage)
         if: always()
@@ -225,7 +247,7 @@ jobs:
           git init -q -b ci-savegif-logs
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          for f in fiche.txt; do [ -f "$GITHUB_WORKSPACE/$f" ] && cp "$GITHUB_WORKSPACE/$f" .; done
+          for f in fiche.txt signature-detail.txt; do [ -f "$GITHUB_WORKSPACE/$f" ] && cp "$GITHUB_WORKSPACE/$f" .; done
           for f in build.log archive.log export-local.log export.log; do
             if [ -f "$GITHUB_WORKSPACE/$f" ]; then
               grep -n -B2 -A6 -E "error:" "$GITHUB_WORKSPACE/$f" | head -1500 > "erreurs-${f%.log}.txt" || true

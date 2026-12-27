@@ -9,6 +9,11 @@ on:
     branches: ["claude/**"]
     paths:
       - "savegif/**"
+      # La fiche App Store, ses outils, le site et le film ne changent pas l'app : pas de compilation pour eux.
+      - "!savegif/store/**"
+      - "!savegif/film/**"
+      - "!savegif/site/**"
+      - "!savegif/tools/*.py"
       - ".github/workflows/savegif-shots.yml"
   workflow_dispatch:
     inputs:
@@ -20,6 +25,10 @@ on:
         description: "Langue (fr ou en)"
         required: false
         default: "fr"
+      store:
+        description: "1 = captures pour la fiche App Store : GIFs de démonstration seulement, en français et en anglais (sans répétition TestFlight)"
+        required: false
+        default: ""
 
 concurrency:
   group: savegif-shots-${{ github.ref }}
@@ -34,6 +43,7 @@ jobs:
     env:
       ROUTES: ${{ inputs.routes || 'home find detail editor sticker library search keyboard share settings paywall' }}
       SHOT_LANG: ${{ inputs.lang || 'fr' }}
+      STORE: ${{ inputs.store }}
       BID: com.padelup.savegif
     steps:
       - uses: actions/checkout@v5
@@ -96,7 +106,10 @@ jobs:
           xcrun simctl privacy "$UDID" grant photos-add "$BID" || true
       - name: Auto-test dans l'app
         run: |
-          xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -shot selftest > /dev/null 2>&1 || true
+          # Pour la fiche App Store, l'auto-test ne va pas chercher de post sur X : la bibliothèque ne contient
+          # que les GIFs de démonstration.
+          DEMO=""; [ "$STORE" = "1" ] && DEMO="-demo 1"
+          xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -shot selftest $DEMO > /dev/null 2>&1 || true
           DATA=$(xcrun simctl get_app_container "$UDID" "$BID" data 2>/dev/null || true)
           # L'app écrit « fini.txt » quand elle a tout essayé (dix minutes au plus).
           for I in $(seq 1 150); do
@@ -109,7 +122,24 @@ jobs:
           # Si l'app s'est arrêtée toute seule, son rapport d'arrêt.
           cp ~/Library/Logs/DiagnosticReports/SaveGIF* shots/ 2>/dev/null || true
           cat shots/selftest/selftest.txt 2>/dev/null || true
+      - name: Capturer pour la fiche App Store (GIFs de démonstration, français et anglais)
+        if: env.STORE == '1'
+        run: |
+          for L in fr en; do
+            mkdir -p "shots/store/$L"
+            N=0
+            for R in home detail keyboard editor sticker library search settings; do
+              N=$((N+1))
+              xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+              xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($L)" -shot "$R" -demo 1 > /dev/null 2>&1 || true
+              case "$R" in sticker) sleep 20 ;; *) sleep 8 ;; esac
+              xcrun simctl io "$UDID" screenshot "shots/store/$L/$(printf %02d $N)-$R.png" 2>>shots/erreurs-captures.txt || true
+            done
+          done
+          cp ~/Library/Logs/DiagnosticReports/SaveGIF* shots/ 2>/dev/null || true
+          ls -la shots/store/fr shots/store/en
       - name: Capturer
+        if: env.STORE != '1'
         run: |
           N=0
           for R in $ROUTES; do
@@ -126,6 +156,7 @@ jobs:
       # compile-t-elle, l'archive contient-elle les trois extensions, les droits s'y posent-ils ?
       # (Le vrai envoi, savegif-testflight.yml, ne part que de main.)
       - name: Répéter l'envoi TestFlight (sans signer ni envoyer)
+        if: env.STORE != '1'
         run: |
           R=shots/repetition.txt
           : > "$R"
