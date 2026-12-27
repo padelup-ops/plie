@@ -164,6 +164,18 @@ jobs:
                 sleep 2
               done
               shoot "shots/$KIND-00-autotest"
+              if [ -z "$DATA" ] || [ ! -f "$DATA/Documents/selftest/done.txt" ]; then
+                # L'autotest n'est pas allé au bout : s'il a planté, le rapport du simulateur dit où.
+                echo "$KIND : l'autotest ne s'est pas terminé" >> shots/simulateur.txt
+                sleep 8
+                REPORT=$(ls -t "$HOME"/Library/Logs/DiagnosticReports/Kiai*.ips 2>/dev/null | head -1)
+                if [ -n "$REPORT" ]; then
+                  python3 kiai/tools/plantage.py "$REPORT" > shots/plantage.txt 2>&1 || head -c 20000 "$REPORT" > shots/plantage.txt
+                else
+                  echo "aucun rapport de plantage" > shots/plantage.txt
+                  ls -t "$HOME"/Library/Logs/DiagnosticReports 2>/dev/null | head -10 >> shots/plantage.txt
+                fi
+              fi
               if [ -n "$DATA" ] && [ -d "$DATA/Documents/selftest" ]; then
                 cp -R "$DATA/Documents/selftest/." shots/ 2>/dev/null || true
                 echo "$KIND" > shots/autotest-fait.txt

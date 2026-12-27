@@ -26,15 +26,18 @@ enum SelfTest {
         try? FileManager.default.removeItem(at: dir)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         var lines: [String] = []
-        if wants("sonde") { lines.append(contentsOf: probe()) }
-        if dojo.renderer == nil { lines.append("rendu : Metal n'a pas démarré (programmes refusés ?)") }
-        if wants("demo") { lines.append(contentsOf: demo(dojo, dir)) }
-        if wants("mains") { lines.append(contentsOf: hands(dojo, dir)) }
-        if wants("film") { lines.append(contentsOf: film(dojo, dir)) }
-        let text = lines.joined(separator: "\n")
-        try? text.write(to: dir.appendingPathComponent("rapport.txt"), atomically: true, encoding: .utf8)
+        // Le compte rendu est réécrit après chaque partie : si l'appli s'arrête en route, ce qui précède reste.
+        func note(_ more: [String]) {
+            lines.append(contentsOf: more)
+            try? lines.joined(separator: "\n").write(to: dir.appendingPathComponent("rapport.txt"), atomically: true, encoding: .utf8)
+        }
+        if wants("sonde") { note(probe()) }
+        if dojo.renderer == nil { note(["rendu : Metal n'a pas démarré (programmes refusés ?)"]) }
+        if wants("demo") { note(demo(dojo, dir)) }
+        if wants("mains") { note(hands(dojo, dir)) }
+        if wants("film") { note(film(dojo, dir)) }
         try? "ok".write(to: dir.appendingPathComponent("done.txt"), atomically: true, encoding: .utf8)
-        return text
+        return lines.joined(separator: "\n")
     }
 
     /// Un tirage au hasard reproductible : les mêmes images à chaque essai.
@@ -93,16 +96,26 @@ enum SelfTest {
     /// (film.mp4), et l'on note sa durée, sa taille et ses pistes.
     private static func film(_ dojo: Dojo, _ dir: URL) -> [String] {
         guard let renderer = dojo.renderer else { return ["film : pas de rendu"] }
+        // Chaque étape franchie est notée aussitôt : si l'appli s'arrête, on sait où.
+        var steps: [String] = []
+        func mark(_ step: String) {
+            steps.append(step)
+            try? steps.joined(separator: "\n").write(to: dir.appendingPathComponent("film-etapes.txt"), atomically: true, encoding: .utf8)
+        }
         let W = 1280, H = 900
         dojo.offscreen(width: W, height: H, points: CGSize(width: 951, height: 669))
         dojo.setMode(.demo)
         // La fusion : deux orbes, la charge, puis le tir.
         dojo.demo.seek(33.6)
         dojo.engine.reset()
+        mark("démonstration placée")
         dojo.sound.start()
         let sound = dojo.sound.format
+        mark("moteur audio demandé : \(sound.map { "\($0.sampleRate) Hz, \($0.channelCount) canaux" } ?? "à l'arrêt")")
         guard dojo.recorder.start(width: W, height: H, sound: sound) else { return ["film : l'enregistreur n'a pas démarré"] }
+        mark("enregistreur démarré")
         dojo.sound.onBuffer = { buffer, when in dojo.recorder.add(buffer, when) }
+        mark("écoute du son posée")
         let begin = CACurrentMediaTime()
         var last = begin, frames = 0
         while CACurrentMediaTime() - begin < 3 {
@@ -111,9 +124,11 @@ enum SelfTest {
             last = now
             renderer.commit(drawable: nil, wait: true) { dojo.recorder.add($0) }
             frames += 1
+            if frames <= 3 || frames % 30 == 0 { mark("image \(frames)") }
             Thread.sleep(forTimeInterval: 0.012)
         }
         dojo.sound.onBuffer = nil
+        mark("\(frames) images, fermeture demandée")
         let facts = FilmFacts()
         let done = DispatchSemaphore(value: 0)
         let kept = dir.appendingPathComponent("film.mp4")

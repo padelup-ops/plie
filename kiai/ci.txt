@@ -3,7 +3,7 @@
 # routes : les écrans à capturer. écran[:instant de la démo][+pli] ; +pli = iPhone Duo posé à demi ouvert.
 # selftest : ce que l'appli rend elle-même (sonde, demo, mains, film), ou tout.
 # photos : adresses de photos de mains pour essayer le suivi sur le Mac (récupérées au moment du job). Vide : pas d'essai.
-devices=duo iphone ipad
-routes=home demo:4.3 demo:69 panel demo:59+pli
-selftest=sonde,demo,film
+devices=duo
+routes=home
+selftest=sonde,film
 photos=
