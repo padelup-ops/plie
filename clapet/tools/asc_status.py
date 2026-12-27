@@ -140,3 +140,8 @@ if os.environ.get("PROBE") == "1":
         shots = [x["attributes"].get("screenshotDisplayType") for x in call(f"/v1/appStoreVersionLocalizations/{l['id']}/appScreenshotSets?limit=50").get("data", [])]
         films = [x["attributes"].get("previewType") for x in call(f"/v1/appStoreVersionLocalizations/{l['id']}/appPreviewSets?limit=50").get("data", [])]
         print("JEUX", v["attributes"].get("versionString"), l["attributes"].get("locale"), "captures", shots, "aperçus", films)
+        if l["attributes"].get("locale") == "en-US":      # ce qu'Apple dit de chaque aperçu déposé
+            for x in call(f"/v1/appStoreVersionLocalizations/{l['id']}/appPreviewSets?limit=50&include=appPreviews").get("included", []):
+                a = dict(x.get("attributes") or {})
+                a.pop("uploadOperations", None)
+                print("APERCU", json.dumps(a, ensure_ascii=False)[:1500])
