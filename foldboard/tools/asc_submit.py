@@ -38,16 +38,28 @@ if os.environ.get("REVIEW_NOTES"):
     with open(os.path.join(ROOT, os.environ["REVIEW_NOTES"]), encoding="utf-8") as f:
         REVIEW_NOTES = json.load(f)["reviewNotes"]
 
-token = jwt.encode(
-    {"iss": os.environ["ASC_ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time()) + 1200, "aud": "appstoreconnect-v1"},
-    os.environ["ASC_PRIVATE_KEY"], algorithm="ES256", headers={"kid": os.environ["ASC_KEY_ID"], "typ": "JWT"})
+token, token_made = None, 0
+
+
+def bearer():
+    """Le jeton d'accès, refait toutes les dix minutes (Apple n'en accepte pas de plus de vingt) : l'attente du
+    traitement des aperçus vidéo peut durer plus longtemps."""
+    global token, token_made
+    if token is None or time.time() - token_made > 600:
+        token_made = int(time.time())
+        token = jwt.encode(
+            {"iss": os.environ["ASC_ISSUER_ID"], "iat": token_made, "exp": token_made + 1200, "aud": "appstoreconnect-v1"},
+            os.environ["ASC_PRIVATE_KEY"], algorithm="ES256", headers={"kid": os.environ["ASC_KEY_ID"], "typ": "JWT"})
+    return token
+
+
 problems = []
 
 
 def call(method, path, body=None):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(API + path if path.startswith("/") else path, data=data, method=method,
-                                 headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
+                                 headers={"Authorization": "Bearer " + bearer(), "Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req) as r:
             raw = r.read()
@@ -286,7 +298,7 @@ if PREVIEWS:
                 waiting_ids.append((pid, f"{kind} {locale}"))
     # Apple traite chaque film (quelques minutes) : la version ne part qu'une fois tous prêts.
     pending = []
-    for attempt in range(150):
+    for attempt in range(270):
         states, errors = {}, {}
         for pid, label in waiting_ids:
             a = call("GET", f"/v1/appPreviews/{pid}").get("data", {}).get("attributes", {})
