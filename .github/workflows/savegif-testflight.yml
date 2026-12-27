@@ -112,6 +112,14 @@ jobs:
           APP="$RUNNER_TEMP/SaveGIF.xcarchive/Products/Applications/SaveGIF.app"
           ls "$APP" "$APP/PlugIns"
           du -sh "$APP" || true
+          # L'app est pour iPhone seulement. Si l'iPad s'y glisse, Apple refuse le build à l'envoi (il exige alors
+          # les quatre orientations) : autant s'arrêter ici, avant de signer.
+          family=$(/usr/libexec/PlistBuddy -c "Print :UIDeviceFamily" "$APP/Info.plist" | tr -d ' \n')
+          echo "appareils visés : $family"
+          if [ "$family" != "Array{1}" ]; then
+            echo "::error::SaveGIF doit viser l'iPhone seul (UIDeviceFamily = 1). Vérifie TARGETED_DEVICE_FAMILY dans chaque cible de savegif/project.yml."
+            exit 1
+          fi
           cat > "$RUNNER_TEMP/extension.entitlements" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
