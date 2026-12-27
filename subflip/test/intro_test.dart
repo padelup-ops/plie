@@ -154,4 +154,29 @@ void main() {
     expect(find.byType(Intro), findsNothing);
     expect(find.byType(HomeScreen), findsOneWidget);
   });
+
+  // Avec INTRO_FRAMES=/chemin et --update-goldens : la présentation image par image (20 par seconde), pour
+  // en faire un film et la regarder bouger.
+  testWidgets('film de la présentation', skip: Platform.environment['INTRO_FRAMES'] == null, (tester) async {
+    final dir = Platform.environment['INTRO_FRAMES'];
+    await firstLaunch(tester);
+    var n = 0;
+    Future<void> film(int milliseconds) async {
+      for (var t = 0; t < milliseconds; t += 50) {
+        await tester.pump(const Duration(milliseconds: 50));
+        final name = (n++).toString().padLeft(4, '0');
+        await expectLater(find.byType(SubflipApp), matchesGoldenFile(Uri.file('$dir/$name.png')));
+      }
+    }
+
+    await film(2600);
+    await tester.tap(find.text('Continue'));
+    await film(2600);
+    await tester.tap(find.text('Continue'));
+    await film(2400);
+    await tester.tap(find.text('Continue'));
+    await film(2200);
+    await tester.tap(find.text('Get started'));
+    await film(1600);
+  });
 }
