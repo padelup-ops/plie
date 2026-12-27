@@ -449,9 +449,9 @@ else:
 # Vérifié avant toute demande de vérification : un achat incomplet ne doit pas laisser une demande à moitié faite.
 # Les refus d'Apple qui ne se lèvent que sur le site App Store Connect (rien de tout cela n'est ouvert à la clé d'API).
 MANUAL = {
-    "APP_DATA_USAGES_REQUIRED": "Confidentialité de l'app : répondre « Aucune donnée collectée », puis Publier.",
-    "SECURITYASF": "le formulaire de conformité sur la sécurité, demandé à la première soumission d'une app.",
-    "AIGENERATE": "le formulaire de conformité sur les contenus générés par IA, demandé à la première soumission d'une app.",
+    "APP_DATA_USAGES_REQUIRED": "Confidentialité de l'app : répondre (aucune donnée collectée), puis Publier.",
+    "SECURITYASF": "page « Conformité de l'app » (App Compliance), déclaration Security Assessment pour la Chine continentale.",
+    "AIGENERATE": "page « Conformité de l'app » (App Compliance), déclaration AI-Generated Content pour la Chine continentale.",
     "SCREENSHOT_REQUIRED.IMESSAGE": "rien : relancer tools/captures.py, qui dépose la capture de l'extension iMessage.",
 }
 IN_SUBMISSION = ("READY_FOR_REVIEW", "WAITING_FOR_REVIEW", "IN_REVIEW")

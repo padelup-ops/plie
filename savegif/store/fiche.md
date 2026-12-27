@@ -201,8 +201,23 @@ Coordonnées de contact : les mêmes que pour tes autres apps. Pas de compte de 
 - **Captures d'écran** : faites. Cinq affiches par langue (`savegif/store/fr` et `en`, 1290 × 2796), composées
   par `savegif/store/make.mjs` à partir de captures du simulateur prises avec les seuls GIFs de démonstration
   (flux « SaveGIF - captures » lancé avec `store=1`). `savegif/tools/captures.py` les dépose sur la fiche.
-- **Un build envoyé à TestFlight** et essayé sur un vrai iPhone : le détourage, les étiquettes de contenu, le clavier
-  dans une autre app, le partage depuis X, iCloud et l'envoi vers WhatsApp ne se vérifient pas sur le simulateur.
+  Une sixième affiche par langue (`fr/imessage`, `en/imessage`) va dans le jeu de l'extension iMessage : Apple
+  refuse l'envoi d'une app qui embarque un tiroir de stickers sans capture de ce type.
+- **Build** : fait. Le build 7 est sur TestFlight, essayé sur iPhone, et rattaché à la version 1.0.
+- **Achat SaveGIF Pro** : prêt à partir en vérification avec la version (175 pays, capture, note).
+- **Trois réponses à donner sur le site App Store Connect** : Apple refuse l'envoi tant qu'elles manquent, et la
+  clé d'API n'y a pas accès.
+  1. *Confidentialité de l'app* (menu de gauche de la fiche) : répondre comme au point 7, puis **Publier**.
+  2. *Conformité de l'app* (page « App Compliance »), déclaration **Security Assessment** pour la Chine
+     continentale : l'app a-t-elle des fonctions soumises à une évaluation de sécurité (par exemple diffuser du
+     contenu généré par IA ou synthétique) ?
+  3. Même page, déclaration **AI-Generated Content** pour la Chine continentale : l'app propose-t-elle un
+     service d'IA générative (assistant conversationnel, génération d'images ou de vidéos) ?
+  Ce que fait SaveGIF, pour répondre juste : aucune IA générative, aucun contenu créé par l'app. Le détourage
+  des stickers isole un sujet déjà présent dans l'image, sur l'appareil. Ces déclarations t'engagent : c'est à
+  toi de les valider.
+- **Envoi** : flux « SaveGIF - fiche » lancé avec `submit=1` (ou `"submit": true` dans `store/release.json`).
+  Il joint la version et l'achat à la même demande, et la version sort dès l'accord d'Apple (`"release": "auto"`).
 
 ## Le risque à connaître
 
