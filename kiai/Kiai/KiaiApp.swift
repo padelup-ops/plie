@@ -1,96 +1,82 @@
-import Metal
 import SwiftUI
 import UIKit
-import Vision
 
-// Première version : une simple sonde, pour vérifier la chaîne de compilation et ce que savent faire les simulateurs
-// (tailles d'écran, Metal, Vision, police). L'appli elle-même arrive dans les fichiers suivants.
+// Le point d'entrée. En temps normal : l'accueil. Les captures automatiques passent des arguments de lancement
+// pour ouvrir un écran précis (`-shot`) ou faire rendre à l'appli ses propres images d'essai (`-selftest`).
 
 @main
 struct KiaiApp: App {
+    @StateObject private var dojo = Dojo()
+    @Environment(\.scenePhase) private var phase
+
     var body: some Scene {
-        WindowGroup { ProbeView() }
+        WindowGroup {
+            Group {
+                if let names = Launch.selftest {
+                    SelfTestView(names: names)
+                } else {
+                    RootView().onAppear { Launch.open(dojo) }
+                }
+            }
+            .environmentObject(dojo)
+            .preferredColorScheme(.dark)
+            .statusBarHidden(true)
+            .persistentSystemOverlays(.hidden)
+            .onChange(of: phase) { _, now in dojo.setActive(now == .active) }
+        }
     }
 }
 
-struct ProbeView: View {
-    @State private var report = ""
+/// Ce que demandent les arguments de lancement.
+enum Launch {
+    /// `-selftest sonde,demo,mains` (ou `tout`).
+    static let selftest: String? = UserDefaults.standard.string(forKey: "selftest")
+    /// `-shot écran[:instant][+pli]` : `home`, `demo:22.5`, `panel`, `demo:59+pli`…
+    private static let shot: String? = UserDefaults.standard.string(forKey: "shot")
+    /// Un angle de charnière imposé (`+pli` : posé à demi ouvert), pour capturer cette disposition sans la manipuler.
+    static let hinge: Double? = (shot ?? "").hasSuffix("+pli") ? 100 : nil
+    private static var opened = false
+
+    static func open(_ dojo: Dojo) {
+        guard !opened, var route = shot else { return }
+        opened = true
+        if route.hasSuffix("+pli") { route.removeLast(4) }
+        let parts = route.split(separator: ":")
+        let screen = parts.first.map(String.init) ?? "home"
+        let at = parts.count > 1 ? Double(parts[1]) : nil
+        switch screen {
+        case "demo":
+            dojo.setMode(.demo)
+            dojo.freezeAt = at ?? 4.3
+        case "panel":
+            dojo.setMode(.demo)
+            dojo.freezeAt = at ?? 22.5
+            dojo.panelOpen = true
+        default:
+            dojo.freezeAt = at ?? 22.5
+        }
+    }
+}
+
+/// L'écran montré pendant que l'appli rend ses images d'essai.
+struct SelfTestView: View {
+    @EnvironmentObject private var dojo: Dojo
+    let names: String
+    @State private var report = "Autotest en cours…"
 
     var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .topLeading) {
-                Color(red: 0.039, green: 0.043, blue: 0.063).ignoresSafeArea()
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("KIAI").font(.custom("DelaGothicOne-Regular", size: 64)).foregroundStyle(.white)
-                    Text("気合 夜 炎 淵 影 ドオオオン!!").font(.custom("DelaGothicOne-Regular", size: 24)).foregroundStyle(.red)
-                    Text(report).font(.system(size: 11, design: .monospaced)).foregroundStyle(.white)
-                }
-                .padding(16)
+        ZStack(alignment: .topLeading) {
+            Ink.ink.ignoresSafeArea()
+            VStack(alignment: .leading, spacing: 8) {
+                Text("KIAI").font(Ink.display(44)).foregroundStyle(Ink.paper)
+                Text(report).font(.system(size: 11, design: .monospaced)).foregroundStyle(Ink.paper)
             }
-            .onAppear { report = Probe.run(size: geo.size, insets: geo.safeAreaInsets) }
-            .onChange(of: geo.size) { _, size in report = Probe.run(size: size, insets: geo.safeAreaInsets) }
+            .padding(16)
         }
-    }
-}
-
-enum Probe {
-    static func run(size: CGSize, insets: EdgeInsets) -> String {
-        var lines: [String] = []
-        let screen = UIScreen.main
-        lines.append("vue \(Int(size.width))x\(Int(size.height)) marges h\(Int(insets.top)) b\(Int(insets.bottom)) g\(Int(insets.leading)) d\(Int(insets.trailing))")
-        lines.append("écran \(Int(screen.bounds.width))x\(Int(screen.bounds.height)) @\(screen.scale) natif \(Int(screen.nativeBounds.width))x\(Int(screen.nativeBounds.height)) \(screen.maximumFramesPerSecond) Hz")
-        lines.append("appareil \(UIDevice.current.model) iOS \(UIDevice.current.systemVersion) idiome \(UIDevice.current.userInterfaceIdiom.rawValue)")
-        lines.append("scènes \(UIApplication.shared.connectedScenes.count), écrans \(UIScreen.screens.count)")
-        lines.append("Metal : \(MTLCreateSystemDefaultDevice()?.name ?? "absent")")
-        lines.append("police : \(UIFont(name: "DelaGothicOne-Regular", size: 12) != nil ? "Dela Gothic One chargée" : "ABSENTE")")
-        lines.append("Duo : \(duoNote())")
-        lines.append(contentsOf: vision())
-        let text = lines.joined(separator: "\n")
-        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("selftest")
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        try? text.write(to: dir.appendingPathComponent("sonde.txt"), atomically: true, encoding: .utf8)
-        try? "ok".write(to: dir.appendingPathComponent("done.txt"), atomically: true, encoding: .utf8)
-        return text
-    }
-
-    static func duoNote() -> String {
-        #if DUO_SDK
-        if #available(iOS 27.1, *) { return "SDK présent, iOS 27.1 ou plus" }
-        return "SDK présent, système plus ancien"
-        #else
-        return "compilé sans le SDK Duo"
-        #endif
-    }
-
-    /// Vision répond-il dans ce simulateur ? On lui donne une image unie : aucune main n'y est, mais la requête doit aboutir.
-    static func vision() -> [String] {
-        let w = 256, h = 256
-        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
-                                  space: CGColorSpaceCreateDeviceRGB(),
-                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return ["Vision : pas d'image"] }
-        ctx.setFillColor(UIColor.darkGray.cgColor)
-        ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
-        guard let image = ctx.makeImage() else { return ["Vision : pas d'image"] }
-        var out: [String] = []
-        func attempt(_ name: String, _ request: VNRequest) {
-            let handler = VNImageRequestHandler(cgImage: image, orientation: .up, options: [:])
-            let start = CFAbsoluteTimeGetCurrent()
-            do {
-                try handler.perform([request])
-                let ms = Int((CFAbsoluteTimeGetCurrent() - start) * 1000)
-                out.append("Vision \(name) : ok, \(request.results?.count ?? 0) résultat(s), \(ms) ms, révision \(request.revision)")
-            } catch {
-                out.append("Vision \(name) : ERREUR \(error.localizedDescription)")
+        .onAppear {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                report = SelfTest.run(names, dojo: dojo)
             }
         }
-        let hands = VNDetectHumanHandPoseRequest()
-        hands.maximumHandCount = 2
-        attempt("mains", hands)
-        attempt("corps", VNDetectHumanBodyPoseRequest())
-        let seg = VNGeneratePersonSegmentationRequest()
-        seg.qualityLevel = .balanced
-        seg.outputPixelFormat = kCVPixelFormatType_OneComponent8
-        attempt("silhouette", seg)
-        return out
     }
 }

@@ -22,7 +22,7 @@ on:
       routes:
         description: "Écrans à capturer"
         required: false
-        default: "home demo:wave demo:terr-nuit panel"
+        default: "home demo:4.3 demo:69 panel demo:59+pli"
       selftest:
         description: "Autotest : liste de vues à rendre (vide = tout)"
         required: false
@@ -115,10 +115,12 @@ jobs:
             fi
             shoot() {  # nom du fichier, sans extension
               if [ "$KIND" = duo ]; then
-                # Le Duo a deux écrans : la capture ordinaire échoue, on prend l'écran intérieur, puis l'extérieur.
-                xcrun simctl io "$UDID" screenshot --display=1 --mask=black "$1.png" 2>>shots/erreurs-captures.txt \
+                # Le Duo a deux écrans : la capture ordinaire échoue. « primary-1 » est l'écran intérieur (celui qu'on voit,
+                # téléphone déplié) ; « 1 » est l'écran extérieur, gardé seulement s'il montre quelque chose.
+                xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "$1.png" 2>>shots/erreurs-captures.txt \
                   || xcrun simctl io "$UDID" screenshot --display=primary --mask=black "$1.png" 2>>shots/erreurs-captures.txt || true
-                xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "$1-ext.png" 2>/dev/null || true
+                xcrun simctl io "$UDID" screenshot --display=1 --mask=black "$1-ext.png" 2>/dev/null || true
+                if [ -f "$1-ext.png" ] && [ "$(wc -c < "$1-ext.png")" -lt 30000 ]; then rm -f "$1-ext.png"; fi
               else
                 xcrun simctl io "$UDID" screenshot "$1.png" 2>>shots/erreurs-captures.txt || true
               fi
