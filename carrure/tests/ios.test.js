@@ -121,3 +121,11 @@ test('dossier embarqué : repère posé une fois avant le script de l\'app, pas 
   assert.ok(existsSync(at('public/sw.js')) && !existsSync(at('app-build/sw.js')), 'sw.js reste sur le site, pas dans l\'app');
   assert.equal(config.webDir, 'app-build');
 });
+
+test('version : le projet Xcode, la page des réglages et package.json disent la même', () => {
+  const versions = [...read('ios/App/App.xcodeproj/project.pbxproj').matchAll(/MARKETING_VERSION = ([\d.]+);/g)].map(m => m[1]);
+  assert.equal(versions.length, 2);
+  assert.equal(new Set(versions).size, 1, 'Debug et Release');
+  assert.match(read('public/js/ui/settings.js'), new RegExp(`settings\\.about', \\{ v: '${versions[0].replace('.', '\\.')}' \\}`));
+  assert.ok(JSON.parse(read('package.json')).version.startsWith(versions[0] + '.'));
+});
