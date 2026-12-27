@@ -1,0 +1,5 @@
+{"size": [1920, 1350],
+ "shelf": {"dir": "work/duo-rangee", "moves": [15.51, 23.54, 31.65, 39.92], "pace": 8},
+ "games": [{"dir": "work/duo-fallingblocks", "start": 11.5, "pace": 2},
+           {"dir": "work/duo-snake", "start": 24.0, "pace": 2},
+           {"dir": "work/duo-brickbreaker", "start": 18.5, "pace": 2}]}

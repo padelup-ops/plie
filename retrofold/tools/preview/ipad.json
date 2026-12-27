@@ -1,0 +1,5 @@
+{"size": [1200, 1600],
+ "shelf": {"dir": "work/ipad-rangee", "moves": [14.230448, 22.491343, 31.053731, 39.19403], "pace": 8},
+ "games": [{"dir": "work/ipad-fallingblocks", "start": 11.0, "pace": 2},
+           {"dir": "work/ipad-snake", "start": 30.0, "pace": 2},
+           {"dir": "work/ipad-brickbreaker", "start": 31.5, "pace": 2}]}

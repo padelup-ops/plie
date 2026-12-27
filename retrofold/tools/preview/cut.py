@@ -17,7 +17,7 @@ FPS, TOTAL = 30, 18.5
 TURNS = [1.0, 2.0, 3.0]            # the row turns to the next cartridge, on the beat
 GAMES = [4.0, 8.0, 12.0]           # three games, four seconds each, cut on the bar
 BACK = 16.0                        # the shelf again: it is leafed through to its last pick
-REST = 0.3                         # the still before a move sits this long ahead of it (film time)
+REST = 0.1                         # the still before a move sits this long ahead of it (film time): the name under the row changes just before
 
 cfg = json.load(open(sys.argv[1]))
 W, H = cfg["size"]
@@ -71,7 +71,7 @@ if __name__ == "__main__":
     out = sys.argv[2]
     n = round(TOTAL * FPS)
     enc = sp.Popen(["ffmpeg", "-hide_banner", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}",
-                    "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-profile:v", "high", "-level", "4.2", "-pix_fmt", "yuv420p",
+                    "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-profile:v", "high", "-pix_fmt", "yuv420p",
                     "-crf", "16", "-maxrate", "11M", "-bufsize", "22M", "-preset", "slow", "-g", str(FPS), "-movflags", "+faststart",
                     out], stdin=sp.PIPE)
     for i in range(n):
