@@ -75,8 +75,8 @@ Le workflow `Subflip - achat intégré` s'en charge (`tools/iap.py`) :
   ses pays, sa capture — et ne soumet rien. Le champ `price` change le prix (`3.99`, `5.99`…) ; vide, un prix
   déjà fixé est gardé.
 
-Le produit part à la vérification d'Apple avec la première version de l'app : au moment de soumettre la
-version, l'ajouter dans la section « Achats intégrés et abonnements » de la page de la version.
+Le produit part à la vérification d'Apple avec la première version de l'app : l'outil de mise en vente le joint
+à la soumission (point 5).
 Sur TestFlight, l'achat se fait sans rien payer (compte de test) dès que le produit existe.
 
 Pour changer la limite de la version gratuite : `Pro.freeLimit` dans `lib/pro.dart`.
@@ -95,9 +95,13 @@ Le workflow `Subflip - mise en vente` (`tools/release.py`) remplit la fiche puis
 - à chaque changement de l'outil, des textes ou des captures, il **regarde seulement** : son rapport (branche
   `ci-subflip-release`) dit ce que la fiche contient chez Apple et ce qui manque ;
 - lancé à la main avec `mode = prepare`, il remplit ce qu'il sait remplir, et ne soumet rien ;
-- lancé à la main avec `mode = submit`, il fait de même, puis soumet la version à l'examen d'Apple, seulement
-  s'il ne manque rien de ce qu'il peut voir. Le champ `build` choisit un build par son numéro ; vide, c'est le
-  dernier qu'Apple a validé.
+- lancé à la main avec `mode = submit`, il fait de même, puis soumet la version à l'examen d'Apple, avec
+  Subflip Pro, seulement s'il ne manque rien de ce qu'il peut voir. Le champ `build` choisit un build par son
+  numéro ; vide, c'est le dernier qu'Apple a validé.
+
+État au 27 décembre 2026 : la fiche est remplie (mode `prepare`), version `1.0.0`, build `1.0.0 (7)`, les douze
+captures acceptées par Apple, classification 4 ans et plus, 175 pays. Rien n'est soumis ; il reste la liste « à
+la main » ci-dessous.
 
 Ce que l'outil remplit :
 
@@ -124,16 +128,19 @@ qui publie l'app, ou donne ses coordonnées.
 3. **Mention de copyright** (page de la version) : l'année, puis le nom du titulaire des droits.
 4. **Déclaration sur les contenus de tiers** (Informations sur l'app → Droits sur le contenu) : l'app montre les
    logos de services connus (voir plus bas).
-5. **Achat intégré** : dans la page de la version, section « Achats intégrés et abonnements », cocher
-   « Subflip Pro ». Le premier achat d'une app ne part qu'avec une version, et Apple ne laisse pas l'outil
-   le cocher.
-6. **Contrats** (Accords, informations fiscales et bancaires) : celui des apps payantes doit être signé pour
+5. **Contrats** (Accords, informations fiscales et bancaires) : celui des apps payantes doit être signé pour
    vendre Subflip Pro.
 
 Le rapport marque `À LA MAIN` les points qu'il peut voir (2, 3 et 4) tant qu'ils manquent ; Apple ne lui montre
-pas les autres (1, 5 et 6). Une fois tout fait : `mode = submit`, ou le bouton « Ajouter pour vérification » de
-la page de la version, là où se coche l'achat. Après une soumission par l'outil, le rapport donne l'état de
-Subflip Pro : s'il est resté `READY_TO_SUBMIT`, l'achat n'est pas parti avec la version.
+pas les autres (1 et 5). Une fois tout fait : `mode = submit`.
+
+**L'achat part avec la version.** Le premier achat d'une app ne peut être examiné qu'avec une version. L'outil
+joint donc Subflip Pro à la soumission (Apple lui en donne une « version 1 » à soumettre : la ligne `ACHAT` du
+rapport). Une app examinée sans son achat serait refusée, son bouton « Débloquer » ne répondant pas ; l'outil ne
+soumet donc jamais l'une sans l'autre. Si Apple refuse d'y joindre l'achat, il retire ce qu'il avait joint, la
+version redevient un brouillon, et il reste la voie manuelle : dans la page de la version, section « Achats
+intégrés et abonnements », cocher « Subflip Pro », puis « Ajouter pour vérification ». Après une soumission, le
+rapport donne l'état de Subflip Pro : s'il est resté `READY_TO_SUBMIT`, l'achat n'est pas parti.
 
 Le rapport dit aussi comment la version sortira (`SORTIE après validation`) : `AFTER_APPROVAL`, toute seule dès
 qu'Apple l'a validée ; `MANUAL`, quand on appuie sur le bouton de la page de la version.
@@ -143,13 +150,16 @@ téléphone et sous une phrase. Pour les refaire :
 
 ```sh
 SHOTS_DIR=/tmp/ecrans SHOTS_RATIO=2.5 flutter test test/store_shots_test.dart --update-goldens
-python3 tools/screens.py /tmp/ecrans
+python3 tools/screens.py /tmp/ecrans                # App Store : store/screenshots/
+SHOTS_DIR=/tmp/ecrans-play SHOTS_RATIO=2.4 flutter test test/store_shots_test.dart --update-goldens
+python3 tools/screens.py --play /tmp/ecrans-play    # Google Play : store/play/
 ```
 
-Le test rend les écrans, en anglais et en français, avec l'allure de l'iPhone et celle d'Android ; l'outil met
-ceux de l'iPhone en page dans `store/screenshots/`. Les phrases sont en tête de `tools/screens.py`. La sixième
-image montre les widgets tels que les dessine le Mac de GitHub : `store/widgets/` en garde une copie, prise dans
-la branche `ci-subflip-logs` (`widget/small.png`, `medium.png`, `small_fr.png`, `medium_fr.png`) ; elle dit
+Le test rend les écrans, en anglais et en français, avec l'allure de l'iPhone et celle d'Android ; l'outil les
+met en page. Les phrases sont en tête de `tools/screens.py`. La sixième image montre les widgets tels que les
+dessinent le Mac de GitHub et le contrôle Android : `store/widgets/` en garde une copie, prise dans les branches
+`ci-subflip-logs` (`widget/small.png`, `medium.png`, `small_fr.png`, `medium_fr.png`) et `ci-subflip-android`
+(`widget/small.png`, `wide.png`, `small_fr.png`, `wide_fr.png`, rangées dans `store/widgets/android/`). Elle dit
 « With Subflip Pro », parce qu'une image qui montre ce qui s'achète doit le dire. L'écran de Subflip Pro n'est
 pas dans les captures : il affiche le prix de l'achat, et Apple ne veut pas de prix dans les images d'une fiche.
 
@@ -221,7 +231,10 @@ testeurs de licence (console Play → Paramètres → Tests de licence).
   `Vos abonnements sur un calendrier : ce qui arrive, ce qu'il reste à payer.`
 - Description complète : celle de l'App Store (`store/listing/en-US/description.txt` et
   `store/listing/fr-FR/description.txt`).
-- Catégorie : Finance. Icône : `store/play-icon-512.png`. Il faut aussi une bannière 1024 × 500 et des captures.
+- Catégorie : Finance. Icône : `store/play-icon-512.png`.
+- Images de la fiche, dans `store/play/` : la bannière (« image de présentation », 1024 × 500) `banner-en.png` et
+  `banner-fr.png` ; six captures de téléphone par langue, `en/` et `fr/` (1242 × 2208). Elles se refont avec
+  `tools/screens.py --play` (voir plus haut, « Captures d'écran »).
 - Sécurité des données : aucune donnée collectée ni partagée. Pas de publicité. L'app contient un achat
   intégré (à cocher dans le questionnaire de contenu).
 - Adresse de politique de confidentialité : la même que pour l'App Store.

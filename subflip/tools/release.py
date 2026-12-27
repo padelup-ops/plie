@@ -5,14 +5,14 @@ Trois façons de le lancer (variable RELEASE_MODE) :
 - prepare : remplit ce que l'outil sait remplir — textes en anglais et en français, adresses, catégories,
   classification par âge, prix (gratuit), pays, captures d'écran, build, note pour l'examen — et dit ce qui
   reste à faire à la main. Ne soumet rien.
-- submit : fait comme prepare, puis soumet la version à l'examen d'Apple, seulement s'il ne manque rien de ce
-  que l'outil peut voir.
+- submit : fait comme prepare, puis soumet la version à l'examen d'Apple, avec l'achat intégré, seulement s'il
+  ne manque rien de ce que l'outil peut voir. La première version d'une app doit partir avec son premier achat :
+  si l'outil ne peut pas joindre l'achat, il ne soumet rien.
 Relançable sans risque : chaque étape regarde d'abord ce qui existe.
 
 Ce que l'outil ne remplit jamais, parce que cela engage la personne qui publie l'app ou donne ses coordonnées :
 la mention de copyright, la déclaration sur les contenus de tiers, le contact pour l'examen. Ce qu'il ne voit
-pas, parce qu'Apple ne l'ouvre pas à son API : les réponses « Confidentialité de l'app », l'achat intégré à
-cocher dans la page de la version, les contrats.
+pas, parce qu'Apple ne l'ouvre pas à son API : les réponses « Confidentialité de l'app », les contrats.
 
 Le rapport est public : il ne montre aucune coordonnée ni aucun nom, seulement « renseigné » ou « à saisir ».
 
