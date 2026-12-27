@@ -98,10 +98,12 @@ Le workflow `Subflip - mise en vente` (`tools/release.py`) remplit la fiche puis
 - lancé à la main avec `mode = submit`, il fait de même, puis soumet la version à l'examen d'Apple, avec
   Subflip Pro, seulement s'il ne manque rien de ce qu'il peut voir. Le champ `build` choisit un build par son
   numéro ; vide, c'est le dernier qu'Apple a validé.
+- lancé à la main avec `mode = withdraw`, il retire de l'examen la soumission en attente : la version se
+  modifie de nouveau (un autre build, par exemple) et se resoumet avec `submit`.
 
-État au 27 décembre 2026 : la fiche est remplie (mode `prepare`), version `1.0.0`, build `1.0.0 (7)`, les douze
-captures acceptées par Apple, classification 4 ans et plus, 175 pays. Rien n'est soumis ; il reste la liste « à
-la main » ci-dessous.
+État au 27 décembre 2026 : la version `1.0.0` est soumise à l'examen d'Apple avec le build `1.0.0 (9)` (celui qui
+contient la présentation du premier lancement) et Subflip Pro. Une première soumission, avec le build 7, a été
+retirée (`mode = withdraw`) pour changer de build.
 
 Ce que l'outil remplit :
 
