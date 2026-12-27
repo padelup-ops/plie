@@ -840,17 +840,18 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/ff" > /dev/null 2>&1 && "$RUNNER_TEMP/ff/bin/pip" install -q imageio-ffmpeg 2>&1 | tail -1
           FF=$("$RUNNER_TEMP/ff/bin/python" -c "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())" 2> /dev/null)
           echo "ffmpeg : ${FF:-absent}" | tee -a out/journal.txt
+          # Sans masque : l'image entière, coins carrés, comme un enregistrement de l'écran.
           # prise NOM SIMULATEUR ÉCRAN SECONDES arguments… : l'app lancée et filmée, puis le film recompressé (taille d'origine).
           prise() {
             N=$1; SIM=$2; ECRAN=$3; DUREE=$4; shift 4
             xcrun simctl terminate "$SIM" "$BID" > /dev/null 2>&1
-            xcrun simctl io "$SIM" recordVideo --codec=h264 $ECRAN --mask=black --force "out/apercu/$N.mov" 2> "out/apercu/$N.log" &
+            xcrun simctl io "$SIM" recordVideo --codec=h264 $ECRAN --mask=ignored --force "out/apercu/$N.mov" 2> "out/apercu/$N.log" &
             REC=$!
             for i in $(seq 1 40); do grep -q "Recording started" "out/apercu/$N.log" && break; sleep 0.25; done
             xcrun simctl launch "$SIM" "$BID" -AppleLanguages "(en)" -shotFree YES -shelf.hidden "$CACHEES" "$@" > /dev/null 2>&1
             sleep "$DUREE"
             kill -INT $REC; wait $REC
-            xcrun simctl io "$SIM" screenshot $ECRAN --mask=black "out/apercu/$N-fin.png" > /dev/null 2>&1
+            xcrun simctl io "$SIM" screenshot $ECRAN --mask=ignored "out/apercu/$N-fin.png" > /dev/null 2>&1
             xcrun simctl terminate "$SIM" "$BID" > /dev/null 2>&1
             if [ -n "$FF" ]; then
               "$FF" -v error -y -i "out/apercu/$N.mov" -an -c:v libx264 -crf 17 -preset medium -pix_fmt yuv420p -fps_mode vfr "out/apercu/$N.mp4" 2>&1 | tail -2 | tee -a out/journal.txt
@@ -865,9 +866,9 @@ jobs:
           }
           toutes() {
             P=$1; SIM=$2; ECRAN=$3
-            prise "$P-rangee" "$SIM" "$ECRAN" 44 -shot library -shotSpines slow -shotSpinesWalk 0,1,2,3,9
+            prise "$P-rangee" "$SIM" "$ECRAN" 46 -shot library -shotSpines slow -shotSpinesWalk 0,1,2,3,9
             for J in brickbreaker fallingblocks snake paddleduel; do
-              prise "$P-$J" "$SIM" "$ECRAN" 18 -shot "$J" -shotPace 2
+              prise "$P-$J" "$SIM" "$ECRAN" 30 -shot "$J" -shotPace 2
             done
           }
           echo "===== aperçu : Duo" | tee -a out/journal.txt
