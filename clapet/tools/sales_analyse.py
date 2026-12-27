@@ -245,7 +245,8 @@ if CMD == "fb":
             o = w[k]; print(k, "dl", o[0], "essais", o[1], "Pro payés", o[2], "Pro gratuits", o[3], f"revenu {o[4]:.2f}", "prix USD", sorted(o[5]))
 
 if CMD == "fiscal":
-    P = [("P2 novembre Apple", "2026-11-01", "2026-11-28"), ("P3 décembre Apple", "2026-11-29", "2026-12-26")]
+    P = [("P2 novembre Apple", "2026-11-01", "2026-11-28"), ("P3 décembre Apple", "2026-11-29", "2026-12-26"),
+         ("P4 janvier Apple", "2026-12-27", "2027-01-30")]
     for name, a, b in P:
         R = [r for r in sales if a <= r["report_date"] <= b]
         last = max(r["report_date"] for r in R)
