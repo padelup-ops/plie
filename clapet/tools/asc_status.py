@@ -132,3 +132,11 @@ if os.environ.get("PROBE") == "1":
     r = post("/v1/appScreenshotSets", {"data": {"type": "appScreenshotSets", "attributes": {"screenshotDisplayType": "APP_IPHONE_DUO_PROBE"},
              "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"]}}}}})
     print("SONDE", json.dumps(r)[:3000])
+    # Les aperçus vidéo : les types qu'Apple accepte (un type inventé, que l'API refuse en les citant), et les jeux en place.
+    r = post("/v1/appPreviewSets", {"data": {"type": "appPreviewSets", "attributes": {"previewType": "IPHONE_DUO_PROBE"},
+             "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"]}}}}})
+    print("SONDE APERCUS", json.dumps(r)[:3000])
+    for l in call(f"/v1/appStoreVersions/{v['id']}/appStoreVersionLocalizations?limit=50").get("data", []):
+        shots = [x["attributes"].get("screenshotDisplayType") for x in call(f"/v1/appStoreVersionLocalizations/{l['id']}/appScreenshotSets?limit=50").get("data", [])]
+        films = [x["attributes"].get("previewType") for x in call(f"/v1/appStoreVersionLocalizations/{l['id']}/appPreviewSets?limit=50").get("data", [])]
+        print("JEUX", v["attributes"].get("versionString"), l["attributes"].get("locale"), "captures", shots, "aperçus", films)
