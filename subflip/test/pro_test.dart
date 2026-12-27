@@ -269,6 +269,7 @@ void main() {
       expect(find.text('Subflip Pro'), findsOneWidget);
       expect(find.text('The free version holds 5 subscriptions. Subflip Pro holds them all.'), findsOneWidget);
       expect(find.text('Unlimited subscriptions'), findsOneWidget);
+      expect(find.text('Home Screen widgets: what’s left this month and what’s next'), findsOneWidget);
       expect(find.text('One payment, not a subscription'), findsOneWidget);
       expect(find.text(r'Unlock for $4.99'), findsOneWidget);
       expect(find.text('Restore my purchase'), findsOneWidget);
@@ -280,6 +281,8 @@ void main() {
       expect(store.pro.owned, isTrue);
       expect(find.text('Subflip Pro is unlocked'), findsOneWidget);
       expect(find.text(r'Unlock for $4.99'), findsNothing);
+      // Une fois débloqué, la feuille dit où trouver les widgets.
+      expect(find.textContaining('To add a widget, touch and hold your Home Screen'), findsOneWidget);
       await snap(tester, 'tour_pro_thanks');
 
       await tester.tap(find.text('Continue'));
@@ -416,6 +419,7 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Ajouter un abonnement'));
       await tester.pumpAndSettle();
       expect(find.text('La version gratuite garde 5 abonnements. Subflip Pro les garde tous.'), findsOneWidget);
+      expect(find.text('Widgets d’écran d’accueil : le reste du mois et les prochains paiements'), findsOneWidget);
       expect(find.text('Débloquer pour 4,99 €'), findsOneWidget);
       expect(find.text('Restaurer mon achat'), findsOneWidget);
       await snap(tester, 'tour_pro_fr');

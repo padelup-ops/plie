@@ -98,6 +98,12 @@ class _ProSheetState extends State<ProSheet> {
                 ),
                 const SizedBox(height: 22),
                 _Point(tr('Unlimited subscriptions', 'Abonnements illimités')),
+                _Point(
+                  tr(
+                    'Home Screen widgets: what’s left this month and what’s next',
+                    'Widgets d’écran d’accueil : le reste du mois et les prochains paiements',
+                  ),
+                ),
                 _Point(tr('One payment, not a subscription', 'Un seul paiement, pas un abonnement')),
                 _Point(
                   apple
@@ -111,9 +117,19 @@ class _ProSheetState extends State<ProSheet> {
                         ),
                 ),
                 const SizedBox(height: 16),
-                if (owned)
-                  MainButton(tr('Continue', 'Continuer'), onTap: () => Navigator.of(context).maybePop())
-                else ...[
+                if (owned) ...[
+                  // Les widgets ne s'ajoutent pas depuis l'app : on dit où les trouver.
+                  Text(
+                    tr(
+                      'To add a widget, touch and hold your Home Screen, choose to add a widget, then look for $appName.',
+                      'Pour ajouter un widget, touchez longuement l’écran d’accueil, choisissez d’ajouter un widget, puis cherchez $appName.',
+                    ),
+                    textAlign: TextAlign.center,
+                    style: inter(13, regular, D.caption, height: 1.35),
+                  ),
+                  const SizedBox(height: 18),
+                  MainButton(tr('Continue', 'Continuer'), onTap: () => Navigator.of(context).maybePop()),
+                ] else ...[
                   MainButton(
                     pro.busy == ProBusy.buying
                         ? tr('One moment…', 'Un instant…')

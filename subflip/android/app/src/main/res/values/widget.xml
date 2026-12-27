@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Le widget de l'écran d'accueil : le papier blanc et l'encre de l'app. -->
+    <color name="widget_paper">#FFFFFFFF</color>
+    <color name="widget_ink">#FF111111</color>
+    <color name="widget_caption">#FF747478</color>
+    <color name="widget_button_ink">#FFFFFFFF</color>
+    <dimen name="widget_radius">22dp</dimen>
+    <string name="widget_name">Subflip</string>
+    <string name="widget_description">What\'s left to pay this month, and your next payments.</string>
+    <string name="widget_setup">Open Subflip to set up this widget</string>
+</resources>

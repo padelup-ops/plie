@@ -16,6 +16,7 @@ on:
       - "subflip/test/**"
       - "subflip/android/**"
       - "subflip/assets/**"
+      - "subflip/widget_assets/**"
       - "subflip/pubspec.yaml"
       - "subflip/pubspec.lock"
       - "subflip/tools/play.py"
@@ -125,6 +126,15 @@ jobs:
             echo "AAB : signé avec la clé d'envoi" | tee ../signature.txt
           fi
 
+      # Le widget de l'écran d'accueil est dessiné pour de bon à partir des fiches d'exemple que l'app écrit : ce
+      # qu'il affiche est comparé, jour après jour, à ce que l'app affiche. Ses images partent avec les journaux.
+      - name: Vérifier le widget (les mêmes chiffres que l'app, jour après jour)
+        run: |
+          set -o pipefail
+          cd subflip/android
+          ./gradlew :app:testDebugUnitTest --console=plain 2>&1 | tee ../../widget.log | grep -E "SubflipWidgetTest|tests completed|BUILD|FAILED|What went wrong" || true
+          grep -q "BUILD SUCCESSFUL" ../../widget.log
+
       - name: Garder l'APK
         uses: actions/upload-artifact@v4
         with:
@@ -165,7 +175,11 @@ jobs:
           for f in secrets.txt signature.txt play.txt; do
             [ -f "$GITHUB_WORKSPACE/$f" ] && cp "$GITHUB_WORKSPACE/$f" . || true
           done
-          for f in flutter.log analyze.log test.log apk.log bundle.log; do
+          # Les images du widget (des données d'exemple seulement).
+          if ls "$GITHUB_WORKSPACE"/subflip/android/app/build/widget/*.png >/dev/null 2>&1; then
+            mkdir -p widget && cp "$GITHUB_WORKSPACE"/subflip/android/app/build/widget/*.png widget/
+          fi
+          for f in flutter.log analyze.log test.log apk.log bundle.log widget.log; do
             [ -f "$GITHUB_WORKSPACE/$f" ] && tail -n 200 "$GITHUB_WORKSPACE/$f" > "fin-${f%.log}.txt" || true
           done
           ls -la "$GITHUB_WORKSPACE"/subflip/build/app/outputs/flutter-apk/*.apk "$GITHUB_WORKSPACE"/subflip/build/app/outputs/bundle/release/*.aab 2>/dev/null \

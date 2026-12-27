@@ -1,0 +1,67 @@
+# SUBFLIP : l'achat intégré « Subflip Pro » sur App Store Connect (sans compiler).
+#
+# À chaque changement de l'outil ou de la capture : vérification seulement. Le rapport dit ce qui existe chez
+# Apple et ce qu'il resterait à faire ; rien n'est créé ni changé.
+# Lancé à la main avec mode = create : crée ce qui manque (le produit en brouillon, ses textes, son prix, ses
+# pays, sa capture de vérification). Rien n'est soumis à Apple.
+# Rapport dans la branche ci-subflip-iap.
+
+name: Subflip - achat intégré
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "subflip/tools/iap.py"
+      - "subflip/store/iap-review.png"
+      - ".github/workflows/subflip-iap.yml"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check = regarder sans rien changer ; create = créer ce qui manque (produit en brouillon)"
+        required: false
+        default: "check"
+      price:
+        description: "Prix en euros (France), par exemple 4.99. Vide : 4,99 à la création ; un prix déjà fixé est gardé."
+        required: false
+        default: ""
+
+concurrency:
+  group: subflip-iap
+  cancel-in-progress: false
+
+jobs:
+  iap:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      BUNDLE_ID: ${{ secrets.BUNDLE_ID }}
+      # Seul un lancement à la main peut demander la création.
+      IAP_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'check' }}
+      PRO_PRICE: ${{ github.event_name == 'workflow_dispatch' && inputs.price || '' }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Regarder (ou créer) l'achat intégré
+        run: |
+          set -o pipefail
+          python3 -m pip install --quiet pyjwt cryptography
+          echo "mode : $IAP_MODE" | tee iap.txt
+          python3 subflip/tools/iap.py 2>&1 | tee -a iap.txt
+      - name: Publier le rapport dans la branche ci-subflip-iap
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/ci" && cd "$RUNNER_TEMP/ci"
+          git init -q -b ci-subflip-iap
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          cp "$GITHUB_WORKSPACE/iap.txt" iap.txt 2>/dev/null || echo "aucun rapport" > iap.txt
+          echo "commit ${{ github.sha }} - $(date -u)" > run.txt
+          git add -A
+          git commit -qm "Rapport de l'achat intégré Subflip"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-subflip-iap || echo "::warning::Impossible de publier le rapport"

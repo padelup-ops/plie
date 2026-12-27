@@ -25,5 +25,9 @@ Dessinée par `tools/icon.py`, sans image ni logo d'un tiers.
 
 ## Bibliothèques
 
-Flutter et les paquets `material_ui`, `intl`, `path_parsing` et `shared_preferences` (licences BSD à trois
-clauses). Leurs textes de licence sont embarqués dans l'app par Flutter.
+Flutter et les paquets `material_ui`, `intl`, `path_parsing`, `shared_preferences`, `in_app_purchase` et
+`flutter_local_notifications` (licences BSD à trois clauses), `timezone` (BSD à deux clauses). Leurs textes de
+licence sont embarqués dans l'app par Flutter.
+
+Les widgets de l'écran d'accueil n'utilisent aucune bibliothèque tierce. Leurs images des services
+(`widget_assets/tiles/`) sont les mêmes dessins que ceux de l'app, rendus en PNG.

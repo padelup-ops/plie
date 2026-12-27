@@ -54,6 +54,21 @@ android {
             signingConfig = signingConfigs.getByName(if (hasUploadKey) "upload" else "debug")
         }
     }
+
+    // Le widget de l'écran d'accueil montre les tuiles des services : leurs images sont dans widget_assets,
+    // le même dossier que pour le widget de l'iPhone.
+    sourceSets {
+        getByName("main") {
+            assets.srcDir("../../widget_assets")
+        }
+    }
+
+    // Les tests du widget le dessinent pour de bon, avec ses mises en page et ses images.
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
 }
 
 kotlin {
@@ -68,4 +83,6 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.18.1")
 }

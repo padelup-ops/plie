@@ -66,5 +66,22 @@
 		<string>en</string>
 		<string>fr</string>
 	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.padelup.subflip</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>subflip</string>
+			</array>
+		</dict>
+	</array>
+	<key>FlutterDeepLinkingEnabled</key>
+	<true/>
+	<key>SubflipKeychainGroup</key>
+	<string>$(DEVELOPMENT_TEAM).com.padelup.subflip.shared</string>
 </dict>
 </plist>

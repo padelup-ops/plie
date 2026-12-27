@@ -1,4 +1,4 @@
-"""SUBFLIP : prépare App Store Connect (identifiant de l'app, fiche, groupe de testeurs).
+"""SUBFLIP : prépare App Store Connect (identifiants de l'app et de son widget, fiche, groupe de testeurs).
 
 Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY, BUNDLE_ID (celui d'Origamo, pour trouver le préfixe).
 Écrit le rapport sur la sortie standard. N'invente rien : la fiche de l'app doit être créée à la main
@@ -40,12 +40,18 @@ print("BUNDLE_APP", app_id)
 # L'identifiant est aussi écrit dans le projet Xcode et le projet Android : s'ils ne disent pas la même chose,
 # l'app compilée ne correspondrait pas à la fiche.
 project = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ios", "Runner.xcodeproj", "project.pbxproj")
-if os.path.exists(project) and f"PRODUCT_BUNDLE_IDENTIFIER = {app_id};" not in open(project, encoding="utf8").read():
-    print("ÉCHEC  le projet Xcode n'utilise pas l'identifiant", app_id)
-    sys.exit(1)
+if os.path.exists(project):
+    settings = open(project, encoding="utf8").read()
+    for ident in (app_id, app_id + ".widget"):
+        if f"PRODUCT_BUNDLE_IDENTIFIER = {ident};" not in settings:
+            print("ÉCHEC  le projet Xcode n'utilise pas l'identifiant", ident)
+            sys.exit(1)
 
+# L'app et son widget d'écran d'accueil ont chacun leur identifiant. Ils partagent un groupe de trousseau, qui ne
+# demande aucune capacité à déclarer ici.
+label = os.environ.get("APP_NAME") or "Subflip"
 existing = {b["attributes"]["identifier"]: b["id"] for b in call("GET", "/v1/bundleIds?limit=200&filter[platform]=IOS").get("data", [])}
-for ident, name in [(app_id, os.environ.get("APP_NAME") or "Subflip")]:
+for ident, name in [(app_id, label), (app_id + ".widget", label + " Widget")]:
     if ident in existing:
         print("ok     identifiant déjà là :", ident)
         continue

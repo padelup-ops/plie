@@ -27,7 +27,23 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Les liens des widgets (subflip://open, subflip://pro) : Flutter ne transmet à l'app que les liens
+                 déclarés ici. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="subflip"/>
+            </intent-filter>
         </activity>
+        <!-- Le widget de l'écran d'accueil. Il se redessine aussi quand l'heure du téléphone change. -->
+        <receiver android:name=".SubflipWidget" android:exported="false" android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+                <action android:name="android.intent.action.TIME_SET"/>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/subflip_widget"/>
+        </receiver>
         <!-- Les rappels de paiement : ce qui affiche un rappel à son heure, et ce qui les repose après un
              redémarrage ou une mise à jour de l'app. -->
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />

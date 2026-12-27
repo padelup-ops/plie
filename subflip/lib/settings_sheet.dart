@@ -232,7 +232,7 @@ class _ProRow extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   pro.owned
-                      ? tr('Unlimited subscriptions', 'Abonnements illimités')
+                      ? tr('Unlimited subscriptions and widgets', 'Abonnements illimités et widgets')
                       : tr(
                           '$used of ${Pro.freeLimit} subscriptions in the free version',
                           '$used abonnements sur ${Pro.freeLimit} dans la version gratuite',

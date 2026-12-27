@@ -7,10 +7,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'catalog.dart';
 import 'l10n.dart';
+import 'links.dart';
 import 'notifier.dart';
 import 'pro.dart';
 import 'shop.dart';
 import 'store.dart';
+import 'widget_data.dart';
 
 /// Pour les captures (`--dart-define=DEMO=true`) : les abonnements et la date de la vidéo du concept,
 /// en anglais et en dollars, sans rien lire ni écrire sur le téléphone, sans boutique ni rappels.
@@ -24,6 +26,9 @@ Future<void> main() async {
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   final catalog = await Catalog.load(rootBundle);
+  // Les liens des widgets : inscrits avant que l'app s'affiche, pour passer avant elle.
+  final links = Links(initial: PlatformDispatcher.instance.defaultRouteName);
+  WidgetsBinding.instance.addObserver(links);
   final AppStore store;
   if (_demo) {
     const locale = Locale('en', 'US');
@@ -52,9 +57,17 @@ Future<void> main() async {
       // Sans boutique sur ce téléphone, l'app reste à la version gratuite.
     }
     final pro = Pro(shop: shop, prefs: prefs);
-    store = AppStore(catalog: catalog, locale: locale, prefs: prefs, notifier: LocalNotifier(), pro: pro)..load();
-    // Le prix et un achat déjà fait arrivent pendant que l'app s'affiche.
+    // Subflip Pro est relu tout de suite (les widgets en dépendent) ; le prix et un achat déjà fait arrivent
+    // pendant que l'app s'affiche.
     pro.start();
+    store = AppStore(
+      catalog: catalog,
+      locale: locale,
+      prefs: prefs,
+      notifier: LocalNotifier(),
+      board: PhoneWidgetBoard(),
+      pro: pro,
+    )..load();
   }
-  runApp(SubflipApp(store: store, autoFlip: _autoFlip));
+  runApp(SubflipApp(store: store, links: links, autoFlip: _autoFlip));
 }

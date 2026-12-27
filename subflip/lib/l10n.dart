@@ -59,6 +59,14 @@ String dueLine(DateTime date, DateTime today) {
   return '${_daysEn[date.weekday - 1]}, $day';
 }
 
+/// « Mon, Dec 28 » ou « lun. 28 déc. » : un jour en peu de place, dans un widget.
+String dayShort(DateTime date) {
+  if (L.fr) {
+    return '${_daysFr[date.weekday - 1].substring(0, 3).toLowerCase()}. ${date.day} ${_shortFr[date.month - 1]}';
+  }
+  return '${_daysEn[date.weekday - 1].substring(0, 3)}, ${_shortEn[date.month - 1]} ${date.day}';
+}
+
 /// « Thursday, Jan 28 » ou « jeudi 28 janv. » : un jour au milieu d'une phrase.
 String dayInSentence(DateTime date) {
   if (L.fr) return '${_daysFr[date.weekday - 1].toLowerCase()} ${date.day} ${_shortFr[date.month - 1]}';

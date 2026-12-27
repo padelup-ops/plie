@@ -12,6 +12,9 @@ on:
       - "subflip/lib/**"
       - "subflip/ios/**"
       - "subflip/assets/**"
+      - "subflip/widget_assets/**"
+      - "subflip/test/fixtures/**"
+      - "subflip/tools/widget_render.swift"
       - "subflip/pubspec.yaml"
       - "subflip/pubspec.lock"
       - ".github/workflows/subflip-testflight.yml"
@@ -68,6 +71,27 @@ jobs:
           cd subflip
           flutter pub get 2>&1 | tee -a "$GITHUB_WORKSPACE/flutter.log"
 
+      # Le widget de l'écran d'accueil, vérifié sans téléphone : il relit les fiches d'exemple que l'app écrit et doit
+      # y trouver, jour après jour, ce que l'app affiche ces jours-là. Une différence arrête tout.
+      - name: Vérifier le widget (les mêmes chiffres que l'app, jour après jour)
+        run: |
+          set -o pipefail
+          cd subflip
+          xcrun --sdk iphoneos swiftc -typecheck -swift-version 5 -parse-as-library -module-name SubflipWidget -target arm64-apple-ios17.0 \
+            ios/SubflipWidget/WidgetData.swift ios/SubflipWidget/WidgetViews.swift ios/SubflipWidget/SubflipWidget.swift 2>&1 | tee "$GITHUB_WORKSPACE/widget.log"
+          xcrun --sdk macosx swiftc -swift-version 5 -parse-as-library -O -o "$RUNNER_TEMP/widget_render" \
+            ios/SubflipWidget/WidgetData.swift ios/SubflipWidget/WidgetViews.swift tools/widget_render.swift 2>&1 | tee -a "$GITHUB_WORKSPACE/widget.log"
+          "$RUNNER_TEMP/widget_render" test/fixtures 2>&1 | tee -a "$GITHUB_WORKSPACE/widget.log"
+
+      # Puis il est dessiné sur ce Mac, dans ses tailles d'iPhone : les images partent avec les journaux.
+      - name: Dessiner le widget
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          cd subflip
+          "$RUNNER_TEMP/widget_render" test/fixtures widget_assets/tiles "$RUNNER_TEMP/widget" 2>&1 | tee -a "$GITHUB_WORKSPACE/widget.log"
+          ls "$RUNNER_TEMP/widget"/*.png | wc -l
+
       # L'archive est faite sans signature : rien ne touche au compte Apple à cette étape.
       - name: Archiver (vérifie que l'app compile)
         env:
@@ -83,7 +107,65 @@ jobs:
 
       - name: Afficher les erreurs de compilation
         if: failure()
-        run: grep -n -E "error:|Error:|Error \(Xcode\)|Exception" flutter.log archive.log 2>/dev/null | head -80 || true
+        run: grep -n -E "error:|Error:|Error \(Xcode\)|Exception|DIFFÉRENCE|ÉCHEC" widget.log flutter.log archive.log 2>/dev/null | head -80 || true
+
+      # Le widget voyage dans l'app : même version qu'elle, ses dessins de services avec lui.
+      - name: Vérifier que le widget est dans l'app
+        run: |
+          APP="$RUNNER_TEMP/Subflip.xcarchive/Products/Applications/Runner.app"
+          WIDGET="$APP/PlugIns/SubflipWidget.appex"
+          fail() { echo "::error::$1"; exit 1; }
+          value() { /usr/libexec/PlistBuddy -c "Print :$2" "$1/Info.plist" 2>/dev/null; }
+          [ -d "$WIDGET" ] || fail "le widget n'est pas dans l'app"
+          [ "$(value "$WIDGET" NSExtension:NSExtensionPointIdentifier)" = "com.apple.widgetkit-extension" ] || fail "le widget n'est pas déclaré comme un widget"
+          [ "$(value "$WIDGET" CFBundleIdentifier)" = "$(value "$APP" CFBundleIdentifier).widget" ] || fail "l'identifiant du widget ne suit pas celui de l'app"
+          [ "$(value "$WIDGET" CFBundleVersion)" = "$(value "$APP" CFBundleVersion)" ] || fail "le widget et l'app n'ont pas le même numéro de build"
+          [ "$(value "$WIDGET" CFBundleShortVersionString)" = "$(value "$APP" CFBundleShortVersionString)" ] || fail "le widget et l'app n'ont pas la même version"
+          TILES=$(ls "$WIDGET/tiles" 2>/dev/null | grep -c '\.png$' || true)
+          [ "$TILES" -ge 140 ] || fail "les dessins des services ne sont pas dans le widget ($TILES)"
+          # Le trousseau que l'app et le widget partagent porte le nom de l'équipe : on vérifie sans l'afficher.
+          if [ -n "$APPLE_TEAM_ID" ]; then
+            for B in "$APP" "$WIDGET"; do
+              [ "$(value "$B" SubflipKeychainGroup)" = "$APPLE_TEAM_ID.com.padelup.subflip.shared" ] || fail "groupe de trousseau inattendu dans $(basename "$B")"
+            done
+          fi
+          echo "widget : $(value "$WIDGET" CFBundleIdentifier), version $(value "$WIDGET" CFBundleShortVersionString) ($(value "$WIDGET" CFBundleVersion)), iOS $(value "$WIDGET" MinimumOSVersion) et plus, $TILES dessins" | tee "$GITHUB_WORKSPACE/widget-app.txt"
+
+      # L'archive n'est pas signée : on donne ici leurs droits à l'app et au widget (le trousseau qu'ils partagent),
+      # sinon ils n'arrivent pas jusqu'à l'App Store et le widget ne lirait jamais la fiche de l'app. Cette signature
+      # provisoire ne touche pas au compte Apple ; celle de l'App Store la remplace en gardant les droits.
+      - name: Droits de l'app et du widget (trousseau partagé)
+        run: |
+          set -o pipefail
+          APP="$RUNNER_TEMP/Subflip.xcarchive/Products/Applications/Runner.app"
+          WIDGET="$APP/PlugIns/SubflipWidget.appex"
+          [ -n "$APPLE_TEAM_ID" ] || { echo "::warning::équipe Apple inconnue : droits non posés"; exit 0; }
+          cat > "$RUNNER_TEMP/shared.entitlements" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>keychain-access-groups</key>
+            <array><string>${APPLE_TEAM_ID}.com.padelup.subflip.shared</string></array>
+          </dict>
+          </plist>
+          EOF
+          /usr/libexec/PlistBuddy -c "Print" "$RUNNER_TEMP/shared.entitlements" >/dev/null
+          # Du dedans vers le dehors : les bibliothèques de l'app, le widget, puis l'app.
+          for F in "$APP"/Frameworks/*; do
+            [ -e "$F" ] || continue
+            codesign -f -s - "$F" 2>&1 | sed "s|$RUNNER_TEMP/||"
+          done
+          codesign -f -s - --entitlements "$RUNNER_TEMP/shared.entitlements" "$WIDGET" 2>&1 | sed "s|$RUNNER_TEMP/||"
+          codesign -f -s - --entitlements "$RUNNER_TEMP/shared.entitlements" "$APP" 2>&1 | sed "s|$RUNNER_TEMP/||"
+          for B in "$WIDGET" "$APP"; do
+            codesign -d --entitlements - "$B" 2>/dev/null | grep -q "keychain-access-groups" || { echo "::error::$(basename "$B") n'a pas le groupe de trousseau"; exit 1; }
+          done
+          echo "droits posés : l'app et le widget partagent leur trousseau" | tee -a "$GITHUB_WORKSPACE/widget-app.txt"
+          if ! codesign --verify --deep --strict "$APP" 2> "$RUNNER_TEMP/verify.txt"; then
+            sed "s|$RUNNER_TEMP/||" "$RUNNER_TEMP/verify.txt" | head -5
+            echo "::warning::la signature provisoire ne se vérifie pas entièrement"
+          fi
 
       - name: Préparer la clé API et regarder la fiche App Store Connect
         id: asc
@@ -127,6 +209,11 @@ jobs:
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee export-local.log
           grep -q "EXPORT SUCCEEDED" export-local.log
+          # Les droits doivent être dans l'app signée pour l'App Store, et dans son widget.
+          mkdir -p "$RUNNER_TEMP/check" && cd "$RUNNER_TEMP/check" && unzip -q -o "$RUNNER_TEMP/local/"*.ipa
+          codesign -d --entitlements - Payload/Runner.app 2>/dev/null | grep -q "keychain-access-groups" || { echo "::error::l'app signée n'a pas le groupe de trousseau"; exit 1; }
+          codesign -d --entitlements - Payload/Runner.app/PlugIns/SubflipWidget.appex 2>/dev/null | grep -q "keychain-access-groups" || { echo "::error::le widget signé n'a pas le groupe de trousseau"; exit 1; }
+          echo "app signée : l'app et le widget ont le groupe de trousseau" | tee -a "$GITHUB_WORKSPACE/widget-app.txt"
 
       - name: Envoyer sur App Store Connect (TestFlight)
         if: env.SEND == 'true' && steps.asc.outputs.record == 'true'
@@ -174,7 +261,10 @@ jobs:
           # et les journaux sans l'identifiant de l'équipe Apple.
           clean() { if [ -n "$APPLE_TEAM_ID" ]; then sed "s/$APPLE_TEAM_ID/(équipe)/g"; else cat; fi; }
           [ -f "$GITHUB_WORKSPACE/fiche.txt" ] && grep -v "^APP " "$GITHUB_WORKSPACE/fiche.txt" > fiche.txt || true
-          for f in flutter.log archive.log export-local.log export.log; do
+          [ -f "$GITHUB_WORKSPACE/widget-app.txt" ] && clean < "$GITHUB_WORKSPACE/widget-app.txt" > widget-app.txt || true
+          # Les images du widget dessiné sur ce Mac (des données d'exemple seulement).
+          if ls "$RUNNER_TEMP/widget"/*.png >/dev/null 2>&1; then mkdir -p widget && cp "$RUNNER_TEMP/widget"/*.png widget/; fi
+          for f in widget.log flutter.log archive.log export-local.log export.log; do
             if [ -f "$GITHUB_WORKSPACE/$f" ]; then
               grep -n -B2 -A6 -E "error:|Error:|Error \(Xcode\)" "$GITHUB_WORKSPACE/$f" | head -1500 | clean > "erreurs-${f%.log}.txt" || true
               tail -n 200 "$GITHUB_WORKSPACE/$f" | clean > "fin-${f%.log}.txt"

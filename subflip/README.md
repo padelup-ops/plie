@@ -7,11 +7,15 @@ App Flutter, un seul code pour l'iPhone et Android. Tout reste sur le téléphon
 aucune donnée envoyée.
 
 - `lib/` — l'app.
-- `test/` — les tests (calculs, puis l'app de bout en bout sur un écran simulé).
+- `test/` — les tests (calculs, puis l'app de bout en bout sur un écran simulé) et, dans `test/fixtures/`, les
+  fiches d'exemple sur lesquelles les widgets sont vérifiés.
 - `assets/` — le catalogue de services (`catalog.json`) et la police Inter.
-- `tools/` — fabrication du catalogue et de l'icône, préparation d'App Store Connect, envoi sur Google Play.
+- `widget_assets/` — les dessins des services, en images, pour les widgets de l'écran d'accueil.
+- `tools/` — fabrication du catalogue et de l'icône, préparation d'App Store Connect (identifiants, achat
+  intégré), envoi sur Google Play, vérification du widget de l'iPhone.
 - `store/` — icônes des fiches et marche à suivre pour les créer (`store/README.md`).
-- `ios/`, `android/` — les deux projets natifs (générés par Flutter, puis réglés : nom, icône, portrait, signature).
+- `ios/`, `android/` — les deux projets natifs (générés par Flutter, puis réglés : nom, icône, portrait, signature),
+  avec le widget de chaque système (`ios/SubflipWidget/`, `android/app/src/main/kotlin/.../SubflipWidget.kt`).
 
 ## Ce que fait l'app
 
@@ -28,9 +32,16 @@ aucune donnée envoyée.
   ou on saisit un nom libre, puis le prix, le rythme (semaine, mois, 3 mois, 6 mois, an) et la date du
   prélèvement. Toucher un paiement l'ouvre pour le modifier ou le supprimer.
 - **Réglages** (bouton ⓘ) : coût moyen par mois et par an, devise, premier jour de la semaine, liste complète.
+- **Rappels de paiement** (dans les réglages, gratuits) : une notification le jour même, la veille, 3 jours ou
+  une semaine avant chaque paiement, à l'heure choisie. Ce sont des notifications posées sur le téléphone par
+  l'app elle-même : aucun serveur n'envoie rien.
+- **Subflip Pro** : un achat unique (pas un abonnement), `com.padelup.subflip.pro`. La version gratuite garde
+  5 abonnements ; Subflip Pro les garde tous et débloque les widgets. Les abonnements de l'exemple ne comptent
+  pas dans la limite, et rien de ce qui est déjà saisi n'est jamais retiré.
+- **Widgets de l'écran d'accueil** (avec Subflip Pro) : ce qui reste à payer ce mois-ci et les prochains
+  paiements, en petite et en moyenne case sur l'iPhone, dans une case redimensionnable sur Android. Sans
+  Subflip Pro, le widget invite à le débloquer et ouvre l'app sur la feuille d'achat.
 - Anglais et français, selon la langue du téléphone. La devise proposée au départ suit le pays du téléphone.
-
-Pas de rappels ni de notifications dans cette version, et rien à acheter dans l'app.
 
 ## Lancer en local
 
@@ -55,9 +66,41 @@ flutter test
   d'un prix tapé à la main, devises, sauvegarde, catalogue, mouvement de la page.
 - `test/app_test.dart` : l'écran d'accueil, la page qui tourne, l'ajout, la modification, la suppression,
   le tri, les réglages, le français, les petits et grands écrans.
+- `test/reminders_test.dart` : quels rappels sont posés, quand, et ce qu'ils disent.
+- `test/pro_test.dart`, `test/shop_test.dart` : la limite de la version gratuite, la feuille de Subflip Pro,
+  l'achat, la restauration, une boutique qui ne répond pas.
+- `test/home_widgets_test.dart` : la fiche que l'app écrit pour ses widgets, et ce qui se passe quand on en
+  touche un.
 - `test/shots_test.dart` : rend l'app image par image pour la comparer à la vidéo du concept. Ne tourne
   que sur demande : `SHOTS_DIR=/un/dossier flutter test test/shots_test.dart --update-goldens`
   (`test/app_test.dart` y dépose aussi une image de chaque écran avec la même variable).
+
+## Les widgets
+
+L'app écrit pour ses widgets une fiche (`lib/widget_data.dart`) : les paiements des 400 jours à venir, déjà mis
+en forme — prix, dates, et ce qui reste à payer dans le mois à partir de chaque paiement. Le widget n'a plus
+qu'à regarder quel jour on est : il reste donc juste jour après jour, à minuit compris, sans que l'app soit
+rouverte. Sans Subflip Pro, la fiche ne contient aucun abonnement.
+
+La fiche ne quitte pas le téléphone. Sur l'iPhone, elle est rangée dans le trousseau que l'app partage avec son
+widget (`ios/SubflipWidget/WidgetData.swift`) ; sur Android, dans les préférences de l'app. Les dessins des
+services voyagent avec le widget (`widget_assets/tiles/`, refaits par
+`TILES=1 flutter test test/home_widgets_test.dart`, qui récrit aussi les fiches d'exemple).
+
+Les trois côtés sont vérifiés sur les mêmes cent jours d'exemple (`test/fixtures/*_days.json`), que l'app écrit
+avec son propre calcul du mois :
+
+```bash
+flutter test test/home_widgets_test.dart            # la fiche donne ce que l'app affiche
+cd android && ./gradlew :app:testDebugUnitTest      # le widget Android lit la même chose, et se dessine
+                                                    # dans android/app/build/widget/
+# Sur un Mac : le widget de l'iPhone lit la même chose, puis se dessine dans le dossier donné.
+swiftc -parse-as-library -O -o widget_render ios/SubflipWidget/WidgetData.swift \
+    ios/SubflipWidget/WidgetViews.swift tools/widget_render.swift
+./widget_render test/fixtures widget_assets/tiles /un/dossier
+```
+
+Les workflows font ces vérifications à chaque changement et publient les images avec leurs journaux.
 
 ## Le mouvement de la page
 
@@ -83,12 +126,13 @@ Voir `NOTICE.md` pour les licences et les marques.
 
 ## Compilation et envoi
 
-Trois workflows GitHub, sur le modèle des autres apps du dépôt :
+Quatre workflows GitHub, sur le modèle des autres apps du dépôt :
 
 | Workflow | Quand | Ce qu'il fait |
 |---|---|---|
-| `Subflip - préparation` | branche `claude/**`, quand `tools/setup.py` change, ou à la main | Crée l'identifiant `com.padelup.subflip` chez Apple, regarde si la fiche existe, crée le groupe de testeurs internes. Rapport : branche `ci-subflip-setup`. |
-| `Subflip - TestFlight` | `main` et `claude/**` | Compile sur un Mac de GitHub. Sur `claude/**` : vérifie seulement que l'app compile. Sur `main` : signe et, si la fiche existe, envoie sur TestFlight. Journaux : branche `ci-subflip-logs`. |
-| `Subflip - Android` | `claude/**`, ou à la main | Analyse, tests, puis APK et AAB gardés avec le run. À la main avec `play = upload` : envoie l'AAB signé sur Google Play. Journaux : branche `ci-subflip-android`. |
+| `Subflip - préparation` | branche `claude/**`, quand `tools/setup.py` change, ou à la main | Crée chez Apple les identifiants de l'app (`com.padelup.subflip`) et de son widget (`com.padelup.subflip.widget`), regarde si la fiche existe, crée le groupe de testeurs internes. Rapport : branche `ci-subflip-setup`. |
+| `Subflip - achat intégré` | branche `claude/**`, quand `tools/iap.py` ou la capture change : vérification seulement. À la main avec `mode = create` : création | Regarde l'achat intégré « Subflip Pro » sur App Store Connect et dit ce qui manque ; en mode `create`, crée le produit en brouillon avec ses textes, son prix, ses pays et sa capture. Rapport : branche `ci-subflip-iap`. |
+| `Subflip - TestFlight` | `main` et `claude/**` | Vérifie et dessine le widget, puis compile sur un Mac de GitHub. Sur `claude/**` : vérifie seulement que l'app compile, widget compris. Sur `main` : signe et, si la fiche existe, envoie sur TestFlight. Journaux et images du widget : branche `ci-subflip-logs`. |
+| `Subflip - Android` | `claude/**`, ou à la main | Analyse, tests, APK et AAB gardés avec le run, puis vérification du widget. À la main avec `play = upload` : envoie l'AAB signé sur Google Play. Journaux et images du widget : branche `ci-subflip-android`. |
 
 La création des fiches (App Store Connect et Google Play) se fait à la main : voir `store/README.md`.

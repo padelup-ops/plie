@@ -9,6 +9,7 @@ import 'model.dart';
 import 'money.dart';
 import 'pro.dart';
 import 'reminders.dart';
+import 'widget_data.dart';
 
 /// L'état de l'app : les abonnements et les réglages, gardés sur le téléphone.
 class AppStore extends ChangeNotifier {
@@ -17,12 +18,15 @@ class AppStore extends ChangeNotifier {
     required this.locale,
     this._prefs,
     this._notifier,
+    this._board,
     Pro? pro,
     DateTime Function()? clock,
   }) : pro = pro ?? Pro(),
        _clock = clock ?? DateTime.now,
        _currency = Money.guess(locale) {
     _money = Money(_currency, locale);
+    // Les widgets font partie de Subflip Pro : ils changent dès qu'il est débloqué.
+    this.pro.addListener(_publish);
   }
 
   static const _key = 'subflip.state.v1';
@@ -36,6 +40,9 @@ class AppStore extends ChangeNotifier {
 
   /// Les notifications du téléphone ; sans elles, les rappels ne peuvent pas être activés.
   final Notifier? _notifier;
+
+  /// Les widgets de l'écran d'accueil ; sans eux (démonstration, tests), rien n'est publié.
+  final WidgetBoard? _board;
   final DateTime Function() _clock;
 
   List<Subscription> _subs = const [];
@@ -50,6 +57,7 @@ class AppStore extends ChangeNotifier {
   int _counter = 0;
   bool _planning = false;
   bool _planAgain = false;
+  String? _published;
 
   List<Subscription> get subs => _subs;
   String get currency => _currency;
@@ -81,7 +89,10 @@ class AppStore extends ChangeNotifier {
 
   void load() {
     final text = _prefs?.getString(_key);
-    if (text == null) return;
+    if (text == null) {
+      _publish();
+      return;
+    }
     try {
       final json = jsonDecode(text) as Map<String, dynamic>;
       _subs = [for (final e in (json['subs'] as List? ?? const [])) ?Subscription.fromJson(e)];
@@ -101,6 +112,23 @@ class AppStore extends ChangeNotifier {
     }
     // Les rappels sont reposés à chaque ouverture : les plus lointains n'avaient pas tous été posés.
     if (_remind) _plan();
+    _publish();
+  }
+
+  @override
+  void dispose() {
+    pro.removeListener(_publish);
+    super.dispose();
+  }
+
+  /// Donne aux widgets ce qu'ils doivent afficher, si cela a changé depuis la dernière fois.
+  void _publish() {
+    final board = _board;
+    if (board == null) return;
+    final snapshot = widgetSnapshot(subs: _subs, catalog: catalog, today: today, money: _money, pro: pro.owned);
+    if (snapshot == _published) return;
+    _published = snapshot;
+    board.publish(snapshot);
   }
 
   void _changed() {
@@ -119,6 +147,7 @@ class AppStore extends ChangeNotifier {
       }),
     );
     if (_remind) _plan();
+    _publish();
   }
 
   /// Repose les rappels d'après l'état du moment (aucun si les rappels sont coupés). Les demandes qui arrivent
@@ -236,6 +265,7 @@ class AppStore extends ChangeNotifier {
     _revision++;
     notifyListeners();
     if (_remind) _plan();
+    _publish();
   }
 
   /// Remplace toute la liste (données de démonstration des captures).

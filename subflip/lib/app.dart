@@ -4,12 +4,16 @@ import 'package:material_ui/material_ui.dart';
 import 'design.dart';
 import 'home.dart';
 import 'l10n.dart';
+import 'links.dart';
 import 'store.dart';
 
 class SubflipApp extends StatelessWidget {
-  const SubflipApp({super.key, required this.store, this.autoFlip = false});
+  const SubflipApp({super.key, required this.store, this.links, this.autoFlip = false});
 
   final AppStore store;
+
+  /// Les liens des widgets ; sans eux, l'app s'ouvre toujours sur son écran.
+  final Links? links;
   final bool autoFlip;
 
   @override
@@ -47,11 +51,19 @@ class SubflipApp extends StatelessWidget {
           child: MediaQuery.withClampedTextScaling(minScaleFactor: 1, maxScaleFactor: 1.25, child: child!),
         );
       },
-      home: Scaffold(
-        backgroundColor: D.paper,
-        resizeToAvoidBottomInset: false,
-        body: HomeScreen(store: store, autoFlip: autoFlip),
-      ),
+      // L'app n'a qu'un écran : lancée par le lien d'un widget, elle s'ouvre dessus comme d'habitude.
+      onGenerateInitialRoutes: (_) => [
+        MaterialPageRoute<void>(
+          settings: const RouteSettings(name: '/'),
+          builder: (_) => Scaffold(
+            backgroundColor: D.paper,
+            resizeToAvoidBottomInset: false,
+            body: HomeScreen(store: store, links: links, autoFlip: autoFlip),
+          ),
+        ),
+      ],
+      // Rien d'autre ne s'empile par son nom (les panneaux s'ouvrent par-dessus l'écran).
+      onGenerateRoute: (_) => null,
     );
   }
 }

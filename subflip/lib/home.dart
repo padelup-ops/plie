@@ -8,7 +8,9 @@ import 'calendar_pad.dart';
 import 'design.dart';
 import 'edit_sheet.dart';
 import 'l10n.dart';
+import 'links.dart';
 import 'model.dart';
+import 'pro_sheet.dart';
 import 'rolling_amount.dart';
 import 'settings_sheet.dart';
 import 'store.dart';
@@ -17,9 +19,12 @@ import 'widgets.dart';
 
 /// L'écran de l'app : ce qu'il reste à payer, le calendrier à spirale, la liste des paiements à venir.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.store, this.autoFlip = false});
+  const HomeScreen({super.key, required this.store, this.links, this.autoFlip = false});
 
   final AppStore store;
+
+  /// Les liens des widgets : un widget verrouillé ouvre la feuille de Subflip Pro.
+  final Links? links;
 
   /// Pour les captures : la page tourne toute seule, aller puis retour.
   final bool autoFlip;
@@ -42,6 +47,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late DateTime _today;
   Timer? _clock;
   Timer? _auto;
+  int _proSeen = 0;
+  bool _proOpen = false;
 
   AppStore get store => widget.store;
 
@@ -52,6 +59,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _shown = day(_today.year, _today.month, 1);
     store.addListener(_changed);
     WidgetsBinding.instance.addObserver(this);
+    widget.links?.proAsked.addListener(_proAsked);
+    // L'app a pu être lancée par un widget verrouillé : la feuille s'ouvre dès que l'écran est là.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _proAsked());
     // Le jour change à minuit même si l'app reste ouverte.
     _clock = Timer.periodic(const Duration(minutes: 1), (_) => _checkDay());
     if (widget.autoFlip) {
@@ -68,6 +78,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _clock?.cancel();
     _auto?.cancel();
     WidgetsBinding.instance.removeObserver(this);
+    widget.links?.proAsked.removeListener(_proAsked);
     store.removeListener(_changed);
     _listScroll.dispose();
     _pageScroll.dispose();
@@ -86,6 +97,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   void _changed() => setState(() {});
+
+  /// Un widget verrouillé a été touché : la feuille de Subflip Pro s'ouvre, sauf s'il est déjà débloqué
+  /// ou si elle est déjà là.
+  Future<void> _proAsked() async {
+    final asked = widget.links?.proAsked.value ?? 0;
+    if (!mounted || asked == _proSeen) return;
+    _proSeen = asked;
+    if (store.pro.owned || _proOpen) return;
+    _proOpen = true;
+    await openPro(context, store);
+    _proOpen = false;
+  }
 
   /// La page est tournée : le montant et la liste passent au nouveau mois, et la liste repart du haut.
   void _turned(DateTime month) {
