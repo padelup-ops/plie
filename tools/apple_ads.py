@@ -323,10 +323,14 @@ elif MODE in ("noel", "etat", "duo"):
     # Les groupes commencent et s'arrêtent tout seuls chez Apple ; le garde-fou (mode guard) plafonne la dépense.
     DUO = [{"name": "Foldly – Duo (janvier)", "adam": 6827349081, "daily": "5", "group": "Duo (27 déc.)", "bid": "0.6",
             "countries": ["US", "GB", "DE", "JP", "FR", "AU", "CA"],
-            "keywords": ["fold counter", "hinge counter", "fold tracker", "iphone duo"]},
+            # 27 déc. au soir : « iphone duo » prenait 91 % de la dépense sans aucune installation (8 appuis) : mis en pause.
+            "keywords": ["fold counter", "hinge counter", "fold tracker"], "paused": ["iphone duo"]},
            {"name": "RetroFold – Duo", "adam": 6836120890, "daily": "2", "group": "Duo (27 déc.)", "bid": "0.3",
             "countries": ["US", "GB", "DE", "CA", "AU"],
-            "keywords": ["retrofold", "retro fold", "iphone duo games", "duo games", "foldable games", "fold games"]}]
+            # 27 déc. au soir : l'app ne s'adresse pas qu'au Duo, on ajoute les recherches de jeux rétro (même enchère, même budget).
+            "keywords": ["retrofold", "retro fold", "iphone duo games", "duo games", "foldable games", "fold games",
+                         "retro games", "retro console", "retro arcade", "pocket console", "handheld console", "8 bit games",
+                         "classic games", "arcade games", "snake game", "brick breaker", "retro spiele"]}]
     if MODE == "duo":
         START, END = "2026-12-27T02:00:00.000", "2027-01-03T02:00:00.000"   # UTC
     ok = True
@@ -416,6 +420,13 @@ elif MODE in ("noel", "etat", "duo"):
             gid = group(t["id"], spec)
             if not gid:
                 continue
+            stop = [{"id": k["id"], "status": "PAUSED"} for k in call("GET", f"/campaigns/{t['id']}/adgroups/{gid}/targetingkeywords?limit=1000").get("data", [])
+                    if k.get("text") in spec.get("paused", []) and k.get("status") != "PAUSED" and not k.get("deleted")]
+            if stop:
+                kr = call("PUT", f"/campaigns/{t['id']}/adgroups/{gid}/targetingkeywords/bulk", stop)
+                bad = isinstance(kr, dict) and kr.get("error")
+                print("  mots-clés mis en pause :", spec["paused"], "ÉCHEC " + str(kr)[:300] if bad else "ok")
+                if bad: ok = False
             clean = True
             for g in groups_of(t["id"]):
                 if g["id"] != gid and g.get("status") != "PAUSED":
