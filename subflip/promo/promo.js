@@ -1,4 +1,4 @@
-/* Subflip — la vidéo de présentation (60 images par seconde, sans son), en deux formats : large (16:9,
+/* Subflip — la vidéo de présentation (60 images par seconde), en deux formats : large (16:9,
  * 1920 × 1080) et carré (1080 × 1080, plus lisible dans un fil d'actualité sur téléphone).
  *
  * La phrase d'accroche arrive mot à mot (à gauche en large, en haut en carré) ; l'écran de l'app la joue : les abonnements se
@@ -8,6 +8,7 @@
  * Chaque image est une fonction du temps : render(t) dessine l'instant t sans rien retenir de l'image d'avant.
  * Le calendrier, le montant qui défile et la page qui tourne sont ceux du site, donc de l'app
  * (../site/assets/calendar.js). Ouvrir index.html montre la vidéo en boucle ; tools/promo.js l'enregistre.
+ * Le son est fait à part (sound.js), à partir de la liste dressée ici de ce qui se passe à l'image, et quand.
  *
  * Dans l'adresse : ?format=square choisit le carré, ?date=2026-12-17 fixe le jour montré, ?cta=… change la
  * dernière ligne du carton de fin.
@@ -283,6 +284,55 @@
   ];
   let headlineSize = F.text.head, secondSize = F.text.second, icon = null;
 
+  // ---- Le son : ce qui se passe à l'image, et quand. Rien ici ne fait de bruit : sound.js en tire la bande-son.
+  // De quel côté vient le son : le texte à gauche et l'écran de l'app à droite en large, tout au milieu en carré.
+  const side = (x) => ((2 * x) / W - 1) * 0.35;
+  const textSide = F.text.center ? 0 : side(F.text.x + F.text.column / 2);
+  const screenSide = side(NEAR.x + (K.SW * NEAR.z) / 2);
+  // Une ligne de texte : un seul souffle, du premier mot qui monte au dernier.
+  const said = (line, gap) => {
+    const times = line.text.split(' ').map((_, n) => line.at + n * (line.gap != null ? line.gap : gap)).filter((at) => at >= 0);
+    return times.length ? [{ at: times[0], sound: 'line', seconds: times[times.length - 1] - times[0] + 0.5, pan: textSide }] : [];
+  };
+  // Les chiffres qui défilent d'un montant à l'autre s'arrêtent l'un après l'autre (0,35 s chacun, 0,047 s
+  // d'écart : les réglages du montant dans calendar.js) ; un chiffre qui ne change pas ne défile pas.
+  const settles = (a, b) => {
+    const digit = (c) => c >= '0' && c <= '9';
+    let lead = 0;
+    while (lead < a.length && lead < b.length && a[lead] === b[lead] && !digit(a[lead])) lead++;
+    const count = Math.max(a.length, b.length) - lead;
+    const times = [];
+    for (let n = 0; n < count; n++) {
+      const ia = a.length - count + n, ib = b.length - count + n;
+      if (ia < lead || ib < lead || a[ia] !== b[ib]) times.push(0.35 + 0.047 * times.length);
+    }
+    return times;
+  };
+  const CUES = [
+    // L'accord qui porte chaque moment de la vidéo.
+    ...[0, T.pad, T.zoomOut, T.left, T.end].map((at, n) => ({ at, sound: 'chord', n })),
+    ...HEADLINE.flatMap((line) => said(line, 0.075)),
+    ...tiles.map((tile, n) => ({ at: tile.pop, sound: 'pop', n, pan: side(tile.from[0]) })),
+    { at: T.pad, sound: 'rise', seconds: 0.75, pan: screenSide },
+    ...tiles.map((tile) => ({ at: tile.fly, sound: 'fly', seconds: FLIGHT, pan: side(tile.from[0]), to: side(tile.x) })),
+    ...tiles.map((tile, n) => ({ at: tile.land, sound: 'land', n, pan: side(tile.x) })),
+    { at: T.roll, sound: 'roll', settles: settles(zero, views[0].amount), ring: 'first', pan: screenSide },
+    { at: T.zoomOut, sound: 'zoom', seconds: 0.95, away: true, pan: screenSide },
+    ...said(SECOND[0], 0.075),
+    ...views[0].list.slice(0, K.ROWS).map((_, n) => ({ at: T.list + 0.12 + n * 0.13, sound: 'row', n, pan: screenSide })),
+    { at: T.flip1, sound: 'flip', seconds: K.FLIP, forward: true, pan: screenSide },
+    { at: T.flip1, sound: 'roll', settles: settles(views[0].amount, views[1].amount), ring: 'next', pan: screenSide },
+    ...said(SECOND[1], 0.075), ...said(SECOND[2], 0.075),
+    { at: T.zoomIn, sound: 'zoom', seconds: 0.8, away: false, pan: screenSide },
+    { at: T.flip2, sound: 'flip', seconds: K.FLIP, forward: false, pan: screenSide },
+    { at: T.flip2, sound: 'roll', settles: settles(views[1].amount, views[0].amount), ring: 'home', pan: screenSide },
+    { at: T.out, sound: 'leave', seconds: 0.42 },
+    { at: T.end, sound: 'logo' },
+    { at: T.end + 0.2, sound: 'line', seconds: 0.5, pan: 0 },
+    { at: T.end + 0.5, sound: 'line', seconds: 0.7, pan: 0 },
+    { at: T.end + 1.15, sound: 'pill' },
+  ].sort((a, b) => a.at - b.at);
+
   /** La marque, en haut à gauche, pendant toute la vidéo ; elle s'efface devant le carton de fin. */
   function drawMark(t) {
     const alpha = 1 - span(t, T.out, 0.3);
@@ -407,8 +457,15 @@
     secondSize = fit(SECOND, 700, -0.04, F.text.column, F.text.second);
   });
 
+  const LOOP = DURATION + 0.6; // à l'écran, la vidéo reprend après un court silence
+  let origin = 0; // le début de la boucle à l'écran
   window.promo = {
-    width: W, height: H, fps: FPS, duration: DURATION, ready, render,
+    width: W, height: H, fps: FPS, duration: DURATION, ready, render, cues: CUES,
+    /** La durée d'un tour de boucle à l'écran, et de quoi la reprendre au début (pour y caler le son). */
+    loop: LOOP,
+    restart() {
+      origin = performance.now();
+    },
     /** Pour l'enregistrement : dessine l'instant t et rend l'image. */
     frame(t) {
       render(t);
@@ -419,9 +476,9 @@
   // À l'écran, la vidéo tourne en boucle (sauf pendant l'enregistrement).
   if (!query.has('capture')) {
     ready.then(() => {
-      const origin = performance.now();
+      origin = performance.now();
       const loop = (now) => {
-        render(((now - origin) / 1000) % (DURATION + 0.6));
+        render(((now - origin) / 1000) % LOOP);
         requestAnimationFrame(loop);
       };
       requestAnimationFrame(loop);

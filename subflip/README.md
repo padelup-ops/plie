@@ -160,21 +160,33 @@ public, les aperçus de déploiement restent fermés. Netlify réécrit les lien
 
 ## La vidéo de présentation
 
-`promo/` : quatorze secondes, sans son. La phrase d'accroche arrive mot à mot pendant que l'écran de l'app la
+`promo/` : quatorze secondes, avec le son. La phrase d'accroche arrive mot à mot pendant que l'écran de l'app la
 joue : les abonnements se posent sur le calendrier, le montant défile, la liste arrive, la page tourne vers le
 mois suivant puis revient ; un carton de fin porte l'icône et le nom. Chaque image est calculée à partir du temps
 (`promo/promo.js`), avec le dessin du site.
+
+Le son est fabriqué par la page elle-même (`promo/sound.js`) : rien n'est enregistré ni emprunté, il n'y a donc
+aucun droit à demander. `promo.js` dresse la liste de ce qui se passe à l'image, et quand ; `sound.js` en tire la
+bande-son : une nappe douce en ré majeur qui change d'accord à chaque moment de la vidéo, une note de marimba
+pour chaque tuile qui surgit puis qui se pose, un souffle pour le texte et pour la caméra, un cliquetis quand le
+montant défile et une clochette quand il s'arrête, du papier quand la page tourne, l'accord égrené au carton de
+fin. Changer un instant dans `promo.js` déplace donc l'image et le son ensemble.
 
 ```bash
 node tools/promo.js                    # promo/out/subflip-promo.mp4 : 1920 × 1080
 node tools/promo.js --format square    # promo/out/subflip-promo-square.mp4 : 1080 × 1080
 node tools/promo.js --cta "Now on the App Store and Google Play"   # la dernière ligne du carton de fin
+node tools/promo.js --silent           # la même vidéo, sans le son
+node tools/promo.js --sound bande.wav  # la bande-son seule, sans enregistrer la vidéo
 ```
 
-Il faut Node, Playwright (avec son Chromium) et ffmpeg. Le fichier est en H.264, 60 images par seconde ;
-`--date` change le jour montré (par défaut le 17 décembre 2026, celui des captures). Les vidéos ne sont pas
-gardées dans le dépôt. Pour la regarder sans l'enregistrer : `python3 -m http.server 8000` dans ce dossier, puis
-`http://localhost:8000/promo/index.html` (`?format=square` pour le carré).
+Il faut Node, Playwright (avec son Chromium) et ffmpeg. Le fichier est en H.264, 60 images par seconde, avec le
+son en AAC (48 kHz, stéréo) : ce que X accepte tel quel. La bande-son est mise au niveau pour que son instant le
+plus fort reste 1,5 dB sous le maximum, soit environ −16 LUFS sur l'ensemble. `--date` change le jour montré (par
+défaut le 17 décembre 2026, celui des captures). Les vidéos ne sont pas gardées dans le dépôt. Pour la regarder
+sans l'enregistrer : `python3 -m http.server 8000` dans ce dossier, puis
+`http://localhost:8000/promo/index.html` (`?format=square` pour le carré) ; un clic sur la vidéo lance le son,
+calé sur l'image, un autre le coupe.
 
 ## Compilation et envoi
 
