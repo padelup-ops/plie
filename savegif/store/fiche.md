@@ -2,7 +2,7 @@
 
 Tout ce qu'il faut saisir sur App Store Connect. Les longueurs ont été vérifiées contre les limites d'Apple.
 
-## 1. Avant : deux identifiants dans le portail développeur
+## 1. Avant : les identifiants dans le portail développeur
 
 developer.apple.com → Certificates, Identifiers & Profiles → **Identifiers** → **+**
 
@@ -12,8 +12,13 @@ developer.apple.com → Certificates, Identifiers & Profiles → **Identifiers**
 2. **App IDs → App** : description `SaveGIF`, Bundle ID « Explicit » `com.padelup.savegif`,
    cases **App Groups** et **iCloud** cochées. Sans lui, la fiche ne propose pas l'identifiant dans sa liste.
 
-Les trois autres identifiants (`com.padelup.savegif.keyboard`, `.share`, `.messages`) seront créés au premier
-envoi signé, ou par un outil de préparation comme pour les autres apps du dépôt.
+3. **Les trois extensions** : `com.padelup.savegif.keyboard`, `.share` et `.messages` sont créés par
+   `savegif/tools/setup.py`, avec la case **App Groups** cochée. Il reste à leur rattacher le groupe, à la main,
+   une fois pour chacun : Identifiers → l'identifiant → **App Groups** → **Configure** → cocher
+   `group.com.padelup.savegif` → **Continue** → **Save**.
+   Ni l'outil ni la signature automatique ne peuvent le faire : la clé API n'a pas accès aux groupes d'app.
+   Tant que ce n'est pas fait, l'envoi TestFlight s'arrête à la signature (« Authentication failed », puis
+   « No profiles for 'com.padelup.savegif.…' were found »).
 
 ## 2. Créer la fiche
 

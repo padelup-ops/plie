@@ -5,8 +5,8 @@
 - dit si la fiche de l'app existe et dans quel état est l'achat SaveGIF Pro ;
 - crée le groupe de testeurs internes et y met les mêmes testeurs internes que Foldboard.
 
-Ce qui ne se fait pas ici (l'API d'Apple ne le permet pas) : créer la fiche, et créer le groupe d'app
-group.com.padelup.savegif dans le portail développeur.
+Ce qui ne se fait pas ici (l'API d'Apple ne le permet pas) : créer la fiche, créer le groupe d'app
+group.com.padelup.savegif dans le portail développeur, et le rattacher à chaque identifiant.
 Peut être relancé sans risque : ce qui existe déjà est gardé. Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY.
 """
 import json
@@ -75,6 +75,14 @@ for ident, _ in IDENTIFIERS:
             "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": existing[ident]}}}}})
         print("ÉCHEC  droit « App Groups » : %s %s" % (ident, r.get("error")) if failed(r)
               else "ok     droit « App Groups » coché : " + ident)
+
+# Rattacher le groupe d'app à un identifiant ne se fait qu'à la main : la clé API n'a pas accès aux groupes d'app
+# (la demande de Xcode sur « appGroups » reçoit 401), donc ni cet outil ni la signature automatique ne le peuvent.
+# Un identifiant qui a déjà son profil de signature est prêt ; pour les autres, on rappelle quoi faire.
+for ident, _ in IDENTIFIERS[1:]:
+    if ident in existing and not call("GET", f"/v1/bundleIds/{existing[ident]}/profiles?limit=5").get("data"):
+        print("À FAIRE à la main, dans le portail développeur : Identifiers ›", ident,
+              "› App Groups › Configure › cocher group.com.padelup.savegif › Save")
 
 apps = call("GET", f"/v1/apps?filter[bundleId]={APP}&limit=5").get("data", [])
 mine = [a for a in apps if a["attributes"]["bundleId"] == APP]
