@@ -10,6 +10,7 @@ montre les abonnements d'exemple de l'app, lus ici dans son catalogue.
 """
 
 import html
+import re
 import json
 import pathlib
 import sys
@@ -263,6 +264,11 @@ def esc(text):
     return html.escape(text, quote=True)
 
 
+def txt(text):
+    """Le texte d'un paragraphe : « ce mois-ci », « ce mois-là » ne se coupent pas au trait d'union."""
+    return re.sub(r"\w+-(?:ci|là)\b", lambda m: f'<span class="nw">{m.group(0)}</span>', esc(text))
+
+
 def demo():
     """Les abonnements d'exemple et le dessin de leurs tuiles, pour le calendrier de l'accueil."""
     catalog = {entry["id"]: entry for entry in json.loads((ROOT / "assets" / "catalog.json").read_text())}
@@ -366,7 +372,7 @@ def home(lang):
         get = '<p class="stores">' + "".join(links) + "</p>"
     else:
         get = f'<p class="soon">{esc(t["soon"])}</p>'
-    points = "\n".join(f"<div><h2>{esc(title)}</h2><p>{esc(text)}</p></div>" for title, text in t["points"])
+    points = "\n".join(f"<div><h2>{txt(title)}</h2><p>{txt(text)}</p></div>" for title, text in t["points"])
     # Le widget, tel que l'accueil le montre avant que le script n'y écrive les vrais chiffres du jour.
     sample = [("Spotify", "Tomorrow" if lang == "en" else "Demain", "$12.99" if lang == "en" else "12,99 €"),
               ("Figma", "Mon, Dec 21" if lang == "en" else "lun. 21 déc.", "$16.00" if lang == "en" else "16,00 €"),
@@ -380,7 +386,7 @@ def home(lang):
     body = f"""<section class="hero wrap">
 <div class="pitch">
 <h1>{t["h1"]}</h1>
-<p class="lead">{esc(t["lead"])}</p>
+<p class="lead">{txt(t["lead"])}</p>
 {get}
 </div>
 <div class="stage" data-subflip>
@@ -395,7 +401,7 @@ def home(lang):
 <section class="pro wrap">
 <div class="pitch">
 <h2>{t["pro_h"]}</h2>
-{"".join(f"<p>{esc(p)}</p>" for p in t["pro_p"])}
+{"".join(f"<p>{txt(p)}</p>" for p in t["pro_p"])}
 </div>
 <div class="shelf">
 <div class="widget" data-subflip-widget role="img" aria-label="{esc(t["widget_alt"])}">
@@ -408,7 +414,7 @@ def home(lang):
 </section>
 <section class="private wrap">
 <h2>{esc(t["private_h"])}</h2>
-<p>{esc(t["private_p"])}</p>
+<p>{txt(t["private_p"])}</p>
 <p><a href="privacy.html">{esc(t["private_a"])}</a></p>
 </section>"""
     return page(lang, "index", t["title"], t["description"], body, scripts=True)
@@ -417,10 +423,10 @@ def home(lang):
 def article(lang, name, texts, intro=""):
     parts = [f'<article class="text wrap">', f"<h1>{esc(texts['h1'])}</h1>"]
     if intro:
-        parts.append(f'<p class="note">{esc(intro)}</p>')
+        parts.append(f'<p class="note">{txt(intro)}</p>')
     for title, paragraphs in texts["sections"]:
         parts.append(f"<h2>{esc(title)}</h2>")
-        parts += [f"<p>{esc(p)}</p>" for p in paragraphs]
+        parts += [f"<p>{txt(p)}</p>" for p in paragraphs]
     parts.append(f"<h2>{esc(texts['contact'])}</h2>")
     parts.append(f'<p><a href="mailto:{CONTACT}">{CONTACT}</a></p>')
     parts.append("</article>")
