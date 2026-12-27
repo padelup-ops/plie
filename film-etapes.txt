@@ -1,0 +1,11 @@
+démonstration placée
+moteur audio demandé : 48000.0 Hz, 2 canaux
+enregistreur démarré
+écoute du son posée
+image 1
+image 2
+image 3
+image 30
+image 60
+88 images, fermeture demandée
+film fermé

@@ -1,0 +1,21 @@
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+01-fist.jpg 358x354 : 1 main(s) [fist], corps non vu, silhouette 24 %, techniques fist, événements fist, 1184 ms
+   en direct : 7 lectures, 7 avec autant de mains que la photo ; à la fin corps non vu, silhouette oui
+02-pointing_up.jpg 358x376 : 1 main(s) [point], corps non vu, silhouette 16 %, techniques ray, événements ray, 253 ms
+   en direct : 7 lectures, 7 avec autant de mains que la photo ; à la fin corps non vu, silhouette oui
+03-thumb_up.jpg 382x406 : 1 main(s) [fist], corps non vu, silhouette 21 %, techniques fist, événements fist, 254 ms
+   en direct : 7 lectures, 7 avec autant de mains que la photo ; à la fin corps non vu, silhouette oui
+04-victory.jpg 342x362 : 1 main(s) [two], corps non vu, silhouette 22 %, techniques terr-nuit, événements domain-charge domain, 303 ms
+   en direct : 7 lectures, 7 avec autant de mains que la photo ; à la fin corps non vu, silhouette oui
+05-right_hands.jpg 720x382 : 2 main(s) [open+open], corps non vu, silhouette 40 %, techniques orb, événements orb, 293 ms
+   en direct : 7 lectures, 7 avec autant de mains que la photo ; à la fin corps non vu, silhouette oui
+06-pose.jpg 1000x667 : 1 main(s) [open], corps vu, silhouette 6 %, techniques orb, événements orb, 370 ms
+   en direct : 7 lectures, 7 avec autant de mains que la photo ; à la fin corps vu, silhouette oui
+07-pointing_up.jpg 419x419 : 1 main(s) [point], corps vu, silhouette 51 %, techniques ray, événements ray, 235 ms
+   en direct : 7 lectures, 7 avec autant de mains que la photo ; à la fin corps vu, silhouette oui
+08-victory.jpg 418x418 : 1 main(s) [two], corps non vu, silhouette 50 %, techniques terr-nuit, événements domain-charge domain, 248 ms
+   en direct : 7 lectures, 7 avec autant de mains que la photo ; à la fin corps non vu, silhouette oui
+09-thumbs_up.jpg 420x420 : 1 main(s) [other], corps vu, silhouette 34 %, techniques -, événements -, 287 ms
+   en direct : 7 lectures, 7 avec autant de mains que la photo ; à la fin corps vu, silhouette oui
+10-woman_hands.jpg 640x960 : 2 main(s) [open+open], corps non vu, silhouette 36 %, techniques orb, événements orb, 337 ms
+   en direct : 7 lectures, 7 avec autant de mains que la photo ; à la fin corps non vu, silhouette oui

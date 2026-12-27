@@ -1,0 +1,46 @@
+écran 466x678 @3.0 natif 1398x2034 60 Hz
+appareil iPhone iOS 27.2
+Metal : Apple iOS simulator GPU
+police : Dela Gothic One chargée
+Duo : SDK présent, iOS 27.1 ou plus
+démo 03.20 s vague-charge : ok, technique wave
+démo 04.30 s vague-tir : ok, technique wave
+démo 09.40 s orbe : ok, technique orb
+démo 10.45 s orbe-lance : ok, technique -
+démo 13.30 s poing : ok, technique fist
+démo 14.05 s poing-frappe : ok, technique fist
+démo 17.20 s rayon : ok, technique ray
+démo 22.50 s aura : ok, technique aura
+démo 27.60 s astre : ok, technique sun
+démo 29.00 s astre-eclat : ok, technique sun
+démo 32.60 s fusion-orbes : ok, technique orb
+démo 34.80 s fusion-charge : ok, technique fusion
+démo 36.10 s fusion-tir : ok, technique fusion
+démo 43.20 s souffle : ok, technique breath
+démo 47.80 s bouclier : ok, technique shield
+démo 51.80 s lame : ok, technique slash
+démo 52.65 s croissant : ok, technique slash
+démo 59.00 s ailes : ok, technique wings
+démo 63.20 s nuit-sceau : ok, technique terr-nuit
+démo 65.00 s nuit-ouverture : ok, technique terr-nuit
+démo 69.00 s nuit : ok, technique terr-nuit
+démo 76.00 s braises-ouverture : ok, technique terr-braise
+démo 80.00 s braises : ok, technique terr-braise
+démo 87.00 s abysse-ouverture : ok, technique terr-abysse
+démo 91.00 s abysse : ok, technique terr-abysse
+démo 97.00 s doubles : ok, technique clones
+démo 100.00 s doubles-tenus : ok, technique clones
+démo : 3001 pas, 5087 ms ; techniques vues : wave orb fist ray aura sun orb fusion breath shield slash wings terr-nuit terr-braise terr-abysse clones
+mains 01-fist.jpg 960x949, caméra de face, suivi du Mac : 1 main(s) [fist], corps non vu, silhouette oui, techniques fist, image ok
+mains 02-pointing_up.jpg 914x960, caméra de face, suivi du Mac : 1 main(s) [point], corps non vu, silhouette oui, techniques ray, image ok
+mains 03-thumb_up.jpg 903x960, caméra de dos, suivi du Mac : 1 main(s) [fist], corps non vu, silhouette oui, techniques fist, image ok
+mains 04-victory.jpg 907x960, caméra de face, suivi du Mac : 1 main(s) [two], corps non vu, silhouette oui, techniques terr-nuit, image ok
+mains 05-right_hands.jpg 960x509, caméra de face, suivi du Mac : 2 main(s) [open+open], corps non vu, silhouette oui, techniques orb, image ok
+mains 06-pose.jpg 1000x667, caméra de dos, suivi du Mac : 1 main(s) [open], corps vu, silhouette oui, techniques orb, image ok
+mains 07-pointing_up.jpg 960x960, caméra de face, suivi du Mac : 1 main(s) [point], corps vu, silhouette oui, techniques ray, image ok
+mains 08-victory.jpg 960x960, caméra de face, suivi du Mac : 1 main(s) [two], corps non vu, silhouette oui, techniques terr-nuit, image ok
+mains 09-thumbs_up.jpg 960x960, caméra de dos, suivi du Mac : 1 main(s) [other], corps vu, silhouette oui, techniques -, image ok
+mains 10-woman_hands.jpg 640x960, caméra de face, suivi du Mac : 2 main(s) [open+open], corps non vu, silhouette oui, techniques orb, image ok
+film : 88 images rendues en 3 s, moteur audio en marche ; 3.07 s, 1280 x 900, 2288 Ko, image : oui, son : oui
+photo : 836 Ko
+Photos : film rangé

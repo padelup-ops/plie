@@ -1,0 +1,25 @@
+appareils=duo iphone ipad ; écrans=home demo:4.3 demo:69 panel demo:59+pli ; autotest=sonde,demo,film,mains
+01-fist.jpg
+01-fist.jpg.suivi
+02-pointing_up.jpg
+02-pointing_up.jpg.suivi
+03-thumb_up.jpg
+03-thumb_up.jpg.suivi
+04-victory.jpg
+04-victory.jpg.suivi
+05-right_hands.jpg
+05-right_hands.jpg.suivi
+06-pose.jpg
+06-pose.jpg.suivi
+07-pointing_up.jpg
+07-pointing_up.jpg.suivi
+08-victory.jpg
+08-victory.jpg.suivi
+09-thumbs_up.jpg
+09-thumbs_up.jpg.suivi
+10-woman_hands.jpg
+10-woman_hands.jpg.suivi
+duo : runtime=com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4 device=com.apple.CoreSimulator.SimDeviceType.iPhone-Duo
+180.0
+iphone : runtime=com.apple.CoreSimulator.SimRuntime.iOS-27-2 device=com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro-Max
+ipad : runtime=com.apple.CoreSimulator.SimRuntime.iOS-27-2 device=com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M4-16GB

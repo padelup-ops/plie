@@ -1,0 +1,70 @@
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-00-autotest.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-01-home.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-02-demo-4.3.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-03-demo-69.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-04-panel.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-05-demo-59+pli.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-06-home-couche.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-07-demo-4.3-couche.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-08-demo-69-couche.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-09-panel-couche.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-10-demo-59+pli-couche.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: FF86CC75-07A2-4912-9CFD-5144F6567B05 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-01-home.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: FF86CC75-07A2-4912-9CFD-5144F6567B05 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-02-demo-4.3.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: FF86CC75-07A2-4912-9CFD-5144F6567B05 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-03-demo-69.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: FF86CC75-07A2-4912-9CFD-5144F6567B05 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-04-panel.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: FF86CC75-07A2-4912-9CFD-5144F6567B05 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-06-home-couche.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: FF86CC75-07A2-4912-9CFD-5144F6567B05 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-07-demo-4.3-couche.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: FF86CC75-07A2-4912-9CFD-5144F6567B05 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-08-demo-69-couche.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: FF86CC75-07A2-4912-9CFD-5144F6567B05 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-09-panel-couche.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: C2FF66D5-BF24-4C08-96DC-D7DB7AABA2BA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-01-home.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: C2FF66D5-BF24-4C08-96DC-D7DB7AABA2BA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-02-demo-4.3.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: C2FF66D5-BF24-4C08-96DC-D7DB7AABA2BA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-03-demo-69.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: C2FF66D5-BF24-4C08-96DC-D7DB7AABA2BA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-04-panel.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: C2FF66D5-BF24-4C08-96DC-D7DB7AABA2BA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-06-home-couche.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: C2FF66D5-BF24-4C08-96DC-D7DB7AABA2BA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-07-demo-4.3-couche.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: C2FF66D5-BF24-4C08-96DC-D7DB7AABA2BA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-08-demo-69-couche.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: C2FF66D5-BF24-4C08-96DC-D7DB7AABA2BA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-09-panel-couche.png
