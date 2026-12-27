@@ -140,16 +140,22 @@ jobs:
               sleep 3
             fi
             shoot() {  # nom du fichier, sans extension
-              if [ "$KIND" = duo ]; then
-                # Le Duo a deux écrans : la capture ordinaire échoue. « primary-1 » est l'écran intérieur (celui qu'on voit,
-                # téléphone déplié) ; « 1 » est l'écran extérieur, gardé seulement s'il montre quelque chose.
-                xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "$1.png" 2>>shots/erreurs-captures.txt \
-                  || xcrun simctl io "$UDID" screenshot --display=primary --mask=black "$1.png" 2>>shots/erreurs-captures.txt || true
-                xcrun simctl io "$UDID" screenshot --display=1 --mask=black "$1-ext.png" 2>/dev/null || true
-                if [ -f "$1-ext.png" ] && [ "$(wc -c < "$1-ext.png")" -lt 60000 ]; then rm -f "$1-ext.png"; fi
-              else
-                xcrun simctl io "$UDID" screenshot "$1.png" 2>>shots/erreurs-captures.txt || true
-              fi
+              for TRY in 1 2 3 4; do
+                if [ "$KIND" = duo ]; then
+                  # Le Duo a deux écrans : la capture ordinaire échoue. « primary-1 » est l'écran intérieur (celui qu'on voit,
+                  # téléphone déplié) ; « 1 » est l'écran extérieur, gardé seulement s'il montre quelque chose.
+                  xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "$1.png" 2>>shots/erreurs-captures.txt \
+                    || xcrun simctl io "$UDID" screenshot --display=primary --mask=black "$1.png" 2>>shots/erreurs-captures.txt || true
+                  xcrun simctl io "$UDID" screenshot --display=1 --mask=black "$1-ext.png" 2>/dev/null || true
+                  if [ -f "$1-ext.png" ] && [ "$(wc -c < "$1-ext.png")" -lt 60000 ]; then rm -f "$1-ext.png"; fi
+                else
+                  xcrun simctl io "$UDID" screenshot "$1.png" 2>>shots/erreurs-captures.txt || true
+                fi
+                # Une image presque unie : l'appli n'avait pas fini de s'ouvrir (premier lancement sur un simulateur
+                # tout neuf). On attend un peu et on recommence.
+                if [ -f "$1.png" ] && [ "$(wc -c < "$1.png")" -gt 150000 ]; then break; fi
+                sleep 6
+              done
             }
             DATA=$(xcrun simctl get_app_container "$UDID" "$BID" data 2>/dev/null) || DATA=""
             # L'autotest : l'appli rend ses vues elle-même et les écrit dans ses documents. Une seule fois, sur le premier appareil.

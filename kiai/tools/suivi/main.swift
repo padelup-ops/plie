@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreVideo
 import Foundation
 import ImageIO
 
@@ -7,7 +8,10 @@ import ImageIO
 // Compilé et lancé par le workflow « Kiai - captures » :
 //   swiftc -O -o suivi Kiai/Gestures.swift Kiai/Tracker.swift tools/suivi/main.swift
 //   suivi dossier-de-sortie photo…
-// Pour chaque photo : une ligne de compte rendu, et la photo annotée (suivi-NN.jpg) pour voir où tombent les points.
+// Pour chaque photo : une ligne de compte rendu, la photo annotée (suivi-NN.jpg) pour voir où tombent les points, et
+// le suivi écrit à côté de la photo (photo.jpg.suivi) : l'autotest de l'appli le reprend dans le simulateur pour
+// faire passer la photo par le chemin de la caméra. La photo passe aussi par l'entrée du direct (Tracker.feed), celle
+// qui reçoit les images de la caméra.
 
 /// La silhouette, comme dans l'appli (où elle est déclarée avec les effets).
 final class MaskImage {
@@ -73,6 +77,41 @@ func annotate(_ image: CGImage, _ found: Detection, to url: URL) {
     CGImageDestinationFinalize(out)
 }
 
+/// La photo dans une mémoire d'image, comme celles que donne la caméra.
+func cameraFrame(_ image: CGImage) -> CVPixelBuffer? {
+    var made: CVPixelBuffer?
+    let wanted: [CFString: Any] = [kCVPixelBufferCGImageCompatibilityKey: true, kCVPixelBufferCGBitmapContextCompatibilityKey: true]
+    CVPixelBufferCreate(kCFAllocatorDefault, image.width, image.height, kCVPixelFormatType_32BGRA, wanted as CFDictionary, &made)
+    guard let buffer = made else { return nil }
+    CVPixelBufferLockBaseAddress(buffer, [])
+    defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
+    guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+          let g = CGContext(data: CVPixelBufferGetBaseAddress(buffer), width: image.width, height: image.height, bitsPerComponent: 8,
+                            bytesPerRow: CVPixelBufferGetBytesPerRow(buffer), space: space,
+                            bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else { return nil }
+    g.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+    return buffer
+}
+
+/// Le suivi d'une photo, pour l'autotest de l'appli : positions en fractions de l'image, silhouette en base 64.
+func sidecar(_ found: Detection) -> Data? {
+    var doc: [String: Any] = [:]
+    doc["hands"] = found.hands.map { hand -> [Double] in
+        var flat: [Double] = []
+        for p in hand { flat.append(p.x); flat.append(p.y) }
+        return flat
+    }
+    if let pose = found.pose {
+        var flat: [Double] = []
+        for p in pose { flat.append(p.x); flat.append(p.y); flat.append(p.v) }
+        doc["pose"] = flat
+    }
+    if let m = found.mask {
+        doc["mask"] = ["w": m.w, "h": m.h, "b64": Data(m.bytes).base64EncodedString()] as [String: Any]
+    }
+    return try? JSONSerialization.data(withJSONObject: doc)
+}
+
 let args = Array(CommandLine.arguments.dropFirst())
 guard args.count >= 2 else {
     print("usage : suivi dossier-de-sortie photo…")
@@ -109,6 +148,30 @@ for (n, path) in args.dropFirst().enumerated() {
           + "corps \(found.pose != nil ? "vu" : "non vu"), silhouette \(found.mask != nil ? "\(Int(cover * 100)) %" : "non"), "
           + "techniques \(labels.isEmpty ? "-" : labels.joined(separator: " ")), événements \(events.isEmpty ? "-" : events.joined(separator: " ")), \(ms) ms")
     annotate(image, found, to: outDir.appendingPathComponent(String(format: "suivi-%02d.jpg", n + 1)))
+    try? sidecar(found)?.write(to: URL(fileURLWithPath: path + ".suivi"))
+    // L'entrée du direct : la même photo donnée plusieurs fois de suite, comme les images d'une caméra.
+    if let buffer = cameraFrame(image) {
+        tracker.reset()
+        let before = tracker.latest().count
+        let limit = Date().addingTimeInterval(15)
+        var reads = 0, same = 0, last = before
+        // Sept lectures : le corps n'est lu qu'une fois sur plusieurs, il faut lui laisser le temps de passer.
+        while reads < 7, Date() < limit {
+            tracker.feed(buffer)
+            usleep(10_000)
+            let now = tracker.latest()
+            if now.count != last {
+                last = now.count
+                reads += 1
+                if now.hands.count == found.hands.count { same += 1 }
+            }
+        }
+        let end = tracker.latest()
+        print("   en direct : \(reads) lectures, \(same) avec autant de mains que la photo ; à la fin corps \(end.pose != nil ? "vu" : "non vu"), "
+              + "silhouette \(end.mask != nil ? "oui" : "non")")
+    } else {
+        print("   en direct : image impossible à préparer")
+    }
 }
 if let why = tracker.handError { print("Vision refuse les mains : \(why)") }
 if let why = tracker.bodyError { print("Vision refuse le corps : \(why)") }

@@ -5,5 +5,5 @@
 # photos : adresses de photos de mains pour essayer le suivi sur le Mac (récupérées au moment du job). Vide : pas d'essai.
 devices=duo iphone ipad
 routes=home demo:4.3 demo:69 panel demo:59+pli
-selftest=sonde,demo,film
-photos=
+selftest=sonde,demo,film,mains
+photos=https://storage.googleapis.com/mediapipe-assets/fist.jpg https://storage.googleapis.com/mediapipe-assets/pointing_up.jpg https://storage.googleapis.com/mediapipe-assets/thumb_up.jpg https://storage.googleapis.com/mediapipe-assets/victory.jpg https://storage.googleapis.com/mediapipe-assets/right_hands.jpg https://storage.googleapis.com/mediapipe-assets/pose.jpg https://storage.googleapis.com/mediapipe-tasks/gesture_recognizer/pointing_up.jpg https://storage.googleapis.com/mediapipe-tasks/gesture_recognizer/victory.jpg https://storage.googleapis.com/mediapipe-tasks/gesture_recognizer/thumbs_up.jpg https://storage.googleapis.com/mediapipe-tasks/hand_landmarker/woman_hands.jpg

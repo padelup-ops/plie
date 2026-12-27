@@ -32,6 +32,15 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
         return (b, newestCount)
     }
 
+    /// Une image donnée à la place de la caméra (essais sans caméra). Le suivi n'est pas prévenu.
+    func inject(_ buffer: CVPixelBuffer, position: AVCaptureDevice.Position) {
+        lock.lock()
+        newest = buffer
+        newestCount += 1
+        lock.unlock()
+        self.position = position
+    }
+
     /// Y a-t-il une caméra de face et une caméra de dos ?
     static var hasBothSides: Bool {
         let found = AVCaptureDevice.DiscoverySession(deviceTypes: [.builtInWideAngleCamera], mediaType: .video, position: .unspecified).devices

@@ -85,6 +85,16 @@ final class Tracker {
         lock.unlock()
     }
 
+    /// Pose un résultat tout fait, vu comme une lecture nouvelle (essais sans caméra).
+    func place(_ found: Detection, at time: Double) {
+        lock.lock()
+        var next = found
+        next.count = current.count + 1
+        next.time = time
+        current = next
+        lock.unlock()
+    }
+
     /// Une image de la caméra. Si la lecture précédente n'est pas finie, celle-ci est laissée de côté.
     func feed(_ buffer: CVPixelBuffer) {
         lock.lock()

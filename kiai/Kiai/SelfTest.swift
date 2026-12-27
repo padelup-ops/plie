@@ -1,6 +1,7 @@
 import AVFoundation
 import CoreGraphics
 import Metal
+import Photos
 import UIKit
 import Vision
 
@@ -89,7 +90,7 @@ enum SelfTest {
     // MARK: Un film
 
     /// Ce que l'on a pu lire d'un film une fois écrit.
-    private final class FilmFacts { var text = "illisible"; var photo = 0 }
+    private final class FilmFacts { var text = "illisible"; var photo = 0; var library = "pas de réponse (demande d'autorisation à l'écran ?)" }
 
     /// Trois secondes de démonstration passent par l'enregistreur, comme quand on touche « Filmer », avec le son si
     /// le moteur audio démarre ici. Le film n'est pas rangé dans Photos : il est gardé dans le dossier de l'autotest
@@ -159,65 +160,125 @@ enum SelfTest {
         }
         let waited = done.wait(timeout: .now() + 20)
         dojo.sound.stop()
+        mark("film fermé")
+        // Le rangement dans Photos, en ajout seul comme dans l'appli. Les réponses n'arrivent pas sur le fil principal,
+        // qui attend ici.
+        if waited == .success, FileManager.default.fileExists(atPath: kept.path) {
+            let stored = DispatchSemaphore(value: 0)
+            PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+                guard status == .authorized || status == .limited else {
+                    facts.library = "ajout non autorisé (état \(status.rawValue))"
+                    stored.signal()
+                    return
+                }
+                PHPhotoLibrary.shared().performChanges({
+                    PHAssetCreationRequest.forAsset().addResource(with: .video, fileURL: kept, options: nil)
+                }, completionHandler: { ok, error in
+                    facts.library = ok ? "film rangé" : "refus : \(error?.localizedDescription ?? "sans raison donnée")"
+                    stored.signal()
+                })
+            }
+            _ = stored.wait(timeout: .now() + 12)
+        } else {
+            facts.library = "rien à ranger"
+        }
         return ["film : \(frames) images rendues en 3 s, moteur audio \(sound != nil ? "en marche" : "à l'arrêt") ; "
                 + (waited == .success ? facts.text : "pas de réponse de l'enregistreur"),
-                "photo : " + (facts.photo > 0 ? "\(facts.photo / 1024) Ko" : "ÉCHEC")]
+                "photo : " + (facts.photo > 0 ? "\(facts.photo / 1024) Ko" : "ÉCHEC"),
+                "Photos : " + facts.library]
     }
 
     // MARK: Des photos de mains
 
-    /// Chaque photo du dossier Documents/mains passe par le suivi, puis par le moteur de gestes pendant une seconde
-    /// et demie : on vérifie ainsi, sans caméra, que les points tombent au bon endroit et que les gestes sont lus.
+    /// Chaque photo du dossier Documents/mains est donnée à l'appli à la place de la caméra et suit le même chemin
+    /// qu'une image filmée : recadrage à l'écran, miroir, moteur de gestes, effets. Le suivi (mains, corps, silhouette)
+    /// est celui que le Mac a calculé avec le code de l'appli quand il est fourni à côté de la photo (photo.jpg.suivi),
+    /// car le simulateur ne fait pas tourner Vision ; sinon il est calculé ici.
     private static func hands(_ dojo: Dojo, _ dir: URL) -> [String] {
-        guard let renderer = dojo.renderer else { return ["mains : pas de rendu"] }
+        guard dojo.renderer != nil else { return ["mains : pas de rendu"] }
         let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("mains")
         let files = ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
+            .filter { $0.pathExtension.lowercased() != "suivi" }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
         guard !files.isEmpty else { return ["mains : aucune photo fournie"] }
         var out: [String] = []
+        let skeleton = dojo.skeleton
         for (n, file) in files.enumerated() {
-            guard let loaded = UIImage(contentsOfFile: file.path), let picture = upright(loaded, longSide: 1280) else {
+            guard let loaded = UIImage(contentsOfFile: file.path), let picture = upright(loaded, longSide: 1280),
+                  let buffer = cameraFrame(picture.bytes, picture.width, picture.height) else {
                 out.append("mains \(file.lastPathComponent) : illisible")
                 continue
             }
-            let W = picture.width, H = picture.height
-            let found = dojo.tracker.read(image: picture.image)
-            renderer.resize(width: W, height: H)
-            let texture = picture.bytes.withUnsafeBytes { renderer.texture(bgra: $0.baseAddress!, width: W, height: H, bytesPerRow: W * 4) }
-            if let m = found.mask {
-                m.bytes.withUnsafeBytes { renderer.setMask(bytes: $0.baseAddress, width: m.w, height: m.h, bytesPerRow: m.w) }
-            } else {
-                renderer.setMask(bytes: nil, width: 0, height: 0, bytesPerRow: 0)
-            }
-            let view = Framing(W: Double(W), H: Double(H), sw: Double(W), sh: Double(H), mirror: false)
-            let engine = Engine(), fx = Effects()
-            engine.rand = dice(3); fx.rand = dice(5)
-            var frame = FrameInput(W: Double(W), H: Double(H), fresh: true, dtDet: 1.0 / 30, hands: [], pose: nil, mask: nil)
-            frame.hands = found.hands.map { hand in HandInput(pts: hand.map { view.map($0.x, $0.y) }, world: nil, sign: nil) }
-            frame.pose = found.pose.map { pts in
-                PoseInput(pts: pts.map { p in
-                    let at = view.map(p.x, p.y)
-                    return PosePoint(x: at.x, y: at.y, v: p.v)
-                })
-            }
-            frame.mask = found.mask.map { MaskInput(w: $0.w, h: $0.h) }
-            var opt = Effects.Options()
-            opt.skeleton = true
+            let given = detection(file.appendingPathExtension("suivi"))
+            let found = given ?? dojo.tracker.read(image: picture.image)
+            // La scène a la forme d'un écran, pas celle de la photo : l'image y est recadrée comme celle de la caméra.
+            let wide = picture.width >= picture.height
+            dojo.offscreen(width: wide ? 1600 : 900, height: wide ? 1126 : 1950,
+                           points: wide ? CGSize(width: 951, height: 669) : CGSize(width: 440, height: 956))
+            dojo.setMode(.live)
+            dojo.skeleton = true
+            dojo.engine.rand = dice(3)
+            dojo.fx.rand = dice(5)
+            // Deux photos sur trois comme la caméra de face (en miroir), la troisième comme la caméra de dos.
+            let side: AVCaptureDevice.Position = n % 3 == 2 ? .back : .front
+            let start = CACurrentMediaTime()
             var labels: [String] = []
-            for _ in 0..<45 {
-                engine.update(frame, 1.0 / 30)
-                if let label = engine.label, labels.last != label { labels.append(label) }
-                fx.render(renderer, source: texture, st: engine, pose: frame.pose, mask: found.mask, view: view, dt: 1.0 / 30, opt: opt)
+            for k in 0..<60 {
+                let t = start + Double(k) / 30
+                dojo.camera.inject(buffer, position: side)
+                // Le suivi rend un résultat une image sur deux, comme sur un appareil.
+                if k % 2 == 0 { dojo.tracker.place(found, at: t) }
+                dojo.advance(1.0 / 30, t, draws: true)
+                if let label = dojo.engine.label, labels.last != label { labels.append(label) }
             }
             let ok = save(dojo, dir, String(format: "mains-%02d", n + 1))
-            let shapes = engine.slots.filter { $0.present }.map { $0.shape }.joined(separator: "+")
-            out.append("mains \(file.lastPathComponent) \(W)x\(H) : \(found.hands.count) main(s) [\(shapes)], corps \(found.pose != nil ? "vu" : "non vu"), "
+            let shapes = dojo.engine.slots.filter { $0.present }.map { $0.shape }.joined(separator: "+")
+            out.append("mains \(file.lastPathComponent) \(picture.width)x\(picture.height), caméra de \(side == .front ? "face" : "dos"), "
+                       + "suivi \(given != nil ? "du Mac" : "d'ici") : \(found.hands.count) main(s) [\(shapes)], corps \(found.pose != nil ? "vu" : "non vu"), "
                        + "silhouette \(found.mask != nil ? "oui" : "non"), techniques \(labels.isEmpty ? "-" : labels.joined(separator: " ")), image \(ok ? "ok" : "ÉCHEC")")
         }
+        dojo.skeleton = skeleton
+        dojo.tracker.reset()
+        dojo.setMode(.home)
         if let why = dojo.tracker.handError { out.append("mains : Vision refuse les mains ici : \(why)") }
         if let why = dojo.tracker.bodyError { out.append("mains : Vision refuse le corps ici : \(why)") }
         if let why = dojo.tracker.maskError { out.append("mains : Vision refuse la silhouette ici : \(why)") }
         return out
+    }
+
+    /// Une photo (octets BGRA) dans une mémoire d'image comme celles que donne la caméra.
+    private static func cameraFrame(_ bytes: [UInt8], _ width: Int, _ height: Int) -> CVPixelBuffer? {
+        var made: CVPixelBuffer?
+        let wanted: [CFString: Any] = [kCVPixelBufferMetalCompatibilityKey: true, kCVPixelBufferIOSurfacePropertiesKey: [CFString: Any]()]
+        CVPixelBufferCreate(kCFAllocatorDefault, width, height, kCVPixelFormatType_32BGRA, wanted as CFDictionary, &made)
+        guard let buffer = made else { return nil }
+        CVPixelBufferLockBaseAddress(buffer, [])
+        defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
+        guard let base = CVPixelBufferGetBaseAddress(buffer) else { return nil }
+        let row = CVPixelBufferGetBytesPerRow(buffer)
+        bytes.withUnsafeBytes { source in
+            guard let from = source.baseAddress else { return }
+            for y in 0..<height { memcpy(base + y * row, from + y * width * 4, width * 4) }
+        }
+        return buffer
+    }
+
+    /// Le suivi d'une photo, tel que l'écrit tools/suivi sur le Mac : positions en fractions de l'image.
+    private static func detection(_ file: URL) -> Detection? {
+        guard let data = try? Data(contentsOf: file),
+              let doc = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
+        var found = Detection()
+        for flat in doc["hands"] as? [[Double]] ?? [] where flat.count == 42 {
+            found.hands.append((0..<21).map { Vec(x: flat[$0 * 2], y: flat[$0 * 2 + 1]) })
+        }
+        if let flat = doc["pose"] as? [Double], flat.count == 99 {
+            found.pose = (0..<33).map { PosePoint(x: flat[$0 * 3], y: flat[$0 * 3 + 1], v: flat[$0 * 3 + 2]) }
+        }
+        if let mask = doc["mask"] as? [String: Any], let w = mask["w"] as? Int, let h = mask["h"] as? Int,
+           let text = mask["b64"] as? String, let bytes = Data(base64Encoded: text), bytes.count == w * h {
+            found.mask = MaskImage(w: w, h: h, bytes: [UInt8](bytes))
+        }
+        return found
     }
 
     /// La photo remise droite et réduite, en octets BGRA.
