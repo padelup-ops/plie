@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'design.dart';
 import 'home.dart';
+import 'intro.dart';
 import 'l10n.dart';
 import 'links.dart';
 import 'store.dart';
@@ -58,12 +59,48 @@ class SubflipApp extends StatelessWidget {
           builder: (_) => Scaffold(
             backgroundColor: D.paper,
             resizeToAvoidBottomInset: false,
-            body: HomeScreen(store: store, links: links, autoFlip: autoFlip),
+            body: _Root(store: store, links: links, autoFlip: autoFlip),
           ),
         ),
       ],
       // Rien d'autre ne s'empile par son nom (les panneaux s'ouvrent par-dessus l'écran).
       onGenerateRoute: (_) => null,
+    );
+  }
+}
+
+/// L'écran de l'app, et par-dessus, au premier lancement, la présentation qui explique ce qu'elle fait.
+class _Root extends StatefulWidget {
+  const _Root({required this.store, required this.links, required this.autoFlip});
+
+  final AppStore store;
+  final Links? links;
+  final bool autoFlip;
+
+  @override
+  State<_Root> createState() => _RootState();
+}
+
+class _RootState extends State<_Root> {
+  late bool _intro = !widget.store.introSeen;
+  final _home = GlobalKey();
+
+  void _done() {
+    widget.store.finishIntro();
+    setState(() => _intro = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // La clé garde l'écran tel quel quand la présentation s'en va.
+    final home = HomeScreen(key: _home, store: widget.store, links: widget.links, autoFlip: widget.autoFlip);
+    if (!_intro) return home;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ExcludeSemantics(child: home),
+        Intro(catalog: widget.store.catalog, locale: widget.store.locale, today: widget.store.today, onDone: _done),
+      ],
     );
   }
 }

@@ -70,6 +70,9 @@ flutter test
   d'un prix tapé à la main, devises, sauvegarde, catalogue, mouvement de la page.
 - `test/app_test.dart` : l'écran d'accueil, la page qui tourne, l'ajout, la modification, la suppression,
   le tri, les réglages, le français, les petits et grands écrans.
+- `test/intro_test.dart` : la présentation du premier lancement, scène par scène, en anglais et en français,
+  avec et sans mouvement ; elle ne revient pas au lancement suivant. Avec `INTRO_DIR=/chemin` et
+  `--update-goldens`, il dépose une image de chaque scène.
 - `test/reminders_test.dart` : quels rappels sont posés, quand, et ce qu'ils disent.
 - `test/pro_test.dart`, `test/shop_test.dart` : la limite de la version gratuite, la feuille de Subflip Pro,
   l'achat, la restauration, une boutique qui ne répond pas.
@@ -119,6 +122,15 @@ avec son ombre sur la page du dessous ; les anneaux passent devant ou derrière 
 
 Le défilement des chiffres (`lib/rolling_amount.dart`) suit lui aussi la vidéo : 0,35 s par chiffre, de gauche
 à droite, seulement pour les chiffres qui changent.
+
+## La présentation du premier lancement
+
+Au premier lancement, `lib/intro.dart` explique l'app en quatre scènes, avec son propre calendrier d'exemple
+(il ne lit ni n'écrit rien sur le téléphone) : les tuiles des services tournent autour du calendrier ; celles
+de l'exemple vont se poser sur leur jour de prélèvement et le montant apparaît ; la page tourne vers le mois
+suivant et le montant défile ; une notification de rappel descend. Puis la présentation s'efface et l'écran de
+l'app, déjà là dessous, apparaît. « Passer » y mène tout de suite. Elle ne se montre qu'une fois (clé
+`subflip.intro.v1` du stockage), et sans mouvement quand le téléphone demande des animations réduites.
 
 ## Le catalogue et l'icône
 

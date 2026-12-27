@@ -30,6 +30,7 @@ class AppStore extends ChangeNotifier {
   }
 
   static const _key = 'subflip.state.v1';
+  static const _introKey = 'subflip.intro.v1';
 
   final Catalog catalog;
   final Locale locale;
@@ -54,6 +55,7 @@ class AppStore extends ChangeNotifier {
   int _remindDays = 1;
   int _remindAt = 9 * 60;
   int _revision = 0;
+  bool _introSeen = true;
   int _counter = 0;
   bool _planning = false;
   bool _planAgain = false;
@@ -85,9 +87,20 @@ class AppStore extends ChangeNotifier {
   /// Change à chaque modification : sert à savoir quand redessiner les pages du calendrier.
   int get revision => _revision;
 
+  /// Vrai quand la présentation du premier lancement a déjà été vue. Sans stockage (démonstration, tests),
+  /// elle ne se montre pas : l'app ne pourrait pas retenir qu'elle l'a été.
+  bool get introSeen => _introSeen;
+
+  void finishIntro() {
+    if (_introSeen) return;
+    _introSeen = true;
+    _prefs?.setBool(_introKey, true);
+  }
+
   DateTime get today => dateOnly(_clock());
 
   void load() {
+    _introSeen = _prefs == null || (_prefs.getBool(_introKey) ?? false);
     final text = _prefs?.getString(_key);
     if (text == null) {
       _publish();
