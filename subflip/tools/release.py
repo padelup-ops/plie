@@ -1,6 +1,6 @@
 """SUBFLIP : prépare la mise en vente de l'app sur l'App Store, puis la soumet à Apple.
 
-Trois façons de le lancer (variable RELEASE_MODE) :
+Quatre façons de le lancer (variable RELEASE_MODE) :
 - check (par défaut) : lit la fiche chez Apple et dit ce qui manque. Ne change rien.
 - prepare : remplit ce que l'outil sait remplir — textes en anglais et en français, adresses, catégories,
   classification par âge, prix (gratuit), pays, captures d'écran, build, note pour l'examen — et dit ce qui
@@ -8,6 +8,8 @@ Trois façons de le lancer (variable RELEASE_MODE) :
 - submit : fait comme prepare, puis soumet la version à l'examen d'Apple, avec l'achat intégré, seulement s'il
   ne manque rien de ce que l'outil peut voir. La première version d'une app doit partir avec son premier achat :
   si l'outil ne peut pas joindre l'achat, il ne soumet rien.
+- withdraw : retire de l'examen d'Apple la soumission en attente (pour changer de build, par exemple). La fiche
+  et ses réglages restent ; la version redevient modifiable et se resoumet avec submit.
 Relançable sans risque : chaque étape regarde d'abord ce qui existe.
 
 Ce que l'outil ne remplit jamais, parce que cela engage la personne qui publie l'app ou donne ses coordonnées :
@@ -34,8 +36,8 @@ API = "https://api.appstoreconnect.apple.com"
 HERE = os.path.dirname(os.path.abspath(__file__))
 STORE = os.path.join(HERE, "..", "store")
 MODE = (os.environ.get("RELEASE_MODE") or "check").strip().lower()
-if MODE not in ("check", "prepare", "submit"):
-    sys.exit("ÉCHEC  mode inconnu : %r (check, prepare ou submit)" % MODE)
+if MODE not in ("check", "prepare", "submit", "withdraw"):
+    sys.exit("ÉCHEC  mode inconnu : %r (check, prepare, submit ou withdraw)" % MODE)
 WRITE = MODE != "check"
 ASKED_BUILD = (os.environ.get("RELEASE_BUILD") or "").strip()
 
@@ -237,11 +239,47 @@ if "error" in versions:
 versions = versions.get("data", [])
 for v in versions:
     print("VERSION", v["attributes"].get("versionString"), "|", state_of(v))
+
+
+def purchase_line():
+    """L'état de l'achat intégré, en une ligne."""
+    r = call("GET", "/v1/apps/%s/inAppPurchasesV2?limit=50" % app_id)
+    now = next(((p.get("attributes") or {}).get("state") for p in r.get("data") or []
+                if (p.get("attributes") or {}).get("productId") == bundle + ".pro"), None)
+    print("ACHAT ", PRODUCT, "|", now or "introuvable")
+
+
+if MODE == "withdraw":
+    r = call("GET", "/v1/reviewSubmissions?filter[app]=%s&filter[platform]=IOS&limit=20" % app_id)
+    if "error" in r:
+        finish("les soumissions ne se lisent pas : HTTP %s %s" % (r["error"], r["detail"]), 1)
+    waiting = [x for x in r.get("data") or [] if state_of(x) in ("WAITING_FOR_REVIEW", "IN_REVIEW", "UNRESOLVED_ISSUES")]
+    if not waiting:
+        purchase_line()
+        finish("aucune soumission n'attend chez Apple : rien à retirer.")
+    for x in waiting:
+        print("EXAMEN ", state_of(x))
+        if not step("soumission retirée de l'examen", call("PATCH", "/v1/reviewSubmissions/" + x["id"], {"data": {
+                "type": "reviewSubmissions", "id": x["id"], "attributes": {"canceled": True}}})):
+            finish("Apple a refusé le retrait (ligne ÉCHEC ci-dessus).", 1)
+    for _ in range(12):   # Apple met quelques secondes à rendre la version
+        time.sleep(5)
+        again = call("GET", "/v1/apps/%s/appStoreVersions?filter[platform]=IOS&limit=20" % app_id).get("data") or []
+        if again and not any(state_of(v) in AT_APPLE for v in again):
+            break
+    for v in again:
+        print("VERSION", v["attributes"].get("versionString"), "|", state_of(v))
+    purchase_line()
+    if any(state_of(v) in AT_APPLE for v in again):
+        finish("retrait demandé, mais la version est encore chez Apple : relancer une vérification dans un moment.", 1)
+    finish("la version est retirée de l'examen : elle se modifie de nouveau, et se resoumet avec submit.")
+
 version = next((v for v in versions if state_of(v) in EDITABLE), None)
 if version is None:
     busy = next((v for v in versions if state_of(v) in AT_APPLE), None)
     live = next((v for v in versions if state_of(v) in ON_SALE), None)
     if busy:
+        purchase_line()
         finish("la version %s est chez Apple (%s) : rien à remplir." % (busy["attributes"].get("versionString"), state_of(busy)))
     if live:
         finish("la version %s est en vente : rien à remplir." % live["attributes"].get("versionString"))

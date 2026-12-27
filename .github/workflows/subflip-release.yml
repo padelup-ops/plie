@@ -6,6 +6,7 @@
 # classification par âge, prix, pays, captures d'écran, build, note pour l'examen). Rien n'est soumis.
 # Lancé à la main avec mode = submit : comme prepare, puis soumet la version à l'examen d'Apple, seulement s'il
 # ne manque rien de ce que l'outil peut voir.
+# Lancé à la main avec mode = withdraw : retire de l'examen la soumission en attente ; la version se modifie de nouveau.
 # Rapport dans la branche ci-subflip-release : il ne montre aucune coordonnée ni aucun nom.
 
 name: Subflip - mise en vente
@@ -21,7 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "check = regarder sans rien changer ; prepare = remplir la fiche ; submit = remplir puis soumettre à Apple"
+        description: "check = regarder sans rien changer ; prepare = remplir la fiche ; submit = remplir puis soumettre à Apple ; withdraw = retirer de l'examen"
         required: false
         default: "check"
       build:
