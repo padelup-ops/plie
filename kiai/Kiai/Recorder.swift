@@ -125,9 +125,22 @@ final class Recorder {
     /// Termine le film et le range dans la photothèque. `done` sur le fil principal.
     func stop(done: @escaping (Outcome) -> Void) {
         guard recording else { return }
+        close { url in
+            guard let url = url else { return Recorder.finish(.failed, done) }
+            Recorder.save({ outcome in
+                try? FileManager.default.removeItem(at: url)
+                done(outcome)
+            }) { PHAssetCreationRequest.forAsset().addResource(with: .video, fileURL: url, options: nil) }
+        }
+    }
+
+    /// Termine le film sans le ranger : `done` reçoit le fichier, hors du fil principal, et se charge de l'effacer.
+    /// nil si le film est vide ou raté.
+    func close(_ done: @escaping (URL?) -> Void) {
+        guard recording else { return done(nil) }
         recording = false
         queue.async {
-            guard let writer = self.writer, let url = self.url else { return Recorder.finish(.failed, done) }
+            guard let writer = self.writer, let url = self.url else { return done(nil) }
             self.video?.markAsFinished()
             self.audio?.markAsFinished()
             self.writer = nil; self.video = nil; self.audio = nil; self.adaptor = nil; self.url = nil
@@ -135,12 +148,9 @@ final class Recorder {
             writer.finishWriting {
                 guard writer.status == .completed, !empty else {
                     try? FileManager.default.removeItem(at: url)
-                    return Recorder.finish(.failed, done)
+                    return done(nil)
                 }
-                Recorder.save({ outcome in
-                    try? FileManager.default.removeItem(at: url)
-                    done(outcome)
-                }) { PHAssetCreationRequest.forAsset().addResource(with: .video, fileURL: url, options: nil) }
+                done(url)
             }
         }
     }

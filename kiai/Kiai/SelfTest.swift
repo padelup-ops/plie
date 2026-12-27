@@ -1,3 +1,4 @@
+import AVFoundation
 import CoreGraphics
 import Metal
 import UIKit
@@ -29,6 +30,7 @@ enum SelfTest {
         if dojo.renderer == nil { lines.append("rendu : Metal n'a pas démarré (programmes refusés ?)") }
         if wants("demo") { lines.append(contentsOf: demo(dojo, dir)) }
         if wants("mains") { lines.append(contentsOf: hands(dojo, dir)) }
+        if wants("film") { lines.append(contentsOf: film(dojo, dir)) }
         let text = lines.joined(separator: "\n")
         try? text.write(to: dir.appendingPathComponent("rapport.txt"), atomically: true, encoding: .utf8)
         try? "ok".write(to: dir.appendingPathComponent("done.txt"), atomically: true, encoding: .utf8)
@@ -79,6 +81,62 @@ enum SelfTest {
         }
         out.append("démo : \(steps) pas, \(Int((CFAbsoluteTimeGetCurrent() - start) * 1000)) ms ; techniques vues : \(seen.joined(separator: " "))")
         return out
+    }
+
+    // MARK: Un film
+
+    /// Ce que l'on a pu lire d'un film une fois écrit.
+    private final class FilmFacts { var text = "illisible" }
+
+    /// Trois secondes de démonstration passent par l'enregistreur, comme quand on touche « Filmer », avec le son si
+    /// le moteur audio démarre ici. Le film n'est pas rangé dans Photos : il est gardé dans le dossier de l'autotest
+    /// (film.mp4), et l'on note sa durée, sa taille et ses pistes.
+    private static func film(_ dojo: Dojo, _ dir: URL) -> [String] {
+        guard let renderer = dojo.renderer else { return ["film : pas de rendu"] }
+        let W = 1280, H = 900
+        dojo.offscreen(width: W, height: H, points: CGSize(width: 951, height: 669))
+        dojo.setMode(.demo)
+        // La fusion : deux orbes, la charge, puis le tir.
+        dojo.demo.seek(33.6)
+        dojo.engine.reset()
+        dojo.sound.start()
+        let sound = dojo.sound.format
+        guard dojo.recorder.start(width: W, height: H, sound: sound) else { return ["film : l'enregistreur n'a pas démarré"] }
+        dojo.sound.onBuffer = { buffer, when in dojo.recorder.add(buffer, when) }
+        let begin = CACurrentMediaTime()
+        var last = begin, frames = 0
+        while CACurrentMediaTime() - begin < 3 {
+            let now = CACurrentMediaTime()
+            dojo.advance(min(0.1, max(0.001, now - last)), now, draws: true)
+            last = now
+            renderer.commit(drawable: nil, wait: true) { dojo.recorder.add($0) }
+            frames += 1
+            Thread.sleep(forTimeInterval: 0.012)
+        }
+        dojo.sound.onBuffer = nil
+        let facts = FilmFacts()
+        let done = DispatchSemaphore(value: 0)
+        let kept = dir.appendingPathComponent("film.mp4")
+        dojo.recorder.close { url in
+            guard let url = url else { facts.text = "l'écriture a échoué"; done.signal(); return }
+            try? FileManager.default.moveItem(at: url, to: kept)
+            Task.detached {
+                let asset = AVURLAsset(url: kept)
+                let seconds = (try? await asset.load(.duration).seconds) ?? 0
+                let pictures = (try? await asset.loadTracks(withMediaType: .video)) ?? []
+                let sounds = (try? await asset.loadTracks(withMediaType: .audio)) ?? []
+                var size = CGSize.zero
+                if let track = pictures.first { size = (try? await track.load(.naturalSize)) ?? .zero }
+                let bytes = ((try? FileManager.default.attributesOfItem(atPath: kept.path))?[.size] as? NSNumber)?.intValue ?? 0
+                facts.text = String(format: "%.2f s, %d x %d, %d Ko, image : %@, son : %@", seconds, Int(size.width), Int(size.height),
+                                    bytes / 1024, pictures.isEmpty ? "non" : "oui", sounds.isEmpty ? "non" : "oui")
+                done.signal()
+            }
+        }
+        let waited = done.wait(timeout: .now() + 20)
+        dojo.sound.stop()
+        return ["film : \(frames) images rendues en 3 s, moteur audio \(sound != nil ? "en marche" : "à l'arrêt") ; "
+                + (waited == .success ? facts.text : "pas de réponse de l'enregistreur")]
     }
 
     // MARK: Des photos de mains
