@@ -24,7 +24,14 @@ jobs:
       APP_BUNDLE: ${{ inputs.bundle == 'origamo' && secrets.BUNDLE_ID || inputs.bundle || 'com.padelup.clapet' }}
     steps:
       - uses: actions/checkout@v5
+      # « probe = apercus » : seulement la sonde des tailles d'aperçu vidéo de l'iPhone Duo (RetroFold).
+      - name: Tailles d'aperçu (iPhone Duo)
+        if: inputs.probe == 'apercus'
+        run: |
+          python3 -m pip install --quiet pyjwt cryptography imageio-ffmpeg
+          FFMPEG=$(python3 -c "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())") python3 retrofold/tools/preview/asc_sizes.py 2>&1 | tee etat.txt || true
       - name: État
+        if: inputs.probe != 'apercus'
         run: |
           python3 -m pip install --quiet pyjwt cryptography
           python3 clapet/tools/asc_status.py 2>&1 | tee etat.txt || true
