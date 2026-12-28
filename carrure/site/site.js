@@ -1,15 +1,14 @@
 // La page d'accueil de Carrure.
 
-// ——— À remplir quand la fiche existe ———
-// Le lien de l'app dans l'App Store, par exemple 'https://apps.apple.com/app/id1234567890'.
-// Tant qu'il est vide, les boutons ouvrent l'app dans le navigateur (elle y marche en entier, gratuitement).
-const APP_STORE_URL = '';
+// Le lien de l'app dans l'App Store : Apple renvoie chacun vers la fiche de son pays.
+// Vide, les boutons ouvriraient l'app dans le navigateur (elle y marche en entier, gratuitement).
+const APP_STORE_URL = 'https://apps.apple.com/app/id6852574260';
 // Une adresse de contact à afficher en bas de page (facultatif), par exemple 'bonjour@exemple.fr'.
 const CONTACT_EMAIL = '';
 
 const TEXT = {
-  fr: { open: 'Ouvrir l\'app', store: 'Télécharger sur l\'App Store', soon: null, live: 'Pour iPhone. Gratuit, sans compte ni abonnement.' },
-  en: { open: 'Open the app', store: 'Download on the App Store', soon: null, live: 'For iPhone. Free, no account, no subscription.' }
+  fr: { open: 'Ouvrir l\'app', store: 'Télécharger sur l\'App Store', short: 'Télécharger', live: 'Pour iPhone. Gratuit, sans compte ni abonnement.' },
+  en: { open: 'Open the app', store: 'Download on the App Store', short: 'Download', live: 'For iPhone. Free, no account, no subscription.' }
 };
 
 // ——— Langue : français par défaut, anglais pour les autres, et un bouton pour changer ———
@@ -31,7 +30,7 @@ function applyLang() {
   for (const a of document.querySelectorAll('[data-store]')) {
     a.href = APP_STORE_URL || 'app/';
     const label = a.querySelector('[data-store-label]');
-    if (label) label.textContent = TEXT[lang][APP_STORE_URL ? 'store' : 'open'];
+    if (label) label.textContent = TEXT[lang][APP_STORE_URL ? label.dataset.storeLabel || 'store' : 'open'];
   }
   const note = document.querySelector('[data-store-note]');
   if (note && APP_STORE_URL) note.textContent = TEXT[lang].live;

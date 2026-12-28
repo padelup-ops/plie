@@ -139,19 +139,21 @@ npm run site:build   # → site-build/ : la page à la racine, l'app web dans /a
 
 Le site est publié sur Netlify (projet `carrure-app`) : https://carrure-app.netlify.app
 
-Tous les boutons principaux pointent vers **un seul lien**, `APP_STORE_URL` en tête de `site/site.js`.
-Tant qu'il est vide, ils ouvrent l'app dans le navigateur (`/app/`) ; dès qu'il est rempli, ils
-deviennent « Télécharger sur l'App Store ». `CONTACT_EMAIL`, au même endroit, ajoute un lien de contact
+L'app est en vente depuis le 28 décembre 2026 : https://apps.apple.com/app/id6852574260
+
+Tous les boutons principaux pointent vers **un seul lien**, `APP_STORE_URL` en tête de `site/site.js`
+(et, pour qui n'a pas JavaScript, dans `site/index.html`). « Ouvrir dans le navigateur », en bas de page,
+mène toujours à l'app web (`/app/`). `CONTACT_EMAIL`, au même endroit, ajoute un lien de contact
 en bas de page. La page de confidentialité est `/app/privacy.html`.
 
 ## Le film
 
-`film/out/carrure-film.mp4` : 31 secondes, 1920 × 1080, 60 images par seconde, fait avec la méthode et
+`film/out/carrure-film.mp4` : 33 secondes, 1920 × 1080, 60 images par seconde, fait avec la méthode et
 les outils de [Cinetic Studio](https://github.com/Leonxlnx/cinetic). Il part du ras-le-bol des abonnements :
 pendant quatre secondes, des étiquettes « par mois », « essai gratuit* », « dernière chance » s'empilent,
 la question « Marre des abonnements ? » s'impose, puis le zéro tombe et balaie tout (aucune marque n'est
 citée). Une seule règle visuelle ensuite : le « 0 » est un disque de fonte, et tout ce qui arrive à
-l'écran tombe comme un disque. Les écrans sont des
+l'écran tombe comme un disque, jusqu'à la plaque « Disponible sur l'App Store » de la fin. Les écrans sont des
 captures de la vraie app (`film/capture.mjs`), avec un historique de huit semaines fabriqué pour
 l'occasion et une réponse de l'App Store simulée pour l'écran du Pass (`film/seed.mjs`, que les affiches
 iPhone Duo réutilisent). Le son est une bande originale

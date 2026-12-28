@@ -1,4 +1,4 @@
-// Le film de lancement de Carrure : 31 secondes, 1920 × 1080, 60 images par seconde.
+// Le film de lancement de Carrure : 33 secondes, 1920 × 1080, 60 images par seconde.
 // Il part du ras-le-bol des abonnements : les étiquettes « par mois » s'empilent, une question les arrête,
 // et le zéro du prix tombe dessus. Une seule règle visuelle : tout tombe comme de la fonte. Le zéro est un
 // disque ; il compte ce qui manque (abonnement, compte, pub), se charge sur la barre, et les couleurs des
@@ -9,7 +9,7 @@
 const W = 1920, H = 1080;
 export const FPS = 60;
 export const PRE = 4;               // le prologue : les quatre secondes avant que le zéro tombe
-export const DURATION = PRE + 27;
+export const DURATION = PRE + 29;
 export const FRAMES = DURATION * FPS;
 
 const C = { paper: '#f0ebdf', ink: '#141312', red: '#d6302b', blue: '#1f4fd1', yellow: '#f5b914', green: '#17804a', on: '#fbf8f1', muted: '#5b564c', slate: '#3d3a36' };
@@ -28,7 +28,8 @@ export const T = {
   checks: [14, 14.5, 15],          // trois séries validées
   zero: 18,                        // « 0 € » retombe
   open: 20, close: 21.5,           // le Pass s'ouvre à la demande, se ferme d'un geste
-  bar: 24, sign: 24.5              // la barre se pose, la signature
+  bar: 24, sign: 24.5,             // la barre se pose, la signature
+  store: 26.5                      // la plaque « Disponible sur l'App Store » tombe
 };
 // Premières images de plans : aucune coupe franche, tout est raccordé par un volet.
 export const CUTS = [];
@@ -119,6 +120,7 @@ const WEIGHTS = [100, 380, 620, 860];
 const SHAKE = [9, 7, 5];
 const WORD = { size: 272, base: 883 };
 const SIGN = '0 € POUR T\'ENTRAÎNER. SANS ABONNEMENT.';
+const STORE = { text: 'DISPONIBLE SUR L\'APP STORE', y: 893, w: 1580, h: 204, size: 126 };
 
 let lay = null;
 function layout() {
@@ -490,9 +492,16 @@ function copy(i, t) {
   }
 }
 
-// La fin : le papier revient, la barre chargée se pose sur le nom, la phrase du début signe.
+// La fin : le papier revient, la barre chargée se pose sur le nom, la phrase du début signe. Puis une plaque
+// rouge tombe comme un dernier disque : l'app est là. Le nom se range au-dessus et saute sous le choc.
 function ending(t) {
   const at = T.fields[4];
+  const room = ease.inOut(seg(t, T.store - 0.44, T.store - 0.04));
+  const jolt = hop(t, T.store + 0.01, T.store + 0.27, 26) + hop(t, T.store + 0.29, T.store + 0.43, 7);
+  g.save();
+  g.translate(W / 2, lerp(0, -78, room) - jolt);
+  g.scale(lerp(1, 0.78, room), lerp(1, 0.78, room));
+  g.translate(-W / 2, 0);
   const fall = ease.in(seg(t, T.bar - 0.36, T.bar));
   const y = lerp(-420, BY, fall) - hop(t, T.bar + 0.02, T.bar + 0.3, 40) - hop(t, T.bar + 0.32, T.bar + 0.46, 10);
   const weight = lerp(620, 860, ease.back(seg(t, T.bar, T.bar + 0.34)));
@@ -504,6 +513,12 @@ function ending(t) {
     g.save(); g.beginPath(); g.rect(0, 925, W, 80); g.clip();
     type(SIGN, W / 2, 985 + 70 * (1 - s), { size: 58, weight: 700, color: C.muted, align: 'center', track: 0.07 });
     g.restore();
+  }
+  g.restore();
+  if (t > T.store - 0.36) {
+    const y = lerp(-STORE.h, STORE.y, ease.in(seg(t, T.store - 0.36, T.store))) - hop(t, T.store + 0.02, T.store + 0.26, 30) - hop(t, T.store + 0.28, T.store + 0.4, 8);
+    plate(W / 2, y, STORE.w, STORE.h, 34, C.red, null, 7);
+    type(STORE.text, W / 2, y + 0.36 * STORE.size, { size: STORE.size, weight: 860, color: C.on, align: 'center', track: 0.02 });
   }
 }
 
@@ -522,7 +537,7 @@ export function draw(f) {
 
   // Chaque fond qui se pose secoue un peu l'image.
   let shake = 0;
-  T.fields.forEach(at => { if (t >= at) shake += 12 * Math.exp(-14 * (t - at)) * Math.sin(52 * (t - at)); });
+  [...T.fields, T.store].forEach(at => { if (t >= at) shake += 12 * Math.exp(-14 * (t - at)) * Math.sin(52 * (t - at)); });
   // Les étiquettes du prologue cognent de plus en plus fort ; la chute du zéro secoue tout.
   if (t < T.drop) TICKETS.forEach((k, i) => { const d = t + PRE - k.at; if (d >= 0) shake += (k.ask ? 16 : 3 + 0.5 * i) * Math.exp(-20 * d) * Math.sin(70 * d); });
   if (t >= T.drop && t < T.drop + 1) shake += 20 * Math.exp(-12 * (t - T.drop)) * Math.sin(50 * (t - T.drop));

@@ -43,6 +43,7 @@
       if (playing) { origin = performance.now() - ((+seek.value >= FRAMES - 1 ? 0 : +seek.value) / FPS) * 1000; requestAnimationFrame(tick); }
     };
     seek.oninput = () => { playing = false; play.textContent = 'Lecture'; show(+seek.value); };
+    seek.max = FRAMES - 1;
     await ready;
     const at = Number(new URLSearchParams(location.search).get('t'));
     show(at ? at * FPS : 0);

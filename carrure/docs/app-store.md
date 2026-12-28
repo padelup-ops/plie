@@ -11,7 +11,7 @@ réglages et les détails de l'achat sont ensuite déposés par `tools/release.p
 3. **Achat intégré** : un achat non consommable, identifiant `com.padelup.carrure.pass`, 4,99 € (voir plus bas).
    Sans lui, l'écran du Pass affiche « L'App Store ne répond pas » et le bouton d'achat reste inactif ; tout le reste marche.
 4. **Testeurs** : un groupe de testeurs internes dans TestFlight.
-5. **Lien de l'app** : quand la fiche a son adresse, la coller dans `site/site.js` (`APP_STORE_URL`) et republier le site
+5. **Lien de l'app** (fait : https://apps.apple.com/app/id6852574260) : la coller dans `site/site.js` (`APP_STORE_URL`) et republier le site
    (`npm run site:build`, puis le dossier `site-build/` sur le projet Netlify `carrure-app`).
 
 Le flux `.github/workflows/carrure-testflight.yml` compile sur les branches `claude/**` et n'envoie sur TestFlight que
