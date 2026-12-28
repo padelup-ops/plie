@@ -210,11 +210,29 @@ jobs:
           if [ ! -s "$RUNNER_TEMP/iphone.id" ]; then echo "Pas d'iPhone simulé demandé dans ci.txt : essais non faits" | tee shots/gestes.txt; exit 0; fi
           cd rosace && xcodegen generate --spec gestes.yml && cd ..
           rm -rf /tmp/rosace-gestes
+          # Au repos, l'appli ne doit rien calculer : la part du processeur sur chaque écran, et ce qu'elle fait si elle s'agite.
+          ID=$(cat "$RUNNER_TEMP/iphone.id"); BID=com.padelup.rosace
+          xcrun simctl boot "$ID" 2>/dev/null || true
+          xcrun simctl bootstatus "$ID" -b > /dev/null || true
+          for R in accueil mois semaine liste tags roue taches; do
+            xcrun simctl terminate "$ID" "$BID" 2>/dev/null || true
+            OUT=$(xcrun simctl launch "$ID" "$BID" -AppleLanguages "(fr)" -shot "$R" 2>/dev/null) || continue
+            APPPID=${OUT##* }
+            sleep 6
+            CPU=$(top -l 2 -s 3 -pid "$APPPID" -stats cpu 2>/dev/null | tail -1 | tr -d ' ')
+            echo "$R : $CPU % du processeur au repos" | tee -a shots/repos.txt
+            if [ "${CPU%%.*}" -ge 10 ] 2>/dev/null; then
+              sample "$APPPID" 2 -file "$RUNNER_TEMP/agite.txt" > /dev/null 2>&1 || true
+              head -c 30000 "$RUNNER_TEMP/agite.txt" > "shots/repos-$R.txt" || true
+            fi
+          done
+          xcrun simctl terminate "$ID" "$BID" 2>/dev/null || true
           xcodebuild test -project rosace/Rosace.xcodeproj -scheme Gestes -configuration Debug -derivedDataPath build \
             -destination "id=$(cat "$RUNNER_TEMP/iphone.id")" CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/gestes.log" 2>&1 || true
           grep -E "error:|Test Case .*(passed|failed)|TEST (SUCCEEDED|FAILED)|BUILD FAILED" "$RUNNER_TEMP/gestes.log" \
             | sed "s#$PWD/##" | cut -c1-500 > shots/gestes.txt || true
           tail -n 40 "$RUNNER_TEMP/gestes.log" | cut -c1-400 > shots/gestes-fin.txt
+          grep -E "^ +t =|^Test Case|^NOTE|error:" "$RUNNER_TEMP/gestes.log" | cut -c1-300 | head -1500 > shots/gestes-journal.txt || true
           for f in /tmp/rosace-gestes/*.png; do [ -f "$f" ] && cp "$f" "shots/geste-$(basename "$f")"; done
           cat shots/gestes.txt
           grep -q "TEST SUCCEEDED" shots/gestes.txt

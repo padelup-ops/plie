@@ -155,13 +155,11 @@ private struct WheelPetals: View {
         let shape = PetalShape(geo: geo, inner: inner, index: rank, bloom: bloomed ? 1 : 0)
         return shape
             .fill(hot == place ? Theme.accentSoft : Theme.wheel)
-            .contentShape([.interaction, .accessibility], PetalShape(geo: geo, inner: inner, index: rank, bloom: 1))
+            .contentShape(PetalShape(geo: geo, inner: inner, index: rank, bloom: 1))
             .onTapGesture { ui.perform(item.action) }
             .opacity(bloomed ? 1 : 0)
             .animation(spring(rank, inner: inner), value: bloomed)
-            .accessibilityElement()
-            .accessibilityLabel(item.label)
-            .accessibilityAddTraits(.isButton)
+            .accessibilityHidden(true)
     }
 
     private func hint(_ hot: WheelHit, inner: [WheelItem], outer: [WheelItem]) -> String {
@@ -172,6 +170,7 @@ private struct WheelPetals: View {
         }
     }
 
+    /// L'icône et le nom d'un secteur. C'est ce que lit VoiceOver : son cadre tombe toujours au milieu du secteur.
     private func label(_ item: WheelItem, width: CGFloat, on: Bool, scale: CGFloat) -> some View {
         VStack(spacing: 3 * scale) {
             Image(systemName: item.icon)
@@ -186,7 +185,12 @@ private struct WheelPetals: View {
         }
         .foregroundStyle(on ? Theme.accent : Theme.ink)
         .frame(width: width)
-        .allowsHitTesting(false)
+        .contentShape(.interaction, Circle())
+        .onTapGesture { ui.perform(item.action) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(item.label)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { ui.perform(item.action) }
     }
 }
 

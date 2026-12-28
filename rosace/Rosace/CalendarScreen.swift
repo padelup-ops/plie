@@ -549,6 +549,8 @@ struct AgendaList: View {
     @Environment(UI.self) private var ui
     @Environment(Store.self) private var store
     @Environment(\.screen) private var screen
+    /// Faux le temps d'aller au bon jour, pour ne pas montrer d'abord le début du mois.
+    @State private var placed = false
 
     var body: some View {
         let first = Cal.startOfMonth(ui.anchor)
@@ -574,7 +576,11 @@ struct AgendaList: View {
                     }
                     .padding(.horizontal, 16)
                 }
-                .onAppear { jump(proxy, focus) }
+                .opacity(placed ? 1 : 0)
+                .onAppear {
+                    jump(proxy, focus)
+                    DispatchQueue.main.async { placed = true }
+                }
                 .onChange(of: ui.todayToken) { _, _ in jump(proxy, focus) }
                 .onChange(of: Cal.key(first)) { _, _ in jump(proxy, focus) }
             }

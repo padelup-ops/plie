@@ -9,9 +9,9 @@
 # Avec un iPhone classique dans devices, les essais de gestes (dossier Gestes) tournent aussi.
 devices=duo iphone
 langs=fr
-closed=mois roue taches accueil intro-3-600
-open=accueil mois
-iphone=mois liste
-fold=accueil detail
+closed=roue mois
+open=roue
+iphone=liste
+fold=accueil
 film=fr
-films=intro-film gestes-film
+films=gestes-film

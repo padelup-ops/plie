@@ -103,16 +103,21 @@ final class GestesTests: XCTestCase {
         button.tap()
         XCTAssertTrue(app.buttons["Mois"].firstMatch.waitForExistence(timeout: 4))
         sleep(1)
-        let list = app.buttons.matching(identifier: "Liste").allElementsBoundByIndex.max { $0.frame.midY < $1.frame.midY }!
-        XCTAssertLessThan(list.frame.width, 160, "un secteur ne doit pas annoncer tout l'écran")
-        list.tap()
+        let lists = app.buttons.matching(identifier: "Liste").allElementsBoundByIndex
+        let places = lists.map { $0.frame }
+        print("NOTE bouton rond \(corner) ; « Liste » \(places)")
+        let list = places.indices.max { places[$0].midY < places[$1].midY }!   // l'autre est en haut de l'écran
+        XCTAssertLessThan(places[list].width, 100, "un secteur ne doit pas annoncer tout l'écran")
+        picture("rosace-3-rouverte")
+        lists[list].tap()
         sleep(1)
+        picture("rosace-4-liste")
         XCTAssertTrue(app.buttons.matching(identifier: "Liste").firstMatch.isSelected, "le secteur « Liste » doit montrer la liste")
 
         // Glisser depuis le bouton jusqu'au secteur du haut, « Rendez-vous », et relâcher.
         pull(button, dx: -149, dy: -180, slow: true)
         XCTAssertTrue(app.buttons["Enregistrer"].waitForExistence(timeout: 4), "relâcher sur « Rendez-vous » doit ouvrir un nouveau rendez-vous")
-        picture("rosace-3-nouveau")
+        picture("rosace-5-nouveau")
     }
 
     func testLaPresentation() {
