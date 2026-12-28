@@ -144,6 +144,9 @@ python3 tools/catalog.py package                           # réécrit assets/ca
 python3 tools/icon.py                                      # redessine l'icône (iPhone, Android, fiches)
 ```
 
+L'icône est le signe de l'app, une pièce noire sur un fil vert ; `python3 tools/site.py --assets` la reprend ensuite
+pour le site.
+
 Les logos viennent de simple-icons (CC0) ; quand un service n'y est pas, sa tuile porte une ou deux lettres.
 Voir `NOTICE.md` pour les licences et les marques.
 
