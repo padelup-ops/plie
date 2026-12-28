@@ -3,11 +3,12 @@
  * Aucun son n'est enregistré ni emprunté : tout est fabriqué ici (Web Audio), à partir de la liste que promo.js
  * dresse de ce qui se passe à l'image (window.promo.cues). L'image et le son suivent donc la même chronologie.
  *
- * Ce qu'on entend : une nappe douce qui change d'accord à chaque moment de la vidéo ; une note de marimba pour
- * chaque abonnement qui surgit, puis qui se pose ; un souffle pour le texte, le bloc et la caméra ; un cliquetis
- * quand les chiffres du montant défilent, un coup net quand ils s'arrêtent, et une clochette ; du papier quand la
- * page tourne ; un rythme à 120 à la minute, qui se tait juste avant que la lame ne tranche l'image ; l'acier du
- * couteau, le coup sur la planche, les morceaux qui tombent ; l'accord de ré, égrené, au carton de fin.
+ * Ce qu'on entend : une nappe douce qui change d'accord à chaque moment de la vidéo ; le tintement des pièces qui
+ * tombent les unes sur les autres, plus grave pour les grosses ; une note de marimba pour chacune qui se pose sur
+ * son jour ; un souffle pour le texte, le téléphone et la caméra ; un cliquetis quand les chiffres du montant
+ * défilent, un coup net quand ils s'arrêtent, et une clochette ; les crans du cadran, un par jour ; la nuit qui
+ * tombe, le mois qui se pince ; le fil qui vibre comme une corde quand une pièce le quitte ; un rythme à 120 à la
+ * minute, qui se tait juste avant la fin ; l'accord de ré, égrené, au carton de fin.
  *
  * window.promo.sound() rend la bande-son ; window.promo.wav() la donne à l'enregistreur (tools/promo.js) en
  * PCM 16 bits. À l'écran, un clic sur la vidéo lance le son, calé sur l'image ; un autre le coupe.
@@ -39,7 +40,7 @@
   }
 
   // Tout est en ré majeur. Un accord par moment de la vidéo : ré (les abonnements), sol (le calendrier),
-  // si mineur (ce qui arrive), mi mineur (la planche), la (le second coup), sol (ce qu'il reste à payer),
+  // si mineur (ce qui arrive), mi mineur (la fiche), la (la nuit et l'année), sol (ce qu'il reste à payer),
   // ré (le carton de fin).
   const CHORDS = [
     { bass: 'D2', notes: ['D3', 'A3', 'E4', 'F#4'] },
@@ -50,8 +51,9 @@
     { bass: 'G2', notes: ['G3', 'B3', 'D4', 'F#4', 'A4'] },
     { bass: 'D2', notes: ['D3', 'A3', 'D4', 'F#4', 'A4', 'E5'] },
   ];
-  const POPS = ['D4', 'E4', 'F#4', 'A4', 'B4', 'D5']; // les tuiles surgissent : la gamme monte
+  const POPS = ['D4', 'E4', 'F#4', 'A4', 'B4', 'D5']; // les pièces sautillent : la gamme monte
   const LANDS = ['D5', 'E5', 'G5', 'A5', 'B5', 'D6']; // elles se posent : plus haut, sur l'accord de sol
+  const PLUCKS = ['D5', 'B4', 'A4', 'G4', 'D4']; // le fil pincé : chaque paiement passé descend d'une marche
   const ROWS = ['F#5', 'D5', 'B4', 'A4', 'F#4']; // les lignes de la liste : la gamme redescend
   const RINGS = { first: ['B5', 'D6'], next: ['F#5'], home: ['C#6', 'E6'] }; // le montant s'arrête
   const LOGO = ['D4', 'A4', 'D5', 'F#5', 'A5']; // le carton de fin
@@ -59,18 +61,6 @@
   function noise(ctx, seconds, rnd) {
     const buffer = ctx.createBuffer(1, Math.round(seconds * RATE), RATE), data = buffer.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = rnd() * 2 - 1;
-    return buffer;
-  }
-
-  /** Du papier froissé : une pluie serrée de petits craquements, de force inégale mais sans éclat isolé. */
-  function crumple(ctx, rnd) {
-    const buffer = ctx.createBuffer(1, RATE, RATE), data = buffer.getChannelData(0);
-    let level = 0;
-    for (let i = 0; i < data.length; i++) {
-      if (rnd() < 0.012) level = Math.max(level, 0.25 + 0.45 * rnd() * rnd());
-      data[i] = level * (rnd() * 2 - 1);
-      level *= 0.975;
-    }
     return buffer;
   }
 
@@ -98,7 +88,7 @@
 
   /** Branche dans [ctx] tout ce que disent les [cues] ; la vidéo dure [duration] secondes. */
   function score(ctx, cues, duration) {
-    const rnd = dice(20261217);
+    const rnd = dice(20261214);
     const master = ctx.createGain();
     // Les coups les plus forts sont un peu retenus : le reste peut monter, et s'entend sur un téléphone.
     const hold = ctx.createDynamicsCompressor();
@@ -118,7 +108,6 @@
     wet.gain.value = 0.55;
     room.connect(wet).connect(master);
     const hiss = noise(ctx, 3, rnd);
-    const crackle = crumple(ctx, rnd);
 
     /** Place un son à gauche ou à droite ([pan] de -1 à 1) et en envoie une part ([send]) dans la pièce. */
     function plug(node, pan, send) {
@@ -180,11 +169,24 @@
       tone(at, freq * 5.4, level * 0.05, 0.06, { pan, send: 0.7 });
     }
 
-    /** L'acier d'une lame : des partiels aigus, serrés, qui tiennent un instant. */
-    function steel(at, level, pan, fade) {
-      [2637, 3951, 5274, 6720, 8372].forEach((freq, n) => {
-        tone(at, freq, level * [1, 0.7, 0.5, 0.36, 0.2][n], fade * (0.32 - n * 0.045), { attack: 0.006, pan: (pan || 0) + (n % 2 ? 0.15 : -0.15), send: 0.5 });
-      });
+    /** Un jeton de résine qui en heurte un autre : deux partiels serrés, vite éteints, et le contact. */
+    function clink(at, size, level, pan) {
+      const freq = 1500 / (0.45 + 0.75 * size) * (0.94 + 0.12 * rnd());
+      tone(at, freq, 0.17 * level, 0.032, { attack: 0.001, pan, send: 0.3 });
+      tone(at, freq * 1.71, 0.09 * level, 0.02, { attack: 0.001, pan, send: 0.3 });
+      tone(at, 210 / (0.6 + 0.5 * size), 0.22 * level, 0.04, { to: 90, glide: 0.06, pan, send: 0.1 });
+      tick(at, 0.2 * level, pan, 3400, 0.2);
+    }
+
+    /** Une corde pincée : ses harmoniques s'éteignent d'autant plus vite qu'elles sont aiguës, et elle flotte un peu. */
+    function pluck(at, name, level, pan) {
+      const freq = hz(name);
+      for (let n = 1; n <= 6; n++) {
+        tone(at, freq * n * (1 + 0.0004 * n * n) * 1.012, (level / Math.pow(n, 1.25)) * (n % 2 ? 1 : 0.7), 0.42 / Math.pow(n, 0.8), {
+          to: freq * n * (1 + 0.0004 * n * n), glide: 0.09, attack: 0.0015, pan, send: 0.45,
+        });
+      }
+      tick(at, level * 0.6, pan, 2600, 0.2);
     }
 
     /** Un coup sourd : quelque chose se pose. La seconde note le fait entendre sur un petit haut-parleur. */
@@ -212,61 +214,6 @@
       }
       src.start(at, rnd() * 2);
       src.stop(at + seconds + 0.05);
-    }
-
-    /** La page qui tourne : le papier frotte l'air, craque en passant la reliure, et se pose quand il revient. */
-    function paper(at, seconds, forward, pan) {
-      // La force du frottement le long du mouvement, à l'aller ; au retour, la même à l'envers.
-      const shape = [0, 0.3, 0.72, 0.95, 1, 0.82, 0.6, 0.74, 0.66, 0.4, 0.18, 0.05, 0];
-      const points = forward ? shape : shape.slice().reverse();
-      const n = 96, rub = new Float32Array(n), crack = new Float32Array(n);
-      for (let i = 0; i < n; i++) {
-        const x = (i / (n - 1)) * (points.length - 1), k = Math.min(points.length - 2, Math.floor(x));
-        const force = points[k] + (points[k + 1] - points[k]) * (x - k);
-        const moved = forward ? i / (n - 1) : 1 - i / (n - 1);
-        rub[i] = 0.45 * force;
-        // Le craquement : surtout quand la feuille passe par-dessus la reliure.
-        crack[i] = 0.3 * force * (0.35 + 0.65 * Math.exp(-Math.pow((moved - 0.58) / 0.2, 2)));
-      }
-      const colours = forward ? [900, 3600, 2000] : [2000, 3600, 900];
-      const turn = forward ? 0.55 : 0.45;
-
-      const air = ctx.createBufferSource(), band = ctx.createBiquadFilter(), rubbing = ctx.createGain();
-      air.buffer = hiss;
-      air.loop = true;
-      band.type = 'bandpass';
-      band.Q.value = 0.7;
-      band.frequency.setValueAtTime(colours[0], at);
-      band.frequency.exponentialRampToValueAtTime(colours[1], at + seconds * turn);
-      band.frequency.exponentialRampToValueAtTime(colours[2], at + seconds);
-      rubbing.gain.value = 0;
-      rubbing.gain.setValueCurveAtTime(rub, at, seconds);
-      air.connect(band).connect(rubbing);
-      plug(rubbing, pan, 0.18);
-      air.start(at, rnd() * 2);
-      air.stop(at + seconds + 0.05);
-
-      const sheet = ctx.createBufferSource(), high = ctx.createBiquadFilter(), cracking = ctx.createGain();
-      sheet.buffer = crackle;
-      sheet.loop = true;
-      high.type = 'highpass';
-      high.frequency.value = 2800;
-      cracking.gain.value = 0;
-      cracking.gain.setValueCurveAtTime(crack, at, seconds);
-      sheet.connect(high).connect(cracking);
-      plug(cracking, pan, 0.1);
-      sheet.start(at, rnd() * 0.5);
-      sheet.stop(at + seconds + 0.05);
-
-      // Le corps de la feuille : un battement plus grave, au plus vif du mouvement.
-      breath(forward ? at + 0.04 : at + seconds - 0.44, 0.4, 0.3, forward ? 300 : 520, forward ? 520 : 300, { pan, peak: 0.4, q: 1, send: 0.1 });
-
-      if (forward) {
-        tick(at + 0.02, 0.06, pan, 2400, 0.1); // la feuille se décolle
-      } else {
-        tick(at + seconds - 0.04, 0.12, pan, 900, 0.1); // elle se repose sur le bloc
-        tone(at + seconds - 0.04, 190, 0.08, 0.03, { to: 110, glide: 0.06, pan });
-      }
     }
 
     /**
@@ -322,15 +269,15 @@
         case 'line': // une ligne de texte monte
           breath(at, cue.seconds, 0.25, 700, 2600, { pan, peak: 0.3 });
           break;
-        case 'pop': // une tuile surgit
+        case 'pop': // une pièce saute
           mallet(at, POPS[cue.n % POPS.length], 0.2, pan);
           tone(at, 380, 0.05, 0.03, { to: 760, glide: 0.06, pan });
           break;
-        case 'rise': // le bloc monte et se pose
+        case 'rise': // le téléphone monte et se pose
           breath(at, cue.seconds, 0.35, 240, 1500, { pan, peak: 0.27 });
           thump(at + 0.3, 0.3, pan);
           break;
-        case 'fly': // une tuile file vers son jour
+        case 'fly': // une pièce file vers son jour
           breath(at, cue.seconds, 0.13, 1200, 3200, { pan, to: cue.to, peak: 0.5, q: 1.1 });
           break;
         case 'land': // elle s'y pose
@@ -350,9 +297,6 @@
         case 'row': // une ligne de la liste arrive
           mallet(at, ROWS[cue.n % ROWS.length], 0.11, pan, 0.3);
           break;
-        case 'flip':
-          paper(at, cue.seconds, cue.forward, pan);
-          break;
         case 'beat': // le temps : un coup sourd, un claquement un temps sur deux, une charleston entre les deux
           tone(at, 128, cue.full ? 0.3 : 0.16, 0.075, { to: 47, glide: 0.1, attack: 0.003 });
           tick(at, 0.05, 0, 1700, 0);
@@ -365,38 +309,45 @@
             tick(at + 0.375, 0.028, 0.2, 9000, 0.05);
           }
           break;
-        case 'draw': // le couteau arrive : l'acier chante
-          breath(at, 0.4, 0.2, 2600, 6800, { pan, peak: 0.35, q: 2.4 });
-          steel(at + 0.05, 0.05, pan, 0.5);
+        case 'clink': // une pièce du tas en heurte une autre
+          clink(at, cue.size, cue.level, pan);
           break;
-        case 'slash': // il tranche l'image
-          breath(at - 0.06, 0.3, 0.95, 900, 7200, { pan: 0.7, to: -0.7, peak: 0.42, q: 0.7 });
-          steel(at + 0.05, 0.11, 0, 0.9);
-          thump(at + 0.05, 0.62, 0);
-          for (let n = 0; n < 9; n++) tick(at + 0.05 + n * 0.012, 0.14, 0.5 - n * 0.12, 3600, 0.2);
+        case 'open': // la pièce grandit et prend toute l'image
+          breath(at, cue.seconds, 0.6, 260, 3200, { pan: 0.35, to: 0, peak: 0.6, q: 0.7 });
+          thump(at + cue.seconds * 0.85, 0.5, 0);
+          ['E4', 'B4', 'E5'].forEach((name, n) => mallet(at + cue.seconds * 0.85 + n * 0.03, name, 0.13, (n - 1) * 0.2, 0.5));
           break;
-        case 'swing': // la lame s'abat
-          breath(at, 0.2, 0.32, 700, 4200, { pan, peak: 0.75 });
+        case 'dial': { // le cadran file : un cran par jour, serrés au milieu de la course
+          for (let n = 1; n <= cue.ticks; n++) {
+            const u = n / cue.ticks, when = u < 0.5 ? Math.cbrt(u / 4) : 1 - Math.cbrt((1 - u) / 4);
+            tick(at + when * cue.seconds, 0.13, -0.5 + u, 2300 + 900 * u, 0.12);
+            tone(at + when * cue.seconds, 700 + 500 * u, 0.035, 0.012, { pan: -0.5 + u });
+          }
+          bell(at + cue.seconds + 0.03, 'B5', 0.1, 0.4);
           break;
-        case 'chop': // elle touche la planche : du bois, un éclat d'acier
-          thump(at, 0.62, pan);
-          tone(at, 270, 0.2, 0.03, { to: 180, glide: 0.04, pan, send: 0.2 });
-          tick(at, 0.42, pan, 1100, 0.25);
-          tick(at + 0.004, 0.22, pan, 3400, 0.2);
-          steel(at, 0.045, pan, 0.35);
+        }
+        case 'night': // la nuit tombe
+          breath(at, cue.seconds, 0.6, 2600, 180, { peak: 0.4, q: 0.7 });
+          tone(at + 0.05, 196, 0.34, 0.34, { to: 55, glide: 0.5, attack: 0.02, send: 0.4 });
           break;
-        case 'drop': // les morceaux tombent
-          tone(at, 620, 0.055, cue.seconds * 0.3, { to: 130, glide: cue.seconds, attack: 0.05, pan, send: 0.2 });
-          breath(at, cue.seconds, 0.12, 1500, 320, { pan, peak: 0.4 });
+        case 'pinch': // le mois se resserre dans l'année : douze lignes, douze petites notes
+          breath(at, cue.seconds, 0.3, 700, 3600, { pan, peak: 0.6, q: 1.6 });
+          ['A4', 'B4', 'C#5', 'E5', 'F#5', 'A5'].forEach((name, n) => mallet(at + 0.06 + n * 0.0625, name, 0.09, pan, 0.4));
+          thump(at + 0.5, 0.3, pan);
           break;
-        case 'saved': // de l'argent en moins chaque année : une petite montée
-          ['A4', 'C#5', 'E5', 'A5'].forEach((name, n) => mallet(at + n * 0.06, name, 0.16, pan, 0.45));
-          bell(at + 0.24, 'E6', 0.09, pan);
+        case 'dawn': // le jour revient
+          breath(at, cue.seconds, 0.5, 300, 4200, { peak: 0.55, q: 0.7 });
+          bell(at + 0.3, 'G5', 0.06, 0.2);
           break;
-        case 'leave': // tout s'efface devant le carton de fin
-          breath(at, cue.seconds, 0.4, 1900, 380, { peak: 0.62 });
+        case 'pluck': // une pièce payée quitte le fil, qui vibre
+          pluck(at, PLUCKS[cue.n % PLUCKS.length], 0.26, pan);
+          breath(at + 0.06, 0.42, 0.1, 1500, 380, { pan, peak: 0.35 });
           break;
-        case 'logo': // l'icône surgit
+        case 'gather': // les pièces glissent et n'en font plus qu'une
+          breath(at, cue.seconds, 0.42, 420, 2600, { pan: 0.4, to: 0, peak: 0.75 });
+          for (let n = 0; n < 6; n++) clink(at + 0.24 + n * 0.042, 0.8 - n * 0.07, 0.34 + n * 0.05, 0.3 - n * 0.05);
+          break;
+        case 'logo': // le signe de l'app surgit
           thump(at, 0.3, 0);
           LOGO.forEach((name, n) => mallet(at + n * 0.024, name, 0.15, (n - 2) * 0.14, 0.5));
           bell(at + 0.05, 'D6', 0.06, 0.2);

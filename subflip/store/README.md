@@ -250,5 +250,5 @@ testeurs de licence (console Play → Paramètres → Tests de licence).
 2. Attendre que la version précédente soit en vente : Apple n'examine qu'une version à la fois.
 3. Lancer `Subflip - mise en vente` avec `mode = submit` : l'outil ouvre la nouvelle version au numéro du build, met les
    textes et les « Nouveautés », joint le build et soumet. `mode = check` dit d'abord ce qu'il ferait.
-4. La 1.1.0 ajoute les repères de carte : publier alors la page de confidentialité (`site/privacy.html` et
-   `site/fr/privacy.html`, déjà à jour ici), avec `Clapet - site`.
+4. Avec la 1.1.0, publier tout le site avec `Clapet - site` : il montre la nouvelle app, et sa page de confidentialité
+   dit ce que cette version ajoute. Il est déjà à jour ici.

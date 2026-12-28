@@ -14,9 +14,9 @@ aucune donnée envoyée.
 - `tools/` — fabrication du catalogue et de l'icône, préparation d'App Store Connect (identifiants, achat
   intégré), mise en vente sur l'App Store, mise en page des captures d'écran des fiches, envoi sur Google Play,
   vérification du widget de l'iPhone, écriture du site, enregistrement de la vidéo de présentation.
-- `site/` — le site : l'accueil avec le calendrier qui tourne ses pages, la confidentialité, l'assistance, en
+- `site/` — le site : l'accueil avec l'écran de l'app et ses pièces, la confidentialité, l'assistance, en
   anglais et en français.
-- `promo/` — la vidéo de présentation, dessinée dans le navigateur avec le calendrier du site.
+- `promo/` — la vidéo de présentation, dessinée dans le navigateur avec les pièces et les fils du site.
 - `store/` — icônes, textes et captures d'écran des fiches, et marche à suivre (`store/README.md`).
 - `ios/`, `android/` — les deux projets natifs (générés par Flutter, puis réglés : nom, icône, portrait, signature),
   avec le widget de chaque système (`ios/SubflipWidget/`, `android/app/src/main/kotlin/.../SubflipWidget.kt`).
@@ -161,14 +161,16 @@ python3 -m http.server --directory site 8000   # le voir : http://localhost:8000
 ```
 
 Les textes et les réglages sont en tête de `tools/site.py` : `SITE_URL` (l'adresse du site ; vide : pas
-d'adresse canonique ni d'image de partage), `APP_STORE` et `GOOGLE_PLAY` (vides : « Coming soon » à la place des
-boutons), `CONTACT`.
+d'adresse canonique ni d'image de partage), `APP_STORE` et `GOOGLE_PLAY` (vides : « Coming soon on iPhone » à la
+place des boutons), `CONTACT`.
 
-`site/assets/calendar.js` est le calendrier de l'app redessiné pour le navigateur : mêmes mesures
-(`lib/design.dart`), la page qui tourne, le montant qui défile : c'est le dessin de la version 1.0.0. Il montre les abonnements
-d'exemple de l'app à la date du jour ; les pages tournent seules, ou avec les flèches et le doigt, et ne bougent
-pas chez qui a demandé moins d'animations. Pour une capture : `?date=2026-12-17` fixe le jour, `?still` arrête
-les pages. Sa première moitié, ce qui dessine, est rangée dans `window.SubflipKit` : la vidéo s'en sert.
+`site/assets/coins.js` est le dessin de l'app refait pour le navigateur : les pièces, les fils du mois et de l'année
+qui se pincent l'un dans l'autre, le montant qui défile, le cadran, le tas de pièces, aux mêmes mesures que `lib/`.
+Il est rangé dans `window.SubflipKit`, et la vidéo s'en sert aussi. `site/assets/site.js` anime l'accueil : le
+téléphone passe seul d'un mois à l'autre puis à l'année, jusqu'à ce qu'on y touche ; les pièces tombent sous ce que
+tout coûte, et on peut les lancer. Rien ne bouge chez qui a demandé moins d'animations. Les abonnements montrés sont
+ceux des captures de l'App Store. Pour une capture : `?date=2026-12-14` fixe le jour, `?still` arrête tout,
+`?zoom=1` montre l'année.
 
 Le site est en ligne : <https://subflip.netlify.app> (projet Netlify `subflip`). Pour le republier après un
 changement, comme les autres sites du dépôt : le workflow `Clapet - site`, à la main, avec `dir = subflip/site`,
@@ -179,33 +181,33 @@ public, les aperçus de déploiement restent fermés. Netlify réécrit les lien
 
 ## La vidéo de présentation
 
-`promo/` : dix-sept secondes et demie, avec le son, sur un tempo de 120 à la minute. « Your subscriptions » arrive
-lettre à lettre et les abonnements surgissent autour, avec un visage ; « on one calendar », ils se posent sur leur
-jour ; « See what's due next », la page tourne ; puis le couteau tranche l'image elle-même, dont les deux moitiés
-tombent et découvrent la planche ; « Cut what you don't use », deux abonnements y passent et le montant descend ;
-« and what's left to pay this month » ; un carton de fin porte l'icône et le nom. Chaque image est calculée à partir
-du temps (`promo/promo.js`), avec le dessin du site ; `promo/stickers.js` refait les autocollants et le couteau.
+`promo/` : dix-huit secondes, avec le son, sur un tempo de 120 à la minute. « Your subscriptions » arrive lettre à
+lettre et les pièces pleuvent dessous ; « on one calendar », elles sautent du tas sur leur jour ; « See what's due
+next », la caméra recule sur la liste, dont la première pièce grandit jusqu'à prendre l'image, avec son cadran ;
+« A whole year at a glance », la nuit tombe et le mois se pince dans l'année ; « and what's left to pay this month »,
+le vert avance le long d'un seul fil, les paiements passés tombent et le montant descend ; les pièces qui restent
+n'en font plus qu'une, le signe de l'app, et c'est le carton de fin. Chaque image est calculée à partir du temps
+(`promo/promo.js`), avec le dessin du site.
 
 Le son est fabriqué par la page elle-même (`promo/sound.js`) : rien n'est enregistré ni emprunté, il n'y a donc
 aucun droit à demander. `promo.js` dresse la liste de ce qui se passe à l'image, et quand ; `sound.js` en tire la
 bande-son : une nappe douce en ré majeur qui change d'accord à chaque moment de la vidéo, un rythme qui se tait
-juste avant que la lame ne tranche l'image, une note de marimba pour chaque abonnement qui surgit puis qui se pose,
-un souffle pour le texte et pour la caméra, un cliquetis quand le montant défile et une clochette quand il s'arrête,
-du papier quand la page tourne, l'acier du couteau et son coup sur la planche, l'accord égrené au carton de
-fin. Changer un instant dans `promo.js` déplace donc l'image et le son ensemble.
+juste avant la fin, le tintement des pièces qui tombent, une note de marimba pour chacune qui se pose sur son jour, un
+souffle pour le texte et pour la caméra, un cliquetis quand le montant défile et une clochette quand il s'arrête, les
+crans du cadran, le fil qui vibre quand une pièce le quitte, l'accord égrené au carton de fin. Changer un instant dans `promo.js` déplace donc l'image et le son ensemble.
 
 ```bash
 node tools/promo.js                    # promo/out/subflip-promo.mp4 : 1920 × 1080
 node tools/promo.js --format square    # promo/out/subflip-promo-square.mp4 : 1080 × 1080
-node tools/promo.js --cta "Now on the App Store and Google Play"   # la dernière ligne du carton de fin
+node tools/promo.js --cta "Now on the App Store"   # la dernière ligne du carton de fin
 node tools/promo.js --silent           # la même vidéo, sans le son
 node tools/promo.js --sound bande.wav  # la bande-son seule, sans enregistrer la vidéo
 ```
 
 Il faut Node, Playwright (avec son Chromium) et ffmpeg. Le fichier est en H.264, 60 images par seconde, avec le
 son en AAC (48 kHz, stéréo) : ce que X accepte tel quel. La bande-son est mise au niveau pour que son instant le
-plus fort reste 1,5 dB sous le maximum, soit environ −16 LUFS sur l'ensemble. `--date` change le jour montré (par
-défaut le 17 décembre 2026, celui des captures). Les vidéos ne sont pas gardées dans le dépôt. Pour la regarder
+plus fort reste 1,5 dB sous le maximum, soit environ −12 LUFS sur l'ensemble. `--date` change le jour montré (par
+défaut le 14 décembre 2026, celui des captures). Les vidéos ne sont pas gardées dans le dépôt. Pour la regarder
 sans l'enregistrer : `python3 -m http.server 8000` dans ce dossier, puis
 `http://localhost:8000/promo/index.html` (`?format=square` pour le carré) ; un clic sur la vidéo lance le son,
 calé sur l'image, un autre le coupe.

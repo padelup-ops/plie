@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Subflip — enregistre la vidéo de présentation (promo/) dans un fichier MP4.
  *
- *   node tools/promo.js [--format wide|square] [--out fichier.mp4] [--date 2026-12-17]
+ *   node tools/promo.js [--format wide|square] [--out fichier.mp4] [--date 2026-12-14]
  *                       [--cta "Coming soon on …"] [--fps 60] [--silent]
  *                       [--still 12.9 image.png] [--sound bande.wav]
  *
@@ -12,8 +12,8 @@
  *
  *   --format le cadre : wide (16:9, 1920 × 1080, par défaut) ou square (1080 × 1080)
  *   --out    le fichier écrit (par défaut promo/out/subflip-promo.mp4, ou …-square.mp4)
- *   --date   le jour montré par le calendrier (par défaut le 17 décembre 2026, celui des captures)
- *   --cta    la dernière ligne du carton de fin (par défaut « Coming soon on iPhone and Android »)
+ *   --date   le jour montré par le calendrier (par défaut le 14 décembre 2026, celui des captures)
+ *   --cta    la dernière ligne du carton de fin (par défaut « Coming soon on iPhone »)
  *   --silent enregistre la vidéo sans le son
  *   --still  n'enregistre pas la vidéo : écrit l'image d'un instant (en secondes) dans un fichier PNG
  *   --sound  n'enregistre pas la vidéo : écrit la bande-son seule dans un fichier WAV
@@ -34,7 +34,7 @@ const option = (name, fallback) => {
 };
 const format = option('format', 'wide');
 const out = path.resolve(option('out', path.join(root, 'promo', 'out', format === 'wide' ? 'subflip-promo.mp4' : 'subflip-promo-' + format + '.mp4')));
-const date = option('date', '2026-12-17');
+const date = option('date', '2026-12-14');
 const cta = option('cta', '');
 const fps = Number(option('fps', '60'));
 const still = args.indexOf('--still') >= 0 ? [Number(args[args.indexOf('--still') + 1]), args[args.indexOf('--still') + 2]] : null;

@@ -5,8 +5,8 @@
     python3 tools/site.py --assets   # aussi les polices réduites et les icônes (demande fonttools, brotli, Pillow)
 
 Les pages sont écrites une fois pour toutes : le site se publie tel quel, sans étape de fabrication.
-Le calendrier de l'accueil (site/assets/calendar.js) reprend le dessin et le mouvement de page de l'app ; il
-montre les abonnements d'exemple de l'app, lus ici dans son catalogue.
+Le téléphone et le tas de pièces de l'accueil (site/assets/coins.js et site.js) reprennent le dessin de l'app ; les
+abonnements montrés sont ceux de ses captures, et leurs logos viennent de son catalogue.
 """
 
 import html
@@ -31,37 +31,52 @@ CONTACT = "hfreecsapple@gmail.com"
 
 UPDATED = {"en": "December 28, 2026", "fr": "28 décembre 2026"}
 
-# Les abonnements d'exemple de l'app (lib/store.dart) : service, nom, prix en centimes, jour du mois.
+# Les abonnements montrés, les mêmes que sur les captures de l'App Store (test/support.dart, richStore) : service,
+# nom, prix en centimes, premier paiement, et s'il se paie à l'année.
 EXAMPLES = [
-    ("notion", "Notion", 1200, 2),
-    ("googleone", "Google One", 299, 6),
-    ("spotify", "Spotify", 1299, 18),
-    ("figma", "Figma", 1600, 21),
-    ("dropbox", "Dropbox", 1199, 24),
-    ("netflix", "Netflix", 1799, 28),
+    ("netflix", "Netflix", 1799, "2025-03-05", False),
+    ("spotify", "Spotify", 1299, "2024-06-08", False),
+    ("claude", "Claude", 2000, "2026-01-04", False),
+    ("strava", "Strava", 1199, "2025-09-17", False),
+    ("playstation", "PlayStation Plus", 1799, "2025-04-20", False),
+    ("figma", "Figma", 1600, "2025-02-23", False),
+    ("duolingo", "Duolingo", 1299, "2026-02-23", False),
+    ("youtube", "YouTube Premium", 1399, "2024-11-26", False),
+    ("adobe", "Adobe Creative Cloud", 2299, "2025-01-28", False),
+    ("icloud", "iCloud+", 299, "2023-05-02", False),
+    ("notion", "Notion", 1200, "2025-08-05", False),
+    ("amazonprime", "Amazon Prime", 13900, "2025-07-09", True),
 ]
 
 T = {
     "en": {
         "title": "Subflip — Your subscriptions on one calendar",
-        "description": "See what’s due next and what’s left to pay this month. A spiral calendar for every "
-        "subscription you pay for, on iPhone.",
+        "description": "See what’s due next and what’s left to pay this month. Every subscription you pay for, on one "
+        "calendar, on iPhone.",
         "h1": "Your subscriptions<br>on one calendar",
         "lead": "See what’s due next and what’s left to pay this month.",
         "soon": "Coming soon on iPhone",
-        "stage": "A spiral calendar. Each subscription sits on its billing day, and the amount above it is "
-        "what’s left to pay this month. Turn the page to see the next month.",
-        "prev": "Previous month",
-        "next": "Next month",
+        "stage": "The Subflip screen. Each week is a thread, green up to today, and each payment is a coin on its day. "
+        "The total of the month is above, the next payments below. The year shows one line per month.",
+        "prev": "Previous",
+        "next": "Next",
+        "month": "Month",
+        "year": "Year",
+        "cost": "Your subscriptions cost you",
+        "per": ["a year", "a month", "a day"],
+        "cost_change": "Show the cost per year, per month or per day",
+        "cost_alt": "The coins of the subscriptions fall and pile up under what they cost altogether.",
         "points": [
-            ("What’s left this month", "One number at the top: what you still have to pay this month, what’s due "
-             "next month, what you paid last month."),
-            ("Each payment on its day", "The icon of the service marks its billing day. A green check shows "
-             "what’s already paid."),
-            ("Reminders before it’s due", "A notification the same day, the day before, 3 days or a week before, "
-             "at the time you choose."),
-            ("140+ services, or any name", "Pick a service or type your own. Billed weekly, monthly, quarterly, "
-             "half-yearly or yearly."),
+            ("What’s left this month", "One number for the month, then what you already paid and what’s still to come."),
+            ("The whole year at a glance", "Pinch the calendar: twelve lines, one for each month, with every payment on "
+             "its day."),
+            ("What each one has cost", "Open a subscription to see its next payment, everything you paid so far and "
+             "where it ranks."),
+            ("Find what you already pay for", "Paste the lines of a bank statement. Subflip spots the services on your "
+             "phone, and you decide what to add."),
+            ("Reminders before it’s due", "A notification the same day or up to a week before, at the time you choose."),
+            ("140+ services, or any name", "Pick one or type your own, with the icon and colour you like. Weekly, "
+             "monthly, yearly and more."),
         ],
         "pro_h": "Free to start.<br>Pro is a one-time purchase.",
         "pro_p": [
@@ -82,24 +97,35 @@ T = {
     },
     "fr": {
         "title": "Subflip — Vos abonnements sur un seul calendrier",
-        "description": "Voyez ce qui arrive et ce qu’il reste à payer ce mois-ci. Un calendrier à spirale pour "
-        "tous vos abonnements, sur iPhone.",
+        "description": "Voyez ce qui arrive et ce qu’il reste à payer ce mois-ci. Tous vos abonnements sur un seul "
+        "calendrier, sur iPhone.",
         "h1": "Vos abonnements<br>sur un seul calendrier",
         "lead": "Voyez ce qui arrive et ce qu’il reste à payer ce mois-ci.",
         "soon": "Bientôt sur iPhone",
-        "stage": "Un calendrier à spirale. Chaque abonnement est posé sur le jour de son prélèvement, et le montant "
-        "au-dessus est ce qu’il reste à payer ce mois-ci. Tournez la page pour voir le mois suivant.",
-        "prev": "Mois précédent",
-        "next": "Mois suivant",
+        "stage": "L’écran de Subflip. Chaque semaine est un fil, vert jusqu’à aujourd’hui, et chaque paiement une pièce "
+        "posée sur son jour. Le total du mois est au-dessus, les prochains paiements en dessous. L’année montre une ligne "
+        "par mois.",
+        "prev": "Précédent",
+        "next": "Suivant",
+        "month": "Mois",
+        "year": "Année",
+        "cost": "Vos abonnements vous coûtent",
+        "per": ["par an", "par mois", "par jour"],
+        "cost_change": "Montrer le coût par an, par mois ou par jour",
+        "cost_alt": "Les pièces des abonnements tombent et s’entassent sous ce qu’ils coûtent en tout.",
         "points": [
-            ("Ce qu’il reste ce mois-ci", "Un seul chiffre en haut : ce qu’il vous reste à payer ce mois-ci, ce "
-             "qui arrive le mois prochain, ce que vous avez payé le mois dernier."),
-            ("Chaque paiement à son jour", "L’icône du service marque le jour du prélèvement. Une coche verte "
-             "signale ce qui est déjà payé."),
-            ("Des rappels avant l’échéance", "Une notification le jour même, la veille, 3 jours ou une semaine "
-             "avant, à l’heure que vous choisissez."),
-            ("Plus de 140 services, ou le vôtre", "Choisissez un service ou saisissez n’importe quel nom. À la "
-             "semaine, au mois, au trimestre, au semestre ou à l’année."),
+            ("Ce qu’il reste ce mois-ci", "Un seul chiffre pour le mois, puis ce que vous avez déjà payé et ce qui "
+             "arrive encore."),
+            ("Toute l’année d’un coup d’œil", "Pincez le calendrier : douze lignes, une par mois, avec chaque paiement à "
+             "son jour."),
+            ("Ce que chacun a déjà coûté", "Ouvrez un abonnement : son prochain paiement, tout ce que vous avez payé, et "
+             "sa place parmi les autres."),
+            ("Trouver ce que vous payez déjà", "Collez les lignes d’un relevé bancaire. Subflip y repère les services "
+             "sur votre téléphone, et c’est vous qui choisissez."),
+            ("Des rappels avant l’échéance", "Une notification le jour même ou jusqu’à une semaine avant, à l’heure que "
+             "vous choisissez."),
+            ("Plus de 140 services, ou le vôtre", "Choisissez-en un ou saisissez un nom, avec l’icône et la couleur que "
+             "vous aimez. À la semaine, au mois, à l’année ou autrement."),
         ],
         "pro_h": "Gratuit pour commencer.<br>Pro est un achat unique.",
         "pro_p": [
@@ -317,7 +343,7 @@ def demo():
     """Les abonnements d'exemple et le dessin de leurs tuiles, pour le calendrier de l'accueil."""
     catalog = {entry["id"]: entry for entry in json.loads((ROOT / "assets" / "catalog.json").read_text())}
     services = {}
-    for service_id, _, _, _ in EXAMPLES:
+    for service_id, *_ in EXAMPLES:
         entry = catalog[service_id]
         tile = {"bg": "#" + entry["bg"], "fg": "#" + entry["fg"]}
         if entry.get("border"):
@@ -330,7 +356,10 @@ def demo():
             tile["layers"] = [["#" + entry["fg"], entry["path"]]]
         tile["scale"] = float(entry.get("scale", 0.70))
         services[service_id] = tile
-    subs = [{"service": s, "name": name, "cents": cents, "day": day} for s, name, cents, day in EXAMPLES]
+    subs = [
+        {"id": s, "name": name, "cents": cents, "start": start, **({"yearly": True} if yearly else {})}
+        for s, name, cents, start, yearly in EXAMPLES
+    ]
     data = json.dumps({"subs": subs, "services": services}, ensure_ascii=False, separators=(",", ":"))
     return "/* Écrit par tools/site.py à partir du catalogue de l'app. */\nwindow.SUBFLIP_DEMO = " + data + ";\n"
 
@@ -372,7 +401,8 @@ def page(lang, name, title, description, body, scripts=False):
     if scripts:
         head += [
             f'<script src="{root}assets/demo.js" defer></script>',
-            f'<script src="{root}assets/calendar.js" defer></script>',
+            f'<script src="{root}assets/coins.js" defer></script>',
+            f'<script src="{root}assets/site.js" defer></script>',
         ]
 
     def language(code, label):
@@ -387,7 +417,7 @@ def page(lang, name, title, description, body, scripts=False):
         "</head>",
         f'<body class="{name}">',
         '<header class="top wrap">',
-        f'<a class="brand" href="index.html"><img src="{root}assets/icon-180.png" width="28" height="28" alt="">'
+        f'<a class="brand" href="index.html"><img src="{root}assets/mark.svg" width="36" height="18" alt="">'
         "Subflip</a>",
         f'<nav class="lang" aria-label="{esc(t["language"])}">{language("en", "EN")}{language("fr", "FR")}</nav>',
         "</header>",
@@ -418,25 +448,36 @@ def home(lang):
         get = f'<p class="soon">{esc(t["soon"])}</p>'
     points = "\n".join(f"<div><h2>{txt(title)}</h2><p>{txt(text)}</p></div>" for title, text in t["points"])
     # Le widget, tel que l'accueil le montre avant que le script n'y écrive les vrais chiffres du jour.
-    sample = [("Spotify", "Tomorrow" if lang == "en" else "Demain", "$12.99" if lang == "en" else "12,99 €"),
-              ("Figma", "Mon, Dec 21" if lang == "en" else "lun. 21 déc.", "$16.00" if lang == "en" else "16,00 €"),
-              ("Dropbox", "Thu, Dec 24" if lang == "en" else "jeu. 24 déc.", "$11.99" if lang == "en" else "11,99 €")]
+    en = lang == "en"
+    sample = [("Strava", "Thu, Dec 17" if en else "jeu. 17 déc.", "$11.99" if en else "11,99 €"),
+              ("PlayStation Plus", "Sun, Dec 20" if en else "dim. 20 déc.", "$17.99" if en else "17,99 €"),
+              ("Duolingo", "Wed, Dec 23" if en else "mer. 23 déc.", "$12.99" if en else "12,99 €")]
     rows = "\n".join(
         f'<li><span class="w-tile"></span><span class="w-text"><span class="w-name">{esc(n)}</span>'
         f'<span class="w-when">{esc(w)}</span></span><span class="w-price">{esc(p)}</span></li>'
         for n, w, p in sample
     )
-    amount = "$58.97" if lang == "en" else "58,97 €"
+    amount = "$95.95" if en else "95,95 €"
     body = f"""<section class="hero wrap">
 <div class="pitch">
 <h1>{t["h1"]}</h1>
 <p class="lead">{txt(t["lead"])}</p>
 {get}
 </div>
-<div class="stage" data-subflip>
+<div class="stage" data-phone>
 <canvas role="img" aria-label="{esc(t["stage"])}"></canvas>
-<button type="button" data-turn="-1" aria-label="{esc(t["prev"])}"></button>
-<button type="button" data-turn="1" aria-label="{esc(t["next"])}"></button>
+<div class="turn">
+<button type="button" class="arrow back" data-turn="-1" aria-label="{esc(t["prev"])}"></button>
+<span class="either"><button type="button" data-month aria-pressed="true">{esc(t["month"])}</button><button type="button" data-year aria-pressed="false">{esc(t["year"])}</button></span>
+<button type="button" class="arrow" data-turn="1" aria-label="{esc(t["next"])}"></button>
+</div>
+</div>
+</section>
+<section class="wrap">
+<div class="cost" data-pile data-per="{esc(json.dumps(t["per"], ensure_ascii=False))}">
+<canvas role="img" aria-label="{esc(t["cost_alt"])}"></canvas>
+<h2>{esc(t["cost"])}</h2>
+<button type="button" title="{esc(t["cost_change"])}">{esc(t["per"][0])}</button>
 </div>
 </section>
 <section class="points wrap">
@@ -448,7 +489,7 @@ def home(lang):
 {"".join(f"<p>{txt(p)}</p>" for p in t["pro_p"])}
 </div>
 <div class="shelf">
-<div class="widget" data-subflip-widget role="img" aria-label="{esc(t["widget_alt"])}">
+<div class="widget" data-widget role="img" aria-label="{esc(t["widget_alt"])}">
 <div class="w-left"><span class="w-cap">{esc(t["widget_left"])}</span><span class="w-amount">{esc(amount)}</span></div>
 <ul class="w-rows">
 {rows}
