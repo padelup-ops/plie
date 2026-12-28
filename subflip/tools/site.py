@@ -129,9 +129,11 @@ PRIVACY = {
         "sections": [
             ("In short", ["Subflip has no account, no ads, no tracking and no analytics. The app collects no data: "
                           "what you enter stays on your phone."]),
-            ("What you enter", ["The names, prices, billing dates and settings you enter are stored on your phone, "
+            ("What you enter", ["The names, prices, billing dates, card labels and settings you enter are stored on your phone, "
                                 "in the app’s own storage. They are never sent to us or to anyone else. You can "
                                 "change or delete them at any time in the app; deleting the app deletes them all.",
+                                "A card label is a brand and, if you like, its last four digits, to tell your cards "
+                                "apart. Subflip never asks for a full card number and cannot charge a card.",
                                 "If you back up your phone with Apple’s or Google’s backup service, the app’s data "
                                 "is part of that backup, under your own account. We have no access to it."]),
             ("Reminders", ["Payment reminders are notifications that the app schedules on your phone. No server "
@@ -161,11 +163,14 @@ PRIVACY = {
         "sections": [
             ("En bref", ["Subflip n’a ni compte, ni publicité, ni pistage, ni mesure d’audience. L’app ne collecte "
                          "aucune donnée : ce que vous saisissez reste sur votre téléphone."]),
-            ("Ce que vous saisissez", ["Les noms, les prix, les dates de prélèvement et les réglages que vous "
+            ("Ce que vous saisissez", ["Les noms, les prix, les dates de prélèvement, les repères de carte et les réglages que vous "
                                        "saisissez sont enregistrés sur votre téléphone, dans l’espace de l’app. "
                                        "Ils ne sont jamais envoyés, ni à nous ni à personne. Vous pouvez les "
                                        "modifier ou les effacer à tout moment dans l’app ; supprimer l’app les "
                                        "efface tous.",
+                                       "Un repère de carte, c’est une marque et, si vous voulez, ses quatre "
+                                       "derniers chiffres, pour distinguer vos cartes. Subflip ne demande jamais un "
+                                       "numéro entier et ne peut rien débiter.",
                                        "Si vous sauvegardez votre téléphone avec le service d’Apple ou de Google, "
                                        "les données de l’app font partie de cette sauvegarde, sous votre propre "
                                        "compte. Nous n’y avons aucun accès."]),

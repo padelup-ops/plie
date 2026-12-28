@@ -4,9 +4,10 @@
  * dresse de ce qui se passe à l'image (window.promo.cues). L'image et le son suivent donc la même chronologie.
  *
  * Ce qu'on entend : une nappe douce qui change d'accord à chaque moment de la vidéo ; une note de marimba pour
- * chaque tuile qui surgit, puis qui se pose ; un souffle pour le texte, le bloc et la caméra ; un cliquetis quand
- * les chiffres du montant défilent, un coup net quand ils s'arrêtent, et une clochette ; du papier quand la page
- * tourne ; l'accord de ré, égrené, au carton de fin.
+ * chaque abonnement qui surgit, puis qui se pose ; un souffle pour le texte, le bloc et la caméra ; un cliquetis
+ * quand les chiffres du montant défilent, un coup net quand ils s'arrêtent, et une clochette ; du papier quand la
+ * page tourne ; un rythme à 120 à la minute, qui se tait juste avant que la lame ne tranche l'image ; l'acier du
+ * couteau, le coup sur la planche, les morceaux qui tombent ; l'accord de ré, égrené, au carton de fin.
  *
  * window.promo.sound() rend la bande-son ; window.promo.wav() la donne à l'enregistreur (tools/promo.js) en
  * PCM 16 bits. À l'écran, un clic sur la vidéo lance le son, calé sur l'image ; un autre le coupe.
@@ -38,12 +39,15 @@
   }
 
   // Tout est en ré majeur. Un accord par moment de la vidéo : ré (les abonnements), sol (le calendrier),
-  // si mineur (ce qui arrive), la (ce qu'il reste à payer), ré (le carton de fin).
+  // si mineur (ce qui arrive), mi mineur (la planche), la (le second coup), sol (ce qu'il reste à payer),
+  // ré (le carton de fin).
   const CHORDS = [
     { bass: 'D2', notes: ['D3', 'A3', 'E4', 'F#4'] },
     { bass: 'G2', notes: ['G3', 'B3', 'D4', 'A4'] },
     { bass: 'B2', notes: ['B3', 'D4', 'F#4', 'A4'] },
+    { bass: 'E2', notes: ['E3', 'B3', 'D4', 'F#4', 'G4'] },
     { bass: 'A2', notes: ['A3', 'C#4', 'E4', 'B4'] },
+    { bass: 'G2', notes: ['G3', 'B3', 'D4', 'F#4', 'A4'] },
     { bass: 'D2', notes: ['D3', 'A3', 'D4', 'F#4', 'A4', 'E5'] },
   ];
   const POPS = ['D4', 'E4', 'F#4', 'A4', 'B4', 'D5']; // les tuiles surgissent : la gamme monte
@@ -96,7 +100,14 @@
   function score(ctx, cues, duration) {
     const rnd = dice(20261217);
     const master = ctx.createGain();
-    master.connect(ctx.destination);
+    // Les coups les plus forts sont un peu retenus : le reste peut monter, et s'entend sur un téléphone.
+    const hold = ctx.createDynamicsCompressor();
+    hold.threshold.value = -18;
+    hold.knee.value = 8;
+    hold.ratio.value = 3;
+    hold.attack.value = 0.002;
+    hold.release.value = 0.14;
+    master.connect(hold).connect(ctx.destination);
     // Tout s'éteint avant la dernière image.
     master.gain.setValueAtTime(1, duration - 1.3);
     master.gain.linearRampToValueAtTime(0, duration - 0.04);
@@ -167,6 +178,13 @@
       tone(at, freq, level, 0.38, { pan, send: 0.7 });
       tone(at, freq * 2.76, level * 0.16, 0.14, { pan, send: 0.7 });
       tone(at, freq * 5.4, level * 0.05, 0.06, { pan, send: 0.7 });
+    }
+
+    /** L'acier d'une lame : des partiels aigus, serrés, qui tiennent un instant. */
+    function steel(at, level, pan, fade) {
+      [2637, 3951, 5274, 6720, 8372].forEach((freq, n) => {
+        tone(at, freq, level * [1, 0.7, 0.5, 0.36, 0.2][n], fade * (0.32 - n * 0.045), { attack: 0.006, pan: (pan || 0) + (n % 2 ? 0.15 : -0.15), send: 0.5 });
+      });
     }
 
     /** Un coup sourd : quelque chose se pose. La seconde note le fait entendre sur un petit haut-parleur. */
@@ -334,6 +352,46 @@
           break;
         case 'flip':
           paper(at, cue.seconds, cue.forward, pan);
+          break;
+        case 'beat': // le temps : un coup sourd, un claquement un temps sur deux, une charleston entre les deux
+          tone(at, 128, cue.full ? 0.3 : 0.16, 0.075, { to: 47, glide: 0.1, attack: 0.003 });
+          tick(at, 0.05, 0, 1700, 0);
+          if (cue.full) {
+            if (cue.n % 2) {
+              for (const late of [0, 0.011, 0.024]) tick(at + late, 0.13, 0.06, 1500, 0.35);
+              breath(at + 0.02, 0.13, 0.07, 2100, 1500, { peak: 0.12, send: 0.3 });
+            }
+            tick(at + 0.25, 0.07, -0.18, 8200, 0.05);
+            tick(at + 0.375, 0.028, 0.2, 9000, 0.05);
+          }
+          break;
+        case 'draw': // le couteau arrive : l'acier chante
+          breath(at, 0.4, 0.2, 2600, 6800, { pan, peak: 0.35, q: 2.4 });
+          steel(at + 0.05, 0.05, pan, 0.5);
+          break;
+        case 'slash': // il tranche l'image
+          breath(at - 0.06, 0.3, 0.95, 900, 7200, { pan: 0.7, to: -0.7, peak: 0.42, q: 0.7 });
+          steel(at + 0.05, 0.11, 0, 0.9);
+          thump(at + 0.05, 0.62, 0);
+          for (let n = 0; n < 9; n++) tick(at + 0.05 + n * 0.012, 0.14, 0.5 - n * 0.12, 3600, 0.2);
+          break;
+        case 'swing': // la lame s'abat
+          breath(at, 0.2, 0.32, 700, 4200, { pan, peak: 0.75 });
+          break;
+        case 'chop': // elle touche la planche : du bois, un éclat d'acier
+          thump(at, 0.62, pan);
+          tone(at, 270, 0.2, 0.03, { to: 180, glide: 0.04, pan, send: 0.2 });
+          tick(at, 0.42, pan, 1100, 0.25);
+          tick(at + 0.004, 0.22, pan, 3400, 0.2);
+          steel(at, 0.045, pan, 0.35);
+          break;
+        case 'drop': // les morceaux tombent
+          tone(at, 620, 0.055, cue.seconds * 0.3, { to: 130, glide: cue.seconds, attack: 0.05, pan, send: 0.2 });
+          breath(at, cue.seconds, 0.12, 1500, 320, { pan, peak: 0.4 });
+          break;
+        case 'saved': // de l'argent en moins chaque année : une petite montée
+          ['A4', 'C#5', 'E5', 'A5'].forEach((name, n) => mallet(at + n * 0.06, name, 0.16, pan, 0.45));
+          bell(at + 0.24, 'E6', 0.09, pan);
           break;
         case 'leave': // tout s'efface devant le carton de fin
           breath(at, cue.seconds, 0.4, 1900, 380, { peak: 0.62 });

@@ -194,16 +194,20 @@ public, les aperçus de déploiement restent fermés. Netlify réécrit les lien
 
 ## La vidéo de présentation
 
-`promo/` : quatorze secondes, avec le son. La phrase d'accroche arrive mot à mot pendant que l'écran de l'app la
-joue : les abonnements se posent sur le calendrier, le montant défile, la liste arrive, la page tourne vers le
-mois suivant puis revient ; un carton de fin porte l'icône et le nom. Chaque image est calculée à partir du temps
-(`promo/promo.js`), avec le dessin du site.
+`promo/` : dix-sept secondes et demie, avec le son, sur un tempo de 120 à la minute. « Your subscriptions » arrive
+lettre à lettre et les abonnements surgissent autour, avec un visage ; « on one calendar », ils se posent sur leur
+jour ; « See what's due next », la page tourne ; puis le couteau tranche l'image elle-même, dont les deux moitiés
+tombent et découvrent la planche ; « Cut what you don't use », deux abonnements y passent et le montant descend ;
+« and what's left to pay this month » ; un carton de fin porte l'icône et le nom. Chaque image est calculée à partir
+du temps (`promo/promo.js`), avec le dessin du site ; `promo/stickers.js` refait les autocollants et le couteau de
+`lib/sticker.dart`.
 
 Le son est fabriqué par la page elle-même (`promo/sound.js`) : rien n'est enregistré ni emprunté, il n'y a donc
 aucun droit à demander. `promo.js` dresse la liste de ce qui se passe à l'image, et quand ; `sound.js` en tire la
-bande-son : une nappe douce en ré majeur qui change d'accord à chaque moment de la vidéo, une note de marimba
-pour chaque tuile qui surgit puis qui se pose, un souffle pour le texte et pour la caméra, un cliquetis quand le
-montant défile et une clochette quand il s'arrête, du papier quand la page tourne, l'accord égrené au carton de
+bande-son : une nappe douce en ré majeur qui change d'accord à chaque moment de la vidéo, un rythme qui se tait
+juste avant que la lame ne tranche l'image, une note de marimba pour chaque abonnement qui surgit puis qui se pose,
+un souffle pour le texte et pour la caméra, un cliquetis quand le montant défile et une clochette quand il s'arrête,
+du papier quand la page tourne, l'acier du couteau et son coup sur la planche, l'accord égrené au carton de
 fin. Changer un instant dans `promo.js` déplace donc l'image et le son ensemble.
 
 ```bash
