@@ -222,6 +222,16 @@ jobs:
           coin-diplodocus|-shot diplodocus -clock 4.9 -spin 60 -view 340,32,45 -unlock 1 -orient laptop|half
           coin-fusee|-shot rocket -unlock 1 -orient laptop|half
           coin-phare|-shot lighthouse -unlock 1 -orient laptop|half
+          coin-galerie|-shot controls -tray objects -shelf featured -orient laptop|half
+          coin-galerie-objets|-shot controls -tray objects -shelf objects -unlock 1 -orient laptop|half
+          coin-galerie-verrou|-shot controls -tray objects -shelf objects -orient laptop|half
+          coin-ventilateur|-shot simfan -spin 25 -orient laptop|half
+          coin-reveil|-shot simclock -spin 25 -orient laptop|half
+          coin-lampe|-shot simlamp -unlock 1 -spin 25 -orient laptop|half
+          coin-balance|-shot simscale -unlock 1 -spin 25 -orient laptop|half
+          coin-guitare|-shot simguitar -unlock 1 -spin 25 -orient laptop|half
+          coin-casque|-shot simphones -unlock 1 -spin 25 -orient laptop|half
+          coin-theiere|-shot simteapot -unlock 1 -spin 25 -orient laptop|half
           coin-reglages|-shot settings -orient laptop|half
           coin-reglage|-shot calib -orient laptop|half
           coin-110|-shot gyro -unlock 1 -orient laptop|set 110
@@ -335,9 +345,11 @@ jobs:
               done
               # Une passe réduite regarde deux fois : une scène encore vide à la première capture (machine lente)
               # doit être là huit secondes plus tard ; sinon c'est l'app qui est en cause.
-              if [ -n "$ONLY" ] && [ "$NAME" != duo ]; then
+              # (Sur l'iPhone Duo déplié ou à moitié plié, l'app est sur l'écran intérieur : primary-1.)
+              if [ -n "$ONLY" ]; then
                 sleep 8
-                xcrun simctl io "$UDID" screenshot --display=primary --mask=black "$FILE-apres.png" > /dev/null 2>>shots/erreurs-captures.txt || true
+                D=primary; [ "$NAME" = duo ] && D=primary-1
+                xcrun simctl io "$UDID" screenshot --display=$D --mask=black "$FILE-apres.png" > /dev/null 2>>shots/erreurs-captures.txt || true
               fi
               # L'app tourne-t-elle encore ? Et l'image est-elle noire (un fichier tout noir est très petit) ?
               STATE="arrêté"
