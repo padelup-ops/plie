@@ -9,7 +9,26 @@ public struct Money: Hashable, Comparable, Codable, Sendable, AdditiveArithmetic
 
     public static let zero = Money(cents: 0)
 
-    /// Pour l'affichage et la saisie, jamais pour le calcul.
+    /// Lit un montant tapé au clavier : « 650 », « 650,5 », « 1 234,50 € ». Nil si ce n'est pas un montant, ou s'il dépasse
+    /// un million d'euros.
+    public init?(typed text: String) {
+        let kept = text.filter { !$0.isWhitespace && $0 != "€" }.replacingOccurrences(of: ",", with: ".")
+        let parts = kept.split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.count == 1 || parts.count == 2, parts.allSatisfy({ $0.allSatisfy { $0.isASCII && $0.isNumber } }),
+              !parts[0].isEmpty, parts[0].count <= 7, let euros = Int(parts[0]) else { return nil }
+        let decimals = parts.count == 2 ? String(parts[1]) : ""
+        guard decimals.count <= 2, let cents = Int(decimals.padding(toLength: 2, withPad: "0", startingAt: 0)),
+              euros <= 1_000_000 else { return nil }
+        self.cents = euros * 100 + cents
+    }
+
+    /// Le montant tel qu'on le taperait : « 650 » ou « 650,50 ». Vide pour zéro.
+    public var typed: String {
+        if cents == 0 { return "" }
+        return cents % 100 == 0 ? "\(cents / 100)" : String(format: "%d,%02d", cents / 100, cents % 100)
+    }
+
+    /// Pour l'affichage, jamais pour le calcul.
     public var decimal: Decimal { Decimal(cents) / 100 }
 
     /// Le montant × numérateur ÷ dénominateur, arrondi au centime le plus proche.

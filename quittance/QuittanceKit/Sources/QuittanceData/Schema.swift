@@ -45,6 +45,7 @@ public enum QuittanceSchemaV1: VersionedSchema {
         var city: String
         /// La classe du DPE, de « A » à « G ». Nil si elle n'est pas connue.
         var energyClassCode: String?
+        public var addedAt: Date
         public var landlord: Landlord?
         @Relationship(deleteRule: .cascade, inverse: \Lease.home) public var leases: [Lease] = []
 
@@ -53,6 +54,7 @@ public enum QuittanceSchemaV1: VersionedSchema {
             postalCode = address.postalCode
             city = address.city
             energyClassCode = energyClass?.rawValue
+            addedAt = Date()
         }
     }
 
@@ -60,6 +62,8 @@ public enum QuittanceSchemaV1: VersionedSchema {
         public var tenants: [String]
         var startISO: String
         var endISO: String?
+        /// Le premier mois suivi dans l'app : ceux d'avant ne sont pas affichés comme en attente.
+        var trackedFromISO: String
         /// Le jour du mois où le loyer est attendu, de 1 à 31.
         public var dueDay: Int
         var chargesKindCode: String
@@ -79,11 +83,12 @@ public enum QuittanceSchemaV1: VersionedSchema {
         @Relationship(deleteRule: .cascade, inverse: \IssuedDocument.lease) public var documents: [IssuedDocument] = []
 
         public init(
-            tenants: [String], start: Day, rent: Money, charges: Money, chargesKind: ChargesKind, housingAid: Money = .zero, dueDay: Int, years: Int = 3,
+            tenants: [String], start: Day, trackedFrom: Day, rent: Money, charges: Money, chargesKind: ChargesKind, housingAid: Money = .zero, dueDay: Int, years: Int = 3,
             hasRevisionClause: Bool = false, referenceQuarter: Quarter? = nil
         ) {
             self.tenants = tenants
             startISO = start.iso
+            trackedFromISO = max(start, trackedFrom).iso
             self.dueDay = dueDay
             chargesKindCode = chargesKind.rawValue
             housingAidCents = housingAid.cents
@@ -134,11 +139,14 @@ public enum QuittanceSchemaV1: VersionedSchema {
     @Model public final class PaymentRecord {
         var dayISO: String
         var amountCents: Int
+        /// L'ordre de saisie, pour départager deux versements du même jour et savoir quels documents en dépendent.
+        var recordedAt: Date
         public var month: MonthRecord?
 
         init(day: Day, amount: Money) {
             dayISO = day.iso
             amountCents = amount.cents
+            recordedAt = Date()
         }
     }
 
@@ -149,6 +157,7 @@ public enum QuittanceSchemaV1: VersionedSchema {
         /// Le premier jour du mois concerné. Nil pour une lettre de révision.
         var monthISO: String?
         var content: Data
+        public var createdAt: Date
         public var lease: Lease?
 
         init(kind: Kind, issuedOn: Day, month: RentPeriod?, content: Data) {
@@ -156,6 +165,7 @@ public enum QuittanceSchemaV1: VersionedSchema {
             issuedISO = issuedOn.iso
             monthISO = month?.fullMonth.first.iso
             self.content = content
+            createdAt = Date()
         }
 
         public enum Kind: String, Sendable { case quittance, recu, revision }

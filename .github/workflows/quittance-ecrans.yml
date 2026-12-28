@@ -1,0 +1,86 @@
+# QUITTANCE (dossier quittance) : compile l'app pour le simulateur, capture ses écrans (clair, sombre, très gros texte) et filme
+# le geste « loyer reçu ». Ne touche ni à la signature ni à App Store Connect. Tout se télécharge en bas de la page du flux.
+# Le bail montré est inventé (Shot.swift).
+name: Quittance - écrans
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "quittance/**"
+      - "!quittance/README.md"
+      - ".github/workflows/quittance-ecrans.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: quittance-ecrans-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ecrans:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - name: Générer et compiler
+        run: |
+          xcodebuild -version
+          command -v xcodegen >/dev/null || brew install xcodegen >/dev/null 2>&1
+          mkdir -p captures
+          cd quittance && xcodegen generate && cd ..
+          set -o pipefail
+          xcodebuild build -project quittance/Quittance.xcodeproj -scheme Quittance -configuration Debug -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGNING_ALLOWED=NO ARCHS=arm64 \
+            -IDEBuildingContinueBuildingAfterErrors=YES 2>&1 | tee build.log | grep -E "BUILD (SUCCEEDED|FAILED)" || true
+          grep -E "(error|warning):" build.log | grep -E "quittance/|error:" | sed "s#$PWD/##g" | sort -u | cut -c1-400 | tee captures/remarques.txt
+          grep -q "BUILD SUCCEEDED" build.log
+      - name: Captures et film
+        run: |
+          BID=com.padelup.quittance
+          APP=$(find build -name Quittance.app -path "*iphonesimulator*" | head -1)
+          PICK=$(xcrun simctl list -j runtimes devicetypes | python3 -c "
+          import json, re, sys
+          for runtime in reversed([r for r in json.load(sys.stdin)['runtimes'] if r.get('platform') == 'iOS' and r.get('isAvailable')]):
+              found = [d for d in runtime.get('supportedDeviceTypes', []) if re.fullmatch(r'iPhone \d+ Pro', d['name'])]
+              if found:
+                  best = max(found, key=lambda d: int(re.search(r'\d+', d['name'])[0]))
+                  print(runtime['identifier'], best['identifier']); break")
+          echo "$PICK" | tee captures/simulateur.txt
+          UDID=$(xcrun simctl create Quittance "${PICK#* }" "${PICK% *}")
+          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100
+          xcrun simctl install "$UDID" "$APP"
+          shoot() {  # préfixe, écrans
+            P=$1; shift
+            for S in "$@"; do
+              xcrun simctl terminate "$UDID" $BID 2>/dev/null || true
+              xcrun simctl launch "$UDID" $BID -AppleLanguages "(fr)" -AppleLocale fr_FR -shot "$S" >/dev/null
+              sleep 4
+              xcrun simctl io "$UDID" screenshot "captures/$P-$S.png" >/dev/null 2>&1
+            done
+          }
+          xcrun simctl launch "$UDID" $BID -AppleLanguages "(fr)" -shot accueil >/dev/null; sleep 15
+          shoot clair bienvenue logement loyer signature accueil paye recu aide versement document reglages bail revision
+          xcrun simctl ui "$UDID" appearance dark
+          shoot sombre accueil paye recu reglages revision loyer
+          xcrun simctl ui "$UDID" appearance light
+          xcrun simctl ui "$UDID" content_size accessibility-extra-large
+          shoot grand accueil versement loyer reglages revision
+          xcrun simctl ui "$UDID" content_size large
+          xcrun simctl terminate "$UDID" $BID || true
+          xcrun simctl io "$UDID" recordVideo --codec h264 -f captures/film.mp4 & REC=$!
+          sleep 3
+          xcrun simctl launch "$UDID" $BID -AppleLanguages "(fr)" -AppleLocale fr_FR -shot demo >/dev/null
+          sleep 9
+          kill -INT $REC; wait $REC || true
+          ls "$HOME"/Library/Logs/DiagnosticReports/Quittance*.ips 2>/dev/null | head -1 | while read R; do head -c 20000 "$R" > captures/plantage.txt; done
+          test ! -e captures/plantage.txt
+      - name: Garder les captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quittance-captures
+          path: captures
+          retention-days: 14

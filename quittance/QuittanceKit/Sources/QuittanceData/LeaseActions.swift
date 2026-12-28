@@ -57,6 +57,48 @@ extension Lease {
         try openRecord(for: month).housingAidCents = max(amount, .zero).cents
     }
 
+    /// Les mois à montrer, du plus récent au plus ancien : ceux suivis dans l'app, et ceux où quelque chose a été noté.
+    public func shownMonths(upTo day: Day) -> [RentPeriod] {
+        var shown = Set(months.map { $0.period.fullMonth })
+        let last = RentPeriod(containing: min(day, end ?? day))
+        var month = RentPeriod(containing: max(trackedFrom, start))
+        while month <= last {
+            shown.insert(month)
+            month = month.next
+        }
+        return shown.sorted(by: >)
+    }
+
+    /// Le dernier document établi pour un mois.
+    public func latestDocument(for month: RentPeriod) -> IssuedDocument? {
+        documents.filter { $0.month == month.fullMonth }.max { $0.createdAt < $1.createdAt }
+    }
+
+    /// Efface le dernier versement noté, avec les documents établis depuis : ils attesteraient une somme jamais reçue.
+    public func cancelLastPayment(for month: RentPeriod) {
+        guard let record = record(for: month), let last = record.payments.max(by: { $0.recordedAt < $1.recordedAt }) else { return }
+        for document in documents where document.month == month.fullMonth && document.createdAt >= last.recordedAt {
+            remove(document)
+        }
+        record.payments.removeAll { $0 === last }
+        modelContext?.delete(last)
+    }
+
+    private func remove(_ document: IssuedDocument) {
+        documents.removeAll { $0 === document }
+        modelContext?.delete(document)
+    }
+
+    /// Le loyer et les charges à partir d'un mois, quand on corrige le bail. Les mois déjà commencés ne changent pas.
+    public func setRent(_ rent: Money, charges: Money, from month: RentPeriod) {
+        let day = max(month.fullMonth.first, start)
+        if let step = rentStep(on: day), step.from >= day || rentSteps.count == 1 && months.isEmpty {
+            (step.rentCents, step.chargesCents) = (rent.cents, charges.cents)
+        } else if let step = rentStep(on: day), step.rent != rent || step.charges != charges {
+            rentSteps.append(RentStep(from: day, rent: rent, charges: charges))
+        }
+    }
+
     private func openRecord(for month: RentPeriod) throws -> MonthRecord {
         if let existing = record(for: month) { return existing }
         guard let due = due(for: month) else { throw Problem.notRented }
@@ -72,7 +114,7 @@ extension Lease {
         func make(on day: Day) throws -> RentDocument {
             try RentDocument(
                 landlord: landlord.name, landlordAddress: landlord.address, tenants: tenants, home: home.address, due: due,
-                payments: record(for: month)?.payments.map(\.payment) ?? [], issuedIn: landlord.address.city, issuedOn: day,
+                payments: record(for: month)?.orderedPayments.map(\.payment) ?? [], issuedIn: landlord.address.city, issuedOn: day,
                 signature: landlord.signature)
         }
         let previous = documents.filter { $0.month == month.fullMonth }
@@ -110,6 +152,18 @@ extension Lease {
         lastRevisionISO = effectiveOn.iso
         documents.append(document)
         return document
+    }
+
+    /// Annule la dernière révision : la lettre et le nouveau loyer disparaissent, et la révision redevient possible.
+    public func cancelLastRevision() {
+        let letters = documents.filter { $0.kind == .revision }.sorted { $0.createdAt < $1.createdAt }
+        guard let last = letters.last, let letter = last.revisionLetter else { return }
+        for step in rentSteps where step.from == letter.effectiveOn && step.rent == letter.revision.newRent {
+            rentSteps.removeAll { $0 === step }
+            modelContext?.delete(step)
+        }
+        lastRevisionISO = letters.dropLast().last?.revisionLetter?.effectiveOn.iso
+        remove(last)
     }
 }
 #endif

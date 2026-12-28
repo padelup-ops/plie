@@ -1,0 +1,401 @@
+import QuittanceData
+import QuittanceEngine
+import SwiftData
+import SwiftUI
+
+struct HomeScreen: View {
+    let home: Home
+    let homes: [Home]
+    let select: (Home) -> Void
+
+    /// Un mois d'un bail : un logement peut avoir eu plusieurs locataires.
+    struct Entry: Hashable, Identifiable {
+        let lease: Lease
+        let month: RentPeriod
+        var id: String { "\(lease.persistentModelID.hashValue)-\(month.first.iso)" }
+    }
+
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var selection: Entry?
+    @State private var today = Today.day
+    @State private var sheet: Sheet?
+    /// Le mois dont le papier est en train de sortir : lui seul est animé.
+    @State private var printing: Entry?
+
+    enum Sheet: Identifiable {
+        case settings, payment(Entry), document(AppDocument)
+        var id: String {
+            switch self {
+            case .settings: return "settings"
+            case .payment(let entry): return "payment-\(entry.id)"
+            case .document(let document): return "document-\(document.hashValue)"
+            }
+        }
+    }
+
+    private var entries: [Entry] {
+        home.leases.flatMap { lease in lease.shownMonths(upTo: today).map { Entry(lease: lease, month: $0) } }
+            .sorted { ($0.month, $0.lease.start) > ($1.month, $1.lease.start) }
+    }
+
+    private var current: Entry? { selection ?? entries.first }
+
+    var body: some View {
+        ScrollViewReader { scroll in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 28) {
+                    header.id("top")
+                    if let current {
+                        MonthPanel(
+                            entry: current, today: today, printing: $printing, move: { selection = Entry(lease: current.lease, month: $0) },
+                            openPayment: { sheet = .payment(current) }, openDocument: { sheet = .document($0) })
+                    }
+                    MonthList(entries: entries, selected: current, today: today) { entry in
+                        selection = entry
+                        withAnimation { scroll.scrollTo("top", anchor: .top) }
+                    }
+                }
+                .column()
+                .padding(.top, 8)
+                .padding(.bottom, 40)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .background(Theme.ground)
+        .onChange(of: selection) { printing = nil }
+        .onChange(of: scenePhase) { _, phase in
+            // L'app rouverte le lendemain ou le mois suivant revient au mois en cours.
+            guard phase == .active, today != Today.day else { return }
+            if today.month != Today.day.month || today.year != Today.day.year { selection = nil }
+            today = Today.day
+        }
+        .sheet(item: $sheet) { sheet in
+            switch sheet {
+            case .settings: SettingsScreen(home: home, homes: homes, select: select)
+            case .payment(let entry):
+                PaymentSheet(lease: entry.lease, month: entry.month, today: today) { printing = entry }
+            case .document(let document): DocumentScreen(document: document)
+            }
+        }
+        #if DEBUG
+        .onAppear { openForShot() }
+        #endif
+    }
+
+    private var header: some View {
+        HStack(spacing: 12) {
+            if homes.count > 1 {
+                Menu {
+                    ForEach(homes) { other in Button(other.address.oneLine) { select(other) } }
+                } label: { Plaque(address: home.address) }
+                .accessibilityLabel("Changer de logement")
+            } else {
+                Plaque(address: home.address)
+            }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(home.address.lines.first ?? "").font(.headline).foregroundStyle(Theme.ink)
+                Text((current?.lease.tenants ?? []).frenchList).font(.subheadline).foregroundStyle(Theme.softInk)
+            }
+            .lineLimit(2)
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: 0)
+            Button { sheet = .settings } label: {
+                Image(systemName: "gearshape.fill").font(.title3).foregroundStyle(Theme.softInk).frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Réglages")
+        }
+    }
+
+    #if DEBUG
+    private func openForShot() {
+        guard let entry = entries.first else { return }
+        switch Shot.requested {
+        case .versement: sheet = .payment(entry)
+        case .reglages, .revision, .bail: sheet = .settings
+        case .document: sheet = entry.lease.latestDocument(for: entry.month).flatMap(AppDocument.init).map(Sheet.document)
+        default: break
+        }
+    }
+    #endif
+}
+
+/// Le mois choisi : ce qui est attendu, puis le document une fois le loyer reçu.
+private struct MonthPanel: View {
+    let entry: HomeScreen.Entry
+    let today: Day
+    @Binding var printing: HomeScreen.Entry?
+    let move: (RentPeriod) -> Void
+    let openPayment: () -> Void
+    let openDocument: (AppDocument) -> Void
+
+    @State private var problem: String?
+
+    private var lease: Lease { entry.lease }
+    private var month: RentPeriod { entry.month }
+
+    var body: some View {
+        let settlement = lease.settlement(for: month)
+        let issued = lease.latestDocument(for: month)
+        VStack(alignment: .leading, spacing: 0) {
+            monthSwitcher
+            if let due = lease.due(for: month) {
+                AmountBlock(due: due, settlement: settlement, dueDate: lease.dueDate(for: month), today: today)
+                    .padding(.top, 14)
+                PrinterSlot().padding(.top, 22).zIndex(1)
+                if let issued, let document = AppDocument(issued) {
+                    PrintedPaper(document: document, printing: printing == entry) { openDocument(document) }
+                        .id(issued.persistentModelID)
+                        .padding(.top, -6)
+                        .padding(.horizontal, 10)
+                }
+                actions(settlement: settlement, issued: issued)
+                    .padding(.top, 20)
+            } else {
+                Text("Le logement n'était pas loué ce mois-là.").foregroundStyle(Theme.softInk).padding(.top, 14)
+            }
+        }
+        .alert("Le document n'a pas pu être établi", isPresented: .init(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(problem ?? "") }
+    }
+
+    private var monthSwitcher: some View {
+        HStack(spacing: 0) {
+            Text(month.monthText.prefix(1).uppercased() + month.monthText.dropFirst())
+                .font(.plate(.largeTitle))
+                .foregroundStyle(Theme.ink)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 8)
+            arrow("chevron.left", "Mois précédent", to: month.previous, enabled: month.previous.last >= lease.start)
+            // Un mois d'avance, pour le loyer payé avant le premier du mois.
+            arrow("chevron.right", "Mois suivant", to: month.next, enabled: month <= RentPeriod(containing: today))
+        }
+    }
+
+    private func arrow(_ symbol: String, _ label: String, to target: RentPeriod, enabled: Bool) -> some View {
+        Button { move(target) } label: {
+            Image(systemName: symbol).font(.body.weight(.bold)).frame(width: 44, height: 44).contentShape(.rect)
+        }
+        .foregroundStyle(Theme.accent)
+        .opacity(enabled ? 1 : 0.25)
+        .disabled(!enabled)
+        .accessibilityLabel(label)
+    }
+
+    @ViewBuilder
+    private func actions(settlement: Settlement, issued: IssuedDocument?) -> some View {
+        VStack(spacing: 10) {
+            switch settlement {
+            case .paid:
+                if let issued, let document = AppDocument(issued) {
+                    SendButton(document: document)
+                    corrections
+                } else {
+                    // Le loyer est noté, mais la quittance n'avait pas pu être établie.
+                    Button("Établir la quittance") { issue() }.buttonStyle(FilledButtonStyle())
+                    corrections
+                }
+            case .partial:
+                SlideToConfirm(title: "Glisser : le reste est reçu") { receive() }
+                Button("Noter un autre montant", action: openPayment).buttonStyle(QuietButtonStyle())
+                if let issued, let document = AppDocument(issued) { SendButton(document: document, filled: false) }
+                corrections
+            case .unpaid:
+                SlideToConfirm(title: "Glisser : loyer reçu") { receive() }
+                Button("Paiement partiel ou autre date", action: openPayment).buttonStyle(QuietButtonStyle())
+            }
+        }
+    }
+
+    private var corrections: some View {
+        Menu {
+            Button("Refaire avec les informations actuelles", systemImage: "arrow.clockwise") { issue() }
+            Button("Annuler le dernier versement", systemImage: "arrow.uturn.backward", role: .destructive) {
+                withAnimation { lease.cancelLastPayment(for: month) }
+            }
+        } label: {
+            Text("Corriger").font(.headline).foregroundStyle(Theme.accent).frame(maxWidth: .infinity, minHeight: 44)
+        }
+    }
+
+    private func receive() {
+        do {
+            try lease.receive(on: today, for: month)
+        } catch {
+            problem = error.localizedDescription
+            return
+        }
+        issue()
+    }
+
+    private func issue() {
+        do {
+            printing = entry
+            _ = try lease.issueDocument(for: month, on: today)
+        } catch {
+            printing = nil
+            problem = message(for: error)
+        }
+    }
+}
+
+/// Une phrase qui dit quoi faire, pour chaque raison de ne pas établir un document.
+func message(for error: Error) -> String {
+    switch error {
+    case RentDocument.Problem.missing(let fields):
+        let names = fields.map { field -> String in
+            switch field {
+            case .landlord: return "le nom du bailleur"
+            case .landlordAddress: return "l'adresse du bailleur"
+            case .tenants: return "le nom du locataire"
+            case .home: return "l'adresse du logement"
+            case .rent: return "le montant du loyer"
+            case .issuedIn: return "la ville du bailleur"
+            }
+        }
+        return "Il manque \(names.frenchList). Complétez dans les réglages, puis recommencez."
+    case RentDocument.Problem.issuedBeforePayment(let day):
+        return "Le paiement est daté du \(day.text). Le document pourra être établi à partir de ce jour-là."
+    case RentDocument.Problem.nothingPaid:
+        return "Aucun versement du locataire n'est noté pour ce mois."
+    case RevisionLetter.Problem.retroactive(let earliest):
+        return "Une révision n'est pas rétroactive : le nouveau loyer peut s'appliquer à partir du \(earliest.text)."
+    default:
+        return "Le logement ou le bail est incomplet. Vérifiez-le dans les réglages."
+    }
+}
+
+/// Le montant du mois, et où il en est.
+private struct AmountBlock: View {
+    let due: RentDue
+    let settlement: Settlement
+    let dueDate: Day
+    let today: Day
+    @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 60
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(amount.text)
+                .font(.plate(size: size))
+                .foregroundStyle(Theme.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .contentTransition(.numericText())
+                .animation(.default, value: amount)
+            Text(status).font(.headline).foregroundStyle(statusColor)
+            Text(detail).font(.subheadline).foregroundStyle(Theme.softInk)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var amount: Money {
+        if case .partial(_, let remaining) = settlement { return remaining }
+        return due.tenantShare
+    }
+
+    private var status: String {
+        switch settlement {
+        case .paid(let day, let surplus):
+            let paid = day.map { "Reçu le \($0.text)" } ?? "Réglé par l'aide au logement"
+            return surplus > .zero ? "\(paid), \(surplus.text) en trop" : paid
+        case .partial(let paid, _): return "Restent dus, \(paid.text) déjà reçus"
+        case .unpaid:
+            if dueDate == today { return "Attendu aujourd'hui" }
+            return dueDate < today ? "Attendu depuis le \(dueDate.text)" : "Attendu le \(dueDate.text)"
+        }
+    }
+
+    private var statusColor: Color {
+        switch settlement {
+        case .paid: return Theme.paid
+        case .partial: return Theme.late
+        case .unpaid: return dueDate < today ? Theme.late : Theme.ink
+        }
+    }
+
+    private var detail: String {
+        var text = "Loyer \(due.rent.text)"
+        if due.charges > .zero { text += ", charges \(due.charges.text)" }
+        if due.housingAid > .zero { text += ", aide au logement déduite \(due.housingAid.text)" }
+        if !due.period.isFullMonth { text += ", au prorata \(due.period.rangeText)" }
+        return text
+    }
+}
+
+/// Les mois suivis, comme les souches d'un carnet.
+private struct MonthList: View {
+    let entries: [HomeScreen.Entry]
+    let selected: HomeScreen.Entry?
+    let today: Day
+    let select: (HomeScreen.Entry) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Carnet").font(.plate(.title2)).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
+            VStack(spacing: 0) {
+                ForEach(entries) { entry in
+                    Button { select(entry) } label: { row(entry) }.buttonStyle(.plain)
+                    if entry != entries.last { Divider().overlay(Theme.line).padding(.leading, 44) }
+                }
+            }
+            .background(Theme.surface, in: .rect(cornerRadius: Theme.radius))
+        }
+    }
+
+    private func row(_ entry: HomeScreen.Entry) -> some View {
+        let settlement = entry.lease.settlement(for: entry.month)
+        let name = entry.month.monthText
+        return HStack(spacing: 12) {
+            stub(settlement)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(name.prefix(1).uppercased() + name.dropFirst()).font(.body.weight(entry == selected ? .bold : .regular))
+                    .foregroundStyle(Theme.ink)
+                Text(label(settlement, entry)).font(.subheadline).foregroundStyle(Theme.softInk)
+            }
+            Spacer(minLength: 8)
+            if let due = entry.lease.due(for: entry.month) {
+                Text(due.tenantShare.text).font(.body).monospacedDigit().foregroundStyle(Theme.ink)
+            }
+        }
+        .padding(.vertical, 11)
+        .padding(.horizontal, 14)
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(entry == selected ? .isSelected : [])
+    }
+
+    /// Un petit feuillet : blanc pour une quittance, jaune pour un reçu, vide en attente.
+    private func stub(_ settlement: Settlement) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 2)
+        return ZStack {
+            switch settlement {
+            case .paid: shape.fill(Color.white)
+            case .partial: shape.fill(Theme.yellowPaper)
+            case .unpaid: shape.fill(.clear)
+            }
+            if case .unpaid = settlement {
+                shape.strokeBorder(Theme.softInk, style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
+            } else {
+                shape.strokeBorder(Theme.line, lineWidth: 1)
+                Image(systemName: isPaid(settlement) ? "checkmark" : "ellipsis")
+                    .font(.system(size: 9, weight: .heavy))
+                    .foregroundStyle(Color(red: 0.07, green: 0.09, blue: 0.11))
+            }
+        }
+        .frame(width: 18, height: 25)
+        .accessibilityHidden(true)
+    }
+
+    private func isPaid(_ settlement: Settlement) -> Bool {
+        if case .paid = settlement { return true }
+        return false
+    }
+
+    private func label(_ settlement: Settlement, _ entry: HomeScreen.Entry) -> String {
+        switch settlement {
+        case .paid: return entry.lease.latestDocument(for: entry.month) == nil ? "Reçu, quittance à établir" : "Quittance"
+        case .partial(_, let remaining): return "Reçu partiel, reste \(remaining.text)"
+        case .unpaid: return entry.lease.dueDate(for: entry.month) < today ? "En retard" : "En attente"
+        }
+    }
+}

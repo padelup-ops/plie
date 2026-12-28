@@ -18,9 +18,17 @@ public struct Address: Hashable, Codable, Sendable {
             .map(\.trimmed).filter { !$0.isEmpty }
     }
 
+    /// Le numéro dans la rue, pour la plaque du logement : « 12 », « 12 bis ». Nil si l'adresse n'en a pas.
+    public var streetNumber: String? {
+        let words = (street.components(separatedBy: .newlines).first ?? "").split(whereSeparator: { $0 == " " || $0 == "," })
+        guard let first = words.first, let digit = first.first, digit.isNumber, first.count <= 5 else { return nil }
+        if words.count > 1, ["bis", "ter", "quater"].contains(words[1].lowercased()) { return "\(first) \(words[1].lowercased())" }
+        return String(first)
+    }
+
     public var oneLine: String { lines.joined(separator: ", ") }
 
-    var isComplete: Bool { ![street, postalCode, city].contains { $0.trimmed.isEmpty } }
+    public var isComplete: Bool { ![street, postalCode, city].contains { $0.trimmed.isEmpty } }
 }
 
 /// La signature dessinée au doigt, gardée en traits : elle reste nette à l'impression, à toutes les tailles.

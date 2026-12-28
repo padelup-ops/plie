@@ -43,6 +43,22 @@ final class PeriodTests: XCTestCase {
         XCTAssertEqual(Money(cents: -1).scaled(by: 1, over: 2).cents, -1)
     }
 
+    func testTypedAmounts() {
+        let expected = ["650": 65_000, "650,5": 65_050, "650.05": 65_005, " 1 234,50 € ": 123_450, "1\u{202F}234": 123_400, "0": 0, "650,": 65_000]
+        for (text, cents) in expected { XCTAssertEqual(Money(typed: text)?.cents, cents, text) }
+        for text in ["", ",5", "abc", "-5", "1,234", "1,2,3", "99999999", "1000001"] { XCTAssertNil(Money(typed: text), text) }
+        XCTAssertEqual([Money(cents: 65_000).typed, Money(cents: 65_005).typed, Money.zero.typed], ["650", "650,05", ""])
+    }
+
+    func testStreetNumber() {
+        func number(_ street: String) -> String? { Address(street: street, postalCode: "69007", city: "Lyon").streetNumber }
+        XCTAssertEqual(number("12 rue des Lilas\n2e étage"), "12")
+        XCTAssertEqual(number("12 bis, rue des Lilas"), "12 bis")
+        XCTAssertEqual(number("7B avenue Foch"), "7B")
+        XCTAssertNil(number("Lieu-dit Les Granges"))
+        XCTAssertNil(number(""))
+    }
+
     func testMonthsFollowEachOther() {
         XCTAssertEqual(december.next, RentPeriod(year: 2027, month: 1))
         XCTAssertEqual(december.next.previous, december)

@@ -47,6 +47,11 @@ extension Lease {
         set { endISO = newValue?.iso }
     }
 
+    public var trackedFrom: Day {
+        get { stored(trackedFromISO) }
+        set { trackedFromISO = newValue.iso }
+    }
+
     public var chargesKind: ChargesKind {
         get { ChargesKind(rawValue: chargesKindCode) ?? .provision }
         set { chargesKindCode = newValue.rawValue }
@@ -91,7 +96,12 @@ extension MonthRecord {
             chargesKind: ChargesKind(rawValue: chargesKindCode) ?? .provision, housingAid: Money(cents: housingAidCents))
     }
 
-    public var settlement: Settlement { Settlement(due: due, payments: payments.map(\.payment)) }
+    /// Dans l'ordre des jours, puis de la saisie. SwiftData, lui, ne garde aucun ordre.
+    var orderedPayments: [PaymentRecord] {
+        payments.sorted { ($0.dayISO, $0.recordedAt) < ($1.dayISO, $1.recordedAt) }
+    }
+
+    public var settlement: Settlement { Settlement(due: due, payments: orderedPayments.map(\.payment)) }
 }
 
 extension PaymentRecord {

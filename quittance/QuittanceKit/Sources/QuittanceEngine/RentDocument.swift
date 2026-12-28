@@ -20,7 +20,14 @@ public struct RentDocument: Hashable, Codable, Sendable {
     public let paidBefore: Money
     public let issuedIn: String
     public let issuedOn: Day
-    public let signature: Signature?
+    public private(set) var signature: Signature?
+
+    /// Le même document sans signature : l'app le montre un instant avant que la signature se trace.
+    public var unsigned: RentDocument {
+        var copy = self
+        copy.signature = nil
+        return copy
+    }
 
     public enum Field: Hashable, Sendable { case landlord, landlordAddress, tenants, home, rent, issuedIn }
 
