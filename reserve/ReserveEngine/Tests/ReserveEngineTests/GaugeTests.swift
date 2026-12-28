@@ -1,0 +1,72 @@
+import XCTest
+@testable import ReserveEngine
+
+final class GaugeTests: XCTestCase {
+    private let services = Engine(profile: Profile(activity: .liberalBNC))
+    private let sales = Engine(profile: Profile(activity: .vente))
+
+    private func level(_ kind: Gauge.Kind, _ activity: Activity, cents: Int) -> Gauge.Level {
+        let engine = Engine(profile: Profile(activity: activity))
+        let one = Receipt(amount: Money(cents: cents), day: day("2026-05-01"), activity: activity)
+        let gauges = engine.gauges(kind, receipts: [one], year: 2026)
+        XCTAssertEqual(gauges.count, 1)
+        return gauges[0].level
+    }
+
+    func testPlafondMicro() {
+        for activity in Activity.allCases {
+            let limit = activity == .vente ? 203_100_00 : 83_600_00
+            XCTAssertEqual(level(.microCeiling, activity, cents: limit * 8 / 10 - 1), .calm, "\(activity)")
+            XCTAssertEqual(level(.microCeiling, activity, cents: limit * 8 / 10), .near, "\(activity)")
+            XCTAssertEqual(level(.microCeiling, activity, cents: limit - 1), .near, "\(activity)")
+            XCTAssertEqual(level(.microCeiling, activity, cents: limit), .reached, "\(activity)")
+            XCTAssertEqual(level(.microCeiling, activity, cents: limit * 2), .reached, "\(activity)")
+        }
+    }
+
+    func testFranchiseDeTVA() {
+        for activity in Activity.allCases {
+            let limit = activity == .vente ? 85_000_00 : 37_500_00
+            let raised = activity == .vente ? 93_500_00 : 41_250_00
+            XCTAssertEqual(level(.vatExemption, activity, cents: limit * 8 / 10 - 1), .calm, "\(activity)")
+            XCTAssertEqual(level(.vatExemption, activity, cents: limit * 8 / 10), .near, "\(activity)")
+            XCTAssertEqual(level(.vatExemption, activity, cents: limit - 1), .near, "\(activity)")
+            XCTAssertEqual(level(.vatExemption, activity, cents: limit), .reached, "\(activity)")
+            XCTAssertEqual(level(.vatExemption, activity, cents: raised), .reached, "\(activity)")
+            XCTAssertEqual(level(.vatExemption, activity, cents: raised + 1), .raisedExceeded, "\(activity)")
+        }
+    }
+
+    func testPremierLancementSansEncaissement() {
+        XCTAssertEqual(services.gauges(.microCeiling, receipts: [], year: 2026).map(\.limit), [euros(83_600)])
+        XCTAssertEqual(sales.gauges(.microCeiling, receipts: [], year: 2026).map(\.limit), [euros(203_100)])
+        XCTAssertEqual(services.gauges(.vatExemption, receipts: [], year: 2026).map(\.limit), [euros(37_500)])
+        XCTAssertEqual(sales.gauges(.vatExemption, receipts: [], year: 2026).map(\.limit), [euros(85_000)])
+        XCTAssertEqual(services.gauges(.microCeiling, receipts: [], year: 2026)[0].ratio, 0)
+    }
+
+    func testSeuleLAnneeCivileCompte() {
+        let receipts = [receipt(1000, "2025-12-31"), receipt(200, "2026-01-01"), receipt(30, "2026-12-31"), receipt(4, "2027-01-01")]
+        XCTAssertEqual(services.gauges(.microCeiling, receipts: receipts, year: 2026)[0].used, euros(230))
+    }
+
+    func testActiviteMixte() {
+        // 80 000 € de services tiennent sous 83 600 € ; avec 130 000 € de vente, c'est le total qui dépasse 203 100 €.
+        let receipts = [receipt(80_000, "2026-03-01", .servicesBIC), receipt(130_000, "2026-04-01", .vente)]
+        let gauges = sales.gauges(.microCeiling, receipts: receipts, year: 2026)
+        XCTAssertEqual(gauges.map(\.scope), [.total, .services], "la plus remplie d'abord")
+        XCTAssertEqual(gauges.map(\.used), [euros(210_000), euros(80_000)])
+        XCTAssertEqual(gauges.map(\.level), [.reached, .near])
+
+        // L'inverse : peu de vente, mais les services seuls dépassent déjà leur seuil de TVA.
+        let other = [receipt(38_000, "2026-03-01", .artisan), receipt(2_000, "2026-04-01", .vente)]
+        let vat = services.gauges(.vatExemption, receipts: other, year: 2026)
+        XCTAssertEqual(vat.map(\.scope), [.services, .total])
+        XCTAssertEqual(vat.map(\.level), [.reached, .calm])
+    }
+
+    func testResteAvantLeSeuil() {
+        XCTAssertEqual(services.gauges(.vatExemption, receipts: [receipt(30_000)], year: 2026)[0].remaining, euros(7_500))
+        XCTAssertEqual(services.gauges(.vatExemption, receipts: [receipt(50_000)], year: 2026)[0].remaining, .zero)
+    }
+}

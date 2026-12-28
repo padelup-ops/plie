@@ -1,0 +1,62 @@
+{
+  "lisezMoi": [
+    "Tous les chiffres officiels de l'app sont ici, et nulle part ailleurs.",
+    "Nouvelle année : copier le dernier bloc de « baremes », changer « valableDu », « verifieLe » et les chiffres qui bougent.",
+    "Garder les anciens blocs : un encaissement utilise toujours le barème en vigueur à sa date.",
+    "Taux en pour cent, entre guillemets (« 25.6 »). Seuils en euros entiers. Dates AAAA-MM-JJ.",
+    "Puis lancer « swift test » : un taux oublié ou mal écrit est signalé."
+  ],
+  "baremes": [
+    {
+      "valableDu": "2026-01-01",
+      "verifieLe": "2026-12-28",
+      "cotisations": {
+        "vente": "12.3",
+        "servicesBIC": "21.2",
+        "artisan": "21.2",
+        "liberalBNC": "25.6",
+        "liberalCipav": "23.2"
+      },
+      "formationProfessionnelle": {
+        "vente": "0.1",
+        "servicesBIC": "0.1",
+        "artisan": "0.3",
+        "liberalBNC": "0.2",
+        "liberalCipav": "0.2"
+      },
+      "versementLiberatoire": {
+        "vente": "1",
+        "servicesBIC": "1.7",
+        "artisan": "1.7",
+        "liberalBNC": "2.2",
+        "liberalCipav": "2.2"
+      },
+      "acre": {
+        "trimestresPleins": 3,
+        "activiteCreeeAvant": "2026-07-01",
+        "cotisationsAvant": {
+          "vente": "6.2",
+          "servicesBIC": "10.6",
+          "artisan": "10.6",
+          "liberalBNC": "12.8",
+          "liberalCipav": "11.6"
+        },
+        "cotisationsDepuis": {
+          "vente": "9.3",
+          "servicesBIC": "15.9",
+          "artisan": "15.9",
+          "liberalBNC": "19.2",
+          "liberalCipav": "17.4"
+        }
+      },
+      "plafondMicro": {
+        "vente": 203100,
+        "services": 83600
+      },
+      "franchiseTVA": {
+        "vente": { "seuil": 85000, "seuilMajore": 93500 },
+        "services": { "seuil": 37500, "seuilMajore": 41250 }
+      }
+    }
+  ]
+}

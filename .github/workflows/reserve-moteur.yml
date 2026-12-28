@@ -1,0 +1,35 @@
+# RÉSERVE (dossier reserve) : fait tourner les tests du moteur de calcul sur un Mac de GitHub, et vérifie qu'il compile
+# pour iPhone. Ne touche ni à la signature ni à App Store Connect.
+name: Réserve - moteur
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "reserve/ReserveEngine/**"
+      - ".github/workflows/reserve-moteur.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: reserve-moteur-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  moteur:
+    runs-on: xcode-27
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - name: Choisir Xcode 27.1
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
+          sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
+          xcodebuild -version
+      - name: Tests du moteur
+        run: cd reserve/ReserveEngine && swift test
+      - name: Compiler pour iPhone
+        run: |
+          cd reserve/ReserveEngine
+          xcodebuild build -scheme ReserveEngine -destination "generic/platform=iOS" CODE_SIGNING_ALLOWED=NO -quiet
