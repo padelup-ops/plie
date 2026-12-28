@@ -98,7 +98,7 @@ const beating = setInterval(() => {
 
 async function phone() {
   const THREE = await import('./three.min.mjs');
-  const { createDuo, DUO } = await import('./duo.js');
+  const { loadDuo, DUO } = await import('./duo.js');
   const canvas = $('gl'), stage = $('stage'), hero = $('hero');
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -110,6 +110,7 @@ async function phone() {
     m.position.set(x, y, z); m.lookAt(0, 0, 0); room.add(m);
   };
   box(9, 7, -5, 7, 6, 0xffffff, 5); box(2.4, 9, 8, 1, 3, 0xffffff, 4.5); box(14, 14, 0, -9, 1, 0xf2f4f8, 0.9); box(16, 10, 0, 1, -8, 0xffffff, 0.9); box(12, 9, 0, 1, 11, 0xe9ebf0, 0.5);
+  room.background = new THREE.Color(0x9ba1ac);
   const pm = new THREE.PMREMGenerator(renderer);
   scene.environment = pm.fromScene(room, 0.03).texture; pm.dispose();
   const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(-2, 3, 4); scene.add(sun);
@@ -121,7 +122,7 @@ async function phone() {
     x.minFilter = THREE.LinearMipmapLinearFilter; x.generateMipmaps = true;
   }
   const FLOOR = -0.555;
-  const duo = createDuo(textures.o, textures.f);
+  const duo = await loadDuo(textures.o, textures.f);
   scene.add(duo.root);
 
   // L'ombre au sol : une large, très douce, et une plus serrée sous l'appareil.
@@ -203,33 +204,18 @@ async function phone() {
   document.addEventListener('visibilitychange', () => wake());
 
   // ——— Le doigt ou la souris ———
-  const ray = new THREE.Raycaster(), v = new THREE.Vector2(), all = [];
-  duo.root.traverse(o => { if (o.isMesh) all.push(o); });
+  const ray = new THREE.Raycaster(), v = new THREE.Vector2();
   function spot(e) {
     const r = canvas.getBoundingClientRect();
     v.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2);
     ray.setFromCamera(v, camera);
-    const hit = ray.intersectObjects(all, false)[0];
+    const hit = ray.intersectObjects(duo.solid, false)[0];
     if (!hit) return null;
     if (hit.object.name !== ui.pose || s.k !== s.kTo) return { body: true };
     return { x: hit.uv.x * SIZE[ui.pose].w, y: (1 - hit.uv.y) * SIZE[ui.pose].h };
   }
   /** Un point de l'écran même si le doigt en sort : pour finir un geste commencé dessus. */
-  const plane = new THREE.Plane(), p3 = new THREE.Vector3(), n3 = new THREE.Vector3();
-  function along(e) {
-    const direct = spot(e);
-    if (direct && !direct.body) return direct;
-    const mesh = duo.screens[ui.pose][ui.pose === 'o' ? 1 : 0];
-    mesh.updateWorldMatrix(true, false);
-    n3.set(0, 0, 1).transformDirection(mesh.matrixWorld); p3.setFromMatrixPosition(mesh.matrixWorld);
-    plane.setFromNormalAndCoplanarPoint(n3, p3);
-    const q = ray.ray.intersectPlane(plane, new THREE.Vector3());
-    if (!q) return null;
-    mesh.worldToLocal(q);
-    const box = mesh.geometry.boundingBox || (mesh.geometry.computeBoundingBox(), mesh.geometry.boundingBox), { w, h } = SIZE[ui.pose];
-    const u = (q.x - box.min.x) / (box.max.x - box.min.x), y = (box.max.y - q.y) / (box.max.y - box.min.y) * h;
-    return { x: ui.pose === 'o' ? w / 2 + u * w / 2 : u * w, y };
-  }
+  const along = e => { const at = spot(e); return at && !at.body ? at : duo.beyond(ui.pose, ray.ray, SIZE[ui.pose]); };
   let grab = null;
   canvas.addEventListener('pointerdown', e => {
     if (grab || e.button) return;
@@ -278,12 +264,8 @@ async function phone() {
   }, { passive: true });
 
   measure(); draw(true); wake();
-  return { s, spot, project(x, y) {                    // où tombe un point de l'écran dans la page (pour les essais)
-    const m = duo.screens[ui.pose][ui.pose === 'o' && x > SIZE.o.w / 2 ? 1 : 0], { w, h } = SIZE[ui.pose];
-    m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox; let u = x / w;
-    if (ui.pose === 'o') u = Math.abs(u - 0.5) * 2;
-    const q = new THREE.Vector3(b.min.x + u * (b.max.x - b.min.x), b.max.y - y / h * (b.max.y - b.min.y), 0);
-    duo.root.updateMatrixWorld(true); m.localToWorld(q).project(camera); const r = canvas.getBoundingClientRect();
+  return { s, duo, spot, project(x, y) {                    // où tombe un point de l'écran dans la page (pour les essais)
+    const q = duo.locate(ui.pose, x, y, SIZE[ui.pose]).project(camera), r = canvas.getBoundingClientRect();
     return { x: r.left + (q.x + 1) / 2 * r.width, y: r.top + (1 - q.y) / 2 * r.height };
   } };
 }
