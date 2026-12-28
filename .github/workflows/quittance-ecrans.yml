@@ -18,8 +18,9 @@ concurrency:
 
 jobs:
   ecrans:
-    runs-on: macos-latest
-    timeout-minutes: 40
+    # Un Mac Intel : ceux à puce Apple sont souvent tous pris, et GitHub abandonne au bout de 15 minutes.
+    runs-on: macos-26-intel
+    timeout-minutes: 60
     permissions:
       contents: read
     steps:
@@ -32,7 +33,7 @@ jobs:
           cd quittance && xcodegen generate && cd ..
           set -o pipefail
           xcodebuild build -project quittance/Quittance.xcodeproj -scheme Quittance -configuration Debug -sdk iphonesimulator \
-            -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGNING_ALLOWED=NO ARCHS=arm64 \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGNING_ALLOWED=NO ARCHS="$(uname -m)" \
             -IDEBuildingContinueBuildingAfterErrors=YES 2>&1 | tee build.log | grep -E "BUILD (SUCCEEDED|FAILED)" || true
           grep -E "(error|warning):" build.log | grep -E "quittance/|error:" | sed "s#$PWD/##g" | sort -u | cut -c1-400 | tee captures/remarques.txt
           grep -q "BUILD SUCCEEDED" build.log
@@ -57,11 +58,11 @@ jobs:
             for S in "$@"; do
               xcrun simctl terminate "$UDID" $BID 2>/dev/null || true
               xcrun simctl launch "$UDID" $BID -AppleLanguages "(fr)" -AppleLocale fr_FR -shot "$S" >/dev/null
-              sleep 4
+              sleep 7
               xcrun simctl io "$UDID" screenshot "captures/$P-$S.png" >/dev/null 2>&1
             done
           }
-          xcrun simctl launch "$UDID" $BID -AppleLanguages "(fr)" -shot accueil >/dev/null; sleep 15
+          xcrun simctl launch "$UDID" $BID -AppleLanguages "(fr)" -shot accueil >/dev/null; sleep 40
           shoot clair bienvenue logement loyer signature accueil paye recu aide versement document reglages bail revision
           xcrun simctl ui "$UDID" appearance dark
           shoot sombre accueil paye recu reglages revision loyer
@@ -73,7 +74,7 @@ jobs:
           xcrun simctl io "$UDID" recordVideo --codec h264 -f captures/film.mp4 & REC=$!
           sleep 3
           xcrun simctl launch "$UDID" $BID -AppleLanguages "(fr)" -AppleLocale fr_FR -shot demo >/dev/null
-          sleep 9
+          sleep 12
           kill -INT $REC; wait $REC || true
           ls "$HOME"/Library/Logs/DiagnosticReports/Quittance*.ips 2>/dev/null | head -1 | while read R; do head -c 20000 "$R" > captures/plantage.txt; done
           test ! -e captures/plantage.txt
