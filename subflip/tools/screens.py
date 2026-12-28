@@ -46,6 +46,7 @@ PLAY = Format("Google Play", (1242, 2208), 2.4, top=556, bezel=15, radius=112, t
 # L'ordre des images, l'écran que chacune montre, et sa phrase dans les deux langues.
 SHOTS = [
     ("month", "Your subscriptions\non one calendar", "Vos abonnements\nsur un seul calendrier"),
+    ("board", "Cut what\nyou don’t use", "Coupez ce qui\nne sert plus"),
     ("flip", "Flip the page to see\nwhat’s due next", "Tournez la page :\nvoici ce qui arrive"),
     ("next", "Every month’s total\nat a glance", "Le total du mois\nd’un coup d’œil"),
     ("reminders", "A reminder before\neach payment", "Un rappel avant\nchaque paiement"),

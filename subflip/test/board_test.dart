@@ -134,7 +134,7 @@ void main() {
     expect(store.cuts.single.id, 'netflix');
     expect(_amount(tester), r'$31.97');
     expect(find.textContaining('Remember to cancel it with them too'), findsOneWidget);
-    expect(find.textContaining(r'$239.88 less a year', findRichText: true), findsOneWidget);
+    expect(find.textContaining('\$239.88\u00A0less\u00A0a\u00A0year', findRichText: true), findsOneWidget);
     await _shot(tester, '5-after');
 
     await tester.tap(find.text('Undo'));
@@ -215,7 +215,7 @@ void main() {
     await tester.pump();
     expect(store.cuts.single.id, 'spotify');
     await _run(tester, 400);
-    await tester.tap(find.textContaining('less a year', findRichText: true));
+    await tester.tap(find.textContaining('less\u00A0a\u00A0year', findRichText: true));
     await _run(tester, 600);
     expect(find.byType(CutsSheet), findsOneWidget);
     await _shot(tester, '11-cuts');
@@ -231,7 +231,7 @@ void main() {
     _board(tester).cut('spotify');
     await _run(tester, 400);
     expect(store.canAdd, isFalse);
-    await tester.tap(find.textContaining('less a year', findRichText: true));
+    await tester.tap(find.textContaining('less\u00A0a\u00A0year', findRichText: true));
     await _run(tester, 600);
     await tester.tap(find.text('Bring back'));
     await _run(tester, 600);

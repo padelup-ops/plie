@@ -667,7 +667,7 @@ class BoardScreenState extends State<BoardScreen> with SingleTickerProviderState
     );
   }
 
-  /// « 4 coupés · 579,27 € de moins par an » : ouvre la liste de ce qui a été coupé.
+  /// « 4 coupés · 579,27 € de moins/an » : ouvre la liste de ce qui a été coupé.
   Widget _savings() {
     final n = store.cuts.length;
     if (n == 0) {
@@ -688,10 +688,11 @@ class BoardScreenState extends State<BoardScreen> with SingleTickerProviderState
                 children: [
                   TextSpan(text: tr('$n cut · ', n > 1 ? '$n coupés · ' : '1 coupé · ')),
                   TextSpan(
+                    // Des espaces insécables : si la place manque, tout passe à la ligne, jamais le dernier mot seul.
                     text: tr(
                       '${store.money.format(store.savedPerYear)} less a year',
-                      '${store.money.format(store.savedPerYear)} de moins par an',
-                    ),
+                      '${store.money.format(store.savedPerYear)} de moins/an',
+                    ).replaceAll(' ', '\u00A0'),
                     style: inter(13, bold, D.ink, spacing: -0.2),
                   ),
                 ],
