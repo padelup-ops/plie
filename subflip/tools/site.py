@@ -179,6 +179,9 @@ PRIVACY = {
                            "phone’s settings."]),
             ("Widgets", ["The Home Screen widgets read a short summary that the app keeps on the phone. It is not "
                          "shared with other apps and never leaves the device."]),
+            ("Apple Watch", ["If you install the Apple Watch app, your iPhone sends your own watch the list it shows: "
+                             "names, prices and billing dates. It goes from one device to the other, not through us, and "
+                             "deleting the watch app deletes it."]),
             ("Purchases", ["Subflip Pro is a one-time purchase handled by the App Store. Apple "
                            "processes the payment: we receive no payment details and no information about "
                            "you. The app only learns whether the purchase is owned."]),
@@ -228,6 +231,9 @@ PRIVACY = {
                          "l’app ou dans les réglages du téléphone."]),
             ("Widgets", ["Les widgets de l’écran d’accueil lisent un court résumé que l’app garde sur le "
                          "téléphone. Il n’est pas partagé avec d’autres apps et ne quitte jamais l’appareil."]),
+            ("Apple Watch", ["Si vous installez l’app Apple Watch, votre iPhone envoie à votre propre montre la liste "
+                             "qu’elle affiche : noms, prix et dates de paiement. Elle passe d’un appareil à l’autre, "
+                             "pas par nous, et supprimer l’app de la montre l’efface."]),
             ("Achats", ["Subflip Pro est un achat unique géré par l’App Store. Apple "
                         "traite le paiement : nous ne recevons ni coordonnées de paiement ni information sur vous. "
                         "L’app apprend seulement si l’achat est acquis."]),

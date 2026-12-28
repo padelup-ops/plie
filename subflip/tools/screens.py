@@ -6,6 +6,14 @@
     SHOTS_DIR=/tmp/ecrans-play SHOTS_RATIO=2.4 flutter test test/store_shots_test.dart --update-goldens
     python3 tools/screens.py --play /tmp/ecrans-play   # Google Play : store/play/<langue>/…, et la bannière
 
+    SHOTS_DEVICE=ipad SHOTS_DIR=/tmp/ecrans SHOTS_RATIO=1.6 flutter test test/store_shots_test.dart --update-goldens
+    SHOTS_DEVICE=duo (puis duo-closed) SHOTS_RATIO=1.94 …    # iPhone Duo ouvert, puis fermé
+    python3 tools/screens.py --ipad /tmp/ecrans        # store/screenshots/<langue>/ipad/, 2064 × 2752
+    python3 tools/screens.py --duo /tmp/ecrans         # store/screenshots/<langue>/duo/, 2007 × 2853
+
+Les captures de l'Apple Watch sont celles du simulateur, telles quelles (store/screenshots/<langue>/watch/, copiées de
+la branche ci-subflip-logs).
+
 Chaque capture : une phrase en haut, et dessous l'écran de l'app dans un cadre de téléphone qui dépasse par le bas.
 Les écrans viennent de test/store_shots_test.dart (l'app elle-même, avec les abonnements de l'exemple) ; la
 dernière image montre les widgets tels que les dessinent le Mac de GitHub (store/widgets/, copiés de la branche
@@ -53,6 +61,14 @@ SHOTS = [
     ("reminders", "A reminder before\neach payment", "Un rappel avant\nchaque paiement"),
     ("add", "140+ services\nready to pick", "Plus de 140 services\nprêts à choisir"),
     ("widgets", "Widgets on your\nHome Screen", "Des widgets sur\nl’écran d’accueil"),
+]
+# L'iPad et l'iPhone Duo : le calendrier reste à gauche, l'image dit ce qui change à droite.
+WIDE = [
+    ("month", "Your subscriptions\non one calendar", "Vos abonnements\nsur un seul calendrier"),
+    ("detail", "Tap a day,\nsee what it costs", "Touchez un jour,\nvoyez ce qu’il coûte"),
+    ("insights", "See what they all\ncost you a year", "Voyez ce que tout\ncoûte en un an"),
+    ("year", "The whole year\nat a glance", "Toute l’année\nd’un coup d’œil"),
+    ("add", "140+ services\nready to pick", "Plus de 140 services\nprêts à choisir"),
 ]
 # Les écrans au fond sombre : l'heure et la batterie s'y écrivent en blanc.
 DARK = {"detail", "year"}
@@ -209,6 +225,60 @@ def page(fmt, screen, title, note=None, dark=False):
     return canvas.convert("RGB")
 
 
+def framed(canvas, screen, x, y, bezel, radius):
+    """Pose un écran dans un cadre noir aux coins arrondis, son coin haut gauche en (x, y)."""
+    w, h = screen.width + 2 * bezel, screen.height + 2 * bezel
+    shadow(canvas, (x, y, x + w, y + h), radius, 46, 34, 70)
+    canvas.alpha_composite(rounded((w, h), radius, (12, 12, 14, 255)).crop((0, 0, w, min(h, canvas.height - y))), (x, y))
+    mask = rounded(screen.size, radius - bezel, (255, 255, 255, 255)).getchannel("A")
+    canvas.paste(screen.convert("RGBA"), (x + bezel, y + bezel), mask)
+
+
+def clock(screen, k, at, dark, size=17):
+    """L'heure en haut de l'écran, comme sur l'appareil ; [at] en points."""
+    d = ImageDraw.Draw(screen)
+    d.text((at[0] * k, at[1] * k), "9:41", font=font("SemiBold", size * k), fill=(255, 255, 255) if dark else (0, 0, 0),
+           anchor="mm")
+
+
+def wide(raw, kind, out):
+    """Les images de l'iPad et de l'iPhone Duo ouvert, puis du Duo fermé."""
+    canvas_size, k, bezel, radius, top, size = {
+        "ipad": ((2064, 2752), 1.6, 30, 74, 560, 142),
+        "duo": ((2007, 2853), 1.94, 20, 120, 860, 138),
+    }[kind]
+    shots = list(WIDE)
+    if kind == "duo":
+        shots.append(("closed", "Fold it,\nyour page stays", "Pliez-le,\nvotre page reste"))
+    for lang in ("en", "fr"):
+        where = os.path.join(out, lang, kind)
+        os.makedirs(where, exist_ok=True)
+        for n, (name, en, fr) in enumerate(shots, 1):
+            source = f"duo-closed-{lang}-month.png" if name == "closed" else f"{kind}-{lang}-{name}.png"
+            screen = Image.open(os.path.join(raw, source)).convert("RGBA")
+            dark = name == "year"
+            points = (screen.width / k, screen.height / k)
+            if kind == "ipad":
+                clock(screen, k, (36, 17), dark, 13)
+            else:   # sur le Duo, l'heure et la caméra sont dans la bande de droite
+                clock(screen, k, (points[0] - 42, 38), dark)
+                r = 15 * k
+                cx, cy = (points[0] - 42) * k, 82 * k
+                ImageDraw.Draw(screen).ellipse((cx - r, cy - r, cx + r, cy + r), fill=(0, 0, 0))
+            if name == "closed":
+                screen = screen.resize((round(screen.width * 1.32), round(screen.height * 1.32)), Image.LANCZOS)
+            canvas = Image.new("RGBA", canvas_size, BACK + (255,))
+            draw = ImageDraw.Draw(canvas)
+            y = 190 if kind == "ipad" else 300
+            for text in (fr if lang == "fr" else en).split("\n"):
+                line(draw, text, font("Bold", size), y, INK, -0.035, cx=canvas.width / 2)
+                y += size * 128 / 112
+            framed(canvas, screen, (canvas.width - screen.width - 2 * bezel) // 2, top, bezel, radius)
+            path = os.path.join(where, f"{n}-{name}.png")
+            canvas.convert("RGB").save(path, optimize=True)
+            print("ok    ", os.path.relpath(path, ROOT), canvas.size)
+
+
 def banner(screen, lang):
     """La bannière de Google Play (1024 × 500) : l'icône, le nom et la phrase à gauche, le haut de l'app à droite."""
     canvas = Image.new("RGBA", (1024, 500), (255, 255, 255, 255))
@@ -232,6 +302,9 @@ def banner(screen, lang):
 
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    for kind in ("ipad", "duo"):
+        if "--" + kind in sys.argv[1:] and args:
+            return wide(args[0], kind, args[1] if len(args) > 1 else APP_STORE.out)
     fmt = PLAY if "--play" in sys.argv[1:] else APP_STORE
     if not args:
         sys.exit(__doc__)

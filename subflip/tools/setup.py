@@ -43,7 +43,7 @@ print("BUNDLE_APP", app_id)
 project = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ios", "Runner.xcodeproj", "project.pbxproj")
 if os.path.exists(project):
     settings = open(project, encoding="utf8").read()
-    for ident in (app_id, app_id + ".widget"):
+    for ident in (app_id, app_id + ".widget", app_id + ".watchkitapp", app_id + ".watchkitapp.widget"):
         if f"PRODUCT_BUNDLE_IDENTIFIER = {ident};" not in settings:
             print("ÉCHEC  le projet Xcode n'utilise pas l'identifiant", ident)
             sys.exit(1)
@@ -52,7 +52,8 @@ if os.path.exists(project):
 # demande aucune capacité à déclarer ici.
 label = os.environ.get("APP_NAME") or "Subflip"
 existing = {b["attributes"]["identifier"]: b["id"] for b in call("GET", "/v1/bundleIds?limit=200&filter[platform]=IOS").get("data", [])}
-for ident, name in [(app_id, label), (app_id + ".widget", label + " Widget")]:
+for ident, name in [(app_id, label), (app_id + ".widget", label + " Widget"),
+                    (app_id + ".watchkitapp", label + " Watch"), (app_id + ".watchkitapp.widget", label + " Watch Widget")]:
     if ident in existing:
         print("ok     identifiant déjà là :", ident)
         continue

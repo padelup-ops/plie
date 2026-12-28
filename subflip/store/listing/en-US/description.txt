@@ -6,16 +6,18 @@ Each one is a coin, sitting on the day it is billed. A green thread runs through
 • The year: pinch to see twelve months at once, with the total of each
 • Insights: what you spend a year, a month and a day, and where it goes
 • A page for each subscription: what it has cost you so far, every payment, and the days left before it renews
-• Find what you already pay for: paste the lines of a bank statement, and Subflip spots the services in it. It is read on your phone and forgotten
+• Find what you already pay for: paste the lines of a bank statement, and Subflip spots the services in it. It is read on your device and forgotten
 • Payment reminders, from the same day to a week before, at the time you choose
 • Mark a subscription as cancelled and see how much less you spend a year
 • 140+ services ready to pick, or any name, with the icon and colour you like
 • Weekly, monthly, quarterly, half-yearly and yearly billing, free trials, end dates and notes
+• iPad and iPhone Duo: open it like a book, the calendar on the left and everything else on the right
+• Apple Watch: what's left to pay, the month and your next payments, on your wrist
 • Light and dark themes, your currency, weeks starting on Monday or Sunday
 • English and French
 
-Subflip is free for up to 5 subscriptions, reminders included. Subflip Pro is a one-time purchase, not a subscription: it removes the limit and adds Home Screen widgets that show what's left to pay this month and your next payments.
+Subflip is free for up to 5 subscriptions, reminders included. Subflip Pro is a one-time purchase, not a subscription: it removes the limit and adds Home Screen widgets and Apple Watch complications that show what's left to pay this month and your next payments.
 
-Private by design: no account, no sign-up, nothing leaves your phone. You can export a copy of your list at any time.
+Private by design: no account, no sign-up, nothing is sent to us or to anyone else. Your iPhone passes your list to your own Apple Watch directly. You can export a copy of your list at any time.
 
 Subflip can't cancel a subscription for you: do that with the service. Names and logos belong to their owners and only help you recognise your subscriptions. Subflip is not affiliated with any of these services.

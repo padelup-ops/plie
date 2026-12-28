@@ -3,7 +3,7 @@
 Vos abonnements sur un seul calendrier : chaque service est une pièce, posée sur le fil du mois au jour où il se
 paie, et en haut ce que le mois coûte, ce qui est payé et ce qui reste.
 
-App Flutter, publiée sur l'iPhone (le code compile aussi pour Android). Tout reste sur le téléphone : pas de compte, pas de serveur,
+App Flutter pour l'iPhone, l'iPhone Duo et l'iPad, avec une app Apple Watch (le code compile aussi pour Android). Tout reste sur le téléphone : pas de compte, pas de serveur,
 aucune donnée envoyée.
 
 - `lib/` — l'app.
@@ -11,6 +11,7 @@ aucune donnée envoyée.
   fiches d'exemple sur lesquelles les widgets sont vérifiés.
 - `assets/` — le catalogue de services (`catalog.json`) et la police Inter.
 - `widget_assets/` — les dessins des services, en images, pour les widgets de l'écran d'accueil.
+- `watch_assets/` — les pièces des services, en images, pour l'Apple Watch.
 - `tools/` — fabrication du catalogue et de l'icône, préparation d'App Store Connect (identifiants, achat
   intégré), mise en vente sur l'App Store, mise en page des captures d'écran des fiches, envoi sur Google Play,
   vérification du widget de l'iPhone, écriture du site, enregistrement de la vidéo de présentation.
@@ -51,6 +52,9 @@ aucune donnée envoyée.
 - **Widgets de l'écran d'accueil** (avec Subflip Pro) : ce qui reste à payer ce mois-ci et les prochains
   paiements, en petite et en moyenne case sur l'iPhone, dans une case redimensionnable sur Android. Sans
   Subflip Pro, le widget invite à le débloquer et ouvre l'app sur la feuille d'achat.
+- **iPad et iPhone Duo** : l'app s'ouvre comme un livre, le calendrier à gauche, le reste à droite.
+- **Apple Watch** (gratuite) : ce qui reste à payer, le mois sur ses fils, les prochains paiements. Ses complications
+  font partie de Subflip Pro.
 - Anglais et français, selon la langue du téléphone. La devise proposée au départ suit le pays du téléphone.
 
 ## Lancer en local
@@ -117,6 +121,25 @@ swiftc -parse-as-library -O -o widget_render ios/SubflipWidget/WidgetData.swift 
 ```
 
 Les workflows font ces vérifications à chaque changement et publient les images avec leurs journaux.
+
+## Le livre : iPad et iPhone Duo
+
+`lib/book.dart` décide : une seule colonne, ou deux pages dès que la fenêtre fait 640 points de large et 480 de haut
+(iPad, iPhone Duo ouvert). La page de gauche est le calendrier, toujours là ; celle de droite est l'app elle-même, avec
+ses onglets (le premier devient « À venir », `lib/next_tab.dart`) et les écrans qu'elle ouvre. La coupure tombe au
+milieu de la fenêtre, donc sur le pli du Duo, et rien ne se touche dessus. Quand on plie, déplie ou change la taille de
+la fenêtre, la page ouverte, le mois et l'onglet restent. L'heure et la caméra du Duo ont une bande de 84 points sur le
+côté : l'app la laisse vide. Le Duo n'a droit au plein écran qu'avec un build fait par Xcode 27.1 (`mac = xcode-27` dans
+le workflow TestFlight). `test/book_test.dart` et `test/sizes_test.dart` vérifient tout cela.
+
+## L'Apple Watch
+
+L'iPhone écrit une fiche pour la montre (`lib/watch_data.dart`) : celle des widgets, depuis le premier jour du mois, avec
+le total de chaque mois. `ios/Runner/WatchLink.swift` l'envoie directement à la montre jumelée, qui la garde : elle
+reste juste jour après jour, même loin du téléphone. L'app est dans `ios/SubflipWatch/`, les complications dans
+`ios/SubflipWatchWidget/` ; `tools/watch_target.rb` est ce qui a ajouté les deux cibles au projet Xcode.
+`TILES=1 flutter test test/watch_test.dart` refait les pièces et les fiches d'exemple. Le workflow lance l'app sur le
+simulateur avec ces fiches et range les images dans la branche `ci-subflip-logs` (`montre/`).
 
 ## Les dessins et le mouvement
 

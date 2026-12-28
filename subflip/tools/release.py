@@ -47,12 +47,13 @@ ASKED_BUILD = (os.environ.get("RELEASE_BUILD") or "").strip()
 SITE = "https://subflip.netlify.app"
 LOCALES = {"en-US": "en", "fr-FR": "fr"}   # la langue chez Apple -> le dossier des captures et des textes
 LIMITS = {"subtitle": 30, "promo": 170, "keywords": 100, "description": 4000, "whatsnew": 4000}
-DISPLAY = "APP_IPHONE_67"                  # l'emplacement des captures d'iPhone de 6,9 et 6,7 pouces
-SHOT_SIZE = (1290, 2796)
+# Les captures : l'emplacement chez Apple, le dossier dans store/screenshots/<langue>/, la taille, le nom du rapport.
+SETS = (("APP_IPHONE_67", "", (1290, 2796), "iPhone"), ("APP_IPAD_PRO_3GEN_129", "ipad", (2064, 2752), "iPad"),
+        ("APP_IPHONE_DUO", "duo", (2007, 2853), "iPhone Duo"), ("APP_WATCH_SERIES_10", "watch", (416, 496), "Apple Watch"))
 CATEGORIES = ("FINANCE", "PRODUCTIVITY")
 PRODUCT = "Subflip Pro"
-# Ce que l'équipe de vérification doit savoir pour essayer l'app. Écrit si le champ est vide, ou s'il garde la note que
-# l'outil avait écrite pour l'ancienne app (elle parle d'un bouton « i » qui n'existe plus). Une autre note est gardée.
+# Ce que l'équipe de vérification doit savoir pour essayer l'app. Écrit si le champ est vide, ou s'il garde une ancienne
+# note de cet outil (reconnue à son début). Une autre note est gardée.
 NOTES = ("Subflip is a subscription tracker: people add their subscriptions and see them on a calendar, each one as a "
          "coin on the day it is billed. There is no account and no sign-in, and the app makes no network request of "
          "its own: everything is stored on the device.\n\n"
@@ -60,13 +61,17 @@ NOTES = ("Subflip is a subscription tracker: people add their subscriptions and 
          "bank statement that the person pastes, on the device, and keeps nothing of it. The app never connects to "
          "a bank.\n\n"
          "Subflip Pro is a one-time purchase (non-consumable), not a subscription. The free version holds "
-         "5 subscriptions; Subflip Pro removes that limit and unlocks the Home Screen widgets. To reach the "
+         "5 subscriptions; Subflip Pro removes that limit and unlocks the Home Screen widgets and the Apple Watch complications. To reach the "
          "purchase screen: tap the gear at the top right to open Settings, then Unlock on the Subflip Pro row. It "
          "also opens when you add one more with 5 subscriptions already there. Restore my purchase is on the same "
          "screen.\n\n"
          "Payment reminders are local notifications scheduled on the device. The app asks for the notification "
-         "permission only when reminders are turned on: gear, then Payment reminders.")
-OLD_NOTE = "tap the (i) button at the top right"
+         "permission only when reminders are turned on: gear, then Payment reminders.\n\n"
+         "On iPad and on an open iPhone Duo, the calendar stays on the left and everything else opens on the right. "
+         "The Apple Watch app is free: it shows what is left to pay this month, the month and the next payments. The "
+         "iPhone sends it that list directly over Watch Connectivity; it goes through no server. Open the iPhone app "
+         "once after installing the watch app.")
+OUR_NOTE = "Subflip is a subscription tracker"
 
 # Les questions de classification par âge. Subflip n'a rien de tout cela : la réponse est partout « aucun » ou « non ».
 AGE_LEVELS = {"alcoholTobaccoOrDrugUseOrReferences", "contests", "gamblingSimulated", "gunsOrOtherWeapons",
@@ -121,20 +126,23 @@ for locale, folder in LOCALES.items():
         if not TEXTS[locale][name] or len(TEXTS[locale][name]) > limit:
             sys.exit("ÉCHEC  texte %s (%s) : %d caractères, %d au plus et pas vide"
                      % (name, locale, len(TEXTS[locale][name]), limit))
-    where = os.path.join(STORE, "screenshots", folder)
-    files = sorted(f for f in os.listdir(where) if f.endswith(".png")) if os.path.isdir(where) else []
-    if not 1 <= len(files) <= 10:
-        sys.exit("ÉCHEC  captures %s : %d image(s) dans store/screenshots/%s, il en faut de 1 à 10"
-                 % (locale, len(files), folder))
-    SHOTS[locale] = []
-    for name in files:
-        with open(os.path.join(where, name), "rb") as f:
-            blob = f.read()
-        info = png(blob)
-        if info is None or info[:2] != SHOT_SIZE or info[2]:
-            sys.exit("ÉCHEC  capture %s/%s : il faut un PNG de %d × %d sans couche de transparence"
-                     % (folder, name, SHOT_SIZE[0], SHOT_SIZE[1]))
-        SHOTS[locale].append((name, blob, hashlib.md5(blob).hexdigest()))
+    for display, sub, size, device in SETS:
+        where = os.path.join(STORE, "screenshots", folder, sub)
+        files = sorted(f for f in os.listdir(where) if f.endswith(".png")) if os.path.isdir(where) else []
+        if not files and not WRITE:   # en regardant seulement, une absence est dite sans tout arrêter
+            print("manque captures %s %s" % (device, locale))
+            continue
+        if not 1 <= len(files) <= 10:
+            sys.exit("ÉCHEC  captures %s %s : %d image(s), il en faut de 1 à 10" % (locale, device, len(files)))
+        SHOTS[locale, display] = []
+        for name in files:
+            with open(os.path.join(where, name), "rb") as f:
+                blob = f.read()
+            info = png(blob)
+            if info is None or info[:2] != size or info[2]:
+                sys.exit("ÉCHEC  capture %s/%s/%s : il faut un PNG de %d × %d sans couche de transparence"
+                         % (folder, sub, name, size[0], size[1]))
+            SHOTS[locale, display].append((name, blob, hashlib.md5(blob).hexdigest()))
 
 token = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time()) + 1200,
                     "aud": "appstoreconnect-v1"}, os.environ["ASC_PRIVATE_KEY"], algorithm="ES256",
@@ -545,13 +553,14 @@ def send(set_id, name, blob, checksum):
     return shot["id"] if step("capture %s envoyée" % name, done) else None
 
 
-shots_ready = set()   # les langues dont les captures sont en place
-for locale in LOCALES:
-    files = SHOTS[locale]
+shots_ready = set()   # les captures en place : (langue, emplacement)
+for locale, (DISPLAY, _, _, device) in [(x, y) for x in LOCALES for y in SETS if (x, y[0]) in SHOTS]:
+    files = SHOTS[locale, DISPLAY]
+    what = "%s %s" % (device, locale)
     page = texts.get(locale)
     current, target = [], None
     if page is not None:
-        r = read("captures " + locale, "/v1/appStoreVersionLocalizations/%s/appScreenshotSets?limit=50" % page["id"])
+        r = read("captures " + what, "/v1/appStoreVersionLocalizations/%s/appScreenshotSets?limit=50" % page["id"])
         if r is None:
             continue
         target = next((s for s in r.get("data") or [] if s["attributes"].get("screenshotDisplayType") == DISPLAY), None)
@@ -559,33 +568,33 @@ for locale in LOCALES:
             current = pages("/v1/appScreenshotSets/%s/appScreenshots?limit=50" % target["id"])
     same = [(c.get("attributes") or {}).get("sourceFileChecksum") for c in current] == [f[2] for f in files]
     if same and all(delivered(c) == "COMPLETE" for c in current):
-        shots_ready.add(locale)
-        print("ok     captures %s déjà là : %d images" % (locale, len(current)))
+        shots_ready.add((locale, DISPLAY))
+        print("ok     captures %s déjà là : %d images" % (what, len(current)))
         continue
-    label = "captures %s : %d images à envoyer" % (locale, len(files)) + (
+    label = "captures %s : %d images à envoyer" % (what, len(files)) + (
         " (à la place des %d d'aujourd'hui)" % len(current) if current else "")
     if not WRITE:
         todo.append(label)
         print("à faire  " + label)
         continue
     if target is None:
-        made = write("emplacement des captures %s" % locale, "POST", "/v1/appScreenshotSets", {"data": {
+        made = write("emplacement des captures %s" % what, "POST", "/v1/appScreenshotSets", {"data": {
             "type": "appScreenshotSets", "attributes": {"screenshotDisplayType": DISPLAY},
             "relationships": {"appStoreVersionLocalization": rel("appStoreVersionLocalizations", page["id"])}}}) if page else None
         if made is None:
             if page is None:
-                problems.append("captures " + locale)
-                print("ÉCHEC  captures %s : les textes de cette langue n'existent pas chez Apple" % locale)
+                problems.append("captures " + what)
+                print("ÉCHEC  captures %s : les textes de cette langue n'existent pas chez Apple" % what)
             continue
         target = made["data"]
-    removed = [step("ancienne capture retirée (%s)" % locale, call("DELETE", "/v1/appScreenshots/" + c["id"])) for c in current]
+    removed = [step("ancienne capture retirée (%s)" % what, call("DELETE", "/v1/appScreenshots/" + c["id"])) for c in current]
     if not all(removed):
         continue
     ids = [send(target["id"], name, blob, checksum) for name, blob, checksum in files]
     if None in ids:
         continue
     # L'ordre des images est celui des fichiers.
-    step("ordre des captures %s" % locale, call("PATCH", "/v1/appScreenshotSets/%s/relationships/appScreenshots" % target["id"],
+    step("ordre des captures %s" % what, call("PATCH", "/v1/appScreenshotSets/%s/relationships/appScreenshots" % target["id"],
                                                {"data": [{"type": "appScreenshots", "id": i} for i in ids]}))
     verdict = []
     for _ in range(36):   # Apple met quelques secondes à accepter chaque image
@@ -597,11 +606,11 @@ for locale in LOCALES:
         "%s %s" % (e.get("code"), e.get("description")) for e in ((c["attributes"].get("assetDeliveryState") or {}).get("errors") or [])))
         for c in verdict if delivered(c) != "COMPLETE"]
     if refused or len(verdict) != len(ids):
-        problems.append("captures " + locale)
-        print("ÉCHEC  captures %s, verdict d'Apple : %s" % (locale, " | ".join(refused) or "%d images sur %d" % (len(verdict), len(ids))))
+        problems.append("captures " + what)
+        print("ÉCHEC  captures %s, verdict d'Apple : %s" % (what, " | ".join(refused) or "%d images sur %d" % (len(verdict), len(ids))))
     else:
-        shots_ready.add(locale)
-        print("ok     captures %s acceptées par Apple : %d images" % (locale, len(verdict)))
+        shots_ready.add((locale, DISPLAY))
+        print("ok     captures %s acceptées par Apple : %d images" % (what, len(verdict)))
 
 # 8. Le build rattaché à la version
 attached = None
@@ -626,7 +635,8 @@ if r is not None:
             "type": "appStoreReviewDetails", "attributes": {"demoAccountRequired": False, "notes": NOTES},
             "relationships": {"appStoreVersion": rel("appStoreVersions", vid)}}})
         detail = (made or {}).get("data")
-    elif not (detail["attributes"].get("notes") or "").strip() or OLD_NOTE in detail["attributes"]["notes"]:
+    elif not (detail["attributes"].get("notes") or "").strip() or (
+            detail["attributes"]["notes"].startswith(OUR_NOTE) and detail["attributes"]["notes"].strip() != NOTES):
         write("note pour l'équipe de vérification", "PATCH", "/v1/appStoreReviewDetails/" + detail["id"], {"data": {
             "type": "appStoreReviewDetails", "id": detail["id"], "attributes": {"demoAccountRequired": False, "notes": NOTES}}})
     else:
@@ -699,7 +709,7 @@ else:
 lacks = []
 if build is None or attached != build["id"]:
     lacks.append("le build")
-lacks += ["les captures %s" % locale for locale in LOCALES if locale not in shots_ready]
+lacks += ["les captures %s %s" % (d, x) for x in LOCALES for t, _, _, d in SETS if (x, t) not in shots_ready]
 ready = not problems and not todo and not by_hand and not lacks
 
 if MODE == "submit":

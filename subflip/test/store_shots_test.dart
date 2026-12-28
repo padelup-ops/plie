@@ -1,6 +1,7 @@
 // Les écrans de l'app pour les captures des fiches des stores, en anglais et en français, tels qu'un iPhone
 // puis un téléphone Android les montrent. Ne tourne que sur demande :
 //   SHOTS_DIR=/chemin flutter test test/store_shots_test.dart --update-goldens
+// SHOTS_DEVICE=ipad, duo ou duo-closed : les mêmes écrans sur un iPad de 13 pouces ou un iPhone Duo.
 // tools/screens.py les met ensuite en page (titre au-dessus, écran dans un cadre de téléphone).
 import 'dart:io';
 
@@ -19,9 +20,18 @@ void main() {
   // Un grand iPhone (430 × 932 points). SHOTS_RATIO : les pixels par point de l'image écrite.
   final ratio = double.tryParse(Platform.environment['SHOTS_RATIO'] ?? '') ?? 3;
 
+  final device = Platform.environment['SHOTS_DEVICE'] ?? '';
+  final (size, safe) = switch (device) {
+    'ipad' => (const Size(1032, 1376), const EdgeInsets.only(top: 32, bottom: 20)),
+    'duo' => duoOpen,
+    'duo-closed' => duoClosed,
+    _ => (const Size(430, 932), const EdgeInsets.only(top: 59, bottom: 34)),
+  };
+
   for (final locale in const [Locale('en', 'US'), Locale('fr', 'FR')]) {
-    for (final platform in const [TargetPlatform.iOS, TargetPlatform.android]) {
-      final name = '${platform == TargetPlatform.iOS ? 'ios' : 'android'}-${locale.languageCode}';
+    for (final platform in [TargetPlatform.iOS, if (device.isEmpty) TargetPlatform.android]) {
+      final look = device.isNotEmpty ? device : (platform == TargetPlatform.iOS ? 'ios' : 'android');
+      final name = '$look-${locale.languageCode}';
 
       Future<void> shot(WidgetTester tester, String screen) async {
         await expectLater(find.byType(SubflipApp), matchesGoldenFile(Uri.file('$dir/$name-$screen.png')));
@@ -32,7 +42,7 @@ void main() {
         testWidgets('fiches ($name) : $what', (tester) async {
           debugDefaultTargetPlatformOverride = platform;
           try {
-            usePhone(tester, size: const Size(430, 932), pixelRatio: ratio);
+            usePhone(tester, size: size, pixelRatio: ratio, safe: safe);
             await loadFonts();
             final store = richStore(locale: locale, look: look);
             await tester.pumpWidget(SubflipApp(store: store));
@@ -43,15 +53,17 @@ void main() {
           } finally {
             debugDefaultTargetPlatformOverride = null;
           }
-        }, skip: dir == null);
+          // Du Duo fermé, seul le mois est montré.
+        }, skip: dir == null || (device == 'duo-closed' && !what.startsWith('le mois')));
       }
 
       screens('le mois, ce que tout coûte, la fiche d\'un abonnement', Look.light, (tester, store) async {
         await shot(tester, 'month');
+        if (device == 'duo-closed') return;
         await tester.tap(find.bySemanticsLabel(tr('Insights', 'Statistiques')));
         await run(tester, 3400);
         await shot(tester, 'insights');
-        await tester.tap(find.bySemanticsLabel(tr('Month', 'Mois')));
+        await tester.tap(find.bySemanticsLabel(size.width > 700 ? tr('Next', 'À venir') : tr('Month', 'Mois')));
         await run(tester, 500);
         await tester.tap(find.text('Strava').hitTestable().first);
         await run(tester, 2000);

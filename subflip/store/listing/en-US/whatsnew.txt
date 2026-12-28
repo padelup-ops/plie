@@ -1,9 +1,5 @@
-Subflip has a whole new look.
+Subflip now fits your other devices.
 
-• Your subscriptions are now coins on a thread: see the month, then pinch to see the year
-• Insights: what you spend a year, a month and a day, and where it goes
-• A page for each subscription, with every payment and what it has cost you so far
-• Find what you already pay for by pasting a bank statement, read only on your phone
-• Mark a subscription as cancelled and see what you save
-• Light and dark themes, your own icons and colours, free trials and notes
-• Export a copy of your list, and bring it back
+• iPad and iPhone Duo: Subflip opens like a book. The calendar stays on the left, everything else opens on the right, and your page stays put when you fold the Duo
+• Apple Watch: what's left to pay this month, the month on its thread, and your next payments. Free for everyone
+• Watch face complications with your next payment, part of Subflip Pro
