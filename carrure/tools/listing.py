@@ -52,6 +52,9 @@ Quatre questions, toutes passables : ton objectif, ton niveau, ton matériel, ta
 CHAQUE SÉRIE GUIDÉE
 La charge à viser d'après ta dernière séance, un chrono de repos qui part tout seul, les disques à mettre sur la barre, et une fiche claire pour chacun des 153 exercices.
 
+TA SÉRIE EN PLEIN ÉCRAN
+Charge la barre d'un geste, puis pose le téléphone : l'app compte au rythme que tu choisis, ou à chaque appui, et la couleur monte jusqu'à la dernière répétition. Un record remplit l'écran. Pendant le repos, tu choisis la suite : plus léger, pareil ou plus lourd.
+
 TOUT TON SUIVI
 Ton historique complet, une courbe par exercice, tes records, ton poids. Rien de tout ça n'est limité ni verrouillé.
 
@@ -80,6 +83,9 @@ Four questions, all skippable: your goal, your level, your equipment, your week.
 
 EVERY SET, GUIDED
 The load to aim for based on your last session, a rest timer that starts by itself, the plates to load on the bar, and clear instructions for each of the 153 exercises.
+
+YOUR SET, FULL SCREEN
+Load the bar with one swipe, then put the phone down: the app counts at the pace you choose, or each time you tap, and the colour rises until the last rep. A new record fills the screen. While you rest, pick what comes next: lighter, same or heavier.
 
 ALL YOUR PROGRESS
 Your full history, a chart per exercise, your records, your body weight. None of it is limited or locked.
@@ -133,12 +139,26 @@ Rien ne change sur les autres iPhone, et tout l'entraînement reste gratuit.""",
 Nothing changes on other iPhones, and all the training stays free.""",
     },
     "1.2": {
-        "fr-FR": """Carrure est désormais bien déclarée en français et en anglais : l'App Store n'indiquait que l'anglais.
+        "fr-FR": """Ta série passe en plein écran.
 
-Rien d'autre ne change, et tout l'entraînement reste gratuit.""",
-        "en-US": """Carrure is now properly declared in both French and English: the App Store only listed English.
+• Charge la barre d'un geste : les disques s'enfilent, et l'app te dit si ce serait ton record.
+• Fais ta série : les répétitions se comptent au rythme que tu choisis, ou à chaque appui, et la couleur monte jusqu'à la dernière.
+• Un record ? Tout l'écran le dit.
+• Pendant le repos, respire avec l'app et choisis la suite : plus léger, pareil ou plus lourd.
 
-Nothing else changes, and all the training stays free.""",
+La liste des séries est toujours là, à un appui. Les disques à mettre sur la barre s'affichent aussi en livres. Carrure est maintenant bien indiquée en français et en anglais sur l'App Store.
+
+Tout ça est gratuit, comme le reste de l'entraînement.""",
+        "en-US": """Your set goes full screen.
+
+• Load the bar with one swipe: the plates slide on, and the app tells you if it would be a record.
+• Do your set: reps are counted at the pace you choose, or each time you tap, and the colour rises until the last one.
+• A new record? The whole screen says so.
+• While you rest, breathe with the app and pick what comes next: lighter, same or heavier.
+
+The list of sets is still there, one tap away. Plates to load on the bar now show in pounds too. Carrure is now properly listed in both French and English on the App Store.
+
+All of it is free, like the rest of the training.""",
     },
 }
 
@@ -149,6 +169,10 @@ REVIEW = (
     "is stored on the device.\n\n"
     "All training content is free with no time limit: custom program, guided and free workouts, rest timer, suggested "
     "loads, 153 exercises, history, charts, records, recovery map, nutrition, backup and export.\n\n"
+    "NEW IN THIS VERSION: a full-screen set. Start a workout on the Today screen, then tap \"Start set 1\" at the bottom. "
+    "Slide the dial to choose the load, tap \"Start set\", and the app counts reps at a chosen pace (or by tapping the "
+    "screen; see the settings icon). It measures nothing: no sensor, camera or microphone is used, and the count can be "
+    "corrected after each set. The icon at the top left goes back to the list.\n\n"
     "IN-APP PURCHASE: one optional non-consumable, \"Carrure Pass\" (com.padelup.carrure.pass), for four comfort "
     "extras: app colours, muscle balance, record forecast, focus on one muscle. To see the purchase sheet: on the "
     "Today screen tap the settings icon (top right), then \"Carrure Pass\"; or open the Progress tab and tap a card "

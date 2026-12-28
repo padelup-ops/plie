@@ -4,10 +4,11 @@
 // Les captures brutes vont dans store/shots-duo/ (non gardées). L'historique est fabriqué comme pour le film
 // (film/seed.mjs) ; la charnière est annoncée à la page comme le ferait l'app iPhone. Aucun prix sur les affiches.
 import { createRequire } from 'node:module';
-import { mkdir, readFile, rm } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { serve } from '../scripts/serve.mjs';
 import { fakeBridge, priceFor, seedHistory } from '../film/seed.mjs';
+import { liveShots } from '../film/live-shots.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const here = p => fileURLToPath(new URL(p, import.meta.url));
@@ -25,7 +26,6 @@ const problems = [];
 
 async function capture(lang) {
   const out = here(`./shots-duo/${lang}/`);
-  await rm(out, { recursive: true, force: true });
   await mkdir(out, { recursive: true });
   const context = await browser.newContext({ viewport: { width: OPEN[0], height: OPEN[1] }, deviceScaleFactor: 3, locale: LOCALE[lang], colorScheme: 'light', reducedMotion: 'reduce' });
   await context.addInitScript(fakeBridge, priceFor(LOCALE[lang]));
@@ -79,6 +79,8 @@ async function capture(lang) {
   // Posé à moitié plié : le tableau d'affichage sur la moitié debout.
   await pose(TALL, { status: 'partial', angle: 100 });
   await shot('table-rest');
+  await pose(OPEN);
+  await liveShots(page, name => page.screenshot({ path: `${out}${name}.png` }));
 
   // Fermé : la séance du jour.
   await page.evaluate(async () => { const store = await import('/js/store.js'); store.update(s => { s.active = null; }); store.flush(); });
@@ -100,11 +102,13 @@ const POSTERS = [
     notes: { fr: ['DEBOUT', 'L\'exercice et le chrono, en grand.', 'À PLAT', 'Tes séries, sous les doigts.'], en: ['UPRIGHT', 'The lift and the clock, writ large.', 'FLAT', 'Your sets, under your fingers.'] },
     stage: (s, n) => `<div class="duo tall"><img src="${s('table-rest')}"></div>
       <div class="notes"><p><b>${n[0]}</b>${n[1]}</p><p><b>${n[2]}</b>${n[3]}</p></div>` },
+  { name: 'live', tone: [INK, PAPER], fr: ['TA SÉRIE,', 'EN PLEIN ÉCRAN.'], en: ['YOUR SET,', 'FULL SCREEN.'],
+    stage: s => `<div class="duo open"><img src="${s('live-set')}"></div>` },
   { name: 'workout', tone: [YELLOW, INK], fr: ['L\'EXERCICE À GAUCHE,', 'TES SÉRIES À DROITE.'], en: ['THE LIFT ON THE LEFT,', 'YOUR SETS ON THE RIGHT.'],
     stage: s => `<div class="duo open"><img src="${s('book-workout')}"></div>` },
   { name: 'progress', tone: [GREEN, LIGHT], fr: ['TOUT TON SUIVI,', 'SANS LIMITE.'], en: ['YOUR PROGRESS,', 'NO LIMIT.'],
     stage: s => `<div class="duo open"><img src="${s('book-progress')}"></div>` },
-  { name: 'exercise', tone: [INK, PAPER], fr: ['153 EXERCICES,', 'FICHE PAR FICHE.'], en: ['153 EXERCISES,', 'STEP BY STEP.'],
+  { name: 'exercise', tone: [BLUE, LIGHT], fr: ['153 EXERCICES,', 'FICHE PAR FICHE.'], en: ['153 EXERCISES,', 'STEP BY STEP.'],
     stage: s => `<div class="duo open"><img src="${s('book-exercise')}"></div>` },
   { name: 'closed', tone: [PAPER, INK], fr: ['FERMÉ DANS LA POCHE,', 'OUVERT À LA SALLE.'], en: ['CLOSED IN YOUR POCKET,', 'OPEN AT THE GYM.'],
     stage: s => `<div class="pair"><div class="duo open"><img src="${s('book-today')}"></div><div class="duo closed"><img src="${s('closed-today')}"></div></div>` }
@@ -114,11 +118,10 @@ const data = async file => `data:${file.endsWith('woff2') ? 'font/woff2' : 'imag
 
 async function compose(lang) {
   const dir = here(`./${lang}/duo/`);
-  await rm(dir, { recursive: true, force: true });
   await mkdir(dir, { recursive: true });
   const font = await data(here('../public/fonts/big-shoulders-display-latin-wght-normal.woff2'));
   const shots = {};
-  for (const name of ['book-today', 'book-progress', 'book-exercise', 'book-workout', 'table-rest', 'closed-today']) shots[name] = await data(here(`./shots-duo/${lang}/${name}.png`));
+  for (const name of ['book-today', 'book-progress', 'book-exercise', 'book-workout', 'table-rest', 'closed-today', 'live-set']) shots[name] = await data(here(`./shots-duo/${lang}/${name}.png`));
   const page = await (await browser.newContext({ viewport: { width: 669, height: 951 }, deviceScaleFactor: 3 })).newPage();
   for (const [i, p] of POSTERS.entries()) {
     const [ground, text] = p.tone;
@@ -162,11 +165,11 @@ async function compose(lang) {
   await page.context().close();
 }
 
-for (const lang of LANGS) {
+await Promise.all(LANGS.map(async lang => {
   await capture(lang);
   await compose(lang);
   console.log(`affiches iPhone Duo dans store/${lang}/duo/`);
-}
+}));
 await browser.close();
 server.close();
 console.log(problems.length ? 'À regarder :\n' + problems.join('\n') : 'aucune erreur');

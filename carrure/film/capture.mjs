@@ -5,18 +5,18 @@
 // L'historique est fabriqué ici (charges qui montent un peu chaque semaine) ; tout le reste est l'app telle quelle.
 
 import { createRequire } from 'node:module';
-import { mkdir, writeFile, rm } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { serve } from '../scripts/serve.mjs';
 import { fakeBridge, priceFor, seedHistory } from './seed.mjs';
+import { liveShots } from './live-shots.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const [VW, VH] = (process.env.SIZE || '390x844').split('x').map(Number);
 const out = process.env.OUT ? fileURLToPath(new URL(`../${process.env.OUT}/`, import.meta.url)) : fileURLToPath(new URL('./shots/', import.meta.url));
-await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
 
-const PORT = 8797;
+const PORT = +(process.env.PORT || 8797);
 const server = await serve(PORT);
 const browser = await chromium.launch();
 const context = await browser.newContext({
@@ -93,6 +93,7 @@ for (let i = 0; i < 3; i++) {
 }
 await page.waitForTimeout(1100);                      // le chrono de repos a tourné : 1:59
 await page.screenshot({ path: `${out}w4.png` });
+await liveShots(page, name => page.screenshot({ path: `${out}${name}.png` }));
 await page.evaluate(async () => { const store = await import('/js/store.js'); store.update(s => { s.active = null; }); store.flush(); });
 await page.reload();
 await page.waitForSelector('#tabs');
