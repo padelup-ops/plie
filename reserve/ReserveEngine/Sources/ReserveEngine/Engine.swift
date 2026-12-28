@@ -18,19 +18,22 @@ public struct Split: Hashable, Sendable {
     public var contributions: Money
     /// Contribution à la formation professionnelle (CFP).
     public var training: Money
+    /// Taxe pour frais de chambre consulaire (CCI ou CMA).
+    public var consularTax: Money
     /// Versement libératoire de l'impôt. Zéro sans l'option : l'impôt sur le revenu n'est alors PAS compté.
     public var incomeTax: Money
 
     /// « À mettre de côté ».
-    public var setAside: Money { contributions + training + incomeTax }
+    public var setAside: Money { contributions + training + consularTax + incomeTax }
     /// « Vraiment à toi ».
     public var yours: Money { amount - setAside }
 
-    public static let zero = Split(amount: .zero, contributions: .zero, training: .zero, incomeTax: .zero)
+    public static let zero = Split(amount: .zero, contributions: .zero, training: .zero, consularTax: .zero, incomeTax: .zero)
 
     public static func + (a: Split, b: Split) -> Split {
         Split(amount: a.amount + b.amount, contributions: a.contributions + b.contributions,
-              training: a.training + b.training, incomeTax: a.incomeTax + b.incomeTax)
+              training: a.training + b.training, consularTax: a.consularTax + b.consularTax,
+              incomeTax: a.incomeTax + b.incomeTax)
     }
 }
 
@@ -49,29 +52,57 @@ public struct Engine: Sendable {
     /// Le taux de cotisations un jour donné, ACRE comprise si elle court encore ce jour-là.
     public func contributionRate(for activity: Activity, on day: Day) -> Rate {
         let table = rates.table(on: day)
-        guard let creation = profile.acreSince, isAcreActive(on: day) else { return table.contributions[activity]! }
+        guard let creation = profile.creation, isAcreActive(on: day) else { return table.contributions[activity]! }
         let reduced = creation < table.acre.reformDay ? table.acre.ratesBefore : table.acre.ratesSince
         return reduced[activity]!
     }
 
-    /// Le dernier jour de l'ACRE, nil si l'utilisateur ne l'a pas.
+    /// Le dernier jour de l'ACRE. Nil si l'utilisateur ne l'a pas, ou si sa date de création n'est pas connue.
     public var acreLastDay: Day? {
-        profile.acreSince.map { rates.table(on: $0).acre.lastDay(createdOn: $0) }
+        guard profile.hasAcre, let creation = profile.creation else { return nil }
+        return rates.table(on: creation).acre.lastDay(createdOn: creation)
     }
 
     public func isAcreActive(on day: Day) -> Bool {
-        guard let first = profile.acreSince, let last = acreLastDay else { return false }
+        guard let first = profile.creation, let last = acreLastDay else { return false }
         return first <= day && day <= last
     }
 
+    /// Le taux de CFP. Un artisan cotise au taux des artisans sur tout ce qu'il encaisse, même quand il vend.
+    public func trainingRate(for activity: Activity, on day: Day) -> Rate {
+        let craftSale = profile.activity == .artisan && activity == .vente
+        return rates.table(on: day).training[craftSale ? .artisan : activity]!
+    }
+
+    /// La taxe consulaire n'est jamais due l'année de la création. Ensuite, c'est la réponse de l'utilisateur qui compte.
+    public func isConsularTaxCounted(inYear year: Int) -> Bool {
+        if let creation = profile.creation, year <= creation.year { return false }
+        return profile.consularTax != .no
+    }
+
+    /// Le taux de la taxe consulaire, nil si elle ne s'applique pas (libéral, année de création, réponse « non »).
+    public func consularRate(for activity: Activity, on day: Day) -> Rate? {
+        guard !activity.isLiberal, isConsularTaxCounted(inYear: day.year) else { return nil }
+        let tax = rates.table(on: day).consularTax
+        guard profile.activity == .artisan || activity == .artisan else {
+            return activity.isSale ? tax.commerce.sales : tax.commerce.services
+        }
+        let craft = tax.craft[profile.craftRegion]!
+        let rate = activity.isSale ? craft.sales : craft.services
+        return profile.craftAlsoInCCI ? rate + tax.craftAlsoInCCI : rate
+    }
+
+    /// Le taux du versement libératoire, que l'option soit prise ou non.
+    public func incomeTaxRate(for activity: Activity, on day: Day) -> Rate { rates.table(on: day).incomeTax[activity]! }
+
     /// Le partage d'un encaissement. Chaque ligne est arrondie au centime ; le total est la somme des lignes affichées.
     public func split(_ receipt: Receipt) -> Split {
-        let table = rates.table(on: receipt.day)
-        return Split(
+        Split(
             amount: receipt.amount,
             contributions: contributionRate(for: receipt.activity, on: receipt.day).of(receipt.amount),
-            training: table.training[receipt.activity]!.of(receipt.amount),
-            incomeTax: profile.paysIncomeTaxAtSource ? table.incomeTax[receipt.activity]!.of(receipt.amount) : .zero)
+            training: trainingRate(for: receipt.activity, on: receipt.day).of(receipt.amount),
+            consularTax: consularRate(for: receipt.activity, on: receipt.day)?.of(receipt.amount) ?? .zero,
+            incomeTax: profile.paysIncomeTaxAtSource ? incomeTaxRate(for: receipt.activity, on: receipt.day).of(receipt.amount) : .zero)
     }
 
     public func split(_ receipts: some Sequence<Receipt>) -> Split {

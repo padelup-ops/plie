@@ -69,4 +69,57 @@ final class GaugeTests: XCTestCase {
         XCTAssertEqual(services.gauges(.vatExemption, receipts: [receipt(30_000)], year: 2026)[0].remaining, euros(7_500))
         XCTAssertEqual(services.gauges(.vatExemption, receipts: [receipt(50_000)], year: 2026)[0].remaining, .zero)
     }
+
+    // MARK: Prorata de l'année de création
+
+    private func gauge(_ kind: Gauge.Kind, _ activity: Activity, created: String?, year: Int) -> Gauge {
+        Engine(profile: Profile(activity: activity, creation: created.map(day))).gauges(kind, receipts: [], year: year)[0]
+    }
+
+    func testProrataLAnneeDeCreation() {
+        // Création le 1er avril 2026 : 275 jours jusqu'au 31 décembre, les deux compris. Seuil x 275 / 365.
+        let cases: [(Activity, micro: Int, vat: Int, raised: Int)] = [
+            (.vente, 153_021, 64_041, 70_445), (.servicesBIC, 62_986, 28_253, 31_079), (.artisan, 62_986, 28_253, 31_079),
+            (.liberalBNC, 62_986, 28_253, 31_079), (.liberalCipav, 62_986, 28_253, 31_079),
+        ]
+        for (activity, micro, vat, raised) in cases {
+            let ceiling = gauge(.microCeiling, activity, created: "2026-04-01", year: 2026)
+            XCTAssertEqual(ceiling.limit, euros(micro), "\(activity)")
+            XCTAssertEqual(ceiling.proratedDays, 275)
+            let exemption = gauge(.vatExemption, activity, created: "2026-04-01", year: 2026)
+            XCTAssertEqual(exemption.limit, euros(vat), "\(activity)")
+            XCTAssertEqual(exemption.raisedLimit, euros(raised), "\(activity)")
+        }
+    }
+
+    func testPasDeProrataLesAutresAnnees() {
+        for (created, year) in [(nil, 2026), ("2025-04-01", 2026), ("2026-04-01", 2027), ("2026-01-01", 2026)] as [(String?, Int)] {
+            let ceiling = gauge(.microCeiling, .liberalBNC, created: created, year: year)
+            XCTAssertEqual(ceiling.limit, euros(83_600), "création \(created ?? "avant 2026"), année \(year)")
+            XCTAssertNil(ceiling.proratedDays)
+            XCTAssertEqual(gauge(.vatExemption, .liberalBNC, created: created, year: year).raisedLimit, euros(41_250))
+        }
+    }
+
+    func testProrataBornesEtAnneeBissextile() {
+        let lastDay = gauge(.microCeiling, .liberalBNC, created: "2026-12-31", year: 2026)
+        XCTAssertEqual(lastDay.proratedDays, 1)
+        XCTAssertEqual(lastDay.limit, euros(229))   // 83 600 / 365 = 229,04
+        let leap = gauge(.microCeiling, .liberalBNC, created: "2028-07-01", year: 2028)
+        XCTAssertEqual(leap.limit, euros(42_028))   // 184 jours sur 366
+    }
+
+    func testLesAlertesSuiventLeSeuilReduit() {
+        let engine = Engine(profile: Profile(activity: .liberalBNC, creation: day("2026-04-01")))
+        func level(_ amount: Int) -> Gauge.Level {
+            engine.gauges(.vatExemption, receipts: [receipt(amount, "2026-06-01")], year: 2026)[0].level
+        }
+        XCTAssertEqual([22_602, 22_603, 28_253, 31_079, 31_080].map(level), [.calm, .near, .reached, .reached, .raisedExceeded])
+    }
+
+    func testProrataEnActiviteMixte() {
+        let engine = Engine(profile: Profile(activity: .servicesBIC, creation: day("2026-04-01")))
+        let gauges = engine.gauges(.microCeiling, receipts: [receipt(100, "2026-05-01", .servicesBIC), receipt(1, "2026-05-01", .vente)], year: 2026)
+        XCTAssertEqual(gauges.map(\.limit), [euros(62_986), euros(153_021)])
+    }
 }

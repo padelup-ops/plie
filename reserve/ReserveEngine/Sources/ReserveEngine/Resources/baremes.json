@@ -3,6 +3,7 @@
     "Tous les chiffres officiels de l'app sont ici, et nulle part ailleurs.",
     "Nouvelle année : copier le dernier bloc de « baremes », changer « valableDu », « verifieLe » et les chiffres qui bougent.",
     "Garder les anciens blocs : un encaissement utilise toujours le barème en vigueur à sa date.",
+    "Recopier les taux publiés, ne jamais les calculer : l'ACRE Cipav n'est pas la moitié du taux plein.",
     "Taux en pour cent, entre guillemets (« 25.6 »). Seuils en euros entiers. Dates AAAA-MM-JJ.",
     "Puis lancer « swift test » : un taux oublié ou mal écrit est signalé."
   ],
@@ -39,7 +40,7 @@
           "servicesBIC": "10.6",
           "artisan": "10.6",
           "liberalBNC": "12.8",
-          "liberalCipav": "11.6"
+          "liberalCipav": "13.4"
         },
         "cotisationsDepuis": {
           "vente": "9.3",
@@ -48,6 +49,16 @@
           "liberalBNC": "19.2",
           "liberalCipav": "17.4"
         }
+      },
+      "taxeConsulaire": {
+        "exonerationJusquA": 5000,
+        "cci": { "vente": "0.015", "services": "0.044" },
+        "cma": {
+          "france": { "vente": "0.22", "services": "0.48" },
+          "alsace": { "vente": "0.29", "services": "0.65" },
+          "moselle": { "vente": "0.37", "services": "0.83" }
+        },
+        "artisanAussiInscritCCI": "0.007"
       },
       "plafondMicro": {
         "vente": 203100,

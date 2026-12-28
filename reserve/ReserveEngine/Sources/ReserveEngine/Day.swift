@@ -26,6 +26,11 @@ public struct Day: Hashable, Comparable, Codable, Sendable {
         self.init(y, m, d)
     }
 
+    /// Un entier qui se trie comme la date, pour l'enregistrement : 20260701.
+    public var key: Int { year * 10_000 + month * 100 + day }
+
+    public init?(key: Int) { self.init(key / 10_000, key / 100 % 100, key % 100) }
+
     public var iso: String { String(format: "%04d-%02d-%02d", year, month, day) }
 
     /// Le jour d'une date sur l'appareil. Toujours en calendrier grégorien, même si l'iPhone est réglé sur un autre.

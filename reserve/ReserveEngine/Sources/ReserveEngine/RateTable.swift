@@ -9,6 +9,7 @@ public struct RateTable: Decodable, Sendable {
     public let training: [Activity: Rate]
     public let incomeTax: [Activity: Rate]
     public let acre: Acre
+    public let consularTax: ConsularTax
     public let microCeiling: MicroCeiling
     public let vatExemption: VATExemption
 
@@ -29,6 +30,29 @@ public struct RateTable: Decodable, Sendable {
             case reformDay = "activiteCreeeAvant"
             case ratesBefore = "cotisationsAvant"
             case ratesSince = "cotisationsDepuis"
+        }
+    }
+
+    /// La taxe pour frais de chambre consulaire : CCI pour les commerçants, CMA pour les artisans.
+    public struct ConsularTax: Decodable, Sendable {
+        /// Pas de taxe si le chiffre d'affaires de l'avant-dernière année ne dépasse pas ce montant, en euros.
+        public let exemptUpTo: Int
+        public let commerce: Pair
+        public let craft: [CraftRegion: Pair]
+        /// S'ajoute à la taxe CMA d'un artisan inscrit aussi à la CCI.
+        public let craftAlsoInCCI: Rate
+
+        enum CodingKeys: String, CodingKey {
+            case exemptUpTo = "exonerationJusquA"
+            case commerce = "cci"
+            case craft = "cma"
+            case craftAlsoInCCI = "artisanAussiInscritCCI"
+        }
+
+        public struct Pair: Decodable, Sendable {
+            public let sales: Rate
+            public let services: Rate
+            enum CodingKeys: String, CodingKey { case sales = "vente", services }
         }
     }
 
@@ -57,6 +81,7 @@ public struct RateTable: Decodable, Sendable {
         case training = "formationProfessionnelle"
         case incomeTax = "versementLiberatoire"
         case acre
+        case consularTax = "taxeConsulaire"
         case microCeiling = "plafondMicro"
         case vatExemption = "franchiseTVA"
     }
@@ -70,6 +95,7 @@ public struct RateBook: Sendable {
         case empty
         case notInOrder(Day)
         case missingRate(list: String, activity: Activity, table: Day)
+        case missingRegion(CraftRegion, table: Day)
     }
 
     public init(json: Data) throws {
@@ -90,6 +116,9 @@ public struct RateBook: Sendable {
                     throw Problem.missingRate(list: name, activity: activity, table: table.validFrom)
                 }
             }
+            for region in CraftRegion.allCases where table.consularTax.craft[region] == nil {
+                throw Problem.missingRegion(region, table: table.validFrom)
+            }
         }
     }
 
@@ -104,6 +133,9 @@ public struct RateBook: Sendable {
             fatalError("baremes.json est illisible : \(error)")
         }
     }()
+
+    /// La première année couverte. Une activité créée avant n'a pas besoin de date : l'accueil propose « avant 2026 ».
+    public var firstYear: Int { tables[0].validFrom.year }
 
     /// Le barème en vigueur un jour donné. Après la dernière mise à jour, le plus récent continue de servir ;
     /// avant le premier barème connu, c'est lui qui sert.

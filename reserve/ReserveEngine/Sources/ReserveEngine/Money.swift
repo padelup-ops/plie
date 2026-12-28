@@ -12,6 +12,18 @@ public struct Money: Hashable, Comparable, Codable, Sendable, AdditiveArithmetic
     /// Pour l'affichage (`formatted(.currency(code: "EUR"))`), jamais pour le calcul.
     public var decimal: Decimal { Decimal(cents) / 100 }
 
+    /// Lit ce qui est tapé dans le champ du montant : « 1 234,5 », « 1234.50 », « 12, ». Nil si ce n'est pas un montant,
+    /// s'il a plus de deux décimales ou s'il atteint dix millions d'euros.
+    public init?(typed text: String) {
+        let compact = text.filter { !$0.isWhitespace && $0 != "€" }.replacingOccurrences(of: ",", with: ".")
+        let parts = compact.split(separator: ".", omittingEmptySubsequences: false)
+        guard compact.contains(where: \.isNumber), parts.count <= 2, parts[0].count <= 7,
+              parts.allSatisfy({ $0.allSatisfy { $0.isASCII && $0.isNumber } }) else { return nil }
+        let decimals = parts.count == 2 ? String(parts[1]) : ""
+        guard decimals.count <= 2 else { return nil }
+        cents = (Int(parts[0]) ?? 0) * 100 + (Int(decimals.padding(toLength: 2, withPad: "0", startingAt: 0)) ?? 0)
+    }
+
     public static func + (a: Money, b: Money) -> Money { Money(cents: a.cents + b.cents) }
     public static func - (a: Money, b: Money) -> Money { Money(cents: a.cents - b.cents) }
     public static func < (a: Money, b: Money) -> Bool { a.cents < b.cents }
@@ -47,6 +59,7 @@ public struct Rate: Hashable, Comparable, Codable, Sendable {
     }
 
     public static func < (a: Rate, b: Rate) -> Bool { a.millionths < b.millionths }
+    public static func + (a: Rate, b: Rate) -> Rate { Rate(millionths: a.millionths + b.millionths) }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()

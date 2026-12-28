@@ -25,3 +25,18 @@ public struct Period: Hashable, Sendable {
         return today <= previous.due ? previous : current
     }
 }
+
+extension Engine {
+    /// La prochaine déclaration à faire, sans remonter avant la création de l'activité.
+    public func nextDeclaration(from today: Day) -> Period {
+        let next = Period.nextDue(from: today, frequency: profile.frequency)
+        guard let creation = profile.creation, next.last < creation else { return next }
+        return Period(containing: max(today, creation), frequency: profile.frequency)
+    }
+
+    /// Dans les premiers mois, l'URSSAF peut fixer une première échéance plus tardive : l'app invite à la vérifier.
+    public func isFirstDeadlineUncertain(for period: Period) -> Bool {
+        guard let creation = profile.creation else { return false }
+        return creation.days(until: period.first) < 90
+    }
+}

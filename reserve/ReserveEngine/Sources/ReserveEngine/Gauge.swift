@@ -20,6 +20,8 @@ public struct Gauge: Hashable, Sendable {
     public let limit: Money
     /// Le seuil majoré de la franchise de TVA. Nil pour le plafond micro.
     public let raisedLimit: Money?
+    /// L'année de création, les seuils sont réduits au nombre de jours d'activité. Nil les autres années.
+    public let proratedDays: Int?
 
     /// La part utilisée : 0,8 pour 80 %. Peut dépasser 1.
     public var ratio: Double { Double(used.cents) / Double(limit.cents) }
@@ -39,24 +41,32 @@ extension Engine {
     ///
     /// Services seuls : une jauge, au seuil des services. Vente seule : une jauge, au seuil de la vente. Les deux : deux
     /// jauges, car le total ne doit pas dépasser le seuil de la vente ET les services leur propre seuil.
-    /// Les seuils sont ceux d'une année pleine : pas de prorata la première année.
+    /// L'année de création, chaque seuil est multiplié par les jours d'activité (création et 31 décembre compris) sur
+    /// les jours de l'année, et arrondi à l'euro.
     public func gauges(_ kind: Gauge.Kind, receipts: some Sequence<Receipt>, year: Int) -> [Gauge] {
         var services = Money.zero
         var sales = Money.zero
         for receipt in receipts where receipt.day.year == year {
             if receipt.activity.isSale { sales += receipt.amount } else { services += receipt.amount }
         }
-        let table = rates.table(on: Day.lastDay(ofMonth: 12, year: year))
+        let lastDay = Day.lastDay(ofMonth: 12, year: year)
+        let table = rates.table(on: lastDay)
+        let daysInYear = Day.firstDay(ofMonth: 1, year: year).days(until: lastDay) + 1
+        let activeDays = profile.creation.map { $0.year == year ? $0.days(until: lastDay) + 1 : daysInYear } ?? daysInYear
+        let proratedDays = activeDays < daysInYear ? activeDays : nil
+
+        func prorated(_ euros: Int) -> Money { Money(euros: (euros * activeDays * 2 + daysInYear) / (daysInYear * 2)) }
 
         func gauge(_ scope: Gauge.Scope, _ used: Money) -> Gauge {
             switch kind {
             case .microCeiling:
                 let limit = scope == .total ? table.microCeiling.sales : table.microCeiling.services
-                return Gauge(kind: kind, scope: scope, used: used, limit: Money(euros: limit), raisedLimit: nil)
+                return Gauge(kind: kind, scope: scope, used: used, limit: prorated(limit), raisedLimit: nil,
+                             proratedDays: proratedDays)
             case .vatExemption:
                 let threshold = scope == .total ? table.vatExemption.sales : table.vatExemption.services
-                return Gauge(kind: kind, scope: scope, used: used, limit: Money(euros: threshold.base),
-                             raisedLimit: Money(euros: threshold.raised))
+                return Gauge(kind: kind, scope: scope, used: used, limit: prorated(threshold.base),
+                             raisedLimit: prorated(threshold.raised), proratedDays: proratedDays)
             }
         }
 

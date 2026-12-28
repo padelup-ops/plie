@@ -21,6 +21,8 @@ final class RateBookTests: XCTestCase {
     func testFichierLivre() {
         let table = RateBook.bundled.table(on: day("2026-06-15"))
         XCTAssertEqual(table.validFrom, day("2026-01-01"))
+        XCTAssertEqual(table.consularTax.exemptUpTo, 5000)
+        XCTAssertEqual(RateBook.bundled.firstYear, 2026)
         for table in RateBook.bundled.tables {
             XCTAssertGreaterThan(table.microCeiling.sales, table.microCeiling.services)
             for threshold in [table.vatExemption.sales, table.vatExemption.services] {
@@ -74,6 +76,13 @@ final class RateBookTests: XCTestCase {
             rates["artisan"] = "21,2 %"
             tables[0]["cotisations"] = rates
         })
+        XCTAssertThrowsError(try book { tables in
+            var tax = tables[0]["taxeConsulaire"] as! [String: Any]
+            var craft = tax["cma"] as! [String: Any]
+            craft["moselle"] = nil
+            tax["cma"] = craft
+            tables[0]["taxeConsulaire"] = tax
+        }) { XCTAssertEqual($0 as? RateBook.Problem, .missingRegion(.moselle, table: day("2026-01-01"))) }
         XCTAssertThrowsError(try book { $0[0]["valableDu"] = "2026-02-30" })
     }
 
@@ -86,6 +95,16 @@ final class RateBookTests: XCTestCase {
         XCTAssertEqual(Rate(percent: "25.6")?.percent, Decimal(string: "25.6"))
         for wrong in ["", ".", "25.", ".5", "-1", "+1", "101", "100.1", "1.2.3", "25.6 %", "0.00001", "vingt"] {
             XCTAssertNil(Rate(percent: wrong), wrong)
+        }
+    }
+
+    func testMontantTape() {
+        for (text, cents) in [("1000", 1000_00), ("1 234,5", 1234_50), ("1234.56", 1234_56), ("12,", 12_00), (",5", 50),
+                              ("0", 0), ("9999999,99", 9_999_999_99), ("1\u{202F}000 €", 1000_00)] {
+            XCTAssertEqual(Money(typed: text), Money(cents: cents), text)
+        }
+        for wrong in ["", " ", ",", "-5", "1,234", "1,2,3", "10000000", "abc", "1e3"] {
+            XCTAssertNil(Money(typed: wrong), wrong)
         }
     }
 }

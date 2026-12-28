@@ -39,6 +39,19 @@ final class PeriodTests: XCTestCase {
         XCTAssertEqual(Period.nextDue(from: day("2027-01-05"), frequency: .monthly).first, day("2026-12-01"), "passage d'année")
     }
 
+    func testPasDeDeclarationAvantLaCreation() {
+        func engine(_ created: String?) -> Engine { Engine(profile: Profile(activity: .liberalBNC, creation: created.map(day))) }
+        let today = day("2026-12-28")
+        XCTAssertEqual(engine(nil).nextDeclaration(from: today).first, day("2026-11-01"))
+        XCTAssertEqual(engine("2026-11-30").nextDeclaration(from: today).first, day("2026-11-01"))
+        XCTAssertEqual(engine("2026-12-01").nextDeclaration(from: today).first, day("2026-12-01"))
+
+        let november = Period(containing: day("2026-11-15"), frequency: .monthly)
+        XCTAssertTrue(engine("2026-10-01").isFirstDeadlineUncertain(for: november))
+        XCTAssertFalse(engine("2026-08-01").isFirstDeadlineUncertain(for: november))
+        XCTAssertFalse(engine(nil).isFirstDeadlineUncertain(for: november))
+    }
+
     func testChiffreDAffairesADeclarer() {
         let engine = Engine(profile: Profile(activity: .liberalBNC, frequency: .quarterly))
         let receipts = [receipt(999, "2026-09-30"), receipt(100, "2026-10-01"), receipt(20, "2026-12-31"),
@@ -52,6 +65,9 @@ final class PeriodTests: XCTestCase {
         XCTAssertNotNil(Day(2028, 2, 29))
         XCTAssertNil(Day(2026, 13, 1))
         XCTAssertNil(Day(iso: "2026-7-1"))
+        XCTAssertEqual(day("2026-07-01").key, 20_260_701)
+        XCTAssertEqual(Day(key: 20_260_701), day("2026-07-01"))
+        XCTAssertNil(Day(key: 20_260_231))
         XCTAssertEqual(day("2026-12-31").days(until: day("2027-01-01")), 1)
         XCTAssertEqual(day("2028-02-28").days(until: day("2028-03-01")), 2)
         XCTAssertEqual(day("2026-01-01").days(until: day("2027-01-01")), 365)
