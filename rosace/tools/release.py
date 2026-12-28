@@ -460,6 +460,8 @@ if build:
     number = build["attributes"].get("version")
     step(f"build {number} choisi pour la version", call("PATCH", f"/v1/appStoreVersions/{vid}/relationships/build",
          {"data": {"type": "builds", "id": build["id"]}}))
+    beta = call("GET", f"/v1/builds/{build['id']}/buildBetaDetail").get("data") or {}
+    print("TESTFLIGHT build", number, "| testeurs internes :", (beta.get("attributes") or {}).get("internalBuildState") or "illisible")
     if build["attributes"].get("usesNonExemptEncryption") is None:
         # Comme dans Info.plist : l'app n'utilise aucun chiffrement soumis à déclaration.
         step("build : pas de chiffrement soumis à déclaration", call("PATCH", f"/v1/builds/{build['id']}", {"data": {
