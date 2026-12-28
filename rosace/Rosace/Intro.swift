@@ -127,11 +127,12 @@ struct IntroView: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .opacity(index == scene ? 1 : 0)
-                .offset(y: index == scene || calm ? 0 : (index < scene ? -8 : 8))
+                .offset(y: index == scene || calm ? 0 : (index < scene ? -10 : 12))
+                // L'ancien titre s'efface d'abord, le nouveau monte ensuite : jamais deux textes l'un sur l'autre.
+                .animation(index == scene ? .easeOut(duration: 0.34).delay(0.13) : .easeIn(duration: 0.13), value: scene)
                 .accessibilityHidden(index != scene)
             }
         }
-        .animation(.easeInOut(duration: 0.3), value: scene)
         .frame(maxWidth: 360)
         .padding(.horizontal, 24)
     }
