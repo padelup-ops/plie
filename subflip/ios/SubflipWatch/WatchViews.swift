@@ -206,6 +206,8 @@ struct MonthPage: View {
                         .offset(x: drag)
                         .transition(.opacity)
                 }
+                // La dernière colonne ne passe pas sous les points de défilement.
+                .padding(.trailing, 9)
                 .contentShape(Rectangle())
                 .gesture(
                     DragGesture(minimumDistance: 14)
@@ -345,8 +347,20 @@ struct PaymentRow: View {
     let price: Bool
 
     var body: some View {
-        HStack(spacing: 9) {
-            CoinView(payment: payment, size: 32)
+        if price {
+            // Le prix à droite s'il y a la place, sinon avec la date.
+            ViewThatFits(in: .horizontal) {
+                row(price: true)
+                row(price: false)
+            }
+        } else {
+            row(price: false)
+        }
+    }
+
+    private func row(price: Bool) -> some View {
+        HStack(spacing: 8) {
+            CoinView(payment: payment, size: 30)
             VStack(alignment: .leading, spacing: 0) {
                 Text(payment.name)
                     .font(.system(size: 16, weight: .semibold))
@@ -355,7 +369,7 @@ struct PaymentRow: View {
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if price {
@@ -402,6 +416,7 @@ struct PaymentPage: View {
                 }
                 .padding(.top, 16)
             }
+            .padding(.horizontal, 10)
             .foregroundStyle(on)
             .frame(maxWidth: .infinity)
         }

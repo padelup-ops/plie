@@ -66,8 +66,8 @@ struct ComplicationView: View {
     @ViewBuilder
     private func rectangular(_ state: WidgetData.State, _ next: Payment?) -> some View {
         if let next = next {
-            HStack(spacing: 8) {
-                CoinView(payment: next, size: 36, onFace: true)
+            HStack(spacing: 7) {
+                CoinView(payment: next, size: 34, onFace: true)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(next.name)
                         .font(.system(size: 16, weight: .semibold))
@@ -79,7 +79,7 @@ struct ComplicationView: View {
                         .foregroundStyle(.secondary)
                 }
                 .lineLimit(1)
-                .minimumScaleFactor(0.75)
+                .minimumScaleFactor(0.65)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         } else {

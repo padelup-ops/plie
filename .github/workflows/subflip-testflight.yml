@@ -32,7 +32,8 @@ on:
         default: "macos-26"
 
 concurrency:
-  group: subflip-testflight-${{ github.ref }}
+  # Un envoi demandé à la main et une vérification de la branche peuvent tourner en même temps.
+  group: subflip-testflight-${{ github.ref }}-${{ inputs.send || 'no' }}
   cancel-in-progress: true
 
 jobs:

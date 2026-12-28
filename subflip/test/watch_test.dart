@@ -125,6 +125,8 @@ void main() {
     testWidgets('redessiner les pièces', skip: !redo, (tester) async {
       const size = 120;
       await tester.runAsync(() async {
+        // Sans la police, les initiales (« Cc » pour Adobe) seraient des rectangles.
+        await loadFonts();
         Directory(coins).createSync(recursive: true);
         for (final service in loadCatalog().all) {
           final recorder = ui.PictureRecorder();
