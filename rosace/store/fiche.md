@@ -49,12 +49,9 @@ serveur, ni mesure d'audience ; tout est écrit dans un fichier du téléphone (
 | Adresse de la politique de confidentialité | `https://rosace-app.netlify.app/fr/privacy.html` (anglais : `/en/privacy.html`, japonais : `/ja/privacy.html`) |
 | Adresse d'assistance | `https://rosace-app.netlify.app/fr/` (anglais : `/en/`, japonais : `/ja/`) |
 
-Les pages sont celles de `rosace/site`, déposées sur Netlify (projet `rosace-app`). **À faire une fois** : le
-compte Netlify protège maintenant les nouveaux projets par une connexion (réglage du compte « protection par
-connexion de l'équipe », appliqué à tous les déploiements), donc ces pages demandent encore de se connecter.
-Pour les ouvrir à tous, il faut lever cette protection sur le projet `rosace-app` (dans Netlify, réglages du
-projet, partie accès des visiteurs). Tant que ce n'est pas fait, `tools/links.py` n'écrit pas ces adresses dans
-la fiche (il vérifie d'abord que la page répond) et Apple refuserait l'app à l'examen.
+Les pages sont celles de `rosace/site`, déposées sur Netlify (projet `rosace-app`) et ouvertes à tous. Le compte
+Netlify protège par une connexion chaque nouveau projet : cette protection a été levée pour `rosace-app`
+seulement. `tools/links.py` vérifie que chaque page répond avant d'écrire son adresse dans la fiche.
 
 Autorisations demandées par l'app, toutes facultatives :
 

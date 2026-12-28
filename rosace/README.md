@@ -7,7 +7,7 @@ l'écran.
 
 - Identifiant : `com.padelup.rosace` · gratuite, sans compte, sans serveur : tout reste sur l'appareil.
 - Langues : français, anglais, japonais.
-- Assistance et confidentialité : https://rosace-app.netlify.app (pages de `site/` ; encore derrière une connexion, voir `store/fiche.md`, partie 5).
+- Assistance et confidentialité : https://rosace-app.netlify.app (pages de `site/`).
 
 L'app est écrite en SwiftUI, sans dépendance. Elle a été refaite de zéro à partir de quatre captures de
 présentation d'une app perdue : le code, le nom et l'icône sont nouveaux ; les données de l'ancienne app ne
