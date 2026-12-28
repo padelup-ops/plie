@@ -7,6 +7,7 @@ struct SettingsScreen: View {
     let home: Home
     let homes: [Home]
     let select: (Home) -> Void
+    let delete: (Home) -> Void
 
     enum Route: Hashable { case home, lease, rent, revision, landlord, signature }
 
@@ -61,7 +62,10 @@ struct SettingsScreen: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fermer") { dismiss() } } }
             .navigationDestination(for: Route.self) { route in
                 switch route {
-                case .home: HomeEditor(home: home) { dismiss() }
+                case .home: HomeEditor(home: home) {
+                    dismiss()
+                    delete(home)
+                }
                 case .lease: if let lease { LeaseEditor(lease: lease) }
                 case .rent: if let lease { RentEditor(lease: lease) }
                 case .revision: if let lease { RevisionScreen(lease: lease, home: home) }
@@ -70,7 +74,11 @@ struct SettingsScreen: View {
                 }
             }
             .sheet(isPresented: $addsHome) {
-                if let landlord = home.landlord { SetupFlow(mode: .home(landlord)) { addsHome = false } }
+                if let landlord = home.landlord { SetupFlow(mode: .home(landlord)) { added in
+                    addsHome = false
+                    select(added)
+                    dismiss()
+                } }
             }
         }
         .tint(Theme.accent)
@@ -124,15 +132,14 @@ private enum Help {
 
 private struct HomeEditor: View {
     let home: Home
-    let deleted: () -> Void
-    @Environment(\.modelContext) private var context
+    let delete: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var address: Address
     @State private var asksDeletion = false
 
-    init(home: Home, deleted: @escaping () -> Void) {
+    init(home: Home, delete: @escaping () -> Void) {
         self.home = home
-        self.deleted = deleted
+        self.delete = delete
         _address = State(initialValue: home.address)
     }
 
@@ -147,11 +154,7 @@ private struct HomeEditor: View {
             Button("Supprimer ce logement", role: .destructive) { asksDeletion = true }.frame(minHeight: 44)
         }
         .confirmationDialog("Supprimer ce logement ?", isPresented: $asksDeletion, titleVisibility: .visible) {
-            Button("Supprimer le logement et ses quittances", role: .destructive) {
-                deleted()
-                context.delete(home)
-                try? context.save()
-            }
+            Button("Supprimer le logement et ses quittances", role: .destructive, action: delete)
         } message: { Text("Le bail, les versements et tous les documents seront effacés. Envoyez-vous d'abord ceux à garder.") }
     }
 }
@@ -198,7 +201,7 @@ private struct LeaseEditor: View {
         }
         .sheet(isPresented: $addsTenant) {
             if let home = lease.home {
-                SetupFlow(mode: .tenant(home)) {
+                SetupFlow(mode: .tenant(home)) { _ in
                     addsTenant = false
                     dismiss()
                 }

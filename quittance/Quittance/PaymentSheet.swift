@@ -122,6 +122,7 @@ struct PaymentSheet: View {
         // Le versement est noté. S'il manque une information, l'accueil proposera d'établir le document ensuite.
         willIssue()
         _ = try? lease.issueDocument(for: month, on: max(today, Day(date)))
+        try? lease.modelContext?.save()
         dismiss()
     }
 }

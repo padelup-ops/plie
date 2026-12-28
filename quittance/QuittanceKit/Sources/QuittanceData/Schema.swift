@@ -105,12 +105,15 @@ public enum QuittanceSchemaV1: VersionedSchema {
         var fromISO: String
         var rentCents: Int
         var chargesCents: Int
+        /// De deux loyers qui commencent le même jour, le dernier saisi compte.
+        var addedAt: Date
         public var lease: Lease?
 
         public init(from day: Day, rent: Money, charges: Money) {
             fromISO = day.iso
             rentCents = rent.cents
             chargesCents = charges.cents
+            addedAt = Date()
         }
     }
 

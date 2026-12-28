@@ -13,7 +13,7 @@ extension Lease {
 
     /// Le loyer en vigueur un jour donné.
     public func rentStep(on day: Day) -> RentStep? {
-        let steps = rentSteps.sorted { $0.fromISO < $1.fromISO }
+        let steps = rentSteps.sorted { ($0.fromISO, $0.addedAt) < ($1.fromISO, $1.addedAt) }
         return steps.last { $0.from <= day } ?? steps.first
     }
 
@@ -75,13 +75,19 @@ extension Lease {
     }
 
     /// Efface le dernier versement noté, avec les documents établis depuis : ils attesteraient une somme jamais reçue.
+    /// Sans autre versement, le mois redevient comme neuf : il reprend le loyer et l'aide du bail.
     public func cancelLastPayment(for month: RentPeriod) {
-        guard let record = record(for: month), let last = record.payments.max(by: { $0.recordedAt < $1.recordedAt }) else { return }
-        for document in documents where document.month == month.fullMonth && document.createdAt >= last.recordedAt {
+        guard let record = record(for: month) else { return }
+        let last = record.payments.max { $0.recordedAt < $1.recordedAt }
+        for document in documents where document.month == month.fullMonth && document.createdAt >= last?.recordedAt ?? .distantPast {
             remove(document)
         }
         record.payments.removeAll { $0 === last }
-        modelContext?.delete(last)
+        if let last { modelContext?.delete(last) }
+        if record.payments.isEmpty {
+            months.removeAll { $0 === record }
+            modelContext?.delete(record)
+        }
     }
 
     private func remove(_ document: IssuedDocument) {

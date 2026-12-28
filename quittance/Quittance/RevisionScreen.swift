@@ -10,7 +10,8 @@ struct RevisionScreen: View {
     @State private var usesManual = false
     @State private var manualNew = ""
     @State private var manualOld = ""
-    @State private var effective = Date()
+    /// Le premier loyer au nouveau montant. Toujours un mois entier : la quittance n'a pas à couper un mois en deux.
+    @State private var effective: RentPeriod?
     @State private var letter: AppDocument?
     @State private var problem: String?
 
@@ -35,7 +36,6 @@ struct RevisionScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             if lease.referenceQuarter == nil { lease.referenceQuarter = defaultQuarter }
-            effective = earliestEffectiveDate.date()
         }
         .sheet(item: $letter) { DocumentScreen(document: $0) }
         .alert("La lettre n'a pas été établie", isPresented: .init(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
@@ -178,8 +178,11 @@ struct RevisionScreen: View {
                     row("IRL du \(outlook.oldQuarter.text)") { Text(revision.oldIndex.text).monospacedDigit() }.padding(.vertical, 6)
                 }
                 FieldDivider()
-                DatePicker("Appliqué à partir du", selection: $effective, in: earliest(outlook).date()..., displayedComponents: .date)
-                    .padding(.vertical, 6)
+                row("À partir du loyer de") {
+                    Picker("À partir du loyer de", selection: .init(get: { effective ?? months(outlook)[0] }, set: { effective = $0 })) {
+                        ForEach(months(outlook), id: \.self) { Text($0.monthText).tag($0) }
+                    }
+                }
             }
             if isPublished(outlook) {
                 Button(usesManual ? "Reprendre les indices de l'Insee" : "Saisir les indices à la main") { withAnimation { usesManual.toggle() } }
@@ -212,16 +215,18 @@ struct RevisionScreen: View {
         .padding(.vertical, 12)
     }
 
-    private func earliest(_ outlook: RevisionOutlook) -> Day { max(outlook.dueOn, today) }
-
-    /// Le premier du mois prochain : un loyer entier au nouveau montant.
-    private var earliestEffectiveDate: Day {
-        today.day == 1 ? today : RentPeriod(containing: today).next.first
+    /// Les prochains mois entiers à partir desquels la révision peut s'appliquer.
+    private func months(_ outlook: RevisionOutlook) -> [RentPeriod] {
+        let earliest = max(outlook.dueOn, today)
+        let month = RentPeriod(containing: earliest)
+        let first = earliest == month.first ? month : month.next
+        return [first, first.next, first.next.next]
     }
 
     private func establish(_ revision: Revision, _ outlook: RevisionOutlook) {
         do {
-            let issued = try lease.revise(revision, dueOn: outlook.dueOn, effectiveOn: Day(effective), issuedOn: today)
+            let issued = try lease.revise(revision, dueOn: outlook.dueOn, effectiveOn: (effective ?? months(outlook)[0]).first, issuedOn: today)
+            try lease.modelContext?.save()
             letter = AppDocument(issued)
         } catch {
             problem = message(for: error)

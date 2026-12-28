@@ -37,21 +37,34 @@ enum Today {
 
 struct RootView: View {
     @Query(sort: \Home.addedAt) private var homes: [Home]
+    @Environment(\.modelContext) private var context
     @State private var selected: PersistentIdentifier?
+    /// Le logement qu'on supprime : on quitte ses écrans d'abord, on efface ensuite.
+    @State private var leaving: PersistentIdentifier?
 
     var body: some View {
+        let shown = homes.filter { $0.persistentModelID != leaving }
         ZStack {
             Theme.ground.ignoresSafeArea()
-            if let home = homes.first(where: { $0.persistentModelID == selected }) ?? homes.first {
-                HomeScreen(home: home, homes: homes) { selected = $0.persistentModelID }
+            if let home = shown.first(where: { $0.persistentModelID == selected }) ?? shown.first {
+                HomeScreen(home: home, homes: shown, select: { selected = $0.persistentModelID }, delete: delete)
                     .id(home.persistentModelID)
                     .transition(.opacity)
-            } else {
+            } else if homes.isEmpty {
                 OnboardingScreen().transition(.opacity)
             }
         }
         .animation(.default, value: homes.isEmpty)
         .tint(Theme.accent)
-        .fontDesign(.default)
+    }
+
+    private func delete(_ home: Home) {
+        leaving = home.persistentModelID
+        Task {
+            try? await Task.sleep(for: .seconds(0.7))
+            context.delete(home)
+            try? context.save()
+            leaving = nil
+        }
     }
 }

@@ -155,6 +155,21 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(copy.documents.count, 1)
     }
 
+    /// Le loyer était faux : on annule, on corrige, et le mois prend le bon montant.
+    func testACancelledMonthTakesTheCorrectedRent() throws {
+        let lease = try makeLease()
+        try lease.receive(on: day("2026-12-05"), for: december)
+        _ = try lease.issueDocument(for: december, on: day("2026-12-05"))
+        try context.save()
+        lease.cancelLastPayment(for: december)
+        lease.setRent(Money(euros: 610), charges: Money(euros: 80), from: december)
+        let copy = try reloaded()
+        XCTAssertEqual(copy.settlement(for: december), .unpaid)
+        XCTAssertEqual(copy.due(for: december)?.total, Money(euros: 690))
+        XCTAssertTrue(copy.documents.isEmpty)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<MonthRecord>()), 0)
+    }
+
     func testShownMonths() throws {
         let lease = try makeLease()
         XCTAssertEqual(lease.shownMonths(upTo: day("2026-12-28")).map(\.month), [12, 11, 10])

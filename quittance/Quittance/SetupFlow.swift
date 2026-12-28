@@ -4,7 +4,7 @@ import SwiftData
 import SwiftUI
 
 struct OnboardingScreen: View {
-    var body: some View { SetupFlow(mode: .first) {} }
+    var body: some View { SetupFlow(mode: .first) { _ in } }
 }
 
 /// Une question par écran. Sert au premier lancement, à l'ajout d'un logement et au changement de locataire.
@@ -13,10 +13,11 @@ struct SetupFlow: View {
     enum Step: Int { case landlord, home, tenants, rent, lease, signature }
 
     let mode: Mode
-    let done: () -> Void
+    let done: (Home) -> Void
 
     @Environment(\.modelContext) private var context
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dismiss) private var dismiss
     @State private var index = 0
     @State private var forward = true
     @State private var name = ""
@@ -37,6 +38,11 @@ struct SetupFlow: View {
 
     private var step: Step { steps[index] }
     private var isLast: Bool { index == steps.count - 1 }
+    /// Au premier lancement, il n'y a rien derrière la première question.
+    private var canGoBack: Bool {
+        if case .first = mode { return index > 0 }
+        return true
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -62,13 +68,13 @@ struct SetupFlow: View {
 
     private var progress: some View {
         HStack(spacing: 10) {
-            Button { go(-1) } label: {
-                Image(systemName: "chevron.left").font(.body.weight(.bold)).frame(width: 44, height: 44).contentShape(.rect)
+            Button { index == 0 ? dismiss() : go(-1) } label: {
+                Image(systemName: index == 0 ? "xmark" : "chevron.left").font(.body.weight(.bold)).frame(width: 44, height: 44).contentShape(.rect)
             }
             .foregroundStyle(Theme.accent)
-            .opacity(index == 0 ? 0 : 1)
-            .disabled(index == 0)
-            .accessibilityLabel("Question précédente")
+            .opacity(canGoBack ? 1 : 0)
+            .disabled(!canGoBack)
+            .accessibilityLabel(index == 0 ? "Annuler" : "Question précédente")
             HStack(spacing: 4) {
                 ForEach(steps.indices, id: \.self) { Capsule().fill($0 <= index ? Theme.accent : Theme.line).frame(height: 4) }
             }
@@ -143,25 +149,23 @@ struct SetupFlow: View {
         let newLease = Lease(
             tenants: tenants.filter { !$0.isBlank }, start: start, trackedFrom: RentPeriod(containing: Today.day).first, rent: amounts.rent,
             charges: amounts.charges, chargesKind: rent.chargesKind, housingAid: amounts.aid, dueDay: lease.dueDay, years: lease.years)
+        let home: Home
         switch mode {
         case .first:
             let landlord = Landlord(name: name, address: landlordAddress)
             if !signature.isEmpty { landlord.signature = signature }
             context.insert(landlord)
-            add(newLease, to: landlord)
+            home = Home(address: homeAddress)
+            landlord.homes.append(home)
         case .home(let landlord):
-            add(newLease, to: landlord)
-        case .tenant(let home):
-            home.leases.append(newLease)
+            home = Home(address: homeAddress)
+            landlord.homes.append(home)
+        case .tenant(let existing):
+            home = existing
         }
+        home.leases.append(newLease)
         try? context.save()
-        done()
-    }
-
-    private func add(_ lease: Lease, to landlord: Landlord) {
-        let home = Home(address: homeAddress)
-        landlord.homes.append(home)
-        home.leases.append(lease)
+        done(home)
     }
 
     #if DEBUG

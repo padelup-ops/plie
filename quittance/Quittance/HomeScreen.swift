@@ -7,6 +7,7 @@ struct HomeScreen: View {
     let home: Home
     let homes: [Home]
     let select: (Home) -> Void
+    let delete: (Home) -> Void
 
     /// Un mois d'un bail : un logement peut avoir eu plusieurs locataires.
     struct Entry: Hashable, Identifiable {
@@ -71,7 +72,7 @@ struct HomeScreen: View {
         }
         .sheet(item: $sheet) { sheet in
             switch sheet {
-            case .settings: SettingsScreen(home: home, homes: homes, select: select)
+            case .settings: SettingsScreen(home: home, homes: homes, select: select, delete: delete)
             case .payment(let entry):
                 PaymentSheet(lease: entry.lease, month: entry.month, today: today) { printing = entry }
             case .document(let document): DocumentScreen(document: document)
@@ -232,6 +233,7 @@ private struct MonthPanel: View {
         do {
             printing = entry
             _ = try lease.issueDocument(for: month, on: today)
+            try lease.modelContext?.save()
         } catch {
             printing = nil
             problem = message(for: error)
@@ -298,7 +300,7 @@ private struct AmountBlock: View {
         case .paid(let day, let surplus):
             let paid = day.map { "Reçu le \($0.text)" } ?? "Réglé par l'aide au logement"
             return surplus > .zero ? "\(paid), \(surplus.text) en trop" : paid
-        case .partial(let paid, _): return "Restent dus, \(paid.text) déjà reçus"
+        case .partial(let paid, _): return "Reste dû, après \(paid.text) reçus"
         case .unpaid:
             if dueDate == today { return "Attendu aujourd'hui" }
             return dueDate < today ? "Attendu depuis le \(dueDate.text)" : "Attendu le \(dueDate.text)"
