@@ -32,7 +32,8 @@ le film et le parcourir image par image ; `?lang=en` ou `?lang=ja` change la lan
 | Fichier | Rôle |
 | --- | --- |
 | `film.js` | l'image : chaque image est calculée à partir de son numéro (`T` donne tous les instants) |
-| `sound.py` | la bande-son, synthétisée ; ses instants reprennent ceux de `T` |
+| `sound.py` | la bande-son, faite de vrais enregistrements ; ses instants reprennent ceux de `T` |
+| `sons/` | les prises : piano, cordes, cartes, papier, souris (licence CC0, voir `sons/SOURCES.md`) |
 | `edit.json`, `cues.json` | le plan de montage et les points de synchronisation, pour le contrôle |
 | `prepare.py` | réduit les captures et mesure dans l'image la place des boutons (`shots/geo.js`) |
 | `shots/fr`, `shots/en`, `shots/ja` | les captures de l'app, par langue |
@@ -59,12 +60,13 @@ même durée, le même nombre d'images et la même bande-son) :
 | | |
 | --- | --- |
 | Image | H.264, 1920 × 1080, 60 images par seconde, 1 440 images, 24 s, couleurs BT.709 |
-| Son | AAC stéréo, 48 kHz, −14,6 LUFS, crête vraie −3,6 dBTP, calé sur l'image (décalage 0 ms) |
+| Son | AAC stéréo, 48 kHz, environ −16 LUFS, crête vraie −2,3 dBTP, calé sur l'image (décalage 0 ms) |
 | Défauts cherchés | aucune image doublée, aucun saut d'horodatage, aucun éclair isolé, aucune erreur |
 
 Regardé à l'œil : une planche d'images sur toute la durée, et les moments clés dans les trois langues
 (la rosace qui sort du bouton, le secteur survolé, le pointeur qui arrive sur « Liste », le billet, le dépliage,
-le nom). **Le son n'a pas été écouté** : seuls ses niveaux sont mesurés. À écouter avant de publier le film.
+le nom). **Le son n'a pas été écouté** : seuls ses niveaux, sa justesse et l'absence de coups
+parasites sont mesurés. À écouter avant de publier le film.
 
 Fichiers dans `out/` : `rosace-film.mp4` (français), `rosace-film-en.mp4`, `rosace-film-ja.mp4`,
 `rosace-film-720.mp4` (version légère, 1280 × 720 à 30 images par seconde) et `poster.jpg` (image d'attente).
@@ -73,4 +75,5 @@ Fichiers dans `out/` : `rosace-film.mp4` (français), `rosace-film-en.mp4`, `ros
 
 - Méthode et outils de rendu, de mixage et de contrôle : Cinetic Studio (licence MIT).
 - Polices : Inter, Inter Display et Noto Sans JP (licence OFL).
-- Musique et sons : écrits et synthétisés pour ce film par `sound.py`. Aucun enregistrement, aucun échantillon.
+- Musique : écrite pour ce film, jouée note par note avec des prises de piano, de violoncelles et de violons.
+- Bruitages : cartes, livre, papier, souris, enregistrés par Kenney et Ben Burnes. Tout est en CC0 (`sons/SOURCES.md`).
