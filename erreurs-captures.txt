@@ -1,0 +1,66 @@
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ferme-fr-01-mois.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ferme-en-01-mois.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ferme-ja-01-mois.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ferme-fr-02-liste.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ferme-en-02-liste.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ferme-ja-02-liste.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ferme-fr-03-roue.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ferme-en-03-roue.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ferme-ja-03-roue.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ferme-fr-04-pave.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ferme-en-04-pave.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ferme-ja-04-pave.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ferme-fr-05-image.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ferme-en-05-image.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ferme-ja-05-image.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ouvert-fr-01-accueil.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ouvert-en-01-accueil.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ouvert-ja-01-accueil.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ouvert-fr-02-detail.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ouvert-en-02-detail.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ouvert-ja-02-detail.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ouvert-fr-03-jour.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ouvert-en-03-jour.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ouvert-ja-03-jour.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: A3FB0061-E10A-46A6-A7A0-CD9375062865 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-01-mois.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: A3FB0061-E10A-46A6-A7A0-CD9375062865 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-en-01-mois.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: A3FB0061-E10A-46A6-A7A0-CD9375062865 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-ja-01-mois.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: A3FB0061-E10A-46A6-A7A0-CD9375062865 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-02-liste.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: A3FB0061-E10A-46A6-A7A0-CD9375062865 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-en-02-liste.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: A3FB0061-E10A-46A6-A7A0-CD9375062865 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-ja-02-liste.png
