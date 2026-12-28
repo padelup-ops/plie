@@ -1,0 +1,4 @@
+2026-12-28 22:36:34.055 xcodebuild[12581:40801] [MT] IDEDistribution: -[IDEDistributionLogging _createLoggingBundleAtPath:]: Created bundle at path "/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/Runner_2026-12-28_22-36-34.050.xcdistributionlogs".
+Exported Runner to: /Users/runner/work/_temp/local
+** EXPORT SUCCEEDED **
+

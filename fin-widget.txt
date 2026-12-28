@@ -1,0 +1,33 @@
+ok  états du widget
+ok  widget : 100 jours comparés à l'app
+ok  widget_fr : 100 jours comparés à l'app
+ok  états du widget
+ok  widget : 100 jours comparés à l'app
+ok  widget_fr : 100 jours comparés à l'app
+image  small.png  474x474
+image  small_141.png  423x423
+image  small_148.png  444x444
+image  small_170.png  510x510
+image  medium.png  1014x474
+image  medium_141.png  876x423
+image  medium_148.png  963x444
+image  medium_170.png  1092x510
+image  medium_fr_141.png  876x423
+image  medium_fr_148.png  963x444
+image  small_today.png  474x474
+image  medium_end.png  1014x474
+image  small_fr.png  474x474
+image  medium_fr.png  1014x474
+image  small_long.png  444x444
+image  medium_long.png  963x444
+image  small_dark.png  474x474
+image  medium_dark.png  1014x474
+image  medium_long_dark.png  1014x474
+image  locked_small.png  474x474
+image  locked_medium.png  1014x474
+image  locked_small_fr.png  444x444
+image  locked_dark.png  474x474
+image  empty_small.png  474x474
+image  empty_medium.png  1014x474
+image  setup.png  474x474
+image  stale.png  1014x474

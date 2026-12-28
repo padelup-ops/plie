@@ -1,0 +1,4 @@
+widget : com.padelup.subflip.widget, version 1.2.0 (34), iOS 17.0 et plus, 143 dessins
+montre : com.padelup.subflip.watchkitapp, version 1.2.0 (34), watchOS 10.0 et plus, avec ses complications
+droits posés : l'app et le widget partagent leur trousseau
+app signée : l'app, le widget, la montre et ses complications ont le groupe de trousseau
