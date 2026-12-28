@@ -46,7 +46,7 @@ struct IntroView: View {
             layout {
                 stage
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.top, side ? 0 : screen.headerTop + 10)
+                    .padding(.top, side ? 0 : screen.headerTop + (screen.cornerCamera == nil && screen.size.height < 720 ? 36 : 10))
                     .accessibilityHidden(true)
                 VStack(spacing: 0) {
                     if side { Spacer(minLength: 0) }
@@ -162,8 +162,9 @@ struct IntroView: View {
     }
 
     private var skip: some View {
-        // En haut à droite, à côté de l'appareil photo s'il y en a un dans ce coin.
-        let edge: CGFloat = screen.wide ? (screen.duo ? 100 : 24) : max(20, screen.headerTrailing + 4)
+        // En haut à droite ; à gauche sur l'iPhone Duo fermé, où l'appareil photo occupe ce coin.
+        let left = !screen.wide && screen.cornerCamera != nil
+        let edge: CGFloat = screen.wide && screen.duo ? 100 : 20
         return Tap({ finish() }) {
             Text(L("Passer"))
                 .font(Theme.font(15.5, .medium))
@@ -175,8 +176,8 @@ struct IntroView: View {
         .allowsHitTesting(scene < IntroView.count - 1)
         .accessibilityHidden(scene == IntroView.count - 1)
         .animation(.easeOut(duration: 0.2), value: scene)
-        .frame(maxWidth: .infinity, alignment: .trailing)
-        .padding(.trailing, edge)
+        .frame(maxWidth: .infinity, alignment: left ? .leading : .trailing)
+        .padding(left ? .leading : .trailing, edge)
         .padding(.top, screen.headerTop)
     }
 
