@@ -1,5 +1,7 @@
 // Photographie fiche.html : une image de la fiche App Store par appel de window.shot(...).
-//   node rendu.js <dossier des captures> [inspect]
+//   node rendu.js <dossier des captures> [inspect | site | all | fr-1,duo-en-2…] [dossier de sortie]
+// Sans dossier de sortie, les images vont dans holofold/store, d'où la mise en production les envoie.
+// Un sous-dossier « en » des captures remplace, pour l'anglais, celles où l'app montre du texte.
 // Rien n'est servi sur le réseau : chaque adresse http://fiche.local/... est lue sur le disque.
 const { chromium } = require('playwright')
 const fs = require('fs')
@@ -9,7 +11,7 @@ const HERE = __dirname
 const ROOT = path.join(HERE, '..', '..', '..')
 const RAW = path.resolve(process.argv[2] || '.')
 const MODE = process.argv[3] || 'all'
-const OUT = path.join(HERE, '..', '..', 'store')
+const OUT = process.argv[4] && MODE !== 'site' ? path.resolve(process.argv[4]) : path.join(HERE, '..', '..', 'store')
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.glb': 'model/gltf-binary',
   '.woff2': 'font/woff2', '.json': 'application/json', '.jpg': 'image/jpeg' }
 const MOUNTS = [
@@ -20,9 +22,14 @@ const MOUNTS = [
   ['/', HERE],
 ]
 
-function capture(name) {
-  const found = fs.readdirSync(RAW).filter(f => new RegExp(`^duo-\\d\\d-${name}-primary-1\\.png$`).test(f)).sort()
-  return found.length ? found[0] : null
+function capture(name, lang) {
+  for (const sub of lang ? [lang, ''] : ['']) {
+    const dir = path.join(RAW, sub)
+    if (!fs.existsSync(dir)) continue
+    const found = fs.readdirSync(dir).filter(f => new RegExp(`^duo-\\d\\d-${name}-primary-1\\.png$`).test(f)).sort()
+    if (found.length) return sub ? sub + '/' + found[0] : found[0]
+  }
+  return null
 }
 
 ;(async () => {
@@ -71,7 +78,7 @@ function capture(name) {
       for (const [i, s] of plan.screens.entries()) {
         const id = `${prefix}${lang}-${i + 1}`
         if (only && !only.includes(id)) continue
-        const file = capture(s.capture)
+        const file = capture(s.capture, lang)
         if (!file) { console.log('manque', s.capture); continue }
         await page.evaluate(a => window.shot(a), { ...s, w, h, lang, image: '/captures/' + file, note: plan.note[lang], badge: plan.badge[lang], lines: s.text[lang] })
         await page.screenshot({ path: path.join(OUT, id + '.png'), type: 'png' })

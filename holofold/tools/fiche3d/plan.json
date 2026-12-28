@@ -36,15 +36,15 @@
       }
     },
     {
-      "capture": "coin-apparition",
+      "capture": "coin-reveil",
       "text": {
         "fr": [
-          "Touchez l’anneau,",
-          "l’objet apparaît"
+          "De vrais objets,",
+          "posés devant vous"
         ],
         "en": [
-          "Tap the ring,",
-          "the object appears"
+          "Real objects,",
+          "standing in front of you"
         ]
       }
     },
@@ -106,15 +106,28 @@
       }
     },
     {
-      "capture": "coin-terre-commandes-pro",
+      "capture": "coin-apparition",
       "text": {
         "fr": [
-          "Tournez, grossissez,",
-          "importez vos modèles 3D"
+          "Touchez l’anneau,",
+          "l’objet apparaît"
         ],
         "en": [
-          "Turn it, resize it,",
-          "import your 3D models"
+          "Tap the ring,",
+          "the object appears"
+        ]
+      }
+    },
+    {
+      "capture": "coin-galerie",
+      "text": {
+        "fr": [
+          "Une galerie entière,",
+          "et vos modèles 3D"
+        ],
+        "en": [
+          "A whole gallery,",
+          "plus your own 3D models"
         ]
       }
     }
