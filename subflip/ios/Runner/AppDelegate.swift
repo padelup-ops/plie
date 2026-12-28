@@ -9,6 +9,9 @@ import WidgetKit
   /// Mesure la façon dont le téléphone est tenu, pour que les pièces tombent du bon côté.
   private let motion = CMMotionManager()
 
+  /// Gardé tant que l'app vit : c'est par lui que l'inclinaison part vers l'app. Rien d'autre ne le retient.
+  private var phone: FlutterMethodChannel?
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -42,7 +45,8 @@ import WidgetKit
       name: "subflip/phone",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
     )
-    phone.setMethodCallHandler { [weak self, weak phone] call, result in
+    self.phone = phone
+    phone.setMethodCallHandler { [weak self] call, result in
       switch call.method {
       case "open":
         guard let text = call.arguments as? String, let url = URL(string: text),
@@ -60,7 +64,7 @@ import WidgetKit
         result("\(version) (\(build)), \(device.systemName) \(device.systemVersion)")
       case "tilt":
         if call.arguments as? Bool == true {
-          self?.watchTilt { phone?.invokeMethod("gravity", arguments: [$0, $1]) }
+          self?.watchTilt { x, y in self?.phone?.invokeMethod("gravity", arguments: [x, y]) }
         } else {
           self?.motion.stopDeviceMotionUpdates()
         }
