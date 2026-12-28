@@ -154,11 +154,13 @@ private struct MonthSplit: View {
                     .frame(maxWidth: 270)
                     .padding(.top, 4)
             }
-            VStack(spacing: 0) {
+            VStack(alignment: typeSize.isAccessibilitySize ? .leading : .center, spacing: 0) {
                 Text("Vraiment à toi").font(.headline)
                 BigAmount(split.yours, size: 40, color: Theme.yours)
-                Text(note).font(.subheadline).foregroundStyle(Theme.secondary).multilineTextAlignment(.center)
+                Text(note).font(.subheadline).foregroundStyle(Theme.secondary)
+                    .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .center)
             }
+            .frame(maxWidth: .infinity, alignment: typeSize.isAccessibilitySize ? .leading : .center)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Vraiment à toi : \(Fmt.euros(split.yours)), \(note)")
             .accessibilityIdentifier("vraiment-a-toi")

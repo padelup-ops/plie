@@ -109,7 +109,7 @@ struct OnboardingView: View {
                 next()
             }
             .buttonStyle(MainButtonStyle())
-            choice("Avant \(String(Copy.firstYear))", "Je ne me souviens plus de la date") {
+            choice("Avant \(String(Copy.firstYear))", "Mais si tu as encore l'ACRE, indique plutôt la date") {
                 draft.creation = nil
                 draft.hasAcre = false
             }

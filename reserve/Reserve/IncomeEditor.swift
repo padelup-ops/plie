@@ -15,6 +15,7 @@ struct IncomeEditor: View {
     @Environment(\.today) private var today
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.verticalSizeClass) private var heightClass
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var input = AmountInput()
     @State private var day = Today.current
     @State private var label = ""
@@ -66,12 +67,7 @@ struct IncomeEditor: View {
         ScrollView {
             VStack(spacing: 16) {
                 AmountDisplay(input: input, refusals: refusals)
-                TextField("Ajouter un libellé", text: $label)
-                    .multilineTextAlignment(.center)
-                    .submitLabel(.done)
-                    .focused($isLabelFocused)
-                    .accessibilityLabel("Libellé, facultatif")
-                    .accessibilityIdentifier("libelle")
+                if !typeSize.isAccessibilitySize { labelField }
                 Card {
                     if split.amount > .zero {
                         PromiseText(split: split, start: "Sur ces")
@@ -89,6 +85,8 @@ struct IncomeEditor: View {
                         SplitBar(split: split)
                     }
                 }
+                // En très grand texte, le partage passe avant le libellé : il doit se lire sans défiler.
+                if typeSize.isAccessibilitySize { labelField }
             }
             .padding(16)
             .frame(maxWidth: Theme.maxWidth)
@@ -97,6 +95,15 @@ struct IncomeEditor: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
+    }
+
+    private var labelField: some View {
+        TextField("Libellé", text: $label, prompt: Text("Ajouter un libellé").foregroundStyle(Theme.secondary))
+            .multilineTextAlignment(.center)
+            .submitLabel(.done)
+            .focused($isLabelFocused)
+            .accessibilityLabel("Libellé, facultatif")
+            .accessibilityIdentifier("libelle")
     }
 
     // MARK: La date, le paiement, le pavé
@@ -206,8 +213,9 @@ private struct AmountDisplay: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        let shakes = !reduceMotion
         Text("\(input.display)\u{00A0}€")
-            .font(.system(size: min(size, 92), weight: .bold, design: .rounded))
+            .font(.system(size: min(size, 72), weight: .bold, design: .rounded))
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.4)
@@ -217,7 +225,7 @@ private struct AmountDisplay: View {
             .background(input.replacesOnNextKey ? Theme.accent.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: 14))
             .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: input)
             .keyframeAnimator(initialValue: 0.0, trigger: refusals) { text, x in
-                text.offset(x: reduceMotion ? 0 : x)
+                text.offset(x: shakes ? x : 0)
             } keyframes: { _ in
                 KeyframeTrack {
                     CubicKeyframe(9, duration: 0.06)
