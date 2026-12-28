@@ -36,6 +36,7 @@ enum Launch {
             store.loadSamples()
             ui.anchor = Cal.today
             configure(shot)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) { writeAreas(shot) }
         } else {
             store.load()
             store.onChange = { Notify.sync(store.items) }
@@ -95,6 +96,18 @@ enum Launch {
             ui.screen = .home
         default: ui.calMode = .month
         }
+    }
+
+    /// Les zones touchables de l'écran capturé, une ligne par capture, écrites dans Documents.
+    private static func writeAreas(_ shot: String) {
+        let areas = PadRegistry.shared.areas.map { area in
+            [area.frame.minX, area.frame.minY, area.frame.width, area.frame.height, CGFloat(area.layer)]
+                .map { String(format: "%.1f", Double($0)) }.joined(separator: ",")
+        }
+        let head = "\(lastInfo.wide ? "ouvert" : "ferme")|\(Lang.current.rawValue)|\(shot)|\(Int(lastInfo.size.width))x\(Int(lastInfo.size.height))"
+        let url = Store.documents.appendingPathComponent("cibles.txt")
+        let previous = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+        try? (previous + head + "|" + areas.sorted().joined(separator: ";") + "\n").write(to: url, atomically: true, encoding: .utf8)
     }
 
     // MARK: Sonde : ce que le système dit de l'écran, écrit dans Documents pour les captures

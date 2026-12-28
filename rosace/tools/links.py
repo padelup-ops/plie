@@ -61,7 +61,9 @@ def fill(kind, ident, locale, field, current, url):
     """Écrit l'adresse si le champ est vide et si la page répond."""
     global failed
     label = "%s %s" % ("confidentialité" if field == "privacyPolicyUrl" else "assistance", locale)
-    if (current or "").strip():
+    # En ajoutant une langue, Apple y recopie l'adresse de la langue principale : une page de notre site, mais dans
+    # une autre langue. Celle-là est corrigée ; toute autre adresse a été saisie à la main, on la garde.
+    if (current or "").strip() and (current == url or not current.startswith(BASE + "/")):
         print("ok     %s déjà renseignée, gardée : %s" % (label, current))
         return
     if not online(url):

@@ -286,6 +286,7 @@ for loc, m in LOCALES.items():
             tolerate=("already exists", "DUPLICATE"))
 have_i = {l["attributes"]["locale"]: l for l in get_all(f"/v1/appInfos/{info_id}/appInfoLocalizations?limit=50")}
 have_v = {l["attributes"]["locale"]: l for l in get_all(f"/v1/appStoreVersions/{vid}/appStoreVersionLocalizations?limit=50")}
+main_loc = app_attrs.get("primaryLocale") or "fr-FR"
 FIELDS_V = (("description", "description", "description"), ("keywords", "keywords", "mots-clés"),
             ("promotionalText", "promo", "texte promotionnel"))
 for loc in sorted(set(have_i) | set(have_v)):
@@ -295,6 +296,15 @@ for loc in sorted(set(have_i) | set(have_v)):
         continue
     kept, added = [], []
     if loc in have_i:
+        # En ajoutant une langue, Apple y recopie le nom et le sous-titre de la langue principale : ces copies sont
+        # remplacées par les textes de la langue. Un texte différent a été saisi à la main, on le garde.
+        source = next((l["attributes"] for k, l in have_i.items() if k == main_loc), {})
+        copies = {key: m[key] for key in ("name", "subtitle") if loc[:2] != main_loc[:2] and m[key] != have_i[loc]["attributes"].get(key)
+                  and (have_i[loc]["attributes"].get(key) or "") and have_i[loc]["attributes"].get(key) == source.get(key)}
+        if copies:
+            step(f"{loc} : " + " et ".join({"name": "nom", "subtitle": "sous-titre"}[k] for k in copies) + " traduits (c'était une copie de la langue principale)",
+                 call("PATCH", f"/v1/appInfoLocalizations/{have_i[loc]['id']}", {"data": {
+                     "type": "appInfoLocalizations", "id": have_i[loc]["id"], "attributes": copies}}))
         if (have_i[loc]["attributes"].get("subtitle") or "").strip():
             kept.append("sous-titre")
         else:

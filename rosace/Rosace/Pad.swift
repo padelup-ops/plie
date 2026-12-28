@@ -41,6 +41,14 @@ final class PadRegistry {
 
     func show(_ id: UUID, _ shown: Bool) { targets[id]?.shown = shown }
 
+    /// Les zones touchables affichées, coupées au cadre de leur liste : pour les captures (la démo du site s'en sert).
+    var areas: [(frame: CGRect, layer: Int)] {
+        targets.values.filter(\.shown).compactMap { target in
+            let frame = target.clip.map { target.frame.intersection($0.rect) } ?? target.frame
+            return frame.isNull || frame.isEmpty || frame.isInfinite ? nil : (frame, target.layer)
+        }
+    }
+
     /// Le bouton sous le point : celui de l'étage le plus haut, et à étage égal le plus petit.
     func hit(_ point: CGPoint) -> Target? {
         var best: Target?

@@ -143,6 +143,7 @@ jobs:
             fi
             DATA=$(xcrun simctl get_app_container "$UDID" "$BID" data 2>/dev/null) || DATA=""
             [ -n "$DATA" ] && cp "$DATA/Documents/sonde.txt" "shots/sonde-$KIND.txt" 2>/dev/null || true
+            [ -n "$DATA" ] && cp "$DATA/Documents/cibles.txt" "shots/cibles-$KIND.txt" 2>/dev/null || true
             # Si l'appli a planté, le rapport du simulateur dit où.
             REPORT=$(ls -t "$HOME"/Library/Logs/DiagnosticReports/Rosace*.ips 2>/dev/null | head -1)
             [ -n "$REPORT" ] && head -c 30000 "$REPORT" > "shots/plantage-$KIND.txt" || true
