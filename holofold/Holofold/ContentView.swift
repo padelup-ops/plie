@@ -548,6 +548,28 @@ struct RootView: View {
     }
 
     #if DEBUG
+    /// Demande au système de tourner l'interface dans le sens voulu par la capture. Le pli n'est parfois connu
+    /// qu'après quelques secondes sur une machine lente : la demande est refaite tant qu'il n'est pas dans ce sens.
+    private func turnInterface(_ wanted: String, tries: Int) {
+        guard tries > 0 else { return }
+        let show = show
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+                let mask: UIInterfaceOrientationMask
+                switch wanted {
+                case "landscape": mask = .landscape
+                case "portrait": mask = .portrait
+                default:
+                    let target: FoldAxis = wanted == "laptop" ? .horizontal : .vertical
+                    guard let axis = show.fold.fold?.axis, axis != target else { continue }
+                    mask = scene.effectiveGeometry.interfaceOrientation.isPortrait ? .landscape : .portrait
+                }
+                scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { _ in }
+            }
+            turnInterface(wanted, tries: tries - 1)
+        }
+    }
+
     /// Pour les captures d'écran : « -shot earth », « -shot settings », « -shot welcome » (avec « -page 2 »)…
     private func stageShot() {
         guard let route = UserDefaults.standard.string(forKey: "shot") else { return }
@@ -555,21 +577,7 @@ struct RootView: View {
         // (ou vertical) ; « landscape » et « portrait » nomment l'orientation. C'est l'API publique
         // `requestGeometryUpdate` : sur un simulateur, la seule façon de tenir l'appareil dans l'autre sens.
         if let wanted = UserDefaults.standard.string(forKey: "orient") {
-            let show = show
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
-                    let mask: UIInterfaceOrientationMask
-                    switch wanted {
-                    case "landscape": mask = .landscape
-                    case "portrait": mask = .portrait
-                    default:
-                        let target: FoldAxis = wanted == "laptop" ? .horizontal : .vertical
-                        guard let axis = show.fold.fold?.axis, axis != target else { continue }
-                        mask = scene.effectiveGeometry.interfaceOrientation.isPortrait ? .landscape : .portrait
-                    }
-                    scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { _ in }
-                }
-            }
+            turnInterface(wanted, tries: 6)
         }
         if route == "welcome" {
             settings.tuning.welcomed = false

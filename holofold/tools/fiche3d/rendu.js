@@ -23,6 +23,11 @@ const MOUNTS = [
 ]
 
 function capture(name, lang) {
+  // D'abord la capture faite dans cette langue (« coin-galerie-en »), puis celle qui sert à toutes.
+  if (lang && !name.endsWith('-' + lang)) {
+    const own = capture(`${name}-${lang}`)
+    if (own) return own
+  }
   for (const sub of lang ? [lang, ''] : ['']) {
     const dir = path.join(RAW, sub)
     if (!fs.existsSync(dir)) continue

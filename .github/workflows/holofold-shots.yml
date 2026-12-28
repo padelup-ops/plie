@@ -190,7 +190,8 @@ jobs:
           coin-terre|-shot earth -orient laptop|half
           coin-terre-commandes|-shot controls -orient laptop|half
           coin-attente|-shot earth -summon idle -orient laptop|half
-          coin-apparition|-shot earth -summon 0.55 -orient laptop|half
+          coin-apparition|-shot earth -summon 0.74 -orient laptop|half
+          coin-apparition-haut|-shot earth -summon 0.84 -orient laptop|half
           coin-objets|-shot controls -tray objects -unlock 1 -orient laptop|half
           coin-taille|-shot controls -tray size -orient laptop|half
           coin-terre-commandes-pro|-shot controls -unlock 1 -orient laptop|half
@@ -223,10 +224,13 @@ jobs:
           coin-fusee|-shot rocket -unlock 1 -orient laptop|half
           coin-phare|-shot lighthouse -unlock 1 -orient laptop|half
           coin-galerie|-shot controls -tray objects -shelf featured -orient laptop|half
+          coin-galerie-en|-shot controls -tray objects -shelf featured -orient laptop|half
           coin-galerie-objets|-shot controls -tray objects -shelf objects -unlock 1 -orient laptop|half
           coin-galerie-verrou|-shot controls -tray objects -shelf objects -orient laptop|half
           coin-ventilateur|-shot simfan -spin 25 -orient laptop|half
-          coin-reveil|-shot simclock -spin 25 -orient laptop|half
+          coin-reveil|-shot simclock -spin 2 -orient laptop|half
+          coin-reveil-en|-shot simclock -spin 2 -orient laptop|half
+          coin-reveil-gauche|-shot simclock -spin 345 -orient laptop|half
           coin-lampe|-shot simlamp -unlock 1 -spin 25 -orient laptop|half
           coin-balance|-shot simscale -unlock 1 -spin 25 -orient laptop|half
           coin-guitare|-shot simguitar -unlock 1 -spin 25 -orient laptop|half
@@ -334,8 +338,11 @@ jobs:
                 { echo "charnière : $HINGE"; DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" $HINGE 2>&1 | tail -3; } >> shots/simulateur.txt || true
                 sleep 3
               fi
+              # Un nom qui finit par « -en » est capturé en anglais, quelle que soit la langue de la passe.
+              local SPOKEN="$LANG_CODE"
+              case "$TITLE" in *-en) SPOKEN=en ;; esac
               # shellcheck disable=SC2086
-              PID=$(xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LANG_CODE)" $ARGS 2>/dev/null | awk -F': ' '{print $2}' | tail -1)
+              PID=$(xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($SPOKEN)" $ARGS 2>/dev/null | awk -F': ' '{print $2}' | tail -1)
               sleep 9
               # Sur l'iPhone Duo l'app attend encore la charnière et, parfois, la rotation de l'interface.
               if [ "$NAME" = duo ]; then sleep 4; fi
