@@ -25,6 +25,10 @@ on:
         description: "testflight = signer ce build et l'envoyer sur TestFlight depuis cette branche (main le fait toujours)"
         required: false
         default: "no"
+      mac:
+        description: "Le Mac de GitHub : macos-26 (Xcode 26.6) ou xcode-27 (Xcode 27.1)"
+        required: false
+        default: "macos-26"
 
 concurrency:
   group: subflip-testflight-${{ github.ref }}
@@ -32,7 +36,9 @@ concurrency:
 
 jobs:
   build:
-    runs-on: xcode-27
+    # Les Mac standards (Xcode 26.6, que l'App Store accepte) se libèrent vite ; ceux de l'étiquette xcode-27 sont
+    # souvent tous pris, et GitHub abandonne alors au bout d'un quart d'heure. Au choix, à la main.
+    runs-on: ${{ inputs.mac || 'macos-26' }}
     timeout-minutes: 45
     permissions:
       contents: write
@@ -53,11 +59,11 @@ jobs:
       - name: Récupérer le code
         uses: actions/checkout@v5
 
-      - name: Choisir Xcode 27.1
+      - name: Choisir Xcode (27.1 s'il est là, sinon celui du Mac)
         run: |
           XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
           if [ -z "$XCODE" ]; then XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | head -1); fi
-          if [ -z "$XCODE" ]; then XCODE=/Applications/Xcode.app; echo "::warning::Xcode 27.1 introuvable"; fi
+          if [ -z "$XCODE" ]; then XCODE=/Applications/Xcode.app; fi
           sudo xcode-select -s "$XCODE"
           xcodebuild -version
 
