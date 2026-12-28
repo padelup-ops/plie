@@ -55,13 +55,13 @@ public enum DocumentPDF {
         page.text("Logement loué", .label)
         page.space(2)
         page.text(document.home.oneLine, .body)
-        page.space(22)
+        page.space(18)
         page.text(document.statement, .body)
-        page.space(20)
+        page.space(16)
         table(document.rows, on: page)
         page.space(14)
         page.text(document.paymentDates, .body)
-        page.space(26)
+        page.space(20)
         sign(document.placeAndDate, document.signature, on: page)
         return footer(document.footer, on: page)
     }
@@ -121,11 +121,11 @@ public enum DocumentPDF {
         for (index, row) in rows.enumerated() {
             let startsTotals = row.isTotal && (index == 0 || !rows[index - 1].isTotal)
             page.rule(thickness: startsTotals ? 1 : 0.5, gray: startsTotals ? 0 : 0.7)
-            page.space(6)
+            page.space(5)
             let style: PageCanvas.Style = row.isTotal ? .strong : .body
             page.write(row.value, style.aligned(.right), x: valueX, top: page.y, width: valueWidth)
             page.text(row.label, style, width: PageCanvas.contentWidth - valueWidth - 12)
-            page.space(6)
+            page.space(5)
         }
         page.rule()
     }
