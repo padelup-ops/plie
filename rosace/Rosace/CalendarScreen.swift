@@ -1,0 +1,622 @@
+import SwiftUI
+
+// Le calendrier : l'en-tête (mois, aujourd'hui, filtres, choix de la vue), puis la vue du mois, de la semaine,
+// la liste, ou le classement par tag.
+
+struct CalendarScreen: View {
+    @Environment(UI.self) private var ui
+
+    var body: some View {
+        VStack(spacing: 0) {
+            CalendarHeader()
+            switch ui.calMode {
+            case .month: MonthView()
+            case .week: WeekView()
+            case .list: AgendaList()
+            case .tags: TagsView()
+            }
+        }
+    }
+}
+
+// MARK: - En-tête
+
+struct CalendarHeader: View {
+    @Environment(UI.self) private var ui
+    @Environment(Store.self) private var store
+    @Environment(\.screen) private var screen
+
+    var body: some View {
+        VStack(spacing: 9) {
+            // Le mois, aujourd'hui, avant, après, ajouter : à gauche de l'appareil photo quand il y en a un.
+            HStack(spacing: 6) {
+                Tap({ ui.popup = .monthPicker }) {
+                    HStack(spacing: 5) {
+                        Text(title)
+                            .font(Theme.font(20, .semibold))
+                            .foregroundStyle(Theme.ink)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                        Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.ink2)
+                    }
+                    .frame(height: 40)
+                }
+                .accessibilityLabel(L("Choisir le mois"))
+                Tap({ ui.goToday() }) {
+                    Text(L("Auj."))
+                        .font(Theme.font(14, .semibold))
+                        .foregroundStyle(Theme.accent)
+                        .padding(.horizontal, 12)
+                        .frame(height: 30)
+                        .background(Capsule().fill(Theme.accentSoft))
+                }
+                .accessibilityLabel(L("Aujourd’hui"))
+                Spacer(minLength: 4)
+                Tap({ ui.shift(-1) }) {
+                    Image(systemName: "chevron.left").font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.ink)
+                        .frame(width: 38, height: 40)
+                }
+                .accessibilityLabel(L("Période précédente"))
+                Tap({ ui.shift(1) }) {
+                    Image(systemName: "chevron.right").font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.ink)
+                        .frame(width: 38, height: 40)
+                }
+                .accessibilityLabel(L("Période suivante"))
+                HeaderButton(icon: "plus", label: L("Nouveau rendez-vous"), filled: true) {
+                    ui.create(.event, day: Cal.sameMonth(ui.anchor, Cal.today) ? nil : ui.anchor)
+                }
+            }
+            .frame(height: 44)
+            .padding(.leading, 18)
+            .padding(.trailing, screen.headerTrailing)
+            .padding(.top, screen.headerTop)
+
+            // Filtre par tag, anniversaires, choix de la vue
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    TagFilterButton()
+                    birthdays
+                    Spacer(minLength: 6)
+                    modes(stretch: false)
+                }
+                VStack(spacing: 8) {
+                    HStack(spacing: 8) {
+                        TagFilterButton()
+                        Spacer(minLength: 6)
+                        birthdays
+                    }
+                    modes(stretch: true)
+                }
+            }
+            .padding(.horizontal, 16)
+
+            // À faire, tout, masqués ; puis ce qui dépend de la vue
+            HStack(spacing: 8) {
+                Segmented(options: [(Status.open, L("À faire")), (Status.all, L("Tout")), (Status.hidden, L("Masqués"))],
+                          selected: ui.status) { ui.status = $0 }
+                Spacer(minLength: 4)
+                if ui.calMode == .month {
+                    Segmented(options: [(false, L("Titres")), (true, L("Images"))], selected: ui.monthImages) { ui.monthImages = $0 }
+                } else if ui.calMode == .list || ui.calMode == .tags {
+                    Tap({
+                        ui.selecting.toggle()
+                        ui.selection = []
+                    }) {
+                        Text(ui.selecting ? L("Terminé") : L("Sélection"))
+                            .font(Theme.font(15, .semibold))
+                            .foregroundStyle(Theme.accent)
+                            .frame(height: 33)
+                            .padding(.horizontal, 4)
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+        .padding(.bottom, 8)
+    }
+
+    private var title: String {
+        if ui.calMode == .week {
+            let first = Cal.startOfWeek(ui.anchor)
+            return Fmt.shortDate(first) + " – " + Fmt.shortDate(Cal.addDays(first, 6))
+        }
+        return Fmt.month(ui.anchor)
+    }
+
+    private var birthdays: some View {
+        Tap({ ui.popup = .birthdays }) {
+            Image(systemName: "gift").font(.system(size: 18, weight: .regular)).foregroundStyle(Theme.ink2)
+                .frame(width: 32, height: 33)
+        }
+        .accessibilityLabel(L("Anniversaires"))
+    }
+
+    private func modes(stretch: Bool) -> some View {
+        Segmented(options: [(CalMode.list, L("Liste")), (CalMode.week, L("Sem.")), (CalMode.month, L("Mois")),
+                            (CalMode.tags, L("Par tag"))],
+                  selected: ui.calMode, stretch: stretch) { mode in
+            ui.calMode = mode
+            ui.selecting = false
+            ui.selection = []
+        }
+    }
+}
+
+/// « Filtrer par tag », ou les tags retenus.
+struct TagFilterButton: View {
+    @Environment(UI.self) private var ui
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        let names = store.tags.filter { ui.tagFilter.contains($0.id) }.map(\.name)
+        Tap({ ui.popup = .tagFilter }) {
+            HStack(spacing: 6) {
+                Image(systemName: "line.3.horizontal.decrease.circle").font(.system(size: 17, weight: .regular))
+                Text(names.isEmpty ? L("Filtrer par tag") : names.joined(separator: ", "))
+                    .font(Theme.font(15.5))
+                    .lineLimit(1)
+                Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold))
+            }
+            .foregroundStyle(names.isEmpty ? Theme.ink2 : Theme.accent)
+            .frame(height: 33)
+        }
+    }
+}
+
+// MARK: - Vue du mois
+
+struct MonthView: View {
+    @Environment(UI.self) private var ui
+    @Environment(Store.self) private var store
+    @Environment(\.screen) private var screen
+
+    var body: some View {
+        let days = Cal.monthGrid(ui.anchor)
+        let agenda = store.agenda(from: days[0], to: days[41], status: ui.status, tags: ui.tagFilter)
+        VStack(spacing: 4) {
+            HStack(spacing: 0) {
+                ForEach(Cal.weekdayOrder, id: \.self) { weekday in
+                    Text(Lang.current == .ja ? Fmt.weekdayShort(weekday) : Fmt.weekdayLetter(weekday))
+                        .font(Theme.font(11.5, .medium))
+                        .foregroundStyle(weekday == 1 ? Theme.red : (weekday == 7 ? Theme.blue : Theme.ink3))
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .frame(height: 20)
+            GeometryReader { geo in
+                let cellW = geo.size.width / 7
+                let cellH = max(58, geo.size.height / 6)
+                VStack(spacing: 0) {
+                    ForEach(0..<6, id: \.self) { row in
+                        HStack(spacing: 0) {
+                            ForEach(0..<7, id: \.self) { column in
+                                let day = days[row * 7 + column]
+                                DayCell(day: day, occs: agenda[Cal.key(day)] ?? [], inMonth: Cal.sameMonth(day, ui.anchor),
+                                        width: cellW, height: cellH)
+                            }
+                        }
+                    }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, screen.wide ? max(screen.bottom, 14) : max(screen.bottom - 6, 12))
+        .contentShape(Rectangle())
+        .gesture(
+            DragGesture(minimumDistance: 30)
+                .onEnded { value in
+                    guard abs(value.translation.width) > 60, abs(value.translation.width) > abs(value.translation.height) * 1.5 else { return }
+                    withAnimation(.easeOut(duration: 0.15)) { ui.shift(value.translation.width < 0 ? 1 : -1) }
+                }
+        )
+    }
+}
+
+struct DayCell: View {
+    let day: Date
+    let occs: [Occ]
+    let inMonth: Bool
+    let width: CGFloat
+    let height: CGFloat
+
+    @Environment(UI.self) private var ui
+    @Environment(Store.self) private var store
+    @Environment(\.screen) private var screen
+
+    var body: some View {
+        let isToday = Cal.sameDay(day, Clock.now)
+        let weekday = Cal.weekday(day)
+        let holiday = Holidays.name(day)
+        // Anniversaires et échéances se signalent par une icône près de la date, pas par une étiquette.
+        let chips = occs.filter { !$0.item.birthday && $0.item.kind != .deadline }
+        let room = max(1, Int((height - 19 - 13) / 16))
+        let shown = chips.count > room ? Array(chips.prefix(room)) : chips
+        let picked = screen.wide && ui.paneDay.map { Cal.sameDay($0, day) } == true && ui.draft == nil
+
+        Tap({
+            if screen.wide {
+                ui.paneDay = day
+                ui.draft = nil
+            } else {
+                ui.popup = .day(day)
+            }
+        }) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 2) {
+                    Text(String(Cal.parts(day).d))
+                        .font(Theme.font(13, isToday ? .bold : .regular))
+                        .foregroundStyle(numberColor(weekday: weekday, holiday: holiday != nil, isToday: isToday))
+                    Spacer(minLength: 0)
+                    if let holiday {
+                        Text(holiday)
+                            .font(Theme.font(8.5, .medium))
+                            .foregroundStyle(Theme.red.opacity(inMonth ? 1 : 0.55))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    if occs.contains(where: { $0.item.kind == .deadline }) {
+                        Image(systemName: "hourglass").font(.system(size: 8.5, weight: .semibold)).foregroundStyle(Theme.orange)
+                    }
+                    if occs.contains(where: { $0.item.birthday }) {
+                        Image(systemName: "gift").font(.system(size: 9.5, weight: .semibold)).foregroundStyle(Theme.orange)
+                    }
+                }
+                .frame(height: 16)
+                .padding(.horizontal, 4)
+
+                if ui.monthImages {
+                    pictures
+                } else {
+                    ForEach(shown) { occ in
+                        Chip(text: chipTitle(occ), color: color(of: occ.item), faded: occ.done || occ.item.tentative)
+                    }
+                    if chips.count > shown.count {
+                        Text("+" + String(chips.count - shown.count))
+                            .font(Theme.font(9.5, .semibold))
+                            .foregroundStyle(Theme.ink3)
+                            .padding(.leading, 5)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.top, 2)
+            .frame(width: width, height: height, alignment: .topLeading)
+            .background(isToday ? Theme.accentSoft : (inMonth ? Theme.card : Theme.bg))
+            .overlay(Rectangle().strokeBorder(picked ? Theme.accent : Theme.line, lineWidth: picked ? 1.5 : 0.5))
+        }
+        .accessibilityLabel(Fmt.day(day) + ", " + LF("%d éléments", occs.count))
+    }
+
+    private func numberColor(weekday: Int, holiday: Bool, isToday: Bool) -> Color {
+        let base: Color
+        if weekday == 1 || holiday { base = Theme.red } else if weekday == 7 { base = Theme.blue } else { base = Theme.ink }
+        if isToday && weekday != 1 && weekday != 7 && !holiday { return Theme.ink }
+        return inMonth ? base : (weekday == 1 || weekday == 7 || holiday ? base.opacity(0.5) : Theme.ink3)
+    }
+
+    private func chipTitle(_ occ: Occ) -> String {
+        let title = occ.item.title.isEmpty ? L("Sans titre") : occ.item.title
+        return occ.item.emoji.isEmpty ? title : occ.item.emoji + " " + title
+    }
+
+    private func color(of item: Item) -> Color {
+        if let tag = store.tags(of: item).first { return Theme.tagColor(tag.color) }
+        return item.kind == .todo ? Theme.orange : Theme.accent
+    }
+
+    @ViewBuilder private var pictures: some View {
+        let names = occs.flatMap { $0.item.images }
+        if let first = names.first {
+            Thumb(name: first, count: names.count, side: min(width - 6, height - 24))
+                .padding(.leading, 3)
+        } else if !occs.isEmpty {
+            HStack(spacing: 2) {
+                ForEach(Array(occs.prefix(4).enumerated()), id: \.offset) { _, occ in
+                    Circle().fill(color(of: occ.item)).frame(width: 5, height: 5)
+                }
+            }
+            .padding(.leading, 5)
+            .padding(.top, 2)
+        }
+    }
+}
+
+/// L'étiquette d'un élément dans une case du mois.
+struct Chip: View {
+    let text: String
+    let color: Color
+    var faded = false
+
+    var body: some View {
+        Text(text)
+            .font(Theme.font(10, .semibold))
+            .foregroundStyle(.white)
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .padding(.horizontal, 3.5)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: 14)
+            .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(color.opacity(faded ? 0.5 : 1)))
+            .padding(.horizontal, 1.5)
+    }
+}
+
+// MARK: - Vue de la semaine
+
+struct WeekView: View {
+    @Environment(UI.self) private var ui
+    @Environment(Store.self) private var store
+    @Environment(\.screen) private var screen
+
+    var body: some View {
+        let first = Cal.startOfWeek(ui.anchor)
+        let agenda = store.agenda(from: first, to: Cal.addDays(first, 6), status: ui.status, tags: ui.tagFilter)
+        Scroller(bottom: screen.listBottom) {
+            VStack(spacing: 8) {
+                ForEach(0..<7, id: \.self) { offset in
+                    let day = Cal.addDays(first, offset)
+                    WeekRow(day: day, occs: agenda[Cal.key(day)] ?? [])
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 2)
+        }
+    }
+}
+
+struct WeekRow: View {
+    let day: Date
+    let occs: [Occ]
+    @Environment(UI.self) private var ui
+    @Environment(Store.self) private var store
+    @Environment(\.screen) private var screen
+
+    var body: some View {
+        let isToday = Cal.sameDay(day, Clock.now)
+        let weekday = Cal.weekday(day)
+        let holiday = Holidays.name(day)
+        HStack(alignment: .top, spacing: 10) {
+            Tap({
+                if screen.wide {
+                    ui.paneDay = day
+                    ui.draft = nil
+                } else {
+                    ui.popup = .day(day)
+                }
+            }) {
+                VStack(spacing: 1) {
+                    Text(Fmt.weekdayShort(weekday))
+                        .font(Theme.font(11, .medium))
+                        .foregroundStyle(weekday == 1 || holiday != nil ? Theme.red : (weekday == 7 ? Theme.blue : Theme.ink3))
+                    Text(String(Cal.parts(day).d))
+                        .font(Theme.font(19, isToday ? .bold : .medium))
+                        .foregroundStyle(isToday ? Color.white : Theme.ink)
+                        .frame(width: 34, height: 34)
+                        .background(Circle().fill(isToday ? Theme.accent : Color.clear))
+                }
+                .frame(width: 46)
+            }
+            VStack(alignment: .leading, spacing: 5) {
+                if let holiday {
+                    Text(holiday).font(Theme.font(11, .medium)).foregroundStyle(Theme.red)
+                }
+                if occs.isEmpty {
+                    Text("–").font(Theme.font(13)).foregroundStyle(Theme.ink3).frame(height: 30)
+                }
+                ForEach(occs) { occ in
+                    Tap({ ui.open(occ.item) }) {
+                        HStack(spacing: 7) {
+                            RoundedRectangle(cornerRadius: 2).fill(tint(occ.item)).frame(width: 4, height: 30)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(occ.item.title.isEmpty ? L("Sans titre") : occ.item.title)
+                                    .font(Theme.font(14, .semibold))
+                                    .foregroundStyle(Theme.ink)
+                                    .strikethrough(occ.done)
+                                    .lineLimit(1)
+                                Text(ItemText.time(occ))
+                                    .font(Theme.font(11.5))
+                                    .foregroundStyle(Theme.ink2)
+                            }
+                            Spacer(minLength: 0)
+                            if occ.item.kind == .todo { CheckCircle(done: occ.done, size: 17) }
+                        }
+                        .opacity(occ.done ? 0.55 : 1)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.vertical, 8)
+        .padding(.horizontal, 8)
+        .card(radius: 12, border: isToday ? Theme.accent.opacity(0.5) : Theme.line)
+    }
+
+    private func tint(_ item: Item) -> Color {
+        if let tag = store.tags(of: item).first { return Theme.tagColor(tag.color) }
+        return Theme.kindColor(item.kind)
+    }
+}
+
+// MARK: - Liste
+
+struct AgendaList: View {
+    @Environment(UI.self) private var ui
+    @Environment(Store.self) private var store
+    @Environment(\.screen) private var screen
+
+    var body: some View {
+        let first = Cal.startOfMonth(ui.anchor)
+        let last = Cal.addDays(Cal.addMonths(first, 1), -1)
+        let agenda = store.agenda(from: first, to: last, status: ui.status, tags: ui.tagFilter)
+        let keys = agenda.keys.sorted()
+        let todayKey = Cal.key(Clock.now)
+        // Dans le mois en cours, la liste s'ouvre sur aujourd'hui (ou le premier jour qui suit).
+        let focus = keys.first { $0 >= todayKey }
+
+        VStack(spacing: 0) {
+            ScrollViewReader { proxy in
+                Scroller(bottom: screen.listBottom + (ui.selecting ? 50 : 0)) {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        if keys.isEmpty {
+                            EmptyNote(icon: "calendar", title: L("Rien ce mois-ci"),
+                                      text: L("Le bouton rond en bas ajoute un rendez-vous, une tâche ou une note."))
+                        }
+                        ForEach(keys, id: \.self) { key in
+                            DaySection(day: Cal.date(key: key), occs: agenda[key] ?? [])
+                                .id(key)
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                }
+                .onAppear { jump(proxy, focus) }
+                .onChange(of: ui.todayToken) { _, _ in jump(proxy, focus) }
+                .onChange(of: Cal.key(first)) { _, _ in jump(proxy, focus) }
+            }
+            if ui.selecting { SelectionBar() }
+        }
+    }
+
+    private func jump(_ proxy: ScrollViewProxy, _ key: Int?) {
+        guard let key, Cal.sameMonth(ui.anchor, Clock.now) else { return }
+        DispatchQueue.main.async { proxy.scrollTo(key, anchor: .top) }
+    }
+}
+
+/// Un jour de la liste : sa date, le compte des rendez-vous et des tâches, puis ses éléments.
+struct DaySection: View {
+    let day: Date
+    let occs: [Occ]
+
+    var body: some View {
+        let isToday = Cal.sameDay(day, Clock.now)
+        let events = occs.filter { $0.item.kind == .event }.count
+        let todos = occs.filter { $0.item.kind == .todo }.count
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 6) {
+                Text(Fmt.day(day))
+                    .font(Theme.font(13.5, .semibold))
+                    .foregroundStyle(isToday ? Theme.accent : Theme.ink2)
+                if isToday { Pill(text: L("Auj."), color: Theme.accent, size: 11) }
+                if let holiday = Holidays.name(day) { Pill(text: holiday, color: Theme.red, size: 11) }
+                Spacer(minLength: 4)
+                if events > 0 { Pill(text: LF("RDV %d", events), color: Theme.accent, size: 11) }
+                if todos > 0 { Pill(text: LF("Tâches %d", todos), color: Theme.orange, size: 11) }
+            }
+            .padding(.top, 12)
+            .padding(.bottom, 4)
+            ForEach(occs) { occ in
+                ItemRow(occ: occ)
+                Rectangle().fill(Theme.line).frame(height: 1).padding(.leading, 14)
+            }
+        }
+    }
+}
+
+/// La barre du bas pendant une sélection multiple.
+struct SelectionBar: View {
+    @Environment(UI.self) private var ui
+    @Environment(Store.self) private var store
+    @Environment(\.screen) private var screen
+
+    var body: some View {
+        let count = ui.selection.count
+        HStack(spacing: 6) {
+            Text(LF("%d sélectionné(s)", count))
+                .font(Theme.font(13, .semibold))
+                .foregroundStyle(Theme.ink2)
+            Spacer(minLength: 4)
+            action("checkmark.circle", L("Fait")) {
+                store.setDone(ui.selection, true)
+                finish(L("Marqué comme fait"))
+            }
+            action(ui.status == .hidden ? "eye" : "eye.slash", ui.status == .hidden ? L("Afficher") : L("Masquer")) {
+                store.setHidden(ui.selection, ui.status != .hidden)
+                finish(ui.status == .hidden ? L("De nouveau visible") : L("Masqué"))
+            }
+            action("trash", L("Supprimer"), color: Theme.red) {
+                store.delete(ui.selection)
+                finish(L("Supprimé"))
+            }
+        }
+        .opacity(count == 0 ? 0.45 : 1)
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .padding(.bottom, screen.wide ? max(screen.bottom, 10) : max(screen.bottom, 10))
+        .padding(.trailing, screen.wide ? 0 : 64)
+        .background(Theme.card.shadow(color: .black.opacity(0.08), radius: 6, y: -2))
+    }
+
+    private func finish(_ message: String) {
+        ui.selection = []
+        ui.selecting = false
+        ui.say(message)
+    }
+
+    private func action(_ icon: String, _ label: String, color: Color = Theme.accent, _ run: @escaping () -> Void) -> some View {
+        Tap({ if !ui.selection.isEmpty { run() } }) {
+            VStack(spacing: 2) {
+                Image(systemName: icon).font(.system(size: 17, weight: .medium))
+                Text(label).font(Theme.font(10, .medium)).lineLimit(1)
+            }
+            .foregroundStyle(color)
+            .frame(width: 62, height: 40)
+        }
+    }
+}
+
+// MARK: - Par tag
+
+struct TagsView: View {
+    @Environment(UI.self) private var ui
+    @Environment(Store.self) private var store
+    @Environment(\.screen) private var screen
+
+    var body: some View {
+        let first = Cal.startOfMonth(ui.anchor)
+        let last = Cal.addDays(Cal.addMonths(first, 1), -1)
+        let start = Cal.sameMonth(first, Clock.now) ? Cal.today : first
+        let agenda = store.agenda(from: start, to: last, status: ui.status, tags: ui.tagFilter)
+        let all = agenda.keys.sorted().flatMap { agenda[$0] ?? [] }
+        let tags = store.tags.filter { ui.tagFilter.isEmpty || ui.tagFilter.contains($0.id) }
+        let untagged = all.filter { $0.item.tagIDs.isEmpty }
+
+        VStack(spacing: 0) {
+            Scroller(bottom: screen.listBottom + (ui.selecting ? 50 : 0)) {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    if all.isEmpty {
+                        EmptyNote(icon: "tag", title: L("Rien à venir ce mois-ci"))
+                    }
+                    ForEach(tags) { tag in
+                        let mine = all.filter { $0.item.tagIDs.contains(tag.id) }
+                        if !mine.isEmpty {
+                            group(title: tag.name, color: Theme.tagColor(tag.color), occs: mine)
+                        }
+                    }
+                    if !untagged.isEmpty && ui.tagFilter.isEmpty {
+                        group(title: L("Sans tag"), color: Theme.accent, occs: untagged)
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
+            if ui.selecting { SelectionBar() }
+        }
+    }
+
+    private func group(title: String, color: Color, occs: [Occ]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                Pill(text: title, icon: "tag.fill", color: color, filled: true, size: 13)
+                Text(LF("%d éléments", occs.count)).font(Theme.font(12)).foregroundStyle(Theme.ink3)
+                Spacer()
+            }
+            .padding(.top, 14)
+            .padding(.bottom, 4)
+            ForEach(occs) { occ in
+                ItemRow(occ: occ, showsDay: true)
+                Rectangle().fill(Theme.line).frame(height: 1).padding(.leading, 14)
+            }
+        }
+    }
+}

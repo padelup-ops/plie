@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Rosace";
+"NSCameraUsageDescription" = "L’appareil photo sert à scanner un billet ou un document pour le joindre à un rendez-vous. Aucune image n’est envoyée.";
+"NSLocationWhenInUseUsageDescription" = "Pour vous prévenir à l’arrivée sur le lieu d’un rendez-vous, si vous l’avez demandé. Votre position n’est ni enregistrée ni envoyée.";
