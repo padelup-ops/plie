@@ -1,6 +1,6 @@
-# RÉSERVE (dossier reserve) : la vérification de chaque envoi, sur un Mac de GitHub. Tests du moteur, compilation de l'app,
-# essais des gestes et de l'abonnement dans le simulateur, puis captures d'écran (clair, sombre, texte agrandi).
-# Résultats à télécharger en bas de la page du flux (« reserve-captures »). Ne touche ni à la signature ni à App Store Connect.
+# RÉSERVE (dossier reserve) : la vérification de chaque envoi, sur un Mac de GitHub. Compilation de l'app,
+# captures d'écran (clair, sombre, texte agrandi), puis essais de l'abonnement et des gestes dans le simulateur.
+# Résultats à télécharger en bas de la page du flux (« reserve-captures », « reserve-essais »). Ne touche ni à la signature ni à App Store Connect.
 name: Réserve - vérification
 
 on:
@@ -17,6 +17,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Le moteur n'a pas besoin d'un Mac : ses tests partent tout de suite.
+  moteur:
+    runs-on: ubuntu-latest
+    container: swift:6.2
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: reserve
+      - name: Tests du moteur
+        run: cd reserve/ReserveEngine && swift test
   verif:
     runs-on: xcode-27
     timeout-minutes: 45
@@ -45,10 +58,6 @@ jobs:
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID"
           echo "$PICK" | tee sortie/simulateur.txt
-      - name: Tests du moteur
-        run: |
-          set -o pipefail
-          cd reserve/ReserveEngine && swift test 2>&1 | tee ../../sortie/moteur.txt | grep -E "error:|warning:|Executed"
       - name: Compiler pour le simulateur
         run: |
           command -v xcodegen >/dev/null || brew install xcodegen >/dev/null 2>&1
@@ -58,13 +67,52 @@ jobs:
             -IDEBuildingContinueBuildingAfterErrors=YES > build.log 2>&1 || true
           grep -E "(error|warning):" build.log | grep -E "error:|reserve/" | sed "s#$PWD/##" | sort -u | cut -c1-400 | tee sortie/compilation.txt
           grep -q "TEST BUILD SUCCEEDED" build.log || { tail -30 build.log; exit 1; }
-      - name: Essais des gestes dans l'app
+      - name: Captures d'écran
+        if: always() && env.UDID != ''
         run: |
-          set -o pipefail
           xcrun simctl bootstatus "$UDID" -b > /dev/null
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100
+          APP=$(find build -name "Reserve.app" -path "*iphonesimulator*" | head -1)
+          [ -n "$APP" ] || exit 0
+          xcrun simctl install "$UDID" "$APP"
+          shoot() {
+            xcrun simctl launch --terminate-running-process "$UDID" com.padelup.reserve -shot "$2" -AppleLanguages "(fr)" -AppleLocale fr_FR > /dev/null
+            sleep 3
+            xcrun simctl io "$UDID" screenshot "sortie/$1-$2.png" > /dev/null 2>&1
+          }
+          shoot chauffe accueil; rm -f sortie/chauffe-accueil.png
+          for S in abonnement abonnement-limite saisie-limite accueil vide mois-vide debut mixte seuils seuils-mixte saisie saisie-mixte historique historique-vide reglages reglages-mixte \
+                   accueil-activite accueil-creation accueil-taxe; do shoot clair $S; done
+          xcrun simctl ui "$UDID" appearance dark
+          for S in accueil saisie historique accueil-activite abonnement; do shoot sombre $S; done
+          xcrun simctl ui "$UDID" appearance light
+          xcrun simctl ui "$UDID" content_size accessibility-large
+          for S in accueil saisie historique abonnement; do shoot grand $S; done
+          xcrun simctl ui "$UDID" content_size large
+      - name: Joindre les captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reserve-captures
+          path: sortie
+          retention-days: 14
+      - name: Essais de l'abonnement
+        if: ${{ !cancelled() && env.UDID != '' }}
+        timeout-minutes: 10
+        run: |
+          set -o pipefail
           xcodebuild test-without-building -project reserve/Reserve.xcodeproj -scheme Reserve -destination "id=$UDID" \
-            -derivedDataPath build -parallel-testing-enabled NO -resultBundlePath essais.xcresult 2>&1 \
+            -derivedDataPath build -parallel-testing-enabled NO -only-testing:ReserveTests \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 60 2>&1 \
+            | tee sortie/essais-abonnement.txt | grep -E "error:|Test Case.*(passed|failed)|Executed"
+      - name: Essais des gestes dans l'app
+        if: ${{ !cancelled() && env.UDID != '' }}
+        timeout-minutes: 20
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project reserve/Reserve.xcodeproj -scheme Reserve -destination "id=$UDID" \
+            -derivedDataPath build -parallel-testing-enabled NO -only-testing:ReserveUITests -resultBundlePath essais.xcresult \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 240 2>&1 \
             | tee sortie/essais.txt | grep -E "error:|AUDIT|Test Case.*(passed|failed)|Executed"
       - name: Images des essais
         if: always()
@@ -79,25 +127,6 @@ jobs:
                   name = a["suggestedHumanReadableName"].split("_")[0]
                   if a["exportedFileName"].endswith(".png"): shutil.copy("images-essais/" + a["exportedFileName"], f"sortie/essai-{name}.png")
           PY
-      - name: Captures d'écran
-        if: always() && env.UDID != ''
-        run: |
-          APP=$(find build -name "Reserve.app" -path "*iphonesimulator*" | head -1)
-          [ -n "$APP" ] || exit 0
-          xcrun simctl install "$UDID" "$APP"
-          shoot() {
-            xcrun simctl launch --terminate-running-process "$UDID" com.padelup.reserve -shot "$2" -AppleLanguages "(fr)" -AppleLocale fr_FR > /dev/null
-            sleep 3
-            xcrun simctl io "$UDID" screenshot "sortie/$1-$2.png" > /dev/null 2>&1
-          }
-          shoot chauffe accueil; rm -f sortie/chauffe-accueil.png
-          for S in accueil vide mois-vide debut mixte seuils seuils-mixte saisie saisie-mixte historique historique-vide reglages reglages-mixte \
-                   accueil-activite accueil-creation accueil-taxe abonnement abonnement-limite saisie-limite; do shoot clair $S; done
-          xcrun simctl ui "$UDID" appearance dark
-          for S in accueil saisie historique accueil-activite abonnement; do shoot sombre $S; done
-          xcrun simctl ui "$UDID" appearance light
-          xcrun simctl ui "$UDID" content_size accessibility-large
-          for S in accueil saisie historique abonnement; do shoot grand $S; done
       - name: Compiler pour un vrai iPhone
         if: ${{ !cancelled() }}
         run: |
@@ -105,10 +134,12 @@ jobs:
             -destination "generic/platform=iOS" -derivedDataPath build-iphone CODE_SIGNING_ALLOWED=NO > iphone.log 2>&1 || true
           grep -E "(error|warning):" iphone.log | grep -E "error:|reserve/" | sed "s#$PWD/##" | sort -u | cut -c1-400 | tee -a sortie/compilation.txt
           grep -q "BUILD SUCCEEDED" iphone.log
-      - name: Joindre les résultats
+      - name: Joindre les essais
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: reserve-captures
-          path: sortie
+          name: reserve-essais
+          path: |
+            sortie/*.txt
+            sortie/essai-*.png
           retention-days: 14
