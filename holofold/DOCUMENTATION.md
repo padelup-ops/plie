@@ -1098,7 +1098,7 @@ première rubrique de la politique de confidentialité, publiée sur https://fol
 | `tools/listing.py`, `listing-langues.json` | la fiche App Store (15 langues) et les notes pour Apple |
 | `tools/site.py` | les pages d'assistance et de confidentialité (`holofold/site/`) |
 | `tools/listing-duo.json` | « conçue spécialement pour l'iPhone Duo » dans les autres langues (sous-titre, première phrase) |
-| `tools/fiche3d/rendu.js`, `fiche.html`, `plan.json` | les images de la fiche : chaque capture de l'app posée sur le modèle 3D articulé de l'iPhone Duo (`models/duo.glb`, hors dépôt : branche `ci-foldboard-video-src`), photographié depuis l'œil pour lequel l'app a dessiné l'image |
+| `tools/fiche3d/rendu.js`, `fiche.html`, `plan.json` | les images de la fiche : chaque capture de l'app posée sur le modèle 3D articulé de l'iPhone Duo (`models/duo.glb`, hors dépôt : branche `ci-foldboard-video-src`), photographié depuis l'œil pour lequel l'app a dessiné l'image. Usage : `node rendu.js <captures> all [dossier de sortie]` ; une capture dont le nom finit par « -en » sert à la série anglaise |
 | `tools/fiche3d/film.js`, `film.json`, `entete.py` | les vidéos d'en-tête de la fiche (3840 × 1646 et 2400 × 1600, boucle de 12 s) : le même modèle 3D, vu par un spectateur qui passe de droite à gauche ; à chaque instant l'écran montre la capture que l'app a dessinée pour cet endroit (captures « film », lancées à la main sur le workflow de captures avec `film=1`) |
 | `tools/compose.py` | ancien outil des images de la fiche (écran plié tracé à la main), gardé en secours |
 | `tools/iap.py`, `iap-texts.json` | l'achat Fold Holo Pro sur App Store Connect (workflow « Holofold - achat ») |
@@ -1565,3 +1565,16 @@ du pli et s'éloigne, sur le mur comme sur le sol, puis s'éteint.
   l'achat intégré (un appel refusé, « no pending version for submission », puis « déjà joint à la version »).
   **Les images de la fiche n'ont pas été refaites** : elles montrent l'interface et le décor d'avant le
   25 décembre. Et aucun des builds 61, 68 et 71 n'avait été essayé sur un iPhone Duo au moment de l'envoi.
+
+### Le Duo simulé et les images de la prochaine fiche (28 décembre)
+
+- **L'app de build 71 regardée sur le simulateur de l'iPhone Duo** (passes 52377534011 et 52394496491, 246 tests
+  réussis à chaque fois) : décor à points, pastille, galerie à onglets, réglages et sept des dix objets de SimReady
+  s'affichent sur l'écran plié. C'est un simulateur : aucun essai sur un vrai iPhone Duo.
+- Une capture sur vingt-deux était restée sur « Tournez le téléphone » : la rotation demandée par « -orient »
+  (débogage seulement) partait avant que le pli soit connu. Elle est maintenant refaite chaque seconde, six fois au
+  plus ; les sept captures de la seconde passe sont dans le bon sens. Ce code n'existe pas dans l'app publiée.
+- **Seize images par langue** (huit pour l'iPhone 6,7 pouces, huit pour l'iPhone Duo) au nouveau look sont prêtes
+  dans `store-prochaine/`. **Elles ne sont pas chez Apple** : `holofold-release.yml` n'envoie que `store/`. Pour les
+  utiliser, les déplacer dans `store/` puis envoyer une version ; si une version attend déjà la vérification, il
+  faut d'abord la retirer (`withdraw=1`).

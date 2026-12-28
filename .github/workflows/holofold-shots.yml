@@ -191,7 +191,6 @@ jobs:
           coin-terre-commandes|-shot controls -orient laptop|half
           coin-attente|-shot earth -summon idle -orient laptop|half
           coin-apparition|-shot earth -summon 0.74 -orient laptop|half
-          coin-apparition-haut|-shot earth -summon 0.84 -orient laptop|half
           coin-objets|-shot controls -tray objects -unlock 1 -orient laptop|half
           coin-taille|-shot controls -tray size -orient laptop|half
           coin-terre-commandes-pro|-shot controls -unlock 1 -orient laptop|half
@@ -230,7 +229,6 @@ jobs:
           coin-ventilateur|-shot simfan -spin 25 -orient laptop|half
           coin-reveil|-shot simclock -spin 2 -orient laptop|half
           coin-reveil-en|-shot simclock -spin 2 -orient laptop|half
-          coin-reveil-gauche|-shot simclock -spin 345 -orient laptop|half
           coin-lampe|-shot simlamp -unlock 1 -spin 25 -orient laptop|half
           coin-balance|-shot simscale -unlock 1 -spin 25 -orient laptop|half
           coin-guitare|-shot simguitar -unlock 1 -spin 25 -orient laptop|half
