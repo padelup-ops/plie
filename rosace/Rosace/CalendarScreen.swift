@@ -225,7 +225,8 @@ struct MonthView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
                 .contentShape(Rectangle())
-                .gesture(drag(size.width))
+                // Avant les cases des jours : sinon la case touchée garde le doigt, et un petit glissement ouvre ce jour.
+                .highPriorityGesture(drag(size.width))
             }
         }
         .padding(.horizontal, 16)

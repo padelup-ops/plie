@@ -253,6 +253,7 @@ struct ItemRow: View {
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(active || picked ? Theme.accentSoft : Color.clear))
         .opacity(done ? 0.6 : 1)
         .animation(.easeOut(duration: 0.3), value: done)
+        .transition(.leavingRow)
     }
 }
 
@@ -354,5 +355,6 @@ struct TodoRow: View {
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(active ? Theme.accentSoft : Color.clear))
         .opacity(done ? 0.6 : 1)
         .animation(.easeOut(duration: 0.3), value: done)
+        .transition(.leavingRow)
     }
 }

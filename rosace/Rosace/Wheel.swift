@@ -155,7 +155,7 @@ private struct WheelPetals: View {
         let shape = PetalShape(geo: geo, inner: inner, index: rank, bloom: bloomed ? 1 : 0)
         return shape
             .fill(hot == place ? Theme.accentSoft : Theme.wheel)
-            .contentShape(PetalShape(geo: geo, inner: inner, index: rank, bloom: 1))
+            .contentShape([.interaction, .accessibility], PetalShape(geo: geo, inner: inner, index: rank, bloom: 1))
             .onTapGesture { ui.perform(item.action) }
             .opacity(bloomed ? 1 : 0)
             .animation(spring(rank, inner: inner), value: bloomed)

@@ -68,6 +68,13 @@ struct TaskTitle: View {
     }
 }
 
+extension AnyTransition {
+    /// Une ligne qui s'en va s'efface vite, avant que la suivante ne prenne sa place : les deux textes ne se croisent pas.
+    static var leavingRow: AnyTransition {
+        .asymmetric(insertion: .opacity, removal: .opacity.animation(.easeOut(duration: 0.08)))
+    }
+}
+
 // MARK: - La rosace
 
 /// Un secteur de la rosace. `bloom` va de 0 (replié sur le moyeu) à 1 (en place) : il grandit en tournant, comme un pétale.

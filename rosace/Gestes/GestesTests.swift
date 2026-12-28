@@ -26,6 +26,10 @@ final class GestesTests: XCTestCase {
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: folder.appendingPathComponent(name + ".png"))
     }
 
+    private func touch(_ from: CGRect, dx: CGFloat, dy: CGFloat) {
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: from.midX + dx, dy: from.midY + dy)).tap()
+    }
+
     private func pull(_ element: XCUIElement, dx: CGFloat, dy: CGFloat = 0, slow: Bool = false) {
         let from = element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         let to = from.withOffset(CGVector(dx: dx, dy: dy))
@@ -82,15 +86,28 @@ final class GestesTests: XCTestCase {
         open("mois")
         let button = app.buttons["Ouvrir la rosace"]
         XCTAssertTrue(button.waitForExistence(timeout: 20))
+        let corner = button.frame
         button.tap()
         let week = app.buttons["Semaine"]
         XCTAssertTrue(week.waitForExistence(timeout: 4))
         sleep(1)
         picture("rosace-1-ouverte")
-        week.tap()
+        // Le doigt posé sur le mot « Semaine », à sa place dans la rosace par rapport au bouton rond.
+        touch(corner, dx: -84, dy: -236)
         sleep(1)
         XCTAssertFalse(week.exists, "la rosace doit se refermer")
         picture("rosace-2-semaine")
+        XCTAssertTrue(app.buttons["Sem."].isSelected, "toucher « Semaine » doit montrer la semaine")
+
+        // Le même choix pour VoiceOver, qui se fie au contour annoncé de chaque secteur.
+        button.tap()
+        XCTAssertTrue(app.buttons["Mois"].firstMatch.waitForExistence(timeout: 4))
+        sleep(1)
+        let list = app.buttons.matching(identifier: "Liste").allElementsBoundByIndex.max { $0.frame.midY < $1.frame.midY }!
+        XCTAssertLessThan(list.frame.width, 160, "un secteur ne doit pas annoncer tout l'écran")
+        list.tap()
+        sleep(1)
+        XCTAssertTrue(app.buttons.matching(identifier: "Liste").firstMatch.isSelected, "le secteur « Liste » doit montrer la liste")
 
         // Glisser depuis le bouton jusqu'au secteur du haut, « Rendez-vous », et relâcher.
         pull(button, dx: -149, dy: -180, slow: true)

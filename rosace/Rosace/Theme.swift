@@ -246,6 +246,7 @@ struct Segmented<T: Hashable>: View {
                             }
                         }
                 }
+                .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
         .animation(calm ? nil : .spring(response: 0.3, dampingFraction: 0.82), value: selected)

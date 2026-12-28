@@ -130,7 +130,7 @@ jobs:
                 case "$R" in *+nuit*) xcrun simctl ui "$UDID" appearance light || true ;; esac
               done
             }
-            film() {  # pose, puis les écrans qui se déroulent seuls (présentation, gestes) : filmés pendant 25 secondes
+            film() {  # pose, puis les écrans qui se déroulent seuls (présentation, gestes) : filmés pendant 31 secondes
               FP=$1; shift
               for F in "$@"; do for LG in $(conf film); do
                 xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
@@ -144,7 +144,7 @@ jobs:
                 REC=$!
                 sleep 2
                 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LG)" -shot "$F" > /dev/null 2>&1 || true
-                sleep 25
+                sleep 31
                 kill -INT $REC 2>/dev/null || true
                 wait $REC || true
               done; done
