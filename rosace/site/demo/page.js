@@ -1,45 +1,42 @@
-// La page : la langue, le téléphone en 3D, le doigt ou la souris, les trois boutons, le lien vers l'App Store.
+// La page : la langue, le téléphone en 3D, le doigt ou la souris, le bouton Déplier, le lien vers l'App Store.
 import { Ecran, SIZE } from './ecran.js';
 
 const APP = { id: '6853209364', live: false };         // live : passer à true une fois l'app publiée (voir README)
 
 const TEXT = {
   fr: { title: 'Rosace : agenda, tâches et notes pour iPhone Duo', h1: 'Tout votre agenda, sous le pouce.',
-    lead: 'Rendez-vous, tâches, notes, trajets et billets au même endroit. Essayez l’app ici, sur un iPhone Duo en 3D.',
-    soon: 'Bientôt sur l’App Store', live: 'Télécharger sur l’App Store', free: 'Gratuit, sans compte, sans publicité.',
+    soon: 'Bientôt sur l’App Store', live: 'Télécharger sur l’App Store',
     wheel: 'La rosace', pad: 'Le pavé virtuel', open: 'Déplier', close: 'Refermer', help: 'Assistance', privacy: 'Confidentialité',
-    note: 'Démo faite de vraies captures de l’app ; la famille est inventée.', loading: 'Le téléphone arrive…', stage: 'Démo de Rosace sur un iPhone Duo',
-    say: { debut: 'Touchez le bouton rond, ou faites tourner le téléphone.', 'mois-o': 'Ouvert : touchez le 28, la journée s’affiche à droite.', 'liste-o': 'Ouvert : touchez un rendez-vous, son détail s’affiche à droite.', 'accueil-o': 'Ouvert : touchez un rendez-vous, son détail s’affiche à droite.', 'jour-o': 'Le mois à gauche, la journée à droite.', mois: 'Le mois entier, plein écran jusqu’à l’appareil photo.', rosace: 'Choisissez un secteur. Encore un appui sur le bouton : le pavé virtuel.',
+    stage: 'Démo de Rosace sur un iPhone Duo',
+    say: { debut: 'Essayez : touchez le bouton rond.', 'mois-o': 'Ouvert : touchez le 28, la journée s’affiche à droite.', 'liste-o': 'Ouvert : touchez un rendez-vous, son détail s’affiche à droite.', 'accueil-o': 'Ouvert : touchez un rendez-vous, son détail s’affiche à droite.', 'jour-o': 'Le mois à gauche, la journée à droite.', mois: 'Le mois entier, plein écran jusqu’à l’appareil photo.', rosace: 'Choisissez un secteur. Encore un appui sur le bouton : le pavé virtuel.',
       pave: 'Glissez sur le pavé : le pointeur va là où le pouce n’arrive pas. Touchez pour cliquer.', liste: 'Itinéraire, lien et billet, sans ouvrir le rendez-vous.',
       semaine: 'La semaine, jour par jour.', tags: 'Une couleur par personne.', accueil: 'La journée d’un coup d’œil.', boite: 'Ce qui attend d’être rangé.',
       taches: 'Les tâches, avec ou sans date.', notes: 'Des notes libres.', echeances: 'Les abonnements et papiers à renouveler.', reglages: 'Les réglages, dont le bouton à gauche.',
       detail: 'Tout le rendez-vous sur une page.', 'detail-o': 'La liste à gauche, le détail à droite.', jour: 'La journée du 28 décembre.', image: 'Le billet, prêt à être scanné.',
       saisie: 'Écrivez « dentiste demain 15h », et c’est noté.', scan: 'Photographiez un billet : la date est repérée.', nouveau: 'Un nouveau rendez-vous.', 'nouvelle-tache': 'Une nouvelle tâche.', 'nouvelle-note': 'Une nouvelle note.',
-      'pave-dates': 'Le mois et l’année, sans quitter le bas de l’écran.', itineraire: 'Dans l’app, l’itinéraire s’ouvre dans Plans.', lien: 'Dans l’app, le site de réservation s’ouvre.' } },
+      'pave-dates': 'Le mois et l’année, sans quitter le bas de l’écran.', itineraire: 'Dans l’app, l’itinéraire s’ouvre dans Plans.', lien: 'Dans l’app, le site de réservation s’ouvre.', app: 'Ce bouton marche dans l’app, pas dans cette démo.', jour28: 'Dans cette démo, c’est le 28 décembre qui s’ouvre.' } },
   en: { title: 'Rosace: planner, to-dos and notes for iPhone Duo', h1: 'Your whole day, under your thumb.',
-    lead: 'Events, to-dos, notes, travel times and tickets in one place. Try the app right here, on a 3D iPhone Duo.',
-    soon: 'Coming soon to the App Store', live: 'Download on the App Store', free: 'Free, no account, no ads.',
+    soon: 'Coming soon to the App Store', live: 'Download on the App Store',
     wheel: 'The wheel', pad: 'The virtual pad', open: 'Unfold', close: 'Fold', help: 'Support', privacy: 'Privacy',
-    note: 'This demo uses real screenshots of the app; the family is made up.', loading: 'The phone is on its way…', stage: 'Rosace demo on an iPhone Duo',
-    say: { debut: 'Tap the round button, or spin the phone.', 'mois-o': 'Unfolded: tap the 28th and its day appears on the right.', 'liste-o': 'Unfolded: tap an event and its details appear on the right.', 'accueil-o': 'Unfolded: tap an event and its details appear on the right.', 'jour-o': 'The month on the left, the day on the right.', mois: 'The whole month, edge to edge, right up to the camera.', rosace: 'Pick a sector. Tap the button again for the virtual pad.',
+    stage: 'Rosace demo on an iPhone Duo',
+    say: { debut: 'Try it: tap the round button.', 'mois-o': 'Unfolded: tap the 28th and its day appears on the right.', 'liste-o': 'Unfolded: tap an event and its details appear on the right.', 'accueil-o': 'Unfolded: tap an event and its details appear on the right.', 'jour-o': 'The month on the left, the day on the right.', mois: 'The whole month, edge to edge, right up to the camera.', rosace: 'Pick a sector. Tap the button again for the virtual pad.',
       pave: 'Slide on the pad: the pointer goes where your thumb can’t. Tap to click.', liste: 'Route, link and ticket, without opening the event.',
       semaine: 'The week, day by day.', tags: 'One colour per person.', accueil: 'Your day at a glance.', boite: 'Whatever still needs sorting.',
       taches: 'To-dos, with or without a date.', notes: 'Free-form notes.', echeances: 'Subscriptions and papers to renew.', reglages: 'Settings, including a left-handed button.',
       detail: 'The whole event on one page.', 'detail-o': 'The list on the left, the details on the right.', jour: 'The day of December 28.', image: 'The ticket, ready to scan.',
       saisie: 'Type “dentist tomorrow 3pm” and it’s in.', scan: 'Photograph a ticket and the date is picked out.', nouveau: 'A new event.', 'nouvelle-tache': 'A new to-do.', 'nouvelle-note': 'A new note.',
-      'pave-dates': 'Month and year, without leaving the bottom of the screen.', itineraire: 'In the app, the route opens in Apple Maps.', lien: 'In the app, the booking site opens.' } },
+      'pave-dates': 'Month and year, without leaving the bottom of the screen.', itineraire: 'In the app, the route opens in Apple Maps.', lien: 'In the app, the booking site opens.', app: 'This one works in the app, not in this demo.', jour28: 'In this demo, December 28 is the day that opens.' } },
   ja: { title: 'Rosace：iPhone Duoのための予定・ToDo・メモ', h1: 'ぜんぶ、親指の下に。',
-    lead: '予定、ToDo、メモ、移動時間、チケットをひとつに。3DのiPhone Duoで、このまま試せます。',
-    soon: 'App Storeで近日公開', live: 'App Storeからダウンロード', free: '無料。アカウント不要、広告なし。',
+    soon: 'App Storeで近日公開', live: 'App Storeからダウンロード',
     wheel: 'ホイール', pad: '仮想パッド', open: '開く', close: '閉じる', help: 'サポート', privacy: 'プライバシー',
-    note: 'デモはアプリの実際の画面です。登場する家族は架空です。', loading: 'iPhone Duoを準備しています…', stage: 'iPhone DuoでのRosaceデモ',
-    say: { debut: '丸いボタンをタップ。本体は回せます。', 'mois-o': '開いた状態：28日をタップすると、右に一日の予定が出ます。', 'liste-o': '開いた状態：予定をタップすると、右に詳細が出ます。', 'accueil-o': '開いた状態：予定をタップすると、右に詳細が出ます。', 'jour-o': '左にひと月、右に一日。', mois: 'ひと月まるごと、カメラのきわまで全画面。', rosace: 'セクターを選択。ボタンをもう一度押すと仮想パッド。',
+    stage: 'iPhone DuoでのRosaceデモ',
+    say: { debut: '丸いボタンをタップしてみてください。', 'mois-o': '開いた状態：28日をタップすると、右に一日の予定が出ます。', 'liste-o': '開いた状態：予定をタップすると、右に詳細が出ます。', 'accueil-o': '開いた状態：予定をタップすると、右に詳細が出ます。', 'jour-o': '左にひと月、右に一日。', mois: 'ひと月まるごと、カメラのきわまで全画面。', rosace: 'セクターを選択。ボタンをもう一度押すと仮想パッド。',
       pave: 'パッドをなぞるとポインタが動きます。タップでクリック。', liste: '経路もリンクもチケットも、一覧からすぐに。',
       semaine: '一週間を一日ずつ。', tags: '家族ごとに色分け。', accueil: '今日の予定をひと目で。', boite: 'まだ整理していないもの。',
       taches: '日付あり・なしのToDo。', notes: '自由なメモ。', echeances: '更新が必要な契約や書類。', reglages: '設定。ボタンは左側にも置けます。',
       detail: '予定のすべてを1ページに。', 'detail-o': '左に一覧、右に詳細。', jour: '12月28日の一日。', image: 'チケットをそのまま提示。',
       saisie: '「明日15時 歯医者」と書くだけ。', scan: 'チケットを撮ると日付を読み取ります。', nouveau: '新しい予定。', 'nouvelle-tache': '新しいToDo。', 'nouvelle-note': '新しいメモ。',
-      'pave-dates': '画面の下で年月を選択。', itineraire: 'アプリではAppleマップで経路が開きます。', lien: 'アプリでは予約サイトが開きます。' } },
+      'pave-dates': '画面の下で年月を選択。', itineraire: 'アプリではAppleマップで経路が開きます。', lien: 'アプリでは予約サイトが開きます。', app: 'この操作はアプリでお試しください。', jour28: 'このデモで開けるのは12月28日です。' } },
 };
 
 const $ = id => document.getElementById(id);
@@ -107,12 +104,12 @@ async function phone() {
   renderer.toneMapping = THREE.NeutralToneMapping;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(24, 1, 0.1, 50);
 
-  // La lumière : une grande fenêtre en haut à gauche, un reflet bleu de la page, une bande à droite.
+  // La lumière d'un studio blanc : une grande fenêtre en haut à gauche, une bande à droite, le reste très clair.
   const room = new THREE.Scene(), box = (w, h, x, y, z, color, power) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide }));
     m.position.set(x, y, z); m.lookAt(0, 0, 0); room.add(m);
   };
-  box(9, 7, -5, 7, 6, 0xffffff, 5); box(3, 9, 8, 1, 3, 0xffffff, 4); box(14, 14, 0, -9, 1, 0x5a80ff, 1.1); box(16, 10, 0, 1, -8, 0x9db4ff, 0.8); box(12, 9, 0, 1, 11, 0xe6ecff, 0.55);
+  box(9, 7, -5, 7, 6, 0xffffff, 5); box(2.4, 9, 8, 1, 3, 0xffffff, 4.5); box(14, 14, 0, -9, 1, 0xf2f4f8, 0.9); box(16, 10, 0, 1, -8, 0xffffff, 0.9); box(12, 9, 0, 1, 11, 0xe9ebf0, 0.5);
   const pm = new THREE.PMREMGenerator(renderer);
   scene.environment = pm.fromScene(room, 0.03).texture; pm.dispose();
   const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(-2, 3, 4); scene.add(sun);
@@ -123,17 +120,22 @@ async function phone() {
     x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     x.minFilter = THREE.LinearMipmapLinearFilter; x.generateMipmaps = true;
   }
+  const FLOOR = -0.555;
   const duo = createDuo(textures.o, textures.f);
   scene.add(duo.root);
 
-  // L'ombre portée, sur le fond.
+  // L'ombre au sol : une large, très douce, et une plus serrée sous l'appareil.
   const soft = document.createElement('canvas'); soft.width = soft.height = 256;
-  const sc = soft.getContext('2d'); sc.filter = 'blur(26px)'; sc.fillStyle = '#0b1c5c'; sc.beginPath(); sc.roundRect(56, 56, 144, 144, 22); sc.fill();
+  const sc = soft.getContext('2d'), fade = sc.createRadialGradient(128, 128, 0, 128, 128, 128);
+  for (let i = 0; i <= 16; i++) { const u = i / 16; fade.addColorStop(u, `rgba(22,26,38,${((1 - u * u) ** 2.4).toFixed(4)})`); }
+  sc.fillStyle = fade; sc.fillRect(0, 0, 256, 256);
   const shadowMap = new THREE.Texture(soft); shadowMap.needsUpdate = true; shadowMap.colorSpace = THREE.SRGBColorSpace;
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: shadowMap, transparent: true, opacity: 0.55, depthWrite: false, toneMapped: false }));
-  shadow.position.set(0.03, -0.07, -0.4); scene.add(shadow);
+  const ground = [[1.5, 0.15, 0.2], [1.06, 0.05, 0.42]].map(([w, h, opacity]) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: shadowMap, transparent: true, opacity, depthWrite: false, toneMapped: false }));
+    m.position.set(0, FLOOR, -0.5); scene.add(m); return { m, w, h };
+  });
 
-  const REST = { x: 0.1, y: -0.34 }, FACE = { x: 0.02, y: -0.05 };
+  const REST = { x: 0.06, y: -0.42 }, FACE = { x: 0.02, y: -0.05 };
   const s = { k: 0, kTo: 0, rx: still ? REST.x : 0.3, ry: still ? REST.y : -1.15, vx: 0, vy: 0, dragging: false, free: 0, lean: { x: 0, y: 0 }, size: null, d: 0 };
   fold = open => { unfolded = open; s.kTo = open ? 1 : 0; s.free = 0; played = true; ui.setPose(open ? 'o' : 'f'); draw(true); ui.say(ui.sheet || (ui.pad ? 'pave' : ui.screen)); };
 
@@ -150,13 +152,15 @@ async function phone() {
     const { w, h, x, y, bw, bh } = s.size, e = s.k;
     // Pixels par unité : fermé, la hauteur tient dans la scène ; ouvert, c'est souvent la largeur qui commande.
     const need = (uw, uh) => Math.min(bw / uw, bh / uh);
-    const px = need(DUO.L + 0.12, DUO.H + 0.1) * (1 - e) + need(DUO.L * 2 + 0.1, DUO.H + 0.1) * e;
+    const px = need(DUO.L + 0.04, DUO.H + 0.13) * (1 - e) + need(DUO.L * 2 + 0.04, DUO.H + 0.13) * e;
     camera.aspect = w / h;
     const d = h / (px * 2 * Math.tan(12 * Math.PI / 180));
     camera.position.set(0, 0, d); camera.near = d * 0.3; camera.far = d * 3;
-    camera.setViewOffset(w, h, w / 2 - x, h / 2 - y, w, h);
+    camera.setViewOffset(w, h, w / 2 - x, h / 2 - y + px * 0.02, w, h);
     camera.updateProjectionMatrix();
-    shadow.scale.set((DUO.L * (1 + e)) * 1.72, 1.78, 1);
+    // La largeur vue de l'appareil change quand il tourne, et son ombre avec.
+    const wide = DUO.L * (1 + e) * Math.abs(Math.cos(s.ry)) + 0.16 * Math.abs(Math.sin(s.ry));
+    for (const { m, w: a, h: b } of ground) m.scale.set(wide * a, b, 1);
   }
 
   function draw(both = false) {

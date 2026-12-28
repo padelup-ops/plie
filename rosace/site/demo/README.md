@@ -12,6 +12,12 @@ détail, le pliage. Page statique, sans étape de construction ; aucun contact a
 | `three.min.mjs` | three.js r187 (licence MIT), la même copie que `lumen` |
 | `fonts/` | Inter et Inter Display, réduites aux lettres utiles (licence OFL) |
 
+## Le parti pris
+
+Un studio clair, le téléphone au centre, une phrase, deux boutons. Le bleu n'appartient qu'au bouton rond de l'app et au
+lien de téléchargement. La rosace et le pavé se découvrent en touchant le téléphone ; au clavier, deux boutons de plus
+apparaissent. Un vrai bouton de l'app sans suite dans la démo le dit sous le téléphone.
+
 ## Le lien vers l'App Store
 
 La page demande `/app-store.json`, que Netlify va chercher chez Apple (`../_redirects`). Tant que l'app n'est pas publiée,
@@ -22,4 +28,4 @@ en ligne, mettre `live: true` dans `page.js` pour ne plus dépendre de cette que
 
 Dans `rosace/ci.txt`, `devices=duo`, et dans `closed` comme dans `open` : `mois liste semaine tags accueil boite taches notes
 echeances reglages roue roue-liste pave pave-dates image detail jour saisie scan nouveau nouvelle-tache nouvelle-note`. Puis, avec le
-contenu de la branche `ci-rosace-shots` : `python rosace/tools/demo.py <dossier>`.
+contenu de la branche `ci-rosace-shots` : `python rosace/tools/demo.py <dossier>` (`--zones` pour ne refaire que les zones touchables).

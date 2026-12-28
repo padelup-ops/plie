@@ -42,7 +42,7 @@ export function createDuo(inner, outer) {
   function half(side) {
     const g = new THREE.Group(), body = slab(plate(b, L - b, H - 2 * b, R - b), T - 2 * b, b, frame);
     body.position.z = -T + b;
-    const face = new THREE.Mesh(new THREE.ShapeGeometry(plate(0, L - 0.004, H - 0.008, R - 0.004), 20), glass);
+    const face = new THREE.Mesh(new THREE.ShapeGeometry(plate(0, L - 0.004, H - 0.008, R - 0.004, 0.0002), 20), glass);
     face.position.z = 0.0008;
     const picture = new THREE.Mesh(flat(plate(0, innerW, innerH, 53 * PT, 0.0001),
       (x, y) => [0.5 + side * x / innerW / 2, y / innerH + 0.5]), side < 0 ? mats.left : mats.right);
