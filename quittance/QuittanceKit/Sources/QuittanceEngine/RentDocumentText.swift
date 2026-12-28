@@ -16,11 +16,8 @@ extension RentDocument {
         }
     }
 
-    /// « Décembre 2026, du 1er au 31 décembre 2026 »
-    public var subtitle: String {
-        let month = due.period.monthText
-        return month.prefix(1).uppercased() + month.dropFirst() + ", " + due.period.rangeText
-    }
+    /// « Du 1er au 31 décembre 2026 »
+    public var subtitle: String { due.period.rangeText.prefix(1).uppercased() + due.period.rangeText.dropFirst() }
 
     public var statement: String {
         let received = "Je soussigné(e) \(landlord), bailleur, reconnais avoir reçu de \(tenants.frenchList) la somme de "
@@ -45,7 +42,7 @@ extension RentDocument {
         case .recu:
             rows.append(Row(label: "Total dû pour la période", value: due.total.text, isTotal: false))
             if paidBefore > .zero { rows.append(Row(label: "Déjà versé", value: paidBefore.text, isTotal: false)) }
-            rows.append(Row(label: "Somme versée le \(payments[0].day.text)", value: amount.text, isTotal: true))
+            rows.append(Row(label: "Somme versée", value: amount.text, isTotal: true))
             rows.append(Row(label: "Reste dû", value: remaining.text, isTotal: true))
         }
         return rows

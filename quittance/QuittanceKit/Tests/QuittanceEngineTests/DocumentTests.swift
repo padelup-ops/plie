@@ -25,7 +25,7 @@ final class DocumentTests: XCTestCase {
         let quittance = try document(payments: [paid("2026-12-05", 780)])
         XCTAssertEqual(quittance.kind, .quittance)
         XCTAssertEqual(quittance.title, "Quittance de loyer")
-        XCTAssertEqual(quittance.subtitle, "Décembre 2026, du 1er au 31 décembre 2026")
+        XCTAssertEqual(quittance.subtitle, "Du 1er au 31 décembre 2026")
         XCTAssertEqual(
             plain(quittance.statement),
             "Je soussigné(e) Dominique Bernard, bailleur, reconnais avoir reçu de Camille Martin la somme de 780,00 € "
@@ -46,6 +46,7 @@ final class DocumentTests: XCTestCase {
         XCTAssertTrue(plain(receipt.statement).contains("la somme de 300,00 € (trois cents euros), à titre de paiement partiel"))
         XCTAssertFalse(receipt.statement.contains("quittance"))
         XCTAssertTrue(receipt.footer.contains("ne représente en aucun cas une quittance"))
+        XCTAssertEqual(receipt.paymentDates, "Date du paiement : 5 décembre 2026")
         XCTAssertEqual(receipt.rows.map { plain($0.value) }, ["700,00 €", "80,00 €", "780,00 €", "300,00 €", "480,00 €"])
     }
 

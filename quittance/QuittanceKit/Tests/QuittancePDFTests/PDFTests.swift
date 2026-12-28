@@ -22,7 +22,7 @@ final class PDFTests: XCTestCase {
     func testQuittance() throws {
         let text = try text(DocumentPDF.data(for: Samples.quittance))
         assert(text, contains: [
-            "Quittance de loyer", "du 1er au 31 décembre 2026", "Dominique Bernard", "4 place des Tilleuls", "Camille Martin", "Alex Durand",
+            "Quittance de loyer", "Du 1er au 31 décembre 2026", "Dominique Bernard", "4 place des Tilleuls", "Camille Martin", "Alex Durand",
             "12 rue des Lilas", "69007 Lyon", "Loyer hors charges", "700,00 €", "Provision pour charges", "80,00 €", "Total payé", "780,00 €",
             "sept cent quatre-vingts euros", "Date du paiement : 5 décembre 2026", "Fait à Lyon, le 28 décembre 2026",
             "sous réserve de tous mes droits", "annule tous les reçus", "trois ans",
