@@ -1,0 +1,113 @@
+import XCTest
+@testable import QuittanceEngine
+
+final class DocumentTests: XCTestCase {
+    private func paid(_ iso: String, _ amount: Int) -> Payment { Payment(day: day(iso), amount: euros(amount)) }
+
+    // MARK: Quittance ou reçu
+
+    func testSettlement() {
+        let due = december()
+        XCTAssertEqual(Settlement(due: due, payments: []), .unpaid)
+        XCTAssertEqual(Settlement(due: due, payments: [paid("2026-12-05", 300)]), .partial(paid: euros(300), remaining: euros(480)))
+        XCTAssertEqual(
+            Settlement(due: due, payments: [Payment(day: day("2026-12-05"), amount: Money(cents: 77_999))]),
+            .partial(paid: Money(cents: 77_999), remaining: Money(cents: 1)))
+        XCTAssertEqual(Settlement(due: due, payments: [paid("2026-12-05", 780)]), .paid(on: day("2026-12-05"), surplus: .zero))
+        XCTAssertEqual(
+            Settlement(due: due, payments: [paid("2026-12-20", 480), paid("2026-12-05", 300)]),
+            .paid(on: day("2026-12-20"), surplus: .zero))
+        XCTAssertEqual(Settlement(due: due, payments: [paid("2026-12-05", 800)]), .paid(on: day("2026-12-05"), surplus: euros(20)))
+        XCTAssertEqual(Settlement(due: due, payments: [paid("2026-12-05", 0)]), .unpaid)
+    }
+
+    func testFullPaymentGivesAQuittance() throws {
+        let quittance = try document(payments: [paid("2026-12-05", 780)])
+        XCTAssertEqual(quittance.kind, .quittance)
+        XCTAssertEqual(quittance.title, "Quittance de loyer")
+        XCTAssertEqual(quittance.subtitle, "Décembre 2026, du 1er au 31 décembre 2026")
+        XCTAssertEqual(
+            plain(quittance.statement),
+            "Je soussigné(e) Dominique Bernard, bailleur, reconnais avoir reçu de Camille Martin la somme de 780,00 € "
+                + "(sept cent quatre-vingts euros), au titre du loyer et des charges de décembre 2026, et en donne quittance, "
+                + "sous réserve de tous mes droits.")
+        XCTAssertEqual(quittance.rows.map(\.label), ["Loyer hors charges", "Provision pour charges", "Total payé"])
+        XCTAssertEqual(quittance.rows.map { plain($0.value) }, ["700,00 €", "80,00 €", "780,00 €"])
+        XCTAssertEqual(quittance.paymentDates, "Date du paiement : 5 décembre 2026")
+        XCTAssertTrue(quittance.footer.contains("annule tous les reçus"))
+        XCTAssertTrue(quittance.footer.contains("trois ans"))
+        XCTAssertEqual(quittance.fileName, "Quittance 2026-12 Camille Martin.pdf")
+    }
+
+    func testPartialPaymentGivesAReceiptAndNeverAQuittance() throws {
+        let receipt = try document(payments: [paid("2026-12-05", 300)])
+        XCTAssertEqual(receipt.kind, .recu)
+        XCTAssertEqual(receipt.remaining, euros(480))
+        XCTAssertTrue(plain(receipt.statement).contains("la somme de 300,00 € (trois cents euros), à titre de paiement partiel"))
+        XCTAssertFalse(receipt.statement.contains("quittance"))
+        XCTAssertTrue(receipt.footer.contains("ne représente en aucun cas une quittance"))
+        XCTAssertEqual(receipt.rows.map { plain($0.value) }, ["700,00 €", "80,00 €", "780,00 €", "300,00 €", "480,00 €"])
+    }
+
+    func testEachPartialPaymentHasItsOwnReceiptThenAQuittance() throws {
+        let second = try document(payments: [paid("2026-12-05", 300), paid("2026-12-12", 200)])
+        XCTAssertEqual(second.kind, .recu)
+        XCTAssertEqual(second.amount, euros(200))
+        XCTAssertEqual(second.paidBefore, euros(300))
+        XCTAssertEqual(second.remaining, euros(280))
+        XCTAssertTrue(second.rows.contains { $0.label == "Déjà versé" })
+
+        let last = try document(payments: [paid("2026-12-05", 300), paid("2026-12-12", 200), paid("2026-12-20", 280)])
+        XCTAssertEqual(last.kind, .quittance)
+        XCTAssertEqual(last.amount, euros(780))
+        XCTAssertEqual(
+            plain(last.paymentDates),
+            "Dates des paiements : 5 décembre 2026 (300,00 €), 12 décembre 2026 (200,00 €) et 20 décembre 2026 (280,00 €)")
+    }
+
+    func testAQuittanceNeverCertifiesMoreThanTheRent() throws {
+        let quittance = try document(payments: [paid("2026-12-05", 300), paid("2026-12-12", 600), paid("2026-12-15", 50)])
+        XCTAssertEqual(quittance.amount, euros(780))
+        XCTAssertEqual(quittance.payments, [paid("2026-12-05", 300), paid("2026-12-12", 480)])
+    }
+
+    func testChargesVariants() throws {
+        let flat = try document(due: december(kind: .forfait), payments: [paid("2026-12-05", 780)])
+        XCTAssertEqual(flat.rows[1].label, "Forfait de charges")
+        let none = try document(due: december(charges: 0), payments: [paid("2026-12-05", 700)])
+        XCTAssertTrue(none.statement.contains("au titre du loyer de décembre 2026"))
+        XCTAssertEqual(plain(none.rows[1].value), "0,00 €")
+    }
+
+    // MARK: Ce qui empêche d'établir un document
+
+    func testNothingPaid() {
+        XCTAssertThrowsError(try document(payments: [])) { XCTAssertEqual($0 as? RentDocument.Problem, .nothingPaid) }
+    }
+
+    func testMissingFields() {
+        XCTAssertThrowsError(try document(due: december(rent: 0), payments: [paid("2026-12-05", 80)], tenants: [" "], landlord: "")) {
+            XCTAssertEqual($0 as? RentDocument.Problem, .missing([.landlord, .tenants, .rent]))
+        }
+    }
+
+    func testNeverIssuedBeforeThePayment() {
+        XCTAssertThrowsError(try document(payments: [paid("2026-12-29", 780)])) {
+            XCTAssertEqual($0 as? RentDocument.Problem, .issuedBeforePayment(day("2026-12-29")))
+        }
+    }
+
+    // MARK: Conservation
+
+    func testDocumentsSurviveStorage() throws {
+        let original = try document(payments: [paid("2026-12-05", 300)], tenants: ["Camille Martin", "Alex Durand", "Lou Petit"])
+        let copy = try JSONDecoder().decode(RentDocument.self, from: JSONEncoder().encode(original))
+        XCTAssertEqual(copy, original)
+        XCTAssertTrue(copy.statement.contains("Camille Martin, Alex Durand et Lou Petit"))
+    }
+
+    func testFileNameIsAlwaysValid() throws {
+        let name = try document(payments: [paid("2026-12-05", 780)], tenants: ["A/B: C"]).fileName
+        XCTAssertFalse(name.contains("/") || name.contains(":"))
+    }
+}

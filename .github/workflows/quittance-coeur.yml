@@ -1,0 +1,44 @@
+# QUITTANCE (dossier quittance) : sur un Mac de GitHub, fait tourner les tests du cœur (calculs, PDF, stockage), produit les
+# PDF d'exemple et vérifie que tout compile pour iPhone. Ne touche ni à la signature ni à App Store Connect.
+# Les PDF se téléchargent en bas de la page du flux (« quittance-exemples »). Les personnes citées sont inventées.
+name: Quittance - cœur
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "quittance/QuittanceKit/**"
+      - ".github/workflows/quittance-coeur.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: quittance-coeur-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  coeur:
+    runs-on: xcode-27
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - name: Choisir Xcode 27.1
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
+          sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
+          xcodebuild -version
+      - name: Tests
+        run: cd quittance/QuittanceKit && QUITTANCE_EXEMPLES="$RUNNER_TEMP/exemples" swift test
+      - name: Garder les PDF d'exemple
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quittance-exemples
+          path: ${{ runner.temp }}/exemples/*.pdf
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Compiler pour iPhone
+        run: |
+          cd quittance/QuittanceKit
+          xcodebuild build -scheme QuittanceKit -destination "generic/platform=iOS" CODE_SIGNING_ALLOWED=NO -quiet

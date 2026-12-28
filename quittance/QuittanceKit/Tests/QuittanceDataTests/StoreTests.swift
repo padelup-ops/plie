@@ -1,0 +1,133 @@
+#if canImport(SwiftData)
+@testable import QuittanceData
+import QuittanceEngine
+import SwiftData
+import XCTest
+
+@MainActor
+final class StoreTests: XCTestCase {
+    private var container: ModelContainer!
+    private var context: ModelContext { container.mainContext }
+    private let november = RentPeriod(year: 2026, month: 11)
+    private let december = RentPeriod(year: 2026, month: 12)
+
+    override func setUp() async throws { container = try QuittanceStore.container(inMemory: true) }
+
+    private func day(_ iso: String) -> Day { Day(iso: iso)! }
+
+    private func makeLease(start: String = "2025-07-20") throws -> Lease {
+        let landlord = Landlord(name: "Dominique Bernard", address: Address(street: "4 place des Tilleuls", postalCode: "69003", city: "Lyon"))
+        let home = Home(address: Address(street: "12 rue des Lilas", postalCode: "69007", city: "Lyon"), energyClass: .c)
+        let lease = Lease(
+            tenants: ["Camille Martin", "Alex Durand"], start: day(start), rent: Money(euros: 600), charges: Money(euros: 80),
+            chargesKind: .provision, dueDay: 5, hasRevisionClause: true, referenceQuarter: Quarter(2025, 2))
+        context.insert(landlord)
+        landlord.homes.append(home)
+        home.leases.append(lease)
+        landlord.signature = Signature(strokes: [[.init(x: 0, y: 0), .init(x: 10, y: 5)]])
+        try context.save()
+        return lease
+    }
+
+    /// Relit depuis le stockage, comme après un redémarrage de l'app.
+    private func reloaded() throws -> Lease {
+        try context.save()
+        return try XCTUnwrap(ModelContext(container).fetch(FetchDescriptor<Lease>()).first)
+    }
+
+    func testOneTapThenTheQuittance() throws {
+        let lease = try makeLease()
+        XCTAssertEqual(lease.settlement(for: december), .unpaid)
+        try lease.receive(on: day("2026-12-05"), for: december)
+        XCTAssertEqual(lease.settlement(for: december), .paid(on: day("2026-12-05"), surplus: .zero))
+        let issued = try lease.issueDocument(for: december, on: day("2026-12-28"))
+        XCTAssertEqual(issued.kind, .quittance)
+
+        let copy = try reloaded()
+        let document = try XCTUnwrap(copy.documents.first?.rentDocument)
+        XCTAssertEqual(document.tenants, ["Camille Martin", "Alex Durand"])
+        XCTAssertEqual(document.amount, Money(euros: 680))
+        XCTAssertNotNil(document.signature)
+        XCTAssertEqual(copy.documents.first?.month, december)
+
+        // Un deuxième appui ne compte pas le loyer deux fois, et ne refait pas la quittance.
+        try lease.receive(on: day("2026-12-06"), for: december)
+        XCTAssertEqual(lease.record(for: december)?.payments.count, 1)
+        XCTAssertEqual(try lease.issueDocument(for: december, on: day("2026-12-30")), issued)
+        XCTAssertEqual(lease.documents.count, 1)
+    }
+
+    func testPartialThenPaid() throws {
+        let lease = try makeLease()
+        try lease.receive(Money(euros: 300), on: day("2026-12-05"), for: december)
+        XCTAssertEqual(try lease.issueDocument(for: december, on: day("2026-12-05")).kind, .recu)
+        try lease.receive(on: day("2026-12-20"), for: december)
+        XCTAssertEqual(try lease.issueDocument(for: december, on: day("2026-12-20")).kind, .quittance)
+        XCTAssertEqual(try reloaded().documents.count, 2)
+    }
+
+    /// Corriger le bail refait une quittance juste, sans toucher à celle déjà remise.
+    func testOldDocumentsNeverChange() throws {
+        let lease = try makeLease()
+        try lease.receive(on: day("2026-12-05"), for: december)
+        let first = try lease.issueDocument(for: december, on: day("2026-12-05"))
+        lease.tenants = ["Camille Martin-Durand"]
+        let second = try lease.issueDocument(for: december, on: day("2026-12-28"))
+        XCTAssertNotEqual(first, second)
+        XCTAssertEqual(first.rentDocument?.tenants, ["Camille Martin", "Alex Durand"])
+        XCTAssertEqual(second.rentDocument?.tenants, ["Camille Martin-Durand"])
+    }
+
+    func testMoveInMonthIsProrated() throws {
+        let lease = try makeLease(start: "2026-12-15")
+        let due = try XCTUnwrap(lease.due(for: december))
+        XCTAssertEqual(due.rent, Money(cents: 32_903))    // 600 × 17 ÷ 31
+        XCTAssertEqual(due.charges, Money(cents: 4_387))  // 80 × 17 ÷ 31
+        XCTAssertNil(lease.due(for: november))
+        XCTAssertThrowsError(try lease.receive(on: day("2026-11-05"), for: november))
+        lease.end = day("2027-01-10")
+        XCTAssertEqual(lease.due(for: december.next)?.period.days, 10)
+        XCTAssertNil(lease.due(for: december.next.next))
+    }
+
+    func testRevisionOnlyChangesTheFollowingMonths() throws {
+        let lease = try makeLease()
+        try lease.receive(on: day("2026-12-05"), for: december)
+        let outlook = RevisionOutlook(terms: try XCTUnwrap(lease.revisionTerms), on: day("2026-12-28"))
+        XCTAssertTrue(outlook.isAllowed)
+        let revision = try XCTUnwrap(Revision(currentRent: Money(euros: 600), quarter: outlook.newQuarter, zone: .metropole))
+        let letter = try lease.revise(revision, dueOn: outlook.dueOn, effectiveOn: day("2027-01-01"), issuedOn: day("2026-12-28"))
+        XCTAssertEqual(letter.revisionLetter?.revision.newRent, Money(cents: 60_691))
+
+        let copy = try reloaded()
+        XCTAssertEqual(copy.due(for: november)?.rent, Money(euros: 600))
+        XCTAssertEqual(copy.due(for: december)?.rent, Money(euros: 600))
+        XCTAssertEqual(copy.due(for: december.next)?.rent, Money(cents: 60_691))
+        XCTAssertEqual(copy.due(for: december.next)?.charges, Money(euros: 80))
+        let after = RevisionOutlook(terms: try XCTUnwrap(copy.revisionTerms), on: day("2026-12-29"))
+        XCTAssertEqual(after.obstacles, [.alreadyRevised(until: day("2027-07-20"))])
+    }
+
+    func testDueDateInShortMonths() throws {
+        let lease = try makeLease()
+        lease.dueDay = 31
+        XCTAssertEqual(lease.dueDate(for: RentPeriod(year: 2027, month: 2)), day("2027-02-28"))
+        XCTAssertEqual(lease.dueDate(for: december), day("2026-12-31"))
+    }
+
+    func testDeletingAHomeDeletesEverythingAttached() throws {
+        let lease = try makeLease()
+        try lease.receive(on: day("2026-12-05"), for: december)
+        _ = try lease.issueDocument(for: december, on: day("2026-12-28"))
+        try context.save()
+        context.delete(try XCTUnwrap(lease.home))
+        try context.save()
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<Lease>()), 0)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<RentStep>()), 0)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<MonthRecord>()), 0)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<PaymentRecord>()), 0)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<IssuedDocument>()), 0)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<Landlord>()), 1)
+    }
+}
+#endif

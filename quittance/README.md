@@ -1,0 +1,44 @@
+# Quittance
+
+Quittances de loyer pour le bailleur particulier : hors ligne, sans compte. iOS 17 et plus, SwiftUI, 100 % sur l'appareil.
+Identifiant : `com.padelup.quittance`.
+
+**État : étape 1 sur 4 (les données et les PDF).** Suivront les écrans, l'abonnement, puis les rappels.
+
+## Le cœur
+
+`QuittanceKit/` est un paquet Swift sans écran, en trois modules :
+
+| Module | Contenu |
+|---|---|
+| `QuittanceEngine` | Montants en lettres, prorata, choix entre quittance et reçu, textes des documents, révision IRL. |
+| `QuittancePDF` | La mise en page A4, avec Core Text. |
+| `QuittanceData` | Ce qui est enregistré sur l'appareil, avec SwiftData. |
+
+```sh
+cd quittance/QuittanceKit && swift test
+QUITTANCE_EXEMPLES=~/Desktop/exemples swift test --filter testWriteSamples    # écrit les PDF d'exemple (Mac)
+```
+
+Sous Linux, seuls les tests du moteur tournent. Sur GitHub, le flux **Quittance - cœur** fait tout sur un Mac à chaque
+envoi sur une branche `claude/**`, et garde les PDF d'exemple.
+
+## L'indice des loyers (IRL)
+
+L'Insee publie un nouvel indice vers le 15 janvier, avril, juillet et octobre. Pour mettre l'app à jour :
+
+```sh
+python3 quittance/tools/irl.py && git diff quittance    # un ancien indice ne doit jamais changer
+```
+
+Il y a trois séries : métropole, Corse et outre-mer. L'app choisit d'après le code postal du logement.
+
+## Les règles suivies
+
+- **Quittance ou reçu** : la quittance n'existe que si tout le mois est payé. Sinon, chaque versement donne un reçu.
+- **Textes** : modèles de quittance et de reçu partiel de l'ANIL.
+- **Prorata** : au nombre de jours réels du mois ; le loyer et les charges sont arrondis séparément.
+- **Révision** : l'indice du trimestre de référence contre celui d'un an avant. Une année sautée est perdue. Refusée sans
+  clause au bail, avant la date prévue, deux fois la même année, ou pour un logement classé F ou G dont le bail a été signé,
+  renouvelé ou reconduit depuis le 24 août 2022 (1er juillet 2024 en outre-mer).
+- **Documents figés** : modifier le bail ne change pas les documents déjà établis.

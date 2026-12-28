@@ -1,0 +1,107 @@
+#if canImport(SwiftData)
+import Foundation
+import QuittanceEngine
+
+/// Les gestes de l'app : noter un loyer reçu, établir le document, réviser le loyer.
+extension Lease {
+    public enum Problem: Error, Hashable {
+        /// Le logement n'est pas loué ce mois-là.
+        case notRented
+        /// Le bail n'est rattaché à aucun logement ou à aucun bailleur.
+        case incomplete
+    }
+
+    /// Le loyer en vigueur un jour donné.
+    public func rentStep(on day: Day) -> RentStep? {
+        let steps = rentSteps.sorted { $0.fromISO < $1.fromISO }
+        return steps.last { $0.from <= day } ?? steps.first
+    }
+
+    /// Ce qui est dû pour un mois, au prorata si le bail commence ou finit en cours de mois. Nil si le logement n'est pas loué.
+    public func due(for month: RentPeriod) -> RentDue? {
+        if let record = record(for: month) { return record.due }
+        guard let period = month.fullMonth.limited(from: start, to: end), let step = rentStep(on: period.first) else { return nil }
+        return RentDue(period: period, monthlyRent: step.rent, monthlyCharges: step.charges, chargesKind: chargesKind)
+    }
+
+    public func record(for month: RentPeriod) -> MonthRecord? {
+        let first = month.fullMonth.first, last = month.fullMonth.last
+        return months.first { (first...last).contains($0.period.first) }
+    }
+
+    public func settlement(for month: RentPeriod) -> Settlement { record(for: month)?.settlement ?? .unpaid }
+
+    /// Le jour où le loyer du mois est attendu. Le 31 devient le dernier jour des mois plus courts.
+    public func dueDate(for month: RentPeriod) -> Day {
+        Day(month.year, month.month, min(max(dueDay, 1), month.daysInMonth))!
+    }
+
+    /// « Loyer reçu ? » : sans montant, note tout ce qui reste dû. Ne fait rien si le mois est déjà soldé.
+    public func receive(_ amount: Money? = nil, on day: Day, for month: RentPeriod) throws {
+        guard let due = due(for: month) else { throw Problem.notRented }
+        let left: Money
+        switch settlement(for: month) {
+        case .unpaid: left = due.total
+        case .partial(_, let remaining): left = remaining
+        case .paid: left = .zero
+        }
+        let received = amount ?? left
+        guard received > .zero else { return }
+        let record: MonthRecord
+        if let existing = self.record(for: month) {
+            record = existing
+        } else {
+            record = MonthRecord(due: due)
+            months.append(record)
+        }
+        record.payments.append(PaymentRecord(day: day, amount: received))
+    }
+
+    /// Établit la quittance ou le reçu du mois. Redemandé sans que rien n'ait changé, rend le document déjà établi.
+    public func issueDocument(for month: RentPeriod, on day: Day) throws -> IssuedDocument {
+        guard let home, let landlord = home.landlord else { throw Problem.incomplete }
+        guard let due = due(for: month) else { throw Problem.notRented }
+        func make(on day: Day) throws -> RentDocument {
+            try RentDocument(
+                landlord: landlord.name, landlordAddress: landlord.address, tenants: tenants, home: home.address, due: due,
+                payments: record(for: month)?.payments.map(\.payment) ?? [], issuedIn: landlord.address.city, issuedOn: day,
+                signature: landlord.signature)
+        }
+        let previous = documents.filter { $0.month == month.fullMonth }
+        if let same = previous.first(where: { existing in
+            guard let content = existing.rentDocument, let again = try? make(on: content.issuedOn) else { return false }
+            return again == content
+        }) { return same }
+
+        let content = try make(on: day)
+        let document = IssuedDocument(
+            kind: content.kind == .quittance ? .quittance : .recu, issuedOn: day, month: month, content: try JSONEncoder().encode(content))
+        documents.append(document)
+        return document
+    }
+
+    // MARK: Révision
+
+    /// Nil si le trimestre de référence du bail n'est pas renseigné.
+    public var revisionTerms: RevisionTerms? {
+        guard let home, let referenceQuarter else { return nil }
+        return RevisionTerms(
+            hasClause: hasRevisionClause, anchor: revisionAnchor, referenceQuarter: referenceQuarter, lastRevision: lastRevision,
+            zone: home.zone, energyClass: home.energyClass, leaseStart: start, leaseYears: years)
+    }
+
+    /// Établit la lettre de révision, et applique le nouveau loyer à partir de sa date d'effet.
+    public func revise(_ revision: Revision, dueOn: Day, effectiveOn: Day, issuedOn: Day) throws -> IssuedDocument {
+        guard let home, let landlord = home.landlord, let step = rentStep(on: effectiveOn) else { throw Problem.incomplete }
+        let letter = try RevisionLetter(
+            landlord: landlord.name, landlordAddress: landlord.address, tenants: tenants, home: home.address, leaseStart: start,
+            revision: revision, charges: step.charges, chargesKind: chargesKind, dueOn: dueOn, effectiveOn: effectiveOn,
+            issuedIn: landlord.address.city, issuedOn: issuedOn, signature: landlord.signature)
+        let document = IssuedDocument(kind: .revision, issuedOn: issuedOn, month: nil, content: try JSONEncoder().encode(letter))
+        rentSteps.append(RentStep(from: effectiveOn, rent: revision.newRent, charges: step.charges))
+        lastRevisionISO = effectiveOn.iso
+        documents.append(document)
+        return document
+    }
+}
+#endif
