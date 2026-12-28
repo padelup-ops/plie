@@ -64,12 +64,12 @@ même durée, le même nombre d'images et la même bande-son) :
 
 | | |
 | --- | --- |
-| Image | H.264, 1920 × 1080, 60 images par seconde, 1 440 images, 24 s, couleurs BT.709 |
-| Son | AAC stéréo, 48 kHz, environ −16 LUFS, crête vraie −2,3 dBTP, calé sur l'image (décalage 0 ms) |
+| Image | H.264, 1920 × 1080, 60 images par seconde, 1 728 images, 28,8 s, couleurs BT.709 |
+| Son | AAC stéréo, 48 kHz, environ −16 LUFS, crête vraie −1,8 dBTP, calé sur l'image (décalage 0 ms) |
 | Défauts cherchés | aucune image doublée, aucun saut d'horodatage, aucun éclair isolé, aucune erreur |
 
 Regardé à l'œil : une planche d'images sur toute la durée, et les moments clés dans les trois langues
-(la rosace qui sort du bouton, le secteur survolé, le pointeur qui arrive sur « Liste », le billet, le dépliage,
+(le mois qui se remplit, la rosace qui sort du bouton, le secteur survolé, le pointeur qui arrive sur « Liste », le billet, le dépliage,
 le nom). **Le son n'a pas été écouté** : seuls ses niveaux, sa justesse et l'absence de coups
 parasites sont mesurés. À écouter avant de publier le film.
 
