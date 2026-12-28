@@ -176,7 +176,7 @@ struct SetupFlow: View {
         homeAddress = Address(street: "12 rue des Lilas\n2e étage, porte gauche", postalCode: "69007", city: "Lyon")
         tenants = ["Camille Martin", "Alex Durand"]
         rent = RentDraft(rent: "600", charges: "50", receivesAid: true, aid: "200")
-        signature = Shot.signature
+        signature = Shot.sampleSignature
         index = step.rawValue
     }
     #endif

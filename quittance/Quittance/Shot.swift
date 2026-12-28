@@ -37,7 +37,7 @@ enum Shot: String {
             charges: Money(euros: 50), chargesKind: .provision, housingAid: self == .aide ? Money(euros: 200) : .zero, dueDay: 5,
             hasRevisionClause: true, referenceQuarter: Quarter(2025, 2))
         context.insert(landlord)
-        landlord.signature = Shot.signature
+        landlord.signature = Shot.sampleSignature
         landlord.homes.append(home)
         home.leases.append(lease)
         for month in 8...11 {
@@ -60,7 +60,7 @@ enum Shot: String {
     }
 
     /// Un paraphe inventé.
-    static let signature: Signature = {
+    static let sampleSignature: Signature = {
         let loop = (0...40).map { i -> Signature.Point in
             let t = Double(i) / 40 * 2 * .pi
             return .init(x: 90 + 26 * sin(t) + Double(i) * 0.6, y: 95 - 34 * cos(t))
