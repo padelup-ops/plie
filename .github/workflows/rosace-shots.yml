@@ -71,11 +71,8 @@ jobs:
           DEVICES="$(conf devices)"
           LANGS="$(conf langs)"; [ -z "$LANGS" ] && LANGS=fr
           echo "appareils=$DEVICES ; langues=$LANGS" | tee shots/simulateur.txt
-          # Une séance par pose (Duo fermé, Duo ouvert, iPhone), chacune sur son propre simulateur, toutes en même temps.
-          session() {  # appareil (duo ou iphone), pose (ferme, ouvert ou vide), écrans...
-            KIND=$1; POSE=$2; shift 2
-            NAME=$KIND${POSE:+-$POSE}
-            LOG=shots/simulateur-$NAME.txt
+          for KIND in $DEVICES; do
+            case "$KIND" in duo|iphone) ;; *) continue ;; esac
             PICK=$(xcrun simctl list -j runtimes devicetypes | KIND=$KIND python3 -c "
           import json, os, re, sys
           data = json.load(sys.stdin)
@@ -94,57 +91,63 @@ jobs:
                   break
           else:
               print('')") || PICK=""
-            if [ -z "$PICK" ]; then echo "$NAME : aucun simulateur" > "$LOG"; return; fi
+            if [ -z "$PICK" ]; then echo "$KIND : aucun simulateur" | tee -a shots/simulateur.txt; continue; fi
             RUNTIME=${PICK% *}; DT=${PICK#* }
-            echo "$NAME : runtime=$RUNTIME device=$DT" > "$LOG"
-            UDID=$(xcrun simctl create "Rosace $NAME" "$DT" "$RUNTIME") || return
-            xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b > /dev/null || return
+            echo "$KIND : runtime=$RUNTIME device=$DT" | tee -a shots/simulateur.txt
+            UDID=$(xcrun simctl create "Rosace $KIND" "$DT" "$RUNTIME") || continue
+            xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b || continue
             xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
-            xcrun simctl install "$UDID" "$APP" || return
-            xcrun simctl io "$UDID" enumerate > "shots/ecrans-$NAME.txt" 2>&1 || true
+            xcrun simctl install "$UDID" "$APP" || continue
+            xcrun simctl io "$UDID" enumerate > "shots/ecrans-$KIND.txt" 2>&1 || true
+            shoot() {  # nom du fichier sans extension, pose (ferme, ouvert ou vide pour un iPhone)
+              if [ "$KIND" = duo ]; then
+                # Le Duo a deux écrans : « primary » est l'écran extérieur (appareil fermé), « primary-1 » l'écran intérieur.
+                D=primary; [ "$2" = ouvert ] && D=primary-1
+                xcrun simctl io "$UDID" screenshot --display=$D --mask=black "$1.png" > /dev/null 2>>shots/erreurs-captures.txt || true
+                if [ ! -f "$1.png" ] || [ "$(wc -c < "$1.png")" -lt 30000 ]; then
+                  O=primary-1; [ "$D" = primary-1 ] && O=primary
+                  xcrun simctl io "$UDID" screenshot --display=$O --mask=black "$1-autre.png" > /dev/null 2>>shots/erreurs-captures.txt || true
+                fi
+              else
+                xcrun simctl io "$UDID" screenshot "$1.png" > /dev/null 2>>shots/erreurs-captures.txt || true
+              fi
+            }
+            run() {  # pose, liste d'écrans
+              POSE=$1; shift
+              N=0
+              for R in "$@"; do
+                N=$((N+1))
+                for LG in $LANGS; do
+                  xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+                  xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LG)" -shot "$R" > /dev/null 2>&1 || true
+                  sleep 6
+                  shoot "shots/$KIND${POSE:+-$POSE}-$LG-$(printf %02d $N)-$(echo "$R" | tr '+' '_')" "$POSE"
+                done
+              done
+            }
             # Premier lancement sur un simulateur tout neuf : on laisse l'appli s'ouvrir une fois avant de capturer.
             xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -shot accueil > /dev/null 2>&1 || true
             sleep 20
             if [ "$KIND" = duo ]; then
-              # Plier ou déplier le simulateur (outil libre duo-hinge, récupéré au moment du job, jamais copié dans le dépôt)
-              hinge() { DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" "$1" 2>&1 | tail -3 >> "$LOG" || true; sleep 4; }
-              if [ "$POSE" = ouvert ]; then hinge open; else hinge close; fi
+              # Plier et déplier le simulateur (outil libre duo-hinge, récupéré au moment du job, jamais copié dans le dépôt)
+              [ -d "$RUNNER_TEMP/hinge" ] || git clone -q --depth 1 https://github.com/BugenZhao/duo-hinge-skill "$RUNNER_TEMP/hinge" || true
+              hinge() { DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" "$1" 2>&1 | tail -3 >> shots/simulateur.txt || true; sleep 4; }
+              hinge close
               hinge status
+              run ferme $(conf closed)
+              hinge open
+              hinge status
+              run ouvert $(conf open)
+            else
+              run "" $(conf iphone)
             fi
-            N=0
-            for R in "$@"; do
-              N=$((N+1))
-              for LG in $LANGS; do
-                F="shots/$NAME-$LG-$(printf %02d $N)-$(echo "$R" | tr '+' '_')"
-                xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
-                xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LG)" -shot "$R" > /dev/null 2>&1 || true
-                sleep 5
-                if [ "$KIND" = duo ]; then
-                  # Le Duo a deux écrans : « primary » est l'écran extérieur (appareil fermé), « primary-1 » l'écran intérieur.
-                  D=primary; [ "$POSE" = ouvert ] && D=primary-1
-                  xcrun simctl io "$UDID" screenshot --display=$D --mask=black "$F.png" > /dev/null 2>>"shots/erreurs-captures-$NAME.txt" || true
-                else
-                  xcrun simctl io "$UDID" screenshot "$F.png" > /dev/null 2>>"shots/erreurs-captures-$NAME.txt" || true
-                fi
-              done
-            done
             DATA=$(xcrun simctl get_app_container "$UDID" "$BID" data 2>/dev/null) || DATA=""
-            [ -n "$DATA" ] && cp "$DATA/Documents/sonde.txt" "shots/sonde-$NAME.txt" 2>/dev/null || true
+            [ -n "$DATA" ] && cp "$DATA/Documents/sonde.txt" "shots/sonde-$KIND.txt" 2>/dev/null || true
+            # Si l'appli a planté, le rapport du simulateur dit où.
+            REPORT=$(ls -t "$HOME"/Library/Logs/DiagnosticReports/Rosace*.ips 2>/dev/null | head -1)
+            [ -n "$REPORT" ] && head -c 30000 "$REPORT" > "shots/plantage-$KIND.txt" || true
             xcrun simctl shutdown "$UDID" || true
-          }
-          case " $DEVICES " in *" duo "*)
-            [ -d "$RUNNER_TEMP/hinge" ] || git clone -q --depth 1 https://github.com/BugenZhao/duo-hinge-skill "$RUNNER_TEMP/hinge" || true
-            [ -n "$(conf closed)" ] && session duo ferme $(conf closed) &
-            [ -n "$(conf open)" ] && session duo ouvert $(conf open) &
-          esac
-          case " $DEVICES " in *" iphone "*)
-            [ -n "$(conf iphone)" ] && session iphone "" $(conf iphone) &
-          esac
-          wait
-          cat shots/simulateur-*.txt >> shots/simulateur.txt 2>/dev/null || true
-          # Si l'appli a planté, le rapport du simulateur dit où.
-          REPORT=$(ls -t "$HOME"/Library/Logs/DiagnosticReports/Rosace*.ips 2>/dev/null | head -1)
-          [ -n "$REPORT" ] && head -c 30000 "$REPORT" > shots/plantage.txt || true
+          done
       - name: Vérifier que l'appli compile aussi pour un vrai appareil
         # Sans signature ni envoi : seulement la preuve que la version destinée aux iPhone et aux iPad se construit.
         run: |
