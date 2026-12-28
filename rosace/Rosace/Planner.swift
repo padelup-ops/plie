@@ -89,7 +89,11 @@ enum Planner {
     /// Les éléments de chaque jour de l'intervalle, triés, par clé de jour (aaaammjj).
     static func agenda(_ items: [Item], from: Date, to: Date, status: Status, tags: Set<UUID>) -> [Int: [Occ]] {
         var out: [Int: [Occ]] = [:]
+        let before = Cal.startOfDay(from), after = Cal.addDays(Cal.startOfDay(to), 1)
         for item in items where item.start != nil && item.kind != .memo {
+            // Écarté tout de suite s'il est loin de l'intervalle : un calendrier importé compte des centaines de rendez-vous.
+            if item.repeatRule == .none, let start = item.start,
+               start >= after || max(item.end ?? start, start) < before { continue }
             let first = Cal.startOfDay(item.start ?? from)
             for day in days(of: item, from: from, to: to) {
                 let occ = Occ(item: item, day: day, first: item.repeatRule != .none || day == first)

@@ -1,13 +1,14 @@
 """La fiche App Store de Rosace, en français, en anglais et en japonais.
 
-Ces textes sont ceux de `store/fiche.md`. Les outils de mise en vente ne s'en servent que pour compléter un champ
-resté vide : rien de ce qui est déjà saisi sur App Store Connect n'est remplacé.
+Ces textes sont ceux de `store/fiche.md`. Les outils de mise en vente complètent les champs restés vides, et
+remplacent une ancienne version de ces mêmes textes (voir OURS). Ce qui a été saisi à la main n'est jamais remplacé.
 
 Lancé seul, vérifie les longueurs imposées par l'App Store et écrit les textes dans store/fiche.md :
 
     python3 rosace/tools/listing.py            (vérifie)
     python3 rosace/tools/listing.py --fiche    (vérifie, puis réécrit les tableaux de store/fiche.md)
 """
+import hashlib
 import pathlib
 import re
 import sys
@@ -47,6 +48,7 @@ CE QUE ROSACE SAIT FAIRE
 • Saisie rapide : « dentiste demain 15h » devient un rendez-vous.
 • Scan : photographiez un billet ou un mot de l'école, Rosace garde l'image et repère la date et l'heure.
 • Tags de couleur pour chaque membre de la famille, et filtre par tag.
+• Calendrier de l'iPhone : vos rendez-vous existants s'affichent dans Rosace et suivent leurs changements. Rosace les lit, sans jamais les modifier.
 • Répétitions, rappels, anniversaires, jours fériés (France, États-Unis, Japon).
 • Français, anglais et japonais.
 
@@ -81,6 +83,7 @@ WHAT ROSACE DOES
 • Quick input: "dentist tomorrow 3pm" becomes an event.
 • Scan: take a picture of a ticket or a note from school, Rosace keeps the image and spots the date and time.
 • Colour tags for each family member, and a tag filter.
+• iPhone calendar: your existing events show up in Rosace and stay up to date. Rosace reads them and never edits them.
 • Repeats, reminders, birthdays, public holidays (France, United States, Japan).
 • English, French and Japanese.
 
@@ -114,6 +117,7 @@ Rosaceでできること
 • クイック入力：「明日15時 歯医者」がそのまま予定に。
 • スキャン：チケットや学校のおたよりを撮ると、画像を保存し日時を読み取ります。
 • 家族それぞれの色つきタグと、タグでの絞り込み。
+• iPhoneのカレンダー：登録済みの予定をRosaceに表示し、変更にも追従。読み取るだけで、書き換えることはありません。
 • 繰り返し、通知、誕生日、祝日（日本・フランス・アメリカ）。
 • 日本語・英語・フランス語。
 
@@ -126,15 +130,16 @@ Rosaceでできること
 BETA_NOTES = {
     "fr-FR": "À essayer : le bouton rond (un appui : la rosace ; deux appuis : le pavé virtuel) ; sur iPhone Duo, "
              "le calendrier fermé puis ouvert (liste et détail) ; depuis la liste, « Itinéraire », « Lien » et "
-             "l'image du billet ; la saisie rapide (« dentiste demain 15h ») ; le scan d'un document. "
+             "l'image du billet ; la saisie rapide (« dentiste demain 15h ») ; le scan d'un document ; "
+             "Réglages › Calendrier de l'iPhone. "
              "Réglages › Charger les exemples remplit l'appli d'une semaine de famille.",
     "en-US": "Please try: the round button (one press: the wheel; two presses: the virtual trackpad); on iPhone Duo, "
              "the calendar closed then open (list and details); from the list, Route, Link and the ticket image; "
-             "quick input (\"dentist tomorrow 3pm\"); scanning a document. Settings > Load samples fills the app "
+             "quick input (\"dentist tomorrow 3pm\"); scanning a document; Settings > iPhone calendar. Settings > Load samples fills the app "
              "with a family week.",
     "ja": "お試しください：丸いボタン（1回押すとホイール、2回押すと仮想パッド）、iPhone Duoを閉じた状態と開いた状態の"
           "カレンダー（一覧と詳細）、一覧からの「経路確認」「リンク」とチケット画像、クイック入力（「明日15時 歯医者」）、"
-          "書類のスキャン。設定 › サンプルを読み込む で、家族の一週間が入ります。",
+          "書類のスキャン、設定 › iPhoneのカレンダー。設定 › サンプルを読み込む で、家族の一週間が入ります。",
 }
 
 # Notes pour l'équipe de vérification d'Apple (celles de store/fiche.md).
@@ -148,11 +153,29 @@ On iPhone Duo: closed, the calendar uses the whole cover display around the came
 
 Permissions, all optional:
 - Camera: only when the user taps "Scan a document" (VisionKit document camera). Text is recognised on device.
+- Calendar (full access, needed to read events): only if the user taps "Show my iPhone calendar" on the home screen or turns it on in Settings > iPhone calendar. Events are read and shown in the app; the app never creates, edits or deletes anything in the user's calendars, and sends nothing.
 - Notifications: reminders for events and deadlines.
 - Location (when in use): only if the user turns on "Notify on arrival" for an event with a place. The app uses a location-based local notification; it does not read, store or send the user's position.
 "Route" opens Apple Maps with the event's place; "Link" opens the web address the user typed.
 
 No ads, no analytics, no data collected."""
+
+# Les versions précédentes de nos descriptions et de nos notes (empreintes). Un champ de la fiche qui contient encore
+# l'une d'elles est mis à jour ; un texte inconnu a été écrit à la main, il est gardé.
+# Avant de changer un de ces textes, ajouter ici l'empreinte de l'ancien : `python3 rosace/tools/listing.py --empreintes`.
+OURS = {
+    "7380cb4147ad2b94", "a6ef60b8b49c9d71", "3c9d519fdd288da0", "e84d36e77eb97630",  # sans le calendrier de l'iPhone
+}
+
+
+def mark(text):
+    return hashlib.sha256(text.strip().replace("\r\n", "\n").encode()).hexdigest()[:16]
+
+
+def outdated(current, wanted):
+    """Ce champ contient une ancienne version de notre propre texte."""
+    return mark(current or "") in OURS and mark(current) != mark(wanted)
+
 
 LIMITS = {"name": 30, "subtitle": 30, "keywords": 100, "promo": 170, "description": 4000}
 LABELS = {"name": "Nom", "subtitle": "Sous-titre", "promo": "Texte promotionnel", "keywords": "Mots-clés"}
@@ -190,6 +213,8 @@ if __name__ == "__main__":
         print(code, "| nom", len(m["name"]), "| sous-titre", len(m["subtitle"]), "| mots-clés", len(m["keywords"]),
               "| promo", len(m["promo"]), "| description", len(m["description"]))
     print("à tester", {c: len(t) for c, t in BETA_NOTES.items()}, "| vérification", len(REVIEW))
+    if "--empreintes" in sys.argv:
+        print("empreintes :", {c: mark(m["description"]) for c, m in LOCALES.items()}, "| vérification", mark(REVIEW))
     if "--fiche" in sys.argv:
         path = pathlib.Path(__file__).resolve().parent.parent / "store" / "fiche.md"
         text = path.read_text(encoding="utf-8")

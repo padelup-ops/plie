@@ -16,12 +16,29 @@ enum Share {
     }
 }
 
+/// Afficher le calendrier de l'iPhone : la demande d'accès, puis la suite selon la réponse.
+enum PhoneAsk {
+    static func run(_ ui: UI) {
+        let refused = PhoneCalendar.currentAccess == .denied
+        PhoneCalendar.shared.turnOn { granted in
+            if granted {
+                ui.say(L("Calendrier de l’iPhone affiché"))
+            } else {
+                ui.say(L("Accès au calendrier refusé"))
+                // Déjà refusé une fois : iOS ne redemande pas, cela se change dans l'app Réglages.
+                if refused, let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            }
+        }
+    }
+}
+
 struct SettingsScreen: View {
     @Environment(UI.self) private var ui
     @Environment(Store.self) private var store
     @Environment(\.screen) private var screen
     @State private var importing = false
     @State private var confirmClear = false
+    private let phone = PhoneCalendar.shared
 
     var body: some View {
         VStack(spacing: 0) {
@@ -58,6 +75,30 @@ struct SettingsScreen: View {
                         }
                         .padding(.vertical, 10)
                     }
+
+                    SectionTitle(text: L("Calendrier de l’iPhone")).padding(.top, 8)
+                    block {
+                        line(L("Afficher mes rendez-vous")) {
+                            Switch(on: store.settings.phoneOn) {
+                                if store.settings.phoneOn { phone.turnOff() } else { PhoneAsk.run(ui) }
+                            }
+                        }
+                        if store.settings.phoneOn {
+                            if phone.access == .granted {
+                                ForEach(phone.calendars) { calendar in
+                                    divider
+                                    calendarLine(calendar)
+                                }
+                            } else {
+                                divider
+                                action("lock.open", L("Autoriser l’accès au calendrier")) { PhoneAsk.run(ui) }
+                            }
+                        }
+                    }
+                    Text(L("Rosace lit ces calendriers et suit leurs changements, sans jamais les modifier. Les alertes restent celles de l’app Calendrier."))
+                        .font(Theme.font(12.5))
+                        .foregroundStyle(Theme.ink3)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     SectionTitle(text: L("Affichage")).padding(.top, 8)
                     block {
@@ -132,6 +173,21 @@ struct SettingsScreen: View {
                 ui.say(L("Fichier illisible"))
             }
         }
+    }
+
+    private func calendarLine(_ calendar: PhoneCalendarInfo) -> some View {
+        HStack(spacing: 10) {
+            Circle().fill(Theme.tagColor(calendar.color)).frame(width: 11, height: 11)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(calendar.title).font(Theme.font(15)).foregroundStyle(Theme.ink).lineLimit(1)
+                if !calendar.account.isEmpty {
+                    Text(calendar.account).font(Theme.font(12)).foregroundStyle(Theme.ink3).lineLimit(1)
+                }
+            }
+            Spacer(minLength: 4)
+            Switch(on: store.showsPhone(calendar)) { phone.choose(calendar, !store.showsPhone(calendar)) }
+        }
+        .frame(minHeight: 52)
     }
 
     private var divider: some View {

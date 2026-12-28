@@ -27,7 +27,7 @@ import jwt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from listing import BETA_NOTES, CATEGORIES, LOCALES, REVIEW  # noqa: E402
+from listing import BETA_NOTES, CATEGORIES, LOCALES, REVIEW, outdated  # noqa: E402
 
 API = "https://api.appstoreconnect.apple.com"
 BUNDLE = "com.padelup.rosace"
@@ -317,7 +317,8 @@ for loc in sorted(set(have_i) | set(have_v)):
     if loc in have_v:
         attrs_v = {}
         for key, mine, label in FIELDS_V:
-            if (have_v[loc]["attributes"].get(key) or "").strip():
+            current = (have_v[loc]["attributes"].get(key) or "").strip()
+            if current and not outdated(current, m[mine]):
                 kept.append(label)
             else:
                 attrs_v[key] = m[mine]
@@ -389,7 +390,7 @@ print("       coordonnées de vérification :", source if len(who) == 4 else f"i
 if len(who) < 4:
     problems.append("coordonnées de vérification")
 attrs = dict(who)
-if (before.get("notes") or "").strip():
+if (before.get("notes") or "").strip() and not outdated(before["notes"], REVIEW):
     print("ok     notes pour la vérification déjà saisies, gardées")
 else:
     attrs["notes"] = REVIEW
