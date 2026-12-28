@@ -72,6 +72,9 @@ enum Launch {
         case "detail":
             ui.screen = .home
             later(1.0) { if let item = sample("") { ui.open(item) } }
+        case "nouveau": ui.calMode = .month; later(1.2) { ui.create(.event) }
+        case "nouvelle-tache": ui.calMode = .month; later(1.2) { ui.create(.todo) }
+        case "nouvelle-note": ui.calMode = .month; later(1.2) { ui.create(.memo) }
         case "boite": ui.screen = .inbox
         case "taches": ui.screen = .notes; ui.notesTab = .todo
         case "notes": ui.screen = .notes; ui.notesTab = .memo
