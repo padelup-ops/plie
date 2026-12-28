@@ -86,6 +86,11 @@ struct IncomeEditor: View {
             VStack(spacing: 16) {
                 AmountDisplay(input: input, refusals: refusals)
                 if !typeSize.isAccessibilitySize { labelField }
+                if let remaining, remaining < 3 {
+                    Text(remainingText(remaining)).font(.footnote).foregroundStyle(Theme.secondary)
+                        .multilineTextAlignment(.center)
+                        .accessibilityIdentifier("reste-gratuit")
+                }
                 Card {
                     if split.amount > .zero {
                         PromiseText(split: split, start: "Sur ces")
@@ -102,11 +107,6 @@ struct IncomeEditor: View {
                         Text("Tape le montant reçu : ton partage s'affiche ici.").foregroundStyle(Theme.secondary)
                         SplitBar(split: split)
                     }
-                }
-                if let remaining, remaining < 3 {
-                    Text(remainingText(remaining)).font(.footnote).foregroundStyle(Theme.secondary)
-                        .multilineTextAlignment(.center)
-                        .accessibilityIdentifier("reste-gratuit")
                 }
                 // En très grand texte, le partage passe avant le libellé : il doit se lire sans défiler.
                 if typeSize.isAccessibilitySize { labelField }

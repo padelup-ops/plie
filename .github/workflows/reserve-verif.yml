@@ -32,7 +32,7 @@ jobs:
         run: cd reserve/ReserveEngine && swift test
   verif:
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 75
     permissions:
       contents: read
     steps:
@@ -77,7 +77,13 @@ jobs:
           xcrun simctl install "$UDID" "$APP"
           shoot() {
             xcrun simctl launch --terminate-running-process "$UDID" com.padelup.reserve -shot "$2" -AppleLanguages "(fr)" -AppleLocale fr_FR > /dev/null
-            sleep 3
+            # Sur un Mac chargé, l'app met parfois plusieurs secondes à se dessiner : un écran encore vide pèse moins de 100 Ko.
+            for ATTENTE in $(seq 12); do
+              sleep 2
+              xcrun simctl io "$UDID" screenshot "sortie/$1-$2.png" > /dev/null 2>&1
+              [ "$(stat -f%z "sortie/$1-$2.png")" -gt 100000 ] && break
+            done
+            sleep 1.5   # la fin des animations
             xcrun simctl io "$UDID" screenshot "sortie/$1-$2.png" > /dev/null 2>&1
           }
           shoot chauffe accueil; rm -f sortie/chauffe-accueil.png
