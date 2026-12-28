@@ -1,5 +1,5 @@
 """FOLDLY : répond à un avis de l'App Store. ASC_PATHS = « reply <id de l'avis> <texte> » (\\n = retour à la ligne).
-Ne remplace jamais une réponse déjà publiée, et n'accepte qu'un avis de Foldly."""
+« reply » ne remplace jamais une réponse déjà publiée ; « replace » le fait. N'accepte qu'un avis de Foldly."""
 import json, os, sys, time, urllib.request, urllib.error
 import jwt
 API = "https://api.appstoreconnect.apple.com"
@@ -15,14 +15,14 @@ def call(method, path, body=None):
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as e:
         return {"error": e.code, "detail": e.read().decode()[:600]}
-_, review, text = os.environ["ASC_PATHS"].split(" ", 2)
+mode, review, text = os.environ["ASC_PATHS"].split(" ", 2)
 text = text.replace("\\n", "\n").strip()
 app = call("GET", "/v1/apps?filter[bundleId]=com.padelup.clapet")["data"][0]["id"]
 recent = call("GET", f"/v1/apps/{app}/customerReviews?sort=-createdDate&limit=200&include=response")
 found = next((d for d in recent.get("data", []) if d["id"] == review), None)
 if not found:
     sys.exit("ÉCHEC avis introuvable parmi ceux de Foldly")
-if (found.get("relationships", {}).get("response", {}) or {}).get("data"):
+if mode != "replace" and (found.get("relationships", {}).get("response", {}) or {}).get("data"):
     sys.exit("ÉCHEC cet avis a déjà une réponse")
 r = call("POST", "/v1/customerReviewResponses", {"data": {"type": "customerReviewResponses", "attributes": {"responseBody": text},
          "relationships": {"review": {"data": {"type": "customerReviews", "id": review}}}}})
