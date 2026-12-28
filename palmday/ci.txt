@@ -1,9 +1,0 @@
-# Ce que fait le flux « Palmday - captures » à chaque envoi sur une branche claude/**.
-# devices : duo, iphone (séparés par un espace), ou aucun pour ne faire que compiler (le plus rapide).
-# langs : les langues des captures. closed / open : les écrans capturés iPhone Duo fermé, puis ouvert.
-# iphone : les écrans capturés sur un iPhone classique. Un écran peut porter +gauche (bouton rond à gauche) ou +grand.
-devices=duo iphone
-langs=fr en ja
-closed=mois liste roue pave image
-open=accueil detail jour
-iphone=mois liste roue accueil detail

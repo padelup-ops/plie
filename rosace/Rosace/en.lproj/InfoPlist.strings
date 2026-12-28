@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Rosace";
+"NSCameraUsageDescription" = "The camera scans a ticket or a document so you can attach it to an event. No image is sent anywhere.";
+"NSLocationWhenInUseUsageDescription" = "To notify you when you arrive at an event’s place, if you asked for it. Your location is neither stored nor sent.";
