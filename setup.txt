@@ -1,0 +1,12 @@
+BUNDLE_APP com.padelup.subflip
+ok     identifiant déjà là : com.padelup.subflip
+ok     identifiant déjà là : com.padelup.subflip.widget
+ok     identifiant déjà là : com.padelup.subflip.watchkitapp
+ok     identifiant déjà là : com.padelup.subflip.watchkitapp.widget
+FICHE  ok 6852589381
+GROUPE Subflip interne | interne
+TESTEURS Subflip interne | 18
+BUILD  1.2.0 (34) | VALID | reçu le 2026-12-28T14:45 | en cours de validité | test interne : IN_BETA_TESTING | chiffrement à déclarer : non
+BUILD  1.1.0 (31) | VALID | reçu le 2026-12-28T13:50 | en cours de validité | test interne : IN_BETA_TESTING | chiffrement à déclarer : non
+BUILD  1.0.0 (9) | VALID | reçu le 2026-12-26T23:13 | en cours de validité | test interne : IN_BETA_TESTING | chiffrement à déclarer : non
+BUILD  1.0.0 (7) | VALID | reçu le 2026-12-26T21:03 | en cours de validité | test interne : IN_BETA_TESTING | chiffrement à déclarer : non
