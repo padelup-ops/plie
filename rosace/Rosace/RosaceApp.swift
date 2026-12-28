@@ -96,6 +96,9 @@ enum Launch {
         case "anniversaires": ui.calMode = .month; later(1.2) { ui.popup = .birthdays }
         case "image":
             later(1.0) { if let item = sample("") { ui.viewer = Viewer(images: item.images, index: 0) } }
+        case "mois-vide":                  // le film : le mois avant l'arrivée du calendrier de l'iPhone
+            store.items = []
+            ui.calMode = .month
         case "vide":
             store.items = []
             store.tags = []
