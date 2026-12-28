@@ -5,7 +5,7 @@ import Foundation
 
 enum Samples {
 
-    private static func s(_ fr: String, _ en: String, _ ja: String) -> String {
+    static func s(_ fr: String, _ en: String, _ ja: String) -> String {
         switch Lang.current {
         case .fr: return fr
         case .en: return en

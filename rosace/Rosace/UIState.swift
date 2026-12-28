@@ -47,6 +47,8 @@ final class UI {
     var popup: Popup?
     var viewer: Viewer?
     var toast: String?
+    /// La présentation du premier lancement (Intro.swift).
+    var intro = false
 
     var wheel = false
     /// Le doigt, pendant qu'on glisse depuis le bouton jusqu'à un secteur.
@@ -167,6 +169,11 @@ final class UI {
         cursor = CGPoint(x: size.width / 2, y: size.height * 0.3)
         cursorPulse = true
         withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { pad = true }
+    }
+
+    /// L'écran a changé de taille (on a plié, déplié ou tourné) : le pointeur y reste.
+    func keepOnScreen(_ size: CGSize) {
+        cursor = CGPoint(x: min(size.width - 4, max(2, cursor.x)), y: min(size.height - 4, max(2, cursor.y)))
     }
 
     func closePad() {

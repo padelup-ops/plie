@@ -30,6 +30,9 @@ struct RootView: View {
                 if info.wide { WideLayout() } else { CompactLayout() }
                 if info.duo { DuoClock() }
                 Overlays()
+                if ui.intro {
+                    IntroView().environment(\.padLayer, 40)
+                }
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
             .environment(\.screen, info)
