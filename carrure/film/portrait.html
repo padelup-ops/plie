@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="fr" data-format="portrait">
+<head>
+<meta charset="utf-8">
+<title>Carrure : le film, portrait</title>
+<style>
+  @font-face { font-family: 'Big Shoulders Display'; font-weight: 100 900; src: url(assets/big-shoulders-display-latin-wght-normal.woff2) format('woff2-variations'); }
+  body { margin: 0; background: #141312; }
+  canvas { height: 100vh; display: block; margin: 0 auto; }
+</style>
+</head>
+<body>
+<canvas id="film"></canvas>
+<script type="module">
+  // Rendu image par image (film/social.sh) ; ouverte dans un navigateur, la page montre l'image ?t=<secondes>.
+  import { canvas, FPS, FRAMES, CUTS, ready, draw } from './film.js';
+  window.cinetic = { canvas, fps: FPS, frames: FRAMES, cuts: CUTS, ready, draw };
+  await ready;
+  draw(Math.round(Number(new URLSearchParams(location.search).get('t') || 0) * FPS));
+</script>
+</body>
+</html>

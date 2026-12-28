@@ -1,5 +1,6 @@
 // Captures de la vraie app pour le film : mêmes écrans, mêmes données qu'un utilisateur après huit semaines.
 //   node film/capture.mjs                          → film/shots/*.png et film/shots/meta.json (390 × 844, pour le film et le site)
+//   LOCALE=en-US CLOCK=2026-12-26T10:00 OUT=film/shots-en node film/capture.mjs   → les mêmes en anglais (film portrait)
 //   SIZE=430x932 OUT=store/shots node film/capture.mjs   → captures 1290 × 2796 pour la fiche App Store
 // L'historique est fabriqué ici (charges qui montent un peu chaque semaine) ; tout le reste est l'app telle quelle.
 
@@ -25,6 +26,8 @@ const context = await browser.newContext({
 // (Pass disponible, 4,99 €). C'est la seule chose mise en scène ; aucun achat n'est simulé.
 await context.addInitScript(fakeBridge, priceFor(process.env.LOCALE));
 const page = await context.newPage();
+// Le film compte 32 séances : c'est l'historique d'un samedi. CLOCK=2026-12-26T10:00 rejoue ce jour-là.
+if (process.env.CLOCK) await page.clock.install({ time: new Date(process.env.CLOCK) });
 const problems = [];
 page.on('console', m => { if (m.type() === 'error') problems.push(m.text()); });
 page.on('pageerror', e => problems.push('page : ' + e.message));

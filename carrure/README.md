@@ -167,6 +167,11 @@ CINETIC=/chemin/vers/cinetic/skills/cinetic-studio/scripts PYTHON=python npm run
 l'expose à l'outil de rendu de Cinetic. `film/edit.json` et `film/cues.json` décrivent le montage et les
 points de contact son / image pour le contrôle.
 
+Pour les fils X et Reddit, le même film existe en portrait 4:5 (1080 × 1350, 30 images par seconde), en français
+et en anglais : `film/social.sh`, après `film/build.sh`, donne `film/out/carrure-portrait-fr.mp4` et
+`carrure-portrait-en.mp4`. Mêmes instants et même son ; `film/portrait.html` et `film/portrait-en.html` ne changent que
+la mise en page, les textes et les captures (en anglais, avec le prix américain du Pass).
+
 ## La fiche App Store
 
 La fiche se crée à la main sur App Store Connect (l'API d'Apple ne le permet pas), l'achat intégré aussi.

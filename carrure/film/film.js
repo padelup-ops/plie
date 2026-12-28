@@ -5,9 +5,17 @@
 // disques deviennent les fonds des écrans.
 // Chaque image est une fonction de son numéro : draw(f) ne dépend d'aucune image précédente.
 // Les écrans du téléphone sont des captures de la vraie app (film/capture.mjs).
+//
+// Le même film existe en portrait 4:5 pour les fils X et Reddit, en français et en anglais (film/social.sh) :
+// la page le dit avec <html lang="en" data-format="portrait">. Mêmes instants, même son ; seule la mise en page change.
 
-const W = 1920, H = 1080;
-export const FPS = 60;
+const PORTRAIT = document.documentElement.dataset.format === 'portrait';
+const EN = document.documentElement.lang === 'en';
+const pick = (wide, tall) => (PORTRAIT ? tall : wide);
+const say = (fr, en) => (EN ? en : fr);
+
+const W = pick(1920, 1080), H = pick(1080, 1350);
+export const FPS = pick(60, 30);
 export const PRE = 4;               // le prologue : les quatre secondes avant que le zéro tombe
 export const DURATION = PRE + 29;
 export const FRAMES = DURATION * FPS;
@@ -51,14 +59,15 @@ canvas.width = W; canvas.height = H;
 const g = canvas.getContext('2d', { alpha: false });
 
 // ——— Images et repères des captures ———
+const SHOTS = say('shots/', 'shots-en/');
 const shots = {};
 let meta = null;
 const NAMES = ['today', 'w0', 'w1', 'w2', 'w3', 'w4', 'progress-long', 'progress', 'pass'];
 export const ready = (async () => {
-  meta = await (await fetch('shots/meta.json')).json();
+  meta = await (await fetch(SHOTS + 'meta.json')).json();
   await Promise.all([
-    ...NAMES.map(async name => { const img = new Image(); img.src = `shots/${name}.png`; await img.decode(); shots[name] = img; }),
-    ...[100, 380, 600, 620, 700, 800, 860, 900].map(w => document.fonts.load(`${w} 100px ${FACE}`, 'CARRURE 0 €ÉÎÀ'))
+    ...NAMES.map(async name => { const img = new Image(); img.src = `${SHOTS}${name}.png`; await img.decode(); shots[name] = img; }),
+    ...[100, 380, 600, 620, 700, 800, 860, 900].map(w => document.fonts.load(`${w} 100px ${FACE}`, 'CARRURE 0 €$ÉÎÀ'))
   ]);
 })();
 
@@ -101,15 +110,16 @@ function rise(str, x, base, size, k, opts = {}) {
 }
 
 // ——— Actes 1 à 3 : le prix, ce qui manque, la barre ———
-const F1 = 288;                    // corps de la grande ligne
+const F1 = pick(288, say(170, 154));   // corps de la grande ligne
 const R = 0.4 * F1;                // rayon du zéro : la hauteur de capitale
 const RING = 0.366 * R;
-const FLOOR = 610;
-const GAP = 34;
-const WORDS = ['€', 'ABONNEMENT', 'COMPTE', 'PUB'];
-const TAIL = ['POUR T\'ENTRAÎNER.', 'POUR DE BON.'];
+const FLOOR = pick(610, 720);
+const GAP = pick(34, 22);
+const WORDS = say(['€', 'ABONNEMENT', 'COMPTE', 'PUB'], ['BUCKS', 'SUBSCRIPTIONS', 'ACCOUNTS', 'ADS']);
+const TAIL = say(['POUR T\'ENTRAÎNER.', 'POUR DE BON.'], ['TO TRAIN.', 'FOR GOOD.']);
+const WAIT = pick(560, 512);        // où le zéro, devenu disque, attend au bout de la barre
 
-const BY = 400;                    // hauteur de la barre chargée
+const BY = pick(400, 480);                    // hauteur de la barre chargée
 const HALF = 483;
 const PLATES = [
   { x: 303, w: 48, h: 394, r: 17, color: C.red },
@@ -118,9 +128,14 @@ const PLATES = [
 ];
 const WEIGHTS = [100, 380, 620, 860];
 const SHAKE = [9, 7, 5];
-const WORD = { size: 272, base: 883 };
-const SIGN = '0 € POUR T\'ENTRAÎNER. SANS ABONNEMENT.';
-const STORE = { text: 'DISPONIBLE SUR L\'APP STORE', y: 893, w: 1580, h: 204, size: 126 };
+const WORD = pick({ size: 272, base: 883 }, { size: 290, base: 980 });
+const SIGN = say('0 € POUR T\'ENTRAÎNER. SANS ABONNEMENT.', '$0 TO TRAIN. NO SUBSCRIPTION.');
+const STORE = pick(
+  { lines: [say('DISPONIBLE SUR L\'APP STORE', 'NOW ON THE APP STORE')], y: 893, w: 1580, h: 204, size: 126 },
+  { lines: say(['DISPONIBLE SUR', 'L\'APP STORE'], ['NOW ON THE', 'APP STORE']), y: 1062, w: 980, h: 346, size: 136 }
+);
+// À la fin, le nom se range au-dessus de la plaque : décalage et échelle.
+const TUCK = pick({ y: -78, s: 0.78 }, { y: -140, s: 0.86 });
 
 let lay = null;
 function layout() {
@@ -128,7 +143,8 @@ function layout() {
   lay = WORDS.map(word => {
     const w = widthOf(word, F1, 800);
     const left = W / 2 - (2 * R + GAP + w) / 2;
-    return { zx: left + R, tx: left + 2 * R + GAP, w };
+    // En portrait, le cadre se rapproche des mots courts : la ligne remplit toujours la largeur.
+    return { zx: left + R, tx: left + 2 * R + GAP, w, zoom: pick(1, Math.min(2.2, 960 / (2 * R + GAP + w))) };
   });
 }
 
@@ -139,7 +155,8 @@ function lineAt(t) {
   const at = i ? T.swaps[i - 1] : -1;
   const k = i ? ease.inOut(seg(t, at, at + 0.34)) : 1;
   const zx = i ? lerp(lay[i - 1].zx, lay[i].zx, k) : lay[0].zx;
-  return { i, at, zx };
+  const zoom = lerp(lerp(lay[Math.max(0, i - 1)].zoom, lay[i].zoom, k), 1, ease.inOut(seg(t, T.turn, T.turn + 0.4)));
+  return { i, at, zx, zoom };
 }
 
 // La barre et tout ce qu'elle porte. `load` : combien de paires sont posées (pour la fin du film).
@@ -177,33 +194,39 @@ function barbell(t, { y = BY, dx = 0, bend = 0, gear = 1, lands = T.land, clip =
 // ——— Prologue : les abonnements s'empilent, jusqu'au ras-le-bol ———
 // Des étiquettes comme on en voit dans toutes les apps, sans marque. Elles claquent de plus en plus vite ;
 // la question se pose par-dessus ; le zéro tombe et les balaie. Instants comptés depuis le début du film.
+// l et p : position et corps en paysage et en portrait.
 const TICKETS = [
-  { at: 0.25, text: '9,99 € / MOIS', x: 640, y: 372, rot: -6, size: 190, fill: C.on, ink: C.ink },
-  { at: 0.80, text: 'ESSAI GRATUIT*', sub: '*PUIS 12,99 € / MOIS', x: 1260, y: 668, rot: 4, size: 150, fill: C.yellow, ink: C.ink },
-  { at: 1.25, text: 'PASSE À PREMIUM', x: 1190, y: 236, rot: -3, size: 128, fill: C.ink, ink: C.paper, badge: '1' },
-  { at: 1.60, text: '59,99 € / AN', x: 560, y: 800, rot: 7, size: 160, fill: C.blue, ink: C.on },
-  { at: 1.88, text: 'DÉBLOQUE TA SÉANCE', x: 990, y: 505, rot: -9, size: 118, fill: C.on, ink: C.ink, badge: '3' },
-  { at: 2.10, text: '-50 % AUJOURD\'HUI SEULEMENT', x: 1010, y: 925, rot: -4, size: 92, fill: C.red, ink: C.on },
-  { at: 2.28, text: 'TU ES SÛR ? -30 %', x: 430, y: 160, rot: 5, size: 108, fill: C.yellow, ink: C.ink },
-  { at: 2.42, text: 'RENOUVELLEMENT AUTO', x: 1440, y: 440, rot: 8, size: 92, fill: C.on, ink: C.ink },
-  { at: 2.54, text: '7,99 € / SEMAINE', x: 340, y: 565, rot: -11, size: 108, fill: C.ink, ink: C.paper, badge: '9' },
-  { at: 2.64, text: 'DERNIÈRE CHANCE', x: 1560, y: 830, rot: -7, size: 108, fill: C.red, ink: C.on },
-  { at: 2.72, text: 'S\'ABONNER', x: 1590, y: 120, rot: 6, size: 118, fill: C.blue, ink: C.on },
-  { at: 2.79, text: 'S\'ABONNER', x: 900, y: 705, rot: 3, size: 136, fill: C.on, ink: C.ink },
+  // En portrait, l'image d'attente du fil est la première du film : une étiquette y est déjà posée.
+  { at: -1, fr: 'ABONNEMENT REQUIS', en: 'SUBSCRIPTION REQUIRED', p: [540, 600, say(112, 98)], rot: -4, fill: C.ink, ink: C.paper },
+  { at: 0.25, fr: '9,99 € / MOIS', en: '$9.99 / MONTH', l: [640, 372, 190], p: [500, 340, 150], rot: -6, fill: C.on, ink: C.ink },
+  { at: 0.80, fr: 'ESSAI GRATUIT*', en: 'FREE TRIAL*', sub: say('*PUIS 12,99 € / MOIS', '*THEN $12.99 / MONTH'), l: [1260, 668, 150], p: [620, 905, 130], rot: 4, fill: C.yellow, ink: C.ink },
+  { at: 1.25, fr: 'PASSE À PREMIUM', en: 'GO PREMIUM', l: [1190, 236, 128], p: [600, 160, say(108, 130)], rot: -3, fill: C.ink, ink: C.paper, badge: '1' },
+  { at: 1.60, fr: '59,99 € / AN', en: '$59.99 / YEAR', l: [560, 800, 160], p: [430, 1120, 136], rot: 7, fill: C.blue, ink: C.on },
+  { at: 1.88, fr: 'DÉBLOQUE TA SÉANCE', en: 'UNLOCK YOUR WORKOUT', l: [990, 505, 118], p: [560, 735, say(98, 88)], rot: -9, fill: C.on, ink: C.ink, badge: '3' },
+  { at: 2.10, fr: '-50 % AUJOURD\'HUI SEULEMENT', en: '50% OFF TODAY ONLY', l: [1010, 925, 92], p: [570, 1262, say(72, 96)], rot: -4, fill: C.red, ink: C.on },
+  { at: 2.28, fr: 'TU ES SÛR ? -30 %', en: 'ARE YOU SURE? -30%', l: [430, 160, 108], p: [330, 72, 88], rot: 5, fill: C.yellow, ink: C.ink },
+  { at: 2.42, fr: 'RENOUVELLEMENT AUTO', en: 'AUTO-RENEWS', l: [1440, 440, 92], p: [770, 470, say(76, 104)], rot: 8, fill: C.on, ink: C.ink },
+  { at: 2.54, fr: '7,99 € / SEMAINE', en: '$7.99 / WEEK', l: [340, 565, 108], p: [280, 800, 92], rot: -11, fill: C.ink, ink: C.paper, badge: '9' },
+  { at: 2.64, fr: 'DERNIÈRE CHANCE', en: 'LAST CHANCE', l: [1560, 830, 108], p: [790, 1040, 94], rot: -7, fill: C.red, ink: C.on },
+  { at: 2.72, fr: 'S\'ABONNER', en: 'SUBSCRIBE', l: [1590, 120, 118], p: [850, 292, 104], rot: 6, fill: C.blue, ink: C.on },
+  { at: 2.79, fr: 'S\'ABONNER', en: 'SUBSCRIBE', l: [900, 705, 136], p: [300, 985, 112], rot: 3, fill: C.on, ink: C.ink },
   // la question, posée sur le tas
-  { at: 2.95, ask: ['MARRE DES', 'ABONNEMENTS ?'], x: W / 2, y: H / 2 + 6, rot: -2.5, size: 236 },
+  { at: 2.95, ask: say(['MARRE DES', 'ABONNEMENTS ?'], ['SICK OF', 'SUBSCRIPTIONS?']), l: [W / 2, H / 2 + 6, 236], p: [W / 2, H / 2, 142], rot: -2.5 },
   // pendant qu'on la lit, ça continue sur les bords
-  { at: 3.35, text: 'S\'ABONNER', x: 236, y: 968, rot: -5, size: 104, fill: C.yellow, ink: C.ink, edge: true },
-  { at: 3.65, text: 'OFFRE LIMITÉE', x: 1668, y: 1004, rot: 4, size: 96, fill: C.on, ink: C.ink, edge: true },
-  { at: 3.90, text: 'PREMIUM+', x: 170, y: 76, rot: -8, size: 100, fill: C.red, ink: C.on, edge: true }
-];
+  { at: 3.35, fr: 'S\'ABONNER', en: 'SUBSCRIBE', l: [236, 968, 104], p: [220, 1290, 92], rot: -5, fill: C.yellow, ink: C.ink, edge: true },
+  { at: 3.65, fr: 'OFFRE LIMITÉE', en: 'LIMITED OFFER', l: [1668, 1004, 96], p: [820, 1170, 90], rot: 4, fill: C.on, ink: C.ink, edge: true },
+  { at: 3.90, fr: 'PREMIUM+', en: 'PREMIUM+', l: [170, 76, 100], p: [890, 66, 92], rot: -8, fill: C.red, ink: C.on, edge: true }
+].filter(k => pick(k.l, k.p)).map(k => {
+  const [x, y, size] = pick(k.l, k.p);
+  return { ...k, text: say(k.fr, k.en), x, y, size };
+});
 export const ASK_AT = TICKETS.find(k => k.ask).at;
 
 function prologue(t) {
   const p = t + PRE;
   if (p < TICKETS[0].at || t > T.drop + 0.6) return;
   const blast = ease.out(seg(t, T.drop, T.drop + 0.55));
-  const ix = lay[0].zx, iy = FLOOR - R;
+  const ix = W / 2 + (lay[0].zx - W / 2) * lay[0].zoom, iy = FLOOR - R * lay[0].zoom;
   // La question reste devant les étiquettes des bords : on la dessine en dernier.
   const order = [...TICKETS.filter(k => !k.ask), ...TICKETS.filter(k => k.ask)];
   for (const k of order) {
@@ -230,7 +253,7 @@ function prologue(t) {
     g.translate(x, y); g.rotate(rot); g.scale(s, s);
     if (k.ask) {
       const size = k.size, wide = Math.max(...k.ask.map(l => widthOf(l, size, 900)));
-      const w = wide + 190, h = 0.8 * size + 0.94 * size + 150;
+      const w = wide + pick(190, 96), h = 0.8 * size + 0.94 * size + 150;
       g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 18);
       g.fillStyle = C.ink; g.fill();
       g.lineWidth = 8; g.strokeStyle = C.paper; g.stroke();
@@ -269,9 +292,13 @@ function opening(t) {
   T.land.forEach((at, i) => { if (t > at) shake += SHAKE[i] * Math.exp(-18 * (t - at)) * Math.sin(60 * (t - at)); });
   const barY = lerp(FLOOR, BY, up) - 44 * lift;
 
+  // En portrait, le sol, le zéro et les mots sont vus de plus près quand le mot est court.
+  const z = line.zoom;
+  g.save();
+  g.translate(W / 2, FLOOR); g.scale(z, z); g.translate(-W / 2, -FLOOR);
   if (up < 1) {
     const half = lerp(860 * ease.out(seg(t, T.drop - 0.02, T.drop + 0.32)), HALF, up);
-    g.strokeStyle = C.ink; g.lineCap = 'round'; g.lineWidth = lerp(5, 17, up);
+    g.strokeStyle = C.ink; g.lineCap = 'round'; g.lineWidth = lerp(5, 17, up) / z;
     g.beginPath(); g.moveTo(W / 2 - half, barY); g.lineTo(W / 2 + half, barY); g.stroke();
   } else {
     barbell(t, { y: barY, dx: shake, bend, gear: seg(t, T.turn + 0.4, T.turn + 0.6), skipZero: true });
@@ -290,19 +317,22 @@ function opening(t) {
     type(word, x, y, { size: F1, alpha: seg(t, born + (i ? 0.1 : 0), born + (i ? 0.18 : 0.08)) });   // le mot d'avant a le temps de s'enfoncer
   });
   g.restore();
+  g.restore();
 
   // La phrase sous le sol, en deux temps ; elle s'efface quand le zéro se met à compter.
   const tailOut = seg(t, T.swaps[0] + 0.25, T.swaps[0] + 0.5);
   if (t > T.tail && tailOut < 1) {
-    const size = 84, track = 0.05;
-    const w0 = widthOf(TAIL[0] + ' ', size, 600, track), w1 = widthOf(TAIL[1], size, 800, track);
-    const x = W / 2 - (w0 + w1) / 2, base = FLOOR + 128;
-    rise(TAIL[0], x, base, size, ease.out4(seg(t, T.tail, T.tail + 0.3)), { weight: 600, track, alpha: 1 - tailOut });
+    const size = pick(84, 108), track = pick(0.05, 0.03);
+    // Une ligne en paysage, deux en portrait.
+    const w0 = widthOf(TAIL[0] + pick(' ', ''), size, 600, track), w1 = widthOf(TAIL[1], size, 800, track);
+    const x0 = pick(W / 2 - (w0 + w1) / 2, W / 2 - w0 / 2), x1 = pick(x0 + w0, W / 2 - w1 / 2);
+    const base = FLOOR + pick(128, 156), base1 = base + pick(0, 116);
+    rise(TAIL[0], x0, base, size, ease.out4(seg(t, T.tail, T.tail + 0.3)), { weight: 600, track, alpha: 1 - tailOut });
     const k = seg(t, T.tail2, T.tail2 + 0.12);
     if (k > 0) {
       // Un coup de tampon : le mot arrive trop grand et se pose.
       const s = lerp(1.35, 1, ease.out(k));
-      g.save(); g.translate(x + w0 + w1 / 2, base - size * 0.4); g.scale(s, s);
+      g.save(); g.translate(x1 + w1 / 2, base1 - size * 0.4); g.scale(s, s);
       type(TAIL[1], -w1 / 2, size * 0.4, { size, weight: 800, track, alpha: k * (1 - tailOut) });
       g.restore();
     }
@@ -320,6 +350,8 @@ function opening(t) {
 
   // Le zéro : chute, deux rebonds, il roule d'un mot à l'autre, puis pivote et se glisse sur la barre.
   if (t > 0.12) {
+    g.save();
+    g.translate(W / 2, FLOOR); g.scale(z, z); g.translate(-W / 2, -FLOOR);
     const squash = 0.18 * Math.sin(Math.PI * seg(t, T.drop, T.drop + 0.06)) + 0.08 * Math.sin(Math.PI * seg(t, 0.88, 0.92));
     const fall = lerp(-R - 30, FLOOR - R, ease.in(seg(t, 0.12, T.drop)));
     const rest = fall - hop(t, T.drop + 0.06, 0.88, 110) - hop(t, 0.92, 1.1, 26);
@@ -328,11 +360,11 @@ function opening(t) {
     const P0 = PLATES[0];
     const zw = lerp(2 * R * (1 + 0.55 * squash), P0.w, turn);
     const zh = lerp(2 * R * (1 - squash), P0.h, turn);
-    const zx = lerp(lerp(line.zx, W / 2 - 560, turn), W / 2 - P0.x, slide) + (turn >= 1 ? shake : 0);
+    const zx = lerp(lerp(line.zx, W / 2 - WAIT, turn), W / 2 - P0.x, slide) + (turn >= 1 ? shake : 0);
     const zy = lerp(rest + R * squash, barY + bend * 0.8, turn);
     const holeW = Math.min(lerp(2 * (R - RING), 0, ease.out(seg(turn, 0, 0.7))), zw - 14);
     const holeH = Math.min(lerp(2 * (R - RING), 290, turn), zh - 2 * RING * (1 - 0.5 * turn));
-    plate(zx, zy, zw, zh, lerp(R, P0.r, turn), C.red, { w: holeW, h: holeH });
+    plate(zx, zy, zw, zh, lerp(R, P0.r, turn), C.red, { w: holeW, h: holeH }, 5 / z);
     // Deux repères sur le flanc : on voit le disque rouler.
     if (turn < 0.2 && squash < 0.02) {
       const a = (zx - lay[0].zx) / R;
@@ -340,6 +372,7 @@ function opening(t) {
       for (const b of [a, a + Math.PI]) { g.beginPath(); g.arc(zx + (R - RING / 2) * Math.cos(b), zy + (R - RING / 2) * Math.sin(b), 6, 0, 7); g.fill(); }
       g.globalAlpha = 1;
     }
+    g.restore();
   }
 }
 
@@ -351,21 +384,21 @@ const FIELDS = [
   { color: C.ink, text: C.paper },
   { color: C.paper, text: C.ink }
 ];
-const BIG = 1500;                  // rayon du disque qui sert de volet
+const BIG = pick(1500, 1700);                  // rayon du disque qui sert de volet
 const FALL = 0.4;
 
-const K = 1.36;                    // échelle du téléphone
-const PH = { x: 1175, y: 64, w: 390 * K, h: 844 * K, r: 60, bezel: 12 };
-const LINE_X = 120, LINE_W = 950;
+const K = pick(1.36, 1.55);         // échelle du téléphone
+const PH = { x: pick(1175, (W - 390 * K) / 2), y: pick(64, 456), w: 390 * K, h: 844 * K, r: pick(60, 68), bezel: 12 };
+const LINE_X = pick(120, 60), LINE_W = pick(950, 960);
 
 // Deux lignes centrées en hauteur, au corps qui tient dans la colonne.
-function block(lines, max = 164) {
+function block(lines, max = pick(164, 160), mid = pick(560, 268)) {
   const size = Math.min(max, ...lines.map(l => Math.floor(LINE_W / (widthOf(l.fit || l.text, 100) / 100))));
-  const top = 560 - (0.8 * size + 0.94 * size * (lines.length - 1)) / 2;
+  const top = mid - (0.8 * size + 0.94 * size * (lines.length - 1)) / 2;
   return { size, bases: lines.map((_, i) => top + 0.8 * size + 0.94 * size * i) };
 }
-function lines(t, at, list, color, { out = 1e9, max } = {}) {
-  const b = block(list, max);
+function lines(t, at, list, color, { out = 1e9, max, mid } = {}) {
+  const b = block(list, max, mid);
   list.forEach((l, i) => {
     const k = ease.out4(seg(t, at + 0.1 + 0.09 * i, at + 0.44 + 0.09 * i)) - ease.in(seg(t, out + 0.05 * i, out + 0.2 + 0.05 * i));
     rise(typeof l.text === 'function' ? l.text(t) : l.text, LINE_X, b.bases[i], b.size, k, { color });
@@ -435,8 +468,10 @@ function phone(t) {
   const enter = ease.out4(seg(t, T.fields[0] - 0.12, T.fields[0] + 0.42));
   const leave = ease.in(seg(t, T.fields[4] - 0.5, T.fields[4] - 0.08));
   if (enter <= 0 || leave >= 1) return;
-  // Il remonte pour montrer le chrono de repos, puis redescend.
-  const pan = -164 * (ease.inOut(seg(t, T.checks[0] + 0.05, T.checks[0] + 0.45)) - ease.inOut(seg(t, T.fields[2] - 0.25, T.fields[2] + 0.2)));
+  // Il remonte pour montrer le chrono de repos, puis redescend. En portrait il monte dès la séance ouverte, jusqu'à
+  // ce que son bas soit à l'écran : la phrase passe en dessous.
+  const up = pick(T.checks[0] + 0.05, T.fields[1] - 0.26);
+  const pan = pick(-164, 900 - PH.h - PH.y) * (ease.inOut(seg(t, up, up + 0.4)) - ease.inOut(seg(t, T.fields[2] - 0.25, T.fields[2] + 0.2)));
   const y = PH.y + pan + (H + 40) * (1 - enter) + (H + 200) * leave;
   g.fillStyle = C.ink;
   g.beginPath(); g.roundRect(PH.x - PH.bezel, y - PH.bezel, PH.w + 2 * PH.bezel, PH.h + 2 * PH.bezel, PH.r + PH.bezel); g.fill();
@@ -451,20 +486,23 @@ function phone(t) {
 
 function copy(i, t) {
   const at = T.fields[i], color = FIELDS[i].text;
-  type('CARRURE', LINE_X, 126, { size: 46, color, track: 0.1, alpha: seg(t, at + 0.1, at + 0.4) });
-  if (i === 0) lines(t, at, [{ text: 'UN PROGRAMME' }, { text: 'À TA MESURE.' }], color);
+  if (!PORTRAIT || i !== 1) type('CARRURE', LINE_X, pick(126, 84), { size: pick(46, 42), color, track: 0.1, alpha: seg(t, at + 0.1, at + 0.4) });
+  if (i === 0) lines(t, at, say([{ text: 'UN PROGRAMME' }, { text: 'À TA MESURE.' }], [{ text: 'A PLAN BUILT' }, { text: 'AROUND YOU.' }]), color);
   if (i === 1) {
-    const b = lines(t, at, [{ text: 'CHAQUE SÉRIE' }, { text: 'GUIDÉE.' }], color);
-    // Les coches de l'écran se posent aussi sous la phrase.
+    const said = say([{ text: 'CHAQUE SÉRIE' }, { text: 'GUIDÉE.' }], [{ text: 'EVERY SET' }, { text: 'GUIDED.' }]);
+    const b = lines(t, at, said, color, pick({}, { max: 176, mid: 1131 }));
+    // Les coches de l'écran se posent aussi sous la phrase (à côté, en portrait).
+    const s = pick(84, 116), first = pick(LINE_X, LINE_X + widthOf(said[1].text, b.size) + 40), below = pick(78, -0.4 * b.size - 58);
     T.checks.forEach((c, k) => {
       const show = ease.out(seg(t, at + 0.4 + 0.06 * k, at + 0.7 + 0.06 * k));
       if (show <= 0) return;
-      const s = 84, x = LINE_X + k * (s + 22), y = b.bases[1] + 78 + 30 * (1 - show);
+      const x = first + k * (s + 22), y = b.bases[1] + below + 30 * (1 - show);
       const on = seg(t, c, c + 0.22);
       g.save();
       g.translate(x + s / 2, y + s / 2); g.scale(1 + 0.16 * Math.sin(Math.PI * on), 1 + 0.16 * Math.sin(Math.PI * on));
       g.globalAlpha = show;
-      g.beginPath(); g.roundRect(-s / 2, -s / 2, s, s, 12);
+      g.scale(s / 84, s / 84);
+      g.beginPath(); g.roundRect(-42, -42, 84, 84, 12);
       if (on > 0) { g.fillStyle = color; g.fill(); } else { g.strokeStyle = color; g.lineWidth = 5; g.stroke(); }
       if (on > 0) {
         g.strokeStyle = FIELDS[1].color; g.lineWidth = 9; g.lineCap = 'round'; g.lineJoin = 'round';
@@ -475,7 +513,7 @@ function copy(i, t) {
   }
   if (i === 2) {
     const n = t => Math.round(32 * ease.out(seg(t, at + 0.3, at + 1.0)));
-    const b = lines(t, at, [{ text: t => `${n(t)} SÉANCES.`, fit: '32 SÉANCES.' }, { text: '' }], color, { max: 190 });
+    const b = lines(t, at, [{ text: t => `${n(t)} ${say('SÉANCES.', 'WORKOUTS.')}`, fit: say('32 SÉANCES.', '32 WORKOUTS.') }, { text: '' }], color, { max: pick(190, 156) });
     // Le zéro du début retombe : 32 séances, 0 €.
     const size = b.size, r = 0.4 * size, base = b.bases[1] + 0.1 * size;
     if (t > T.zero - 0.34) {
@@ -483,12 +521,12 @@ function copy(i, t) {
       const cy = lerp(-r - 20, base - r, ease.in(seg(t, T.zero - 0.34, T.zero))) - hop(t, T.zero + 0.06, T.zero + 0.4, 70) - hop(t, T.zero + 0.44, T.zero + 0.6, 16);
       plate(LINE_X + r, cy + r * squash, 2 * r * (1 + 0.55 * squash), 2 * r * (1 - squash), r, C.red, { w: 2 * (r - 0.366 * r), h: 2 * (r - 0.366 * r) * (1 - squash) }, 5);
       const k = seg(t, T.zero, T.zero + 0.08);
-      type('€.', LINE_X + 2 * r + 0.12 * size, base - hop(t, T.zero, T.zero + 0.34, 46), { size, color, alpha: k });
+      type(say('€.', 'BUCKS.'), LINE_X + 2 * r + 0.12 * size, base - hop(t, T.zero, T.zero + 0.34, 46), { size, color, alpha: k });
     }
   }
   if (i === 3) {
-    lines(t, at, [{ text: 'UN SEUL ACHAT,' }, { text: 'FACULTATIF.' }], color, { out: T.close - 0.05 });
-    lines(t, T.close + 0.12, [{ text: 'PAS D\'ABONNEMENT.' }, { text: 'IL NE REVIENT PAS.' }], color);
+    lines(t, at, say([{ text: 'UN SEUL ACHAT,' }, { text: 'FACULTATIF.' }], [{ text: 'ONE PURCHASE,' }, { text: 'OPTIONAL.' }]), color, { out: T.close - 0.05 });
+    lines(t, T.close + 0.12, say([{ text: 'PAS D\'ABONNEMENT.' }, { text: 'IL NE REVIENT PAS.' }], [{ text: 'NO SUBSCRIPTION.' }, { text: 'NO RENEWAL.' }]), color);
   }
 }
 
@@ -499,8 +537,8 @@ function ending(t) {
   const room = ease.inOut(seg(t, T.store - 0.44, T.store - 0.04));
   const jolt = hop(t, T.store + 0.01, T.store + 0.27, 26) + hop(t, T.store + 0.29, T.store + 0.43, 7);
   g.save();
-  g.translate(W / 2, lerp(0, -78, room) - jolt);
-  g.scale(lerp(1, 0.78, room), lerp(1, 0.78, room));
+  g.translate(W / 2, lerp(0, TUCK.y, room) - jolt);
+  g.scale(lerp(1, TUCK.s, room), lerp(1, TUCK.s, room));
   g.translate(-W / 2, 0);
   const fall = ease.in(seg(t, T.bar - 0.36, T.bar));
   const y = lerp(-420, BY, fall) - hop(t, T.bar + 0.02, T.bar + 0.3, 40) - hop(t, T.bar + 0.32, T.bar + 0.46, 10);
@@ -510,15 +548,16 @@ function ending(t) {
   if (t > T.bar - 0.36) barbell(1e3, { y, lands: [0, 0, 0], clip: 0 });
   const s = ease.out4(seg(t, T.sign, T.sign + 0.4));
   if (s > 0) {
-    g.save(); g.beginPath(); g.rect(0, 925, W, 80); g.clip();
-    type(SIGN, W / 2, 985 + 70 * (1 - s), { size: 58, weight: 700, color: C.muted, align: 'center', track: 0.07 });
+    g.save(); g.beginPath(); g.rect(0, WORD.base + 42, W, 80); g.clip();
+    type(SIGN, W / 2, WORD.base + 102 + 70 * (1 - s), { size: pick(58, say(54, 62)), weight: 700, color: C.muted, align: 'center', track: 0.07 });
     g.restore();
   }
   g.restore();
   if (t > T.store - 0.36) {
     const y = lerp(-STORE.h, STORE.y, ease.in(seg(t, T.store - 0.36, T.store))) - hop(t, T.store + 0.02, T.store + 0.26, 30) - hop(t, T.store + 0.28, T.store + 0.4, 8);
     plate(W / 2, y, STORE.w, STORE.h, 34, C.red, null, 7);
-    type(STORE.text, W / 2, y + 0.36 * STORE.size, { size: STORE.size, weight: 860, color: C.on, align: 'center', track: 0.02 });
+    const top = y - 0.04 * STORE.size - (0.8 + 0.94 * (STORE.lines.length - 1)) * STORE.size / 2;
+    STORE.lines.forEach((text, i) => type(text, W / 2, top + (0.8 + 0.94 * i) * STORE.size, { size: STORE.size, weight: 860, color: C.on, align: 'center', track: 0.02 }));
   }
 }
 
