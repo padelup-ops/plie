@@ -31,7 +31,7 @@ const PHONE = [
     ja: [['今日の予定が、', 'ひと目で。'], '予定・ToDo・メモをひとつに。'] },
   { name: 'rosace', shot: 'roue',
     fr: [['Tout part', 'du bouton rond.'], 'Créer, changer d’écran : une rosace, une main.'],
-    en: [['It all starts', 'with the round button.'], 'A wheel to create and switch screens, one-handed.'],
+    en: [['It all starts', 'with the round button.'], 'Create and switch screens with one thumb.'],
     ja: [['すべては', '丸ボタンから。'], 'ホイールで作成も画面切り替えも、片手で。'] },
   { name: 'mois', shot: 'mois',
     fr: [['Le mois entier,', 'bien lisible.'], 'Une couleur par tag.'],
@@ -146,7 +146,7 @@ for (const lang of LANGS) {
       stage = closed(list, w, x, y)
         + `<i class="lead" style="left:${x + (G.thumb[0] + G.thumb[2]) * k}px;top:${y + (G.thumb[1] + G.thumb[3] / 2) * k - 3}px;width:${cx - x - (G.thumb[0] + G.thumb[2]) * k + 40}px"></i>`
         + `<div class="card" style="left:${cx}px;top:${cy}px;width:${cw}px;height:${ch}px;background-image:url(${list});background-size:${466 * zoom}px auto;background-position:${-x0 * zoom}px ${-y0 * zoom}px"></div>`
-        + `<div class="card ticket" style="left:${2007 - 110 - 560}px;top:${cy + ch + 90}px;width:560px;height:${Math.round(560 * 678 / 466)}px;background-image:url(${ticket});background-size:560px auto"></div>`;
+        + `<div class="card ticket" style="left:${2007 - 124 - 500}px;top:${cy + ch + 90}px;width:500px;height:${Math.round(500 * 678 / 466)}px;background-image:url(${ticket});background-size:500px auto"></div>`;
     }
     await page.setContent(`<!DOCTYPE html><style>${base(2007, 2853, lang)}
       h1 { top: 190px; left: 150px; font-size: 172px; }
@@ -169,3 +169,16 @@ for (const lang of LANGS) {
   console.log(`affiches dans store/${lang}/ et store/${lang}/duo/`);
 }
 await browser.close();
+
+// Les mêmes images, ré-encodées sans perte : environ 40 % de place en moins dans le dépôt.
+// Sans Python ou sans Pillow, on garde les fichiers tels quels.
+const { spawnSync } = await import('node:child_process');
+const squeeze = `
+import glob, sys
+from PIL import Image
+for lang in sys.argv[2].split(','):
+    for f in glob.glob(f"{sys.argv[1]}/{lang}/*.png") + glob.glob(f"{sys.argv[1]}/{lang}/duo/*.png"):
+        im = Image.open(f); im.load(); im.convert('RGB').save(f, 'PNG', optimize=True)
+`;
+const done = spawnSync('python3', ['-c', squeeze, here('.').replace(/\/$/, ''), LANGS.join(',')], { encoding: 'utf8' });
+if (done.status !== 0) console.log('affiches non compressées (python3 avec Pillow absent) : elles restent valables.');

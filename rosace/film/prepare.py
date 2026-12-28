@@ -140,6 +140,13 @@ def main():
             image.resize(size, Image.LANCZOS).save(out / f"{name}.png", optimize=True)
         every[lang] = geo
         print(lang, json.dumps(geo))
+    # Le pavé a la même place dans toutes les langues, mais sa poignée blanche ne se voit que là où elle passe
+    # devant une case remplie : on garde le plus grand des rectangles mesurés.
+    pads = [geo["pad"] for geo in every.values()]
+    x0, y0 = min(p[0] for p in pads), min(p[1] for p in pads)
+    x1, y1 = max(p[0] + p[2] for p in pads), max(p[1] + p[3] for p in pads)
+    for geo in every.values():
+        geo["pad"] = [round(x0, 1), round(y0, 1), round(x1 - x0, 1), round(y1 - y0, 1)]
     text = "// Positions mesurées dans les captures par prepare.py, en points de l'écran. Ne pas modifier à la main.\n"
     text += "export default " + json.dumps(every, indent=1) + ";\n"
     (HERE / "shots" / "geo.js").write_text(text, encoding="utf-8")

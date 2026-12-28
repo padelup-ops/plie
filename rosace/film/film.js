@@ -27,12 +27,12 @@ const COPY = {
   fr: { words: ['Rendez-vous', 'Tâches', 'Notes', 'Trajets', 'Billets'], one: 'Tout au même endroit.',
         blocks: [['Fermé,', 'plein écran.'], ['Une main', 'suffit.'], ['Depuis la liste,', 'un seul geste.'], ['Ouvert,', 'deux volets.']],
         subs: [['Jusqu’au bord de l’appareil photo.'], ['Le bouton rond ouvre la rosace.', 'Le pavé virtuel atteint le haut de l’écran.'],
-               ['Itinéraire', ', ', 'réservation', ', ', 'billet', '.'], ['La liste à gauche, le détail à droite.']],
+               ['Itinéraire', ', ', 'réservation', ', ', 'billet', '.'], ['La liste à gauche,\nle détail à droite.']],
         sign: 'Tout sous le pouce.', foot: 'Agenda, tâches et notes pour iPhone et iPhone Duo' },
   en: { words: ['Events', 'To-dos', 'Notes', 'Travel times', 'Tickets'], one: 'All in one place.',
         blocks: [['Closed,', 'full screen.'], ['One hand', 'is enough.'], ['From the list,', 'one tap.'], ['Open,', 'two panes.']],
         subs: [['Right up to the camera.'], ['The round button opens the wheel.', 'The virtual pad reaches the top of the screen.'],
-               ['Route', ', ', 'booking', ', ', 'ticket', '.'], ['The list on the left, the details on the right.']],
+               ['Route', ', ', 'booking', ', ', 'ticket', '.'], ['The list on the left,\nthe details on the right.']],
         sign: 'Everything under your thumb.', foot: 'Planner, to-dos and notes for iPhone and iPhone Duo' },
   ja: { words: ['予定', 'ToDo', 'メモ', '移動時間', 'チケット'], one: 'ぜんぶ、ひとつに。',
         blocks: [['閉じたまま、', '全画面。'], ['上のほうも、', '親指だけで。'], ['経路もチケットも、', '一覧からワンタップ。'], ['開いたら、', '一覧と詳細を', '並べて。']],
@@ -525,7 +525,11 @@ function subLine(i, t, y, alpha) {
     });
     return;
   }
-  if (parts.length === 1) { type(parts[0], COL, y, { size, weight: 500, color: C.sub, alpha, track: JA ? 0 : -0.01 }); return; }
+  if (parts.length === 1) {
+    // Une phrase, sur une ou deux lignes (à côté de l'appareil ouvert, la colonne est étroite).
+    parts[0].split('\n').forEach((line, n) => type(line, COL, y + n * size * 1.32, { size, weight: 500, color: C.sub, alpha, track: JA ? 0 : -0.01 }));
+    return;
+  }
   // Deux phrases qui se relaient quand le pavé remplace la rosace.
   const swap = ease.inOut(seg(t, T.pad - 0.05, T.pad + 0.35));
   type(parts[0], COL, y - 22 * swap, { size, weight: 500, color: C.sub, alpha: alpha * (1 - seg(swap, 0, 0.45)), track: JA ? 0 : -0.01 });
@@ -538,7 +542,8 @@ function copy(t) {
     const room = (i === 3 ? OP.cx - OP.w * OP.s / 2 : CL.cx - CL.w * CL.s / 2) - COL - 84;
     const size = fit(lines, JA ? 96 : 108, room), step = size * (JA ? 1.2 : 1.07);
     const out = ease.in(seg(t, to - 0.3, to));
-    const top = 520 - (lines.length * step + 70) / 2 + size * 0.78;
+    const below = COPY.subs[i].length === 1 && COPY.subs[i][0].includes('\n') ? 122 : 70;
+    const top = 520 - (lines.length * step + below) / 2 + size * 0.78;
     lines.forEach((line, n) => {
       const k = ease.out5(seg(t, from + n * 0.09, from + n * 0.09 + 0.55));
       type(line, COL, top + n * step + lerp(34, 0, k) - 18 * out, { size, weight: 800, alpha: seg(k, 0, 0.5) * (1 - out) });

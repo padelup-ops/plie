@@ -51,6 +51,24 @@ le film et le parcourir image par image ; `?lang=en` ou `?lang=ja` change la lan
   ces écrans, mais son animation exacte n'est pas filmée.
 - **Le boîtier et le dépliage** sont un dessin : un rectangle noir arrondi, pas une photo d'iPhone Duo.
 
+## Contrôle du fichier livré
+
+Mesuré par `review.py` de Cinetic Studio sur `out/rosace-film.mp4` (les versions anglaise et japonaise ont la
+même durée, le même nombre d'images et la même bande-son) :
+
+| | |
+| --- | --- |
+| Image | H.264, 1920 × 1080, 60 images par seconde, 1 440 images, 24 s, couleurs BT.709 |
+| Son | AAC stéréo, 48 kHz, −14,6 LUFS, crête vraie −3,6 dBTP, calé sur l'image (décalage 0 ms) |
+| Défauts cherchés | aucune image doublée, aucun saut d'horodatage, aucun éclair isolé, aucune erreur |
+
+Regardé à l'œil : une planche d'images sur toute la durée, et les moments clés dans les trois langues
+(la rosace qui sort du bouton, le secteur survolé, le pointeur qui arrive sur « Liste », le billet, le dépliage,
+le nom). **Le son n'a pas été écouté** : seuls ses niveaux sont mesurés. À écouter avant de publier le film.
+
+Fichiers dans `out/` : `rosace-film.mp4` (français), `rosace-film-en.mp4`, `rosace-film-ja.mp4`,
+`rosace-film-720.mp4` (version légère, 1280 × 720 à 30 images par seconde) et `poster.jpg` (image d'attente).
+
 ## Crédits
 
 - Méthode et outils de rendu, de mixage et de contrôle : Cinetic Studio (licence MIT).
