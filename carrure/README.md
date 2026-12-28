@@ -139,19 +139,21 @@ npm run site:build   # → site-build/ : la page à la racine, l'app web dans /a
 
 Le site est publié sur Netlify (projet `carrure-app`) : https://carrure-app.netlify.app
 
-Tous les boutons principaux pointent vers **un seul lien**, `APP_STORE_URL` en tête de `site/site.js`.
-Tant qu'il est vide, ils ouvrent l'app dans le navigateur (`/app/`) ; dès qu'il est rempli, ils
-deviennent « Télécharger sur l'App Store ». `CONTACT_EMAIL`, au même endroit, ajoute un lien de contact
+L'app est en vente depuis le 28 décembre 2026 : https://apps.apple.com/app/id6852574260
+
+Tous les boutons principaux pointent vers **un seul lien**, `APP_STORE_URL` en tête de `site/site.js`
+(et, pour qui n'a pas JavaScript, dans `site/index.html`). « Ouvrir dans le navigateur », en bas de page,
+mène toujours à l'app web (`/app/`). `CONTACT_EMAIL`, au même endroit, ajoute un lien de contact
 en bas de page. La page de confidentialité est `/app/privacy.html`.
 
 ## Le film
 
-`film/out/carrure-film.mp4` : 31 secondes, 1920 × 1080, 60 images par seconde, fait avec la méthode et
+`film/out/carrure-film.mp4` : 33 secondes, 1920 × 1080, 60 images par seconde, fait avec la méthode et
 les outils de [Cinetic Studio](https://github.com/Leonxlnx/cinetic). Il part du ras-le-bol des abonnements :
 pendant quatre secondes, des étiquettes « par mois », « essai gratuit* », « dernière chance » s'empilent,
 la question « Marre des abonnements ? » s'impose, puis le zéro tombe et balaie tout (aucune marque n'est
 citée). Une seule règle visuelle ensuite : le « 0 » est un disque de fonte, et tout ce qui arrive à
-l'écran tombe comme un disque. Les écrans sont des
+l'écran tombe comme un disque, jusqu'à la plaque « Disponible sur l'App Store » de la fin. Les écrans sont des
 captures de la vraie app (`film/capture.mjs`), avec un historique de huit semaines fabriqué pour
 l'occasion et une réponse de l'App Store simulée pour l'écran du Pass (`film/seed.mjs`, que les affiches
 iPhone Duo réutilisent). Le son est une bande originale
@@ -173,11 +175,11 @@ branche `claude/**` qui touche ces fichiers :
 
 | Fichier | Rôle |
 | --- | --- |
-| `tools/listing.py` | les textes (français, anglais), les adresses, les catégories, l'âge, les notes pour Apple |
+| `tools/listing.py` | les textes (français, anglais), les « Nouveautés » de chaque mise à jour, les adresses, les catégories, l'âge, les notes pour Apple |
 | `tools/captures.py` | dépose les affiches de `store/fr/` et `store/en/` (6,7 pouces) et, si `"duo": true`, celles de `store/*/duo/` (iPhone Duo) |
 | `tools/iap.py` | complète le Pass : textes, prix, pays, note et capture pour la vérification |
 | `tools/release.py` | catégories, prix, âge, textes, coordonnées, build ; envoie à Apple seulement si on le demande |
-| `store/release.json` | `"submit": true` envoie la version à la vérification ; `false` prépare et dit ce qui manque. `"duo": true` annonce l'iPhone Duo (description, notes pour Apple, captures Duo) : à n'allumer qu'avec un build qui contient l'adaptation |
+| `store/release.json` | `"version"` : la version que les outils préparent, et la seule qu'ils touchent. Si elle n'existe pas encore et qu'une version plus ancienne est en vente, elle est créée (mise à jour) ; tant qu'une autre version est chez Apple, rien n'est fait. `"replaces"` : le numéro d'une première version jamais mise en vente que celle-ci remplace ; retirée de la vérification, elle prend le nouveau numéro. `"submit": true` envoie la version à la vérification ; `false` prépare et dit ce qui manque. `"duo": true` annonce l'iPhone Duo (description, notes pour Apple, captures Duo) : à n'allumer qu'avec un build qui contient l'adaptation |
 | `tools/fiche.py` | lit l'état du compte, sans rien modifier (utilisé par le flux TestFlight) |
 
 Le rapport de chaque passage est dans la branche `ci-carrure-release`. La « Confidentialité de l'app »

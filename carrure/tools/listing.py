@@ -108,6 +108,40 @@ BETA_NOTES = {
              "must close with one tap. The purchase is free while testing.",
 }
 
+if DUO:
+    BETA_NOTES["fr-FR"] += (" Sur iPhone Duo : l'ouvrir, le fermer, le poser à moitié plié pendant une séance ; "
+                            "les commandes doivent rester les mêmes dans toutes les positions.")
+    BETA_NOTES["en-US"] += (" On iPhone Duo: open it, close it, set it down half-folded during a workout; "
+                            "the controls must stay the same in every pose.")
+
+# « Nouveautés » : ce que la fiche dit d'une mise à jour, par version. La première version n'en a pas.
+WHATS_NEW = {
+    "1.1": {
+        "fr-FR": """Carrure s'adapte à l'iPhone Duo.
+
+• Ouvert : chaque écran se déplie en deux pages.
+• Posé à moitié plié pendant une séance : l'exercice et le chrono de repos s'affichent en grand sur la moitié debout, tes séries restent sous les doigts.
+• Fermé : une mise en page resserrée pour le petit écran.
+
+Rien ne change sur les autres iPhone, et tout l'entraînement reste gratuit.""",
+        "en-US": """Carrure now fits iPhone Duo.
+
+• Open: every screen unfolds into two pages.
+• Half-folded on the bench during a workout: the lift and the rest clock show in large type on the upright half, and your sets stay under your fingers.
+• Closed: a tighter layout for the small display.
+
+Nothing changes on other iPhones, and all the training stays free.""",
+    },
+    "1.2": {
+        "fr-FR": """Carrure est désormais bien déclarée en français et en anglais : l'App Store n'indiquait que l'anglais.
+
+Rien d'autre ne change, et tout l'entraînement reste gratuit.""",
+        "en-US": """Carrure is now properly declared in both French and English: the App Store only listed English.
+
+Nothing else changes, and all the training stays free.""",
+    },
+}
+
 # Notes pour l'équipe de vérification d'Apple.
 REVIEW = (
     "Carrure is a strength-training coach. No account or login is needed: the app is usable as soon as it opens, and "
@@ -147,6 +181,10 @@ def check():
     for code, text in BETA_NOTES.items():
         assert code in LOCALES and len(text) <= 4000, (code, "à tester")
     assert len(REVIEW) <= 4000, len(REVIEW)
+    for number, texts in WHATS_NEW.items():
+        assert set(texts) == set(LOCALES), (number, "nouveautés : une par langue")
+        for code, text in texts.items():
+            assert len(text) <= 4000, (number, code, "nouveautés", len(text))
 
 
 check()

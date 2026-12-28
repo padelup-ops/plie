@@ -1,6 +1,6 @@
 {
   "name": "carrure",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Coach de musculation gratuit pour s'entraîner, sans abonnement ni paywall imposé",
   "private": true,
   "type": "module",

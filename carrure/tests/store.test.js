@@ -36,9 +36,39 @@ test('iPhone Duo : annoncé sur la fiche seulement quand release.json le dit', (
   for (const [, value] of listing.matchAll(/"(?:name|subtitle)": "([^"]*)"/g)) assert.doesNotMatch(value, /duo/i);
 });
 
+test('fiche : les outils ne préparent que la version de release.json', () => {
+  const plan = JSON.parse(read('../store/release.json'));
+  assert.match(plan.version, /^\d+\.\d+$/);
+  // Le numéro visé est celui que porte l'app : un build d'une autre version ne serait pas choisi.
+  const [, built] = read('../ios/App/App.xcodeproj/project.pbxproj').match(/MARKETING_VERSION = ([\d.]+);/);
+  assert.equal(plan.version, built, 'release.json et le projet Xcode visent la même version');
+  const release = read('../tools/release.py');
+  const captures = read('../tools/captures.py');
+  // Une autre version modifiable (une 1.0 refusée, par exemple) n'est jamais touchée d'office.
+  const other = release.slice(release.indexOf('if version and TARGET and version["attributes"].get("versionString") != TARGET:'), release.indexOf('if not version:'));
+  assert.match(other, /else:\n(?:        #.*\n)*        print\(.*rien n'est fait.*\n        sys\.exit\(0\)/);
+  // Seule exception, demandée noir sur blanc par "replaces" : une première version jamais mise en vente, que
+  // nous avons nous-mêmes retirée ou pas encore envoyée, prend le nouveau numéro. Un refus d'Apple n'en fait pas partie.
+  assert.match(other, /ours = version\["attributes"\]\.get\("appStoreState"\) in \("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED"\)/);
+  assert.match(other, /if \(REPLACES and version\["attributes"\]\.get\("versionString"\) == REPLACES and ours and never_sold/);
+  assert.ok(!('replaces' in plan) || /^\d+\.\d+$/.test(plan.replaces));
+  assert.match(captures, /if TARGET and version\["attributes"\]\.get\("versionString"\) != TARGET:\n    print\(.*\n    sys\.exit\(0\)/);
+  // Une mise à jour ne se crée que si rien n'est en cours chez Apple et qu'une version est en vente.
+  const create = release.slice(release.indexOf('if not version:'), release.indexOf('vid = version["id"]'));
+  assert.ok(create.indexOf('elif busy:') < create.indexOf('"POST", "/v1/appStoreVersions"'), 'une version en cours passe avant la création');
+  assert.match(create, /elif live and TARGET and version_key\(TARGET\) > max\(/);
+  // Chaque mise à jour a son texte « Nouveautés », dans les deux langues.
+  const listing = read('../tools/listing.py');
+  if (plan.version !== '1.0') assert.match(listing, new RegExp(`"${plan.version.replace('.', '\\.')}": \\{\\s+"fr-FR": """[^"]+""",\\s+"en-US": """`));
+  // Le flux s'assure de la version avant d'y déposer des captures.
+  const flow = read('../../.github/workflows/carrure-release.yml');
+  assert.ok(flow.indexOf('ENSURE=1 python3 carrure/tools/release.py') < flow.indexOf('python3 carrure/tools/captures.py'));
+  assert.ok(flow.indexOf('ENSURE=1 python3 carrure/tools/release.py') > 0);
+});
+
 test('captures : une version déjà chez Apple est laissée telle quelle, sans erreur', () => {
   const captures = read('../tools/captures.py');
-  const idle = captures.slice(captures.indexOf('if not version:'), captures.indexOf('locs = call('));
+  const idle = captures.slice(captures.indexOf('if not version:'), captures.indexOf('print("VERSION", version["attributes"]'));
   assert.match(idle, /captures inchangées/);
   assert.match(idle, /sys\.exit\(0\)/);
   assert.doesNotMatch(idle.slice(idle.indexOf('captures inchangées')), /"POST"|"PATCH"|"DELETE"/);

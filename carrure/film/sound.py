@@ -16,7 +16,7 @@ from scipy import signal
 
 RATE = 48000
 PRE = 4.0                                              # le prologue, avant que le zéro tombe
-SECONDS = PRE + 27.0
+SECONDS = PRE + 29.0
 N = int(SECONDS * RATE)
 rng = np.random.default_rng(7)
 
@@ -41,6 +41,7 @@ COUNT = after(16.8, 17.5)
 ZERO = after(18.0)
 OPEN, CLOSE = after(20.0), after(21.5)
 BAR, SIGN = after(24.0), after(24.5)
+STORE = after(26.5)                                    # « Disponible sur l'App Store »
 
 bus = np.zeros((N, 2), dtype=np.float64)
 
@@ -322,6 +323,15 @@ place(kick(), BAR, 0.7)
 place(clank(540, 0.7, 0.8), BAR + 0.31, 0.3)
 place(thud(0.6, 0.25), BAR + 0.31, 0.3)
 place(tick(1250), SIGN + 0.1, 0.22)
+
+# La plaque tombe : le même poids que la barre, une octave d'accord en plus, et on laisse sonner.
+place(whoosh(0.36, True, 200, 3000), STORE - 0.36, 0.45)
+place(thud(1.4, 0.7), STORE, 1.0)
+place(kick(), STORE, 0.7)
+place(clank(430, 1.6), STORE, 0.75)
+place(clank(540, 0.6, 0.8), STORE + 0.27, 0.25)
+place(thud(0.5, 0.22), STORE + 0.27, 0.28)
+place(pad(EM7 + [semitone(-12), semitone(24)], 2.5), STORE, 0.6)
 
 # Un écrêtage doux, puis le fondu final.
 bus = np.tanh(bus * 1.35) / 1.35

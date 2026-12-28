@@ -104,7 +104,7 @@ export function openSettings() {
         // Aperçu web seulement : revenir à l'état sans Pass après l'avoir simulé.
         !inApp() && state.pass.owned ? h('button', { type: 'button', class: 'link preview-toggle', 'data-act': 'preview-pass-off',
           onclick: () => { update(s => { s.pass.owned = false; }); redraw(); } }, t('pass.preview_off')) : null,
-        h('p', { class: 'fine', text: t('settings.about', { v: '1.1' }) }));
+        h('p', { class: 'fine', text: t('settings.about', { v: '1.2' }) }));
       draw();
       return box;
     }

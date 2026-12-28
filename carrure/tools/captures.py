@@ -42,7 +42,10 @@ REPLACE = os.environ.get("REPLACE") == "1"
 # Les captures iPhone Duo ne partent que si store/release.json dit "duo": true, c'est-à-dire avec un build qui
 # contient l'adaptation au Duo : la fiche ne doit pas montrer des écrans que le build attaché n'a pas.
 with open(os.path.join(STORE, "release.json"), encoding="utf-8") as f:
-    DUO = bool(json.load(f).get("duo"))
+    PLAN = json.load(f)
+DUO = bool(PLAN.get("duo"))
+# La version que ces outils préparent. Une autre version, même modifiable, n'est pas touchée.
+TARGET = str(PLAN.get("version") or "").strip()
 # Le nom de nos affiches : deux chiffres, un tiret, le nom de l'écran.
 OURS = re.compile(r"\d\d-[a-z0-9-]+\.png")
 
@@ -132,6 +135,9 @@ if not version:
     print("RÉSULTAT captures inchangées : aucune version modifiable. Elles seront déposées avec la prochaine version.")
     sys.exit(0)
 print("VERSION", version["attributes"].get("versionString"), version["attributes"].get("appStoreState"))
+if TARGET and version["attributes"].get("versionString") != TARGET:
+    print(f"RÉSULTAT captures inchangées : store/release.json vise la version {TARGET}, pas celle-ci.")
+    sys.exit(0)
 
 locs = call("GET", f"/v1/appStoreVersions/{version['id']}/appStoreVersionLocalizations?limit=50").get("data", [])
 print("LANGUES", ", ".join(sorted(l["attributes"]["locale"] for l in locs)) or "aucune")

@@ -14,5 +14,6 @@
   {"frame": 1320, "action": "le zéro retombe"},
   {"frame": 1410, "action": "le fond noir se pose"},
   {"frame": 1650, "action": "le papier revient"},
-  {"frame": 1680, "action": "la barre se pose"}
+  {"frame": 1680, "action": "la barre se pose"},
+  {"frame": 1830, "action": "la plaque App Store se pose"}
 ]

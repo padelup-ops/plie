@@ -11,7 +11,7 @@ réglages et les détails de l'achat sont ensuite déposés par `tools/release.p
 3. **Achat intégré** : un achat non consommable, identifiant `com.padelup.carrure.pass`, 4,99 € (voir plus bas).
    Sans lui, l'écran du Pass affiche « L'App Store ne répond pas » et le bouton d'achat reste inactif ; tout le reste marche.
 4. **Testeurs** : un groupe de testeurs internes dans TestFlight.
-5. **Lien de l'app** : quand la fiche a son adresse, la coller dans `site/site.js` (`APP_STORE_URL`) et republier le site
+5. **Lien de l'app** (fait : https://apps.apple.com/app/id6852574260) : la coller dans `site/site.js` (`APP_STORE_URL`) et republier le site
    (`npm run site:build`, puis le dossier `site-build/` sur le projet Netlify `carrure-app`).
 
 Le flux `.github/workflows/carrure-testflight.yml` compile sur les branches `claude/**` et n'envoie sur TestFlight que
@@ -26,6 +26,27 @@ Reste à faire à la main sur App Store Connect, car l'API ne le permet pas :
   l'envoi avec `CANNOT_SUBMIT_MISSING_REGULATED_MEDICAL_DEVICE_APP_DECLARATION`. Rôle requis : titulaire du compte ou admin.
  L'envoi à la vérification se fait en passant `"submit"` à `true` dans
 `store/release.json`.
+
+## Une mise à jour
+
+1. Monter le numéro dans le projet Xcode (`MARKETING_VERSION`), l'écran des réglages et `package.json` ; un test
+   vérifie qu'ils s'accordent, et que `store/release.json` vise le même numéro.
+2. Écrire le texte « Nouveautés » de ce numéro dans `tools/listing.py` (`WHATS_NEW`), en français et en anglais.
+3. Fusionner dans `main` : le build part sur TestFlight.
+4. Relancer le flux `carrure-release.yml` : dès que la version précédente est en vente, il crée la nouvelle version
+   sur la fiche, y dépose les textes et les captures, choisit le build de ce numéro. Tant qu'une version est encore
+   chez Apple, il ne touche à rien. Pour une mise à jour, les réglages de l'app acceptés avec la version en vente
+   (catégories, prix, âge, pays, nom, sous-titre) ne sont pas redéposés.
+5. Envoyer à la vérification : `"submit": true`, ou le flux lancé à la main avec `submit` à 1.
+
+Les langues affichées sur la fiche viennent des dossiers `fr.lproj` et `en.lproj` de l'app (`ios/App/App/`), pas de
+`CFBundleLocalizations` ni des textes déposés : sans ces dossiers, la 1.1 était annoncée « en anglais » seulement.
+Le flux TestFlight vérifie qu'ils sont dans l'archive.
+
+Cas particulier, la première version n'a jamais été en vente : Apple ne permet pas d'en ouvrir une deuxième à côté.
+Pour la remplacer avant sa vérification, la retirer (flux lancé à la main avec `withdraw` à 1), puis mettre son numéro
+dans `"replaces"` : la version retirée prend le numéro de `"version"`, le build de ce numéro et les captures du jour.
+C'est ainsi que la 1.1 (iPhone Duo) a remplacé la 1.0 avant sa sortie.
 
 ## Adresses
 

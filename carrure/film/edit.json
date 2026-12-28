@@ -16,5 +16,6 @@
   {"frame": 1410, "kind": "copy", "label": "L'encre tombe ; le Pass s'ouvre parce qu'on appuie sur un extra", "line": "Un seul achat, facultatif.", "role": "exception", "readable": 1440, "read_until": 1530, "carry": "le téléphone"},
   {"frame": 1530, "kind": "copy", "label": "La croix ferme le Pass", "line": "Pas d'abonnement. Il ne revient pas.", "role": "preuve", "readable": 1566, "read_until": 1646},
   {"frame": 1650, "kind": "brand", "label": "Le papier revient, la barre chargée se pose sur le nom", "line": "Carrure", "role": "nom", "readable": 1686},
-  {"frame": 1710, "kind": "copy", "label": "La signature répond à la question du début", "line": "0 € pour t'entraîner. Sans abonnement.", "role": "signature", "readable": 1736, "read_until": 1860}
+  {"frame": 1710, "kind": "copy", "label": "La signature répond à la question du début", "line": "0 € pour t'entraîner. Sans abonnement.", "role": "signature", "readable": 1736, "read_until": 1802},
+  {"frame": 1830, "kind": "brand", "label": "Une plaque rouge tombe sous le nom : l'app est là", "line": "Disponible sur l'App Store", "role": "appel", "readable": 1836, "read_until": 1980, "carry": "le nom"}
 ]

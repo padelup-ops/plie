@@ -1,0 +1,2 @@
+/* Ce dossier dit à l'App Store que l'app est en français : Apple lit les dossiers de langue, pas CFBundleLocalizations. Les textes de l'app sont dans public/js/lang/. */
+CFBundleDisplayName = "Carrure";

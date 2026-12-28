@@ -100,10 +100,14 @@ jobs:
             # l'app ne demande aucune autorisation (ni caméra, ni photos, ni position) : ce nombre doit rester à 0
             echo "AUTORISATIONS_DEMANDEES $(/usr/libexec/PlistBuddy -c 'Print' "$APP/Info.plist" | grep -c 'UsageDescription' || true)"
             echo "CONTENU $(ls "$APP/public" | tr '\n' ' ')"
+            echo "LANGUES $(ls -d "$APP"/*.lproj | xargs -n1 basename | tr '\n' ' ')"
             echo "TAILLE $(du -sh "$APP" | cut -f1)"
             echo "FRAMEWORKS $(ls "$APP/Frameworks" 2>/dev/null | tr '\n' ' ')"
           } | tee contenu.txt
           test -f "$APP/public/index.html"
+          # l'App Store lit les langues dans ces dossiers : sans eux, il n'annonce que l'anglais
+          test -f "$APP/fr.lproj/InfoPlist.strings"
+          test -f "$APP/en.lproj/InfoPlist.strings"
           test -f "$APP/public/js/main.js"
           grep -q "CARRURE_APP" "$APP/public/index.html"
           for F in "$APP"/Frameworks/*.framework "$APP"/Frameworks/*.dylib; do
