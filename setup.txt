@@ -1,0 +1,3 @@
+BUNDLE_APP com.padelup.palmday
+ok     identifiant créé : com.padelup.palmday 
+FICHE  à créer sur App Store Connect (nom Palmday, identifiant com.padelup.palmday)
