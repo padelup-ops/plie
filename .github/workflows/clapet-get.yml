@@ -1,4 +1,4 @@
-# Lecture seule d'App Store Connect (diagnostic)
+# Lecture d'App Store Connect (diagnostic), et réponse à un avis (« reply <id> <texte> »)
 name: Clapet - lecture ASC
 on:
   workflow_dispatch:
@@ -18,4 +18,4 @@ jobs:
       - uses: actions/checkout@v5
       - run: |
           python3 -m pip install --quiet pyjwt cryptography
-          if [ "$ASC_PATHS" = "why" ]; then python3 clapet/tools/asc_why.py; elif [ "$ASC_PATHS" = "cap" ]; then python3 clapet/tools/asc_cap.py; else python3 clapet/tools/asc_get.py; fi
+          if [ "$ASC_PATHS" = "why" ]; then python3 clapet/tools/asc_why.py; elif [ "$ASC_PATHS" = "cap" ]; then python3 clapet/tools/asc_cap.py; elif [ "${ASC_PATHS%% *}" = "reply" ]; then python3 clapet/tools/asc_reply.py; else python3 clapet/tools/asc_get.py; fi
