@@ -1,15 +1,16 @@
 # Ce que fait le flux « Rosace - captures » à chaque envoi sur une branche claude/**.
 # devices : duo, iphone (séparés par un espace), ou aucun pour ne faire que compiler (le plus rapide).
 # langs : les langues des captures. closed / open : les écrans capturés iPhone Duo fermé, puis ouvert.
-# iphone : les écrans capturés sur un iPhone classique. Un écran peut porter +gauche (bouton rond à gauche), +grand ou +nuit.
+# iphone : les écrans capturés sur un iPhone classique. Un écran peut porter +gauche (bouton rond à gauche),
+# +grand, +nuit, et à la fin +en ou +ja pour n'être capturé que dans cette langue.
 # fold : les écrans où l'on plie puis déplie l'iPhone Duo pendant que l'appli tourne.
 # film : les langues où l'on filme les écrans de `films`, qui se déroulent seuls (vide : aucun film).
 # intro-2-265 : la présentation arrêtée dans la scène 2 (la première est 0), à 2,65 secondes.
 # Avec un iPhone classique dans devices, les essais de gestes (dossier Gestes) tournent aussi.
 devices=duo iphone
 langs=fr
-closed=mois liste taches roue accueil vide intro-0-300 intro-1-085 intro-2-265 intro-3-070 intro-3-095 intro-3-600 intro-3-600+nuit
-open=accueil detail intro-1-085 intro-2-265 intro-3-600
+closed=mois liste taches roue accueil vide intro-0-300 intro-1-085 intro-2-265 intro-3-070 intro-3-095 intro-3-600 intro-3-600+nuit intro-0-300+en intro-1-300+en intro-2-265+en intro-3-600+en intro-0-300+ja intro-1-300+ja intro-2-265+ja intro-3-600+ja vide+en vide+ja
+open=accueil detail intro-1-085 intro-2-265 intro-3-600 intro-3-600+en intro-3-600+ja
 iphone=mois intro-0-300 intro-2-265 intro-3-600
 fold=accueil detail intro-2-265
 film=fr

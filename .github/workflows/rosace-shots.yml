@@ -119,7 +119,9 @@ jobs:
               for R in "$@"; do
                 N=$((N+1))
                 case "$R" in *+nuit*) xcrun simctl ui "$UDID" appearance dark || true ;; esac
-                for LG in $LANGS; do
+                # Un écran peut porter sa langue : accueil+en, accueil+ja.
+                LGS=$LANGS; for X in en ja; do case "$R" in *+$X) LGS=$X; R=${R%+$X} ;; esac; done
+                for LG in $LGS; do
                   xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
                   xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LG)" -shot "$R" > /dev/null 2>&1 || true
                   sleep 6
