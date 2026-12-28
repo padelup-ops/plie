@@ -1,69 +1,115 @@
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'add_page.dart';
 import 'design.dart';
+import 'find_page.dart';
 import 'home.dart';
 import 'intro.dart';
 import 'l10n.dart';
 import 'links.dart';
 import 'store.dart';
+import 'theme.dart';
 
-class SubflipApp extends StatelessWidget {
-  const SubflipApp({super.key, required this.store, this.links, this.autoFlip = false});
+class SubflipApp extends StatefulWidget {
+  const SubflipApp({super.key, required this.store, this.links});
 
   final AppStore store;
 
   /// Les liens des widgets ; sans eux, l'app s'ouvre toujours sur son écran.
   final Links? links;
-  final bool autoFlip;
+
+  @override
+  State<SubflipApp> createState() => _SubflipAppState();
+}
+
+class _SubflipAppState extends State<SubflipApp> with WidgetsBindingObserver {
+  bool get _night => switch (widget.store.look) {
+    Look.light => false,
+    Look.dark => true,
+    Look.system => PlatformDispatcher.instance.platformBrightness == Brightness.dark,
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    D.dark = _night;
+    WidgetsBinding.instance.addObserver(this);
+    widget.store.addListener(_dress);
+  }
+
+  @override
+  void dispose() {
+    widget.store.removeListener(_dress);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangePlatformBrightness() => _dress();
+
+  /// Les couleurs sont lues au dessin ([D]) : quand elles changent, tout l'arbre se redessine.
+  void _dress() {
+    if (D.dark == _night) return;
+    D.dark = _night;
+    void redo(Element element) {
+      element.markNeedsBuild();
+      element.visitChildren(redo);
+    }
+
+    (context as Element).visitChildren(redo);
+    setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
+    final brightness = D.dark ? Brightness.dark : Brightness.light;
+    final marks = D.dark ? Brightness.light : Brightness.dark;
     return MaterialApp(
       title: appName,
       debugShowCheckedModeBanner: false,
+      themeAnimationDuration: Duration.zero,
       theme: ThemeData(
-        brightness: Brightness.light,
+        brightness: brightness,
         fontFamily: 'Inter',
         scaffoldBackgroundColor: D.paper,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: D.ink,
-          brightness: Brightness.light,
+          seedColor: D.green,
+          brightness: brightness,
         ).copyWith(primary: D.ink, surface: D.paper),
         splashFactory: NoSplash.splashFactory,
         highlightColor: const Color(0x00000000),
-        textSelectionTheme: const TextSelectionThemeData(
-          cursorColor: D.ink,
-          selectionColor: Color(0x33191919),
-          selectionHandleColor: D.ink,
+        textSelectionTheme: TextSelectionThemeData(
+          cursorColor: D.green,
+          selectionColor: D.green.withValues(alpha: 0.25),
+          selectionHandleColor: D.green,
         ),
       ),
       builder: (context, child) {
-        // L'app est claire, comme le concept : icônes sombres dans la barre d'état, et un texte qui grandit
-        // avec le réglage du téléphone sans casser la mise en page.
+        // Un texte qui grandit avec le réglage du téléphone, sans casser la mise en page.
         return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: const SystemUiOverlayStyle(
-            statusBarColor: Color(0x00000000),
-            statusBarIconBrightness: Brightness.dark,
-            statusBarBrightness: Brightness.light,
-            systemNavigationBarColor: Color(0x00000000),
-            systemNavigationBarIconBrightness: Brightness.dark,
+          value: SystemUiOverlayStyle(
+            statusBarColor: const Color(0x00000000),
+            statusBarIconBrightness: marks,
+            statusBarBrightness: brightness,
+            systemNavigationBarColor: const Color(0x00000000),
+            systemNavigationBarIconBrightness: marks,
           ),
-          child: MediaQuery.withClampedTextScaling(minScaleFactor: 1, maxScaleFactor: 1.25, child: child!),
+          child: ThemeWipe(
+            child: MediaQuery.withClampedTextScaling(minScaleFactor: 1, maxScaleFactor: 1.25, child: child!),
+          ),
         );
       },
-      // L'app n'a qu'un écran : lancée par le lien d'un widget, elle s'ouvre dessus comme d'habitude.
+      // Lancée par le lien d'un widget, l'app s'ouvre sur son écran comme d'habitude.
       onGenerateInitialRoutes: (_) => [
         MaterialPageRoute<void>(
           settings: const RouteSettings(name: '/'),
-          builder: (_) => Scaffold(
-            backgroundColor: D.paper,
-            resizeToAvoidBottomInset: false,
-            body: _Root(store: store, links: links, autoFlip: autoFlip),
-          ),
+          builder: (_) => _Root(store: widget.store, links: widget.links),
         ),
       ],
-      // Rien d'autre ne s'empile par son nom (les panneaux s'ouvrent par-dessus l'écran).
+      // Rien ne s'empile par son nom : les pages s'ouvrent depuis ce qu'on touche.
       onGenerateRoute: (_) => null,
     );
   }
@@ -71,11 +117,10 @@ class SubflipApp extends StatelessWidget {
 
 /// L'écran de l'app, et par-dessus, au premier lancement, la présentation qui explique ce qu'elle fait.
 class _Root extends StatefulWidget {
-  const _Root({required this.store, required this.links, required this.autoFlip});
+  const _Root({required this.store, required this.links});
 
   final AppStore store;
   final Links? links;
-  final bool autoFlip;
 
   @override
   State<_Root> createState() => _RootState();
@@ -85,22 +130,35 @@ class _RootState extends State<_Root> {
   late bool _intro = !widget.store.introSeen;
   final _home = GlobalKey();
 
-  void _done() {
+  void _done(IntroExit exit) {
     widget.store.finishIntro();
     setState(() => _intro = false);
+    switch (exit) {
+      case IntroExit.add:
+        openAdd(context, widget.store);
+      case IntroExit.find:
+        openFind(context, widget.store);
+      case IntroExit.look:
+        break;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    // La clé garde l'écran tel quel quand la présentation s'en va.
-    final home = HomeScreen(key: _home, store: widget.store, links: widget.links, autoFlip: widget.autoFlip);
-    if (!_intro) return home;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        ExcludeSemantics(child: home),
-        Intro(catalog: widget.store.catalog, locale: widget.store.locale, today: widget.store.today, onDone: _done),
-      ],
+    return Scaffold(
+      backgroundColor: D.paper,
+      resizeToAvoidBottomInset: false,
+      // La clé garde l'écran tel quel quand la présentation s'en va.
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          ExcludeSemantics(
+            excluding: _intro,
+            child: HomeScreen(key: _home, store: widget.store, links: widget.links),
+          ),
+          if (_intro) Intro(store: widget.store, onDone: _done),
+        ],
+      ),
     );
   }
 }

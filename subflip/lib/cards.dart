@@ -50,6 +50,8 @@ class PayCard {
   int get hashCode => Object.hash(brand, last4);
 }
 
+const _white = Color(0xFFFFFFFF);
+
 /// La petite vignette d'une carte, centrée en [center], large de [width].
 void paintCardMark(Canvas canvas, CardBrand brand, Offset center, double width) {
   canvas.save();
@@ -59,7 +61,7 @@ void paintCardMark(Canvas canvas, CardBrand brand, Offset center, double width) 
     Rect.fromCenter(center: Offset.zero, width: 24, height: 16),
     const Radius.circular(4),
   );
-  canvas.drawRRect(box, Paint()..color = brand == CardBrand.amex ? const Color(0xFF1F72CD) : D.paper);
+  canvas.drawRRect(box, Paint()..color = brand == CardBrand.amex ? const Color(0xFF1F72CD) : _white);
   canvas.drawRRect(
     box.deflate(0.3),
     Paint()
@@ -85,14 +87,14 @@ void paintCardMark(Canvas canvas, CardBrand brand, Offset center, double width) 
       canvas.drawCircle(const Offset(3.1, 0), 5, Paint()..color = const Color(0xFFFF5F00));
       canvas.restore();
     case CardBrand.amex:
-      drawText(canvas, 'AMEX', inter(6.4, bold, D.paper, spacing: -0.1), Offset.zero);
+      drawText(canvas, 'AMEX', inter(6.4, bold, _white, spacing: -0.1), Offset.zero);
     case CardBrand.paypal:
       slanted('PP', 8.4, const Color(0xFF003087));
     case CardBrand.other:
-      canvas.drawRect(const Rect.fromLTWH(-12, -4.4, 24, 3.2), Paint()..color = D.pillText);
+      canvas.drawRect(const Rect.fromLTWH(-12, -4.4, 24, 3.2), Paint()..color = const Color(0xFF5B5B60));
       canvas.drawRRect(
         RRect.fromRectAndRadius(const Rect.fromLTWH(-9, 2, 8, 2), const Radius.circular(1)),
-        Paint()..color = D.greyLight,
+        Paint()..color = const Color(0xFFC9C9CC),
       );
   }
   canvas.restore();

@@ -10,6 +10,9 @@ int daysInMonth(int year, int month) => DateTime.utc(year, month + 1, 0).day;
 
 enum CycleUnit { week, month, year }
 
+/// L'image « une lettre sur la couleur choisie » ([Subscription.icon]).
+const letterIcon = 'letter';
+
 /// Un abonnement : un prix, un premier paiement, et un rythme (toutes les [every] semaines, mois ou années).
 class Subscription {
   const Subscription({
@@ -24,6 +27,11 @@ class Subscription {
     this.example = false,
     this.card,
     this.ended,
+    this.icon,
+    this.category,
+    this.note,
+    this.until,
+    this.trialDays = 0,
   });
 
   final String id;
@@ -46,8 +54,21 @@ class Subscription {
   /// La carte qui le paie, si elle est notée.
   final PayCard? card;
 
-  /// Le jour où il a été coupé : plus aucun paiement à partir de ce jour. Null tant qu'il court.
+  /// Le jour à partir duquel il ne se paie plus, une fois marqué comme résilié. Null tant qu'il court.
   final DateTime? ended;
+
+  /// L'image choisie à la place du logo : [letterIcon], ou le nom d'une icône (lib/icons.dart), sur [color].
+  final String? icon;
+
+  /// Le rangement choisi ; sans choix, celui du service (lib/categories.dart).
+  final String? category;
+  final String? note;
+
+  /// Le dernier jour où il peut encore être prélevé, s'il a une fin prévue.
+  final DateTime? until;
+
+  /// Les jours d'essai gratuit avant [start], le premier paiement.
+  final int trialDays;
 
   Subscription copyWith({
     String? name,
@@ -62,6 +83,8 @@ class Subscription {
     PayCard? card,
     DateTime? ended,
     bool clearEnded = false,
+    String? icon,
+    bool clearIcon = false,
   }) {
     return Subscription(
       id: id,
@@ -75,15 +98,65 @@ class Subscription {
       example: example ?? this.example,
       card: card ?? this.card,
       ended: clearEnded ? null : ended ?? this.ended,
+      icon: clearIcon ? null : icon ?? this.icon,
+      category: category,
+      note: note,
+      until: until,
+      trialDays: trialDays,
     );
   }
 
   /// Les jours de paiement qui tombent dans le mois donné ; une fois coupé, seuls ceux d'avant restent.
   List<DateTime> occurrencesIn(int year, int month) {
-    final end = ended;
+    final end = ended, last = until;
     final all = _occurrencesIn(year, month);
-    return end == null ? all : all.where((date) => date.isBefore(end)).toList();
+    if (end == null && last == null) return all;
+    return [
+      for (final date in all)
+        if ((end == null || date.isBefore(end)) && (last == null || !date.isAfter(last))) date,
+    ];
   }
+
+  /// Vrai s'il reste un paiement à partir de ce jour.
+  bool paysAfter(DateTime from) {
+    final next = nextFrom(from);
+    return !next.isBefore(from) && (ended == null || next.isBefore(ended!)) && (until == null || !next.isAfter(until!));
+  }
+
+  /// Tous les paiements du premier jusqu'à [last] compris.
+  List<DateTime> paymentsUntil(DateTime last) {
+    final out = <DateTime>[];
+    for (var y = start.year, m = start.month; !day(y, m, 1).isAfter(last);) {
+      out.addAll(occurrencesIn(y, m).where((d) => !d.isAfter(last)));
+      if (++m > 12) {
+        m = 1;
+        y++;
+      }
+    }
+    return out;
+  }
+
+  /// Le jour de paiement d'avant et celui d'après [today], même s'ils sont hors de la vie de l'abonnement :
+  /// c'est la période que montre le cadran de la fiche.
+  (DateTime, DateTime) periodAt(DateTime today) {
+    final free = copyWith(clearEnded: true)._forever;
+    final next = free.nextFrom(today.add(const Duration(days: 1)));
+    final DateTime last;
+    if (unit == CycleUnit.week) {
+      last = next.subtract(Duration(days: 7 * every));
+    } else {
+      final months = unit == CycleUnit.year ? 12 * every : every;
+      final m = day(next.year, next.month - months, 1);
+      final n = daysInMonth(m.year, m.month);
+      last = day(m.year, m.month, start.day > n ? n : start.day);
+    }
+    return (last, next);
+  }
+
+  Subscription get _forever =>
+      until == null ? this : Subscription(id: id, name: name, cents: cents, start: start, unit: unit, every: every);
+
+  double get centsPerYear => centsPerMonth * 12;
 
   List<DateTime> _occurrencesIn(int year, int month) {
     if (unit == CycleUnit.week) {
@@ -143,6 +216,11 @@ class Subscription {
     if (example) 'example': true,
     if (card != null) 'card': card!.toJson(),
     if (ended != null) 'ended': '${ended!.year}-${ended!.month}-${ended!.day}',
+    'icon': ?icon,
+    'category': ?category,
+    'note': ?note,
+    if (until != null) 'until': '${until!.year}-${until!.month}-${until!.day}',
+    if (trialDays > 0) 'trial': trialDays,
   };
 
   static Subscription? fromJson(Object? json) {
@@ -166,12 +244,36 @@ class Subscription {
         example: json['example'] == true,
         card: PayCard.fromJson(json['card']),
         ended: json['ended'] == null ? null : date(json['ended']),
+        icon: json['icon'] is String ? json['icon'] as String : null,
+        category: json['category'] is String ? json['category'] as String : null,
+        note: json['note'] is String ? json['note'] as String : null,
+        until: json['until'] == null ? null : date(json['until']),
+        trialDays: (json['trial'] as num?)?.toInt() ?? 0,
       );
     } catch (_) {
       // Une entrée abîmée est ignorée plutôt que de faire perdre toute la liste.
       return null;
     }
   }
+}
+
+/// La grille d'un mois : ses semaines, complétées par les jours des mois voisins.
+class MonthGrid {
+  MonthGrid(this.year, this.month, int weekStart) {
+    lead = (day(year, month, 1).weekday - weekStart + 7) % 7;
+    rows = ((lead + daysInMonth(year, month)) / 7).ceil();
+    days = [for (var i = 0; i < rows * 7; i++) day(year, month, 1 - lead + i)];
+  }
+
+  final int year;
+  final int month;
+
+  /// Le nombre de cases avant le 1er.
+  late final int lead;
+  late final int rows;
+  late final List<DateTime> days;
+
+  bool inMonth(DateTime date) => date.month == month && date.year == year;
 }
 
 /// Un paiement : tel abonnement, tel jour.

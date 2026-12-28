@@ -58,33 +58,3 @@ void paintLogo(Canvas canvas, Service service, double size) {
   }
   canvas.restore();
 }
-
-/// La tuile d'un service, comme widget (dans la liste, le formulaire, le choix du service).
-class ServiceTile extends StatelessWidget {
-  const ServiceTile(this.service, {super.key, this.size = D.listTile});
-
-  final Service service;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return RepaintBoundary(
-      child: CustomPaint(size: Size.square(size), painter: _TilePainter(service, size)),
-    );
-  }
-}
-
-class _TilePainter extends CustomPainter {
-  _TilePainter(this.service, this.size);
-
-  final Service service;
-  final double size;
-
-  @override
-  void paint(Canvas canvas, Size box) {
-    paintTile(canvas, service, box.center(Offset.zero), size);
-  }
-
-  @override
-  bool shouldRepaint(_TilePainter old) => old.service != service || old.size != size;
-}

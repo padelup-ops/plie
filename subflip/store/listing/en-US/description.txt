@@ -1,20 +1,21 @@
 Subflip puts every subscription you pay for on one calendar.
 
-Flip through a spiral-bound calendar and see, day by day, when each payment lands. The icon of the service marks its billing day, a green check shows what has already been paid, and the amount at the top tells you what is left to pay this month.
+Each one is a coin, sitting on the day it is billed. A green thread runs through the month up to today: behind it, what is paid; ahead of it, what is left. The amount at the top is what the month costs you.
 
-• One glance: what's left this month, what's due next month, what you paid last month
-• Upcoming payments listed by date, price or name
-• Payment reminders: a notification the same day, the day before, 3 days or a week before, at the time you choose
-• 140+ services ready to pick, or type any name
-• Weekly, monthly, quarterly, half-yearly and yearly billing
-• Average cost per month and per year
-• The board: your subscriptions as stickers. Cut the ones you've cancelled and see how much less you spend a year
-• A total for each card you pay with
-• Your currency, and weeks starting on Monday or Sunday
+• The month: tap a day to see what lands on it, or to add something there
+• The year: pinch to see twelve months at once, with the total of each
+• Insights: what you spend a year, a month and a day, and where it goes
+• A page for each subscription: what it has cost you so far, every payment, and the days left before it renews
+• Find what you already pay for: paste the lines of a bank statement, and Subflip spots the services in it. It is read on your phone and forgotten
+• Payment reminders, from the same day to a week before, at the time you choose
+• Mark a subscription as cancelled and see how much less you spend a year
+• 140+ services ready to pick, or any name, with the icon and colour you like
+• Weekly, monthly, quarterly, half-yearly and yearly billing, free trials, end dates and notes
+• Light and dark themes, your currency, weeks starting on Monday or Sunday
 • English and French
 
 Subflip is free for up to 5 subscriptions, reminders included. Subflip Pro is a one-time purchase, not a subscription: it removes the limit and adds Home Screen widgets that show what's left to pay this month and your next payments.
 
-Private by design: no account, no sign-up, nothing leaves your phone.
+Private by design: no account, no sign-up, nothing leaves your phone. You can export a copy of your list at any time.
 
-Names and logos belong to their owners and only help you recognise your subscriptions. Subflip is not affiliated with any of these services.
+Subflip can't cancel a subscription for you: do that with the service. Names and logos belong to their owners and only help you recognise your subscriptions. Subflip is not affiliated with any of these services.

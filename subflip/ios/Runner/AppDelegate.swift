@@ -1,3 +1,4 @@
+import CoreMotion
 import Flutter
 import UIKit
 import UserNotifications
@@ -5,6 +6,9 @@ import WidgetKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+  /// Mesure la façon dont le téléphone est tenu, pour que les pièces tombent du bon côté.
+  private let motion = CMMotionManager()
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -31,6 +35,49 @@ import WidgetKit
       WidgetStore.save(snapshot)
       WidgetCenter.shared.reloadAllTimelines()
       result(nil)
+    }
+
+    // Le téléphone (lib/phone.dart) : ouvrir un lien, dire la version, et donner l'inclinaison.
+    let phone = FlutterMethodChannel(
+      name: "subflip/phone",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    phone.setMethodCallHandler { [weak self, weak phone] call, result in
+      switch call.method {
+      case "open":
+        guard let text = call.arguments as? String, let url = URL(string: text),
+          ["https", "mailto"].contains(url.scheme ?? "")
+        else {
+          result(false)
+          return
+        }
+        UIApplication.shared.open(url) { result($0) }
+      case "about":
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info?["CFBundleVersion"] as? String ?? "?"
+        let device = UIDevice.current
+        result("\(version) (\(build)), \(device.systemName) \(device.systemVersion)")
+      case "tilt":
+        if call.arguments as? Bool == true {
+          self?.watchTilt { phone?.invokeMethod("gravity", arguments: [$0, $1]) }
+        } else {
+          self?.motion.stopDeviceMotionUpdates()
+        }
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  /// Rend la direction du bas dans le repère de l'écran (x vers la droite, y vers le bas), trente fois par seconde.
+  private func watchTilt(_ tell: @escaping (Double, Double) -> Void) {
+    guard motion.isDeviceMotionAvailable, !motion.isDeviceMotionActive else { return }
+    motion.deviceMotionUpdateInterval = 1.0 / 30.0
+    motion.startDeviceMotionUpdates(to: .main) { data, _ in
+      guard let gravity = data?.gravity else { return }
+      tell(gravity.x, -gravity.y)
     }
   }
 }

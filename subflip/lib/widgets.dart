@@ -1,91 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'design.dart';
-
-/// Les petits pictogrammes de l'app, tracés à la main pour garder le même trait partout.
-enum Glyph { plus, info, close, back, down, check, search, calendar, knife }
-
-class GlyphIcon extends StatelessWidget {
-  const GlyphIcon(this.glyph, {super.key, this.size = 22, this.color = D.icon, this.stroke = 1.8});
-
-  final Glyph glyph;
-  final double size;
-  final Color color;
-  final double stroke;
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(size: Size.square(size), painter: _GlyphPainter(glyph, color, stroke));
-  }
-}
-
-class _GlyphPainter extends CustomPainter {
-  _GlyphPainter(this.glyph, this.color, this.stroke);
-
-  final Glyph glyph;
-  final Color color;
-  final double stroke;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Tracé dans une case de 22 points, mise à l'échelle de la taille demandée.
-    canvas.scale(size.width / 22);
-    final pen = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
-      ..color = color;
-    Path line(List<double> p) {
-      final path = Path()..moveTo(p[0], p[1]);
-      for (var i = 2; i < p.length; i += 2) {
-        path.lineTo(p[i], p[i + 1]);
-      }
-      return path;
-    }
-
-    switch (glyph) {
-      case Glyph.plus:
-        canvas.drawPath(line([11, 4, 11, 18]), pen);
-        canvas.drawPath(line([4, 11, 18, 11]), pen);
-      case Glyph.info:
-        canvas.drawCircle(const Offset(11, 11), 9, pen..strokeWidth = stroke * 0.95);
-        canvas.drawPath(line([11, 10.3, 11, 15.3]), pen..strokeWidth = stroke * 1.1);
-        canvas.drawCircle(const Offset(11, 6.9), stroke * 0.7, Paint()..color = color);
-      case Glyph.close:
-        canvas.drawPath(line([6, 6, 16, 16]), pen);
-        canvas.drawPath(line([16, 6, 6, 16]), pen);
-      case Glyph.back:
-        canvas.drawPath(line([13.5, 4, 7, 11, 13.5, 18]), pen);
-      case Glyph.down:
-        canvas.drawPath(line([6, 8.6, 11, 13.6, 16, 8.6]), pen);
-      case Glyph.check:
-        canvas.drawPath(line([4.5, 11.5, 9.2, 16, 17.5, 6.5]), pen);
-      case Glyph.search:
-        canvas.drawCircle(const Offset(9.6, 9.6), 5.8, pen);
-        canvas.drawPath(line([14, 14, 18.2, 18.2]), pen);
-      case Glyph.calendar:
-        canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(3.5, 5, 15, 13.5), const Radius.circular(3)), pen);
-        canvas.drawPath(line([3.5, 9.4, 18.5, 9.4]), pen);
-        canvas.drawPath(line([7.5, 3, 7.5, 6.4]), pen);
-        canvas.drawPath(line([14.5, 3, 14.5, 6.4]), pen);
-      case Glyph.knife:
-        // La lame vers le haut à gauche, le manche vers le bas à droite.
-        canvas.drawPath(
-          Path()
-            ..moveTo(12.6, 12.6)
-            ..lineTo(3.4, 3.4)
-            ..cubicTo(2.6, 8.4, 5, 12.4, 9.6, 15.6)
-            ..close(),
-          pen,
-        );
-        canvas.drawPath(line([12.6, 14.6, 17.6, 19.4]), pen..strokeWidth = stroke * 1.9);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_GlyphPainter old) => old.glyph != glyph || old.color != color || old.stroke != stroke;
-}
+import 'phone.dart';
 
 /// Une zone qu'on touche : elle s'éclaircit sous le doigt.
 class Pressable extends StatefulWidget {
@@ -127,13 +43,14 @@ class _PressableState extends State<Pressable> {
   }
 }
 
-/// Un bouton de la barre du haut : un pictogramme dans une zone de 44 points.
-class BarButton extends StatelessWidget {
-  const BarButton(this.glyph, {super.key, required this.label, required this.onTap, this.size = 22});
+/// Un bouton rond de 44 points avec une icône : retour, réglages, crayon, corbeille.
+class IconAction extends StatelessWidget {
+  const IconAction(this.icon, {super.key, required this.label, required this.onTap, this.color, this.size = 23});
 
-  final Glyph glyph;
+  final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final Color? color;
   final double size;
 
   @override
@@ -144,20 +61,186 @@ class BarButton extends StatelessWidget {
       child: SizedBox(
         width: 44,
         height: 44,
-        child: Center(child: GlyphIcon(glyph, size: size)),
+        child: Icon(icon, size: size, color: color ?? D.ink),
       ),
     );
   }
 }
 
-/// Le grand bouton noir.
+class BackAction extends StatelessWidget {
+  const BackAction({super.key, this.color, this.onTap});
+
+  final Color? color;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => IconAction(
+    Icons.arrow_back_rounded,
+    label: MaterialLocalizations.of(context).backButtonTooltip,
+    color: color,
+    onTap: onTap ?? () => Navigator.of(context).maybePop(),
+  );
+}
+
+/// Une page entière : la flèche de retour, un très grand titre, puis le contenu qui défile. [bottom] : le grand
+/// bouton courbe, posé en bas.
+class PageFrame extends StatelessWidget {
+  const PageFrame({
+    super.key,
+    this.title,
+    this.actions = const [],
+    required this.children,
+    this.bottom,
+    this.bottomSpace,
+  });
+
+  final String? title;
+  final List<Widget> actions;
+  final List<Widget> children;
+  final Widget? bottom;
+  final double? bottomSpace;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    return Material(
+      color: D.paper,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: ListView(
+                  padding: EdgeInsets.only(
+                    top: media.padding.top + 52,
+                    bottom: (bottomSpace ?? 28) + media.padding.bottom + media.viewInsets.bottom,
+                  ),
+                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                  children: [
+                    if (title != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(D.margin, 8, D.margin, 0),
+                        child: Semantics(
+                          header: true,
+                          child: Text(title!, style: inter(33, bold, D.ink, spacing: -1.2, height: 1.12)),
+                        ),
+                      ),
+                    ...children,
+                  ],
+                ),
+              ),
+            ),
+          ),
+          // Ce qui défile s'efface sous la barre du haut.
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: media.padding.top + 58,
+            child: IgnorePointer(child: Fade(from: Alignment.bottomCenter, solid: 0.82)),
+          ),
+          Positioned(
+            top: media.padding.top + 4,
+            left: 10,
+            right: 10,
+            child: Row(children: [const BackAction(), const Spacer(), ...actions]),
+          ),
+          if (bottom != null) Positioned(left: 0, right: 0, bottom: 0, child: bottom!),
+        ],
+      ),
+    );
+  }
+}
+
+/// Un voile de la couleur du fond, transparent d'un côté et plein à partir de [solid].
+class Fade extends StatelessWidget {
+  const Fade({super.key, required this.from, this.solid = 0.7, this.color});
+
+  final Alignment from;
+  final double solid;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = color ?? D.paper;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: from,
+          end: Alignment(0, -from.y),
+          colors: [c.withValues(alpha: 0), c, c],
+          stops: [0, 1 - solid, 1],
+        ),
+      ),
+      child: const SizedBox.expand(),
+    );
+  }
+}
+
+class SectionTitle extends StatelessWidget {
+  const SectionTitle(this.text, {super.key, this.size = 17.5, this.trailing});
+
+  final String text;
+  final double size;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: D.margin),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(text, style: inter(size, semibold, D.ink, spacing: -size * 0.02)),
+            ),
+          ),
+          ?trailing,
+        ],
+      ),
+    );
+  }
+}
+
+/// Une action en toutes lettres, avec son icône devant.
+class TextAction extends StatelessWidget {
+  const TextAction(this.text, {super.key, required this.onTap, this.icon, this.color, this.enabled = true});
+
+  final String text;
+  final VoidCallback onTap;
+  final IconData? icon;
+  final Color? color;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
+      enabled: enabled,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Row(
+          children: [
+            if (icon != null) ...[Icon(icon, size: 22, color: color ?? D.ink), const SizedBox(width: 14)],
+            Expanded(child: Text(text, style: inter(16, medium, color ?? D.ink, spacing: -0.15))),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Le grand bouton plein d'un panneau.
 class MainButton extends StatelessWidget {
-  const MainButton(this.text, {super.key, required this.onTap, this.enabled = true, this.color = D.ink});
+  const MainButton(this.text, {super.key, required this.onTap, this.enabled = true, this.color});
 
   final String text;
   final VoidCallback onTap;
   final bool enabled;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -165,81 +248,94 @@ class MainButton extends StatelessWidget {
       onTap: onTap,
       enabled: enabled,
       child: Container(
-        height: 52,
+        height: 54,
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(26)),
+        decoration: BoxDecoration(color: color ?? D.ink, borderRadius: BorderRadius.circular(27)),
         child: Text(text, style: inter(16, semibold, D.paper)),
       ),
     );
   }
 }
 
-/// Un choix parmi quelques-uns : une pastille, noire quand elle est choisie.
+/// Un choix parmi quelques-uns : une pastille, pleine quand elle est choisie.
 class Choice extends StatelessWidget {
-  const Choice(this.text, {super.key, required this.selected, required this.onTap});
+  const Choice(this.text, {super.key, required this.selected, required this.onTap, this.leading});
 
   final String text;
   final bool selected;
   final VoidCallback onTap;
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       selected: selected,
       child: Pressable(
-        onTap: onTap,
+        onTap: () {
+          tick();
+          onTap();
+        },
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-          decoration: BoxDecoration(color: selected ? D.ink : D.pill, borderRadius: BorderRadius.circular(18)),
-          child: Text(text, style: inter(14, medium, selected ? D.paper : D.pillText)),
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+          decoration: BoxDecoration(color: selected ? D.ink : D.pill, borderRadius: BorderRadius.circular(20)),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (leading != null) ...[leading!, const SizedBox(width: 8)],
+              Flexible(child: Text(text, style: inter(14.5, medium, selected ? D.paper : D.pillText))),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// Un interrupteur : noir quand il est allumé.
-class Toggle extends StatelessWidget {
-  const Toggle({super.key, required this.value, required this.onChanged, required this.label});
+/// L'interrupteur des vidéos : un rond vide, vert et coché quand il est allumé.
+class RoundToggle extends StatelessWidget {
+  const RoundToggle({super.key, required this.value, required this.onChanged, required this.label});
 
   final bool value;
   final ValueChanged<bool> onChanged;
 
-  /// Ce que l'interrupteur allume, lu par VoiceOver et TalkBack.
+  /// Ce que l'interrupteur allume, lu par VoiceOver.
   final String label;
 
   @override
   Widget build(BuildContext context) {
+    void flip() {
+      tick();
+      onChanged(!value);
+    }
+
     return Semantics(
+      container: true,
       toggled: value,
       label: label,
-      onTap: () => onChanged(!value),
+      onTap: flip,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => onChanged(!value),
-        child: Padding(
-          // La zone à toucher dépasse le dessin : 44 points de haut.
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOut,
-            width: 48,
-            height: 28,
-            padding: const EdgeInsets.all(3),
-            alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-            decoration: BoxDecoration(
-              color: value ? D.ink : const Color(0xFFDCDCE1),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Container(
-              width: 22,
-              height: 22,
-              decoration: const BoxDecoration(
-                color: D.paper,
+        onTap: flip,
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Center(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                boxShadow: [BoxShadow(color: Color(0x26000000), blurRadius: 3, offset: Offset(0, 1))],
+                color: value ? D.green : D.green.withValues(alpha: 0),
+                border: Border.all(color: value ? D.green : D.grey, width: 1.6),
+              ),
+              child: AnimatedScale(
+                scale: value ? 1 : 0,
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutBack,
+                child: Icon(Icons.check_rounded, size: 18, color: D.onGreen),
               ),
             ),
           ),
@@ -255,10 +351,10 @@ Future<T?> showSheet<T>(BuildContext context, WidgetBuilder builder) {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: D.paper,
-    barrierColor: const Color(0x59000000),
+    backgroundColor: D.sheet,
+    barrierColor: D.barrier,
     elevation: 0,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(34))),
     clipBehavior: Clip.antiAlias,
     builder: (context) {
       final media = MediaQuery.of(context);
@@ -273,48 +369,33 @@ Future<T?> showSheet<T>(BuildContext context, WidgetBuilder builder) {
   );
 }
 
-/// L'en-tête d'un panneau : un titre centré, la croix pour fermer, et au besoin la flèche de retour.
-class SheetHeader extends StatelessWidget {
-  const SheetHeader(this.title, {super.key, this.onBack});
+/// Le haut d'un panneau : la poignée, puis un grand titre.
+class SheetTitle extends StatelessWidget {
+  const SheetTitle(this.title, {super.key});
 
   final String title;
-  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 60,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Semantics(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 10),
+        Center(
+          child: Container(
+            width: 36,
+            height: 4.5,
+            decoration: BoxDecoration(color: D.greyLight, borderRadius: BorderRadius.circular(3)),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(D.margin, 18, D.margin, 0),
+          child: Semantics(
             header: true,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 60),
-              child: Text(title, style: inter(17, semibold, D.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
-            ),
+            child: Text(title, style: inter(27, semibold, D.ink, spacing: -0.9, height: 1.12)),
           ),
-          if (onBack != null)
-            Positioned(
-              left: 10,
-              child: BarButton(Glyph.back, label: MaterialLocalizations.of(context).backButtonTooltip, onTap: onBack!),
-            ),
-          Positioned(
-            right: 12,
-            child: Pressable(
-              label: MaterialLocalizations.of(context).closeButtonLabel,
-              onTap: () => Navigator.of(context).maybePop(),
-              child: Container(
-                width: 32,
-                height: 32,
-                margin: const EdgeInsets.all(6),
-                decoration: const BoxDecoration(color: D.pill, shape: BoxShape.circle),
-                child: const Center(child: GlyphIcon(Glyph.close, size: 16, color: D.pillText, stroke: 2.4)),
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -326,11 +407,183 @@ class Hairline extends StatelessWidget {
   final double indent;
 
   @override
+  Widget build(BuildContext context) => Container(
+    height: 1,
+    margin: EdgeInsets.symmetric(horizontal: indent),
+    color: D.line,
+  );
+}
+
+/// Une ligne « intitulé … valeur ».
+class FactRow extends StatelessWidget {
+  const FactRow(this.label, this.value, {super.key, this.faded = false});
+
+  final String label;
+  final String value;
+  final bool faded;
+
+  @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 0.5,
-      margin: EdgeInsets.only(left: indent),
-      color: D.line,
+    return AnimatedOpacity(
+      opacity: faded ? 0.35 : 1,
+      duration: const Duration(milliseconds: 260),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: D.margin),
+        child: Column(
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 47),
+              child: Row(
+                children: [
+                  Text(label, style: inter(15.5, regular, D.caption)),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Text(value, textAlign: TextAlign.right, style: inter(15.5, medium, D.ink, spacing: -0.15)),
+                  ),
+                ],
+              ),
+            ),
+            const Hairline(),
+          ],
+        ),
+      ),
     );
   }
+}
+
+/// Une phrase dont certains mots se touchent : ils sont en noir, soulignés de points.
+class Sentence extends StatelessWidget {
+  const Sentence(this.parts, {super.key, this.size = 21});
+
+  /// Le texte, et ce que fait un appui ; null pour les mots ordinaires.
+  final List<(String, VoidCallback?)> parts;
+  final double size;
+
+  static final _stuck = RegExp(r'^[^\s\p{L}\p{N}]*\s*', unicode: true);
+
+  @override
+  Widget build(BuildContext context) {
+    final plain = inter(size, medium, D.grey, spacing: -size * 0.024, height: 1.4);
+    final pieces = <Widget>[];
+    var skip = 0;
+    for (final (i, (text, onTap)) in parts.indexed) {
+      if (onTap == null) {
+        for (final word in RegExp(r'\S+\s*').allMatches(text.substring(skip))) {
+          pieces.add(Text(word[0]!.replaceAll(' ', '\u00A0'), style: plain));
+        }
+        skip = 0;
+        continue;
+      }
+      // La ponctuation et l'espace qui suivent restent collés aux mots qu'on touche.
+      final after = i + 1 < parts.length && parts[i + 1].$2 == null ? parts[i + 1].$1 : ' ';
+      final stuck = _stuck.firstMatch(after)?[0] ?? '';
+      skip = i + 1 < parts.length && parts[i + 1].$2 == null ? stuck.length : 0;
+      pieces.add(
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Pressable(
+                onTap: () {
+                  tick();
+                  onTap();
+                },
+                child: CustomPaint(
+                  painter: _DotsPainter(D.grey),
+                  child: Text(text, style: plain.copyWith(color: D.ink)),
+                ),
+              ),
+            ),
+            if (stuck.isNotEmpty) Text(stuck.replaceAll(' ', '\u00A0'), style: plain),
+          ],
+        ),
+      );
+    }
+    return Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: pieces);
+  }
+}
+
+/// Le soulignement en points des mots qu'on peut changer.
+class _DotsPainter extends CustomPainter {
+  _DotsPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    for (var x = 1.0; x < size.width - 0.5; x += 3.6) {
+      canvas.drawCircle(Offset(x, size.height - 2.4), 0.85, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DotsPainter old) => old.color != color;
+}
+
+/// Un mot seul, souligné de points, qu'on touche pour le changer.
+class DottedLink extends StatelessWidget {
+  const DottedLink(this.text, {super.key, required this.onTap, this.size = 23, this.weight = semibold});
+
+  final String text;
+  final VoidCallback onTap;
+  final double size;
+  final FontWeight weight;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
+      child: CustomPaint(
+        painter: _DotsPainter(D.grey),
+        child: Text(text, style: inter(size, weight, D.ink, spacing: -size * 0.025, height: 1.38)),
+      ),
+    );
+  }
+}
+
+/// Un champ de plusieurs lignes, réglé comme du papier.
+class LinedField extends StatelessWidget {
+  const LinedField({super.key, required this.controller, required this.hint, this.lines = 6});
+
+  final TextEditingController controller;
+  final String hint;
+  final int lines;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = inter(16.5, regular, D.ink, height: 2);
+    return CustomPaint(
+      painter: _RulesPainter(D.line, 33 * MediaQuery.textScalerOf(context).scale(1)),
+      child: TextField(
+        controller: controller,
+        minLines: lines,
+        maxLines: lines + 5,
+        style: style,
+        cursorColor: D.green,
+        decoration: InputDecoration.collapsed(
+          hintText: hint,
+          hintMaxLines: 3,
+          hintStyle: style.copyWith(color: D.grey),
+        ),
+      ),
+    );
+  }
+}
+
+class _RulesPainter extends CustomPainter {
+  _RulesPainter(this.color, this.pitch);
+
+  final Color color;
+  final double pitch;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (var y = pitch - 2; y <= size.height + 1; y += pitch) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), Paint()..color = color);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RulesPainter old) => old.color != color || old.pitch != pitch;
 }

@@ -7,6 +7,7 @@ import 'package:subflip/app.dart';
 import 'package:subflip/catalog.dart';
 import 'package:subflip/l10n.dart';
 import 'package:subflip/links.dart';
+import 'package:subflip/model.dart';
 import 'package:subflip/pro.dart';
 import 'package:subflip/reminders.dart';
 import 'package:subflip/store.dart';
@@ -20,6 +21,11 @@ Future<void> loadFonts() async {
     loader.addFont(Future.value(ByteData.sublistView(bytes)));
   }
   await loader.load();
+  // Les icônes viennent de Flutter lui-même.
+  final flutter = Platform.environment['FLUTTER_ROOT'] ?? '/opt/sdk/flutter';
+  final icons = File('$flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+  if (!icons.existsSync()) return;
+  await (FontLoader('MaterialIcons')..addFont(Future.value(ByteData.sublistView(icons.readAsBytesSync())))).load();
 }
 
 Catalog loadCatalog() => Catalog.parse(File('assets/catalog.json').readAsStringSync());
@@ -64,6 +70,45 @@ Future<AppStore> start(
   await tester.pump();
   return store;
 }
+
+/// Douze abonnements variés, le 14 décembre 2026 : de quoi remplir chaque écran.
+AppStore richStore({Look look = Look.light, Locale locale = const Locale('en', 'US'), Notifier? notifier, Pro? pro}) {
+  final store = demoStore(
+    locale: locale,
+    empty: true,
+    notifier: notifier ?? FakeNotifier(),
+    pro: pro,
+    clock: () => DateTime(2026, 12, 14, 9, 41),
+  );
+  Subscription sub(String id, String name, int cents, DateTime start, [CycleUnit unit = CycleUnit.month]) =>
+      Subscription(id: id, name: name, serviceId: id, cents: cents, start: start, unit: unit);
+  store.seed([
+    sub('netflix', 'Netflix', 1799, day(2025, 3, 5)),
+    sub('spotify', 'Spotify', 1299, day(2024, 6, 8)),
+    sub('claude', 'Claude', 2000, day(2026, 1, 4)),
+    sub('strava', 'Strava', 1199, day(2025, 9, 17)),
+    sub('playstation', 'PlayStation Plus', 1799, day(2025, 4, 20)),
+    sub('figma', 'Figma', 1600, day(2025, 2, 23)),
+    sub('duolingo', 'Duolingo', 1299, day(2026, 2, 23)),
+    sub('youtube', 'YouTube Premium', 1399, day(2024, 11, 26)),
+    sub('adobe', 'Adobe Creative Cloud', 2299, day(2025, 1, 28)),
+    sub('icloud', 'iCloud+', 299, day(2023, 5, 2)),
+    sub('notion', 'Notion', 1200, day(2025, 8, 5)),
+    sub('amazonprime', 'Amazon Prime', 13900, day(2025, 7, 9), CycleUnit.year),
+  ]);
+  store.setLook(look);
+  return store;
+}
+
+/// Laisse passer du temps image par image, comme sur un téléphone.
+Future<void> run(WidgetTester tester, int milliseconds) async {
+  for (var t = 0; t < milliseconds; t += 20) {
+    await tester.pump(const Duration(milliseconds: 20));
+  }
+}
+
+/// Le jour [d] du mois affiché, tel que VoiceOver le lit et le touche.
+Finder dayCell(String date) => find.bySemanticsLabel(RegExp('^${RegExp.escape(date)}'));
 
 /// Avec SHOTS_DIR=/chemin et --update-goldens, laisse une image de l'écran dans ce dossier.
 Future<void> snap(WidgetTester tester, String name) async {

@@ -3,7 +3,7 @@ import 'model.dart';
 import 'money.dart';
 
 /// Quand rappeler un paiement : le jour même, la veille, trois jours ou une semaine avant.
-const remindLeads = [0, 1, 3, 7];
+const remindLeads = [0, 1, 2, 3, 4, 5, 6, 7];
 
 /// Les heures proposées pour le rappel, en minutes depuis minuit.
 const remindTimes = [8 * 60, 9 * 60, 12 * 60, 18 * 60, 20 * 60];

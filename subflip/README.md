@@ -1,9 +1,9 @@
 # Subflip
 
-Vos abonnements sur un seul calendrier : un bloc à spirale dont on tourne les pages, le jour de chaque
-prélèvement marqué par l'icône du service, et en haut ce qu'il reste à payer ce mois-ci.
+Vos abonnements sur un seul calendrier : chaque service est une pièce, posée sur le fil du mois au jour où il se
+paie, et en haut ce que le mois coûte, ce qui est payé et ce qui reste.
 
-App Flutter, un seul code pour l'iPhone et Android. Tout reste sur le téléphone : pas de compte, pas de serveur,
+App Flutter, publiée sur l'iPhone (le code compile aussi pour Android). Tout reste sur le téléphone : pas de compte, pas de serveur,
 aucune donnée envoyée.
 
 - `lib/` — l'app.
@@ -23,29 +23,28 @@ aucune donnée envoyée.
 
 ## Ce que fait l'app
 
-- **Le mois** : chaque jour de paiement porte la tuile du service et une pastille avec la date ; un ✓ vert
-  quand le paiement est passé. Aujourd'hui est un rond noir.
-- **Le montant** : ce qu'il reste à payer ce mois-ci ; pour un mois à venir, ce qui sera dû ; pour un mois passé,
-  ce qui a été payé. Les chiffres défilent quand on change de mois.
-- **Tourner la page** : flèches, ou balayer le calendrier. La feuille se soulève, passe par-dessus la reliure et
-  disparaît derrière. Toucher le nom du mois ramène à aujourd'hui.
-- **La liste** : les paiements à venir du mois, triés par date, prix ou nom. Le calendrier reste en place et
-  la liste défile dessous ; ce qui continue au-delà d'un bord s'y floute et s'efface, comme sur la vidéo. Sur
-  un petit écran, où il n'y a pas la place, c'est toute la page qui défile.
-- **Ajouter** : bouton « + », ou toucher un jour. On choisit un service dans le catalogue (143, avec recherche)
-  ou on saisit un nom libre, puis le prix, le rythme (semaine, mois, 3 mois, 6 mois, an) et la date du
-  prélèvement. Toucher un paiement l'ouvre pour le modifier ou le supprimer.
-- **La planche** (bouton couteau, version 1.1.0) : les abonnements en autocollants, avec un visage, leur prix et leur
-  prochain paiement ; mensuels ou annuels, tous ou ceux d'une carte. On amène le couteau sur l'un d'eux et on
-  lâche : il est tranché, et l'app ne le compte plus (total, calendrier, rappels, widgets). Ce qu'il a déjà coûté
-  reste dans les mois passés, et l'app dit ce qu'on dépense en moins par an. Elle ne résilie rien chez le service :
-  elle le rappelle à chaque coupe. On peut annuler, ou remettre plus tard un abonnement coupé.
-- **La carte** : on peut noter, sur un abonnement, la carte qui le paie (sa marque et ses quatre derniers
-  chiffres, jamais le numéro entier).
-- **Réglages** (bouton ⓘ) : coût moyen par mois et par an, devise, premier jour de la semaine, liste complète.
-- **Rappels de paiement** (dans les réglages, gratuits) : une notification le jour même, la veille, 3 jours ou
-  une semaine avant chaque paiement, à l'heure choisie. Ce sont des notifications posées sur le téléphone par
-  l'app elle-même : aucun serveur n'envoie rien.
+- **Le mois** : chaque abonnement est une pièce posée sur un fil, au jour où il se paie. Le fil est vert jusqu'à
+  aujourd'hui, gris ensuite. En haut, ce que le mois coûte, ce qui est payé et ce qui reste ; en dessous, les
+  prochains paiements. Toucher un jour ouvre ce qui s'y paie, ou propose d'y ajouter un abonnement.
+- **L'année** : pincer l'écran (ou toucher le nom du mois) montre les douze mois, chacun sur son fil avec son total.
+- **Tous** : la liste, triée par date, prix ou nom, puis les abonnements résiliés et ce qu'on dépense en moins.
+- **Statistiques** : le coût par an, par mois ou par jour ; les pièces, d'autant plus grosses qu'elles coûtent cher,
+  tombent en tas et roulent quand on penche le téléphone ; ce qui a couru depuis minuit ; treize mois en colonnes ;
+  où ça part, par catégorie.
+- **La fiche** : ce qu'il a coûté depuis le début, chaque paiement passé, les jours qui restent avant le prochain,
+  son rang, ses réglages. On l'y modifie, on le marque résilié (ses paiements passés restent) ou on le supprime.
+  Subflip ne résilie rien chez le service, et le dit.
+- **Ajouter** : un service du catalogue (143, avec recherche) ou un nom libre, le prix sur un clavier dont on peut
+  aussi glisser les chiffres, puis une phrase dont on touche les mots : rythme, date, fin, catégorie, carte (sa
+  marque et ses quatre derniers chiffres, jamais le numéro entier), essai gratuit, note. L'icône et la couleur de la
+  pièce se choisissent.
+- **Trouver ce qu'on paie déjà** : on colle les lignes d'un relevé, l'app y repère les services de son catalogue
+  (`lib/finder.dart`), avec prix, dates et rythme, puis les montre un par un. Le texte est lu sur le téléphone et
+  n'est gardé nulle part. (Un iPhone ne laisse aucune app lire les SMS ou les notifications des autres.)
+- **Réglages** : devise, thème clair, sombre ou celui du téléphone, rappels, premier jour de la semaine, copie de la
+  liste à exporter et à réimporter, tout supprimer, écrire à l'assistance depuis sa propre app de courriel.
+- **Rappels de paiement** (gratuits) : une notification du jour même à une semaine avant chaque paiement, à l'heure
+  choisie. Ce sont des notifications posées sur le téléphone par l'app elle-même : aucun serveur n'envoie rien.
 - **Subflip Pro** : un achat unique (pas un abonnement), `com.padelup.subflip.pro`. La version gratuite garde
   5 abonnements ; Subflip Pro les garde tous et débloque les widgets. Les abonnements de l'exemple ne comptent
   pas dans la limite, et rien de ce qui est déjà saisi n'est jamais retiré.
@@ -63,7 +62,6 @@ cd subflip
 flutter pub get
 flutter run                                   # sur un simulateur, un émulateur ou un téléphone branché
 flutter run --dart-define=DEMO=true           # les abonnements et la date de la vidéo du concept
-flutter run --dart-define=DEMO=true --dart-define=AUTOFLIP=true   # la page tourne toute seule
 ```
 
 ## Tests
@@ -74,23 +72,21 @@ flutter test
 ```
 
 - `test/model_test.dart` : jours de paiement (fin de mois, années bissextiles, semaines), montants, lecture
-  d'un prix tapé à la main, devises, sauvegarde, catalogue, mouvement de la page.
-- `test/app_test.dart` : l'écran d'accueil, la page qui tourne, l'ajout, la modification, la suppression,
-  le tri, les réglages, le français, les petits et grands écrans.
-- `test/intro_test.dart` : la présentation du premier lancement, scène par scène, en anglais et en français,
-  avec et sans mouvement ; elle ne revient pas au lancement suivant. Avec `INTRO_DIR=/chemin` et
-  `--update-goldens`, il dépose une image de chaque scène.
-- `test/board_test.dart` : la planche — couper au couteau, annuler, un geste interrompu qui ne coupe rien, les
-  cartes et leurs totaux, une longue liste, sans animations. Avec `BOARD_DIR=/chemin` et `--update-goldens`, il
-  dépose une image de chaque étape ; avec `BOARD_FRAMES=/chemin`, un film image par image.
+  d'un prix tapé à la main, devises, catalogue. `test/store_test.dart` : ce que l'app garde, les résiliés, la
+  sauvegarde exportée puis réimportée. `test/finder_test.dart` : la recherche dans un relevé collé.
+- `test/app_test.dart` : le mois, l'année, l'ajout, la fiche, la résiliation, la suppression, le tri, les
+  statistiques, les réglages, le français. `test/sizes_test.dart` : chaque écran sur chaque taille de téléphone, et
+  avec un texte agrandi.
+- `test/intro_test.dart` : la présentation du premier lancement, étape par étape, en anglais et en français,
+  avec et sans mouvement ; elle ne revient pas au lancement suivant.
 - `test/reminders_test.dart` : quels rappels sont posés, quand, et ce qu'ils disent.
 - `test/pro_test.dart`, `test/shop_test.dart` : la limite de la version gratuite, la feuille de Subflip Pro,
   l'achat, la restauration, une boutique qui ne répond pas.
 - `test/home_widgets_test.dart` : la fiche que l'app écrit pour ses widgets, et ce qui se passe quand on en
   touche un.
-- `test/shots_test.dart` : rend l'app image par image pour la comparer à la vidéo du concept. Ne tourne
-  que sur demande : `SHOTS_DIR=/un/dossier flutter test test/shots_test.dart --update-goldens`
-  (`test/app_test.dart` y dépose aussi une image de chaque écran avec la même variable).
+- `test/shots_test.dart` : rend tout le parcours en images. Ne tourne que sur demande :
+  `SHOTS_DIR=/un/dossier flutter test test/shots_test.dart --update-goldens` (`DARK=1` pour le thème sombre, `FR=1`
+  pour le français ; `test/sizes_test.dart` dépose aussi ses écrans avec la même variable).
 - `test/store_shots_test.dart` : rend les écrans que montrent les fiches des stores, en anglais et en français.
   Sur demande aussi : `SHOTS_DIR=/un/dossier SHOTS_RATIO=2.5 flutter test test/store_shots_test.dart
   --update-goldens`, puis `python3 tools/screens.py /un/dossier` les met en page (voir `store/README.md`).
@@ -122,34 +118,23 @@ swiftc -parse-as-library -O -o widget_render ios/SubflipWidget/WidgetData.swift 
 
 Les workflows font ces vérifications à chaque changement et publient les images avec leurs journaux.
 
-## Le mouvement de la page
+## Les dessins et le mouvement
 
-`lib/flip.dart`. La feuille est une bande souple tenue par la reliure : à plat jusqu'à un point de décollement,
-puis un arc, puis droite jusqu'au bord libre. Quatre nombres la décrivent à chaque instant (décollement, angle,
-rayon, vrille), plus un repli pour la fin, quand elle bascule derrière la reliure. Leurs valeurs ont été relevées
-image par image sur la vidéo du concept (0,77 s en tout). La feuille est dessinée en bandes, recto puis verso,
-avec son ombre sur la page du dessous ; les anneaux passent devant ou derrière selon le moment.
+Presque tout est dessiné à la main : `lib/coin.dart` (une pièce, plate ou qui tourne), `lib/threads.dart` (les fils
+du mois et de l'année, et le passage de l'un à l'autre), `lib/pile.dart` (le tas : une petite simulation de disques
+qui s'arrête quand plus rien ne bouge), `lib/arc.dart` (le grand bouton courbe et son texte), `lib/amount.dart` (les
+chiffres qui défilent), `lib/theme.dart` (le nouveau thème qui s'étend en rond depuis le doigt). Les couleurs, claires
+et sombres, sont dans `lib/design.dart`. Tout s'arrête quand le téléphone demande des animations réduites, et
+VoiceOver lit chaque jour, chaque montant et chaque réglage.
 
-Le défilement des chiffres (`lib/rolling_amount.dart`) suit lui aussi la vidéo : 0,35 s par chiffre, de gauche
-à droite, seulement pour les chiffres qui changent.
+`lib/phone.dart` parle à l'iPhone (`ios/Runner/AppDelegate.swift`) : l'inclinaison, lue seulement pendant que le tas
+est à l'écran, l'ouverture d'un lien, et le modèle du téléphone joint à un message d'assistance.
 
 ## La présentation du premier lancement
 
-Au premier lancement, `lib/intro.dart` explique l'app en quatre scènes, avec son propre calendrier d'exemple
-(il ne lit ni n'écrit rien sur le téléphone) : les tuiles des services tournent autour du calendrier ; celles
-de l'exemple vont se poser sur leur jour de prélèvement et le montant apparaît ; la page tourne vers le mois
-suivant et le montant défile ; une notification de rappel descend. Puis la présentation s'efface et l'écran de
-l'app, déjà là dessous, apparaît. « Passer » y mène tout de suite. Elle ne se montre qu'une fois (clé
-`subflip.intro.v1` du stockage), et sans mouvement quand le téléphone demande des animations réduites.
-
-## La planche
-
-`lib/board.dart` tient l'écran et le mouvement, `lib/sticker.dart` dessine les autocollants et le couteau,
-`lib/cards.dart` les cartes. Tout bouge dans une seule boucle, qui s'arrête dès que plus rien ne bouge. Le corps
-d'un autocollant est dessiné une fois puis rejoué ; seul son visage est redessiné : les yeux suivent le couteau,
-s'écarquillent sous la lame, se plissent quand un voisin est coupé. Les deux moitiés sont le même dessin, découpé
-le long de la lame. VoiceOver et TalkBack proposent l'action « Couper » sur chaque abonnement, et l'écran ne
-bouge pas quand le téléphone demande des animations réduites.
+`lib/intro.dart`, cinq étapes : les pièces s'entassent, chacune s'envole vers son jour, on choisit son thème, sa
+devise et ses rappels, puis on ajoute un premier abonnement, on en cherche dans un relevé, ou on regarde d'abord.
+« Passer » y mène tout de suite. Elle ne se montre qu'une fois (clé `subflip.intro.v1` du stockage).
 
 ## Le catalogue et l'icône
 
@@ -180,7 +165,7 @@ d'adresse canonique ni d'image de partage), `APP_STORE` et `GOOGLE_PLAY` (vides 
 boutons), `CONTACT`.
 
 `site/assets/calendar.js` est le calendrier de l'app redessiné pour le navigateur : mêmes mesures
-(`lib/design.dart`), même page qui tourne (`lib/flip.dart`), même montant qui défile. Il montre les abonnements
+(`lib/design.dart`), la page qui tourne, le montant qui défile : c'est le dessin de la version 1.0.0. Il montre les abonnements
 d'exemple de l'app à la date du jour ; les pages tournent seules, ou avec les flèches et le doigt, et ne bougent
 pas chez qui a demandé moins d'animations. Pour une capture : `?date=2026-12-17` fixe le jour, `?still` arrête
 les pages. Sa première moitié, ce qui dessine, est rangée dans `window.SubflipKit` : la vidéo s'en sert.
@@ -199,8 +184,7 @@ lettre à lettre et les abonnements surgissent autour, avec un visage ; « on on
 jour ; « See what's due next », la page tourne ; puis le couteau tranche l'image elle-même, dont les deux moitiés
 tombent et découvrent la planche ; « Cut what you don't use », deux abonnements y passent et le montant descend ;
 « and what's left to pay this month » ; un carton de fin porte l'icône et le nom. Chaque image est calculée à partir
-du temps (`promo/promo.js`), avec le dessin du site ; `promo/stickers.js` refait les autocollants et le couteau de
-`lib/sticker.dart`.
+du temps (`promo/promo.js`), avec le dessin du site ; `promo/stickers.js` refait les autocollants et le couteau.
 
 Le son est fabriqué par la page elle-même (`promo/sound.js`) : rien n'est enregistré ni emprunté, il n'y a donc
 aucun droit à demander. `promo.js` dresse la liste de ce qui se passe à l'image, et quand ; `sound.js` en tire la

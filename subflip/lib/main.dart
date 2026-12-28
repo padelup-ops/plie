@@ -18,9 +18,6 @@ import 'widget_data.dart';
 /// en anglais et en dollars, sans rien lire ni écrire sur le téléphone, sans boutique ni rappels.
 const _demo = bool.fromEnvironment('DEMO');
 
-/// Avec la démonstration (`--dart-define=AUTOFLIP=true`) : la page tourne toute seule.
-const _autoFlip = bool.fromEnvironment('AUTOFLIP');
-
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
@@ -69,5 +66,5 @@ Future<void> main() async {
       pro: pro,
     )..load();
   }
-  runApp(SubflipApp(store: store, links: links, autoFlip: _autoFlip));
+  runApp(SubflipApp(store: store, links: links));
 }

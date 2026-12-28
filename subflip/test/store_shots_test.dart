@@ -8,13 +8,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:subflip/app.dart';
-import 'package:subflip/board.dart';
-import 'package:subflip/calendar_pad.dart';
-import 'package:subflip/cards.dart';
-import 'package:subflip/design.dart';
+import 'package:subflip/home.dart';
 import 'package:subflip/l10n.dart';
-import 'package:subflip/model.dart';
-import 'package:subflip/pro.dart';
+import 'package:subflip/store.dart';
 
 import 'support.dart';
 
@@ -31,146 +27,83 @@ void main() {
         await expectLater(find.byType(SubflipApp), matchesGoldenFile(Uri.file('$dir/$name-$screen.png')));
       }
 
-      Future<void> phone(WidgetTester tester) async {
-        usePhone(tester, size: const Size(430, 932), pixelRatio: ratio);
-        await loadFonts();
+      /// Lance l'app remplie d'abonnements, déroule [play], et la referme.
+      void screens(String what, Look look, Future<void> Function(WidgetTester tester, AppStore store) play) {
+        testWidgets('fiches ($name) : $what', (tester) async {
+          debugDefaultTargetPlatformOverride = platform;
+          try {
+            usePhone(tester, size: const Size(430, 932), pixelRatio: ratio);
+            await loadFonts();
+            final store = richStore(locale: locale, look: look);
+            await tester.pumpWidget(SubflipApp(store: store));
+            await run(tester, 400);
+            await play(tester, store);
+            await tester.pumpWidget(const SizedBox());
+            await tester.pump(const Duration(seconds: 8));
+          } finally {
+            debugDefaultTargetPlatformOverride = null;
+          }
+        }, skip: dir == null);
       }
 
-      testWidgets('fiches ($name) : le mois, la page qui tourne, le mois suivant', (tester) async {
-        debugDefaultTargetPlatformOverride = platform;
-        try {
-          await phone(tester);
-          await tester.pumpWidget(SubflipApp(store: demoStore(locale: locale)));
-          await tester.pump();
-          await shot(tester, 'month');
-          // La flèche « mois suivant » est dessinée dans le calendrier : on la touche là où elle est.
-          final pad = tester.getRect(find.byType(CalendarPad));
-          final scale = pad.width / D.cardW;
-          await tester.tapAt(pad.topLeft + Offset(D.nextX * scale, (D.padTop + D.headerY) * scale));
-          await tester.pump();
-          // La feuille est levée, la reliure pas encore passée : le mois suivant se découvre dessous.
-          await tester.pump(const Duration(milliseconds: 300));
-          await shot(tester, 'flip');
-          await tester.pumpAndSettle();
-          await shot(tester, 'next');
-        } finally {
-          debugDefaultTargetPlatformOverride = null;
-        }
-      }, skip: dir == null);
+      screens('le mois, ce que tout coûte, la fiche d\'un abonnement', Look.light, (tester, store) async {
+        await shot(tester, 'month');
+        await tester.tap(find.bySemanticsLabel(tr('Insights', 'Statistiques')));
+        await run(tester, 3400);
+        await shot(tester, 'insights');
+        await tester.tap(find.bySemanticsLabel(tr('Month', 'Mois')));
+        await run(tester, 500);
+        await tester.tap(find.text('Strava').hitTestable().first);
+        await run(tester, 2000);
+        await shot(tester, 'detail');
+      });
 
-      testWidgets('fiches ($name) : la planche, le couteau vient de couper', (tester) async {
-        debugDefaultTargetPlatformOverride = platform;
-        try {
-          await phone(tester);
-          final store = demoStore(locale: locale);
-          // Une planche bien remplie : l'exemple de l'app, et quatre abonnements de plus.
-          final examples = store.subs;
-          final more = [
-            for (final (service, name, cents, d) in const [
-              ('youtube', 'YouTube', 1399, 9),
-              ('duolingo', 'Duolingo', 1299, 12),
-              ('canva', 'Canva', 1500, 15),
-              ('strava', 'Strava', 1199, 23),
-            ])
-              Subscription(
-                id: service,
-                name: name,
-                serviceId: service,
-                cents: cents,
-                start: day(2026, 11, d),
-                card: const PayCard(CardBrand.visa, '4417'),
-              ),
-          ];
-          // Celui qu'on coupe est au milieu de la planche.
-          final cut = more.firstWhere((s) => s.id == 'canva');
-          store.seed(
-            [...examples.where((s) => s.serviceId != 'netflix'), ...more.where((s) => s != cut)]
-              ..insert(5, cut)
-              ..add(examples.firstWhere((s) => s.serviceId == 'netflix')),
-          );
-          await tester.pumpWidget(SubflipApp(store: store));
-          await tester.pump();
-          Future<void> run(int milliseconds) async {
-            for (var t = 0; t < milliseconds; t += 20) {
-              await tester.pump(const Duration(milliseconds: 20));
-            }
-          }
+      screens('l\'année, en sombre', Look.dark, (tester, store) async {
+        tester.state<HomeScreenState>(find.byType(HomeScreen)).month.currentState!.toYear();
+        await run(tester, 2000);
+        await shot(tester, 'year');
+      });
 
-          await tester.tap(find.bySemanticsLabel(tr('Cut subscriptions', 'Couper des abonnements')));
-          await run(800);
-          final board = tester.state<BoardScreenState>(find.byType(BoardScreen));
-          // Un premier abonnement déjà coupé : ce qu'on dépense en moins par an est affiché.
-          for (final service in const ['dropbox', 'canva']) {
-            final from = board.knifeHandle;
-            final to = board.aimAt(store.subs.firstWhere((s) => s.serviceId == service).id);
-            final gesture = await tester.startGesture(from);
-            for (var i = 1; i <= 10; i++) {
-              await gesture.moveTo(Offset.lerp(from, to, i / 10)!);
-              await run(40);
-            }
-            await run(300);
-            await gesture.up();
-            if (service == 'dropbox') await run(12000);
-          }
-          // Les deux morceaux s'écartent ; le montant n'a pas encore commencé à descendre.
-          await run(220);
-          await shot(tester, 'board');
-          await run(12000);
-        } finally {
-          debugDefaultTargetPlatformOverride = null;
-        }
-      }, skip: dir == null);
+      screens('ajouter un abonnement', Look.light, (tester, store) async {
+        await tester.tap(find.bySemanticsLabel(tr('Add a subscription', 'Ajouter un abonnement')).first);
+        await run(tester, 1000);
+        await shot(tester, 'add');
+      });
 
-      testWidgets('fiches ($name) : ajouter un abonnement', (tester) async {
-        debugDefaultTargetPlatformOverride = platform;
-        try {
-          await phone(tester);
-          await tester.pumpWidget(SubflipApp(store: demoStore(locale: locale)));
-          await tester.pump();
-          await tester.tap(find.bySemanticsLabel(tr('Add a subscription', 'Ajouter un abonnement')).first);
-          await tester.pumpAndSettle();
-          await shot(tester, 'add');
-        } finally {
-          debugDefaultTargetPlatformOverride = null;
-        }
-      }, skip: dir == null);
+      screens('ce qu\'on trouve dans un relevé', Look.light, (tester, store) async {
+        store.clear();
+        await run(tester, 400);
+        await tester.tap(find.text(tr('Find what you already pay for', 'Trouver ce que vous payez déjà')));
+        await run(tester, 900);
+        await tester.enterText(
+          find.byType(EditableText).last,
+          fr(locale)
+              ? '12 oct. NETFLIX.COM 17,99\n12 nov. NETFLIX.COM 17,99\n12 déc. NETFLIX.COM 17,99\n'
+                    '8 déc. SPOTIFY P2A4 12,14\n4 déc. CLAUDE.AI 18,00\n2 déc. ICLOUD 2,99\n5 déc. Notion Labs 12,00'
+              : 'Oct 12 NETFLIX.COM 17.99\nNov 12 NETFLIX.COM 17.99\nDec 12 NETFLIX.COM 17.99\n'
+                    'Dec 8 SPOTIFY P2A4 12.99\nDec 4 CLAUDE.AI 17.00\nDec 2 ICLOUD 2.99\nDec 5 Notion Labs 12.00',
+        );
+        await run(tester, 200);
+        await tester.tap(find.bySemanticsLabel(tr('Look for subscriptions', 'Chercher les abonnements')));
+        await run(tester, 3500);
+        await tester.tap(find.bySemanticsLabel(RegExp('^(Go through|Passer les)')));
+        await run(tester, 1600);
+        await shot(tester, 'find');
+      });
 
-      testWidgets('fiches ($name) : les réglages et les rappels', (tester) async {
-        debugDefaultTargetPlatformOverride = platform;
-        try {
-          await phone(tester);
-          final store = demoStore(locale: locale, notifier: FakeNotifier());
-          await tester.pumpWidget(SubflipApp(store: store));
-          await tester.pump();
-          await tester.tap(find.bySemanticsLabel(tr('Settings', 'Réglages')));
-          await tester.pumpAndSettle();
-          await tester.tap(find.bySemanticsLabel(tr('Payment reminders', 'Rappels de paiement')).last);
-          await tester.pumpAndSettle();
-          await shot(tester, 'reminders');
-        } finally {
-          debugDefaultTargetPlatformOverride = null;
-        }
-      }, skip: dir == null);
-
-      testWidgets('fiches ($name) : Subflip Pro', (tester) async {
-        debugDefaultTargetPlatformOverride = platform;
-        try {
-          await phone(tester);
-          final pro = Pro(shop: FakeShop(priceText: locale.languageCode == 'fr' ? '4,99 €' : r'$4.99'));
-          await pro.start();
-          await tester.pumpWidget(
-            SubflipApp(
-              store: demoStore(locale: locale, pro: pro),
-            ),
-          );
-          await tester.pump();
-          await tester.tap(find.bySemanticsLabel(tr('Add a subscription', 'Ajouter un abonnement')).first);
-          await tester.pumpAndSettle();
-          await shot(tester, 'pro');
-        } finally {
-          debugDefaultTargetPlatformOverride = null;
-        }
-      }, skip: dir == null);
+      screens('les réglages et les rappels', Look.light, (tester, store) async {
+        await tester.tap(find.bySemanticsLabel(tr('Settings', 'Réglages')));
+        await run(tester, 900);
+        await tester.tap(find.bySemanticsLabel(tr('Payment reminders', 'Rappels de paiement')).last);
+        await run(tester, 900);
+        await tester.tapAt(
+          tester.getCenter(find.bySemanticsLabel(tr('Days before', 'Jours avant'))) + const Offset(24, 0),
+        );
+        await run(tester, 900);
+        await shot(tester, 'reminders');
+      });
     }
   }
 }
+
+bool fr(Locale locale) => locale.languageCode == 'fr';

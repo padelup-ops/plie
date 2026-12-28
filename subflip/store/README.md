@@ -115,7 +115,7 @@ Ce que l'outil remplit :
 | Classification par âge | « Aucun » ou « non » à toutes les questions : 4 ans et plus |
 | Prix | Gratuit, avec un achat intégré (« Subflip Pro », point 4) |
 | Pays | Tous, et ceux qu'Apple ajoutera |
-| Captures d'écran | Sept par langue, lues dans `store/screenshots/en/` et `store/screenshots/fr/` : 1290 × 2796, la taille de l'iPhone de 6,9 pouces, qu'Apple réduit pour les autres |
+| Captures d’écran | Huit par langue, lues dans `store/screenshots/en/` et `store/screenshots/fr/` : 1290 × 2796, la taille de l'iPhone de 6,9 pouces, qu'Apple réduit pour les autres |
 | Build | Le dernier validé ; la version de la fiche prend son numéro (`1.0.0`) |
 | Note pour l'équipe de vérification | Où trouver l'achat et les rappels (en tête de `tools/release.py`) ; écrite seulement si le champ est vide |
 

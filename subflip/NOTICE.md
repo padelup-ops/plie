@@ -14,6 +14,11 @@ de l'app.
 Si un détenteur de marque, Apple ou Google demande le retrait d'un logo, il suffit de passer son entrée en lettres
 dans `tools/catalog.py` (slug à `None`) et de relancer l'outil : la tuile garde sa couleur et affiche l'initiale.
 
+## Icônes de l'app
+
+Les pictogrammes (boutons, icônes proposées pour une pièce) sont ceux de [Material Symbols](https://github.com/google/material-design-icons),
+de Google, livrés avec Flutter sous licence **Apache 2.0**.
+
 ## Police
 
 [Inter](https://rsms.me/inter/), de Rasmus Andersson et des contributeurs du projet Inter, sous licence

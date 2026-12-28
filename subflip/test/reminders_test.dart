@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:subflip/design.dart';
 import 'package:subflip/l10n.dart';
 import 'package:subflip/model.dart';
 import 'package:subflip/money.dart';
@@ -269,7 +270,7 @@ void main() {
 
       // Des réglages inconnus (une version plus récente, un fichier abîmé) : ceux par défaut.
       SharedPreferences.setMockInitialValues({
-        'subflip.state.v1': '{"subs":[],"remind":true,"remindDays":2,"remindAt":61}',
+        'subflip.state.v1': '{"subs":[],"remind":true,"remindDays":9,"remindAt":61}',
       });
       final odd = AppStore(catalog: catalog, locale: locale, prefs: await SharedPreferences.getInstance())..load();
       expect(odd.remind, isTrue);
@@ -293,7 +294,7 @@ void main() {
     Future<void> openSettings(WidgetTester tester) async {
       await tester.tap(find.bySemanticsLabel('Settings'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byType(Toggle));
+      await tester.ensureVisible(find.byType(RoundToggle));
       await tester.pumpAndSettle();
     }
 
@@ -301,21 +302,23 @@ void main() {
       final notifier = FakeNotifier();
       final store = await start(tester, notifier: notifier);
       await openSettings(tester);
-      expect(find.text('Payment reminders'), findsOneWidget);
-      expect(find.text('1 day before'), findsNothing);
+      expect(find.bySemanticsLabel('Payment reminders'), findsOneWidget);
+      expect(find.text('1 day before, at '), findsNothing);
 
-      await tester.tap(find.byType(Toggle));
+      await tester.tap(find.byType(RoundToggle));
       await tester.pumpAndSettle();
       expect(store.remind, isTrue);
       expect(notifier.requests, 1);
       expect(notifier.posted, isNotEmpty);
-      for (final label in ['Same day', '1 day before', '3 days before', '1 week before', '8 AM', '9 AM', '6 PM']) {
-        expect(find.text(label), findsOneWidget, reason: label);
-      }
+      expect(find.text('1 day before, at '), findsOneWidget);
       await snap(tester, 'tour_reminders');
 
-      await tester.ensureVisible(find.text('8 PM'));
-      await tester.tap(find.text('3 days before'));
+      // La cloche glisse le long du fil : trois jours avant.
+      final thread = tester.getRect(find.bySemanticsLabel('Days before'));
+      await tester.tapAt(Offset(D.margin + (thread.width - 2 * D.margin) * 4.5 / 8, thread.center.dy));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('9 AM'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('6 PM'));
       await tester.pumpAndSettle();
       expect(store.remindDays, 3);
@@ -323,11 +326,11 @@ void main() {
       expect(notifier.posted.first.at, DateTime(2026, 12, 18, 18));
       expect(notifier.posted.first.body, 'Due in 3 days (Monday, Dec 21)');
 
-      await tester.tap(find.byType(Toggle));
+      await tester.tap(find.byType(RoundToggle));
       await tester.pumpAndSettle();
       expect(store.remind, isFalse);
       expect(notifier.posted, isEmpty);
-      expect(find.text('3 days before'), findsNothing);
+      expect(find.text('3 days before, at '), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
@@ -335,7 +338,7 @@ void main() {
       final notifier = FakeNotifier(grant: false);
       final store = await start(tester, notifier: notifier);
       await openSettings(tester);
-      await tester.tap(find.byType(Toggle));
+      await tester.tap(find.byType(RoundToggle));
       await tester.pumpAndSettle();
       expect(store.remind, isFalse);
       expect(find.textContaining('Notifications are turned off for Subflip'), findsOneWidget);
@@ -372,11 +375,14 @@ void main() {
       final store = await start(tester, locale: const Locale('fr', 'FR'), notifier: FakeNotifier());
       await tester.tap(find.bySemanticsLabel('Réglages'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byType(Toggle));
-      await tester.tap(find.byType(Toggle));
+      await tester.ensureVisible(find.byType(RoundToggle));
+      await tester.tap(find.byType(RoundToggle));
       await tester.pumpAndSettle();
       expect(store.remind, isTrue);
-      for (final label in ['Rappels de paiement', 'Le jour même', 'La veille', '3 jours avant', '9 h', '18 h']) {
+      expect(find.bySemanticsLabel('Rappels de paiement'), findsOneWidget);
+      await tester.tap(find.text('9 h'));
+      await tester.pumpAndSettle();
+      for (final label in ['La veille, à ', 'À quelle heure ?', '8 h', '18 h']) {
         expect(find.text(label), findsOneWidget, reason: label);
       }
       await snap(tester, 'tour_reminders_fr');
@@ -386,8 +392,8 @@ void main() {
       await start(tester);
       await tester.tap(find.bySemanticsLabel('Settings'));
       await tester.pumpAndSettle();
-      expect(find.text('Payment reminders'), findsNothing);
-      expect(find.byType(Toggle), findsNothing);
+      expect(find.bySemanticsLabel('Payment reminders'), findsNothing);
+      expect(find.byType(RoundToggle), findsNothing);
     });
   });
 }

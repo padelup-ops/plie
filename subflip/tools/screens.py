@@ -46,13 +46,16 @@ PLAY = Format("Google Play", (1242, 2208), 2.4, top=556, bezel=15, radius=112, t
 # L'ordre des images, l'écran que chacune montre, et sa phrase dans les deux langues.
 SHOTS = [
     ("month", "Your subscriptions\non one calendar", "Vos abonnements\nsur un seul calendrier"),
-    ("board", "Cut what\nyou don’t use", "Coupez ce qui\nne sert plus"),
-    ("flip", "Flip the page to see\nwhat’s due next", "Tournez la page :\nvoici ce qui arrive"),
-    ("next", "Every month’s total\nat a glance", "Le total du mois\nd’un coup d’œil"),
+    ("insights", "See what they all\ncost you a year", "Voyez ce que tout\ncoûte en un an"),
+    ("detail", "What each one\nhas cost so far", "Ce que chacun\nvous a déjà coûté"),
+    ("year", "The whole year\nat a glance", "Toute l’année\nd’un coup d’œil"),
+    ("find", "Find what you\nalready pay for", "Trouvez ce que\nvous payez déjà"),
     ("reminders", "A reminder before\neach payment", "Un rappel avant\nchaque paiement"),
     ("add", "140+ services\nready to pick", "Plus de 140 services\nprêts à choisir"),
     ("widgets", "Widgets on your\nHome Screen", "Des widgets sur\nl’écran d’accueil"),
 ]
+# Les écrans au fond sombre : l'heure et la batterie s'y écrivent en blanc.
+DARK = {"detail", "year"}
 PRO = {"en": "With Subflip Pro", "fr": "Avec Subflip Pro"}
 # La bannière de Google Play : le nom, puis la phrase d'accroche.
 BANNER = {"en": "Your subscriptions\non one calendar", "fr": "Vos abonnements\nsur un seul calendrier"}
@@ -88,15 +91,15 @@ def shadow(canvas, box, radius, blur, dy, alpha):
     canvas.alpha_composite(layer.filter(ImageFilter.GaussianBlur(blur)), (x0 - pad, y0 - pad + dy))
 
 
-def status_bar(fmt):
+def status_bar(fmt, dark=False):
     """Le haut de l'écran : l'heure, le réseau et la batterie, comme les montre un iPhone ou un téléphone Android."""
     width, height = fmt.screen[0], round(60 * fmt.k)
     layer = Image.new("RGBA", (width * SS, height * SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
     u = fmt.k * SS  # un point de l'écran
-    ink, faint = (0, 0, 0, 255), (0, 0, 0, 115)
+    ink, faint = ((255, 255, 255, 255), (255, 255, 255, 130)) if dark else ((0, 0, 0, 255), (0, 0, 0, 115))
     if fmt.look == "ios":
-        d.rounded_rectangle((152 * u, 11 * u, 278 * u, 48 * u), 18.5 * u, fill=ink)   # la pastille noire
+        d.rounded_rectangle((152 * u, 11 * u, 278 * u, 48 * u), 18.5 * u, fill=(0, 0, 0, 255))   # la pastille noire
         d.text((61 * u, 30 * u), "9:41", font=font("SemiBold", 17 * u), fill=ink, anchor="mm")
         for i in range(4):   # le réseau : quatre barres qui montent
             x = (332 + i * 5.2) * u
@@ -177,7 +180,7 @@ def home_screen(fmt, lang):
     return screen
 
 
-def page(fmt, screen, title, note=None):
+def page(fmt, screen, title, note=None, dark=False):
     """Une image de la fiche : la phrase, puis l'écran dans son cadre de téléphone."""
     width = fmt.size[0]
     sw, sh = fmt.screen
@@ -201,7 +204,7 @@ def page(fmt, screen, title, note=None):
     canvas.alpha_composite(inner, (box[0] + fmt.bezel - 3, box[1] + fmt.bezel - 3))
     mask = rounded((sw, sh), fmt.radius - fmt.bezel, (255, 255, 255, 255)).getchannel("A")
     shown = screen.convert("RGBA")
-    shown.alpha_composite(status_bar(fmt), (0, 0))
+    shown.alpha_composite(status_bar(fmt, dark), (0, 0))
     canvas.paste(shown, (box[0] + fmt.bezel, box[1] + fmt.bezel), mask)
     return canvas.convert("RGB")
 
@@ -248,7 +251,7 @@ def main():
                 screen, note = home_screen(fmt, lang), PRO[lang]
             else:
                 screen, note = screen_of(lang, name), None
-            image = page(fmt, screen, fr if lang == "fr" else en, note)
+            image = page(fmt, screen, fr if lang == "fr" else en, note, name in DARK)
             path = os.path.join(out, lang, f"{n}-{name}.png")
             image.save(path, optimize=True)
             print("ok    ", os.path.relpath(path, ROOT), image.size, image.mode)

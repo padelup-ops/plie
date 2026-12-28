@@ -12,6 +12,9 @@ import 'pro.dart';
 import 'reminders.dart';
 import 'widget_data.dart';
 
+/// L'apparence choisie dans les réglages.
+enum Look { light, system, dark }
+
 /// L'état de l'app : les abonnements et les réglages, gardés sur le téléphone.
 class AppStore extends ChangeNotifier {
   AppStore({
@@ -56,6 +59,7 @@ class AppStore extends ChangeNotifier {
   bool _remind = false;
   int _remindDays = 1;
   int _remindAt = 9 * 60;
+  Look _look = Look.system;
   int _revision = 0;
   bool _introSeen = true;
   int _counter = 0;
@@ -82,6 +86,7 @@ class AppStore extends ChangeNotifier {
   /// Le premier jour de la semaine dans le calendrier : lundi ou dimanche.
   int get weekStart => _weekStart;
   SortMode get sort => _sort;
+  Look get look => _look;
 
   /// Les rappels de paiement : activés ou non, combien de jours avant, et à quelle heure (minutes depuis minuit).
   bool get remind => _remind;
@@ -112,6 +117,7 @@ class AppStore extends ChangeNotifier {
   }
 
   DateTime get today => dateOnly(_clock());
+  DateTime get now => _clock();
 
   void load() {
     _introSeen = _prefs == null || (_prefs.getBool(_introKey) ?? false);
@@ -136,6 +142,7 @@ class AppStore extends ChangeNotifier {
       _sort = SortMode.values.firstWhere((m) => m.name == json['sort'], orElse: () => SortMode.date);
       _remind = json['remind'] == true;
       if (remindLeads.contains(json['remindDays'])) _remindDays = json['remindDays'] as int;
+      _look = Look.values.firstWhere((l) => l.name == json['look'], orElse: () => Look.system);
       if (remindTimes.contains(json['remindAt'])) _remindAt = json['remindAt'] as int;
     } catch (_) {
       // Des données illisibles : l'app repart d'une liste vide.
@@ -163,22 +170,73 @@ class AppStore extends ChangeNotifier {
     board.publish(snapshot);
   }
 
+  Map<String, Object> _json() => {
+    'subs': [for (final s in _subs) s.toJson()],
+    if (_cuts.isNotEmpty) 'cuts': [for (final s in _cuts) s.toJson()],
+    'currency': _currency,
+    'weekStart': _weekStart,
+    'sort': _sort.name,
+    'remind': _remind,
+    'remindDays': _remindDays,
+    'remindAt': _remindAt,
+    'look': _look.name,
+  };
+
+  /// Une copie de tout ce que l'app garde, à mettre de côté ou à rendre à un autre téléphone.
+  String backup() => jsonEncode({'app': 'subflip', 'v': 1, ..._json()});
+
+  /// Lit une copie faite par [backup] : combien d'abonnements elle contient, ou null si ce n'en est pas une.
+  static List<Subscription>? _read(String text, String key) {
+    try {
+      final json = jsonDecode(text.trim());
+      if (json is! Map || json['app'] != 'subflip') return null;
+      return [for (final e in (json[key] as List? ?? const [])) ?Subscription.fromJson(e)];
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static int? backupSize(String text) => _read(text, 'subs')?.length;
+
+  /// Ajoute les abonnements d'une copie à ceux déjà là, sans doubler ceux qui y sont encore. Dans la version
+  /// gratuite, seuls ceux qui tiennent dans la limite entrent. Rend le nombre d'abonnements ajoutés.
+  int restoreBackup(String text) {
+    final subs = _read(text, 'subs'), cuts = _read(text, 'cuts');
+    if (subs == null) return 0;
+    _subs = _subs.where((s) => !s.example).toList();
+    final known = {for (final s in history) s.id};
+    var added = 0;
+    for (final sub in subs) {
+      if (sub.example || known.contains(sub.id) || !canAdd) continue;
+      _subs = [..._subs, sub];
+      added++;
+    }
+    _cuts = [
+      ..._cuts,
+      for (final sub in cuts ?? const <Subscription>[])
+        if (sub.ended != null && !sub.example && !known.contains(sub.id)) sub,
+    ];
+    _changed();
+    return added;
+  }
+
+  /// Efface tous les abonnements, résiliés compris ; les réglages restent.
+  void clear() {
+    _subs = const [];
+    _cuts = const [];
+    _changed();
+  }
+
+  void setLook(Look look) {
+    if (look == _look) return;
+    _look = look;
+    _changed();
+  }
+
   void _changed() {
     _revision++;
     notifyListeners();
-    _prefs?.setString(
-      _key,
-      jsonEncode({
-        'subs': [for (final s in _subs) s.toJson()],
-        if (_cuts.isNotEmpty) 'cuts': [for (final s in _cuts) s.toJson()],
-        'currency': _currency,
-        'weekStart': _weekStart,
-        'sort': _sort.name,
-        'remind': _remind,
-        'remindDays': _remindDays,
-        'remindAt': _remindAt,
-      }),
-    );
+    _prefs?.setString(_key, jsonEncode(_json()));
     if (_remind) _plan();
     _publish();
   }
@@ -237,12 +295,12 @@ class AppStore extends ChangeNotifier {
     _changed();
   }
 
-  /// Coupe un abonnement : il ne compte plus à partir d'aujourd'hui (total, calendrier, rappels, widgets).
-  /// Ce qu'il a déjà coûté reste dans les mois passés.
-  void cut(String id) {
+  /// Marque un abonnement comme résilié : il ne se paie plus à partir de [from] (aujourd'hui sans précision) et
+  /// ne compte plus (total, rappels, widgets). Ce qu'il a déjà coûté reste dans les mois passés.
+  void cut(String id, {DateTime? from}) {
     final index = _subs.indexWhere((s) => s.id == id);
     if (index < 0) return;
-    _cuts = [..._cuts, _subs[index].copyWith(ended: today)];
+    _cuts = [..._cuts, _subs[index].copyWith(ended: from ?? today)];
     _subs = [..._subs]..removeAt(index);
     _changed();
   }

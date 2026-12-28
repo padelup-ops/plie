@@ -1,8 +1,9 @@
-Voici la planche. Touchez le couteau en haut de l'écran : vos abonnements sont devenus des autocollants, et ils ont un visage.
+Subflip change entièrement de visage.
 
-• Posez le couteau sur un abonnement résilié : Subflip ne le compte plus et vous montre ce que vous dépensez en moins par an
-• Passez du total mensuel au total annuel
-• Indiquez quelle carte paie quoi, et voyez le total de chaque carte
-• Vous changez d'avis ? Remettez un abonnement à tout moment
-
-Subflip ne résilie rien à votre place : pensez à le faire aussi auprès du service.
+• Vos abonnements sont des pièces posées sur un fil : voyez le mois, puis pincez pour voir l'année
+• Les statistiques : ce que vous dépensez par an, par mois et par jour, et où ça part
+• Une fiche par abonnement, avec chaque paiement et ce qu'il vous a déjà coûté
+• Trouvez ce que vous payez déjà en collant un relevé bancaire, lu seulement sur votre téléphone
+• Marquez un abonnement comme résilié et voyez ce que vous économisez
+• Thèmes clair et sombre, vos icônes et vos couleurs, essais gratuits et notes
+• Exportez une copie de votre liste, et retrouvez-la

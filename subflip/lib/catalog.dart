@@ -48,6 +48,9 @@ class Service {
   final List<(Color, String)> _layers;
   List<(Color, Path)>? _glyph;
 
+  /// Les couleurs du logo, dans l'ordre où elles sont peintes.
+  List<(Color, String)> get layerColors => _layers;
+
   /// Le logo, dans une case de 24 x 24 : un tracé par couleur. Lu à la première utilisation.
   List<(Color, Path)> get glyph {
     return _glyph ??= [for (final (color, data) in _layers) (color, _parse(data))];
@@ -122,7 +125,7 @@ class Catalog {
 
   /// La tuile d'un abonnement : celle de son service, ou son initiale sur sa couleur.
   Service of(Subscription sub) {
-    final known = byId(sub.serviceId);
+    final known = sub.icon == null ? byId(sub.serviceId) : null;
     if (known != null) return known;
     return _custom['${sub.name}|${sub.color}'] ??= Service.custom(sub.name, sub.color);
   }

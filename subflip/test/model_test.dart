@@ -4,7 +4,6 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:subflip/flip.dart';
 import 'package:subflip/l10n.dart';
 import 'package:subflip/model.dart';
 import 'package:subflip/money.dart';
@@ -216,34 +215,6 @@ void main() {
         expect(catalog.byId(id)?.glyph, isNotEmpty, reason: id);
       }
       expect(catalog.byId('inconnu'), isNull);
-    });
-  });
-
-  group('la page qui tourne', () {
-    test('à plat au départ, disparue à la fin, et jamais de valeur absurde entre les deux', () {
-      final start = poseAt(0);
-      expect(start.lift, 1);
-      expect(start.angle, 0);
-      expect(start.alpha, 1);
-      final end = poseAt(flipSeconds);
-      expect(end.fold, 0);
-      expect(end.alpha, 0);
-      for (var t = 0.0; t <= flipSeconds + 0.05; t += 0.004) {
-        final pose = poseAt(t);
-        expect(pose.lift, inInclusiveRange(0, 1), reason: '$t');
-        expect(pose.angle, inInclusiveRange(0, 140), reason: '$t');
-        expect(pose.radius, greaterThan(0), reason: '$t');
-        expect(pose.fold, inInclusiveRange(0, 1), reason: '$t');
-        expect(pose.alpha, inInclusiveRange(0, 1), reason: '$t');
-      }
-      // La feuille se décolle de plus en plus, sans revenir en arrière.
-      var lift = 1.0;
-      for (var t = 0.0; t <= flipSeconds; t += 0.004) {
-        expect(poseAt(t).lift, lessThanOrEqualTo(lift + 1e-9));
-        lift = poseAt(t).lift;
-      }
-      expect(ringsHiddenFrom, lessThan(ringsHiddenUntil));
-      expect(ringsHiddenUntil, lessThan(flipSeconds));
     });
   });
 }

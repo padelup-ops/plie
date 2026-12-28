@@ -68,10 +68,10 @@ class _ProSheetState extends State<ProSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SheetHeader('$appName Pro'),
+        const SheetTitle('$appName Pro'),
         Flexible(
           child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(24, 6, 24, MediaQuery.paddingOf(context).bottom + 16),
+            padding: EdgeInsets.fromLTRB(D.margin, 4, D.margin, MediaQuery.paddingOf(context).bottom + 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -79,8 +79,7 @@ class _ProSheetState extends State<ProSheet> {
                   owned
                       ? tr('$appName Pro is unlocked', '$appName Pro est débloqué')
                       : tr('All your subscriptions,\nwithout a limit', 'Tous vos abonnements,\nsans limite'),
-                  textAlign: TextAlign.center,
-                  style: inter(23, bold, D.ink, height: 1.2, spacing: -0.3),
+                  style: inter(23, medium, D.caption, height: 1.25, spacing: -0.6),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -93,8 +92,7 @@ class _ProSheetState extends State<ProSheet> {
                           'The free version holds ${Pro.freeLimit} subscriptions. $appName Pro holds them all.',
                           'La version gratuite garde ${Pro.freeLimit} abonnements. $appName Pro les garde tous.',
                         ),
-                  textAlign: TextAlign.center,
-                  style: inter(14, regular, D.caption, height: 1.35),
+                  style: inter(15.5, regular, D.caption, height: 1.4),
                 ),
                 const SizedBox(height: 22),
                 _Point(tr('Unlimited subscriptions', 'Abonnements illimités')),
@@ -193,8 +191,8 @@ class _Point extends StatelessWidget {
           Container(
             width: 22,
             height: 22,
-            decoration: const BoxDecoration(color: D.green, shape: BoxShape.circle),
-            child: const Center(child: GlyphIcon(Glyph.check, size: 13, color: D.paper, stroke: 2.6)),
+            decoration: BoxDecoration(color: D.green, shape: BoxShape.circle),
+            child: Icon(Icons.check_rounded, size: 15, color: D.onGreen),
           ),
           const SizedBox(width: 12),
           Expanded(

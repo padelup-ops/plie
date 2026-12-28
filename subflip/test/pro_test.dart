@@ -4,8 +4,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:subflip/app.dart';
-import 'package:subflip/calendar_pad.dart';
-import 'package:subflip/design.dart';
 import 'package:subflip/l10n.dart';
 import 'package:subflip/model.dart';
 import 'package:subflip/pro.dart';
@@ -218,15 +216,18 @@ void main() {
       // Six exemples à l'écran, et pourtant la version gratuite n'est pas pleine : l'ajout s'ouvre.
       await tester.tap(find.bySemanticsLabel('Add a subscription'));
       await tester.pumpAndSettle();
-      expect(find.text('New subscription'), findsOneWidget);
-      await tester.tap(find.text('Something else'));
+      expect(find.text('Add your own'), findsOneWidget);
+      await tester.tap(find.text('Add your own'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(EditableText).first, 'Gym');
-      await tester.enterText(find.byType(EditableText).last, '25');
+      await tester.enterText(find.byType(EditableText).last, 'Gym');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Add'));
-      await tester.tap(find.text('Add'));
-      await tester.pumpAndSettle();
+      for (final key in ['2', '5']) {
+        await tester.tap(find.text(key).last);
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.bySemanticsLabel('Add Gym'));
+      await run(tester, 2000);
       expect(store.subs.single.name, 'Gym');
       expect(find.textContaining('These are examples'), findsNothing);
     });
@@ -265,7 +266,7 @@ void main() {
       final (store, shop) = await full(tester);
       await tester.tap(find.bySemanticsLabel('Add a subscription'));
       await tester.pumpAndSettle();
-      expect(find.text('New subscription'), findsNothing);
+      expect(find.text('Add your own'), findsNothing);
       expect(find.text('Subflip Pro'), findsOneWidget);
       expect(find.text('The free version holds 5 subscriptions. Subflip Pro holds them all.'), findsOneWidget);
       expect(find.text('Unlimited subscriptions'), findsOneWidget);
@@ -287,7 +288,7 @@ void main() {
 
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
-      expect(find.text('New subscription'), findsOneWidget);
+      expect(find.text('Add your own'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -295,10 +296,10 @@ void main() {
       final (store, shop) = await full(tester);
       await tester.tap(find.bySemanticsLabel('Add a subscription'));
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Close'));
+      await tester.tapAt(const Offset(200, 20));
       await tester.pumpAndSettle();
       expect(find.text('Subflip Pro'), findsNothing);
-      expect(find.text('New subscription'), findsNothing);
+      expect(find.text('Add your own'), findsNothing);
       expect(shop.buys, 0);
       expect(store.subs, hasLength(5));
     });
@@ -306,14 +307,10 @@ void main() {
     testWidgets('toucher un jour vide du calendrier passe aussi par la feuille', (tester) async {
       await full(tester);
       // Mardi 22 décembre : rien ce jour-là.
-      final pad = tester.getRect(find.byType(CalendarPad));
-      final k = pad.width / D.cardW;
-      await tester.tapAt(
-        pad.topLeft + Offset((D.gridInset + D.colPitch * 1.5) * k, (D.padTop + D.gridTop + D.rowPitch * 3.5) * k),
-      );
+      await tester.tapAt(tester.getCenter(dayCell('December 22, 2026')));
       await tester.pumpAndSettle();
       expect(find.text('Subflip Pro'), findsOneWidget);
-      expect(find.text('New subscription'), findsNothing);
+      expect(find.text('Add your own'), findsNothing);
     });
 
     testWidgets('modifier ou supprimer un abonnement reste possible quand la version gratuite est pleine', (
@@ -322,18 +319,24 @@ void main() {
       final (store, _) = await full(tester);
       await tester.tap(find.text('Spotify'));
       await tester.pumpAndSettle();
-      expect(find.text('Subscription'), findsOneWidget);
-      await tester.enterText(find.byType(EditableText).last, '10.99');
+      await tester.tap(find.bySemanticsLabel('Edit'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Save'));
+      await tester.tap(find.bySemanticsLabel('Delete a digit'));
+      await tester.tap(find.bySemanticsLabel('Delete a digit'));
       await tester.pumpAndSettle();
-      expect(store.subs.firstWhere((s) => s.name == 'Spotify').cents, 1099);
+      await tester.tap(find.text('5').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Save'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Back'));
+      await tester.pumpAndSettle();
+      expect(store.subs.firstWhere((s) => s.name == 'Spotify').cents, 1250);
       // Un de moins : il y a de nouveau de la place, l'ajout s'ouvre sans la feuille.
       store.remove(store.subs.first.id);
       await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel('Add a subscription'));
       await tester.pumpAndSettle();
-      expect(find.text('New subscription'), findsOneWidget);
+      expect(find.text('Add your own'), findsOneWidget);
     });
 
     testWidgets('achat annulé, refusé, en attente : la feuille reste, avec le bon message', (tester) async {
@@ -393,6 +396,8 @@ void main() {
       final (store, _) = await full(tester);
       await tester.tap(find.bySemanticsLabel('Settings'));
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Unlock'), 200, scrollable: find.byType(Scrollable).last);
+      await tester.pumpAndSettle();
       expect(find.text('5 of 5 subscriptions in the free version'), findsOneWidget);
       await snap(tester, 'tour_settings_free');
       await tester.tap(find.text('Unlock'));
@@ -405,8 +410,8 @@ void main() {
       expect(store.pro.owned, isTrue);
       expect(find.text('Unlocked'), findsOneWidget);
       // Dans les réglages, rien ne s'ouvre derrière l'achat : on y reste.
-      expect(find.text('New subscription'), findsNothing);
-      expect(find.text('Settings'), findsOneWidget);
+      expect(find.text('Add your own'), findsNothing);
+      expect(find.text('Unlimited subscriptions and widgets'), findsOneWidget);
       await snap(tester, 'tour_settings_pro');
     });
 

@@ -1,70 +1,36 @@
 import 'package:flutter/widgets.dart';
 
-/// Couleurs et mesures relevées sur la vidéo du concept, en points, pour un écran de 393 points de large.
+/// Les couleurs de l'app, en clair et en sombre, relevées sur les vidéos du concept.
+///
+/// Le thème est unique pour toute l'app : [dark] change, puis tout l'écran se redessine ([lib/app.dart]).
 abstract final class D {
-  // Couleurs
-  static const ink = Color(0xFF111111);
-  static const grey = Color(0xFF939295);
-  static const caption = Color(0xFF747478);
-  static const year = Color(0xFF9A9A9D);
-  static const greyLight = Color(0xFFBCBBBE);
-  static const greyDay = Color(0xFFC9C9CC);
-  static const weekday = Color(0xFF99989B);
-  static const icon = Color(0xFF838387);
-  static const chevron = Color(0xFF808084);
-  static const pill = Color(0xFFF1F1F4);
-  static const pillText = Color(0xFF5B5B60);
-  static const pressed = Color(0xFFECEBF0);
-  static const green = Color(0xFF1FA971);
-  static const red = Color(0xFFD9363E);
-  static const paper = Color(0xFFFFFFFF);
-  static const line = Color(0x14000000);
+  static bool dark = false;
 
-  // Écran
-  static const screenW = 393.0;
+  static Color _of(int light, int night) => Color(dark ? night : light);
+
+  static Color get paper => _of(0xFFFFFFFF, 0xFF08080A);
+  static Color get ink => _of(0xFF0A0A0B, 0xFFFAFAFA);
+  static Color get grey => _of(0xFF8C8C91, 0xFF85858B);
+  static Color get caption => _of(0xFF6A6A6F, 0xFFA2A2A8);
+  static Color get greyLight => _of(0xFFC9C9CC, 0xFF3C3C41);
+
+  /// Un fil dont le jour n'est pas encore passé.
+  static Color get thread => _of(0xFFE1E1E3, 0xFF2B2B2F);
+  static Color get line => _of(0xFFE6E6E8, 0xFF232327);
+
+  /// Le fond d'un panneau, et d'une zone posée dessus.
+  static Color get sheet => _of(0xFFFFFFFF, 0xFF1B1B20);
+  static Color get pill => _of(0xFFF1F1F3, 0xFF26262B);
+  static Color get pillText => _of(0xFF5B5B60, 0xFFB9B9BF);
+  static Color get icon => _of(0xFF55555A, 0xFFB4B4BA);
+  static Color get green => _of(0xFF0A7A55, 0xFF34D399);
+  static Color get onGreen => _of(0xFFFFFFFF, 0xFF06281C);
+  static Color get red => _of(0xFFDA2327, 0xFFF87171);
+  static const barrier = Color(0x66000000);
+
+  static const margin = 21.0;
   static const maxContentW = 430.0;
-  static const margin = 25.6;
-  static const barH = 52.0;
-
-  // La page du calendrier (origine : son coin haut gauche)
-  static const cardW = 344.0;
-  static const cardH = 307.5;
-  static const cardRadius = 22.0;
-  static const headerY = 33.5;
-  static const headerLeft = 20.5;
-  static const headerSize = 18.25;
-  static const prevX = cardW - 67.2;
-  static const nextX = cardW - 26.5;
-  static const weekdaysY = 64.9;
-  static const weekdaysSize = 11.2;
-  static const gridTop = 80.44;
-  static const rowPitch = 42.22;
-  static const colPitch = 44.95;
-  static const gridInset = 14.7;
-  static const daySize = 14.25;
-
-  /// Les numéros sont posés un peu au-dessus du centre de leur case, comme sur la vidéo.
-  static const dayLift = -1.2;
-  static const todaySize = 29.2;
-  static const tileSize = 26.5;
   static const tileRadius = 0.27;
-  static const badgeH = 15.0;
-  static const badgeSize = 10.3;
-
-  // La reliure
-  static const rings = 12;
-  static const ringPitch = 24.96;
-  static const ringTop = -8.8;
-  static const ringBottom = 12.2;
-  static const ringW = 6.4;
-
-  // Le bloc entier : la page, l'épaisseur des pages dessous, la place de la reliure au-dessus
-  static const padTop = 10.0;
-  static const padBottom = 14.0;
-
-  // La liste
-  static const listTile = 30.9;
-  static const rowH = 45.7;
 }
 
 const _family = 'Inter';

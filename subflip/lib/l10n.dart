@@ -87,3 +87,34 @@ String amountCaption(int year, int month, DateTime today) {
   if (gap > 0) return tr('Due in $name', 'À payer en $name');
   return tr('Paid in $name', 'Payé en $name');
 }
+
+/// « Jan 28 » ou « 28 janv. ».
+String dayMonth(DateTime date) =>
+    L.fr ? '${date.day} ${_shortFr[date.month - 1]}' : '${_shortEn[date.month - 1]} ${date.day}';
+
+/// « Jan 28, 2027 » ou « 28 janv. 2027 ».
+String dayMonthYear(DateTime date) => L.fr ? '${dayMonth(date)} ${date.year}' : '${dayMonth(date)}, ${date.year}';
+
+/// La première lettre du mois, au-dessus d'une année de paiements.
+String monthInitial(int month) => (L.fr ? _monthsFr : _monthsEn)[month - 1][0].toUpperCase();
+
+/// La première lettre d'un jour de la semaine (1 = lundi).
+String weekdayInitial(int weekday) => weekdayLong(weekday)[0];
+
+/// « today », « tomorrow », « in 19 days », « in 2 months ».
+String inDays(DateTime date, DateTime today) {
+  final n = date.difference(today).inDays;
+  if (n == 0) return tr('today', 'aujourd’hui');
+  if (n == 1) return tr('tomorrow', 'demain');
+  if (n == -1) return tr('yesterday', 'hier');
+  if (n < 0) return tr('${-n} days ago', 'il y a ${-n} jours');
+  if (n < 45) return tr('in $n days', 'dans $n jours');
+  final m = (n / 30.44).round();
+  return tr('in $m months', 'dans $m mois');
+}
+
+/// « 1 payment », « 12 payments ».
+String payments(int n) => tr(n == 1 ? '1 payment' : '$n payments', n < 2 ? '$n paiement' : '$n paiements');
+
+String subscriptions(int n) =>
+    tr(n == 1 ? '1 subscription' : '$n subscriptions', n < 2 ? '$n abonnement' : '$n abonnements');
