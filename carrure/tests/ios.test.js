@@ -129,3 +129,16 @@ test('version : le projet Xcode, la page des réglages et package.json disent la
   assert.match(read('public/js/ui/settings.js'), new RegExp(`settings\\.about', \\{ v: '${versions[0].replace('.', '\\.')}' \\}`));
   assert.ok(JSON.parse(read('package.json')).version.startsWith(versions[0] + '.'));
 });
+
+test('langues : un dossier par langue de l\'app, embarqué par le projet (c\'est ce que lit l\'App Store)', () => {
+  const project = read('ios/App/App.xcodeproj/project.pbxproj');
+  const langs = readdirSync(at('public/js/lang')).filter(f => /^[a-z]{2}\.js$/.test(f)).map(f => f.slice(0, 2)).sort();
+  assert.deepEqual(langs, ['en', 'fr']);
+  for (const lang of langs) {
+    assert.match(read(`ios/App/App/${lang}.lproj/InfoPlist.strings`), /^CFBundleDisplayName = "Carrure";$/m);
+    assert.match(project, new RegExp(`path = ${lang}\\.lproj/InfoPlist\\.strings`));
+    assert.match(project, new RegExp(`knownRegions = \\([^)]*\\b${lang},`));
+    assert.match(read('ios/App/App/Info.plist'), new RegExp(`<string>${lang}</string>`));
+  }
+  assert.match(project, /InfoPlist\.strings in Resources \*\/,/);
+});

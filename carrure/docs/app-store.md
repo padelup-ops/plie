@@ -39,6 +39,10 @@ Reste à faire à la main sur App Store Connect, car l'API ne le permet pas :
    (catégories, prix, âge, pays, nom, sous-titre) ne sont pas redéposés.
 5. Envoyer à la vérification : `"submit": true`, ou le flux lancé à la main avec `submit` à 1.
 
+Les langues affichées sur la fiche viennent des dossiers `fr.lproj` et `en.lproj` de l'app (`ios/App/App/`), pas de
+`CFBundleLocalizations` ni des textes déposés : sans ces dossiers, la 1.1 était annoncée « en anglais » seulement.
+Le flux TestFlight vérifie qu'ils sont dans l'archive.
+
 Cas particulier, la première version n'a jamais été en vente : Apple ne permet pas d'en ouvrir une deuxième à côté.
 Pour la remplacer avant sa vérification, la retirer (flux lancé à la main avec `withdraw` à 1), puis mettre son numéro
 dans `"replaces"` : la version retirée prend le numéro de `"version"`, le build de ce numéro et les captures du jour.

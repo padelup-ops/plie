@@ -132,6 +132,14 @@ Rien ne change sur les autres iPhone, et tout l'entraînement reste gratuit.""",
 
 Nothing changes on other iPhones, and all the training stays free.""",
     },
+    "1.2": {
+        "fr-FR": """Carrure est désormais bien déclarée en français et en anglais : l'App Store n'indiquait que l'anglais.
+
+Rien d'autre ne change, et tout l'entraînement reste gratuit.""",
+        "en-US": """Carrure is now properly declared in both French and English: the App Store only listed English.
+
+Nothing else changes, and all the training stays free.""",
+    },
 }
 
 # Notes pour l'équipe de vérification d'Apple.
