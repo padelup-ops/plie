@@ -72,6 +72,13 @@ export function buzz(style = 'LIGHT') {
   } catch { /* pas de vibreur */ }
 }
 
+// L'heure et la batterie en clair ou en foncé : la série en plein écran est sur fond d'encre, même en mode clair.
+// 'DARK' = fond foncé, 'LIGHT' = fond clair, 'DEFAULT' = comme le téléphone.
+export function statusBar(style) {
+  if (!inApp()) return;
+  try { cap().nativePromise('SystemBars', 'setStyle', { style }).catch(() => {}); } catch { /* module absent */ }
+}
+
 export function hideSplash() {
   if (!inApp()) return;
   try { cap().nativePromise('SplashScreen', 'hide', { fadeOutDuration: 150 }).catch(() => {}); } catch { /* module absent */ }

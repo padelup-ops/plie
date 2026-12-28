@@ -1,0 +1,133 @@
+/* La série en plein écran (js/ui/live.js). Fond d'encre dans les deux modes ; la couleur de l'effort monte derrière.
+   Le canvas dessine l'objet, les chiffres et la réglette dans des cases vides (data-slot) : cette feuille place les cases,
+   le reste suit. Tout ce qui se touche est un vrai bouton, posé par-dessus avec son propre fond. */
+
+#live { position: absolute; inset: 0; z-index: 35; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; background: var(--slab); touch-action: manipulation;
+  padding: calc(var(--safe-t) + 8px) var(--safe-r) calc(14px + var(--safe-b)) var(--safe-l); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#live > :not(.lv-canvas, .visually-hidden) { position: relative; }
+.lv-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#live[data-ground="yellow"] { --bg: #f5b914; --ink: #141312; --muted: #3d3205; --line: rgba(20, 19, 18, 0.35); --edge: #141312; color: #141312; }
+#live .icon-btn:hover { background: none; }
+#live .lv-title, #live .lv-verdict, #live .lv-reps, #live .lv-before { transition: color 0.15s 0.2s; }
+
+.lv-top { display: flex; align-items: center; gap: 6px; padding: 0 10px; min-height: 48px; }
+.lv-top .icon-btn { color: var(--ink); }
+.lv-title { flex: 1; min-width: 0; text-align: center; display: flex; flex-direction: column; gap: 3px; }
+.lv-title strong { font: 800 19px/1.05 var(--font-display); letter-spacing: 0.03em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-title span { font: 700 15px/1 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.lv-stage { display: flex; flex-direction: column; min-height: 0; min-width: 0; padding: 6px var(--pad) 0; }
+.lv-panel { display: flex; flex-direction: column; gap: 12px; padding: 10px var(--pad) 0; min-width: 0; }
+.lv-panel .btn.wide { flex: none; }
+#live .btn.solid { background: var(--slab); color: var(--on-slab); border-color: var(--on-slab); }
+
+.lv-say { white-space: nowrap; font: 900 clamp(26px, min(4.7vh, 10.1vw), 40px)/0.98 var(--font-display); letter-spacing: 0.005em; text-transform: uppercase; padding-top: 0.06em; flex: none; }
+.lv-say span, .lv-say em { display: block; font-style: normal; }
+.lv-say em { color: var(--muted); }
+.lv-say em.is-record { color: var(--plate-yellow); }
+.lv-say em.is-jump { color: #ff8a5c; }
+.lv-fig { flex: 1 1 0; min-height: 60px; }
+.lv-num { flex: none; height: clamp(64px, 12.5vh, 112px); margin: 12px 0 14px; }
+.lv-word { flex: none; height: clamp(24px, 4vh, 34px); margin: 14px 0 6px; }
+.lv-plates { flex: none; min-height: 18px; text-align: center; font: 700 16px/1.1 var(--font-display); letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* Charger */
+.lv-dial { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; }
+.lv-dial .icon-btn, .lv-reps .icon-btn { color: var(--ink); }
+.lv-ruler { height: 78px; touch-action: none; cursor: grab; }
+.lv-ruler:active { cursor: grabbing; }
+.lv-reps { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.lv-reps .icon-btn { border: 1.5px solid var(--ink); border-radius: 50%; width: 44px; height: 44px; }
+.lv-reps p { min-width: 176px; text-align: center; display: flex; align-items: baseline; justify-content: center; gap: 8px; font: 800 20px/1 var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; }
+.lv-reps strong { font: 900 34px/1 var(--font-display); }
+
+/* La série : grande scène, deux cases, un bouton */
+#live[data-phase="ready"] .lv-num, #live[data-phase="set"] .lv-num { height: clamp(100px, 20.5vh, 180px); }
+#live[data-phase="ready"] .lv-word, #live[data-phase="set"] .lv-word { height: clamp(28px, 4.8vh, 42px); }
+#live[data-phase="ready"] .lv-stage, #live[data-phase="set"] .lv-stage { cursor: pointer; }
+.lv-note { text-align: center; font-weight: 650; font-size: 15px; min-height: 82px; display: grid; place-items: center; color: var(--lv-on, var(--ink)); }
+.lv-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lv-tiles.one { grid-template-columns: 1fr; }
+.lv-tile { background: var(--slab); color: var(--on-slab); border: 1.5px solid var(--on-slab); border-radius: var(--radius); padding: 11px 13px 13px; min-height: 82px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-width: 0; }
+.lv-tile p { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.lv-tile span { font: 700 15px/1 var(--font-display); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+.lv-tile strong { font: 900 24px/1 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+.lv-beats { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.lv-beats i { height: 12px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.lv-beats b { display: block; height: 100%; background: var(--on-slab); transform: scaleX(0); transform-origin: left; }
+.lv-dots { display: flex; gap: 4px; min-height: 12px; align-items: center; }
+.lv-dots i { flex: 1 1 0; max-width: 13px; aspect-ratio: 1; border-radius: 50%; background: var(--line); }
+.lv-dots i.on { background: var(--on-slab); }
+
+/* Le résultat */
+.lv-verdict { font: 900 clamp(38px, 6.2vh, 56px)/0.95 var(--font-display); text-transform: uppercase; text-align: center; padding-top: 0.06em; flex: none; }
+#live[data-phase="result"] .lv-num { height: clamp(90px, 17vh, 150px); }
+.lv-before { text-align: center; font-size: 14px; font-weight: 600; color: var(--muted); }
+.lv-curve { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 60px; justify-content: center; }
+.lv-curve svg { width: 100%; max-width: 420px; overflow: visible; }
+.lv-caption { font-size: 13px; font-weight: 600; color: var(--muted); text-align: center; }
+.c-line { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; animation: lv-draw 0.9s 0.25s cubic-bezier(0.3, 0, 0.2, 1) both; }
+.c-dot { fill: var(--ink); }
+.c-now { fill: var(--plate-red); stroke: var(--ink); stroke-width: 2.5; animation: lv-in 0.25s 1s both; }
+.c-text { font: 700 14px/1 var(--font-display); fill: var(--muted); letter-spacing: 0.02em; }
+.c-text.now { font-weight: 900; font-size: 19px; fill: var(--ink); animation: lv-in 0.25s 1s both; }
+@keyframes lv-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes lv-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* Le repos et la suite */
+#live[data-phase="rest"] .lv-num { height: clamp(60px, 11.5vh, 104px); }
+#live[data-phase="rest"] .lv-word { margin: 6px 0 12px; }
+.lv-next { font: 800 22px/1 var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; text-align: center; margin: 4px 0 0; }
+.lv-cards { display: flex; gap: 8px; padding-bottom: 8px; }
+.lv-card { position: relative; flex: 1 1 0; min-width: 0; background: var(--slab); color: var(--on-slab); border: 1.5px solid var(--on-slab); border-radius: var(--radius); padding: 12px 6px 14px; display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center; }
+.lv-card-name { font: 700 15px/1 var(--font-display); letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.lv-card strong { font: 900 38px/0.95 var(--font-display); }
+.lv-card-reps { font: 700 16px/1 var(--font-display); letter-spacing: 0.03em; }
+.lv-card em { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); font: 800 12px/1 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 7px 3px; border-radius: 3px; background: var(--plate-red); color: var(--on-color); }
+.lv-card[aria-checked="true"] { background: var(--plate-yellow); color: #141312; border-color: #141312; outline: 1.5px solid var(--on-slab); }
+.lv-card[aria-checked="true"] .lv-card-name { color: inherit; }
+.lv-restrow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.lv-upnext { background: var(--slab); border: 1.5px solid var(--on-slab); border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 6px; }
+.lv-upnext span { font: 700 15px/1 var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.lv-upnext strong { font: 900 32px/0.98 var(--font-display); text-transform: uppercase; }
+.lv-upnext p { font: 700 18px/1 var(--font-display); letter-spacing: 0.03em; font-variant-numeric: tabular-nums; }
+
+/* Le pied de la liste des séries : lancer au milieu, naviguer sur les côtés */
+.w-foot .btn.side { flex: none; width: 54px; padding: 0; }
+.w-foot .btn.primary { min-height: 50px; }
+
+/* Petits écrans (iPhone SE) : la scène garde la place, le reste se serre. */
+@media (max-height: 700px) {
+  .lv-panel { gap: 8px; padding-top: 6px; }
+  .lv-tile, .lv-note { min-height: 70px; }
+  .lv-ruler { height: 72px; }
+  .lv-num { margin: 10px 0 10px; }
+  .lv-word { margin: 8px 0 2px; }
+  .lv-curve svg { max-width: 300px; }
+  .lv-card strong { font-size: 32px; }
+  .lv-card { padding-top: 9px; }
+}
+
+/* iPhone Duo. Ouvert comme un livre et fermé en largeur : la scène à gauche, les commandes à droite.
+   Posé à moitié plié : la scène debout, les commandes à plat. La pliure ne traverse ni l'objet ni un bouton. */
+:root[data-layout="book"] #live { grid-template-columns: var(--page-a) minmax(0, 1fr); column-gap: var(--gutter); grid-template-rows: auto minmax(0, 1fr); }
+:root[data-layout="low"] #live { grid-template-columns: 50% minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+:root:is([data-layout="book"], [data-layout="low"]) .lv-top { grid-column: 2; grid-row: 1; }
+:root:is([data-layout="book"], [data-layout="low"]) .lv-stage { grid-column: 1; grid-row: 1 / -1; }
+:root:is([data-layout="book"], [data-layout="low"]) .lv-panel { grid-column: 2; grid-row: 2; justify-content: flex-end; min-height: 0; }
+:root[data-layout="book"] .lv-panel { gap: 18px; justify-content: center; }
+:root[data-layout="low"] .lv-panel { gap: 7px; }
+:root[data-layout="low"] .lv-tile p { flex-direction: column; gap: 5px; }
+:root[data-layout="book"] .lv-stage { padding-bottom: 18px; }
+:root[data-layout="low"] .lv-say { font-size: 30px; }
+:root[data-layout="table"] #live { grid-template-rows: calc(var(--fold-y) - var(--gutter) / 2 - var(--safe-t) - 8px) auto minmax(0, 1fr); row-gap: 0; }
+:root[data-layout="table"] .lv-stage { grid-row: 1; }
+:root[data-layout="table"] .lv-top { grid-row: 2; margin-top: var(--gutter); background: var(--bg); }   /* la couleur passe derrière la barre du haut, posée ici sur la pliure */
+:root[data-layout="table"] #live:is([data-phase="ready"], [data-phase="set"]) .lv-num { height: 116px; margin: 10px 0 8px; }
+:root[data-layout="table"] #live .lv-word { height: 28px; margin: 6px 0; }
+:root[data-layout="table"] .lv-panel { grid-row: 3; justify-content: center; }
+:root:is([data-layout="table"], [data-display="inner"][data-layout="one"]) #live :is(.lv-panel, .lv-top) { padding-inline: max(var(--pad), calc((100% - var(--column)) / 2)); }
+:root[data-display="inner"][data-layout="one"] .lv-say { text-align: center; }
+
+@media (max-width: 350px) { .lv-tile p { flex-direction: column; gap: 4px; } .lv-reps p { min-width: 150px; } }
+@media (prefers-reduced-motion: reduce) { .c-line, .c-now, .c-text.now { animation: none; } }

@@ -9,37 +9,16 @@ import { EX, EXERCISES, app, finishWorkout, discardWorkout, addToWorkout, swapIn
 import { MUSCLES } from '../data/schema.js';
 import { alternatives, usable, normalizeProfile, DEFAULT_PROFILE } from '../core/program.js';
 import { adjustAfterSet, stepFor, performances } from '../core/progression.js';
-import { platesFor } from '../core/plates.js';
+import { platesFor, PLATES_LB, BAR } from '../core/plates.js';
 import { buzz, keepAwake } from '../native.js';
 import { weight, fromKg, toKg, unitLabel, clock, repRange, minutes, bigWeight, ago, num } from './format.js';
 import { openExercise, pickExercise } from './library.js';
 import { bodyMap, musclesClass } from './bodymap.js';
+import { chime, primeAudio } from './sound.js';
+import { openLive, closeLive, liveOpen, livePreferred } from './live.js';
 
 const el = () => document.getElementById('workout');
 let ticker = null;
-let audio = null;
-
-function beep() {
-  try {
-    audio ||= new (window.AudioContext || window.webkitAudioContext)();
-    audio.resume();
-    const now = audio.currentTime;
-    for (const [i, f] of [660, 880].entries()) {
-      const o = audio.createOscillator(), g = audio.createGain();
-      o.frequency.value = f; o.type = 'sine';
-      g.gain.setValueAtTime(0.0001, now + i * 0.16);
-      g.gain.exponentialRampToValueAtTime(0.25, now + i * 0.16 + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.16 + 0.14);
-      o.connect(g).connect(audio.destination);
-      o.start(now + i * 0.16); o.stop(now + i * 0.16 + 0.16);
-    }
-  } catch { /* pas de son : la vibration et l'écran suffisent */ }
-}
-
-// Le son doit être réveillé par un appui : on le fait au premier geste de la séance.
-function primeAudio() {
-  try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch { /* sans son */ }
-}
 
 export function workoutOpen() { return !el().hidden; }
 
@@ -51,10 +30,30 @@ export function openWorkout() {
   draw();
   clearInterval(ticker);
   ticker = setInterval(tick, 250);
+  // La personne s'entraîne en plein écran : sa séance s'ouvre directement ainsi.
+  if (livePreferred()) goLive({ resume: true });
+}
+
+// La série en plein écran (ui/live.js) : même séance, mêmes règles ; seul l'écran change.
+function goLive(options) {
+  openLive({
+    complete(itemIndex, setIndex) { validate(itemIndex, setIndex); draw(); },
+    revise(itemIndex, setIndex, before) {
+      const item = state.active.items[itemIndex];
+      item.sets.forEach((x, i) => { if (i > setIndex && before[i]) Object.assign(x, before[i]); });
+      settle(item, setIndex);
+      persist(); draw();
+    },
+    skipRest() { state.active.rest = null; persist(); tick(); },
+    shiftRest,
+    finish,
+    closed: () => { if (state.active && workoutOpen()) draw(); }
+  }, options);
 }
 
 // Réduit la séance : elle reste en cours, un bandeau permet d'y revenir.
 export function minimizeWorkout() {
+  closeLive();
   el().hidden = true;
   document.body.classList.remove('in-workout');
   clearInterval(ticker);
@@ -92,8 +91,8 @@ function tick() {
     a.rest = null; persist();
     dock.hidden = true;
     board?.classList.remove('resting');
-    buzz('HEAVY'); beep();
-    toast(t('rest.done'));
+    buzz('HEAVY'); chime();
+    if (!liveOpen()) toast(t('rest.done'));
     return;
   }
   const share = `${Math.max(0, Math.min(100, (left / a.rest.total) * 100))}%`;
@@ -139,8 +138,8 @@ function stepper(value, step, min, onchange, label, id, decimals) {
 }
 
 function platesLine(ex, kg) {
-  if (state.units !== 'kg' || !ex.equipment.includes('barbell') || !(kg >= 20)) return null;
-  const p = platesFor(kg);
+  if (!ex.equipment.includes('barbell') || !(kg > 0)) return null;
+  const p = state.units === 'lb' ? platesFor(fromKg(kg), BAR.lb, PLATES_LB) : platesFor(kg);
   if (!p || !p.perSide.length || p.rest > 0.01) return null;
   return h('p', { class: 'plates', 'aria-label': t('w.plates') },
     h('span', { class: 'plates-label', text: t('w.plates') }),
@@ -245,11 +244,15 @@ function draw() {
   };
   refreshPlates();
 
+  // Tant qu'il reste une série, le grand bouton la lance en plein écran ; précédent et suivant l'encadrent.
+  const todo = item.sets.findIndex(x => !x.done);
+  const side = todo >= 0 ? 'side' : '';
   const foot = h('div', { class: 'w-foot' },
-    button(t('w.prev'), () => { a.cur--; persist(); draw(); }, { icon: 'back', act: 'prev', disabled: a.cur === 0 }),
+    button(side ? '' : t('w.prev'), () => { a.cur--; persist(); draw(); }, { icon: 'back', act: 'prev', disabled: a.cur === 0, class: side, aria: t('w.prev') }),
+    side ? button(t('live.start', { n: todo + 1 }), () => goLive(), { kind: 'primary', icon: 'play', act: 'live' }) : null,
     isLast
-      ? button(t('w.finish'), finish, { kind: allDone ? 'primary' : 'ghost', icon: 'check', act: 'finish' })
-      : button(t('w.next'), () => { a.cur++; persist(); draw(); }, { kind: allDone ? 'primary' : 'ghost', icon: 'next', act: 'next', class: 'icon-right' }));
+      ? button(side ? '' : t('w.finish'), finish, { kind: allDone ? 'primary' : 'ghost', icon: 'check', act: 'finish', class: side, aria: t('w.finish') })
+      : button(side ? '' : t('w.next'), () => { a.cur++; persist(); draw(); }, { kind: allDone ? 'primary' : 'ghost', icon: 'next', act: 'next', class: `icon-right ${side}`, aria: t('w.next') }));
 
   const dock = h('div', { class: 'rest-dock', id: 'rest-dock', hidden: !a.rest, role: 'timer', 'aria-label': t('rest.label') },
     h('div', { class: 'rest-bar' }, h('span', {})),
@@ -289,8 +292,23 @@ function toggleSet(itemIndex, setIndex) {
   if (set.done) { set.done = false; persist(); draw(); return; }
   if (!(set.r > 0)) { toast(t(ex.unit === 'time' ? 'w.need_seconds' : 'w.need_reps')); document.getElementById(`r-${itemIndex}-${setIndex}`)?.focus(); return; }
   if (ex.unit === 'weight' && (set.w === null || set.w === undefined)) { toast(t('w.need_weight')); document.getElementById(`w-${itemIndex}-${setIndex}`)?.focus(); return; }
-  set.done = true;
   buzz();
+  validate(itemIndex, setIndex);
+  draw();
+}
+
+// Valide une série : ce qu'elle change pour les suivantes, puis le repos.
+function validate(itemIndex, setIndex) {
+  const a = state.active, item = a.items[itemIndex];
+  item.sets[setIndex].done = true;
+  settle(item, setIndex);
+  const lastOfAll = itemIndex === a.items.length - 1 && item.sets.every(x => x.done);
+  if (!lastOfAll) startRest(item.target.rest);
+  persist();
+}
+
+function settle(item, setIndex) {
+  const ex = EX.get(item.exId), set = item.sets[setIndex];
   // La charge validée devient celle des séries suivantes encore vides.
   for (const next of item.sets.slice(setIndex + 1)) if (!next.done && (next.w === null || next.w === undefined)) next.w = set.w;
   // Série bien trop facile ou trop dure : on ajuste la suite.
@@ -301,10 +319,6 @@ function toggleSet(itemIndex, setIndex) {
     for (const next of item.sets.slice(setIndex + 1)) if (!next.done) { next.w = adj.weight; changed = true; }
     if (changed) item.live = t(`hint.${adj.note}`, { w: weight(adj.weight) });
   }
-  const lastOfAll = itemIndex === a.items.length - 1 && item.sets.every(x => x.done);
-  if (!lastOfAll) startRest(item.target.rest);
-  persist();
-  draw();
 }
 
 function swap(itemIndex) {

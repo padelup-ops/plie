@@ -48,7 +48,7 @@ Aucune dépendance n'est nécessaire pour l'app web : `public/` se sert tel quel
 
 ```
 public/
-  index.html, css/app.css, css/duo.css (iPhone Duo), fonts/, icons/
+  index.html, css/app.css, css/duo.css (iPhone Duo), css/live.css (série en plein écran), fonts/, icons/
   js/
     core/        logique pure, testée : programme, progression, récupération, nutrition, coach, offre
     data/        153 exercices, 36 repas, schéma des muscles et du matériel
@@ -75,6 +75,27 @@ couleurs des disques d'haltérophilie pour reconnaître les séances : rouge pou
 poussée, bleu pour le tirage, jaune pour les jambes, vert pour le corps entier. Titres, boutons et
 chiffres en Big Shoulders Display, une police dessinée pour des enseignes. Le mode sombre est une
 ardoise : mêmes aplats, craie à la place de l'encre.
+
+## La série en plein écran
+
+« Lancer la série » ouvre un écran fait pour être regardé de loin, entre deux souffles :
+
+1. **Charger.** La réglette se tire du doigt, les disques glissent sur la barre (ou l'haltère grossit, la goupille descend sur la
+   machine) et une phrase dit ce que vaut cette charge : du jour, plus lourde, record possible, trop gros saut.
+2. **La série.** La barre pivote, on voit les disques de face monter et descendre au rythme choisi. Chaque répétition compte, la
+   couleur monte et change : bleu, vert à mi-chemin, jaune à deux de la fin, orange à une, rouge au bout.
+3. **Le résultat.** La série est validée et le repos part tout de suite. Un record remplit l'écran de jaune. Le compte se corrige.
+4. **Le repos.** On respire avec l'écran, et on choisit la suite : plus léger, pareil ou plus lourd.
+
+Règles à garder : **rien d'inventé**. L'iPhone ne mesure ni la barre ni le cœur : pas de vitesse, pas de pouls. Le compte vient du
+rythme (lent, normal, rapide) ou du doigt, et la courbe du résultat est l'historique de l'exercice. C'est la même séance que la liste
+(`ui/workout.js`), avec les mêmes règles : on passe de l'une à l'autre à tout moment, et l'app rouvre celle qu'on a laissée.
+
+- `js/core/live.js` : les calculs, sans dessin (rythme, couleur, phrase de charge, record, suite), testés dans `tests/live.test.js`.
+- `js/ui/live.js` : les cinq étapes et leurs boutons. `js/ui/scene.js` : le dessin sur canvas. `js/ui/sound.js` : les sons.
+- `css/live.css` : la place de chaque case, y compris sur le Duo. Le canvas lit la position des cases (`data-slot`) et s'y rend en
+  douceur : c'est ce qui fait glisser l'objet et les chiffres d'une étape à l'autre.
+- Tests et captures : `window.__carrure.live.time.rate = 5` accélère l'écran.
 
 ## iPhone Duo
 
