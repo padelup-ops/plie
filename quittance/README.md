@@ -21,7 +21,8 @@ cd quittance && xcodegen generate && open Quittance.xcodeproj
 | `Theme`, `Plaque`, `Paper`, `SlideToConfirm`, `SignaturePad`, `Fields` | Le décor et les éléments partagés. |
 | `Shot` | Le bail inventé des captures (`-shot accueil`), absent de la version publiée. |
 
-Le flux **Quittance - écrans** compile l'app, capture chaque écran (clair, sombre, très gros texte) et filme le geste.
+Le flux **Quittance - écrans** compile l'app, capture chaque écran (clair, sombre, très gros texte, petit
+iPhone) et filme le geste. Il essaie aussi l'app au doigt, du premier lancement à la quittance (`QuittanceUITests`).
 L'icône se redessine avec `tools/icon.mjs`.
 
 ## Le cœur

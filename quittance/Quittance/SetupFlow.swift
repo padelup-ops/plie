@@ -187,5 +187,5 @@ extension String {
 }
 
 enum Legal {
-    static let notice = "Quittance est un outil d'aide à la rédaction. Il ne remplace pas un conseil juridique."
+    static let notice = "Quittance est un outil d’aide à la rédaction. Il ne remplace pas un conseil juridique."
 }

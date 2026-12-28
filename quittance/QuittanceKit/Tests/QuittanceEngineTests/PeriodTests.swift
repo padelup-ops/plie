@@ -68,9 +68,9 @@ final class PeriodTests: XCTestCase {
     func testText() {
         XCTAssertEqual(december.rangeText, "du 1er au 31 décembre 2026")
         XCTAssertEqual(december.complement, "de décembre 2026")
-        XCTAssertEqual(RentPeriod(year: 2026, month: 4).complement, "d'avril 2026")
-        XCTAssertEqual(RentPeriod(year: 2026, month: 8).complement, "d'août 2026")
-        XCTAssertEqual(RentPeriod(year: 2026, month: 10).complement, "d'octobre 2026")
+        XCTAssertEqual(RentPeriod(year: 2026, month: 4).complement, "d’avril 2026")
+        XCTAssertEqual(RentPeriod(year: 2026, month: 8).complement, "d’août 2026")
+        XCTAssertEqual(RentPeriod(year: 2026, month: 10).complement, "d’octobre 2026")
         XCTAssertEqual(december.limited(from: day("2026-12-15"), to: nil)!.complement, "pour la période du 15 au 31 décembre 2026")
         XCTAssertEqual(december.limited(from: day("2026-12-31"), to: nil)!.complement, "pour la journée du 31 décembre 2026")
     }

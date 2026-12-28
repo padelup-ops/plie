@@ -14,7 +14,7 @@ struct DocumentScreen: View {
                 .safeAreaInset(edge: .bottom) {
                     VStack(spacing: 10) {
                         SendButton(document: document)
-                        Text("Par e-mail ou message, demandez d'abord son accord au locataire.")
+                        Text("Par e-mail ou message, demandez d’abord son accord au locataire.")
                             .font(.footnote)
                             .foregroundStyle(Theme.softInk)
                             .multilineTextAlignment(.center)
@@ -38,14 +38,15 @@ struct SendButton: View {
     @State private var url: URL?
 
     var body: some View {
-        Group {
-            if let url {
-                let link = ShareLink(item: url, preview: SharePreview(document.title)) {
-                    Label(document.isReceipt ? "Envoyer le reçu" : "Envoyer au locataire", systemImage: "square.and.arrow.up")
-                }
-                if filled { link.buttonStyle(FilledButtonStyle()) } else { link.buttonStyle(QuietButtonStyle()) }
-            }
+        if filled { link.buttonStyle(FilledButtonStyle()) } else { link.buttonStyle(QuietButtonStyle()) }
+    }
+
+    private var link: some View {
+        // Le bouton est là dès le départ ; il s'active quand le fichier est prêt.
+        ShareLink(item: url ?? FileManager.default.temporaryDirectory, preview: SharePreview(document.title)) {
+            Label(document.isReceipt ? "Envoyer le reçu" : "Envoyer au locataire", systemImage: "square.and.arrow.up")
         }
+        .disabled(url == nil)
         .task(id: document) { url = document.file() }
     }
 }

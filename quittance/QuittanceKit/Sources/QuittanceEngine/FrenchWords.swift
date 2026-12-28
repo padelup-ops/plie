@@ -8,7 +8,7 @@ extension Money {
         let centimes = "\(FrenchNumber.words(rest)) \(rest > 1 ? "centimes" : "centime")"
         if euros == 0, rest > 0 { return centimes }
         // « un million d'euros », mais « un million deux cents euros ».
-        let unit = euros >= 1_000_000 && euros % 1_000_000 == 0 ? "d'euros" : euros > 1 ? "euros" : "euro"
+        let unit = euros >= 1_000_000 && euros % 1_000_000 == 0 ? "d’euros" : euros > 1 ? "euros" : "euro"
         let whole = "\(FrenchNumber.words(euros)) \(unit)"
         return rest == 0 ? whole : "\(whole) et \(centimes)"
     }

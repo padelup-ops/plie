@@ -4,7 +4,8 @@ import SwiftUI
 /// La plaque émaillée du logement : son numéro dans la rue, ou une clé quand l'adresse n'en a pas.
 struct Plaque: View {
     let address: Address
-    @ScaledMetric(relativeTo: .title2) private var height: CGFloat = 46
+    @ScaledMetric(relativeTo: .title2) private var scaledHeight: CGFloat = 46
+    private var height: CGFloat { min(scaledHeight, 68) }
 
     var body: some View {
         ZStack {

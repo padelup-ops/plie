@@ -58,6 +58,6 @@ public struct RentPeriod: Hashable, Comparable, Codable, Sendable {
             return first == last ? "pour la journée du \(first.text)" : "pour la période \(rangeText)"
         }
         let vowel = "aeo".contains(monthText.first!) // avril, août, octobre
-        return (vowel ? "d'" : "de ") + monthText
+        return (vowel ? "d’" : "de ") + monthText
     }
 }

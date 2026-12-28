@@ -38,7 +38,7 @@ struct RevisionScreen: View {
             if lease.referenceQuarter == nil { lease.referenceQuarter = defaultQuarter }
         }
         .sheet(item: $letter) { DocumentScreen(document: $0) }
-        .alert("La lettre n'a pas été établie", isPresented: .init(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+        .alert("La lettre n’a pas été établie", isPresented: .init(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(problem ?? "") }
     }
@@ -50,22 +50,25 @@ struct RevisionScreen: View {
             heading("Ce que dit le bail")
             FieldGroup {
                 Toggle("Le bail prévoit une révision annuelle", isOn: .init(get: { lease.hasRevisionClause }, set: { lease.hasRevisionClause = $0 }))
+                    .tint(Theme.enamel)
                     .padding(.vertical, 8)
                 if lease.hasRevisionClause {
                     FieldDivider()
-                    DatePicker(
-                        "Date de départ", selection: .init(get: { lease.revisionAnchor.date() }, set: { lease.revisionAnchor = Day($0) }),
-                        displayedComponents: .date)
-                        .padding(.vertical, 6)
+                    FormRow("Date de départ") {
+                        DatePicker(
+                            "Date de départ", selection: .init(get: { lease.revisionAnchor.date() }, set: { lease.revisionAnchor = Day($0) }),
+                            displayedComponents: .date)
+                    }
                     FieldDivider()
-                    row("Trimestre de référence") {
-                        Picker("Trimestre de référence", selection: .init(get: { lease.referenceQuarter }, set: { lease.referenceQuarter = $0 })) {
+                    FormRow("Trimestre de départ") {
+                        Picker("Trimestre de départ", selection: .init(get: { lease.referenceQuarter }, set: { lease.referenceQuarter = $0 })) {
                             ForEach(quarters, id: \.self) { Text($0.text).tag(Optional($0)) }
                         }
+                        .fixedSize()
                     }
                 }
                 FieldDivider()
-                row("Classe énergie (DPE)") {
+                FormRow("Classe énergie (DPE)") {
                     Picker("Classe énergie (DPE)", selection: .init(get: { home.energyClass }, set: { home.energyClass = $0 })) {
                         Text("Non précisée").tag(EnergyClass?.none)
                         ForEach(EnergyClass.allCases, id: \.self) { Text($0.rawValue).tag(Optional($0)) }
@@ -73,19 +76,15 @@ struct RevisionScreen: View {
                 }
             }
             if lease.hasRevisionClause {
-                Text("Le trimestre de départ est écrit dans le bail. Sinon, prenez le dernier indice publié à la signature.")
+                Text("Les deux sont écrits dans le bail. Sinon, gardez le début du bail et le dernier indice publié à la signature.")
                     .font(.footnote).foregroundStyle(Theme.softInk)
             }
         }
     }
 
-    private func row<P: View>(_ title: String, @ViewBuilder picker: () -> P) -> some View {
-        HStack {
-            Text(title).foregroundStyle(Theme.ink)
-            Spacer()
-            picker().labelsHidden()
-        }
-        .padding(.vertical, 6)
+    private func index(_ quarter: Quarter, _ value: IndexValue) -> some View {
+        let title = "IRL du \(quarter.text)"
+        return FormRow(title) { Text(value.text).monospacedDigit().accessibilityLabel("\(title), \(value.text)") }
     }
 
     private func heading(_ text: String) -> some View {
@@ -130,9 +129,9 @@ struct RevisionScreen: View {
 
     private func text(for obstacle: RevisionOutlook.Obstacle) -> String {
         switch obstacle {
-        case .noClause: return "Sans clause de révision dans le bail, le loyer reste le même jusqu'à son terme."
+        case .noClause: return "Sans clause de révision dans le bail, le loyer reste le même jusqu’à son terme."
         case .energyClass(let energyClass):
-            return "Le logement est classé \(energyClass.rawValue). La loi interdit d'augmenter le loyer d'un logement classé F ou G."
+            return "Le logement est classé \(energyClass.rawValue). La loi interdit d’augmenter le loyer d’un logement classé F ou G."
         case .tooEarly(let day): return "La première révision est possible à partir du \(day.text)."
         case .alreadyRevised(let day): return "Le loyer a déjà été révisé cette année. Prochaine révision à partir du \(day.text)."
         }
@@ -173,29 +172,29 @@ struct RevisionScreen: View {
                     FieldDivider()
                     indexField("IRL du \(outlook.oldQuarter.text)", $manualOld)
                 } else if let revision {
-                    row("IRL du \(outlook.newQuarter.text)") { Text(revision.newIndex.text).monospacedDigit() }.padding(.vertical, 6)
+                    index(outlook.newQuarter, revision.newIndex)
                     FieldDivider()
-                    row("IRL du \(outlook.oldQuarter.text)") { Text(revision.oldIndex.text).monospacedDigit() }.padding(.vertical, 6)
+                    index(outlook.oldQuarter, revision.oldIndex)
                 }
                 FieldDivider()
-                row("À partir du loyer de") {
+                FormRow("À partir du loyer de") {
                     Picker("À partir du loyer de", selection: .init(get: { effective ?? months(outlook)[0] }, set: { effective = $0 })) {
                         ForEach(months(outlook), id: \.self) { Text($0.monthText).tag($0) }
                     }
                 }
             }
             if isPublished(outlook) {
-                Button(usesManual ? "Reprendre les indices de l'Insee" : "Saisir les indices à la main") { withAnimation { usesManual.toggle() } }
+                Button(usesManual ? "Reprendre les indices de l’Insee" : "Saisir les indices à la main") { withAnimation { usesManual.toggle() } }
                     .foregroundStyle(Theme.accent)
                     .frame(minHeight: 44)
-                Text("Indices de l'Insee relevés le \(RentIndexTable.bundled.updatedOn.text).").font(.footnote).foregroundStyle(Theme.softInk)
+                Text("Indices de l’Insee relevés le \(RentIndexTable.bundled.updatedOn.text).").font(.footnote).foregroundStyle(Theme.softInk)
             } else {
-                Text("Cet indice n'est pas encore dans l'app. Vous le trouverez sur insee.fr.").font(.footnote).foregroundStyle(Theme.softInk)
+                Text("Cet indice n’est pas encore dans l’app. Vous le trouverez sur insee.fr.").font(.footnote).foregroundStyle(Theme.softInk)
             }
             if outlook.energyClassUnknown {
                 Text("Vérifiez le DPE : un logement classé F ou G ne peut pas être révisé.").font(.headline).foregroundStyle(Theme.late)
             }
-            Text("La révision n'est pas rétroactive : elle vaut à partir de votre demande.").font(.footnote).foregroundStyle(Theme.softInk)
+            Text("La révision n’est pas rétroactive : elle vaut à partir de votre demande.").font(.footnote).foregroundStyle(Theme.softInk)
             Button("Établir la lettre") { if let revision { establish(revision, outlook) } }
                 .buttonStyle(FilledButtonStyle())
                 .disabled(revision == nil)
@@ -203,16 +202,14 @@ struct RevisionScreen: View {
     }
 
     private func indexField(_ label: String, _ text: Binding<String>) -> some View {
-        HStack {
-            Text(label).foregroundStyle(Theme.ink).accessibilityHidden(true)
-            Spacer()
+        FormRow(label) {
             TextField(label, text: text, prompt: Text("148,37"))
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
-                .frame(width: 90)
+                .frame(width: 104)
+                .accessibilityLabel(label)
         }
-        .padding(.vertical, 12)
     }
 
     /// Les prochains mois entiers à partir desquels la révision peut s'appliquer.

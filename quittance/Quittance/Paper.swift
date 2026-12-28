@@ -85,7 +85,8 @@ enum PaperImages {
         format.opaque = true
         let image = UIGraphicsImageRenderer(size: size, format: format).image { renderer in
             UIColor.white.setFill()
-            renderer.fill(CGRect(origin: .zero, size: size))
+            // Un peu plus grand : la page A4 ne tombe pas juste en pixels, et le bord resterait noir.
+            renderer.fill(CGRect(origin: .zero, size: size).insetBy(dx: -2, dy: -2))
             renderer.cgContext.translateBy(x: 0, y: size.height)
             renderer.cgContext.scaleBy(x: 1, y: -1)
             renderer.cgContext.drawPDFPage(page)
@@ -93,6 +94,11 @@ enum PaperImages {
         cache.setObject(image, forKey: pdf as NSData)
         return image
     }
+}
+
+extension Animation {
+    /// La sortie du papier.
+    static let paper = Animation.timingCurve(0.3, 0.1, 0.2, 1, duration: 1.1)
 }
 
 /// La fente d'où sort le papier. Elle reste à sa place : c'est le repère de l'écran d'accueil.
@@ -149,7 +155,7 @@ struct PrintedPaper: View {
                 (out, signed) = (1, 1)
                 return
             }
-            withAnimation(.timingCurve(0.3, 0.1, 0.2, 1, duration: 1.1)) { out = 1 }
+            withAnimation(.paper) { out = 1 }
             try? await Task.sleep(for: .seconds(1.15))
             withAnimation(.easeInOut(duration: 0.8)) { signed = 1 }
         }

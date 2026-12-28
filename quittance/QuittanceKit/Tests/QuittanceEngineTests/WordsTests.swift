@@ -22,7 +22,7 @@ final class WordsTests: XCTestCase {
             0: "zéro euro", 1: "un centime", 50: "cinquante centimes", 100: "un euro", 101: "un euro et un centime",
             200: "deux euros", 78_000: "sept cent quatre-vingts euros", 78_050: "sept cent quatre-vingts euros et cinquante centimes",
             60_691: "six cent six euros et quatre-vingt-onze centimes", 123_456: "mille deux cent trente-quatre euros et cinquante-six centimes",
-            100_000_000: "un million d'euros", 100_020_000: "un million deux cents euros", 200_000_000: "deux millions d'euros",
+            100_000_000: "un million d’euros", 100_020_000: "un million deux cents euros", 200_000_000: "deux millions d’euros",
         ]
         for (cents, words) in expected { XCTAssertEqual(Money(cents: cents).inWords, words, "\(cents)") }
     }

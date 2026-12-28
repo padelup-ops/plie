@@ -13,6 +13,8 @@ enum Theme {
     static let enamel = dynamic(0x1A3F8F, 0x2F5DBD)
     /// Le bleu quand il écrit ou dessine sur le fond, au lieu de le remplir.
     static let accent = dynamic(0x1A3F8F, 0x8FB2F5)
+    /// Le rail où l'on glisse.
+    static let track = dynamic(0xC4CDDD, 0x22314D)
     static let paid = dynamic(0x1B6B43, 0x63C893)
     static let late = dynamic(0xA83A17, 0xF29A72)
     static let slot = dynamic(0x1C2329, 0x000000)

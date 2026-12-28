@@ -19,7 +19,7 @@ struct QuittanceApp: App {
             container = try QuittanceStore.container()
         } catch {
             // Continuer sans stockage ferait perdre des quittances sans le dire.
-            fatalError("Le stockage de l'app ne s'ouvre pas : \(error)")
+            fatalError("Le stockage de l’app ne s’ouvre pas : \(error)")
         }
     }
 

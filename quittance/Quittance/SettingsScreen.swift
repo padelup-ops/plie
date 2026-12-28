@@ -27,15 +27,17 @@ struct SettingsScreen: View {
                         if let step = lease.rentStep(on: Today.day) {
                             link("Loyer et charges", (step.rent + step.charges).text, .rent)
                         }
-                        link("Révision du loyer", "Avec l'indice IRL", .revision)
+                        link("Révision du loyer", "Avec l’indice IRL", .revision)
                     }
                 } header: { heading("Logement") }
+                .listRowBackground(Theme.surface)
                 Section {
                     if let landlord = home.landlord {
                         link("Nom et adresse", landlord.name, .landlord)
                         link("Signature", landlord.signature == nil ? "À dessiner" : "Enregistrée", .signature)
                     }
                 } header: { heading("Bailleur") }
+                .listRowBackground(Theme.surface)
                 Section {
                     ForEach(homes.filter { $0 !== home }) { other in
                         Button {
@@ -50,11 +52,13 @@ struct SettingsScreen: View {
                     }
                     Button("Ajouter un logement", systemImage: "plus") { addsHome = true }
                 } header: { heading("Autres logements") }
+                .listRowBackground(Theme.surface)
                 Section {
                     ForEach(Help.all, id: \.question) { help in
                         DisclosureGroup(help.question) { Text(help.answer).foregroundStyle(Theme.softInk) }
                     }
                 } header: { heading("Aide") } footer: { Text(Legal.notice + " Vos données restent sur cet iPhone.") }
+                .listRowBackground(Theme.surface)
             }
             .plainGround()
             .navigationTitle("Réglages")
@@ -118,13 +122,13 @@ extension View {
 
 private enum Help {
     static let all: [(question: String, answer: String)] = [
-        ("Quittance ou reçu ?", "La quittance prouve que tout le mois est payé. S'il manque une partie, la loi demande un reçu. L'app choisit "
+        ("Quittance ou reçu ?", "La quittance prouve que tout le mois est payé. S’il manque une partie, la loi demande un reçu. L’app choisit "
             + "selon ce que vous avez noté."),
         ("Suis-je obligé de donner une quittance ?", "Oui, si le locataire la demande, et toujours gratuitement (article 21 de la loi du "
             + "6 juillet 1989)."),
-        ("Puis-je l'envoyer par e-mail ?", "Oui, avec l'accord exprès du locataire. Gardez une trace écrite de cet accord."),
+        ("Puis-je l’envoyer par e-mail ?", "Oui, avec l’accord exprès du locataire. Gardez une trace écrite de cet accord."),
         ("Combien de temps la garder ?", "Le locataire garde ses quittances trois ans. Gardez votre exemplaire aussi longtemps."),
-        ("Et si je change d'iPhone ?", "Les données suivent la sauvegarde de votre iPhone, sur iCloud ou sur un ordinateur."),
+        ("Et si je change d’iPhone ?", "Les données suivent la sauvegarde de votre iPhone, sur iCloud ou sur un ordinateur."),
     ]
 }
 
@@ -155,7 +159,7 @@ private struct HomeEditor: View {
         }
         .confirmationDialog("Supprimer ce logement ?", isPresented: $asksDeletion, titleVisibility: .visible) {
             Button("Supprimer le logement et ses quittances", role: .destructive, action: delete)
-        } message: { Text("Le bail, les versements et tous les documents seront effacés. Envoyez-vous d'abord ceux à garder.") }
+        } message: { Text("Le bail, les versements et tous les documents seront effacés. Envoyez-vous d’abord ceux à garder.") }
     }
 }
 
@@ -184,10 +188,10 @@ private struct LeaseEditor: View {
             FieldGroup { TenantFields(tenants: $tenants) }
             LeaseFields(draft: $draft)
             FieldGroup {
-                Toggle("Le locataire part", isOn: $hasEnded.animation()).padding(.vertical, 8)
+                Toggle("Le locataire part", isOn: $hasEnded.animation()).tint(Theme.enamel).padding(.vertical, 8)
                 if hasEnded {
                     FieldDivider()
-                    DatePicker("Dernier jour", selection: $end, in: draft.start..., displayedComponents: .date).padding(.vertical, 6)
+                    FormRow("Dernier jour") { DatePicker("Dernier jour", selection: $end, in: draft.start..., displayedComponents: .date) }
                 }
             }
             if hasEnded {

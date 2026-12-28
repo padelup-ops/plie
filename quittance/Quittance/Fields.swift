@@ -19,6 +19,31 @@ struct FieldDivider: View {
     var body: some View { Divider().overlay(Theme.line) }
 }
 
+/// Un nom et sa valeur : côte à côte, ou l'un sous l'autre quand le texte est très grand.
+struct FormRow<Value: View>: View {
+    let title: String
+    let value: Value
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    init(_ title: String, @ViewBuilder value: () -> Value) {
+        self.title = title
+        self.value = value()
+    }
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 12))
+        layout {
+            // La valeur porte déjà ce nom pour VoiceOver.
+            Text(title).foregroundStyle(Theme.ink).accessibilityHidden(true)
+            if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+            value.labelsHidden()
+        }
+        .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+        .padding(.vertical, 6)
+    }
+}
+
 /// Un champ avec son nom toujours visible au-dessus.
 struct LabeledField: View {
     let label: String
@@ -51,36 +76,40 @@ struct AmountField: View {
         _text = text
     }
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     private var isWrong: Bool { !text.isEmpty && Money(typed: text) == nil }
 
     var body: some View {
-        HStack(spacing: 12) {
-            Text(label).foregroundStyle(Theme.ink).accessibilityHidden(true)
-            Spacer(minLength: 0)
-            TextField(label, text: $text, prompt: Text("0"))
-                .keyboardType(.decimalPad)
-                .multilineTextAlignment(.trailing)
-                .monospacedDigit()
-                .foregroundStyle(isWrong ? Theme.late : Theme.ink)
-                .frame(width: 96)
-                .accessibilityLabel("\(label), en euros")
-            Text("€").foregroundStyle(Theme.softInk).accessibilityHidden(true)
+        FormRow(label) {
+            HStack(spacing: 8) {
+                TextField(label, text: $text, prompt: Text("0"))
+                    .keyboardType(.decimalPad)
+                    .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
+                    .monospacedDigit()
+                    .foregroundStyle(isWrong ? Theme.late : Theme.ink)
+                    .frame(width: typeSize.isAccessibilitySize ? nil : 104)
+                    .accessibilityLabel("\(label), en euros")
+                Text("€").foregroundStyle(Theme.softInk).accessibilityHidden(true)
+            }
         }
-        .padding(.vertical, 12)
     }
 }
 
 struct AddressFields: View {
     @Binding var address: Address
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 14))
         LabeledField("Numéro et rue", text: $address.street, multiline: true).textContentType(.fullStreetAddress)
         FieldDivider()
-        HStack(spacing: 14) {
+        layout {
             LabeledField("Code postal", text: $address.postalCode)
                 .textContentType(.postalCode)
                 .keyboardType(.numberPad)
-                .frame(width: 100)
+                .frame(width: typeSize.isAccessibilitySize ? nil : 100)
             LabeledField("Ville", text: $address.city).textContentType(.addressCity)
         }
     }
@@ -153,7 +182,9 @@ struct RentFields: View {
             : "Forfait : le montant est fixe, sans régularisation.")
             .font(.footnote).foregroundStyle(Theme.softInk)
         FieldGroup {
-            Toggle("L'aide au logement m'est versée directement", isOn: $draft.receivesAid.animation()).padding(.vertical, 8)
+            Toggle("L’aide au logement m’est versée directement", isOn: $draft.receivesAid.animation())
+                .tint(Theme.enamel)
+                .padding(.vertical, 8)
             if draft.receivesAid {
                 FieldDivider()
                 AmountField("Aide chaque mois", text: $draft.aid)
@@ -178,29 +209,21 @@ struct LeaseFields: View {
 
     var body: some View {
         FieldGroup {
-            DatePicker("Début du bail", selection: $draft.start, displayedComponents: .date).padding(.vertical, 6)
+            FormRow("Début du bail") { DatePicker("Début du bail", selection: $draft.start, displayedComponents: .date) }
             FieldDivider()
-            HStack {
-                Text("Loyer attendu le").foregroundStyle(Theme.ink)
-                Spacer()
+            FormRow("Loyer attendu le") {
                 Picker("Loyer attendu le", selection: $draft.dueDay) {
                     ForEach(1...31, id: \.self) { Text($0 == 1 ? "1er du mois" : "\($0) du mois").tag($0) }
                 }
-                .labelsHidden()
             }
-            .padding(.vertical, 6)
             FieldDivider()
-            HStack {
-                Text("Type de bail").foregroundStyle(Theme.ink)
-                Spacer()
+            FormRow("Type de bail") {
                 Picker("Type de bail", selection: $draft.years) {
                     Text("Vide, 3 ans").tag(3)
                     Text("Meublé, 1 an").tag(1)
                     Text("Société, 6 ans").tag(6)
                 }
-                .labelsHidden()
             }
-            .padding(.vertical, 6)
         }
     }
 }
@@ -217,7 +240,8 @@ struct FormTitle: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.plate(.largeTitle)).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
+            // Le point d'interrogation ne passe jamais seul à la ligne.
+            Text(title.replacingOccurrences(of: " ?", with: "\u{00A0}?")).font(.plate(.largeTitle)).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
             if let text { Text(text).foregroundStyle(Theme.softInk) }
         }
     }

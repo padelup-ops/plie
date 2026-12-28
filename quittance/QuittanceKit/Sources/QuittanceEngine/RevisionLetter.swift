@@ -49,9 +49,9 @@ public struct RevisionLetter: Hashable, Codable, Sendable {
     public var introduction: [String] {
         [
             "Vous êtes locataire du logement situé \(home.oneLine), selon un bail ayant pris effet le \(leaseStart.text).",
-            "Ce bail prévoit la révision du loyer chaque année. En application de cette clause et de l'article 17-1 de la loi "
-                + "n° 89-462 du 6 juillet 1989, je vous demande de prendre en compte la révision suivante, calculée avec l'indice de "
-                + "référence des loyers (IRL) publié par l'Insee.",
+            "Ce bail prévoit la révision du loyer chaque année. En application de cette clause et de l’article 17-1 de la loi "
+                + "n° 89-462 du 6 juillet 1989, je vous demande de prendre en compte la révision suivante, calculée avec l’indice de "
+                + "référence des loyers (IRL) publié par l’Insee.",
         ]
     }
 
@@ -75,7 +75,7 @@ public struct RevisionLetter: Hashable, Codable, Sendable {
             let kind = chargesKind == .provision ? "la provision pour charges" : "le forfait de charges"
             amount += ". Avec \(kind) de \(charges.text), le total à régler chaque mois sera de \((revision.newRent + charges).text)"
         }
-        return [amount + ".", "Je vous prie d'agréer, Madame, Monsieur, l'expression de mes salutations distinguées."]
+        return [amount + ".", "Je vous prie d’agréer, Madame, Monsieur, l’expression de mes salutations distinguées."]
     }
 
     public var placeAndDate: String { "Fait à \(issuedIn), le \(issuedOn.text)" }

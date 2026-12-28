@@ -37,7 +37,9 @@ struct PaymentSheet: View {
                     }
                     outcome
                     FieldGroup {
-                        DatePicker("Reçu le", selection: $date, in: ...today.date(), displayedComponents: .date).padding(.vertical, 6)
+                        FormRow("Reçu le") {
+                            DatePicker("Reçu le", selection: $date, in: ...today.date(), displayedComponents: .date)
+                        }
                         FieldDivider()
                         AmountField("Aide au logement versée au bailleur ce mois-ci", text: $aid)
                     }
@@ -55,10 +57,10 @@ struct PaymentSheet: View {
                     .padding(.vertical, 12)
                     .background(Theme.ground)
             }
-            .navigationTitle(month.monthText)
+            .navigationTitle(month.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } } }
-            .alert("Le versement n'a pas été noté", isPresented: .init(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+            .alert("Le versement n’a pas été noté", isPresented: .init(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: { Text(problem ?? "") }
         }
@@ -120,8 +122,10 @@ struct PaymentSheet: View {
             return
         }
         // Le versement est noté. S'il manque une information, l'accueil proposera d'établir le document ensuite.
-        willIssue()
-        _ = try? lease.issueDocument(for: month, on: max(today, Day(date)))
+        withAnimation(.paper) {
+            willIssue()
+            _ = try? lease.issueDocument(for: month, on: max(today, Day(date)))
+        }
         try? lease.modelContext?.save()
         dismiss()
     }

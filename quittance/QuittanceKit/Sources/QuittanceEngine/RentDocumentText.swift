@@ -30,12 +30,12 @@ extension RentDocument {
             // La somme reçue est le total ; la phrase dit qui en a payé quoi.
             let share = amount > .zero ? "\(amount.text) versés par \(tenants.frenchList) et " : ""
             return start + "la somme de \(due.total.text) (\(due.total.inWords)) au titre \(subject), dont \(share)"
-                + "\(min(due.housingAid, due.total).text) d'aide au logement versée directement au bailleur, et en donne quittance, \(end)"
+                + "\(min(due.housingAid, due.total).text) d’aide au logement versée directement au bailleur, et en donne quittance, \(end)"
         case .quittance:
             return start + "de \(tenants.frenchList) la somme de \(amount.text) (\(amount.inWords)), au titre \(subject), "
                 + "et en donne quittance, \(end)"
         case .recu:
-            let aid = hasAid ? "en plus de l'aide au logement de \(due.housingAid.text) versée directement au bailleur, " : ""
+            let aid = hasAid ? "en plus de l’aide au logement de \(due.housingAid.text) versée directement au bailleur, " : ""
             return start + "de \(tenants.frenchList) la somme de \(amount.text) (\(amount.inWords)), à titre de paiement partiel "
                 + "\(subject), \(aid)\(end)"
         }
@@ -64,7 +64,7 @@ extension RentDocument {
 
     /// « Date du paiement : 5 décembre 2026 », ou le détail quand le mois a été payé en plusieurs fois.
     public var paymentDates: String {
-        guard let first = payments.first else { return "Loyer réglé en totalité par l'aide au logement." }
+        guard let first = payments.first else { return "Loyer réglé en totalité par l’aide au logement." }
         let whose = hasAid ? " du locataire" : ""
         guard payments.count > 1 else { return "Date du paiement\(whose) : \(first.day.text)" }
         return "Dates des paiements\(whose) : " + payments.map { "\($0.day.text) (\($0.amount.text))" }.frenchList

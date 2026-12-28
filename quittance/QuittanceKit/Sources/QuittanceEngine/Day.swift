@@ -70,7 +70,7 @@ public struct Day: Hashable, Comparable, Codable, Sendable {
         let container = try decoder.singleValueContainer()
         let text = try container.decode(String.self)
         guard let day = Day(iso: text) else {
-            throw DecodingError.dataCorruptedError(in: container, debugDescription: "« \(text) » n'est pas une date AAAA-MM-JJ")
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "« \(text) » n’est pas une date AAAA-MM-JJ")
         }
         self = day
     }

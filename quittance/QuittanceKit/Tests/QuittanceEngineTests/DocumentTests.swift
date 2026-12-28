@@ -97,7 +97,7 @@ final class DocumentTests: XCTestCase {
         XCTAssertEqual(
             plain(quittance.statement),
             "Je soussigné(e) Dominique Bernard, bailleur, reconnais avoir reçu la somme de 650,00 € (six cent cinquante euros) au titre "
-                + "du loyer et des charges de décembre 2026, dont 450,00 € versés par Camille Martin et 200,00 € d'aide au logement versée "
+                + "du loyer et des charges de décembre 2026, dont 450,00 € versés par Camille Martin et 200,00 € d’aide au logement versée "
                 + "directement au bailleur, et en donne quittance, sous réserve de tous mes droits.")
     }
 
@@ -112,7 +112,7 @@ final class DocumentTests: XCTestCase {
         ])
         XCTAssertEqual(
             receipt.rows.map { plain($0.value) }, ["600,00 €", "50,00 €", "650,00 €", "200,00 €", "450,00 €", "300,00 €", "150,00 €"])
-        XCTAssertTrue(plain(receipt.statement).contains("en plus de l'aide au logement de 200,00 € versée directement au bailleur"))
+        XCTAssertTrue(plain(receipt.statement).contains("en plus de l’aide au logement de 200,00 € versée directement au bailleur"))
     }
 
     func testNoAidLineWithoutAid() throws {
@@ -128,8 +128,8 @@ final class DocumentTests: XCTestCase {
         XCTAssertThrowsError(try document(due: aided, payments: []))
         let full = try document(due: aided.with(housingAid: euros(700)), payments: [])
         XCTAssertEqual(full.kind, .quittance)
-        XCTAssertEqual(full.paymentDates, "Loyer réglé en totalité par l'aide au logement.")
-        XCTAssertTrue(plain(full.statement).contains("dont 650,00 € d'aide au logement"))
+        XCTAssertEqual(full.paymentDates, "Loyer réglé en totalité par l’aide au logement.")
+        XCTAssertTrue(plain(full.statement).contains("dont 650,00 € d’aide au logement"))
     }
 
     func testAidIsNotProposedForAPartialMonth() {

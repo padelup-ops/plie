@@ -1,5 +1,5 @@
-# QUITTANCE (dossier quittance) : compile l'app pour le simulateur, capture ses écrans (clair, sombre, très gros texte) et filme
-# le geste « loyer reçu ». Ne touche ni à la signature ni à App Store Connect. Tout se télécharge en bas de la page du flux.
+# QUITTANCE (dossier quittance) : compile l'app pour le simulateur, capture ses écrans (clair, sombre, très gros texte, petit
+# iPhone), filme le geste « loyer reçu », et essaie l'app au doigt, du premier lancement à la quittance. Ne touche ni à la signature ni à App Store Connect. Tout se télécharge en bas de la page du flux.
 # Le bail montré est inventé (Shot.swift).
 name: Quittance - écrans
 
@@ -20,7 +20,7 @@ jobs:
   ecrans:
     # Un Mac Intel : ceux à puce Apple sont souvent tous pris, et GitHub abandonne au bout de 15 minutes.
     runs-on: macos-26-intel
-    timeout-minutes: 60
+    timeout-minutes: 80
     permissions:
       contents: read
     steps:
@@ -32,8 +32,8 @@ jobs:
           mkdir -p captures
           cd quittance && xcodegen generate && cd ..
           set -o pipefail
-          xcodebuild build -project quittance/Quittance.xcodeproj -scheme Quittance -configuration Debug -sdk iphonesimulator \
-            -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGNING_ALLOWED=NO ARCHS="$(uname -m)" \
+          xcodebuild build-for-testing -project quittance/Quittance.xcodeproj -scheme Quittance -configuration Debug -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGN_IDENTITY=- ARCHS="$(uname -m)" \
             -IDEBuildingContinueBuildingAfterErrors=YES 2>&1 | tee build.log | grep -E "BUILD (SUCCEEDED|FAILED)" || true
           grep -E "(error|warning):" build.log | grep -E "quittance/|error:" | sed "s#$PWD/##g" | sort -u | cut -c1-400 | tee captures/remarques.txt || true
           grep -q "BUILD SUCCEEDED" build.log
@@ -58,17 +58,21 @@ jobs:
             for S in "$@"; do
               xcrun simctl terminate "$UDID" $BID 2>/dev/null || true
               xcrun simctl launch "$UDID" $BID -AppleLanguages "(fr)" -AppleLocale fr_FR -shot "$S" >/dev/null
-              sleep 7
-              xcrun simctl io "$UDID" screenshot "captures/$P-$S.png" >/dev/null 2>&1
+              # Une image presque vide pèse très peu : l'app n'a pas fini de s'ouvrir.
+              for ESSAI in 1 2 3 4; do
+                sleep 6
+                xcrun simctl io "$UDID" screenshot "captures/$P-$S.png" >/dev/null 2>&1
+                [ "$(stat -f %z "captures/$P-$S.png")" -gt 100000 ] && break
+              done
             done
           }
-          xcrun simctl launch "$UDID" $BID -AppleLanguages "(fr)" -shot accueil >/dev/null; sleep 40
-          shoot clair bienvenue logement loyer signature accueil paye recu aide versement document reglages bail revision
+          xcrun simctl launch "$UDID" $BID -AppleLanguages "(fr)" -shot accueil >/dev/null; sleep 60
+          shoot clair accueil paye recu aide versement document reglages bail revision bienvenue logement loyer signature
           xcrun simctl ui "$UDID" appearance dark
-          shoot sombre accueil paye recu reglages revision loyer
+          shoot sombre accueil paye recu reglages revision
           xcrun simctl ui "$UDID" appearance light
           xcrun simctl ui "$UDID" content_size accessibility-extra-large
-          shoot grand accueil versement loyer reglages revision
+          shoot grand accueil paye versement loyer revision
           xcrun simctl ui "$UDID" content_size large
           xcrun simctl terminate "$UDID" $BID || true
           xcrun simctl io "$UDID" recordVideo --codec h264 -f captures/film.mp4 & REC=$!
@@ -78,6 +82,35 @@ jobs:
           kill -INT $REC; wait $REC || true
           ls "$HOME"/Library/Logs/DiagnosticReports/Quittance*.ips 2>/dev/null | head -1 | while read R; do head -c 20000 "$R" > captures/plantage.txt; done
           test ! -e captures/plantage.txt
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          echo "RUNTIME=${PICK% *}" >> "$GITHUB_ENV"
+      - name: Essai du premier lancement à la quittance
+        run: |
+          xcrun simctl uninstall "$UDID" com.padelup.quittance
+          xcodebuild test-without-building -project quittance/Quittance.xcodeproj -scheme Quittance -destination "id=$UDID" \
+            -derivedDataPath build -resultBundlePath essai.xcresult ARCHS="$(uname -m)" > essai.log 2>&1 || ECHEC=1
+          grep -E "error:|Test Case|Executed" essai.log | sort -u | tail -20
+          xcrun xcresulttool export attachments --path essai.xcresult --output-path captures/essai >/dev/null 2>&1 || true
+          test -z "$ECHEC"
+      - name: Petit iPhone
+        if: always() && env.UDID != ''
+        run: |
+          xcrun simctl shutdown "$UDID" || true
+          TYPE=$(xcrun simctl list -j runtimes | python3 -c "
+          import json, os, sys
+          for r in json.load(sys.stdin)['runtimes']:
+              if r['identifier'] == os.environ['RUNTIME']:
+                  print(next((d['identifier'] for d in r['supportedDeviceTypes'] if 'iPhone SE' in d['name'] and '3rd' in d['name']), ''))")
+          test -n "$TYPE" || { echo "pas d'iPhone SE sur ce Mac"; exit 0; }
+          SE=$(xcrun simctl create QuittanceSE "$TYPE" "$RUNTIME")
+          xcrun simctl boot "$SE" && xcrun simctl bootstatus "$SE" -b >/dev/null
+          xcrun simctl install "$SE" "$(find build -name Quittance.app -path "*iphonesimulator*" | head -1)"
+          for S in accueil accueil paye versement loyer signature; do
+            xcrun simctl terminate "$SE" com.padelup.quittance 2>/dev/null || true
+            xcrun simctl launch "$SE" com.padelup.quittance -AppleLanguages "(fr)" -AppleLocale fr_FR -shot $S >/dev/null
+            sleep 15
+            xcrun simctl io "$SE" screenshot "captures/petit-$S.png" >/dev/null 2>&1
+          done
       - name: Garder les captures
         if: always()
         uses: actions/upload-artifact@v4

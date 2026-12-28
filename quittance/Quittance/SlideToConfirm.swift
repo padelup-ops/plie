@@ -8,7 +8,8 @@ struct SlideToConfirm: View {
 
     @State private var offset: CGFloat = 0
     @State private var done = false
-    @ScaledMetric(relativeTo: .headline) private var height: CGFloat = 64
+    @ScaledMetric(relativeTo: .headline) private var scaledHeight: CGFloat = 64
+    private var height: CGFloat { min(scaledHeight, 92) }
     private let inset: CGFloat = 6
 
     var body: some View {
@@ -17,24 +18,27 @@ struct SlideToConfirm: View {
             let travel = max(proxy.size.width - knob - 2 * inset, 1)
             let progress = offset / travel
             ZStack(alignment: .leading) {
-                Capsule().fill(Theme.enamel.opacity(0.16))
+                Capsule().fill(Theme.track)
                 Capsule().fill(Theme.enamel).frame(width: offset + knob + 2 * inset)
                 Text(title)
                     .font(.headline)
                     .foregroundStyle(Theme.accent)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .padding(.leading, knob + 2 * inset)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.6)
+                    .multilineTextAlignment(.center)
+                    .padding(.leading, knob + 3 * inset)
                     .padding(.trailing, 16)
                     .frame(maxWidth: .infinity)
                     .opacity(1 - progress * 1.6)
-                Image(systemName: progress > 0.85 ? "checkmark" : "chevron.right.2")
-                    .font(.system(size: knob * 0.38, weight: .bold))
-                    .foregroundStyle(Theme.enamel)
-                    .contentTransition(.symbolEffect(.replace))
-                    .frame(width: knob, height: knob)
-                    .background(.white, in: .circle)
-                    .offset(x: inset + offset)
+                ZStack {
+                    Image(systemName: "chevron.right.2").opacity(progress > 0.85 ? 0 : 1)
+                    Image(systemName: "checkmark").opacity(progress > 0.85 ? 1 : 0)
+                }
+                .font(.system(size: knob * 0.38, weight: .bold))
+                .foregroundStyle(Theme.enamel)
+                .frame(width: knob, height: knob)
+                .background(.white, in: .circle)
+                .offset(x: inset + offset)
             }
             .contentShape(.capsule)
             .gesture(
@@ -72,7 +76,8 @@ struct SlideToConfirm: View {
         Task {
             try? await Task.sleep(for: .seconds(0.25))
             action()
-            // Si le bouton est encore là (il reste une somme due), il redevient utilisable.
+            // S'il est encore là (le document n'a pas pu être établi), il redevient utilisable.
+            try? await Task.sleep(for: .seconds(0.6))
             withAnimation { offset = 0 }
             done = false
         }

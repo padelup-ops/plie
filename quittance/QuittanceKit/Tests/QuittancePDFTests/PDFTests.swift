@@ -51,7 +51,7 @@ final class PDFTests: XCTestCase {
     func testCrowdedPageStillFits() throws {
         let document = Samples.crowded
         let scale = DocumentPDF.scale { DocumentPDF.draw(document, on: $0) }
-        XCTAssertTrue(DocumentPDF.draw(document, on: PageCanvas(scale: scale, context: nil)), "déborde à l'échelle \(scale)")
+        XCTAssertTrue(DocumentPDF.draw(document, on: PageCanvas(scale: scale, context: nil)), "déborde à l’échelle \(scale)")
         XCTAssertGreaterThan(scale, 0.7, "le texte devient trop petit pour être lu")
         let text = try text(DocumentPDF.data(for: document))
         assert(text, contains: document.tenants + ["annule tous les reçus"])
