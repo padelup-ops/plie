@@ -29,7 +29,7 @@ GOOGLE_PLAY = ""
 # L'adresse de contact, la même que sur les sites des autres apps du dépôt.
 CONTACT = "hfreecsapple@gmail.com"
 
-UPDATED = {"en": "December 27, 2026", "fr": "27 décembre 2026"}
+UPDATED = {"en": "December 28, 2026", "fr": "28 décembre 2026"}
 
 # Les abonnements d'exemple de l'app (lib/store.dart) : service, nom, prix en centimes, jour du mois.
 EXAMPLES = [
@@ -45,10 +45,10 @@ T = {
     "en": {
         "title": "Subflip — Your subscriptions on one calendar",
         "description": "See what’s due next and what’s left to pay this month. A spiral calendar for every "
-        "subscription you pay for, on iPhone and Android.",
+        "subscription you pay for, on iPhone.",
         "h1": "Your subscriptions<br>on one calendar",
         "lead": "See what’s due next and what’s left to pay this month.",
-        "soon": "Coming soon on iPhone and Android",
+        "soon": "Coming soon on iPhone",
         "stage": "A spiral calendar. Each subscription sits on its billing day, and the amount above it is "
         "what’s left to pay this month. Turn the page to see the next month.",
         "prev": "Previous month",
@@ -83,10 +83,10 @@ T = {
     "fr": {
         "title": "Subflip — Vos abonnements sur un seul calendrier",
         "description": "Voyez ce qui arrive et ce qu’il reste à payer ce mois-ci. Un calendrier à spirale pour "
-        "tous vos abonnements, sur iPhone et Android.",
+        "tous vos abonnements, sur iPhone.",
         "h1": "Vos abonnements<br>sur un seul calendrier",
         "lead": "Voyez ce qui arrive et ce qu’il reste à payer ce mois-ci.",
-        "soon": "Bientôt sur iPhone et Android",
+        "soon": "Bientôt sur iPhone",
         "stage": "Un calendrier à spirale. Chaque abonnement est posé sur le jour de son prélèvement, et le montant "
         "au-dessus est ce qu’il reste à payer ce mois-ci. Tournez la page pour voir le mois suivant.",
         "prev": "Mois précédent",
@@ -134,19 +134,30 @@ PRIVACY = {
                                 "change or delete them at any time in the app; deleting the app deletes them all.",
                                 "A card label is a brand and, if you like, its last four digits, to tell your cards "
                                 "apart. Subflip never asks for a full card number and cannot charge a card.",
-                                "If you back up your phone with Apple’s or Google’s backup service, the app’s data "
-                                "is part of that backup, under your own account. We have no access to it."]),
+                                "If you back up your phone with Apple’s backup service, the app’s data "
+                                "is part of that backup, under your own account. We have no access to it.",
+                                "You can also copy your list out of the app, from the settings. It goes to your "
+                                "phone’s clipboard, and where you paste it is up to you."]),
+            ("A bank statement you paste", ["To find what you already pay for, you can paste the lines of a bank "
+                                            "statement. The app looks for the services it knows on your phone "
+                                            "itself, sends the text nowhere and does not keep it. Only the "
+                                            "subscriptions you approve are saved."]),
+            ("Motion", ["On one screen, coins roll when you tilt your phone. The app reads the phone’s tilt only "
+                        "while that screen is open, and does not record it."]),
+            ("Writing to us", ["The feedback page prepares a message in your own email app: what you wrote, plus the "
+                               "app’s version, your phone’s model and system, your language and your currency, all "
+                               "shown before you send. Nothing leaves until you press send, and we use your "
+                               "message only to answer you."]),
             ("Reminders", ["Payment reminders are notifications that the app schedules on your phone. No server "
                            "sends them, and nothing leaves the phone. You can turn them off in the app or in your "
                            "phone’s settings."]),
             ("Widgets", ["The Home Screen widgets read a short summary that the app keeps on the phone. It is not "
                          "shared with other apps and never leaves the device."]),
-            ("Purchases", ["Subflip Pro is a one-time purchase handled by the App Store or Google Play. Apple or "
-                           "Google processes the payment: we receive no payment details and no information about "
+            ("Purchases", ["Subflip Pro is a one-time purchase handled by the App Store. Apple "
+                           "processes the payment: we receive no payment details and no information about "
                            "you. The app only learns whether the purchase is owned."]),
             ("Services and logos", ["The services you can pick are built into the app. Subflip does not connect to "
-                                    "them, does not ask for their passwords and does not read your bank "
-                                    "transactions: you enter each subscription yourself."]),
+                                    "them, does not ask for their passwords and never connects to your bank."]),
             ("This website", ["This site uses no cookies, no analytics and no third-party content. Like any "
                               "website, its host processes technical data such as IP addresses to deliver the "
                               "pages."]),
@@ -171,20 +182,31 @@ PRIVACY = {
                                        "Un repère de carte, c’est une marque et, si vous voulez, ses quatre "
                                        "derniers chiffres, pour distinguer vos cartes. Subflip ne demande jamais un "
                                        "numéro entier et ne peut rien débiter.",
-                                       "Si vous sauvegardez votre téléphone avec le service d’Apple ou de Google, "
+                                       "Si vous sauvegardez votre téléphone avec le service d’Apple, "
                                        "les données de l’app font partie de cette sauvegarde, sous votre propre "
-                                       "compte. Nous n’y avons aucun accès."]),
+                                       "compte. Nous n’y avons aucun accès.",
+                                       "Vous pouvez aussi copier votre liste hors de l’app, depuis les réglages. Elle "
+                                       "va dans le presse-papiers du téléphone, et vous la collez où vous voulez."]),
+            ("Un relevé que vous collez", ["Pour trouver ce que vous payez déjà, vous pouvez coller les lignes d’un "
+                                           "relevé bancaire. L’app y cherche les services qu’elle connaît sur le "
+                                           "téléphone même, n’envoie le texte nulle part et ne le garde pas. Seuls "
+                                           "les abonnements que vous acceptez sont enregistrés."]),
+            ("Mouvement", ["Sur un écran, des pièces roulent quand vous penchez le téléphone. L’app lit "
+                           "l’inclinaison seulement pendant que cet écran est ouvert, et ne l’enregistre pas."]),
+            ("Nous écrire", ["La page « Votre avis » prépare un message dans votre propre app de courriel : ce que "
+                             "vous avez écrit, avec la version de l’app, le modèle et le système du téléphone, votre "
+                             "langue et votre devise, le tout montré avant l’envoi. Rien ne part avant que vous "
+                             "n’appuyiez sur envoyer, et votre message ne sert qu’à vous répondre."]),
             ("Rappels", ["Les rappels de paiement sont des notifications que l’app programme sur votre téléphone. "
                          "Aucun serveur ne les envoie, et rien ne quitte le téléphone. Vous pouvez les couper dans "
                          "l’app ou dans les réglages du téléphone."]),
             ("Widgets", ["Les widgets de l’écran d’accueil lisent un court résumé que l’app garde sur le "
                          "téléphone. Il n’est pas partagé avec d’autres apps et ne quitte jamais l’appareil."]),
-            ("Achats", ["Subflip Pro est un achat unique géré par l’App Store ou Google Play. Apple ou Google "
+            ("Achats", ["Subflip Pro est un achat unique géré par l’App Store. Apple "
                         "traite le paiement : nous ne recevons ni coordonnées de paiement ni information sur vous. "
                         "L’app apprend seulement si l’achat est acquis."]),
             ("Services et logos", ["Les services proposés sont intégrés à l’app. Subflip ne s’y connecte pas, ne "
-                                   "demande pas leurs mots de passe et ne lit pas vos opérations bancaires : c’est "
-                                   "vous qui saisissez chaque abonnement."]),
+                                   "demande pas leurs mots de passe et ne se connecte jamais à votre banque."]),
             ("Ce site", ["Ce site n’utilise ni cookies, ni mesure d’audience, ni contenu tiers. Comme pour tout "
                          "site, son hébergeur traite des données techniques, dont l’adresse IP, pour servir les "
                          "pages."]),
@@ -203,26 +225,34 @@ SUPPORT = {
         "intro": "Answers to the most common questions. If yours is not here, write to us.",
         "sections": [
             ("Add a subscription", ["Tap “+”, or tap a day on the calendar. Pick a service from the list or type "
-                                    "any name, then set the price, how often it is billed and the billing date."]),
-            ("Change or delete one", ["Tap the payment in the list to open it. To see every subscription, tap ⓘ "
-                                      "then “All subscriptions”."]),
-            ("Turn the page", ["Use the arrows or swipe the calendar. Tap the name of the month to come back to "
-                               "today."]),
-            ("Payment reminders", ["Tap ⓘ, turn on “Payment reminders”, then choose how long before the payment "
-                                   "and at what time. If nothing arrives, check that notifications are allowed for "
-                                   "Subflip in your phone’s settings."]),
+                                    "any name, enter the price, then tap the underlined words to change how often "
+                                    "it is billed, the date and the rest."]),
+            ("Find what you already pay for", ["Copy the lines of a bank statement, tap “+”, then “Find what you "
+                                               "already pay for”, and paste them. Subflip reads them on your phone "
+                                               "and shows what it recognised, one by one: you decide what to add. "
+                                               "iPhone does not let apps read your messages or notifications."]),
+            ("Change or delete one", ["Tap it on the calendar or in a list, then the pencil to change it or the bin "
+                                      "to delete it."]),
+            ("Mark one as cancelled", ["Open it, then tap “Mark as cancelled”. Its past payments stay, and it no "
+                                       "longer counts. Subflip cannot cancel for you: do that with the service "
+                                       "first."]),
+            ("See the year", ["Pinch the calendar, or tap the name of the month. Tap a month to open it, and swipe to "
+                              "move from one to the next."]),
+            ("Payment reminders", ["Open the settings (the gear at the top) and turn on “Reminders”. Slide the bell to "
+                                   "choose how many days before, and tap the time to change it. If nothing arrives, "
+                                   "check that notifications are allowed for Subflip in your phone’s settings."]),
             ("Free version and Subflip Pro", ["Subflip is free for up to 5 subscriptions, reminders included. "
                                               "Subflip Pro is a one-time purchase: it removes the limit and adds "
                                               "the Home Screen widgets. Nothing you have entered is ever removed."]),
-            ("Restore a purchase", ["Open Subflip Pro from the settings (ⓘ) and tap “Restore my purchase”. Use the "
-                                    "same Apple or Google account as for the purchase."]),
-            ("Add the widget", ["On iPhone: touch and hold the Home Screen, choose to add a widget, then look for "
-                                "Subflip. On Android: touch and hold the Home Screen, open “Widgets”, then look "
-                                "for Subflip. Widgets come with Subflip Pro."]),
-            ("Currency and first day of the week", ["Both are in the settings (ⓘ)."]),
-            ("A service is missing", ["Type its name: it gets a tile with its initial and the colour you choose."]),
+            ("Restore a purchase", ["Open Subflip Pro from the settings and tap “Restore my purchase”. Use the "
+                                    "same Apple account as for the purchase."]),
+            ("Add the widget", ["Touch and hold the Home Screen, choose to add a widget, then look for "
+                                "Subflip. Widgets come with Subflip Pro."]),
+            ("Theme, currency and first day of the week", ["All three are in the settings."]),
+            ("A service is missing", ["Type its name: it gets a coin with its initial, and you can choose its icon and colour."]),
             ("Changing phone", ["Your subscriptions live on your phone, with no account. They come back when you "
-                                "restore your phone from its backup. Subflip Pro comes back with “Restore my "
+                                "restore your phone from its backup. You can also export a copy from the "
+                                "settings, and import it on the new phone. Subflip Pro comes back with “Restore my "
                                 "purchase”."]),
         ],
         "contact": "Contact",
@@ -234,30 +264,39 @@ SUPPORT = {
         "intro": "Les réponses aux questions les plus courantes. Si la vôtre n’y est pas, écrivez-nous.",
         "sections": [
             ("Ajouter un abonnement", ["Touchez « + », ou touchez un jour du calendrier. Choisissez un service dans "
-                                       "la liste ou saisissez n’importe quel nom, puis indiquez le prix, le rythme "
-                                       "et la date du prélèvement."]),
-            ("Modifier ou supprimer", ["Touchez le paiement dans la liste pour l’ouvrir. Pour voir tous vos "
-                                       "abonnements, touchez ⓘ puis « Tous les abonnements »."]),
-            ("Tourner la page", ["Utilisez les flèches ou balayez le calendrier. Touchez le nom du mois pour "
-                                 "revenir à aujourd’hui."]),
-            ("Rappels de paiement", ["Touchez ⓘ, activez « Rappels de paiement », puis choisissez combien de temps "
-                                     "avant le paiement et à quelle heure. Si rien n’arrive, vérifiez que les "
-                                     "notifications sont autorisées pour Subflip dans les réglages du téléphone."]),
+                                       "la liste ou saisissez n’importe quel nom, tapez le prix, puis touchez les "
+                                       "mots soulignés pour changer le rythme, la date et le reste."]),
+            ("Trouver ce que vous payez déjà", ["Copiez les lignes d’un relevé bancaire, touchez « + », puis « Trouver "
+                                                "ce que vous payez déjà », et collez-les. Subflip les lit sur votre "
+                                                "téléphone et montre ce qu’il a reconnu, un par un : c’est vous qui "
+                                                "choisissez. L’iPhone ne laisse pas les apps lire vos messages ni vos "
+                                                "notifications."]),
+            ("Modifier ou supprimer", ["Touchez-le sur le calendrier ou dans une liste, puis le crayon pour le "
+                                       "modifier ou la corbeille pour le supprimer."]),
+            ("Marquer comme résilié", ["Ouvrez-le, puis touchez « Marquer comme résilié ». Ses paiements passés "
+                                       "restent, et il ne compte plus. Subflip ne résilie rien à votre place : "
+                                       "faites-le d’abord auprès du service."]),
+            ("Voir l’année", ["Pincez le calendrier, ou touchez le nom du mois. Touchez un mois pour l’ouvrir, et "
+                              "balayez pour passer de l’un à l’autre."]),
+            ("Rappels de paiement", ["Ouvrez les réglages (la roue en haut) et activez « Rappels ». Faites glisser la "
+                                     "cloche pour choisir combien de jours avant, et touchez l’heure pour la changer. "
+                                     "Si rien n’arrive, vérifiez que les notifications sont autorisées pour Subflip "
+                                     "dans les réglages du téléphone."]),
             ("Version gratuite et Subflip Pro", ["Subflip est gratuit jusqu’à 5 abonnements, rappels compris. "
                                                  "Subflip Pro est un achat unique : il lève la limite et ajoute "
                                                  "les widgets d’écran d’accueil. Rien de ce que vous avez saisi "
                                                  "n’est jamais retiré."]),
-            ("Restaurer un achat", ["Ouvrez Subflip Pro depuis les réglages (ⓘ) et touchez « Restaurer mon achat ». "
-                                    "Utilisez le même compte Apple ou Google que pour l’achat."]),
-            ("Ajouter le widget", ["Sur iPhone : touchez longuement l’écran d’accueil, choisissez d’ajouter un "
-                                   "widget, puis cherchez Subflip. Sur Android : touchez longuement l’écran "
-                                   "d’accueil, ouvrez « Widgets », puis cherchez Subflip. Les widgets font partie "
+            ("Restaurer un achat", ["Ouvrez Subflip Pro depuis les réglages et touchez « Restaurer mon achat ». "
+                                    "Utilisez le même compte Apple que pour l’achat."]),
+            ("Ajouter le widget", ["Touchez longuement l’écran d’accueil, choisissez d’ajouter un "
+                                   "widget, puis cherchez Subflip. Les widgets font partie "
                                    "de Subflip Pro."]),
-            ("Devise et premier jour de la semaine", ["Les deux sont dans les réglages (ⓘ)."]),
-            ("Un service manque", ["Saisissez son nom : il reçoit une tuile avec son initiale et la couleur que "
-                                   "vous choisissez."]),
+            ("Thème, devise et premier jour de la semaine", ["Les trois sont dans les réglages."]),
+            ("Un service manque", ["Saisissez son nom : il reçoit une pièce avec son initiale, dont vous pouvez "
+                                   "choisir l’icône et la couleur."]),
             ("Changer de téléphone", ["Vos abonnements sont sur votre téléphone, sans compte. Ils reviennent quand "
-                                      "vous restaurez le téléphone depuis sa sauvegarde. Subflip Pro revient avec "
+                                      "vous restaurez le téléphone depuis sa sauvegarde. Vous pouvez aussi exporter une "
+                                      "copie depuis les réglages, et l’importer sur le nouveau. Subflip Pro revient avec "
                                       "« Restaurer mon achat »."]),
         ],
         "contact": "Contact",
