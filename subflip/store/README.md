@@ -242,3 +242,13 @@ testeurs de licence (console Play → Paramètres → Tests de licence).
 - Adresse de politique de confidentialité : la même que pour l'App Store.
 - Si le compte Play est un compte personnel créé après novembre 2023, Google impose un test fermé avec
   12 testeurs pendant 14 jours avant d'ouvrir la production : autant créer la fiche tôt.
+
+## Envoyer une mise à jour
+
+1. Augmenter la version dans `pubspec.yaml`, écrire les « Nouveautés » dans `listing/<langue>/whatsnew.txt`, envoyer le
+   build sur TestFlight et l'essayer.
+2. Attendre que la version précédente soit en vente : Apple n'examine qu'une version à la fois.
+3. Lancer `Subflip - mise en vente` avec `mode = submit` : l'outil ouvre la nouvelle version au numéro du build, met les
+   textes et les « Nouveautés », joint le build et soumet. `mode = check` dit d'abord ce qu'il ferait.
+4. La 1.1.0 ajoute les repères de carte : publier alors la page de confidentialité (`site/privacy.html` et
+   `site/fr/privacy.html`, déjà à jour ici), avec `Clapet - site`.

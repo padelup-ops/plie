@@ -8,6 +8,8 @@ Flip through a spiral-bound calendar and see, day by day, when each payment land
 • 140+ services ready to pick, or type any name
 • Weekly, monthly, quarterly, half-yearly and yearly billing
 • Average cost per month and per year
+• The board: your subscriptions as stickers. Cut the ones you've cancelled and see how much less you spend a year
+• A total for each card you pay with
 • Your currency, and weeks starting on Monday or Sunday
 • English and French
 

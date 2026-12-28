@@ -10,6 +10,9 @@ Quatre façons de le lancer (variable RELEASE_MODE) :
   si l'outil ne peut pas joindre l'achat, il ne soumet rien.
 - withdraw : retire de l'examen d'Apple la soumission en attente (pour changer de build, par exemple). La fiche
   et ses réglages restent ; la version redevient modifiable et se resoumet avec submit.
+Une mise à jour : quand la version de la fiche est en vente et qu'Apple a validé un build d'un numéro plus grand,
+prepare et submit ouvrent la version suivante et y mettent les « Nouveautés » (store/listing/<langue>/whatsnew.txt).
+Tant qu'une version est chez Apple, rien n'est ouvert.
 Relançable sans risque : chaque étape regarde d'abord ce qui existe.
 
 Ce que l'outil ne remplit jamais, parce que cela engage la personne qui publie l'app ou donne ses coordonnées :
@@ -43,7 +46,7 @@ ASKED_BUILD = (os.environ.get("RELEASE_BUILD") or "").strip()
 
 SITE = "https://subflip.netlify.app"
 LOCALES = {"en-US": "en", "fr-FR": "fr"}   # la langue chez Apple -> le dossier des captures et des textes
-LIMITS = {"subtitle": 30, "promo": 170, "keywords": 100, "description": 4000}
+LIMITS = {"subtitle": 30, "promo": 170, "keywords": 100, "description": 4000, "whatsnew": 4000}
 DISPLAY = "APP_IPHONE_67"                  # l'emplacement des captures d'iPhone de 6,9 et 6,7 pouces
 SHOT_SIZE = (1290, 2796)
 CATEGORIES = ("FINANCE", "PRODUCTIVITY")
@@ -214,6 +217,11 @@ def state_of(row):
     return at.get("appVersionState") or at.get("state") or at.get("appStoreState")
 
 
+def number(text):
+    """« 1.10.0 » en nombres, pour comparer deux versions."""
+    return tuple(int(x) if x.isdigit() else 0 for x in (text or "0").split("."))
+
+
 def finish(text, code=0):
     print("BILAN  " + text)
     sys.exit(code)
@@ -274,7 +282,34 @@ if MODE == "withdraw":
         finish("retrait demandé, mais la version est encore chez Apple : relancer une vérification dans un moment.", 1)
     finish("la version est retirée de l'examen : elle se modifie de nouveau, et se resoumet avec submit.")
 
+def next_version(live):
+    """La mise à jour à ouvrir : le numéro du dernier build validé, s'il dépasse la version en vente."""
+    r = call("GET", "/v1/builds?filter[app]=%s&sort=-uploadedDate&limit=20&include=preReleaseVersion" % app_id)
+    if "error" in r:
+        finish("les builds ne se lisent pas : HTTP %s %s" % (r["error"], r["detail"]), 1)
+    trains = {x["id"]: (x.get("attributes") or {}).get("version") for x in r.get("included") or []}
+    for b in r.get("data") or []:
+        at = b["attributes"]
+        if at.get("processingState") != "VALID" or at.get("expired") or ASKED_BUILD not in ("", at.get("version")):
+            continue
+        train = trains.get((((b.get("relationships") or {}).get("preReleaseVersion") or {}).get("data") or {}).get("id"))
+        return train if number(train) > number(live) else None
+    return None
+
+
 version = next((v for v in versions if state_of(v) in EDITABLE), None)
+on_sale = max((v["attributes"].get("versionString") for v in versions if state_of(v) in ON_SALE), key=number, default=None)
+if version is None and on_sale and not any(state_of(v) in AT_APPLE for v in versions):
+    coming = next_version(on_sale)
+    if coming:
+        made = write("version %s ouverte (la %s est en vente)" % (coming, on_sale), "POST", "/v1/appStoreVersions", {"data": {
+            "type": "appStoreVersions", "attributes": {"platform": "IOS", "versionString": coming,
+                                                       "releaseType": "AFTER_APPROVAL"},
+            "relationships": {"app": rel("apps", app_id)}}})
+        if made is None:
+            purchase_line()
+            finish("la version %s est en vente ; la mise à jour %s n'est pas ouverte." % (on_sale, coming), 1 if problems else 0)
+        version = made["data"]
 if version is None:
     busy = next((v for v in versions if state_of(v) in AT_APPLE), None)
     live = next((v for v in versions if state_of(v) in ON_SALE), None)
@@ -325,6 +360,8 @@ if r is not None:
         t = TEXTS[locale]
         want = {"description": t["description"], "keywords": t["keywords"], "promotionalText": t["promo"],
                 "supportUrl": SITE + "/support.html", "marketingUrl": SITE}
+        if on_sale:   # Apple ne prend pas de « Nouveautés » pour la première version d'une app
+            want["whatsNew"] = t["whatsnew"]
         old = texts.get(locale)
         if old is None:
             made = write("textes %s : description, mots-clés, texte promotionnel, adresses" % locale, "POST",
