@@ -1,0 +1,12 @@
+{
+  "name": "estran",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Estran : on joue la lune, et la mer obéit. Jeu de réflexion pour navigateur.",
+  "type": "module",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test tests/sim.test.js tests/levels.test.js tests/text.test.js tests/daily.test.js tests/store.test.js",
+    "e2e": "node tests/e2e.mjs"
+  }
+}

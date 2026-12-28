@@ -1,0 +1,2 @@
+{ "name": "Estran", "short_name": "Estran", "description": "Tu es la lune. La mer te suit.", "lang": "fr", "start_url": ".", "display": "fullscreen", "background_color": "#0f2138", "theme_color": "#17365c",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }, { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" }, { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }] }

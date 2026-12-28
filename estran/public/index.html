@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Estran</title>
+<meta name="claude:search" content="Estran is a puzzle game where you play the moon: drag it across the night sky and the sea, a real water simulation, rises under it to carry boats and a whale to harbour. Thirty nights in five chapters, a new daily tide with the real moon phase, and a level workshop. Drawn like Breton colour woodcuts. Also: tide game, water physics puzzle, jeu de marée, jeu de lune.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#17365c">
+<meta name="description" content="Tu es la lune. La mer te suit. Un jeu de réflexion en trente nuits.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-screen="title">
+<canvas id="scene" aria-label="Estran"></canvas>
+
+<div id="hud">
+  <button id="b-back" class="round" data-label="menu"></button>
+  <div id="plate"><b id="p-num"></b><span id="p-name"></span></div>
+  <div id="slots" role="img"></div>
+  <button id="b-retry" class="round" data-label="retry"></button>
+  <svg id="arc" viewBox="0 0 120 22" aria-hidden="true"><path d="M6 19 Q60 -9 114 19"/><path id="arc-on" d="M6 19 Q60 -9 114 19" pathLength="100"/><circle id="arc-dot" r="4"/></svg>
+</div>
+<p id="hint" role="status"></p>
+<div id="nudge" aria-hidden="true"><i></i><span data-t="drag"></span></div>
+
+<section id="title" class="screen">
+  <header><h1>Estran</h1><p data-t="tagline"></p></header>
+  <nav>
+    <button id="b-play" class="slip main"><span data-t="play"></span><small id="play-sub"></small></button>
+    <button id="b-map" class="slip"><span data-t="nights"></span><small id="map-sub"></small></button>
+    <button id="b-daily" class="slip"><span data-t="daily"></span><small id="daily-sub"></small></button>
+    <button id="b-shop" class="slip"><span data-t="workshop"></span></button>
+    <div class="opts">
+      <button id="o-sound"></button><button id="o-music"></button><button id="o-lang" data-t="lang"></button><claude-share></claude-share>
+    </div>
+    <p class="credit" data-t="credit"></p>
+  </nav>
+</section>
+
+<section id="map" class="screen paper" hidden>
+  <header><button class="round" data-go="title" data-label="back"></button><h2 data-t="nights"></h2><p id="map-count"></p></header>
+  <div id="chapters"></div>
+</section>
+
+<section id="daily" class="screen paper" hidden>
+  <header><button class="round" data-go="title" data-label="back"></button><h2 data-t="daily"></h2></header>
+  <div id="daily-body"></div>
+</section>
+
+<section id="end" class="sheet" hidden aria-live="polite">
+  <h2 id="e-title"></h2>
+  <p id="e-text"></p>
+  <div id="e-stars"></div>
+  <dl id="e-times"></dl>
+  <div class="row" id="e-main"></div>
+  <div class="row small" id="e-more"></div>
+</section>
+
+<section id="shop" hidden>
+  <div id="shop-top">
+    <button class="round" data-go="title" data-label="back"></button>
+    <button id="s-try" class="slip main" data-t="try"></button>
+    <button id="s-ask" class="slip" data-t="ask"></button>
+    <button id="s-share" class="slip" data-t="shareCode"></button>
+  </div>
+  <p id="s-hint"></p>
+  <div id="shop-bar">
+    <div id="s-tools" role="toolbar"></div>
+    <div id="s-set">
+      <label><span data-t="sea"></span><input id="s-sea" type="range" min="1" max="4.5" step="0.05"></label>
+      <button id="s-sky"></button><button id="s-reset" data-t="reset"></button>
+    </div>
+  </div>
+  <div id="s-code" class="sheet" hidden>
+    <h2 data-t="code"></h2>
+    <textarea id="s-out" readonly rows="3" spellcheck="false"></textarea>
+    <div class="row"><button id="s-copy" class="slip main" data-t="copyCode"></button></div>
+    <textarea id="s-in" rows="3" spellcheck="false"></textarea>
+    <div class="row"><button id="s-open" class="slip" data-t="open"></button><button id="s-close" class="slip" data-t="close"></button></div>
+  </div>
+</section>
+
+<div id="toast" role="status"></div>
+<noscript>Estran a besoin de JavaScript.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
