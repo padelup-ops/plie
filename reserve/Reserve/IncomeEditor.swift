@@ -7,9 +7,10 @@ struct IncomeEditor: View {
     /// L'encaissement à modifier, nil pour un nouveau.
     let income: Income?
     /// Appelé après l'enregistrement, avec le partage et la date.
-    var onSave: (Split, Day) -> Void = { _, _ in }
+    let onSave: (Split, Day) -> Void
 
     @Environment(Preferences.self) private var preferences
+    @Environment(Store.self) private var store
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Environment(\.today) private var today
@@ -24,10 +25,26 @@ struct IncomeEditor: View {
     @State private var refusals = 0
     @State private var keystrokes = 0
     @State private var isFilled = false
+    @State private var paywall: PaywallReason?
     @FocusState private var isLabelFocused: Bool
+    @Query private var incomes: [Income]
+
+    init(income: Income?, onSave: @escaping (Split, Day) -> Void = { _, _ in }) {
+        self.income = income
+        self.onSave = onSave
+    }
+
+    private var isMixed: Bool { preferences.isMixed && store.isPro }
 
     /// Le choix du type n'apparaît qu'en mode mixte, ou si cet encaissement en porte déjà un.
-    private var choosesActivity: Bool { preferences.isMixed || income?.activity != nil }
+    private var choosesActivity: Bool { isMixed || income?.activity != nil }
+
+    /// Ce qu'il reste de gratuit pour le mois choisi. Nil sans limite : avec Pro, ou si l'encaissement y est déjà noté.
+    private var remaining: Int? {
+        if store.isPro { return nil }
+        if let income, income.day.year == day.year, income.day.month == day.month { return nil }
+        return FreePlan.remaining(inMonthOf: day, noted: incomes.map(\.day))
+    }
 
     private var receipt: Receipt {
         Receipt(amount: input.amount, day: day, activity: activity ?? preferences.profile.activity)
@@ -58,6 +75,7 @@ struct IncomeEditor: View {
             .sensoryFeedback(.selection, trigger: keystrokes)
             .sensoryFeedback(.error, trigger: refusals)
             .onAppear(perform: fill)
+            .sheet(item: $paywall, onDismiss: { if store.isPro { save(split) } }) { PaywallView(reason: $0) }
         }
     }
 
@@ -85,6 +103,11 @@ struct IncomeEditor: View {
                         SplitBar(split: split)
                     }
                 }
+                if let remaining, remaining < 3 {
+                    Text(remainingText(remaining)).font(.footnote).foregroundStyle(Theme.secondary)
+                        .multilineTextAlignment(.center)
+                        .accessibilityIdentifier("reste-gratuit")
+                }
                 // En très grand texte, le partage passe avant le libellé : il doit se lire sans défiler.
                 if typeSize.isAccessibilitySize { labelField }
             }
@@ -95,6 +118,15 @@ struct IncomeEditor: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
+    }
+
+    private func remainingText(_ remaining: Int) -> String {
+        let month = Fmt.of(Fmt.month(day))
+        switch remaining {
+        case 0: return "Tes \(FreePlan.incomesPerMonth) encaissements gratuits \(month) sont utilisés. Le calcul reste gratuit."
+        case 1: return "C'est ton dernier encaissement gratuit \(month)."
+        default: return "Il te reste \(remaining) encaissements gratuits \(month)."
+        }
     }
 
     private var labelField: some View {
@@ -175,7 +207,7 @@ struct IncomeEditor: View {
     private func fill() {
         guard !isFilled else { return }   // onAppear revient après un menu : ne pas effacer la saisie
         isFilled = true
-        activity = preferences.isMixed ? preferences.profile.activity : nil
+        activity = isMixed ? preferences.profile.activity : nil
         if let income {
             input = AmountInput(amount: income.amount)
             day = income.day
@@ -189,6 +221,7 @@ struct IncomeEditor: View {
     }
 
     private func save(_ split: Split) {
+        if remaining == 0 { return paywall = .monthFull(day) }
         let label = label.trimmingCharacters(in: .whitespacesAndNewlines)
         if let income {
             income.amount = split.amount
@@ -200,6 +233,7 @@ struct IncomeEditor: View {
             context.insert(Income(amount: split.amount, day: day, label: label, activity: activity, payment: payment))
         }
         try? context.save()
+        preferences.hasCalculated = true
         onSave(split, day)
         dismiss()
     }

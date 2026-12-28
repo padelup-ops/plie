@@ -4,6 +4,7 @@ import SwiftUI
 
 struct HomeView: View {
     @Environment(Preferences.self) private var preferences
+    @Environment(Store.self) private var store
     @Environment(\.today) private var today
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(sort: Income.newestFirst) private var incomes: [Income]
@@ -12,6 +13,7 @@ struct HomeView: View {
     @State private var offset = 0
     /// L'encaissement qui vient d'être ajouté, confirmé quelques secondes en haut de l'écran.
     @State private var added: Split?
+    @State private var paywall: PaywallReason?
 
     var body: some View {
         let engine = preferences.engine
@@ -44,8 +46,11 @@ struct HomeView: View {
             .toolbar {
                 if !receipts.isEmpty {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button("Mois précédent", systemImage: "chevron.left") { move(-1, receipts) }
-                            .disabled(offset <= oldest(receipts))
+                        // Au bout de l'historique gratuit, la flèche mène à l'abonnement ; glisser s'arrête simplement là.
+                        Button("Mois précédent", systemImage: "chevron.left") {
+                            if offset > oldest(receipts) { move(-1, receipts) } else { paywall = .history }
+                        }
+                        .disabled(offset <= monthOffset(receipts.map(\.day).min() ?? today))
                     }
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Mois suivant", systemImage: "chevron.right") { move(1, receipts) }
@@ -66,6 +71,7 @@ struct HomeView: View {
                 .background(.bar)
             }
             .overlay(alignment: .top) { banner }
+            .sheet(item: $paywall) { PaywallView(reason: $0) }
             .sheet(isPresented: $isAdding) {
                 IncomeEditor(income: nil) { split, day in confirm(split, day) }
             }
@@ -74,10 +80,13 @@ struct HomeView: View {
 
     // MARK: D'un mois à l'autre
 
-    /// Le mois du premier encaissement, compté à partir du mois en cours.
+    /// Le mois d'un jour, compté à partir du mois en cours.
+    private func monthOffset(_ day: Day) -> Int { min(0, (day.year - today.year) * 12 + day.month - today.month) }
+
+    /// Le mois le plus ancien à montrer : le premier encaissement, ou le début de l'historique gratuit.
     private func oldest(_ receipts: [Receipt]) -> Int {
-        guard let first = receipts.map(\.day).min() else { return 0 }
-        return min(0, (first.year - today.year) * 12 + first.month - today.month)
+        let first = monthOffset(receipts.map(\.day).min() ?? today)
+        return store.isPro ? first : max(first, monthOffset(FreePlan.historyStart(today: today)))
     }
 
     private func move(_ step: Int, _ receipts: [Receipt]) {
@@ -95,7 +104,7 @@ struct HomeView: View {
     // MARK: Confirmation
 
     private func confirm(_ split: Split, _ day: Day) {
-        offset = min(0, (day.year - today.year) * 12 + day.month - today.month)
+        offset = monthOffset(day)
         withAnimation(reduceMotion ? nil : .snappy) { added = split }
     }
 

@@ -1,9 +1,13 @@
 import ReserveEngine
+import StoreKit
 import SwiftUI
 
 struct SettingsView: View {
     @Environment(Preferences.self) private var preferences
+    @Environment(Store.self) private var store
     @Environment(\.today) private var today
+    @State private var paywall: PaywallReason?
+    @State private var managesSubscription = false
 
     var body: some View {
         @Bindable var preferences = preferences
@@ -12,19 +16,64 @@ struct SettingsView: View {
                 activitySection($preferences.profile)
                 contributionSection($preferences.profile)
                 if showsConsularTax { consularSection($preferences.profile) }
-                Section {
-                    Toggle("Mode mixte", isOn: $preferences.isMixed)
-                } footer: {
-                    Text("Tu as plusieurs activités ? Choisis le type à chaque encaissement.").foregroundStyle(Theme.secondary)
-                }
-                .listRowBackground(Theme.card)
+                mixedSection($preferences.isMixed)
+                proSection
                 aboutSection
             }
             .scrollContentBackground(.hidden)
             .background(Theme.background)
             .navigationTitle("Réglages")
             .toolbarTitleDisplayMode(.inlineLarge)
+            .sheet(item: $paywall) { reason in
+                PaywallView(reason: reason)
+                    .onDisappear { if reason == .mixed, store.isPro { preferences.isMixed = true } }
+            }
+            .manageSubscriptionsSheet(isPresented: $managesSubscription)
+            .onAppear { store.message = nil }
         }
+    }
+
+    // MARK: Réserve Pro
+
+    /// Le mode mixte fait partie de Pro. Avant le premier encaissement, il ne mène nulle part : l'abonnement n'est pas proposé.
+    private func mixedSection(_ isMixed: Binding<Bool>) -> some View {
+        Section {
+            if store.isPro {
+                Toggle("Mode mixte", isOn: isMixed)
+            } else {
+                Button { paywall = .mixed } label: {
+                    HStack {
+                        Text("Mode mixte").foregroundStyle(preferences.hasCalculated ? Color.primary : Theme.secondary)
+                        Spacer()
+                        ProTag()
+                    }
+                    .contentShape(Rectangle())
+                }
+                .disabled(!preferences.hasCalculated)
+            }
+        } footer: {
+            Text("Tu as plusieurs activités ? Choisis le type à chaque encaissement."
+                 + (store.isPro || preferences.hasCalculated ? "" : " Disponible après ton premier encaissement."))
+                .foregroundStyle(Theme.secondary)
+        }
+        .listRowBackground(Theme.card)
+    }
+
+    private var proSection: some View {
+        Section {
+            if store.isPro {
+                LabeledContent("Réserve Pro", value: "Actif")
+                Button("Gérer mon abonnement") { managesSubscription = true }
+            } else if preferences.hasCalculated {
+                Button("Découvrir Réserve Pro") { paywall = .settings }
+            }
+            Button("Restaurer mes achats") { Task { await store.restore() } }.disabled(store.isBusy)
+        } header: {
+            SectionTitle("Abonnement")
+        } footer: {
+            if let message = store.message { Text(message).foregroundStyle(Theme.secondary) }
+        }
+        .listRowBackground(Theme.card)
     }
 
     // MARK: Activité
@@ -117,6 +166,8 @@ struct SettingsView: View {
         let table = RateBook.bundled.table(on: today)
         return Section {
             NavigationLink("Aide") { HelpView() }
+            Link("Conditions d'utilisation", destination: Copy.terms)
+            Link("Confidentialité", destination: Copy.privacy)
             LabeledContent("Barèmes") {
                 Text("\(String(table.validFrom.year)), vérifiés le \(Fmt.fullDay(table.checkedOn))").multilineTextAlignment(.trailing)
             }

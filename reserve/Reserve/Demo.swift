@@ -6,7 +6,9 @@ import SwiftData
 ///
 ///     -shot <écran>     ouvre un écran avec des données d'exemple, au 28 décembre 2026, sans rien enregistrer
 ///     -essai neuf       repart de zéro, dans un stockage à part
+///     -essai cinq       pareil, avec les cinq encaissements gratuits de décembre déjà notés
 ///     -essai suite      rouvre ce même stockage
+///     -pro              fait comme si l'abonnement était pris
 enum Demo {
     #if DEBUG
     static let screen: String? = value(after: "-shot")
@@ -14,7 +16,7 @@ enum Demo {
     static let screen: String? = nil
     #endif
 
-    static var opensEditor: Bool { screen == "saisie" || screen == "saisie-mixte" }
+    static var opensEditor: Bool { screen?.hasPrefix("saisie") ?? false }
     static var showsBottom: Bool { screen?.hasPrefix("seuils") ?? false }
     static var typedAmount: AmountInput? {
         guard opensEditor else { return nil }
@@ -23,10 +25,19 @@ enum Demo {
         return input
     }
 
+    static var paywall: PaywallReason? {
+        switch screen {
+        case "abonnement": return .firstCalculation
+        case "abonnement-limite": return .monthFull(Today.current)
+        default: return nil
+        }
+    }
+
     #if DEBUG
     struct Setup {
         let container: ModelContainer
         let preferences: Preferences
+        let store: Store
     }
 
     private static func value(after name: String) -> String? {
@@ -35,6 +46,7 @@ enum Demo {
         return arguments[index + 1]
     }
 
+    @MainActor
     static func fromLaunchArguments() -> Setup? {
         if let screen {
             Today.fixed = Day(2026, 12, 28)!
@@ -42,12 +54,14 @@ enum Demo {
         }
         if let mode = value(after: "-essai") {
             Today.fixed = Day(2026, 12, 28)!
-            return trial(isNew: mode == "neuf")
+            return trial(mode)
         }
         return nil
     }
 
-    private static func trial(isNew: Bool) -> Setup {
+    @MainActor
+    private static func trial(_ mode: String) -> Setup {
+        let isNew = mode != "suite"
         let suite = "essai"
         let defaults = UserDefaults(suiteName: suite)!
         if isNew { defaults.removePersistentDomain(forName: suite) }
@@ -55,15 +69,31 @@ enum Demo {
         if isNew {
             let context = ModelContext(container)
             try! context.delete(model: Income.self)
+            if mode == "cinq" {
+                for day in 1...5 { context.insert(Income(amount: Money(euros: 100), day: Day(2026, 12, day)!)) }
+            }
             try! context.save()
         }
-        return Setup(container: container, preferences: Preferences(defaults: defaults))
+        let preferences = Preferences(defaults: defaults)
+        if mode == "cinq" {
+            preferences.profile = Profile(activity: .liberalBNC)
+            preferences.isOnboarded = true
+            preferences.hasCalculated = true
+            preferences.hasSeenOffer = true
+        }
+        let isPro = ProcessInfo.processInfo.arguments.contains("-pro")
+        return Setup(container: container, preferences: preferences,
+                     store: isPro ? Store(sampleIsPro: true) : Store(defaults: defaults))
     }
 
+    @MainActor
     private static func sample(_ screen: String) -> Setup {
+        let isFree = ["vide", "historique-vide", "historique-gratuit", "reglages", "saisie-limite"].contains(screen) || screen.hasPrefix("abonnement")
         let preferences = Preferences(defaults: nil)
         preferences.isOnboarded = !screen.hasPrefix("accueil-")
         preferences.profile = Profile(activity: .liberalBNC, frequency: .monthly)
+        preferences.hasCalculated = !screen.hasSuffix("vide")
+        preferences.hasSeenOffer = true
         let container = Income.container(inMemory: true)
         let context = ModelContext(container)
 
@@ -98,9 +128,10 @@ enum Demo {
             add(1_000, 12, 4, "Logo")
             add(1_650, 12, 17, "Maquettes d'application")
             add(450, 12, 22, "", nil, .carte)
+            if screen == "saisie-limite" { add(300, 12, 10, "Affiche"); add(120, 12, 11, "Retouches") }
         }
         try! context.save()
-        return Setup(container: container, preferences: preferences)
+        return Setup(container: container, preferences: preferences, store: Store(sampleIsPro: !isFree))
     }
 
     static func prepareOnboarding(_ draft: inout Profile, _ page: inout OnboardingView.Page) {

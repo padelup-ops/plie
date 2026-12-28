@@ -42,6 +42,17 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.padelup.reserve
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+  ReserveTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: ReserveTests
+    dependencies:
+      - target: Reserve
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.padelup.reserve.tests
+        GENERATE_INFOPLIST_FILE: YES
   ReserveUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -58,12 +69,15 @@ schemes:
     build:
       targets:
         Reserve: all
+        ReserveTests: [test]
         ReserveUITests: [test]
     run:
       config: Debug
+      storeKitConfiguration: Reserve.storekit   # les abonnements, simulés quand l'app est lancée depuis Xcode
     test:
       config: Debug
       targets:
+        - ReserveTests
         - ReserveUITests
     archive:
       config: Release

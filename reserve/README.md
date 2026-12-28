@@ -3,7 +3,7 @@
 À chaque encaissement, l'app dit combien mettre de côté pour l'URSSAF et l'impôt, et combien reste vraiment à
 l'utilisateur. iOS 17 et plus, SwiftUI, 100 % sur l'appareil.
 
-**État : étape 2 sur 4 (le moteur et les écrans).** Suivront l'abonnement, puis les rappels et l'export.
+**État : étape 3 sur 4 (le moteur, les écrans et l'abonnement).** Suivront les rappels, les alertes et l'export.
 
 ## Lancer l'app
 
@@ -29,10 +29,28 @@ fichier n'en est repris : elle n'affiche pas de licence.
 | Anneau du mois, passage d'un mois à l'autre | Five Cents (1106693964) |
 | Confirmation après un ajout | Plasma (1788546003) |
 | Exemple qui change à chaque réponse de l'accueil | Liquid Cats (1291113551) |
+| Écran d'abonnement | AllTrails (1301484419), Amie (1541978559), Spielwerk (1919537183) |
 | Seuils qui se remplissent | Finma (1270242084) |
 | Écran vide en pointillés | Family (1119899933) |
 
 Les couleurs et les composants communs sont dans `Reserve/Theme.swift`. « Réduire les animations » est respecté.
+
+## L'abonnement
+
+`Reserve/Store.swift` parle à l'App Store (StoreKit 2), `Reserve/PaywallView.swift` est l'écran. Les deux abonnements,
+`com.padelup.reserve.pro.monthly` et `com.padelup.reserve.pro.yearly`, viennent d'App Store Connect avec leur prix et
+leur essai : rien n'est écrit en dur dans l'app. `Reserve.storekit` les simule dans Xcode et dans les tests.
+
+| | Gratuit | Pro |
+| --- | --- | --- |
+| Calcul et seuils | complets | complets |
+| Encaissements | 5 par mois | illimités |
+| Historique affiché | trimestre en cours et précédent | tout |
+| Mode mixte, rappels, alertes, export | | oui |
+
+Les limites gratuites sont dans `ReserveEngine/Sources/ReserveEngine/FreePlan.swift`.
+
+`site/` contient les pages d'assistance et de confidentialité demandées par Apple.
 
 ## Le moteur
 

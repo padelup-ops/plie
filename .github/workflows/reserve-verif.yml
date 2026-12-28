@@ -1,5 +1,5 @@
 # RÉSERVE (dossier reserve) : la vérification de chaque envoi, sur un Mac de GitHub. Tests du moteur, compilation de l'app,
-# essais des gestes dans le simulateur, puis captures d'écran (clair, sombre, texte agrandi).
+# essais des gestes et de l'abonnement dans le simulateur, puis captures d'écran (clair, sombre, texte agrandi).
 # Résultats à télécharger en bas de la page du flux (« reserve-captures »). Ne touche ni à la signature ni à App Store Connect.
 name: Réserve - vérification
 
@@ -92,12 +92,12 @@ jobs:
           }
           shoot chauffe accueil; rm -f sortie/chauffe-accueil.png
           for S in accueil vide mois-vide debut mixte seuils seuils-mixte saisie saisie-mixte historique historique-vide reglages reglages-mixte \
-                   accueil-activite accueil-creation accueil-taxe; do shoot clair $S; done
+                   accueil-activite accueil-creation accueil-taxe abonnement abonnement-limite saisie-limite; do shoot clair $S; done
           xcrun simctl ui "$UDID" appearance dark
-          for S in accueil saisie historique accueil-activite; do shoot sombre $S; done
+          for S in accueil saisie historique accueil-activite abonnement; do shoot sombre $S; done
           xcrun simctl ui "$UDID" appearance light
           xcrun simctl ui "$UDID" content_size accessibility-large
-          for S in accueil saisie historique; do shoot grand $S; done
+          for S in accueil saisie historique abonnement; do shoot grand $S; done
       - name: Compiler pour un vrai iPhone
         if: ${{ !cancelled() }}
         run: |

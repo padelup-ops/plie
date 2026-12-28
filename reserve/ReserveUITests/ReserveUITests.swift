@@ -1,3 +1,4 @@
+import StoreKitTest
 import XCTest
 
 /// Les gestes de tous les jours, au 28 décembre 2026, dans un stockage à part.
@@ -9,8 +10,8 @@ final class ReserveUITests: XCTestCase {
         app = XCUIApplication()
     }
 
-    private func launch(_ mode: String) {
-        app.launchArguments = ["-essai", mode, "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+    private func launch(_ mode: String, _ options: String...) {
+        app.launchArguments = ["-essai", mode, "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"] + options
         app.launch()
     }
 
@@ -81,10 +82,17 @@ final class ReserveUITests: XCTestCase {
         XCTAssertEqual(label(any("mettre-de-cote")), "À mettre de côté ce mois-ci : 258 €")
         XCTAssertTrue(label(any("vraiment-a-toi")).hasPrefix("Vraiment à toi : 742 €"))
 
+        // L'abonnement s'ouvre après ce premier calcul, une seule fois.
+        XCTAssertTrue(any("abonnement").waitForExistence(timeout: 15))
+        XCTAssertEqual(label(any("abonnement")), "Ton premier calcul est fait")
+        app.buttons["Fermer"].tap()
+        XCTAssertTrue(any("abonnement").waitForNonExistence(timeout: 5))
+
         // Les données et le profil survivent à la fermeture de l'app.
         app.terminate()
         launch("suite")
         XCTAssertEqual(label(any("mettre-de-cote")), "À mettre de côté ce mois-ci : 258 €")
+        XCTAssertFalse(any("abonnement").waitForExistence(timeout: 6), "ne se rouvre pas tout seul")
 
         app.tabBars.buttons["Historique"].tap()
         let row = app.buttons["encaissement"].firstMatch
@@ -149,8 +157,73 @@ final class ReserveUITests: XCTestCase {
         XCTAssertTrue(label(any("mettre-de-cote")).contains("ce mois-ci"), label(any("mettre-de-cote")))
     }
 
+    /// Le sixième encaissement du mois mène à l'abonnement ; une fois pris, il est noté sans rien retaper.
+    func testLimiteGratuitePuisAbonnement() throws {
+        let configuration = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "Reserve.storekit")
+        let session = try SKTestSession(contentsOf: configuration)
+        session.resetToDefaultState()
+        session.disableDialogs = true
+        session.clearTransactions()
+        defer { session.clearTransactions() }
+
+        launch("cinq")
+        add("1000")
+        XCTAssertEqual(label(any("reste-gratuit")), "Tes 5 encaissements gratuits de décembre sont utilisés. Le calcul reste gratuit.")
+        XCTAssertTrue(any("promesse").exists)
+        app.buttons["enregistrer"].tap()
+        XCTAssertEqual(label(any("abonnement")), "Tu as utilisé tes 5 encaissements gratuits de décembre")
+
+        let buy = app.buttons["abonner"]
+        XCTAssertTrue(buy.waitForExistence(timeout: 15), "les prix sont affichés")
+        XCTAssertEqual(label(buy), "Essayer 7 jours gratuitement")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Puis 24,99")).firstMatch.exists)
+        app.buttons["mensuel"].tap()
+        XCTAssertEqual(label(buy), "S'abonner")
+        app.buttons["annuel"].tap()
+        keepScreenshot("abonnement")
+        buy.tap()
+
+        XCTAssertTrue(any("confirmation").waitForExistence(timeout: 20))
+        XCTAssertTrue(label(any("vraiment-a-toi")).contains("sur 1 500 € encaissés"), label(any("vraiment-a-toi")))
+    }
+
+    /// Fermer l'abonnement n'enregistre rien et ne perd rien.
+    func testLimiteGratuiteSansAbonnement() {
+        launch("cinq")
+        add("1000")
+        app.buttons["enregistrer"].tap()
+        XCTAssertTrue(any("abonnement").waitForExistence(timeout: 5))
+        app.buttons["Fermer"].tap()
+        XCTAssertTrue(any("abonnement").waitForNonExistence(timeout: 5))
+        XCTAssertEqual(typedAmount, "1 000 €")
+        app.buttons["Annuler"].tap()
+        XCTAssertTrue(label(any("vraiment-a-toi")).contains("sur 500 € encaissés"), label(any("vraiment-a-toi")))
+    }
+
+    /// Sans Pro : les anciens mois sont repliés, et les réglages mènent à l'abonnement.
+    func testVersionGratuite() {
+        app.launchArguments = ["-shot", "historique-gratuit", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launch()
+        let older = app.buttons["anciens"]
+        for _ in 0..<6 where !older.exists || !older.isHittable { app.swipeUp() }
+        keepScreenshot("historique-gratuit")
+        XCTAssertTrue(label(older).contains("Avant juillet 2026"), label(older))
+        older.tap()
+        XCTAssertEqual(label(any("abonnement")), "Retrouve tout ton historique")
+        app.buttons["Fermer"].tap()
+        XCTAssertTrue(any("abonnement").waitForNonExistence(timeout: 5))
+
+        app.tabBars.buttons["Réglages"].tap()
+        let restore = app.buttons["Restaurer mes achats"]
+        for _ in 0..<4 where !restore.isHittable { app.swipeUp() }
+        keepScreenshot("reglages-gratuit")
+        app.buttons["Découvrir Réserve Pro"].tap()
+        XCTAssertEqual(label(any("abonnement")), "Réserve Pro")
+    }
+
     func testModeMixte() {
-        launch("neuf")
+        launch("neuf", "-pro")
         onboardAsConsultant()
         app.tabBars.buttons["Réglages"].tap()
         let toggle = app.switches["Mode mixte"].firstMatch
@@ -165,7 +238,7 @@ final class ReserveUITests: XCTestCase {
     /// Les remarques sont écrites dans le journal ; elles sont relues, pas bloquantes.
     func testAuditAccessibilite() throws {
         continueAfterFailure = true
-        for screen in ["accueil", "vide", "saisie", "historique", "reglages", "accueil-activite", "accueil-taxe"] {
+        for screen in ["accueil", "vide", "saisie", "historique", "reglages", "accueil-activite", "accueil-taxe", "abonnement"] {
             app.launchArguments = ["-shot", screen, "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
             app.launch()
             try app.performAccessibilityAudit { issue in

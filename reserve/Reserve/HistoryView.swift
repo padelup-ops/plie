@@ -4,11 +4,13 @@ import SwiftUI
 
 struct HistoryView: View {
     @Environment(Preferences.self) private var preferences
+    @Environment(Store.self) private var store
     @Environment(\.modelContext) private var context
     @Environment(\.today) private var today
     @Query(sort: Income.newestFirst) private var incomes: [Income]
     @State private var edited: Income?
     @State private var isAdding = false
+    @State private var paywall: PaywallReason?
 
     /// Un trimestre et ses mois, du plus récent au plus ancien.
     private struct Quarter: Identifiable {
@@ -36,6 +38,7 @@ struct HistoryView: View {
             .background(Theme.background)
             .navigationTitle("Historique")
             .toolbarTitleDisplayMode(.inlineLarge)
+            .sheet(item: $paywall) { PaywallView(reason: $0) }
             .sheet(item: $edited) { IncomeEditor(income: $0) }
             .sheet(isPresented: $isAdding) { IncomeEditor(income: nil) }
         }
@@ -82,8 +85,35 @@ struct HistoryView: View {
                     .listRowBackground(Theme.card)
                 }
             }
+            if !locked.isEmpty { older }
         }
         .scrollContentBackground(.hidden)
+    }
+
+    // MARK: L'historique gratuit
+
+    private var historyStart: Day { FreePlan.historyStart(today: today) }
+    /// Sans Pro, les mois plus anciens restent enregistrés et comptent dans les seuils ; seule leur liste est repliée.
+    private var locked: [Income] { store.isPro ? [] : incomes.filter { $0.day < historyStart } }
+
+    private var older: some View {
+        Section {
+            Button { paywall = .history } label: {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Avant \(Fmt.monthAndYear(historyStart))")
+                        Text("\(locked.count) encaissement\(locked.count > 1 ? "s" : "") plus ancien\(locked.count > 1 ? "s" : "")")
+                            .font(.footnote).foregroundStyle(Theme.secondary)
+                    }
+                    Spacer()
+                    ProTag()
+                }
+                .foregroundStyle(Color.primary)
+                .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("anciens")
+        }
+        .listRowBackground(Theme.card)
     }
 
     /// Ce qu'il faut recopier sur le site de l'URSSAF : la période à déclarer, et celle en cours.
@@ -150,7 +180,8 @@ struct HistoryView: View {
     }
 
     private func quarters(_ engine: Engine) -> [Quarter] {
-        let byMonth = Dictionary(grouping: incomes) { Day.firstDay(ofMonth: $0.day.month, year: $0.day.year) }
+        let shown = store.isPro ? incomes : incomes.filter { $0.day >= historyStart }
+        let byMonth = Dictionary(grouping: shown) { Day.firstDay(ofMonth: $0.day.month, year: $0.day.year) }
         let months = byMonth.map { first, incomes in
             Month(id: first, split: engine.split(incomes.map { $0.receipt(for: preferences.profile) }), incomes: incomes)
         }

@@ -28,6 +28,8 @@ enum Fmt {
     static func longDay(_ day: Day) -> String { text(day, .dateTime.weekday(.wide).day().month(.wide)) }
     /// « 31 décembre 2026 »
     static func fullDay(_ day: Day) -> String { text(day, .dateTime.day().month(.wide).year()) }
+    /// « 4 janvier »
+    static func dayAndMonth(_ day: Day) -> String { text(day, .dateTime.day().month(.wide)) }
     /// « 28 déc. »
     static func shortDay(_ day: Day) -> String { text(day, .dateTime.day().month(.abbreviated)) }
     /// « décembre »
@@ -130,6 +132,10 @@ extension ConsularTaxAnswer {
 enum Copy {
     static let disclaimer = "Estimation indicative. Réserve ne remplace pas l'URSSAF ni un comptable. Vérifie tes taux sur autoentrepreneur.urssaf.fr."
     static let urssaf = URL(string: "https://www.autoentrepreneur.urssaf.fr")!
+
+    /// Les conditions d'utilisation : le contrat standard d'Apple, valable pour toute app sans contrat à elle.
+    static let terms = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
+    static let privacy = URL(string: "https://reserve-autoentrepreneur.netlify.app/confidentialite.html")!
 
     static let consularHelp = "C'est la ligne « taxe CCI » ou « taxe CMA » de ta déclaration URSSAF. Elle arrive à partir de la deuxième année, sauf si ton chiffre d'affaires d'il y a deux ans ne dépassait pas \(exemption)."
     static let consularUnknown = "Si tu ne sais pas, Réserve la compte par prudence."

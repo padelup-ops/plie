@@ -9,6 +9,10 @@ final class Preferences {
     /// Mode mixte : chaque encaissement choisit son type d'activité.
     var isMixed: Bool { didSet { save() } }
     var isOnboarded: Bool { didSet { save() } }
+    /// Un premier encaissement a été noté : l'abonnement n'est jamais proposé avant.
+    var hasCalculated: Bool { didSet { save() } }
+    /// L'abonnement a été montré une fois : il ne s'ouvre plus tout seul.
+    var hasSeenOffer: Bool { didSet { save() } }
 
     @ObservationIgnored private let defaults: UserDefaults?
 
@@ -16,6 +20,9 @@ final class Preferences {
         var profile: Profile
         var isMixed: Bool
         var isOnboarded: Bool
+        // Ajoutés après coup : absents des réglages déjà enregistrés.
+        var hasCalculated: Bool?
+        var hasSeenOffer: Bool?
     }
 
     private static let key = "reglages"
@@ -27,13 +34,16 @@ final class Preferences {
         profile = stored?.profile ?? Profile(activity: .servicesBIC)
         isMixed = stored?.isMixed ?? false
         isOnboarded = stored?.isOnboarded ?? false
+        hasCalculated = stored?.hasCalculated ?? false
+        hasSeenOffer = stored?.hasSeenOffer ?? false
     }
 
     var engine: Engine { Engine(profile: profile) }
 
     private func save() {
         guard let defaults else { return }
-        let stored = Stored(profile: profile, isMixed: isMixed, isOnboarded: isOnboarded)
+        let stored = Stored(profile: profile, isMixed: isMixed, isOnboarded: isOnboarded,
+                            hasCalculated: hasCalculated, hasSeenOffer: hasSeenOffer)
         defaults.set(try? JSONEncoder().encode(stored), forKey: Self.key)
     }
 }

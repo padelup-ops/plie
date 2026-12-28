@@ -73,6 +73,12 @@ public struct Day: Hashable, Comparable, Codable, Sendable {
         }
     }
 
+    /// Le jour situé `days` jours plus tard, ou plus tôt si le nombre est négatif.
+    public func adding(days: Int) -> Day {
+        let utc = TimeZone(identifier: "UTC")!
+        return Day(date(timeZone: utc).addingTimeInterval(Double(days) * 86_400), timeZone: utc)
+    }
+
     /// Le nombre de jours d'ici à un autre jour : 0 pour le même, négatif s'il est passé.
     public func days(until other: Day) -> Int { other.ordinal - ordinal }
 
