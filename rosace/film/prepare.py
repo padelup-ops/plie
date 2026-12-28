@@ -6,7 +6,8 @@ Les captures sont réduites aux deux tiers (2 pixels par point), et les position
 mesurées dans l'image même : elles changent avec la langue (largeur des boutons, en-tête sur une ou deux lignes).
 geo.js les donne en points de l'écran, par langue : le bouton rond (fermé et ouvert), le sélecteur de vue, la rangée
 du rendez-vous avec ses boutons « Itinéraire » et « Lien » et sa vignette, le pavé virtuel, la rangée choisie
-quand l'appareil est ouvert.
+quand l'appareil est ouvert, le bouton « Afficher le calendrier de l'iPhone » de l'app encore vide, et chaque
+étiquette du mois : ce qui change entre le mois vide et le mois plein.
 """
 import json
 import pathlib
@@ -18,14 +19,14 @@ from scipy import ndimage
 
 HERE = pathlib.Path(__file__).resolve().parent
 LANGS = ("fr", "en", "ja")
-CLOSED = {"mois": "mois", "roue": "roue", "pave": "pave", "liste": "liste", "image": "image"}
+CLOSED = {"vide": "vide", "mois-vide": "mois-vide", "mois": "mois", "roue": "roue", "pave": "pave", "liste": "liste", "image": "image"}
 OPEN = {"ouvert-accueil": "accueil", "ouvert-detail": "detail"}
 PX = 3            # pixels par point dans les captures du simulateur
 OUT = 2           # pixels par point gardés pour le film
 
 
 def find(folder, pose, lang, route):
-    hits = sorted(folder.glob(f"duo-{pose}-{lang}-*-{route}.png"))
+    hits = sorted(folder.glob(f"duo-{pose}-{lang}-??-{route}.png"))
     if not hits:
         sys.exit(f"capture absente : duo-{pose}-{lang}-??-{route}.png")
     return Image.open(hits[0]).convert("RGB")
@@ -65,6 +66,18 @@ def measure(shots):
     mois = np.asarray(shots["mois"]).astype(int)
     pave = np.asarray(shots["pave"]).astype(int)
     liste = np.asarray(shots["liste"]).astype(int)
+
+    # L'app vide : le bouton bleu de la carte de bienvenue, le plus large des aplats bleus.
+    vide = near(np.asarray(shots["vide"]).astype(int), blue, 40)
+    geo["ask"] = [round(v, 1) for v in max(boxes(ndimage.binary_closing(vide, iterations=4), 200, 34, 52), key=lambda b: b[2])]
+    # Les étiquettes du mois : des aplats colorés, absents du mois vide, tous de la même hauteur.
+    empty = np.asarray(shots["mois-vide"]).astype(int)
+    fresh = (np.abs(mois - empty).sum(axis=2) > 90) & (mois.sum(axis=2) < 560)
+    solid = ndimage.binary_opening(ndimage.binary_fill_holes(fresh), np.ones((5, 5)))
+    chips = [b for b in boxes(solid, 30, 9, 18) if b[1] > 150]
+    if len(chips) < 40:
+        sys.exit(f"étiquettes du mois : {len(chips)} trouvées, c'est trop peu")
+    geo["chips"] = [[round(v, 1) for v in b] for b in chips]
 
     # Le sélecteur de vue (Liste, Semaine, Mois, Par tag) : la plus haute des plages grises de l'en-tête.
     seg = [b for b in boxes(near(mois, (236, 237, 239), 9)[: 200 * PX], 150, 26, 44)]
@@ -139,7 +152,7 @@ def main():
             size = (image.width * OUT // PX, image.height * OUT // PX)
             image.resize(size, Image.LANCZOS).save(out / f"{name}.png", optimize=True)
         every[lang] = geo
-        print(lang, json.dumps(geo))
+        print(lang, len(geo["chips"]), "étiquettes", json.dumps({k: v for k, v in geo.items() if k != "chips"}))
     # Le pavé a la même place dans toutes les langues, mais sa poignée blanche ne se voit que là où elle passe
     # devant une case remplie : on garde le plus grand des rectangles mesurés.
     pads = [geo["pad"] for geo in every.values()]

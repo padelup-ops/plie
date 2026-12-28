@@ -1,15 +1,16 @@
-// ROSACE : le film de lancement. 24 secondes, 1920 × 1080, 60 images par seconde.
+// ROSACE : le film de lancement. 28,8 secondes, 1920 × 1080, 60 images par seconde.
 // Une seule règle visuelle : le bouton rond bleu EST l'app. Il attire à lui les mots épars (rendez-vous, tâches,
-// notes, trajets, billets), se pose dans le coin du téléphone et allume l'écran, ouvre la rosace puis le pavé
-// virtuel, reste en place quand l'appareil se déplie, et finit en « o » du nom.
+// notes, trajets, billets), se pose dans le coin du téléphone et allume l'écran, y répand le calendrier de l'iPhone,
+// ouvre la rosace puis le pavé virtuel, reste en place quand l'appareil se déplie, et finit en « o » du nom.
 // Chaque image est une fonction de son numéro : draw(f) ne dépend d'aucune image précédente.
 // Les écrans sont des captures de la vraie app sur le simulateur de l'iPhone Duo (film/shots, voir prepare.py),
 // avec les données d'exemple. Sont dessinés par-dessus : le doigt, le pointeur du pavé, le secteur survolé.
+// Le mois vide se remplit avec les étiquettes découpées dans la capture du mois plein, chacune à sa vraie place.
 import GEO from './shots/geo.js';
 
 const W = 1920, H = 1080;
 export const FPS = 60;
-export const DURATION = 24;
+export const DURATION = 28.8;
 export const FRAMES = Math.round(DURATION * FPS);
 // Aucune coupe franche : tout est raccordé par le bouton rond.
 export const CUTS = [];
@@ -25,18 +26,18 @@ const TRACK = JA ? 0 : -0.022;
 const G = GEO[LANG];
 const COPY = {
   fr: { words: ['Rendez-vous', 'Tâches', 'Notes', 'Trajets', 'Billets'], one: 'Tout au même endroit.',
-        blocks: [['Fermé,', 'plein écran.'], ['Une main', 'suffit.'], ['Depuis la liste,', 'un seul geste.'], ['Ouvert,', 'deux volets.']],
-        subs: [['Jusqu’au bord de l’appareil photo.'], ['Le bouton rond ouvre la rosace.', 'Le pavé virtuel atteint le haut de l’écran.'],
+        blocks: [['Votre calendrier,', 'déjà là.'], ['Fermé,', 'plein écran.'], ['Une main', 'suffit.'], ['Depuis la liste,', 'un seul geste.'], ['Ouvert,', 'deux volets.']],
+        subs: [['Rosace reprend celui de l’iPhone.'], ['Jusqu’au bord de l’appareil photo.'], ['Le bouton rond ouvre la rosace.', 'Le pavé virtuel atteint le haut de l’écran.'],
                ['Itinéraire', ', ', 'réservation', ', ', 'billet', '.'], ['La liste à gauche,\nle détail à droite.']],
         sign: 'Tout sous le pouce.', foot: 'Agenda, tâches et notes pour iPhone et iPhone Duo' },
   en: { words: ['Events', 'To-dos', 'Notes', 'Travel times', 'Tickets'], one: 'All in one place.',
-        blocks: [['Closed,', 'full screen.'], ['One hand', 'is enough.'], ['From the list,', 'one tap.'], ['Open,', 'two panes.']],
-        subs: [['Right up to the camera.'], ['The round button opens the wheel.', 'The virtual pad reaches the top of the screen.'],
+        blocks: [['Your calendar,', 'already in.'], ['Closed,', 'full screen.'], ['One hand', 'is enough.'], ['From the list,', 'one tap.'], ['Open,', 'two panes.']],
+        subs: [['Rosace brings in your iPhone calendar.'], ['Right up to the camera.'], ['The round button opens the wheel.', 'The virtual pad reaches the top of the screen.'],
                ['Route', ', ', 'booking', ', ', 'ticket', '.'], ['The list on the left,\nthe details on the right.']],
         sign: 'Everything under your thumb.', foot: 'Planner, to-dos and notes for iPhone and iPhone Duo' },
   ja: { words: ['予定', 'ToDo', 'メモ', '移動時間', 'チケット'], one: 'ぜんぶ、ひとつに。',
-        blocks: [['閉じたまま、', '全画面。'], ['上のほうも、', '親指だけで。'], ['経路もチケットも、', '一覧からワンタップ。'], ['開いたら、', '一覧と詳細を', '並べて。']],
-        subs: [['カメラのきわまで。'], ['丸ボタンでホイールが開く。', '仮想パッドで画面の上まで届く。'],
+        blocks: [['いつもの予定が、', 'もうここに。'], ['閉じたまま、', '全画面。'], ['上のほうも、', '親指だけで。'], ['経路もチケットも、', '一覧からワンタップ。'], ['開いたら、', '一覧と詳細を', '並べて。']],
+        subs: [['iPhoneのカレンダーを、そのまま表示。'], ['カメラのきわまで。'], ['丸ボタンでホイールが開く。', '仮想パッドで画面の上まで届く。'],
                ['経路', '、', '予約サイト', '、', 'チケット', '。'], ['左に一覧、右に詳細。']],
         sign: 'ぜんぶ、親指の下に。', foot: '予定・ToDo・メモ。iPhone と iPhone Duo に' }
 }[LANG];
@@ -49,25 +50,27 @@ export const T = {
   one: 3.0,                      // « Tout au même endroit. », la rosace en filigrane
   phone: 4.8,                      // le téléphone monte, le bouton file vers son coin
   land: 5.4,                       // il s'y pose : l'écran s'allume à partir de lui
-  cam: [6.6, 7.2],                 // deux ondes autour de l'appareil photo
-  hand: 8.4,                       // « Une main suffit. »
-  wheel: 9.0,                    // appui : la rosace
-  hover: [9.6, 10.2],              // le doigt survole deux secteurs
-  pad: 10.8,                       // second appui : le pavé virtuel
-  drag: [11.4, 12.5],              // le doigt glisse sur le pavé, le pointeur monte
-  click: 12.6,                     // appui sur le pavé : le pointeur touche « Liste »
-  list: 13.2,                      // « Depuis la liste, un seul geste. »
-  marks: [13.8, 14.4],             // Itinéraire, Lien
-  ticket: 15.0,                  // appui sur la vignette : le billet
-  fold: 16.2,                      // l'appareil se retourne et se déplie
-  open: 16.8,                      // « Ouvert, deux volets. »
-  row: 18.0,                     // appui sur un rendez-vous : le détail à droite
-  end: 19.8,                       // l'appareil s'efface, le bouton va vers le nom
-  name: 20.4,                      // le nom
-  sign: 21.0                     // la signature
+  ask: 6.6,                        // appui sur « Afficher le calendrier de l'iPhone »
+  fill: [7.2, 8.8],                // le mois vide se remplit : les rendez-vous sortent du bouton rond
+  cam: [11.4, 12],                 // deux ondes autour de l'appareil photo
+  hand: 13.2,                       // « Une main suffit. »
+  wheel: 13.8,                    // appui : la rosace
+  hover: [14.4, 15],              // le doigt survole deux secteurs
+  pad: 15.6,                       // second appui : le pavé virtuel
+  drag: [16.2, 17.3],              // le doigt glisse sur le pavé, le pointeur monte
+  click: 17.4,                     // appui sur le pavé : le pointeur touche « Liste »
+  list: 18,                      // « Depuis la liste, un seul geste. »
+  marks: [18.6, 19.2],             // Itinéraire, Lien
+  ticket: 19.8,                  // appui sur la vignette : le billet
+  fold: 21,                      // l'appareil se retourne et se déplie
+  open: 21.6,                      // « Ouvert, deux volets. »
+  row: 22.8,                     // appui sur un rendez-vous : le détail à droite
+  end: 24.6,                       // l'appareil s'efface, le bouton va vers le nom
+  name: 25.2,                      // le nom
+  sign: 25.8                     // la signature
 };
 // Les phrases à côté du téléphone : [début, fin].
-const BLOCKS = [[5.55, 8.3], [8.4, 13.1], [13.2, 16.1], [16.8, 19.7]];
+const BLOCKS = [[5.55, 10.05], [10.2, 13.1], [13.2, 17.9], [18, 20.9], [21.6, 24.5]];
 
 const clamp01 = x => (x < 0 ? 0 : x > 1 ? 1 : x);
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -88,7 +91,7 @@ g.imageSmoothingQuality = 'high';
 const shots = {};
 export const ready = (async () => {
   await Promise.all([
-    ...['mois', 'roue', 'pave', 'liste', 'image', 'ouvert-accueil', 'ouvert-detail'].map(async name => {
+    ...['vide', 'mois-vide', 'mois', 'roue', 'pave', 'liste', 'image', 'ouvert-accueil', 'ouvert-detail'].map(async name => {
       const img = new Image(); img.src = `shots/${LANG}/${name}.png`; await img.decode(); shots[name] = img;
     }),
     ...[500, 600, 700, 800].map(w => document.fonts.load(`${w} 100px "Inter Display"`, 'Rosace Tâches’')),
@@ -310,6 +313,7 @@ const POINTER_A = [233, 318];
 const IN0 = [HUB_WHEEL.x, HUB_WHEEL.y - 68], OUT0 = [HUB_WHEEL.x + 110, HUB_WHEEL.y - 75];
 const THUMB = [G.thumb[0] + G.thumb[2] / 2, G.thumb[1] + G.thumb[3] / 2];
 const FAB = [G.fab[0], G.fab[1]];
+const ASK = [G.ask[0] + G.ask[2] * 0.62, G.ask[1] + G.ask[3] / 2];                        // « Afficher le calendrier de l'iPhone »
 function path(t, stops) {
   // stops : [instant, point], dans l'ordre ; entre deux, un trajet adouci.
   if (t <= stops[0][0]) return stops[0][1];
@@ -324,15 +328,60 @@ function path(t, stops) {
 function closedFinger(t) {
   const below = [FAB[0] + 6, CL.h + 60];
   const p = path(t, [
+    [T.ask - 0.6, [ASK[0] + 46, CL.h + 60]], [T.ask - 0.08, ASK], [T.ask + 0.2, ASK], [T.ask + 0.8, [ASK[0] + 60, CL.h + 60]],
     [T.hand + 0.2, below], [T.wheel - 0.08, FAB], [T.wheel + 0.22, FAB], [T.hover[0], IN0], [T.hover[0] + 0.28, IN0],
     [T.hover[1], OUT0], [T.hover[1] + 0.25, OUT0], [T.pad - 0.08, FAB], [T.pad + 0.2, FAB], [T.drag[0] - 0.12, PAD_A],
     [T.drag[0], PAD_A], [T.drag[1], PAD_B], [T.click + 0.25, PAD_B], [T.list + 0.05, [FAB[0] - 10, CL.h + 60]],
     [T.ticket - 0.5, [THUMB[0] + 30, CL.h + 60]], [T.ticket - 0.08, THUMB], [T.ticket + 0.3, THUMB], [T.ticket + 0.75, [THUMB[0] + 40, CL.h + 60]]
   ]);
-  const down = Math.max(press(t, T.wheel), press(t, T.pad), press(t, T.click), press(t, T.ticket),
+  const down = Math.max(press(t, T.ask), press(t, T.wheel), press(t, T.pad), press(t, T.click), press(t, T.ticket),
     seg(t, T.drag[0] - 0.05, T.drag[0] + 0.05) * (1 - seg(t, T.drag[1], T.drag[1] + 0.06)));
-  const alpha = seg(t, T.hand + 0.2, T.hand + 0.4) * (1 - seg(t, T.click + 0.4, T.list)) + seg(t, T.ticket - 0.5, T.ticket - 0.3) * (1 - seg(t, T.ticket + 0.4, T.ticket + 0.7));
+  const alpha = seg(t, T.ask - 0.6, T.ask - 0.4) * (1 - seg(t, T.ask + 0.35, T.ask + 0.65)) + seg(t, T.hand + 0.2, T.hand + 0.4) * (1 - seg(t, T.click + 0.4, T.list)) + seg(t, T.ticket - 0.5, T.ticket - 0.3) * (1 - seg(t, T.ticket + 0.4, T.ticket + 0.7));
   return { p, down, alpha: clamp01(alpha) };
+}
+
+// L'arrivée du calendrier de l'iPhone : l'app encore vide, un appui, et le mois vide se remplit. Chaque étiquette est
+// découpée dans la capture du mois plein ; elle sort du bouton rond et rejoint sa case, les plus proches d'abord.
+const CHIPS = G.chips.map(([x, y, w, h], i) => {
+  const cx = x + w / 2, cy = y + h / 2, far = Math.hypot(cx - FAB[0], cy - FAB[1]);
+  return { x, y, w, h, cx, cy, far, sway: ((i * 7) % 5 - 2) * 9 };
+}).sort((a, b) => a.far - b.far);
+const FARTHEST = Math.max(...CHIPS.map(c => c.far));
+const FLIGHT = 0.62;
+function arrival(t) {
+  const month = ease.inOut(seg(t, T.ask + 0.06, T.ask + 0.5));
+  if (month < 1) g.drawImage(shots.vide, 0, 0, CL.w, CL.h);
+  if (month <= 0) return;
+  g.save();
+  // Le mois s'ouvre à partir du doigt, comme l'écran s'est allumé à partir du bouton.
+  if (month < 1) { g.beginPath(); g.arc(ASK[0], ASK[1], lerp(10, 640, month), 0, 7); g.clip(); }
+  g.drawImage(shots['mois-vide'], 0, 0, CL.w, CL.h);
+  const [from, to] = T.fill;
+  // Ce qui n'est pas une étiquette (« +5 », jours fériés) apparaît une fois tout le monde en place.
+  const rest = seg(t, to - 0.1, to + 0.25);
+  if (rest > 0) { g.globalAlpha = rest; g.drawImage(shots.mois, 0, 0, CL.w, CL.h); g.globalAlpha = 1; }
+  if (rest < 1) for (let i = CHIPS.length - 1; i >= 0; i--) {
+    const c = CHIPS[i], start = from + (c.far / FARTHEST) * (to - from - FLIGHT);
+    const raw = seg(t, start, start + FLIGHT);
+    if (raw <= 0) continue;
+    const k = ease.out(raw), s = lerp(0.5, 1, ease.out(seg(raw, 0, 0.8))), lift = Math.sin(raw * Math.PI);
+    const x = lerp(FAB[0], c.cx, k) + c.sway * lift, y = lerp(FAB[1], c.cy, k) - 26 * lift;
+    g.save();
+    g.globalAlpha = seg(raw, 0, 0.18);
+    if (raw < 1) { g.shadowColor = `rgba(23,32,74,${0.32 * lift})`; g.shadowBlur = 16 * CL.s; g.shadowOffsetY = 7 * lift * CL.s; }
+    g.beginPath(); g.roundRect(x - c.w * s / 2, y - c.h * s / 2, c.w * s, c.h * s, 3 * s); g.fillStyle = '#8b93b5';
+    if (raw < 1) g.fill();
+    g.shadowColor = 'transparent'; g.clip();
+    g.drawImage(shots.mois, c.x * 2, c.y * 2, c.w * 2, c.h * 2, x - c.w * s / 2, y - c.h * s / 2, c.w * s, c.h * s);
+    g.restore();
+  }
+  // Le bouton rond passe devant : c'est de lui que tout sort. Il bat à chaque temps.
+  if (t > from - 0.05 && t < to + 0.1) {
+    const beat = Math.max(...[0, 0.6, 1.2].map(b => Math.sin(Math.PI * seg(t, from + b - 0.05, from + b + 0.22))));
+    button(FAB[0], FAB[1], G.fab[2] * 2 * (1 + 0.09 * beat), 1);
+    for (const b of [0, 0.6]) ripple(FAB[0], FAB[1], t, from + b, C.blue, 60);
+  }
+  g.restore();
 }
 
 // Ce que montre l'écran fermé à l'instant t, en points de l'écran.
@@ -344,7 +393,8 @@ function closedScreen(t) {
   if (lit < 1) { g.beginPath(); g.arc(FAB[0], FAB[1], lerp(26, 790, lit), 0, 7); g.clip(); }
   // Le mois, puis la liste quand le pointeur a touché « Liste ».
   const toList = seg(t, T.click + 0.02, T.click + 0.27);
-  if (toList < 1) g.drawImage(shots.mois, 0, 0, CL.w, CL.h);
+  if (t < T.fill[1] + 0.3) arrival(t);
+  else if (toList < 1) g.drawImage(shots.mois, 0, 0, CL.w, CL.h);
   if (toList > 0) { g.globalAlpha = toList; g.drawImage(shots.liste, 0, 0, CL.w, CL.h); g.globalAlpha = 1; }
 
   // La rosace : le voile gagne l'écran, le disque de la rosace sort du bouton.
@@ -415,6 +465,7 @@ function closedScreen(t) {
 
   // Le doigt, par-dessus tout.
   const f = closedFinger(t);
+  ripple(ASK[0], ASK[1], t, T.ask, C.white);
   ripple(FAB[0], FAB[1], t, T.wheel); ripple(FAB[0], FAB[1], t, T.pad);
   ripple(PAD_B[0], PAD_B[1], t, T.click, C.ink, 34); ripple(THUMB[0], THUMB[1], t, T.ticket);
   finger(f.p[0], f.p[1], f.alpha, f.down);
@@ -514,7 +565,7 @@ function fit(lines, base, room) {
 }
 function subLine(i, t, y, alpha) {
   const parts = COPY.subs[i], size = JA ? 38 : 40;
-  if (i === 2) {
+  if (i === 3) {
     // Trois mots, chacun s'éclaire quand son bouton répond à l'écran.
     let x = COL;
     const marks = [T.marks[0], T.marks[1], T.ticket];
@@ -539,7 +590,7 @@ function copy(t) {
   BLOCKS.forEach(([from, to], i) => {
     if (t < from || t > to + 0.05) return;
     const lines = COPY.blocks[i];
-    const room = (i === 3 ? OP.cx - OP.w * OP.s / 2 : CL.cx - CL.w * CL.s / 2) - COL - 84;
+    const room = (i === 4 ? OP.cx - OP.w * OP.s / 2 : CL.cx - CL.w * CL.s / 2) - COL - 84;
     const size = fit(lines, JA ? 96 : 108, room), step = size * (JA ? 1.2 : 1.07);
     const out = ease.in(seg(t, to - 0.3, to));
     const below = COPY.subs[i].length === 1 && COPY.subs[i][0].includes('\n') ? 122 : 70;

@@ -22,9 +22,9 @@ for LG in $LANGS; do
 done
 if [ -f out/rosace-film.mp4 ]; then
   rm -rf out/review out/rosace-film-720.mp4 out/poster.jpg
-  "$PYTHON" "$CINETIC/review.py" out/rosace-film.mp4 --web --size 1920x1080 --fps 60 --seconds 24 --max-peak -1 --launch --edit edit.json --cues cues.json --out out/review > out/review.txt
+  "$PYTHON" "$CINETIC/review.py" out/rosace-film.mp4 --web --size 1920x1080 --fps 60 --seconds 28.8 --max-peak -1 --launch --edit edit.json --cues cues.json --out out/review > out/review.txt
   # Une version légère pour un site, et son image d'attente.
   ffmpeg -v error -y -i out/rosace-film.mp4 -vf "scale=1280:720:flags=lanczos,fps=30" -c:v libx264 -preset slow -crf 25 -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart out/rosace-film-720.mp4
-  ffmpeg -v error -y -ss 22.8 -i out/rosace-film.mp4 -frames:v 1 -q:v 3 out/poster.jpg
+  ffmpeg -v error -y -ss 27.6 -i out/rosace-film.mp4 -frames:v 1 -q:v 3 out/poster.jpg
 fi
 ls -la out/*.mp4 out/poster.jpg
