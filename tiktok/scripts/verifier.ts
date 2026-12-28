@@ -1,0 +1,60 @@
+/** Relit les JSON avant de dépenser des crédits ou du temps de rendu. npm run verifier [-- 01-la-preuve] */
+import { existsSync } from "node:fs";
+import { aerer, calerPlans, chercher, lireTexte } from "../src/texte";
+import type { Mot, Video } from "../src/types";
+import { chemin, lireVideo, lireVoix, videosDemandees } from "./commun";
+
+/** Au-delà, l'image paraît figée. */
+const LONG = 3.3;
+/** Des formules qui promettent un revenu au spectateur : interdites par le brief. */
+const PROMESSES = /\b(tu vas gagner|gagne(z|r)? \d|deviens riche|revenus? garantis?|argent facile|sans effort)\b/i;
+
+export const controlerVideo = (v: Video, voix: Mot[][] | null, existe = (f: string) => existsSync(chemin("public/captures", f))) => {
+  const e: string[] = [];
+  const a: string[] = [];
+  if (!v.titre || !v.description) e.push("il faut un titre et une description.");
+  if (!v.hashtags || v.hashtags.length < 3 || v.hashtags.length > 5) e.push("il faut 3 à 5 hashtags.");
+  if (!v.scenes?.length) return { e: [...e, "aucune scène."], a };
+  v.scenes.forEach((s, i) => {
+    const ou = `scène ${i + 1}`;
+    if (!s.dit) return void e.push(`${ou} : il manque le texte dit.`);
+    if (!s.plans?.length) return void e.push(`${ou} : il faut au moins un plan.`);
+    if (PROMESSES.test(s.dit)) a.push(`${ou} : cette phrase ressemble à une promesse de revenu.`);
+    const mots = lireTexte(s.dit).jetons.map((j) => j.affiche);
+    s.plans.forEach((p, k) => {
+      if (k > 0 && !p.des) e.push(`${ou}, plan ${k + 1} : il manque « des ».`);
+      if (p.des && chercher(mots, p.des) < 0) e.push(`${ou}, plan ${k + 1} : « ${p.des} » n'est pas dans le texte dit.`);
+      if (p.accent && chercher(mots, p.accent) < 0) e.push(`${ou}, plan ${k + 1} : « ${p.accent} » n'est pas dans le texte dit.`);
+      if (p.visuel?.type === "capture" && !existe(p.visuel.fichier)) e.push(`${ou}, plan ${k + 1} : public/captures/${p.visuel.fichier} n'existe pas.`);
+      if (p.visuel?.type === "liste")
+        for (const it of p.visuel.items) if (it.des && chercher(mots, it.des) < 0) e.push(`${ou}, plan ${k + 1} : « ${it.des} » n'est pas dans le texte dit.`);
+    });
+  });
+  if (!v.scenes[0].plans?.[0]?.texte) e.push("scène 1 : il manque le crochet en gros texte.");
+  if (!/abonne/i.test(v.scenes[v.scenes.length - 1].dit ?? "")) a.push("la dernière scène ne dit pas de s'abonner.");
+  if (!e.length && voix) {
+    const { plans, duree } = calerPlans(v.scenes, aerer(voix).scenes);
+    for (const p of plans) if (p.fin - p.debut > LONG && !p.accent) a.push(`scène ${p.scene + 1} : ${(p.fin - p.debut).toFixed(1)} s sans changement d'image (« ${p.texte ?? "…"} »).`);
+    if (duree < 30 || duree > 45) a.push(`durée ${duree.toFixed(1)} s, hors des 30 à 45 s visées.`);
+  }
+  return { e, a };
+};
+
+export const controler = (noms: string[], avecVoix: boolean) => {
+  let erreurs = 0;
+  for (const nom of noms) {
+    const v = lireVideo(nom);
+    const voix = lireVoix(nom);
+    const { e, a } = controlerVideo(v, voix?.scenes ?? null);
+    if (avecVoix && !voix) e.push("la voix n'existe pas encore : npm run voix.");
+    if (avecVoix && voix && voix.scenes.map((s) => s.map((m) => m.texte).join(" ")).join("|") !== v.scenes.map((s) => lireTexte(s.dit).jetons.map((j) => j.affiche).join(" ")).join("|"))
+      e.push("le texte a changé depuis la voix : npm run voix.");
+    erreurs += e.length;
+    for (const m of e) console.error(`ERREUR ${nom} : ${m}`);
+    for (const m of a) console.warn(`À noter ${nom} : ${m}`);
+    if (!e.length) console.log(`${nom} : prête.`);
+  }
+  return { erreurs };
+};
+
+if (process.argv[1]?.endsWith("verifier.ts")) process.exit(controler(videosDemandees(process.argv.slice(2)), false).erreurs ? 1 : 0);

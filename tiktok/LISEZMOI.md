@@ -1,0 +1,63 @@
+# Usine à vidéos TikTok
+
+Un fichier JSON par vidéo. La voix (ElevenLabs), les sous-titres, le montage et le MP4 se font tout seuls sur GitHub.
+
+## Faire une vidéo
+
+1. Ajoute un fichier dans `tiktok/videos`, par exemple `02-sans-macbook.json` (pars de `01-la-preuve.json`).
+2. Si la vidéo montre une capture, range-la d'abord dans `tiktok/public/captures`.
+3. Pousse. Onglet **Actions** > **TikTok - vidéo** : en quelques minutes, le MP4 et sa description sont dans l'artefact, en bas de la page du run.
+4. Dans TikTok, à la publication : coche **Contenu généré par IA**.
+
+Une seule fois : ajoute ta clé ElevenLabs dans Settings > Secrets and variables > Actions, sous le nom `ELEVENLABS_API_KEY`. Jamais dans un fichier.
+
+## Le JSON
+
+```json
+{
+  "titre": "La preuve",
+  "description": "La description TikTok",
+  "hashtags": ["#appios", "#ia", "#claude"],
+  "scenes": [
+    {
+      "dit": "Cette app m'a rapporté {2 700|deux mille sept cents} euros. C'est tout.",
+      "plans": [
+        { "texte": "*2 700 €* avec une app", "mascotte": "etonnee", "vedette": true },
+        { "des": "C'est tout", "texte": "C'est *tout.*", "visuel": { "type": "capture", "fichier": "foldly-accueil.png" }, "mascotte": "salut" }
+      ]
+    }
+  ]
+}
+```
+
+- `dit` : ce que la voix lit. `{2 700|deux mille sept cents}` affiche le nombre et prononce les mots.
+- `plans` : les images de la scène. Vise un changement toutes les 2 à 3 secondes. `des` donne les premiers mots prononcés du plan : c'est la voix qui cale le montage.
+- `texte` : le gros texte. `*Entre étoiles*`, il est en rouge.
+- `mascotte` : `salut`, `etonnee`, `clin`, `fiere`, `reflexion`, `celebration`. En coin, ou au centre avec `"vedette": true`.
+- `accent` : le mot qui fait rebondir le texte rouge sous une pluie de pièces.
+
+| `visuel.type` | Ce que ça montre | Réglages |
+|---|---|---|
+| `capture` | une image ou une vidéo de `public/captures` | `fichier`, `cadre` (`carte` ou `decoupe`), `fond`, `zoom` (`x`, `y` en %, `echelle`), `debut`, `vitesse` |
+| `chiffre` | un chiffre qui monte | `valeur`, `prefixe`, `suffixe`, `libelle` |
+| `etapes` | des étapes qui se cochent | `titre`, `sousTitre`, `etapes` (`nom`, `duree`) |
+| `code` | du code qui s'écrit | `fichier`, `lignes` |
+| `liste` | des cartes qui arrivent quand on les dit | `items` (`texte`, `signe` : `plus`, `moins`, `point`, `des`) |
+| `sansmac` | un MacBook barré | |
+| `abonnement` | le bouton | `bouton` |
+
+## La voix
+
+`voix.config.json` : toujours la même voix pour toutes les vidéos. La voix d'une vidéo n'est refaite que si son texte ou ce fichier change ; sinon, aucun crédit n'est dépensé.
+
+## Sur un ordinateur (facultatif)
+
+```
+npm ci
+npm run verifier                                   relit tous les JSON
+npm run voix -- 01-la-preuve                       la voix (--refaire : une autre prise)
+npm run rendre -- 01-la-preuve                     sortie/01-la-preuve.mp4
+npm run rendre -- 01-la-preuve --images 0,60 --zones   des images seules, avec les zones cachées par TikTok
+```
+
+Inspiré de [script-reels](https://github.com/jackynote/script-reels) (MIT). Polices : Paytone One et B612 Mono (OFL).

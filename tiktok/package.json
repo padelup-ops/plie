@@ -1,0 +1,34 @@
+{
+  "name": "tiktok-usine",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Usine à vidéos TikTok : un fichier JSON par vidéo, une voix ElevenLabs, un MP4 vertical.",
+  "scripts": {
+    "verifier": "tsx scripts/verifier.ts",
+    "voix": "tsx scripts/voix.ts",
+    "rendre": "tsx scripts/rendre.ts",
+    "test": "tsx --test scripts/*.test.ts",
+    "types": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@elevenlabs/elevenlabs-js": "2.86.0",
+    "@remotion/bundler": "4.0.552",
+    "@remotion/cli": "4.0.552",
+    "@remotion/renderer": "4.0.552",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.552"
+  },
+  "devDependencies": {
+    "@fontsource/b612-mono": "6.0.0",
+    "@fontsource/paytone-one": "6.0.1",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2"
+  }
+}

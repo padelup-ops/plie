@@ -1,0 +1,351 @@
+{
+ "empreinte": "6bea195e521af359",
+ "duree": 23.04,
+ "scenes": [
+  [
+   {
+    "texte": "Cette",
+    "debut": 0,
+    "fin": 0.24
+   },
+   {
+    "texte": "app",
+    "debut": 0.32,
+    "fin": 0.4
+   },
+   {
+    "texte": "toute",
+    "debut": 0.48,
+    "fin": 0.72
+   },
+   {
+    "texte": "bête",
+    "debut": 0.8,
+    "fin": 1.04
+   },
+   {
+    "texte": "m'a",
+    "debut": 1.08,
+    "fin": 1.16
+   },
+   {
+    "texte": "rapporté",
+    "debut": 1.2,
+    "fin": 1.76
+   },
+   {
+    "texte": "2 700",
+    "debut": 1.8,
+    "fin": 2.48
+   },
+   {
+    "texte": "euros.",
+    "debut": 2.56,
+    "fin": 3.28
+   }
+  ],
+  [
+   {
+    "texte": "Elle",
+    "debut": 3.32,
+    "fin": 3.44
+   },
+   {
+    "texte": "compte",
+    "debut": 3.48,
+    "fin": 3.68
+   },
+   {
+    "texte": "combien",
+    "debut": 3.8,
+    "fin": 4
+   },
+   {
+    "texte": "de",
+    "debut": 4.04,
+    "fin": 4.08
+   },
+   {
+    "texte": "fois",
+    "debut": 4.16,
+    "fin": 4.24
+   },
+   {
+    "texte": "tu",
+    "debut": 4.32,
+    "fin": 4.4
+   },
+   {
+    "texte": "plies",
+    "debut": 4.48,
+    "fin": 4.64
+   },
+   {
+    "texte": "ton",
+    "debut": 4.68,
+    "fin": 4.72
+   },
+   {
+    "texte": "iPhone.",
+    "debut": 4.8,
+    "fin": 5.52
+   },
+   {
+    "texte": "C'est",
+    "debut": 5.573,
+    "fin": 5.68
+   },
+   {
+    "texte": "tout.",
+    "debut": 5.76,
+    "fin": 6.32
+   }
+  ],
+  [
+   {
+    "texte": "6 250",
+    "debut": 6.36,
+    "fin": 7.28
+   },
+   {
+    "texte": "téléchargements,",
+    "debut": 7.32,
+    "fin": 8.24
+   },
+   {
+    "texte": "plus",
+    "debut": 8.32,
+    "fin": 8.4
+   },
+   {
+    "texte": "de",
+    "debut": 8.48,
+    "fin": 8.64
+   },
+   {
+    "texte": "1 000",
+    "debut": 8.72,
+    "fin": 8.8
+   },
+   {
+    "texte": "personnes",
+    "debut": 8.96,
+    "fin": 9.28
+   },
+   {
+    "texte": "ont",
+    "debut": 9.32,
+    "fin": 9.36
+   },
+   {
+    "texte": "payé.",
+    "debut": 9.44,
+    "fin": 10.16
+   }
+  ],
+  [
+   {
+    "texte": "Le",
+    "debut": 10.2,
+    "fin": 10.24
+   },
+   {
+    "texte": "plus",
+    "debut": 10.32,
+    "fin": 10.4
+   },
+   {
+    "texte": "fou ?",
+    "debut": 10.48,
+    "fin": 10.64
+   },
+   {
+    "texte": "Je",
+    "debut": 11.04,
+    "fin": 11.12
+   },
+   {
+    "texte": "n'ai",
+    "debut": 11.173,
+    "fin": 11.28
+   },
+   {
+    "texte": "pas",
+    "debut": 11.36,
+    "fin": 11.44
+   },
+   {
+    "texte": "de",
+    "debut": 11.48,
+    "fin": 11.52
+   },
+   {
+    "texte": "MacBook.",
+    "debut": 11.64,
+    "fin": 12.4
+   },
+   {
+    "texte": "Je",
+    "debut": 12.44,
+    "fin": 12.48
+   },
+   {
+    "texte": "code",
+    "debut": 12.56,
+    "fin": 12.8
+   },
+   {
+    "texte": "avec",
+    "debut": 12.92,
+    "fin": 13.04
+   },
+   {
+    "texte": "l'IA,",
+    "debut": 13.08,
+    "fin": 13.6
+   },
+   {
+    "texte": "et",
+    "debut": 13.64,
+    "fin": 13.68
+   },
+   {
+    "texte": "GitHub",
+    "debut": 13.76,
+    "fin": 14.16
+   },
+   {
+    "texte": "envoie",
+    "debut": 14.24,
+    "fin": 14.64
+   },
+   {
+    "texte": "tout",
+    "debut": 14.76,
+    "fin": 14.88
+   },
+   {
+    "texte": "à",
+    "debut": 14.92,
+    "fin": 14.96
+   },
+   {
+    "texte": "Apple.",
+    "debut": 15.04,
+    "fin": 15.84
+   }
+  ],
+  [
+   {
+    "texte": "Je",
+    "debut": 15.88,
+    "fin": 15.92
+   },
+   {
+    "texte": "lance",
+    "debut": 16,
+    "fin": 16.24
+   },
+   {
+    "texte": "une",
+    "debut": 16.32,
+    "fin": 16.4
+   },
+   {
+    "texte": "app",
+    "debut": 16.48,
+    "fin": 16.56
+   },
+   {
+    "texte": "par",
+    "debut": 16.64,
+    "fin": 16.72
+   },
+   {
+    "texte": "semaine",
+    "debut": 16.8,
+    "fin": 17.28
+   },
+   {
+    "texte": "et",
+    "debut": 17.32,
+    "fin": 17.36
+   },
+   {
+    "texte": "je",
+    "debut": 17.44,
+    "fin": 17.52
+   },
+   {
+    "texte": "montre",
+    "debut": 17.6,
+    "fin": 17.92
+   },
+   {
+    "texte": "tout,",
+    "debut": 18,
+    "fin": 18.32
+   },
+   {
+    "texte": "les",
+    "debut": 18.4,
+    "fin": 18.48
+   },
+   {
+    "texte": "gains",
+    "debut": 18.56,
+    "fin": 18.96
+   },
+   {
+    "texte": "et",
+    "debut": 19,
+    "fin": 19.04
+   },
+   {
+    "texte": "les",
+    "debut": 19.12,
+    "fin": 19.2
+   },
+   {
+    "texte": "échecs.",
+    "debut": 19.28,
+    "fin": 20.08
+   },
+   {
+    "texte": "Demain,",
+    "debut": 20.16,
+    "fin": 20.56
+   },
+   {
+    "texte": "je",
+    "debut": 20.6,
+    "fin": 20.64
+   },
+   {
+    "texte": "t'explique",
+    "debut": 20.72,
+    "fin": 21.12
+   },
+   {
+    "texte": "le",
+    "debut": 21.16,
+    "fin": 21.2
+   },
+   {
+    "texte": "sans",
+    "debut": 21.28,
+    "fin": 21.44
+   },
+   {
+    "texte": "MacBook.",
+    "debut": 21.56,
+    "fin": 22.24
+   },
+   {
+    "texte": "Abonne-toi.",
+    "debut": 22.32,
+    "fin": 23.04
+   }
+  ]
+ ]
+}

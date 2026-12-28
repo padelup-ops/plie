@@ -1,0 +1,114 @@
+{
+  "titre": "La preuve",
+  "description": "Foldly, 2 700 €, zéro MacBook. Jour 1 de l'usine à apps.",
+  "hashtags": ["#appios", "#ia", "#claude", "#entrepreneur", "#buildinpublic"],
+  "scenes": [
+    {
+      "dit": "Cette app toute bête m'a rapporté {2 700|deux mille sept cents} euros.",
+      "plans": [
+        { "texte": "*2 700 €* avec une app toute bête", "mascotte": "etonnee", "vedette": true, "accent": "2 700" }
+      ]
+    },
+    {
+      "dit": "Elle compte combien de fois tu plies ton iPhone. C'est tout.",
+      "plans": [
+        {
+          "texte": "Elle compte tes *plis*",
+          "visuel": { "type": "capture", "fichier": "foldly-pli.mp4", "fond": "#000000", "debut": 0.2, "vitesse": 1.7 },
+          "mascotte": "reflexion"
+        },
+        {
+          "des": "C'est tout",
+          "texte": "C'est *tout.*",
+          "visuel": { "type": "capture", "fichier": "foldly-accueil.png", "cadre": "decoupe", "zoom": { "x": 28, "y": 33, "echelle": 1.35 } },
+          "mascotte": "salut"
+        }
+      ]
+    },
+    {
+      "dit": "{6 250|Six mille deux cent cinquante} téléchargements, plus de {1 000|mille} personnes ont payé.",
+      "plans": [
+        {
+          "texte": "Mes *vrais* chiffres",
+          "visuel": { "type": "chiffre", "valeur": 6250, "libelle": "téléchargements" },
+          "mascotte": "fiere"
+        },
+        {
+          "des": "plus de",
+          "texte": "Et ils ont *payé*",
+          "visuel": { "type": "chiffre", "valeur": 1000, "prefixe": "+", "libelle": "achats" },
+          "mascotte": "fiere"
+        }
+      ]
+    },
+    {
+      "dit": "Le plus fou ? Je n'ai pas de MacBook. Je code avec l'IA, et GitHub envoie tout à Apple.",
+      "plans": [
+        { "texte": "Le plus *fou ?*", "mascotte": "clin", "vedette": true },
+        { "des": "Je n'ai pas", "texte": "*Zéro* MacBook", "visuel": { "type": "sansmac" }, "mascotte": "clin" },
+        {
+          "des": "Je code",
+          "texte": "L'IA écrit le *code*",
+          "visuel": {
+            "type": "code",
+            "fichier": "ClapetModel.swift",
+            "lignes": [
+              "// Le vrai code de Foldly",
+              "guard let previous = state,",
+              "      previous != nowClosed",
+              "else { return }",
+              "",
+              "if nowClosed {",
+              "    clap(source: \"hinge\")",
+              "}"
+            ]
+          },
+          "mascotte": "clin"
+        },
+        {
+          "des": "et GitHub",
+          "texte": "GitHub l'envoie à *Apple*",
+          "visuel": {
+            "type": "etapes",
+            "titre": "Foldly · TestFlight",
+            "sousTitre": "GitHub Actions · run n° 185",
+            "etapes": [
+              { "nom": "Récupérer le code", "duree": "42 s" },
+              { "nom": "Vérifier que l'app compile", "duree": "3 min 27" },
+              { "nom": "Archiver", "duree": "2 min 48" },
+              { "nom": "Signer pour l'App Store", "duree": "2 min 50" },
+              { "nom": "Envoyer sur TestFlight", "duree": "4 min 30" }
+            ]
+          },
+          "mascotte": "clin"
+        }
+      ]
+    },
+    {
+      "dit": "Je lance une app par semaine et je montre tout, les gains et les échecs. Demain, je t'explique le sans MacBook. Abonne-toi.",
+      "plans": [
+        { "texte": "*1 app* par semaine", "mascotte": "celebration", "vedette": true },
+        {
+          "des": "et je montre",
+          "texte": "et je montre *tout*",
+          "mascotte": "salut",
+          "vedette": true
+        },
+        {
+          "des": "les gains",
+          "texte": "Je montre *tout*",
+          "visuel": {
+            "type": "liste",
+            "items": [
+              { "texte": "Les gains", "signe": "plus", "des": "les gains" },
+              { "texte": "Les échecs", "signe": "moins", "des": "les échecs" }
+            ]
+          },
+          "mascotte": "salut"
+        },
+        { "des": "Demain", "texte": "Demain : *sans MacBook*", "visuel": { "type": "sansmac" }, "mascotte": "clin" },
+        { "des": "Abonne-toi", "texte": "La suite *demain*", "visuel": { "type": "abonnement", "bouton": "Abonne-toi" }, "mascotte": "celebration", "vedette": true }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,130 @@
+# TIKTOK : une vidéo par fichier JSON (dossier tiktok/, mode d'emploi dans tiktok/LISEZMOI.md).
+#
+# Un JSON ajouté ou modifié dans tiktok/videos est rendu en MP4 ici, sur les machines de GitHub. Le MP4 et sa
+# description sont dans l'artefact « video-… », en bas de la page du run.
+#
+# Secret : ELEVENLABS_API_KEY (Settings > Secrets and variables > Actions). Il ne sert que si la voix n'existe pas
+# encore ou si le texte a changé.
+name: TikTok - vidéo
+
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths:
+      - "tiktok/videos/*.json"
+  workflow_dispatch:
+    inputs:
+      video:
+        description: "Nom de la vidéo, sans .json (exemple : 01-la-preuve)"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tiktok-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  rendre:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: tiktok
+    steps:
+      # Le dépôt est lourd : seul le dossier tiktok est téléchargé.
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: tiktok
+          filter: blob:none
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tiktok/package-lock.json
+
+      - name: Quelles vidéos ?
+        id: quoi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEMANDE: ${{ inputs.video }}
+          AVANT: ${{ github.event.before }}
+          DEFAUT: ${{ github.event.repository.default_branch }}
+        run: |
+          if [ -n "$DEMANDE" ]; then
+            noms="$DEMANDE"
+          else
+            # Nouvelle branche : pas de commit d'avant, on compare à la branche principale.
+            case "$AVANT" in ""|0000*) AVANT="$DEFAUT" ;; esac
+            noms=$(gh api "repos/$GITHUB_REPOSITORY/compare/$AVANT...$GITHUB_SHA" \
+              --jq '.files[] | select(.status != "removed") | .filename | select(test("^tiktok/videos/[^/]+\\.json$"))' \
+              | sed 's#.*/##; s#\.json$##')
+          fi
+          echo "Vidéos : ${noms:-aucune}"
+          { echo "noms<<FIN"; echo "$noms"; echo "FIN"; } >> "$GITHUB_OUTPUT"
+
+      - name: Installer
+        if: steps.quoi.outputs.noms != ''
+        run: |
+          npm ci --no-audit --no-fund
+          command -v ffmpeg > /dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg > /dev/null; }
+          npx remotion browser ensure
+
+      - name: Relire les JSON
+        if: steps.quoi.outputs.noms != ''
+        env:
+          NOMS: ${{ steps.quoi.outputs.noms }}
+        run: |
+          mapfile -t noms <<< "$NOMS"
+          npm test
+          npm run verifier -- "${noms[@]}"
+
+      # Une voix déjà payée n'est pas refaite : elle est gardée d'un run à l'autre.
+      - uses: actions/cache/restore@v4
+        if: steps.quoi.outputs.noms != ''
+        with:
+          path: tiktok/public/voix
+          key: voix-${{ hashFiles('tiktok/videos/*.json', 'tiktok/voix.config.json') }}
+          restore-keys: voix-
+
+      - name: Voix
+        if: steps.quoi.outputs.noms != ''
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          NOMS: ${{ steps.quoi.outputs.noms }}
+        run: |
+          # Les voix rangées dans le dépôt passent avant celles gardées en mémoire.
+          git checkout -- public/voix
+          mapfile -t noms <<< "$NOMS"
+          npm run voix -- "${noms[@]}"
+
+      - uses: actions/cache/save@v4
+        if: steps.quoi.outputs.noms != ''
+        with:
+          path: tiktok/public/voix
+          key: voix-${{ hashFiles('tiktok/videos/*.json', 'tiktok/voix.config.json') }}
+
+      - name: Rendre le MP4
+        if: steps.quoi.outputs.noms != ''
+        env:
+          NOMS: ${{ steps.quoi.outputs.noms }}
+        run: |
+          mapfile -t noms <<< "$NOMS"
+          npm run rendre -- "${noms[@]}"
+          {
+            for n in "${noms[@]}"; do
+              echo "### $n"; echo '```'; cat "sortie/$n.txt"; echo '```'
+            done
+            echo "Le MP4 est dans l'artefact, en bas de cette page."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: steps.quoi.outputs.noms != ''
+        with:
+          name: video-${{ github.run_number }}
+          path: |
+            tiktok/sortie/*.mp4
+            tiktok/sortie/*.txt
+          if-no-files-found: error
+          retention-days: 30
