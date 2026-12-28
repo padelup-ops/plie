@@ -32,6 +32,13 @@ void paintTile(Canvas canvas, Service service, Offset center, double size, {doub
         ..color = const Color(0x1F000000),
     );
   }
+  paintLogo(canvas, service, size);
+  canvas.restore();
+}
+
+/// Le logo seul (ou les lettres), centré sur l'origine, comme sur une tuile de côté [size].
+void paintLogo(Canvas canvas, Service service, double size) {
+  canvas.save();
   final mono = service.mono;
   if (mono != null) {
     final length = mono.characters.length;

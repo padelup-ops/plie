@@ -109,7 +109,7 @@ class CalendarPadState extends State<CalendarPad> with SingleTickerProviderState
       month: month.month,
       today: store.today,
       weekStart: store.weekStart,
-      occurrences: occurrencesIn(store.subs, month.year, month.month),
+      occurrences: occurrencesIn(store.history, month.year, month.month),
       catalog: store.catalog,
     );
   }

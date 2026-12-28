@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'calendar_page.dart';
+import 'cards.dart';
 import 'catalog.dart';
 import 'design.dart';
 import 'l10n.dart';
@@ -71,6 +72,11 @@ class _EditorSheetState extends State<EditorSheet> {
   late DateTime _date = widget.date ?? widget.store.today;
   bool _calendarOpen = false;
   bool _confirmDelete = false;
+  PayCard? _card;
+
+  /// La carte qu'on est en train de noter ; null quand on n'en ajoute pas.
+  CardBrand? _newBrand;
+  final _digits = TextEditingController();
 
   AppStore get store => widget.store;
 
@@ -86,6 +92,7 @@ class _EditorSheetState extends State<EditorSheet> {
       _unit = sub.unit;
       _every = sub.every;
       _date = sub.start;
+      _card = sub.card;
     }
     _search.addListener(() => setState(() {}));
     _name.addListener(() => setState(() {}));
@@ -98,6 +105,7 @@ class _EditorSheetState extends State<EditorSheet> {
     _name.dispose();
     _price.dispose();
     _priceFocus.dispose();
+    _digits.dispose();
     super.dispose();
   }
 
@@ -118,6 +126,14 @@ class _EditorSheetState extends State<EditorSheet> {
 
   bool get _valid => _name.text.trim().isNotEmpty && _cents != null;
 
+  /// La nouvelle carte telle que tapée ; sans les quatre chiffres, la marque suffit.
+  PayCard get _typedCard => PayCard(_newBrand!, _digits.text.length == 4 ? _digits.text : '');
+
+  /// Remet un abonnement coupé ; il recompte dans la limite de la version gratuite.
+  Future<void> _bringBack() async {
+    if (await bringBack(context, store, widget.existing!) && mounted) Navigator.of(context).pop();
+  }
+
   void _save() {
     if (!_valid) return;
     store.save(
@@ -130,6 +146,8 @@ class _EditorSheetState extends State<EditorSheet> {
         start: _date,
         unit: _unit,
         every: _every,
+        card: _newBrand == null ? _card : _typedCard,
+        ended: widget.existing?.ended,
       ),
     );
     Navigator.of(context).pop();
@@ -394,6 +412,12 @@ class _EditorSheetState extends State<EditorSheet> {
                   ),
                   style: inter(12, regular, D.grey, height: 1.35),
                 ),
+                const SizedBox(height: 16),
+                const Hairline(),
+                const SizedBox(height: 16),
+                Text(tr('Paid with', 'Payé avec'), style: label),
+                const SizedBox(height: 10),
+                ..._cardChoices(),
                 const SizedBox(height: 12),
               ],
             ),
@@ -403,6 +427,18 @@ class _EditorSheetState extends State<EditorSheet> {
           padding: EdgeInsets.fromLTRB(24, 8, 24, adding ? 20 : 4),
           child: MainButton(adding ? tr('Add', 'Ajouter') : tr('Save', 'Enregistrer'), enabled: _valid, onTap: _save),
         ),
+        if (widget.existing?.ended case final ended?)
+          Pressable(
+            onTap: _bringBack,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+              child: Text(
+                tr('Cut on ${dayInSentence(ended)}. Bring it back', 'Coupé le ${dayInSentence(ended)}. Le remettre'),
+                textAlign: TextAlign.center,
+                style: inter(15, medium, D.ink),
+              ),
+            ),
+          ),
         if (!adding)
           Pressable(
             onTap: _delete,
@@ -420,6 +456,108 @@ class _EditorSheetState extends State<EditorSheet> {
       ],
     );
   }
+
+  /// Les cartes déjà notées, « Aucune », et de quoi en noter une autre (la marque et les quatre derniers chiffres).
+  List<Widget> _cardChoices() {
+    final known = {...store.cards, ?widget.existing?.card}.toList();
+    return [
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          Choice(
+            tr('Not set', 'Non précisé'),
+            selected: _card == null && _newBrand == null,
+            onTap: () => setState(() {
+              _card = null;
+              _newBrand = null;
+            }),
+          ),
+          for (final card in known)
+            Choice(
+              card.full,
+              selected: _newBrand == null && card == _card,
+              onTap: () => setState(() {
+                _card = card;
+                _newBrand = null;
+              }),
+            ),
+          Choice(
+            tr('New card', 'Nouvelle carte'),
+            selected: _newBrand != null,
+            onTap: () => setState(() => _newBrand ??= CardBrand.visa),
+          ),
+        ],
+      ),
+      if (_newBrand != null) ...[
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          decoration: BoxDecoration(color: const Color(0xFFF7F7F9), borderRadius: BorderRadius.circular(18)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  for (final brand in CardBrand.values)
+                    Semantics(
+                      selected: brand == _newBrand,
+                      child: Pressable(
+                        label: PayCard.brandName(brand),
+                        onTap: () => setState(() => _newBrand = brand),
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(11),
+                            border: Border.all(color: brand == _newBrand ? D.ink : const Color(0x00000000), width: 2),
+                          ),
+                          child: CardMark(brand, width: 39),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(tr('Last 4 digits', '4 derniers chiffres'), style: inter(14, medium, D.pillText)),
+                  ),
+                  SizedBox(
+                    width: 84,
+                    child: TextField(
+                      key: const ValueKey('last4'),
+                      controller: _digits,
+                      textAlign: TextAlign.right,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
+                      style: inter(17, semibold, D.ink, tabular: true),
+                      cursorColor: D.ink,
+                      decoration: InputDecoration.collapsed(
+                        hintText: '1234',
+                        hintStyle: inter(17, semibold, D.greyLight),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    ];
+  }
+}
+
+/// Remet un abonnement coupé. La version gratuite garde sa limite : pleine, elle propose Subflip Pro d'abord.
+Future<bool> bringBack(BuildContext context, AppStore store, Subscription sub) async {
+  if (!sub.example && !store.canAdd) {
+    await openPro(context, store);
+    if (!store.canAdd) return false;
+  }
+  store.restore(sub.id);
+  return true;
 }
 
 class _Section extends StatelessWidget {

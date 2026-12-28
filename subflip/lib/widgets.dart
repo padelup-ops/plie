@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'design.dart';
 
 /// Les petits pictogrammes de l'app, tracés à la main pour garder le même trait partout.
-enum Glyph { plus, info, close, back, down, check, search, calendar }
+enum Glyph { plus, info, close, back, down, check, search, calendar, knife }
 
 class GlyphIcon extends StatelessWidget {
   const GlyphIcon(this.glyph, {super.key, this.size = 22, this.color = D.icon, this.stroke = 1.8});
@@ -69,6 +69,17 @@ class _GlyphPainter extends CustomPainter {
         canvas.drawPath(line([3.5, 9.4, 18.5, 9.4]), pen);
         canvas.drawPath(line([7.5, 3, 7.5, 6.4]), pen);
         canvas.drawPath(line([14.5, 3, 14.5, 6.4]), pen);
+      case Glyph.knife:
+        // La lame vers le haut à gauche, le manche vers le bas à droite.
+        canvas.drawPath(
+          Path()
+            ..moveTo(12.6, 12.6)
+            ..lineTo(3.4, 3.4)
+            ..cubicTo(2.6, 8.4, 5, 12.4, 9.6, 15.6)
+            ..close(),
+          pen,
+        );
+        canvas.drawPath(line([12.6, 14.6, 17.6, 19.4]), pen..strokeWidth = stroke * 1.9);
     }
   }
 

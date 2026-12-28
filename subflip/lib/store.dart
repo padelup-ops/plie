@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'cards.dart';
 import 'catalog.dart';
 import 'model.dart';
 import 'money.dart';
@@ -47,6 +48,7 @@ class AppStore extends ChangeNotifier {
   final DateTime Function() _clock;
 
   List<Subscription> _subs = const [];
+  List<Subscription> _cuts = const [];
   String _currency;
   late Money _money;
   int _weekStart = DateTime.monday;
@@ -62,6 +64,18 @@ class AppStore extends ChangeNotifier {
   String? _published;
 
   List<Subscription> get subs => _subs;
+
+  /// Les abonnements coupés, du plus ancien au plus récent.
+  List<Subscription> get cuts => _cuts;
+
+  /// Tout ce que le calendrier montre : ceux qui courent, et ce que les coupés ont déjà coûté.
+  List<Subscription> get history => _cuts.isEmpty ? _subs : [..._subs, ..._cuts];
+
+  /// Ce que les abonnements coupés ne coûtent plus en un an, en centièmes.
+  int get savedPerYear => _cuts.fold(0.0, (sum, s) => sum + s.centsPerMonth * 12).round();
+
+  /// Les cartes notées sur les abonnements qui courent, dans l'ordre où elles apparaissent.
+  List<PayCard> get cards => {for (final s in _subs) ?s.card}.toList();
   String get currency => _currency;
   Money get money => _money;
 
@@ -79,7 +93,7 @@ class AppStore extends ChangeNotifier {
 
   /// Les abonnements qui comptent pour la limite de la version gratuite : ceux de l'exemple n'en font pas partie.
   int get counted => _subs.where((s) => !s.example).length;
-  bool get hasExamples => _subs.any((s) => s.example);
+  bool get hasExamples => _subs.any((s) => s.example) || _cuts.any((s) => s.example);
 
   /// Vrai s'il reste de la place pour un abonnement de plus.
   bool get canAdd => pro.canAdd(counted);
@@ -109,6 +123,10 @@ class AppStore extends ChangeNotifier {
     try {
       final json = jsonDecode(text) as Map<String, dynamic>;
       _subs = [for (final e in (json['subs'] as List? ?? const [])) ?Subscription.fromJson(e)];
+      _cuts = [
+        for (final e in (json['cuts'] as List? ?? const []))
+          if (Subscription.fromJson(e) case final sub? when sub.ended != null) sub,
+      ];
       final currency = json['currency'];
       if (currency is String && currencies.contains(currency)) {
         _currency = currency;
@@ -122,6 +140,7 @@ class AppStore extends ChangeNotifier {
     } catch (_) {
       // Des données illisibles : l'app repart d'une liste vide.
       _subs = const [];
+      _cuts = const [];
     }
     // Les rappels sont reposés à chaque ouverture : les plus lointains n'avaient pas tous été posés.
     if (_remind) _plan();
@@ -151,6 +170,7 @@ class AppStore extends ChangeNotifier {
       _key,
       jsonEncode({
         'subs': [for (final s in _subs) s.toJson()],
+        if (_cuts.isNotEmpty) 'cuts': [for (final s in _cuts) s.toJson()],
         'currency': _currency,
         'weekStart': _weekStart,
         'sort': _sort.name,
@@ -200,6 +220,11 @@ class AppStore extends ChangeNotifier {
   /// Ajoute l'abonnement, ou remplace celui qui a le même identifiant. Au premier abonnement ajouté, ceux de
   /// l'exemple laissent la place ; un exemple qu'on modifie devient un abonnement comme les autres.
   void save(Subscription sub) {
+    if (_cuts.any((s) => s.id == sub.id)) {
+      _cuts = [for (final s in _cuts) s.id == sub.id ? sub : s];
+      _changed();
+      return;
+    }
     final index = _subs.indexWhere((s) => s.id == sub.id);
     _subs = index < 0
         ? [
@@ -208,12 +233,37 @@ class AppStore extends ChangeNotifier {
             sub,
           ]
         : [for (final s in _subs) s.id == sub.id ? sub : s];
+    if (index < 0) _cuts = _cuts.where((s) => !s.example).toList();
+    _changed();
+  }
+
+  /// Coupe un abonnement : il ne compte plus à partir d'aujourd'hui (total, calendrier, rappels, widgets).
+  /// Ce qu'il a déjà coûté reste dans les mois passés.
+  void cut(String id) {
+    final index = _subs.indexWhere((s) => s.id == id);
+    if (index < 0) return;
+    _cuts = [..._cuts, _subs[index].copyWith(ended: today)];
+    _subs = [..._subs]..removeAt(index);
+    _changed();
+  }
+
+  /// Remet un abonnement coupé, comme s'il ne l'avait jamais été ; [at] : sa place dans la liste.
+  void restore(String id, {int? at}) {
+    final index = _cuts.indexWhere((s) => s.id == id);
+    if (index < 0) return;
+    final sub = _cuts[index].copyWith(clearEnded: true);
+    _cuts = [..._cuts]..removeAt(index);
+    _subs = [..._subs]..insert((at ?? _subs.length).clamp(0, _subs.length), sub);
     _changed();
   }
 
   void remove(String id) {
     _subs = [
       for (final s in _subs)
+        if (s.id != id) s,
+    ];
+    _cuts = [
+      for (final s in _cuts)
         if (s.id != id) s,
     ];
     _changed();
@@ -291,6 +341,7 @@ class AppStore extends ChangeNotifier {
   void addExamples() {
     final now = today;
     final first = day(now.year, now.month - 1, 1);
+    _cuts = _cuts.where((s) => !s.example).toList();
     _subs = [..._subs, for (final sub in examples(first.year, first.month, newId)) sub.copyWith(example: true)];
     _changed();
   }
@@ -301,21 +352,30 @@ class AppStore extends ChangeNotifier {
       for (final s in _subs)
         if (!s.example) s,
     ];
+    _cuts = _cuts.where((s) => !s.example).toList();
     _changed();
   }
 
   static List<Subscription> examples(int year, int month, String Function() id) {
-    Subscription sub(String service, String name, int cents, int d) {
-      return Subscription(id: id(), name: name, serviceId: service, cents: cents, start: day(year, month, d));
+    const visa = PayCard(CardBrand.visa, '4417'), master = PayCard(CardBrand.mastercard, '4962');
+    Subscription sub(String service, String name, int cents, int d, PayCard card) {
+      return Subscription(
+        id: id(),
+        name: name,
+        serviceId: service,
+        cents: cents,
+        start: day(year, month, d),
+        card: card,
+      );
     }
 
     return [
-      sub('notion', 'Notion', 1200, 2),
-      sub('googleone', 'Google One', 299, 6),
-      sub('spotify', 'Spotify', 1299, 18),
-      sub('figma', 'Figma', 1600, 21),
-      sub('dropbox', 'Dropbox', 1199, 24),
-      sub('netflix', 'Netflix', 1799, 28),
+      sub('notion', 'Notion', 1200, 2, visa),
+      sub('googleone', 'Google One', 299, 6, visa),
+      sub('spotify', 'Spotify', 1299, 18, visa),
+      sub('figma', 'Figma', 1600, 21, master),
+      sub('dropbox', 'Dropbox', 1199, 24, master),
+      sub('netflix', 'Netflix', 1799, 28, visa),
     ];
   }
 }

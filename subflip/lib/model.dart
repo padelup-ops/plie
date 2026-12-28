@@ -1,3 +1,4 @@
+import 'cards.dart';
 import 'l10n.dart';
 
 /// Une date sans heure. Tout le calcul se fait en UTC pour que les changements d'heure ne décalent rien.
@@ -21,6 +22,8 @@ class Subscription {
     this.unit = CycleUnit.month,
     this.every = 1,
     this.example = false,
+    this.card,
+    this.ended,
   });
 
   final String id;
@@ -40,6 +43,12 @@ class Subscription {
   /// version gratuite, n'a pas de rappel, et s'en va quand on ajoute un abonnement à soi.
   final bool example;
 
+  /// La carte qui le paie, si elle est notée.
+  final PayCard? card;
+
+  /// Le jour où il a été coupé : plus aucun paiement à partir de ce jour. Null tant qu'il court.
+  final DateTime? ended;
+
   Subscription copyWith({
     String? name,
     String? serviceId,
@@ -50,6 +59,9 @@ class Subscription {
     CycleUnit? unit,
     int? every,
     bool? example,
+    PayCard? card,
+    DateTime? ended,
+    bool clearEnded = false,
   }) {
     return Subscription(
       id: id,
@@ -61,11 +73,19 @@ class Subscription {
       unit: unit ?? this.unit,
       every: every ?? this.every,
       example: example ?? this.example,
+      card: card ?? this.card,
+      ended: clearEnded ? null : ended ?? this.ended,
     );
   }
 
-  /// Les jours de paiement qui tombent dans le mois donné.
+  /// Les jours de paiement qui tombent dans le mois donné ; une fois coupé, seuls ceux d'avant restent.
   List<DateTime> occurrencesIn(int year, int month) {
+    final end = ended;
+    final all = _occurrencesIn(year, month);
+    return end == null ? all : all.where((date) => date.isBefore(end)).toList();
+  }
+
+  List<DateTime> _occurrencesIn(int year, int month) {
     if (unit == CycleUnit.week) {
       final first = day(year, month, 1);
       final last = day(year, month, daysInMonth(year, month));
@@ -121,12 +141,18 @@ class Subscription {
     'unit': unit.name,
     'every': every,
     if (example) 'example': true,
+    if (card != null) 'card': card!.toJson(),
+    if (ended != null) 'ended': '${ended!.year}-${ended!.month}-${ended!.day}',
   };
 
   static Subscription? fromJson(Object? json) {
     if (json is! Map) return null;
     try {
-      final parts = (json['start'] as String).split('-').map(int.parse).toList();
+      DateTime date(Object? text) {
+        final parts = (text as String).split('-').map(int.parse).toList();
+        return day(parts[0], parts[1], parts[2]);
+      }
+
       final every = (json['every'] as num?)?.toInt() ?? 1;
       return Subscription(
         id: json['id'] as String,
@@ -134,10 +160,12 @@ class Subscription {
         serviceId: json['service'] as String?,
         color: (json['color'] as num?)?.toInt() ?? 0xFF3B5BDB,
         cents: (json['cents'] as num).toInt(),
-        start: day(parts[0], parts[1], parts[2]),
+        start: date(json['start']),
         unit: CycleUnit.values.firstWhere((u) => u.name == json['unit'], orElse: () => CycleUnit.month),
         every: every < 1 ? 1 : every,
         example: json['example'] == true,
+        card: PayCard.fromJson(json['card']),
+        ended: json['ended'] == null ? null : date(json['ended']),
       );
     } catch (_) {
       // Une entrée abîmée est ignorée plutôt que de faire perdre toute la liste.

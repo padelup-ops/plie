@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'board.dart';
 import 'calendar_pad.dart';
 import 'design.dart';
 import 'edit_sheet.dart';
@@ -135,7 +136,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final media = MediaQuery.of(context);
     final width = math.min(media.size.width, D.maxContentW);
     final top = media.padding.top;
-    final view = MonthView(store.subs, _shown.year, _shown.month, store.today);
+    final view = MonthView(store.history, _shown.year, _shown.month, store.today);
     // Le haut de l'écran : le montant et sa légende, à des hauteurs fixes, puis le calendrier.
     final head = <Widget>[
       // Le montant et sa légende, à des hauteurs fixes au-dessus du calendrier.
@@ -276,6 +277,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           onTap: _add,
                         ),
                       ),
+                      if (store.subs.isNotEmpty || store.cuts.isNotEmpty)
+                        Positioned(
+                          right: 49,
+                          child: BarButton(
+                            Glyph.knife,
+                            label: tr('Cut subscriptions', 'Couper des abonnements'),
+                            onTap: () => openBoard(context, store),
+                          ),
+                        ),
                       Positioned(
                         right: 9.2,
                         child: BarButton(

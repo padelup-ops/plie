@@ -35,6 +35,13 @@ aucune donnée envoyée.
 - **Ajouter** : bouton « + », ou toucher un jour. On choisit un service dans le catalogue (143, avec recherche)
   ou on saisit un nom libre, puis le prix, le rythme (semaine, mois, 3 mois, 6 mois, an) et la date du
   prélèvement. Toucher un paiement l'ouvre pour le modifier ou le supprimer.
+- **La planche** (bouton couteau, version 1.1.0) : les abonnements en autocollants, avec un visage, leur prix et leur
+  prochain paiement ; mensuels ou annuels, tous ou ceux d'une carte. On amène le couteau sur l'un d'eux et on
+  lâche : il est tranché, et l'app ne le compte plus (total, calendrier, rappels, widgets). Ce qu'il a déjà coûté
+  reste dans les mois passés, et l'app dit ce qu'on dépense en moins par an. Elle ne résilie rien chez le service :
+  elle le rappelle à chaque coupe. On peut annuler, ou remettre plus tard un abonnement coupé.
+- **La carte** : on peut noter, sur un abonnement, la carte qui le paie (sa marque et ses quatre derniers
+  chiffres, jamais le numéro entier).
 - **Réglages** (bouton ⓘ) : coût moyen par mois et par an, devise, premier jour de la semaine, liste complète.
 - **Rappels de paiement** (dans les réglages, gratuits) : une notification le jour même, la veille, 3 jours ou
   une semaine avant chaque paiement, à l'heure choisie. Ce sont des notifications posées sur le téléphone par
@@ -73,6 +80,9 @@ flutter test
 - `test/intro_test.dart` : la présentation du premier lancement, scène par scène, en anglais et en français,
   avec et sans mouvement ; elle ne revient pas au lancement suivant. Avec `INTRO_DIR=/chemin` et
   `--update-goldens`, il dépose une image de chaque scène.
+- `test/board_test.dart` : la planche — couper au couteau, annuler, un geste interrompu qui ne coupe rien, les
+  cartes et leurs totaux, une longue liste, sans animations. Avec `BOARD_DIR=/chemin` et `--update-goldens`, il
+  dépose une image de chaque étape ; avec `BOARD_FRAMES=/chemin`, un film image par image.
 - `test/reminders_test.dart` : quels rappels sont posés, quand, et ce qu'ils disent.
 - `test/pro_test.dart`, `test/shop_test.dart` : la limite de la version gratuite, la feuille de Subflip Pro,
   l'achat, la restauration, une boutique qui ne répond pas.
@@ -131,6 +141,15 @@ de l'exemple vont se poser sur leur jour de prélèvement et le montant apparaî
 suivant et le montant défile ; une notification de rappel descend. Puis la présentation s'efface et l'écran de
 l'app, déjà là dessous, apparaît. « Passer » y mène tout de suite. Elle ne se montre qu'une fois (clé
 `subflip.intro.v1` du stockage), et sans mouvement quand le téléphone demande des animations réduites.
+
+## La planche
+
+`lib/board.dart` tient l'écran et le mouvement, `lib/sticker.dart` dessine les autocollants et le couteau,
+`lib/cards.dart` les cartes. Tout bouge dans une seule boucle, qui s'arrête dès que plus rien ne bouge. Le corps
+d'un autocollant est dessiné une fois puis rejoué ; seul son visage est redessiné : les yeux suivent le couteau,
+s'écarquillent sous la lame, se plissent quand un voisin est coupé. Les deux moitiés sont le même dessin, découpé
+le long de la lame. VoiceOver et TalkBack proposent l'action « Couper » sur chaque abonnement, et l'écran ne
+bouge pas quand le téléphone demande des animations réduites.
 
 ## Le catalogue et l'icône
 
