@@ -51,16 +51,22 @@ DISPLAY = "APP_IPHONE_67"                  # l'emplacement des captures d'iPhone
 SHOT_SIZE = (1290, 2796)
 CATEGORIES = ("FINANCE", "PRODUCTIVITY")
 PRODUCT = "Subflip Pro"
-# Ce que l'équipe de vérification doit savoir pour essayer l'app. Écrit seulement si le champ est vide.
-NOTES = ("Subflip is a subscription tracker: people enter their subscriptions by hand and see them on a calendar. "
-         "There is no account and no sign-in, and the app makes no network request of its own: everything is "
-         "stored on the device.\n\n"
+# Ce que l'équipe de vérification doit savoir pour essayer l'app. Écrit si le champ est vide, ou s'il garde la note que
+# l'outil avait écrite pour l'ancienne app (elle parle d'un bouton « i » qui n'existe plus). Une autre note est gardée.
+NOTES = ("Subflip is a subscription tracker: people add their subscriptions and see them on a calendar, each one as a "
+         "coin on the day it is billed. There is no account and no sign-in, and the app makes no network request of "
+         "its own: everything is stored on the device.\n\n"
+         "To add a subscription, tap + at the bottom right. \"Finding subscriptions\" in Settings reads the lines of a "
+         "bank statement that the person pastes, on the device, and keeps nothing of it. The app never connects to "
+         "a bank.\n\n"
          "Subflip Pro is a one-time purchase (non-consumable), not a subscription. The free version holds "
          "5 subscriptions; Subflip Pro removes that limit and unlocks the Home Screen widgets. To reach the "
-         "purchase screen: tap the (i) button at the top right, then Unlock on the Subflip Pro row. It also opens "
-         "when you tap + with 5 subscriptions already added. Restore my purchase is on the same screen.\n\n"
+         "purchase screen: tap the gear at the top right to open Settings, then Unlock on the Subflip Pro row. It "
+         "also opens when you add one more with 5 subscriptions already there. Restore my purchase is on the same "
+         "screen.\n\n"
          "Payment reminders are local notifications scheduled on the device. The app asks for the notification "
-         "permission only when reminders are turned on: (i) button, then Payment reminders.")
+         "permission only when reminders are turned on: gear, then Payment reminders.")
+OLD_NOTE = "tap the (i) button at the top right"
 
 # Les questions de classification par âge. Subflip n'a rien de tout cela : la réponse est partout « aucun » ou « non ».
 AGE_LEVELS = {"alcoholTobaccoOrDrugUseOrReferences", "contests", "gamblingSimulated", "gunsOrOtherWeapons",
@@ -611,7 +617,7 @@ if r is not None:
                  "/v1/appStoreVersions/%s/relationships/build" % vid, {"data": {"type": "builds", "id": build["id"]}}) is not None:
             attached = build["id"]
 
-# 9. Pour l'examen : la note, écrite si le champ est vide ; le contact, jamais par l'outil
+# 9. Pour l'examen : la note, écrite si le champ est vide ou si elle décrit l'ancienne app ; le contact, jamais par l'outil
 r = read("informations pour l'examen", "/v1/appStoreVersions/%s/appStoreReviewDetail" % vid)
 if r is not None:
     detail = r.get("data")
@@ -620,7 +626,7 @@ if r is not None:
             "type": "appStoreReviewDetails", "attributes": {"demoAccountRequired": False, "notes": NOTES},
             "relationships": {"appStoreVersion": rel("appStoreVersions", vid)}}})
         detail = (made or {}).get("data")
-    elif not (detail["attributes"].get("notes") or "").strip():
+    elif not (detail["attributes"].get("notes") or "").strip() or OLD_NOTE in detail["attributes"]["notes"]:
         write("note pour l'équipe de vérification", "PATCH", "/v1/appStoreReviewDetails/" + detail["id"], {"data": {
             "type": "appStoreReviewDetails", "id": detail["id"], "attributes": {"demoAccountRequired": False, "notes": NOTES}}})
     else:
