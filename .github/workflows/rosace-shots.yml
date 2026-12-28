@@ -43,6 +43,7 @@ jobs:
             tail -5 ../../shots/essais.txt
           else
             cut -c1-400 ../../shots/essais-compilation.txt | head -40
+            echo "ÉCHEC : les essais ne compilent pas" > ../../shots/essais.txt
           fi
           python3 ../tools/textes.py > ../../shots/textes.txt 2>&1 || true
           tail -3 ../../shots/textes.txt
@@ -170,6 +171,11 @@ jobs:
         run: |
           cat shots/essai-calendrier-*.txt
           ! grep -h "ÉCHEC" shots/essai-calendrier-*.txt && grep -hq "^FIN .*rendez-vous dans Rosace" shots/essai-calendrier-*.txt
+      - name: Vérifier les essais du cœur
+        if: always()
+        run: |
+          tail -5 shots/essais.txt
+          ! grep -q "ÉCHEC" shots/essais.txt && grep -q "^OK" shots/essais.txt
       - name: Publier
         if: always()
         env:
