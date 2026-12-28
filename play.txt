@@ -1,0 +1,7 @@
+ok      clé du compte de service acceptée par Google
+MODE check | piste internal
+ÉCHEC   pas d'accès à com.padelup.subflip -> 404 Package not found: com.padelup.subflip.
+        l'app n'existe pas encore dans la console Play sous cet identifiant, ou aucun fichier n'y a jamais été déposé :
+        Google demande que le tout premier fichier (AAB) soit déposé à la main dans la console.
+
+BILAN   à revoir : accès Google Play

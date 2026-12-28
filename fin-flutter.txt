@@ -1,0 +1,21 @@
+Flutter 3.50.4 • channel [user-branch] • https://github.com/flutter/flutter.git
+Framework • revision fd84ba6db8 (10 days ago) • 2026-12-18 15:50:26 -0800
+Engine • hash 6aa67838bbe1e919781ec2a6ce134be17d726f7e (revision 9cd60c2018) (12 days ago) • 2026-12-15 23:03:13.000Z
+Tools • Dart 3.14.4 • DevTools 2.61.0
+[1/10] Material Fonts                                              251ms
+[2/10] Gradle Wrapper                                               19ms
+[3/10] Flutter SDK
+  ├─ [1/5] sky_engine                                               77ms
+  ├─ [2/5] flutter_gpu                                              22ms
+  ├─ [3/5] flutter_patched_sdk                                     156ms
+  ├─ [4/5] flutter_patched_sdk_product                             152ms
+  └─ [5/5] linux-x64                                               831ms
+[10/10] linux-x64/font-subset                                       37ms
+Resolving dependencies...
+Downloading packages...
+  material_color_utilities 0.13.0 (0.13.1 available)
+  test_api 0.7.14 (0.7.16 available)
+  vector_math 2.4.3 (2.4.4 available)
+Got dependencies!
+3 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.

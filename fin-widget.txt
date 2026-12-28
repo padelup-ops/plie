@@ -1,0 +1,200 @@
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling unitTestVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+w: ⚠️ Deprecated 'org.jetbrains.kotlin.android' plugin usage
+The 'org.jetbrains.kotlin.android' plugin in project ':app' is no longer required for Kotlin support since AGP 9.0.
+Solution: Remove both `android.builtInKotlin=true` and `android.newDsl=false` from `gradle.properties`, then migrate to built-in Kotlin.
+See https://kotl.in/gradle/agp-built-in-kotlin for more details.
+
+
+> Configure project :flutter_local_notifications
+WARNING: API 'libraryVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling libraryVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+w: ⚠️ Deprecated 'org.jetbrains.kotlin.android' plugin usage
+The 'org.jetbrains.kotlin.android' plugin in project ':flutter_local_notifications' is no longer required for Kotlin support since AGP 9.0.
+Solution: Remove both `android.builtInKotlin=true` and `android.newDsl=false` from `gradle.properties`, then migrate to built-in Kotlin.
+See https://kotl.in/gradle/agp-built-in-kotlin for more details.
+
+
+> Configure project :in_app_purchase_android
+w: ⚠️ Deprecated 'org.jetbrains.kotlin.android' plugin usage
+The 'org.jetbrains.kotlin.android' plugin in project ':in_app_purchase_android' is no longer required for Kotlin support since AGP 9.0.
+Solution: Remove both `android.builtInKotlin=true` and `android.newDsl=false` from `gradle.properties`, then migrate to built-in Kotlin.
+See https://kotl.in/gradle/agp-built-in-kotlin for more details.
+
+
+> Configure project :jni
+w: ⚠️ Deprecated 'org.jetbrains.kotlin.android' plugin usage
+The 'org.jetbrains.kotlin.android' plugin in project ':jni' is no longer required for Kotlin support since AGP 9.0.
+Solution: Remove both `android.builtInKotlin=true` and `android.newDsl=false` from `gradle.properties`, then migrate to built-in Kotlin.
+See https://kotl.in/gradle/agp-built-in-kotlin for more details.
+
+
+> Configure project :shared_preferences_android
+w: ⚠️ Deprecated 'org.jetbrains.kotlin.android' plugin usage
+The 'org.jetbrains.kotlin.android' plugin in project ':shared_preferences_android' is no longer required for Kotlin support since AGP 9.0.
+Solution: Remove both `android.builtInKotlin=true` and `android.newDsl=false` from `gradle.properties`, then migrate to built-in Kotlin.
+See https://kotl.in/gradle/agp-built-in-kotlin for more details.
+
+
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:validateCompileSdkVersion
+> Task :app:preBuild
+> Task :app:preDebugBuild
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :flutter_local_notifications:preBuild UP-TO-DATE
+> Task :flutter_local_notifications:preDebugBuild UP-TO-DATE
+> Task :flutter_local_notifications:processDebugNavigationResources
+> Task :in_app_purchase_android:preBuild UP-TO-DATE
+> Task :in_app_purchase_android:preDebugBuild UP-TO-DATE
+> Task :in_app_purchase_android:processDebugNavigationResources
+> Task :jni:preBuild UP-TO-DATE
+> Task :jni:preDebugBuild UP-TO-DATE
+> Task :jni:processDebugNavigationResources
+> Task :shared_preferences_android:preBuild UP-TO-DATE
+> Task :shared_preferences_android:preDebugBuild UP-TO-DATE
+> Task :shared_preferences_android:processDebugNavigationResources
+> Task :app:processDebugNavigationResources
+> Task :flutter_local_notifications:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :flutter_local_notifications:generateDebugResources
+> Task :flutter_local_notifications:packageDebugResources
+> Task :app:parseDebugLocalResources
+> Task :flutter_local_notifications:javaPreCompileDebug
+> Task :in_app_purchase_android:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :flutter_local_notifications:parseDebugLocalResources
+> Task :in_app_purchase_android:generateDebugBuildConfig
+> Task :app:generateDebugRFile
+> Task :in_app_purchase_android:generateDebugResources
+> Task :flutter_local_notifications:generateDebugRFile
+> Task :in_app_purchase_android:packageDebugResources
+> Task :flutter_local_notifications:compileDebugKotlin NO-SOURCE
+> Task :flutter_local_notifications:compileDebugJavaWithJavac
+> Task :flutter_local_notifications:bundleLibCompileToJarDebug
+> Task :jni:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :in_app_purchase_android:parseDebugLocalResources
+> Task :in_app_purchase_android:javaPreCompileDebug
+> Task :jni:generateDebugResources
+> Task :in_app_purchase_android:generateDebugRFile
+> Task :jni:packageDebugResources
+> Task :shared_preferences_android:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :jni:parseDebugLocalResources
+> Task :jni:javaPreCompileDebug
+> Task :shared_preferences_android:generateDebugResources
+> Task :jni:generateDebugRFile
+> Task :shared_preferences_android:packageDebugResources
+> Task :jni:compileDebugKotlin NO-SOURCE
+> Task :jni:compileDebugJavaWithJavac
+> Task :jni:bundleLibCompileToJarDebug
+> Task :shared_preferences_android:javaPreCompileDebug
+> Task :app:javaPreCompileDebug
+> Task :in_app_purchase_android:writeDebugAarMetadata
+> Task :flutter_local_notifications:writeDebugAarMetadata
+> Task :shared_preferences_android:parseDebugLocalResources
+> Task :jni:writeDebugAarMetadata
+> Task :shared_preferences_android:writeDebugAarMetadata
+> Task :shared_preferences_android:generateDebugRFile
+> Task :app:checkDebugAarMetadata
+> Task :app:mapDebugSourceSetPaths
+> Task :app:compileDebugNavigationResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :flutter_local_notifications:extractDeepLinksDebug
+
+> Task :flutter_local_notifications:processDebugManifest
+package="com.dexterous.flutterlocalnotifications" found in source AndroidManifest.xml: /home/runner/.pub-cache/hosted/pub.dev/flutter_local_notifications-23.2.0/android/src/main/AndroidManifest.xml.
+Setting the namespace via the package attribute in the source AndroidManifest.xml is no longer supported, and the value is ignored.
+Recommendation: remove package="com.dexterous.flutterlocalnotifications" from the source AndroidManifest.xml: /home/runner/.pub-cache/hosted/pub.dev/flutter_local_notifications-23.2.0/android/src/main/AndroidManifest.xml.
+
+> Task :in_app_purchase_android:extractDeepLinksDebug
+
+> Task :in_app_purchase_android:processDebugManifest
+package="io.flutter.plugins.inapppurchase" found in source AndroidManifest.xml: /home/runner/.pub-cache/hosted/pub.dev/in_app_purchase_android-0.5.5/android/src/main/AndroidManifest.xml.
+Setting the namespace via the package attribute in the source AndroidManifest.xml is no longer supported, and the value is ignored.
+Recommendation: remove package="io.flutter.plugins.inapppurchase" from the source AndroidManifest.xml: /home/runner/.pub-cache/hosted/pub.dev/in_app_purchase_android-0.5.5/android/src/main/AndroidManifest.xml.
+
+> Task :jni:extractDeepLinksDebug
+> Task :jni:processDebugManifest
+> Task :shared_preferences_android:extractDeepLinksDebug
+
+> Task :shared_preferences_android:processDebugManifest
+package="io.flutter.plugins.sharedpreferences" found in source AndroidManifest.xml: /home/runner/.pub-cache/hosted/pub.dev/shared_preferences_android-2.5.5/android/src/main/AndroidManifest.xml.
+Setting the namespace via the package attribute in the source AndroidManifest.xml is no longer supported, and the value is ignored.
+Recommendation: remove package="io.flutter.plugins.sharedpreferences" from the source AndroidManifest.xml: /home/runner/.pub-cache/hosted/pub.dev/shared_preferences_android-2.5.5/android/src/main/AndroidManifest.xml.
+
+> Task :app:mergeDebugResources
+> Task :app:processDebugMainManifest
+> Task :app:outputDebugAppLinkSettings
+> Task :app:processDebugManifest
+> Task :flutter_local_notifications:mapDebugSourceSetPaths
+> Task :app:processDebugManifestForPackage
+> Task :flutter_local_notifications:compileDebugLibraryResources
+> Task :in_app_purchase_android:mapDebugSourceSetPaths
+> Task :in_app_purchase_android:compileDebugLibraryResources
+> Task :jni:mapDebugSourceSetPaths
+> Task :jni:compileDebugLibraryResources
+> Task :shared_preferences_android:mapDebugSourceSetPaths
+> Task :app:preDebugUnitTestBuild
+> Task :shared_preferences_android:compileDebugLibraryResources
+> Task :app:javaPreCompileDebugUnitTest
+> Task :app:processDebugResources
+> Task :in_app_purchase_android:compileDebugKotlin
+> Task :shared_preferences_android:compileDebugKotlin
+> Task :app:compileFlutterBuildDebug
+> Task :in_app_purchase_android:compileDebugJavaWithJavac
+> Task :shared_preferences_android:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :flutter_local_notifications:generateDebugAssets UP-TO-DATE
+> Task :in_app_purchase_android:bundleLibCompileToJarDebug
+> Task :flutter_local_notifications:mergeDebugAssets
+> Task :in_app_purchase_android:generateDebugAssets UP-TO-DATE
+> Task :shared_preferences_android:bundleLibCompileToJarDebug
+> Task :in_app_purchase_android:mergeDebugAssets
+> Task :jni:generateDebugAssets UP-TO-DATE
+> Task :jni:mergeDebugAssets
+> Task :shared_preferences_android:generateDebugAssets UP-TO-DATE
+> Task :shared_preferences_android:mergeDebugAssets
+> Task :app:mergeDebugAssets
+> Task :app:copyFlutterAssetsDebug
+> Task :app:compileDebugKotlin
+> Task :app:packageDebugUnitTestForUnitTest
+> Task :app:compileDebugJavaWithJavac
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:mergeDebugUnitTestManifest
+> Task :app:processDebugUnitTestManifest
+> Task :app:generateDebugUnitTestConfig
+> Task :app:processDebugJavaRes
+> Task :flutter_local_notifications:processDebugJavaRes NO-SOURCE
+> Task :flutter_local_notifications:bundleLibRuntimeToJarDebug
+> Task :in_app_purchase_android:bundleLibRuntimeToJarDebug
+> Task :in_app_purchase_android:processDebugJavaRes
+> Task :jni:bundleLibRuntimeToJarDebug
+> Task :jni:processDebugJavaRes NO-SOURCE
+> Task :shared_preferences_android:processDebugJavaRes
+> Task :shared_preferences_android:bundleLibRuntimeToJarDebug
+> Task :app:compileDebugUnitTestKotlin
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+> Task :app:testDebugUnitTest
+
+[Incubating] Problems report is available at: file:///home/runner/work/plie/plie/subflip/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.5.0/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 3s
+102 actionable tasks: 98 executed, 4 up-to-date

@@ -1,0 +1,200 @@
+Downloading packages...
+  material_color_utilities 0.13.0 (0.13.1 available)
+  test_api 0.7.14 (0.7.16 available)
+  vector_math 2.4.3 (2.4.4 available)
+Got dependencies!
+3 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /home/runner/work/plie/plie/subflip/test/book_test.dart
+00:00 +0: /home/runner/work/plie/plie/subflip/test/book_test.dart: (setUpAll)
+00:00 +0: /home/runner/work/plie/plie/subflip/test/book_test.dart: le partage de la fenêtre
+00:00 +1: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:00 +2: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:00 +3: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:00 +4: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:00 +5: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:00 +6: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:00 +7: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:00 +8: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:00 +9: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:00 +10: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:00 +11: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:00 +12: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:00 +13: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:00 +14: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:00 +15: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:00 +16: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:00 +17: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:00 +18: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:00 +19: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:00 +20: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:02 +21: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:02 +22: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:02 +23: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:02 +24: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:02 +25: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:02 +26: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:02 +27: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:02 +28: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:02 +29: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:02 +30: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:02 +31: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:02 +32: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPhone Duo : toucher le calendrier change la page de droite
+00:02 +33: /home/runner/work/plie/plie/subflip/test/reminders_test.dart: les rappels dans l'app activés : la permission est demandée, puis les rappels sont posés et suivent les réglages
+00:02 +34: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPad : toucher le calendrier change la page de droite
+00:02 +35: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPad : toucher le calendrier change la page de droite
+00:02 +36: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPad : toucher le calendrier change la page de droite
+00:02 +37: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPad : toucher le calendrier change la page de droite
+00:02 +38: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPad : toucher le calendrier change la page de droite
+00:02 +39: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPad : toucher le calendrier change la page de droite
+00:02 +40: /home/runner/work/plie/plie/subflip/test/book_test.dart: iPad : toucher le calendrier change la page de droite
+00:03 +41: /home/runner/work/plie/plie/subflip/test/reminders_test.dart: les rappels dans les réglages l'interrupteur active les rappels, puis on choisit le délai et l'heure
+00:04 +42: /home/runner/work/plie/plie/subflip/test/reminders_test.dart: les rappels dans les réglages l'interrupteur active les rappels, puis on choisit le délai et l'heure
+00:04 +43: /home/runner/work/plie/plie/subflip/test/book_test.dart: plier et déplier garde la page ouverte, le mois et l'onglet
+00:05 +44: /home/runner/work/plie/plie/subflip/test/book_test.dart: plier et déplier garde la page ouverte, le mois et l'onglet
+00:05 +45: /home/runner/work/plie/plie/subflip/test/reminders_test.dart: les rappels dans les réglages rappels activés mais notifications coupées depuis : les réglages le signalent
+00:05 +46: /home/runner/work/plie/plie/subflip/test/book_test.dart: ajouter depuis un jour, avec une fiche ouverte
+00:05 +47: /home/runner/work/plie/plie/subflip/test/book_test.dart: ajouter depuis un jour, avec une fiche ouverte
+00:06 +48: /home/runner/work/plie/plie/subflip/test/book_test.dart: ajouter depuis un jour, avec une fiche ouverte
+00:06 +49: /home/runner/work/plie/plie/subflip/test/book_test.dart: les couleurs de l'heure et de la batterie ne suivent pas la fiche
+00:06 +50: /home/runner/work/plie/plie/subflip/test/book_test.dart: la présentation (duo)
+00:08 +51: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 320 × 568, texte × 1.0
+00:09 +52: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 320 × 568, texte × 1.0
+00:10 +53: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 320 × 568, texte × 1.0
+00:11 +54: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 375 × 667, texte × 1.0
+00:11 +55: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 375 × 667, texte × 1.0
+00:11 +56: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 375 × 667, texte × 1.0
+00:11 +57: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 375 × 667, texte × 1.0
+00:11 +58: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 375 × 667, texte × 1.0
+00:11 +59: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 375 × 667, texte × 1.0
+00:11 +60: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 375 × 667, texte × 1.0
+00:11 +61: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 375 × 667, texte × 1.0
+00:11 +62: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 375 × 667, texte × 1.0
+00:11 +63: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 375 × 667, texte × 1.0
+00:12 +64: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 375 × 667, texte × 1.0
+00:12 +65: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 375 × 667, texte × 1.0
+00:12 +66: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 375 × 667, texte × 1.0
+00:12 +67: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 375 × 667, texte × 1.0
+00:12 +68: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 375 × 667, texte × 1.0
+00:12 +69: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 375 × 667, texte × 1.0
+00:12 +70: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 375 × 667, texte × 1.0
+00:13 +71: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 393 × 852, texte × 1.35
+00:13 +72: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 393 × 852, texte × 1.35
+00:13 +73: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 393 × 852, texte × 1.35
+00:13 +74: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 393 × 852, texte × 1.35
+00:13 +75: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 393 × 852, texte × 1.35
+00:13 +76: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 393 × 852, texte × 1.35
+00:13 +77: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 393 × 852, texte × 1.35
+00:13 +78: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 393 × 852, texte × 1.35
+00:13 +79: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 393 × 852, texte × 1.35
+00:13 +80: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 393 × 852, texte × 1.35
+00:13 +81: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 393 × 852, texte × 1.35
+00:13 +82: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 393 × 852, texte × 1.35
+00:13 +83: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 393 × 852, texte × 1.35
+00:13 +84: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 393 × 852, texte × 1.35
+00:14 +85: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 393 × 852, texte × 1.35
+00:14 +86: /home/runner/work/plie/plie/subflip/test/pro_test.dart: les abonnements de l'exemple « Voir un exemple » : la note sous la liste, et le premier ajout remplace les exemples
+00:15 +87: /home/runner/work/plie/plie/subflip/test/pro_test.dart: les abonnements de l'exemple « Voir un exemple » : la note sous la liste, et le premier ajout remplace les exemples
+00:16 +88: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 820 × 1180, texte × 1.0
+00:17 +89: /home/runner/work/plie/plie/subflip/test/pro_test.dart: les abonnements de l'exemple « Retirer les exemples » ramène à l'accueil
+00:17 +90: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 1180 × 820, texte × 1.0
+00:17 +91: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 1180 × 820, texte × 1.0
+00:17 +92: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 1180 × 820, texte × 1.0
+00:17 +93: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 1180 × 820, texte × 1.0
+00:18 +94: /home/runner/work/plie/plie/subflip/test/pro_test.dart: la feuille de Subflip Pro modifier ou supprimer un abonnement reste possible quand la version gratuite est pleine
+00:18 +95: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 744 × 1133, texte × 1.35
+00:18 +96: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 744 × 1133, texte × 1.35
+00:19 +97: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 744 × 1133, texte × 1.35
+00:19 +98: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 744 × 1133, texte × 1.35
+00:19 +99: /home/runner/work/plie/plie/subflip/test/pro_test.dart: la feuille de Subflip Pro dans les réglages : où en est la version gratuite, puis « Débloqué »
+00:19 +100: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 1376 × 1032, texte × 1.0
+00:19 +101: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 1376 × 1032, texte × 1.0
+00:19 +102: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 1376 × 1032, texte × 1.0
+00:20 +103: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 590 × 820, texte × 1.0
+00:20 +103 ~1: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 590 × 820, texte × 1.0
+00:20 +103 ~2: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 590 × 820, texte × 1.0
+00:20 +103 ~3: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 590 × 820, texte × 1.0
+00:20 +103 ~4: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 590 × 820, texte × 1.0
+00:21 +104 ~4: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 590 × 820, texte × 1.0
+00:21 +105 ~4: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 590 × 820, texte × 1.0
+00:21 +106 ~4: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 590 × 820, texte × 1.0
+00:21 +107 ~4: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 590 × 820, texte × 1.0
+00:21 +108 ~4: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 590 × 820, texte × 1.0
+00:21 +109 ~4: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 590 × 820, texte × 1.0
+00:21 +110 ~4: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 590 × 820, texte × 1.0
+00:21 +111 ~4: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 590 × 820, texte × 1.0
+00:21 +112 ~4: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 590 × 820, texte × 1.0
+00:21 +113 ~4: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 590 × 820, texte × 1.0
+00:21 +114 ~4: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 590 × 820, texte × 1.0
+00:21 +115 ~4: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 590 × 820, texte × 1.0
+00:21 +116 ~4: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 590 × 820, texte × 1.0
+00:21 +117 ~4: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 590 × 820, texte × 1.0
+00:21 +118 ~4: /home/runner/work/plie/plie/subflip/test/model_test.dart: le catalogue chaque service a un nom, un identifiant unique et un dessin lisible
+00:21 +119 ~4: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 466 × 678, texte × 1.0
+00:21 +120 ~4: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 466 × 678, texte × 1.0
+00:22 +120 ~5: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 466 × 678, texte × 1.0
+00:22 +120 ~6: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 466 × 678, texte × 1.0
+00:22 +120 ~7: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 466 × 678, texte × 1.0
+00:22 +120 ~8: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 466 × 678, texte × 1.0
+00:22 +120 ~9: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 466 × 678, texte × 1.0
+00:22 +120 ~10: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 466 × 678, texte × 1.0
+00:22 +120 ~11: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 466 × 678, texte × 1.0
+00:22 +120 ~12: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 466 × 678, texte × 1.0
+00:22 +120 ~13: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 466 × 678, texte × 1.0
+00:22 +120 ~14: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 466 × 678, texte × 1.0
+00:22 +120 ~15: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 466 × 678, texte × 1.0
+00:22 +120 ~16: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 466 × 678, texte × 1.0
+00:22 +120 ~17: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 466 × 678, texte × 1.0
+00:22 +120 ~18: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 466 × 678, texte × 1.0
+00:22 +120 ~19: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 466 × 678, texte × 1.0
+00:22 +120 ~20: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 466 × 678, texte × 1.0
+00:22 +120 ~21: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 466 × 678, texte × 1.0
+00:22 +120 ~22: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 466 × 678, texte × 1.0
+00:22 +120 ~23: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 466 × 678, texte × 1.0
+00:22 +120 ~24: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 466 × 678, texte × 1.0
+00:22 +121 ~24: /home/runner/work/plie/plie/subflip/test/sizes_test.dart: rien ne déborde en 951 × 669, texte × 1.0
+00:23 +122 ~24: /home/runner/work/plie/plie/subflip/test/intro_test.dart: du tas de pièces au premier abonnement
+00:24 +123 ~24: /home/runner/work/plie/plie/subflip/test/intro_test.dart: du tas de pièces au premier abonnement
+00:27 +124 ~24: /home/runner/work/plie/plie/subflip/test/intro_test.dart: du tas de pièces au premier abonnement
+00:27 +125 ~24: /home/runner/work/plie/plie/subflip/test/app_test.dart: balayer passe au mois suivant ; « Today » ramène au mois en cours
+00:27 +126 ~24: /home/runner/work/plie/plie/subflip/test/app_test.dart: balayer passe au mois suivant ; « Today » ramène au mois en cours
+00:28 +127 ~24: /home/runner/work/plie/plie/subflip/test/intro_test.dart: la dernière page mène aussi à la recherche dans un relevé
+00:28 +128 ~24: /home/runner/work/plie/plie/subflip/test/app_test.dart: pincer montre l'année, toucher un mois l'ouvre
+00:28 +129 ~24: /home/runner/work/plie/plie/subflip/test/app_test.dart: pincer montre l'année, toucher un mois l'ouvre
+00:28 +130 ~24: /home/runner/work/plie/plie/subflip/test/app_test.dart: pincer montre l'année, toucher un mois l'ouvre
+00:29 +131 ~24: /home/runner/work/plie/plie/subflip/test/app_test.dart: toucher un jour : vide il propose l'ajout, occupé il ouvre la fiche, à deux il laisse choisir
+00:29 +132 ~24: /home/runner/work/plie/plie/subflip/test/app_test.dart: toucher un jour : vide il propose l'ajout, occupé il ouvre la fiche, à deux il laisse choisir
+00:29 +133 ~24: /home/runner/work/plie/plie/subflip/test/app_test.dart: toucher un jour : vide il propose l'ajout, occupé il ouvre la fiche, à deux il laisse choisir
+00:29 +134 ~24: /home/runner/work/plie/plie/subflip/test/app_test.dart: toucher un jour : vide il propose l'ajout, occupé il ouvre la fiche, à deux il laisse choisir
+00:29 +135 ~24: /home/runner/work/plie/plie/subflip/test/app_test.dart: toucher un jour : vide il propose l'ajout, occupé il ouvre la fiche, à deux il laisse choisir
+00:29 +136 ~24: /home/runner/work/plie/plie/subflip/test/app_test.dart: toucher un jour : vide il propose l'ajout, occupé il ouvre la fiche, à deux il laisse choisir
+00:29 +136 ~25: /home/runner/work/plie/plie/subflip/test/app_test.dart: toucher un jour : vide il propose l'ajout, occupé il ouvre la fiche, à deux il laisse choisir
+00:29 +137 ~25: /home/runner/work/plie/plie/subflip/test/app_test.dart: toucher un jour : vide il propose l'ajout, occupé il ouvre la fiche, à deux il laisse choisir
+00:30 +138 ~25: /home/runner/work/plie/plie/subflip/test/app_test.dart: ajouter depuis le catalogue : la recherche, le prix au clavier, la pièce tombe sur son jour
+00:30 +139 ~25: /home/runner/work/plie/plie/subflip/test/app_test.dart: ajouter depuis le catalogue : la recherche, le prix au clavier, la pièce tombe sur son jour
+00:30 +140 ~25: /home/runner/work/plie/plie/subflip/test/app_test.dart: ajouter depuis le catalogue : la recherche, le prix au clavier, la pièce tombe sur son jour
+00:30 +141 ~25: /home/runner/work/plie/plie/subflip/test/app_test.dart: ajouter depuis le catalogue : la recherche, le prix au clavier, la pièce tombe sur son jour
+00:30 +142 ~25: /home/runner/work/plie/plie/subflip/test/app_test.dart: ajouter depuis le catalogue : la recherche, le prix au clavier, la pièce tombe sur son jour
+00:31 +143 ~25: /home/runner/work/plie/plie/subflip/test/app_test.dart: ajouter depuis le catalogue : la recherche, le prix au clavier, la pièce tombe sur son jour
+00:31 +144 ~25: /home/runner/work/plie/plie/subflip/test/app_test.dart: ajouter depuis le catalogue : la recherche, le prix au clavier, la pièce tombe sur son jour
+00:31 +145 ~25: /home/runner/work/plie/plie/subflip/test/app_test.dart: ajouter depuis le catalogue : la recherche, le prix au clavier, la pièce tombe sur son jour
+00:31 +146 ~25: /home/runner/work/plie/plie/subflip/test/app_test.dart: ajouter depuis le catalogue : la recherche, le prix au clavier, la pièce tombe sur son jour
+00:31 +147 ~25: /home/runner/work/plie/plie/subflip/test/app_test.dart: ajouter depuis le catalogue : la recherche, le prix au clavier, la pièce tombe sur son jour
+00:31 +148 ~25: /home/runner/work/plie/plie/subflip/test/home_widgets_test.dart: toucher un widget le widget verrouillé ouvre la feuille de Subflip Pro, une seule fois
+00:32 +149 ~25: /home/runner/work/plie/plie/subflip/test/app_test.dart: la phrase de l'ajout : tous les ans, un autre jour, un essai, une note, une carte
+00:32 +150 ~25: /home/runner/work/plie/plie/subflip/test/app_test.dart: la phrase de l'ajout : tous les ans, un autre jour, un essai, une note, une carte
+00:32 +151 ~25: /home/runner/work/plie/plie/subflip/test/app_test.dart: la phrase de l'ajout : tous les ans, un autre jour, un essai, une note, une carte
+00:32 +152 ~25: /home/runner/work/plie/plie/subflip/test/app_test.dart: la phrase de l'ajout : tous les ans, un autre jour, un essai, une note, une carte
+00:32 +152 ~26: /home/runner/work/plie/plie/subflip/test/app_test.dart: la phrase de l'ajout : tous les ans, un autre jour, un essai, une note, une carte
+00:32 +153 ~26: /home/runner/work/plie/plie/subflip/test/app_test.dart: la phrase de l'ajout : tous les ans, un autre jour, un essai, une note, une carte
+00:32 +153 ~27: /home/runner/work/plie/plie/subflip/test/app_test.dart: la phrase de l'ajout : tous les ans, un autre jour, un essai, une note, une carte
+00:32 +154 ~27: /home/runner/work/plie/plie/subflip/test/app_test.dart: la phrase de l'ajout : tous les ans, un autre jour, un essai, une note, une carte
+00:32 +155 ~27: /home/runner/work/plie/plie/subflip/test/app_test.dart: la fiche : modifier le prix, puis résilier et remettre en cours
+00:33 +156 ~27: /home/runner/work/plie/plie/subflip/test/app_test.dart: supprimer demande confirmation, puis revient au mois
+00:33 +157 ~27: /home/runner/work/plie/plie/subflip/test/app_test.dart: « All » : le total par mois et le tri
+00:33 +158 ~27: /home/runner/work/plie/plie/subflip/test/app_test.dart: « Insights » : le coût par an, par mois, par jour, et où ça part
+00:34 +159 ~27: /home/runner/work/plie/plie/subflip/test/app_test.dart: les réglages : le thème, la semaine, la sauvegarde
+00:34 +160 ~27: /home/runner/work/plie/plie/subflip/test/app_test.dart: chercher dans un relevé collé : chaque trouvaille se garde ou se laisse
+00:35 +161 ~27: /home/runner/work/plie/plie/subflip/test/app_test.dart: en français
+00:35 +162 ~27: /home/runner/work/plie/plie/subflip/test/app_test.dart: (tearDownAll)
+00:35 +162 ~27: All tests passed!

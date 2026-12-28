@@ -1,0 +1,2 @@
+53987649 subflip/build/app/outputs/bundle/release/app-release.aab
+53883925 subflip/build/app/outputs/flutter-apk/app-release.apk
