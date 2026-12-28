@@ -3,7 +3,20 @@
 À chaque encaissement, l'app dit combien mettre de côté pour l'URSSAF et l'impôt, et combien reste vraiment à
 l'utilisateur. iOS 17 et plus, SwiftUI, 100 % sur l'appareil.
 
-**État : étape 1 sur 4 (le moteur de calcul).** Suivront les écrans, l'abonnement, puis les rappels et l'export.
+**État : étape 2 sur 4 (le moteur et les écrans).** Suivront l'abonnement, puis les rappels et l'export.
+
+## Lancer l'app
+
+Sur un Mac, avec [XcodeGen](https://github.com/yonaskolb/XcodeGen) :
+
+```sh
+cd reserve && xcodegen generate && open Reserve.xcodeproj
+```
+
+Sans Mac, le flux GitHub **Réserve - vérification** se lance à chaque envoi sur une branche `claude/**` : tests du moteur,
+compilation, essais des gestes dans le simulateur et captures d'écran, à télécharger en bas de sa page.
+
+`Reserve/Demo.swift` liste les écrans que `-shot <écran>` ouvre avec des données d'exemple.
 
 ## Le moteur
 
@@ -12,8 +25,6 @@ l'utilisateur. iOS 17 et plus, SwiftUI, 100 % sur l'appareil.
 ```sh
 cd reserve/ReserveEngine && swift test
 ```
-
-Sur GitHub, le flux **Réserve - moteur** fait la même chose sur un Mac à chaque envoi sur une branche `claude/**`.
 
 ## Les barèmes
 
@@ -33,5 +44,5 @@ Sans mise à jour, le dernier barème connu continue de servir.
 ## Ce que le calcul ne compte pas
 
 - L'impôt sur le revenu, quand le versement libératoire n'est pas choisi.
-- La taxe pour frais de chambre consulaire (commerçants et artisans), la CFE et la TVA.
-- Le prorata des seuils l'année de création, et les taux particuliers (outre-mer, meublés de tourisme classés).
+- La CFE et la TVA.
+- Les taux particuliers (outre-mer, meublés de tourisme classés).

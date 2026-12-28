@@ -1,2 +1,5 @@
 .build/
 .swiftpm/
+# Générés par XcodeGen
+Reserve.xcodeproj/
+Reserve/Info.plist

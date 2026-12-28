@@ -1,0 +1,69 @@
+# RÉSERVE (dossier « reserve ») : à chaque encaissement, combien mettre de côté et combien est vraiment à soi.
+# Tout reste sur l'appareil. Projet généré par XcodeGen : `xcodegen generate` dans ce dossier.
+name: Reserve
+options:
+  bundleIdPrefix: com.padelup
+  developmentLanguage: fr
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+packages:
+  ReserveEngine:
+    path: ReserveEngine
+targets:
+  Reserve:
+    type: application
+    platform: iOS
+    sources:
+      - path: Reserve
+    dependencies:
+      - package: ReserveEngine
+    info:
+      path: Reserve/Info.plist
+      properties:
+        CFBundleDisplayName: Réserve
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleDevelopmentRegion: fr
+        CFBundleLocalizations: [fr]
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        ITSAppUsesNonExemptEncryption: false
+        LSApplicationCategoryType: public.app-category.finance
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.padelup.reserve
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+  ReserveUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: ReserveUITests
+    dependencies:
+      - target: Reserve
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.padelup.reserve.uitests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Reserve:
+    build:
+      targets:
+        Reserve: all
+        ReserveUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - ReserveUITests
+    archive:
+      config: Release

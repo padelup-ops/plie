@@ -1,0 +1,97 @@
+# RÉSERVE (dossier reserve) : la vérification de chaque envoi, sur un Mac de GitHub. Tests du moteur, compilation de l'app,
+# essais des gestes dans le simulateur, puis captures d'écran (clair, sombre, texte agrandi).
+# Résultats à télécharger en bas de la page du flux (« reserve-captures »). Ne touche ni à la signature ni à App Store Connect.
+name: Réserve - vérification
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "reserve/**"
+      - "!reserve/**.md"
+      - ".github/workflows/reserve-verif.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: reserve-verif-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verif:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - name: Choisir Xcode 27.1
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
+          sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
+          xcodebuild -version
+          mkdir -p sortie
+      - name: Tests du moteur
+        run: |
+          set -o pipefail
+          cd reserve/ReserveEngine && swift test 2>&1 | tee ../../sortie/moteur.txt | grep -E "error:|warning:|Executed"
+      - name: Compiler pour le simulateur
+        run: |
+          command -v xcodegen >/dev/null || brew install xcodegen >/dev/null 2>&1
+          cd reserve && xcodegen generate --quiet && cd ..
+          xcodebuild build-for-testing -project reserve/Reserve.xcodeproj -scheme Reserve -configuration Debug \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
+            -IDEBuildingContinueBuildingAfterErrors=YES > build.log 2>&1 || true
+          grep -E "(error|warning):" build.log | grep -E "error:|reserve/" | sed "s#$PWD/##" | sort -u | cut -c1-400 | tee sortie/compilation.txt
+          grep -q "TEST BUILD SUCCEEDED" build.log || { tail -30 build.log; exit 1; }
+      - name: Préparer un iPhone
+        run: |
+          PICK=$(xcrun simctl list -j runtimes | python3 -c "
+          import json, re, sys
+          for r in reversed([r for r in json.load(sys.stdin)['runtimes'] if r.get('platform') == 'iOS' and r.get('isAvailable')]):
+              found = [d for d in r.get('supportedDeviceTypes', []) if re.fullmatch(r'iPhone \d+ Pro', d['name'])]
+              if found:
+                  best = max(found, key=lambda d: int(re.search(r'\d+', d['name'])[0]))
+                  print(r['identifier'], best['identifier']); break")
+          UDID=$(xcrun simctl create "Reserve" "${PICK#* }" "${PICK% *}")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b > /dev/null
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100
+          echo "$PICK" | tee sortie/simulateur.txt
+      - name: Essais des gestes dans l'app
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project reserve/Reserve.xcodeproj -scheme Reserve -destination "id=$UDID" \
+            -derivedDataPath build -parallel-testing-enabled NO -resultBundlePath essais.xcresult 2>&1 \
+            | tee sortie/essais.txt | grep -E "error:|AUDIT|Test Case.*(passed|failed)|Executed"
+      - name: Captures d'écran
+        if: always() && env.UDID != ''
+        run: |
+          APP=$(find build -name "Reserve.app" -path "*iphonesimulator*" | head -1)
+          [ -n "$APP" ] || exit 0
+          xcrun simctl install "$UDID" "$APP"
+          shoot() {
+            xcrun simctl launch --terminate-running-process "$UDID" com.padelup.reserve -shot "$2" -AppleLanguages "(fr)" -AppleLocale fr_FR > /dev/null
+            sleep 3
+            xcrun simctl io "$UDID" screenshot "sortie/$1-$2.png" > /dev/null 2>&1
+          }
+          shoot chauffe accueil; rm -f sortie/chauffe-accueil.png
+          for S in accueil vide mois-vide debut mixte saisie saisie-mixte historique historique-vide reglages reglages-mixte \
+                   accueil-activite accueil-creation accueil-taxe; do shoot clair $S; done
+          xcrun simctl ui "$UDID" appearance dark
+          for S in accueil saisie historique accueil-activite; do shoot sombre $S; done
+          xcrun simctl ui "$UDID" appearance light
+          xcrun simctl ui "$UDID" content_size accessibility-large
+          for S in accueil saisie historique; do shoot grand $S; done
+      - name: Compiler pour un vrai iPhone
+        run: |
+          xcodebuild build -project reserve/Reserve.xcodeproj -scheme Reserve -configuration Release \
+            -destination "generic/platform=iOS" -derivedDataPath build-iphone CODE_SIGNING_ALLOWED=NO > iphone.log 2>&1 || true
+          grep -E "(error|warning):" iphone.log | grep -E "error:|reserve/" | sed "s#$PWD/##" | sort -u | cut -c1-400 | tee -a sortie/compilation.txt
+          grep -q "BUILD SUCCEEDED" iphone.log
+      - name: Joindre les résultats
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reserve-captures
+          path: sortie
+          retention-days: 14
