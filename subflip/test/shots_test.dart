@@ -210,7 +210,7 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Add a subscription'));
       await tester.pumpAndSettle();
       expect(find.text(r'Unlock for $4.99'), findsOneWidget);
-      expect(find.text('Yours on every iPhone signed in to your Apple account'), findsOneWidget);
+      expect(find.text('Yours on every iPhone and iPad signed in to your Apple account'), findsOneWidget);
       await shot(tester, 'iap_review');
     } finally {
       debugDefaultTargetPlatformOverride = null;

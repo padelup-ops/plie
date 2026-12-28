@@ -7,24 +7,47 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0DAAAA8F853FD7B6D69CDE63 /* ComplicationViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = E91B9C20461DE3F77298D433 /* ComplicationViews.swift */; };
 		13178ABD84B9A113F426F29F /* WidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11D65921AA8F1CFDAB43881 /* WidgetData.swift */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
+		268FD0D3EA5DD2B764AB3B0B /* coins in Resources */ = {isa = PBXBuildFile; fileRef = BE4C8FF20B8A72836FD354CB /* coins */; };
+		29F116A4B776CF4D0815781A /* WidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11D65921AA8F1CFDAB43881 /* WidgetData.swift */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
 		5E41356287E1687C214883F1 /* WidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11D65921AA8F1CFDAB43881 /* WidgetData.swift */; };
+		718ADD61A2C3595A187B2EC1 /* SubflipComplication.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA4874A668FEC6EA28138B20 /* SubflipComplication.swift */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
+		816D32A37E21F51E6EBBDADD /* WidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11D65921AA8F1CFDAB43881 /* WidgetData.swift */; };
+		8D7ED21CECFE952F19A1EB40 /* SubflipWatchWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E1B2BAF47F4BA84C646611CC /* SubflipWatchWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		8E3CE48B6F465F7C6FE66FDD /* WatchData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 572EFC715C3547FAFDA82BF0 /* WatchData.swift */; };
+		932CEA245D94BBD259230DD6 /* SubflipWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = CAC88910A4B117EE37A5D760 /* SubflipWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		A781612C946E7B7F0E5B50B8 /* tiles in Resources */ = {isa = PBXBuildFile; fileRef = 10CCFBB8F7D86D1F37FC53E8 /* tiles */; };
+		A86E65D35BF745B2A1E299F7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8578A1C7B9FCF45D2F120030 /* Assets.xcassets */; };
+		AB44627665B33EAC49BEFAFC /* SubflipWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B67E96688DF324FEAAA43AE4 /* SubflipWatchApp.swift */; };
+		B0C5D1FB34F3BEAB91CD74BB /* WatchViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 705FD58051F90597D075476D /* WatchViews.swift */; };
+		B36D6948DCA93649BC2E46D6 /* coins in Resources */ = {isa = PBXBuildFile; fileRef = BE4C8FF20B8A72836FD354CB /* coins */; };
 		B55DAE7CB7A4DC91BEF2ED02 /* SubflipWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECF23975080E38EBB8C971A3 /* SubflipWidget.swift */; };
 		BD71E594F8CB2BF8CB272B68 /* SubflipWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C8FFC1EC96161690C1AA0A88 /* SubflipWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C540BD399A4FC30B4DB75DA9 /* ComplicationViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = E91B9C20461DE3F77298D433 /* ComplicationViews.swift */; };
+		D946AF2A4B6908D3E0A8563A /* WatchLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 022698BC866C3482D43DC5B0 /* WatchLink.swift */; };
+		F214F680149900A6C473D865 /* PhoneLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FDC132AB24917CED1DF44BE /* PhoneLink.swift */; };
+		F2F39C59091427CAF6831C9A /* WatchData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 572EFC715C3547FAFDA82BF0 /* WatchData.swift */; };
 		FF39134B2D3AA0DC3457717D /* WidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7660C806896BAE250218F7F0 /* WidgetViews.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		1A3EDC8E0E138852BDF2D047 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D155F848140926CF210B9304;
+			remoteInfo = SubflipWatch;
+		};
 		331C8085294A63A400263BE5 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
@@ -38,6 +61,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = FF3B5A4101A64128F5E0EB0B;
 			remoteInfo = SubflipWidget;
+		};
+		F5EEC195AEB92B118D1E0F26 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F2535EF4E509A4CF50AF22B1;
+			remoteInfo = SubflipWatchWidget;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -63,15 +93,42 @@
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C46C1D948699C5BDB2F7CB00 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				8D7ED21CECFE952F19A1EB40 /* SubflipWatchWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D1880794B637B2672F69ADE4 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				932CEA245D94BBD259230DD6 /* SubflipWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		022698BC866C3482D43DC5B0 /* WatchLink.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchLink.swift; sourceTree = "<group>"; };
+		0D4034DFCFC771166344943F /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		10CCFBB8F7D86D1F37FC53E8 /* tiles */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; name = tiles; path = ../../widget_assets/tiles; sourceTree = "<group>"; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
+		16A2DD97229CDE316881E0E4 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		331C8081294A63A400263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
+		572EFC715C3547FAFDA82BF0 /* WatchData.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchData.swift; sourceTree = "<group>"; };
+		705FD58051F90597D075476D /* WatchViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchViews.swift; sourceTree = "<group>"; };
 		74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Runner-Bridging-Header.h"; sourceTree = "<group>"; };
 		74858FAE1ED2DC5600515810 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		75B2FFFD2C30A3947B186415 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -79,6 +136,7 @@
 		7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Flutter/Release.xcconfig; sourceTree = "<group>"; };
+		8578A1C7B9FCF45D2F120030 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Debug.xcconfig; path = Flutter/Debug.xcconfig; sourceTree = "<group>"; };
 		9740EEB31CF90195004384FC /* Generated.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Generated.xcconfig; path = Flutter/Generated.xcconfig; sourceTree = "<group>"; };
 		97C146EE1CF9000F007C117D /* Runner.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Runner.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -86,14 +144,30 @@
 		97C146FD1CF9000F007C117D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		9FDC132AB24917CED1DF44BE /* PhoneLink.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhoneLink.swift; sourceTree = "<group>"; };
+		B67E96688DF324FEAAA43AE4 /* SubflipWatchApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SubflipWatchApp.swift; sourceTree = "<group>"; };
+		BA4874A668FEC6EA28138B20 /* SubflipComplication.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SubflipComplication.swift; sourceTree = "<group>"; };
+		BC940C1F937FC1ADF5DCAC1F /* SubflipWatch.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = SubflipWatch.entitlements; sourceTree = "<group>"; };
+		BE4C8FF20B8A72836FD354CB /* coins */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; name = coins; path = ../../watch_assets/coins; sourceTree = "<group>"; };
 		C8FFC1EC96161690C1AA0A88 /* SubflipWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SubflipWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		CAC88910A4B117EE37A5D760 /* SubflipWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SubflipWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		CCE559E03D5873C273E80311 /* SubflipWatchWidget.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = SubflipWatchWidget.entitlements; sourceTree = "<group>"; };
+		E1B2BAF47F4BA84C646611CC /* SubflipWatchWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SubflipWatchWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		E61A85B946CB1BC0D91EAEA5 /* SubflipWidget.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = SubflipWidget.entitlements; sourceTree = "<group>"; };
+		E91B9C20461DE3F77298D433 /* ComplicationViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ComplicationViews.swift; sourceTree = "<group>"; };
 		ECF23975080E38EBB8C971A3 /* SubflipWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SubflipWidget.swift; sourceTree = "<group>"; };
 		F11D65921AA8F1CFDAB43881 /* WidgetData.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetData.swift; sourceTree = "<group>"; };
 		FBA5F1B110091A69B419FF05 /* Runner.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		67D6921CAE2BA8D4E5E77C2E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		71FE489299A582A62E18F264 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -106,6 +180,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D90397E488A48360BA027283 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -154,6 +235,8 @@
 				97C146EF1CF9000F007C117D /* Products */,
 				331C8082294A63A400263BE5 /* RunnerTests */,
 				688BDBA2FEAE49C7E9AA1D4E /* SubflipWidget */,
+				FF63748B9D5D11430EC8EA2C /* SubflipWatch */,
+				ABB4C2F95B73ACCFF9B4B86E /* SubflipWatchWidget */,
 			);
 			sourceTree = "<group>";
 		};
@@ -163,6 +246,8 @@
 				97C146EE1CF9000F007C117D /* Runner.app */,
 				331C8081294A63A400263BE5 /* RunnerTests.xctest */,
 				C8FFC1EC96161690C1AA0A88 /* SubflipWidget.appex */,
+				CAC88910A4B117EE37A5D760 /* SubflipWatch.app */,
+				E1B2BAF47F4BA84C646611CC /* SubflipWatchWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -180,8 +265,37 @@
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				FBA5F1B110091A69B419FF05 /* Runner.entitlements */,
+				022698BC866C3482D43DC5B0 /* WatchLink.swift */,
 			);
 			path = Runner;
+			sourceTree = "<group>";
+		};
+		ABB4C2F95B73ACCFF9B4B86E /* SubflipWatchWidget */ = {
+			isa = PBXGroup;
+			children = (
+				E91B9C20461DE3F77298D433 /* ComplicationViews.swift */,
+				BA4874A668FEC6EA28138B20 /* SubflipComplication.swift */,
+				16A2DD97229CDE316881E0E4 /* Info.plist */,
+				CCE559E03D5873C273E80311 /* SubflipWatchWidget.entitlements */,
+			);
+			name = SubflipWatchWidget;
+			path = SubflipWatchWidget;
+			sourceTree = "<group>";
+		};
+		FF63748B9D5D11430EC8EA2C /* SubflipWatch */ = {
+			isa = PBXGroup;
+			children = (
+				572EFC715C3547FAFDA82BF0 /* WatchData.swift */,
+				B67E96688DF324FEAAA43AE4 /* SubflipWatchApp.swift */,
+				705FD58051F90597D075476D /* WatchViews.swift */,
+				9FDC132AB24917CED1DF44BE /* PhoneLink.swift */,
+				BE4C8FF20B8A72836FD354CB /* coins */,
+				8578A1C7B9FCF45D2F120030 /* Assets.xcassets */,
+				0D4034DFCFC771166344943F /* Info.plist */,
+				BC940C1F937FC1ADF5DCAC1F /* SubflipWatch.entitlements */,
+			);
+			name = SubflipWatch;
+			path = SubflipWatch;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -208,6 +322,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 97C147051CF9000F007C117D /* Build configuration list for PBXNativeTarget "Runner" */;
 			buildPhases = (
+				D1880794B637B2672F69ADE4 /* Embed Watch Content */,
 				B10655A5754D17071F506E99 /* Embed Foundation Extensions */,
 				9740EEB61CF901F6004384FC /* Run Script */,
 				97C146EA1CF9000F007C117D /* Sources */,
@@ -220,6 +335,7 @@
 			);
 			dependencies = (
 				518C42A9209206AF49DA712F /* PBXTargetDependency */,
+				1CA9AB354265AD4F00D6F8BA /* PBXTargetDependency */,
 			);
 			name = Runner;
 			packageProductDependencies = (
@@ -228,6 +344,42 @@
 			productName = Runner;
 			productReference = 97C146EE1CF9000F007C117D /* Runner.app */;
 			productType = "com.apple.product-type.application";
+		};
+		D155F848140926CF210B9304 /* SubflipWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4C6738DFC3988BC9BD20B861 /* Build configuration list for PBXNativeTarget "SubflipWatch" */;
+			buildPhases = (
+				8594F78DEC72E807777E14B1 /* Sources */,
+				D90397E488A48360BA027283 /* Frameworks */,
+				5358C70E9EFF3B549466E902 /* Resources */,
+				C46C1D948699C5BDB2F7CB00 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				3FB8948B2BC874BEED9DD4FB /* PBXTargetDependency */,
+			);
+			name = SubflipWatch;
+			productName = SubflipWatch;
+			productReference = CAC88910A4B117EE37A5D760 /* SubflipWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		F2535EF4E509A4CF50AF22B1 /* SubflipWatchWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6CD766429F011AA0970715B0 /* Build configuration list for PBXNativeTarget "SubflipWatchWidget" */;
+			buildPhases = (
+				D75E075E13DA9F70D46B7AB1 /* Sources */,
+				67D6921CAE2BA8D4E5E77C2E /* Frameworks */,
+				46B57D2119852A74B922D946 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SubflipWatchWidget;
+			productName = SubflipWatchWidget;
+			productReference = E1B2BAF47F4BA84C646611CC /* SubflipWatchWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 		FF3B5A4101A64128F5E0EB0B /* SubflipWidget */ = {
 			isa = PBXNativeTarget;
@@ -285,6 +437,8 @@
 				97C146ED1CF9000F007C117D /* Runner */,
 				331C8080294A63A400263BE5 /* RunnerTests */,
 				FF3B5A4101A64128F5E0EB0B /* SubflipWidget */,
+				D155F848140926CF210B9304 /* SubflipWatch */,
+				F2535EF4E509A4CF50AF22B1 /* SubflipWatchWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -302,6 +456,23 @@
 			buildActionMask = 2147483647;
 			files = (
 				A781612C946E7B7F0E5B50B8 /* tiles in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		46B57D2119852A74B922D946 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				268FD0D3EA5DD2B764AB3B0B /* coins in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5358C70E9EFF3B549466E902 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A86E65D35BF745B2A1E299F7 /* Assets.xcassets in Resources */,
+				B36D6948DCA93649BC2E46D6 /* coins in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -371,6 +542,19 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		8594F78DEC72E807777E14B1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AB44627665B33EAC49BEFAFC /* SubflipWatchApp.swift in Sources */,
+				B0C5D1FB34F3BEAB91CD74BB /* WatchViews.swift in Sources */,
+				F214F680149900A6C473D865 /* PhoneLink.swift in Sources */,
+				8E3CE48B6F465F7C6FE66FDD /* WatchData.swift in Sources */,
+				C540BD399A4FC30B4DB75DA9 /* ComplicationViews.swift in Sources */,
+				816D32A37E21F51E6EBBDADD /* WidgetData.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		97C146EA1CF9000F007C117D /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -379,16 +563,40 @@
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 				5E41356287E1687C214883F1 /* WidgetData.swift in Sources */,
+				D946AF2A4B6908D3E0A8563A /* WatchLink.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D75E075E13DA9F70D46B7AB1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				718ADD61A2C3595A187B2EC1 /* SubflipComplication.swift in Sources */,
+				0DAAAA8F853FD7B6D69CDE63 /* ComplicationViews.swift in Sources */,
+				F2F39C59091427CAF6831C9A /* WatchData.swift in Sources */,
+				29F116A4B776CF4D0815781A /* WidgetData.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		1CA9AB354265AD4F00D6F8BA /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = SubflipWatch;
+			target = D155F848140926CF210B9304 /* SubflipWatch */;
+			targetProxy = 1A3EDC8E0E138852BDF2D047 /* PBXContainerItemProxy */;
+		};
 		331C8086294A63A400263BE5 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 97C146ED1CF9000F007C117D /* Runner */;
 			targetProxy = 331C8085294A63A400263BE5 /* PBXContainerItemProxy */;
+		};
+		3FB8948B2BC874BEED9DD4FB /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = SubflipWatchWidget;
+			target = F2535EF4E509A4CF50AF22B1 /* SubflipWatchWidget */;
+			targetProxy = F5EEC195AEB92B118D1E0F26 /* PBXContainerItemProxy */;
 		};
 		518C42A9209206AF49DA712F /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -441,7 +649,7 @@
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
@@ -493,7 +701,7 @@
 				SDKROOT = iphoneos;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = iphoneos;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Profile;
@@ -520,6 +728,34 @@
 			};
 			name = Profile;
 		};
+		2D2CBE957D603A4487F31149 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 7AFA3C8E1D35360C0083082E /* Release.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = SubflipWatchWidget/SubflipWatchWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				ENABLE_PREVIEWS = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = SubflipWatchWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.padelup.subflip.watchkitapp.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
 		2F0209E56AEB167B78CBBDBF /* Release */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 7AFA3C8E1D35360C0083082E /* Release.xcconfig */;
@@ -541,7 +777,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -592,6 +828,35 @@
 			};
 			name = Profile;
 		};
+		415AF5DAA612F7F3247FB368 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB21CF90195004384FC /* Debug.xcconfig */;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = SubflipWatch/SubflipWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				ENABLE_PREVIEWS = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = SubflipWatch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.padelup.subflip.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
 		48D88C0459A8434ECCF9BF3B /* Profile */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 7AFA3C8E1D35360C0083082E /* Release.xcconfig */;
@@ -613,9 +878,66 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Profile;
+		};
+		558D5E9FEE15241F782DD33E /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 7AFA3C8E1D35360C0083082E /* Release.xcconfig */;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = SubflipWatch/SubflipWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				ENABLE_PREVIEWS = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = SubflipWatch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.padelup.subflip.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Profile;
+		};
+		93E81C3BF41FEFDF0E563458 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB21CF90195004384FC /* Debug.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = SubflipWatchWidget/SubflipWatchWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				ENABLE_PREVIEWS = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = SubflipWatchWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.padelup.subflip.watchkitapp.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
 		};
 		97C147031CF9000F007C117D /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -671,7 +993,7 @@
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
@@ -725,7 +1047,7 @@
 				SUPPORTED_PLATFORMS = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
@@ -775,6 +1097,64 @@
 			};
 			name = Release;
 		};
+		A697405B5F1880CDC7AE35DE /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 7AFA3C8E1D35360C0083082E /* Release.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = SubflipWatchWidget/SubflipWatchWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				ENABLE_PREVIEWS = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = SubflipWatchWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.padelup.subflip.watchkitapp.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Profile;
+		};
+		DB6148E3A25E9598177D40C0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 7AFA3C8E1D35360C0083082E /* Release.xcconfig */;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = SubflipWatch/SubflipWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				ENABLE_PREVIEWS = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = SubflipWatch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.padelup.subflip.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -784,6 +1164,26 @@
 				331C8088294A63A400263BE5 /* Debug */,
 				331C8089294A63A400263BE5 /* Release */,
 				331C808A294A63A400263BE5 /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4C6738DFC3988BC9BD20B861 /* Build configuration list for PBXNativeTarget "SubflipWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DB6148E3A25E9598177D40C0 /* Release */,
+				415AF5DAA612F7F3247FB368 /* Debug */,
+				558D5E9FEE15241F782DD33E /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		6CD766429F011AA0970715B0 /* Build configuration list for PBXNativeTarget "SubflipWatchWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2D2CBE957D603A4487F31149 /* Release */,
+				93E81C3BF41FEFDF0E563458 /* Debug */,
+				A697405B5F1880CDC7AE35DE /* Profile */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

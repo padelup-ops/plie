@@ -157,8 +157,8 @@ class _FindPageState extends State<FindPage> with SingleTickerProviderStateMixin
           padding: const EdgeInsets.fromLTRB(D.margin, 16, D.margin, 0),
           child: Text(
             tr(
-              'Read on this phone, sent nowhere, and forgotten afterwards. Nothing is added until you approve it.',
-              'Lu sur ce téléphone, envoyé nulle part, puis oublié. Rien n’est ajouté sans votre accord.',
+              'Read on this device, sent nowhere, and forgotten afterwards. Nothing is added until you approve it.',
+              'Lu sur cet appareil, envoyé nulle part, puis oublié. Rien n’est ajouté sans votre accord.',
             ),
             style: inter(14, regular, D.caption, height: 1.4),
           ),

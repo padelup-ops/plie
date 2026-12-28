@@ -11,9 +11,6 @@ import UIKit
 import AppKit
 #endif
 
-/// Vrai si le téléphone est en français : les rares textes que la fiche de l'app ne porte pas suivent sa langue.
-let french = Locale.preferredLanguages.first?.hasPrefix("fr") ?? false
-
 enum WidgetShape {
     case small
     case medium
@@ -38,18 +35,6 @@ enum Tiles {
         guard let image = NSImage(contentsOfFile: path) else { return nil }
         return Image(nsImage: image)
         #endif
-    }
-}
-
-extension Color {
-    /// Une couleur écrite « #rrggbb ».
-    init(hex: String) {
-        let value = UInt64(hex.hasPrefix("#") ? String(hex.dropFirst()) : hex, radix: 16) ?? 0
-        self.init(
-            red: Double((value >> 16) & 0xFF) / 255,
-            green: Double((value >> 8) & 0xFF) / 255,
-            blue: Double(value & 0xFF) / 255
-        )
     }
 }
 
@@ -263,7 +248,7 @@ struct TileView: View {
 
     @ViewBuilder
     private func drawing(_ image: Image) -> some View {
-        if #available(iOS 18.0, macOS 15.0, *) {
+        if #available(iOS 18.0, macOS 15.0, watchOS 11.0, *) {
             // Sur un écran d'accueil teinté, le dessin garde ses couleurs au lieu de devenir un carré uni.
             image.widgetAccentedRenderingMode(.fullColor).frame(width: size, height: size)
         } else {

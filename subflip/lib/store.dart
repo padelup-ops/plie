@@ -10,6 +10,7 @@ import 'model.dart';
 import 'money.dart';
 import 'pro.dart';
 import 'reminders.dart';
+import 'watch_data.dart';
 import 'widget_data.dart';
 
 /// L'apparence choisie dans les réglages.
@@ -66,6 +67,7 @@ class AppStore extends ChangeNotifier {
   bool _planning = false;
   bool _planAgain = false;
   String? _published;
+  String? _watched;
 
   List<Subscription> get subs => _subs;
 
@@ -160,14 +162,27 @@ class AppStore extends ChangeNotifier {
     super.dispose();
   }
 
-  /// Donne aux widgets ce qu'ils doivent afficher, si cela a changé depuis la dernière fois.
+  /// Donne aux widgets et à l'Apple Watch ce qu'ils doivent afficher, si cela a changé depuis la dernière fois.
   void _publish() {
     final board = _board;
     if (board == null) return;
     final snapshot = widgetSnapshot(subs: _subs, catalog: catalog, today: today, money: _money, pro: pro.owned);
-    if (snapshot == _published) return;
-    _published = snapshot;
-    board.publish(snapshot);
+    if (snapshot != _published) {
+      _published = snapshot;
+      board.publish(snapshot);
+    }
+    if (defaultTargetPlatform != TargetPlatform.iOS) return;
+    final watch = watchSnapshot(
+      subs: history,
+      catalog: catalog,
+      today: today,
+      money: _money,
+      pro: pro.owned,
+      weekStart: _weekStart,
+    );
+    if (watch == _watched) return;
+    _watched = watch;
+    board.publishWatch(watch);
   }
 
   Map<String, Object> _json() => {

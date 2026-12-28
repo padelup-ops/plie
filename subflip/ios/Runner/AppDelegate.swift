@@ -18,6 +18,7 @@ import WidgetKit
   ) -> Bool {
     // Les rappels de paiement : un rappel qui tombe pendant que l'app est ouverte s'affiche quand même.
     UNUserNotificationCenter.current().delegate = self as? UNUserNotificationCenterDelegate
+    WatchLink.shared.start()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -31,13 +32,21 @@ import WidgetKit
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
     )
     widgets.setMethodCallHandler { call, result in
-      guard call.method == "save", let snapshot = call.arguments as? String else {
+      guard let snapshot = call.arguments as? String else {
         result(FlutterMethodNotImplemented)
         return
       }
-      WidgetStore.save(snapshot)
-      WidgetCenter.shared.reloadAllTimelines()
-      result(nil)
+      switch call.method {
+      case "save":
+        WidgetStore.save(snapshot)
+        WidgetCenter.shared.reloadAllTimelines()
+        result(nil)
+      case "watch":
+        WatchLink.shared.send(snapshot)
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
     }
 
     // Le téléphone (lib/phone.dart) : ouvrir un lien, dire la version, et donner l'inclinaison.
@@ -80,8 +89,25 @@ import WidgetKit
     guard motion.isDeviceMotionAvailable, !motion.isDeviceMotionActive else { return }
     motion.deviceMotionUpdateInterval = 1.0 / 30.0
     motion.startDeviceMotionUpdates(to: .main) { data, _ in
-      guard let gravity = data?.gravity else { return }
-      tell(gravity.x, -gravity.y)
+      guard let g = data?.gravity else { return }
+      // Le capteur mesure dans le repère de l'appareil tenu debout : sur un iPad ou un iPhone Duo couché, le bas de
+      // l'écran est ailleurs.
+      switch AppDelegate.orientation {
+      case .landscapeLeft: tell(g.y, g.x)
+      case .landscapeRight: tell(-g.y, -g.x)
+      case .portraitUpsideDown: tell(-g.x, g.y)
+      default: tell(g.x, -g.y)
+      }
     }
+  }
+
+  /// Dans quel sens l'app est affichée.
+  private static var orientation: UIInterfaceOrientation {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first else {
+      return .portrait
+    }
+    if #available(iOS 26.0, *) { return scene.effectiveGeometry.interfaceOrientation }
+    return scene.interfaceOrientation
   }
 }

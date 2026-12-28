@@ -344,8 +344,8 @@ void main() {
       expect(find.textContaining('Notifications are turned off for Subflip'), findsOneWidget);
       await snap(tester, 'tour_reminders_blocked');
 
-      await tester.ensureVisible(find.text('Open the phone’s settings'));
-      await tester.tap(find.text('Open the phone’s settings'));
+      await tester.ensureVisible(find.text('Open the device’s settings'));
+      await tester.tap(find.text('Open the device’s settings'));
       await tester.pumpAndSettle();
       expect(notifier.opened, 1);
 

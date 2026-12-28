@@ -4,11 +4,13 @@ import 'package:material_ui/material_ui.dart';
 
 import 'add_page.dart';
 import 'all_tab.dart';
+import 'book.dart';
 import 'design.dart';
 import 'insights_tab.dart';
 import 'l10n.dart';
 import 'links.dart';
 import 'month_tab.dart';
+import 'next_tab.dart';
 import 'phone.dart';
 import 'pro_sheet.dart';
 import 'settings_page.dart';
@@ -16,10 +18,13 @@ import 'store.dart';
 import 'widgets.dart';
 
 /// L'écran de l'app : trois onglets (Mois, Tous, Statistiques) et le bouton rond qui ajoute.
+///
+/// Dans un livre ouvert, le calendrier est déjà sur la page de gauche : le premier onglet montre ce qui arrive.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.store, this.links});
+  const HomeScreen({super.key, required this.store, required this.desk, this.links});
 
   final AppStore store;
+  final Desk desk;
 
   /// Les liens des widgets : un widget verrouillé ouvre la feuille de Subflip Pro.
   final Links? links;
@@ -29,7 +34,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
-  final month = GlobalKey<MonthTabState>();
+  GlobalKey<MonthTabState> get month => widget.desk.calendar;
   int _tab = 0;
   late DateTime _today;
   Timer? _clock;
@@ -112,6 +117,7 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
+    final wide = Book.isWide(context);
     return ColoredBox(
       color: D.paper,
       child: Center(
@@ -125,7 +131,9 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   children: [
                     _Tab(
                       shown: _tab == 0,
-                      child: MonthTab(key: month, store: store),
+                      child: wide
+                          ? NextTab(store: store, desk: widget.desk)
+                          : MonthTab(key: month, store: store, desk: widget.desk),
                     ),
                     _Tab(
                       shown: _tab == 1,
@@ -153,7 +161,7 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 right: 10,
                 child: Row(
                   children: [
-                    const _Logo(),
+                    if (!wide) const AppMark(),
                     const Spacer(),
                     IconAction(
                       Icons.settings_outlined,
@@ -185,7 +193,7 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         child: Row(
                           children: [
                             for (final (i, name) in [
-                              tr('Month', 'Mois'),
+                              wide ? tr('Next', 'À venir') : tr('Month', 'Mois'),
                               tr('All', 'Tous'),
                               tr('Insights', 'Statistiques'),
                             ].indexed)
@@ -257,53 +265,6 @@ class _TabState extends State<_Tab> with SingleTickerProviderStateMixin {
       ),
     );
   }
-}
-
-/// Le nom de l'app, avec son signe : trois pièces sur un fil.
-class _Logo extends StatelessWidget {
-  const _Logo();
-
-  @override
-  Widget build(BuildContext context) {
-    return ExcludeSemantics(
-      child: SizedBox(
-        height: 44,
-        child: Row(
-          children: [
-            CustomPaint(size: const Size(26, 14), painter: _LogoPainter(D.green, D.ink)),
-            const SizedBox(width: 7),
-            Text(appName, style: inter(14, semibold, D.grey, spacing: -0.3)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _LogoPainter extends CustomPainter {
-  _LogoPainter(this.green, this.ink);
-
-  final Color green;
-  final Color ink;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final y = size.height / 2;
-    canvas.drawLine(
-      Offset(0, y),
-      Offset(size.width, y),
-      Paint()
-        ..strokeWidth = 1.7
-        ..strokeCap = StrokeCap.round
-        ..color = green,
-    );
-    canvas.drawCircle(Offset(size.width * 0.5, y), 6.4, Paint()..color = ink);
-    canvas.drawCircle(Offset(size.width * 0.06, y), 2.3, Paint()..color = green);
-    canvas.drawCircle(Offset(size.width * 0.94, y), 2.3, Paint()..color = green);
-  }
-
-  @override
-  bool shouldRepaint(_LogoPainter old) => old.green != green || old.ink != ink;
 }
 
 class _TabLabel extends StatelessWidget {

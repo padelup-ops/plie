@@ -29,7 +29,7 @@ abstract final class D {
   static const barrier = Color(0x66000000);
 
   static const margin = 21.0;
-  static const maxContentW = 430.0;
+  static const maxContentW = 640.0;
   static const tileRadius = 0.27;
 }
 

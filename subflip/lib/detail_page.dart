@@ -22,6 +22,7 @@ Future<void> openDetail(BuildContext context, AppStore store, Subscription sub, 
   return openFrom<void>(
     context,
     from: from,
+    leaf: true,
     color: CoinLook.of(sub, store.catalog).brand,
     builder: (_) => DetailPage(store: store, id: sub.id),
   );
@@ -112,7 +113,7 @@ class _DetailPageState extends State<DetailPage> {
     final today = store.today;
     final ended = sub.ended != null;
     final paid = sub.paymentsUntil(today);
-    final width = math.min(media.size.width, 560.0);
+    final width = math.min(media.size.width, D.maxContentW);
 
     final actives = [...store.subs]..sort((a, b) => b.centsPerMonth.compareTo(a.centsPerMonth));
     final rank = actives.indexWhere((s) => s.id == sub.id);

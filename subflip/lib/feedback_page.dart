@@ -227,8 +227,8 @@ class _FeedbackPageState extends State<FeedbackPage> {
                   liveRegion: true,
                   child: Text(
                     tr(
-                      'This phone has no email app set up. You can write to $_support from anywhere.',
-                      'Aucune app de courriel n’est prête sur ce téléphone. Vous pouvez écrire à $_support d’ailleurs.',
+                      'This device has no email app set up. You can write to $_support from anywhere.',
+                      'Aucune app de courriel n’est prête sur cet appareil. Vous pouvez écrire à $_support d’ailleurs.',
                     ),
                     style: inter(14.5, regular, D.red, height: 1.4),
                   ),

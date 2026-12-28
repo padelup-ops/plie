@@ -102,12 +102,19 @@ class _ProSheetState extends State<ProSheet> {
                     'Widgets d’écran d’accueil : le reste du mois et les prochains paiements',
                   ),
                 ),
+                if (apple)
+                  _Point(
+                    tr(
+                      'Apple Watch complications: the next payment on your watch face',
+                      'Complications Apple Watch : le prochain paiement sur votre cadran',
+                    ),
+                  ),
                 _Point(tr('One payment, not a subscription', 'Un seul paiement, pas un abonnement')),
                 _Point(
                   apple
                       ? tr(
-                          'Yours on every iPhone signed in to your Apple account',
-                          'À vous sur tous les iPhone de votre compte Apple',
+                          'Yours on every iPhone and iPad signed in to your Apple account',
+                          'À vous sur tous les iPhone et iPad de votre compte Apple',
                         )
                       : tr(
                           'Yours on every phone signed in to your Google account',

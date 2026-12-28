@@ -419,14 +419,14 @@ class _ReminderChooserState extends State<ReminderChooser> with WidgetsBindingOb
                   liveRegion: true,
                   child: Text(
                     tr(
-                      'Notifications are turned off for $appName on this phone, so reminders can’t show.',
-                      'Les notifications de $appName sont coupées sur ce téléphone : les rappels ne peuvent pas s’afficher.',
+                      'Notifications are turned off for $appName on this device, so reminders can’t show.',
+                      'Les notifications de $appName sont coupées sur cet appareil : les rappels ne peuvent pas s’afficher.',
                     ),
                     style: inter(14, regular, D.red, height: 1.35),
                   ),
                 ),
                 TextAction(
-                  tr('Open the phone’s settings', 'Ouvrir les réglages du téléphone'),
+                  tr('Open the device’s settings', 'Ouvrir les réglages de l’appareil'),
                   onTap: store.openNotificationSettings,
                 ),
               ],

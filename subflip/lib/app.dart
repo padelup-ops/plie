@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'add_page.dart';
+import 'book.dart';
 import 'design.dart';
 import 'find_page.dart';
 import 'home.dart';
@@ -26,6 +27,8 @@ class SubflipApp extends StatefulWidget {
 }
 
 class _SubflipAppState extends State<SubflipApp> with WidgetsBindingObserver {
+  late final _desk = Desk(widget.store.today, intro: !widget.store.introSeen);
+
   bool get _night => switch (widget.store.look) {
     Look.light => false,
     Look.dark => true,
@@ -44,6 +47,7 @@ class _SubflipAppState extends State<SubflipApp> with WidgetsBindingObserver {
   void dispose() {
     widget.store.removeListener(_dress);
     WidgetsBinding.instance.removeObserver(this);
+    _desk.dispose();
     super.dispose();
   }
 
@@ -69,6 +73,7 @@ class _SubflipAppState extends State<SubflipApp> with WidgetsBindingObserver {
     final marks = D.dark ? Brightness.light : Brightness.dark;
     return MaterialApp(
       title: appName,
+      navigatorKey: _desk.navigator,
       debugShowCheckedModeBanner: false,
       themeAnimationDuration: Duration.zero,
       theme: ThemeData(
@@ -89,24 +94,42 @@ class _SubflipAppState extends State<SubflipApp> with WidgetsBindingObserver {
       ),
       builder: (context, child) {
         // Un texte qui grandit avec le réglage du téléphone, sans casser la mise en page.
-        return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: SystemUiOverlayStyle(
-            statusBarColor: const Color(0x00000000),
-            statusBarIconBrightness: marks,
-            statusBarBrightness: brightness,
-            systemNavigationBarColor: const Color(0x00000000),
-            systemNavigationBarIconBrightness: marks,
-          ),
-          child: ThemeWipe(
-            child: MediaQuery.withClampedTextScaling(minScaleFactor: 1, maxScaleFactor: 1.25, child: child!),
-          ),
+        final style = SystemUiOverlayStyle(
+          statusBarColor: const Color(0x00000000),
+          statusBarIconBrightness: marks,
+          statusBarBrightness: brightness,
+          systemNavigationBarColor: const Color(0x00000000),
+          systemNavigationBarIconBrightness: marks,
+        );
+        final media = MediaQuery.of(context);
+        // L'heure et la batterie sont posées sur le fond de l'app, pas sur la page ouverte : elles gardent sa
+        // couleur même quand une fiche prend celle d'une marque.
+        final apart = BookLayout(media.size, media.padding).wide || media.padding.left + media.padding.right > 0;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            AnnotatedRegion<SystemUiOverlayStyle>(
+              value: style,
+              child: ThemeWipe(
+                child: MediaQuery.withClampedTextScaling(
+                  minScaleFactor: 1,
+                  maxScaleFactor: 1.25,
+                  child: BookFrame(store: widget.store, desk: _desk, child: child!),
+                ),
+              ),
+            ),
+            if (apart)
+              IgnorePointer(
+                child: AnnotatedRegion<SystemUiOverlayStyle>(value: style, child: const SizedBox.expand()),
+              ),
+          ],
         );
       },
       // Lancée par le lien d'un widget, l'app s'ouvre sur son écran comme d'habitude.
       onGenerateInitialRoutes: (_) => [
         MaterialPageRoute<void>(
           settings: const RouteSettings(name: '/'),
-          builder: (_) => _Root(store: widget.store, links: widget.links),
+          builder: (_) => _Root(store: widget.store, desk: _desk, links: widget.links),
         ),
       ],
       // Rien ne s'empile par son nom : les pages s'ouvrent depuis ce qu'on touche.
@@ -117,9 +140,10 @@ class _SubflipAppState extends State<SubflipApp> with WidgetsBindingObserver {
 
 /// L'écran de l'app, et par-dessus, au premier lancement, la présentation qui explique ce qu'elle fait.
 class _Root extends StatefulWidget {
-  const _Root({required this.store, required this.links});
+  const _Root({required this.store, required this.desk, required this.links});
 
   final AppStore store;
+  final Desk desk;
   final Links? links;
 
   @override
@@ -133,6 +157,7 @@ class _RootState extends State<_Root> {
   void _done(IntroExit exit) {
     widget.store.finishIntro();
     setState(() => _intro = false);
+    widget.desk.intro.value = false;
     switch (exit) {
       case IntroExit.add:
         openAdd(context, widget.store);
@@ -154,7 +179,7 @@ class _RootState extends State<_Root> {
         children: [
           ExcludeSemantics(
             excluding: _intro,
-            child: HomeScreen(key: _home, store: widget.store, links: widget.links),
+            child: HomeScreen(key: _home, store: widget.store, desk: widget.desk, links: widget.links),
           ),
           if (_intro) Intro(store: widget.store, onDone: _done),
         ],

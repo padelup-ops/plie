@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,7 +21,11 @@ const _demo = bool.fromEnvironment('DEMO');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  // Un téléphone Android reste debout ; l'iPhone et l'iPad suivent ce que dit Info.plist (l'iPad et l'iPhone Duo
+  // ouvert tournent).
+  if (defaultTargetPlatform == TargetPlatform.android) {
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  }
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   final catalog = await Catalog.load(rootBundle);
   // Les liens des widgets : inscrits avant que l'app s'affiche, pour passer avant elle.

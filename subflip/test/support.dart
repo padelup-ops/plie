@@ -1,6 +1,6 @@
 import 'dart:io';
-import 'dart:ui';
 
+import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:subflip/app.dart';
@@ -183,21 +183,42 @@ class FakeNotifier implements Notifier {
 }
 
 /// Un écran d'accueil de test : il garde ce que l'app donne à ses widgets.
-class FakeBoard implements WidgetBoard {
+class FakeBoard extends WidgetBoard {
   final posts = <String>[];
+  final watch = <String>[];
 
   /// Ce que les widgets affichent : la dernière fiche reçue.
   String get shown => posts.last;
 
   @override
   Future<void> publish(String snapshot) async => posts.add(snapshot);
+
+  @override
+  Future<void> publishWatch(String snapshot) async => watch.add(snapshot);
 }
 
+/// L'iPhone Duo, fermé et ouvert : la taille de ses écrans et leurs marges (mesurées sur le simulateur d'iOS 27.1).
+/// La colonne de l'heure et de la caméra prend 84 points sur le côté.
+const duoClosed = (Size(466, 678), EdgeInsets.only(right: 84, bottom: 34));
+const duoOpen = (Size(951, 669), EdgeInsets.only(right: 84, bottom: 34));
+const duoOpenTall = (Size(669, 951), EdgeInsets.only(top: 82, bottom: 34));
+
 /// Un écran d'iPhone de 393 x 852 points, avec ses marges de sécurité.
-void usePhone(WidgetTester tester, {double pixelRatio = 2, Size size = const Size(393, 852)}) {
+void usePhone(
+  WidgetTester tester, {
+  double pixelRatio = 2,
+  Size size = const Size(393, 852),
+  EdgeInsets safe = const EdgeInsets.only(top: 59, bottom: 34),
+}) {
   tester.view.devicePixelRatio = pixelRatio;
   tester.view.physicalSize = size * pixelRatio;
-  tester.view.padding = FakeViewPadding(top: 59 * pixelRatio, bottom: 34 * pixelRatio);
-  tester.view.viewPadding = FakeViewPadding(top: 59 * pixelRatio, bottom: 34 * pixelRatio);
+  final padding = FakeViewPadding(
+    left: safe.left * pixelRatio,
+    top: safe.top * pixelRatio,
+    right: safe.right * pixelRatio,
+    bottom: safe.bottom * pixelRatio,
+  );
+  tester.view.padding = padding;
+  tester.view.viewPadding = padding;
   addTearDown(tester.view.reset);
 }

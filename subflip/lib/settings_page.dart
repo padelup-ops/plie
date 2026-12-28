@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'arc.dart';
@@ -103,6 +104,14 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
+  /// Une Apple Watch jumelée reçoit de l'iPhone ce qu'elle affiche : on le dit là où l'app parle de confidentialité.
+  static String get _watch => defaultTargetPlatform != TargetPlatform.iOS
+      ? ''
+      : tr(
+          ' If your iPhone is paired with an Apple Watch, it passes on what the watch shows, directly.',
+          ' Si votre iPhone est jumelé à une Apple Watch, il lui transmet directement ce qu’elle affiche.',
+        );
+
   Future<void> _wipe() async {
     final sure = await showSheet<bool>(
       context,
@@ -115,9 +124,9 @@ class _SettingsPageState extends State<SettingsPage> {
             padding: const EdgeInsets.fromLTRB(D.margin, 10, D.margin, 20),
             child: Text(
               tr(
-                'Every subscription and its past payments leave this phone. There is no copy anywhere else, unless you '
+                'Every subscription and its past payments leave this device. There is no copy anywhere else, unless you '
                     'exported one.',
-                'Tous les abonnements et leurs paiements passés quittent ce téléphone. Il n’en existe aucune copie '
+                'Tous les abonnements et leurs paiements passés quittent cet appareil. Il n’en existe aucune copie '
                     'ailleurs, sauf si vous en avez exporté une.',
               ),
               style: inter(15.5, regular, D.caption, height: 1.4),
@@ -191,12 +200,12 @@ class _SettingsPageState extends State<SettingsPage> {
             (
               count == 0
                   ? tr(
-                      'Nothing yet. What you add is stored only on this phone. ',
-                      'Rien pour l’instant. Ce que vous ajoutez reste sur ce téléphone. ',
+                      'Nothing yet. What you add is stored only on this device. ',
+                      'Rien pour l’instant. Ce que vous ajoutez reste sur cet appareil. ',
                     )
                   : tr(
-                      '${subscriptions(count)}, stored only on this phone. ',
-                      '${subscriptions(count)}, ${count < 2 ? 'gardé' : 'gardés'} seulement sur ce téléphone. ',
+                      '${subscriptions(count)}, stored only on this device. ',
+                      '${subscriptions(count)}, ${count < 2 ? 'gardé' : 'gardés'} seulement sur cet appareil. ',
                     ),
               null,
             ),
@@ -244,12 +253,12 @@ class _SettingsPageState extends State<SettingsPage> {
                       onTap: () => _read(
                         tr('Privacy', 'Confidentialité'),
                         tr(
-                          'Everything stays on this phone: no account, and nothing is sent anywhere.\n\n'
-                              'A statement you paste is read here and forgotten. The way you hold the phone only tells '
+                          'Everything stays on this device: no account, and nothing is sent to us or to anyone else.$_watch\n\n'
+                              'A statement you paste is read here and forgotten. The way you hold the device only tells '
                               'the coins which way to fall. A message to us leaves from your own email app, when you '
                               'press send.\n\nOnly the purchase of $appName Pro goes through Apple.',
-                          'Tout reste sur ce téléphone : pas de compte, et rien n’est envoyé nulle part.\n\n'
-                              'Un relevé collé est lu ici, puis oublié. La façon dont vous tenez le téléphone dit '
+                          'Tout reste sur cet appareil : pas de compte, et rien n’est envoyé, ni à nous ni à d’autres.$_watch\n\n'
+                              'Un relevé collé est lu ici, puis oublié. La façon dont vous tenez l’appareil dit '
                               'seulement aux pièces où tomber. Un message pour nous part de votre propre app de '
                               'courriel, quand vous appuyez sur envoyer.\n\nSeul l’achat de $appName Pro passe par Apple.',
                         ),

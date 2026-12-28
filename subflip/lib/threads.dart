@@ -80,6 +80,7 @@ class ThreadPainter extends CustomPainter {
     this.dropId,
     this.drop = 1,
     this.pressed,
+    this.shown,
   });
 
   /// Le mois d'un rang (année x 12 + mois - 1), et l'année entière.
@@ -99,6 +100,9 @@ class ThreadPainter extends CustomPainter {
   final String? dropId;
   final double drop;
   final int? pressed;
+
+  /// Dans l'année posée sous le mois, le mois qu'on regarde (1 à 12) : sa ligne est grisée.
+  final int? shown;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -249,6 +253,12 @@ class ThreadPainter extends CustomPainter {
       final done = _done(m);
       final now = done > 0 && done != 99;
       final label = now ? D.green : D.ink;
+      if (m.month == shown) {
+        canvas.drawRRect(
+          RRect.fromLTRBR(D.margin - 11, y - 16, w - D.margin + 11, y + 16, const Radius.circular(16)),
+          Paint()..color = D.pill,
+        );
+      }
       drawText(
         canvas,
         monthShort(m.month),

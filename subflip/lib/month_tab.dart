@@ -5,23 +5,26 @@ import 'package:material_ui/material_ui.dart';
 
 import 'add_page.dart';
 import 'amount.dart';
+import 'book.dart';
 import 'design.dart';
 import 'detail_page.dart';
-import 'find_page.dart';
 import 'l10n.dart';
 import 'model.dart';
+import 'next_tab.dart';
 import 'phone.dart';
 import 'rows.dart';
 import 'store.dart';
 import 'threads.dart';
 import 'widgets.dart';
 
-/// Le premier onglet : le mois sur ses fils, puis ce qui arrive. On balaie d'un mois à l'autre, on pince pour
-/// voir l'année.
+/// Le calendrier : le mois sur ses fils, puis ce qui arrive. On balaie d'un mois à l'autre, on pince pour voir
+/// l'année. Dans un livre ouvert, ce qui arrive est sur l'autre page ; s'il reste assez de hauteur, l'année est
+/// posée sous le mois.
 class MonthTab extends StatefulWidget {
-  const MonthTab({super.key, required this.store});
+  const MonthTab({super.key, required this.store, required this.desk});
 
   final AppStore store;
+  final Desk desk;
 
   @override
   State<MonthTab> createState() => MonthTabState();
@@ -49,12 +52,17 @@ class MonthTabState extends State<MonthTab> with TickerProviderStateMixin {
 
   static int _indexOf(DateTime d) => d.year * 12 + d.month - 1;
 
+  /// Le mois et l'année sont tous les deux visibles : rien à pincer.
+  bool _both = false;
+
   int get index => _month.value.round();
   bool get yearly => _zoom.value > 0.5;
 
   @override
   void initState() {
     super.initState();
+    widget.desk.shown.value = index;
+    _month.addListener(() => widget.desk.shown.value = index);
     store.addListener(_changed);
   }
 
@@ -114,6 +122,7 @@ class MonthTabState extends State<MonthTab> with TickerProviderStateMixin {
   }
 
   void toYear() {
+    if (_both) return;
     _year.value = (index ~/ 12).toDouble();
     _zoom.animateTo(1, curve: Curves.easeOut);
   }
@@ -138,6 +147,7 @@ class MonthTabState extends State<MonthTab> with TickerProviderStateMixin {
     if (_fingers.length == 2) {
       _spread = _distance;
       _zoomStart = _zoom.value;
+      if (_both) return;
       if (_zoom.value < 0.01) _year.value = (index ~/ 12).toDouble();
       _zoom.stop();
       setState(() => _pressed = null);
@@ -152,7 +162,7 @@ class MonthTabState extends State<MonthTab> with TickerProviderStateMixin {
   void _move(PointerMoveEvent e) {
     if (!_fingers.containsKey(e.pointer)) return;
     _fingers[e.pointer] = e.position;
-    if (_fingers.length != 2 || _spread < 10) return;
+    if (_both || _fingers.length != 2 || _spread < 10) return;
     final k = _distance / _spread;
     if (_zoomStart < 0.5) {
       _zoom.value = ((1 - k) * 1.9).clamp(0.0, 1.0);
@@ -172,7 +182,7 @@ class MonthTabState extends State<MonthTab> with TickerProviderStateMixin {
   void _up(PointerEvent e) {
     final pinching = _fingers.length == 2;
     _fingers.remove(e.pointer);
-    if (!pinching) return;
+    if (_both || !pinching) return;
     final open = _zoomStart < 0.5 ? _zoom.value > 0.22 : _zoom.value > 0.78;
     open ? _zoom.animateTo(1, curve: Curves.easeOut) : _zoom.animateBack(0, curve: Curves.easeOut);
   }
@@ -230,6 +240,9 @@ class MonthTabState extends State<MonthTab> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final inset = MediaQuery.paddingOf(context).bottom;
+    final wide = Book.isWide(context);
+    _both = wide && MediaQuery.sizeOf(context).height >= 1000;
+    if (_both && _zoom.value > 0) _zoom.value = 0;
     return AnimatedBuilder(
       animation: Listenable.merge([_month, _year, _zoom, _drop]),
       builder: (context, _) {
@@ -253,7 +266,7 @@ class MonthTabState extends State<MonthTab> with TickerProviderStateMixin {
           child: SingleChildScrollView(
             controller: _scroll,
             physics: _fingers.length > 1 ? const NeverScrollableScrollPhysics() : null,
-            padding: EdgeInsets.only(bottom: inset + 110),
+            padding: EdgeInsets.only(bottom: inset + (wide ? 24 : 110)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -270,12 +283,15 @@ class MonthTabState extends State<MonthTab> with TickerProviderStateMixin {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      TitleStrip(
-                        month: _month.value,
-                        year: _year.value,
-                        zoom: zoom,
-                        onPick: (to) => yearly ? _goYear(to) : _go(to),
-                        onYear: () => yearly ? _toMonth(index) : toYear(),
+                      _Edge(
+                        fade: wide,
+                        child: TitleStrip(
+                          month: _month.value,
+                          year: _year.value,
+                          zoom: zoom,
+                          onPick: (to) => yearly ? _goYear(to) : _go(to),
+                          onYear: () => yearly ? _toMonth(index) : toYear(),
+                        ),
                       ),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(D.margin, 4, D.margin, 0),
@@ -335,10 +351,11 @@ class MonthTabState extends State<MonthTab> with TickerProviderStateMixin {
                     ],
                   ),
                 ),
-                if (zoom < 1)
+                if (_both) ..._yearBelow(),
+                if (zoom < 1 && !wide)
                   Opacity(
                     opacity: (1 - zoom * 2).clamp(0.0, 1.0),
-                    child: store.history.isEmpty ? _Welcome(store: store) : _next(month),
+                    child: store.history.isEmpty ? Welcome(store: store) : UpNext(store: store, index: i),
                   ),
               ],
             ),
@@ -346,6 +363,51 @@ class MonthTabState extends State<MonthTab> with TickerProviderStateMixin {
         );
       },
     );
+  }
+
+  /// L'année entière sous le mois, celui qu'on regarde sur une ligne grisée. On touche un mois pour y aller.
+  List<Widget> _yearBelow() {
+    final at = _month.value;
+    // De décembre à janvier, les années glissent avec les mois.
+    final year = at.floor() ~/ 12, turn = (at - (year * 12 + 11)).clamp(0.0, 1.0);
+    final cents = _months(index ~/ 12).fold(0, (sum, m) => sum + m.cents);
+    return [
+      const SizedBox(height: 22),
+      SectionTitle(
+        '${index ~/ 12}',
+        trailing: Text(store.money.brief(cents), style: inter(15, medium, D.caption, spacing: -0.2)),
+      ),
+      const SizedBox(height: 6),
+      GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapUp: (d) {
+          final m = ((d.localPosition.dy - T.yearTop) / T.yearPitch).round();
+          if (m < 0 || m > 11) return;
+          final to = index ~/ 12 * 12 + m;
+          if ((_month.value - to).abs() > 2) _month.value = to + (_month.value > to ? 2 : -2).toDouble();
+          _go(to);
+        },
+        child: Semantics(
+          label: [for (final m in _months(index ~/ 12)) '${monthTitle(m.month)} ${store.money.brief(m.cents)}']
+              .join(', '),
+          child: CustomPaint(
+            size: const Size(double.infinity, T.yearHeight),
+            painter: ThreadPainter(
+              months: _data,
+              years: _months,
+              position: _month.value,
+              yearPosition: year + turn,
+              zoom: 1,
+              today: store.today,
+              weekStart: store.weekStart,
+              catalog: store.catalog,
+              money: store.money,
+              shown: index % 12 + 1,
+            ),
+          ),
+        ),
+      ),
+    ];
   }
 
   /// Ce que VoiceOver lit et touche sur chaque jour.
@@ -383,33 +445,6 @@ class MonthTabState extends State<MonthTab> with TickerProviderStateMixin {
     final n = months.fold(0, (s, m) => s + m.all.length);
     final each = store.money.brief((cents / 12 / 100).round() * 100);
     return tr('${payments(n)}, about $each a month', '${payments(n)}, environ $each par mois');
-  }
-
-  Widget _next(MonthData month) {
-    final now = index == _indexOf(store.today);
-    var rows = now ? month.all.where((o) => !o.date.isBefore(store.today)).toList() : month.all;
-    // Plus rien ce mois-ci : la suite est le mois prochain.
-    if (now && rows.isEmpty) rows = _data(index + 1).all;
-    return Column(
-      key: ValueKey(index),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(height: 18),
-        SectionTitle(now ? tr('Next up', 'À venir') : monthTitle(month.month)),
-        const SizedBox(height: 4),
-        for (final o in rows)
-          SubRow(store: store, sub: o.sub, line: '${dayMonth(o.date)}, ${inDays(o.date, store.today)}'),
-        if (rows.isEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(D.margin, 6, D.margin, 0),
-            child: Text(
-              tr('No payment this month.', 'Aucun paiement ce mois-là.'),
-              style: inter(14.5, regular, D.caption),
-            ),
-          ),
-        if (store.hasExamples) ExamplesNote(onRemove: store.removeExamples),
-      ],
-    );
   }
 }
 
@@ -522,6 +557,35 @@ class _StripPainter extends CustomPainter {
   bool shouldRepaint(_StripPainter old) => true;
 }
 
+/// Au bord de la pliure, les mois suivants s'effacent au lieu d'être coupés net.
+class _Edge extends StatelessWidget {
+  const _Edge({required this.fade, required this.child});
+
+  final bool fade;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        child,
+        if (fade)
+          Positioned(
+            top: 0,
+            right: 0,
+            bottom: 0,
+            width: 56,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(gradient: LinearGradient(colors: [D.paper.withValues(alpha: 0), D.paper])),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 class _Caption extends StatelessWidget {
   const _Caption({required this.text, required this.onToday});
 
@@ -565,40 +629,6 @@ class _Caption extends StatelessWidget {
               ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Avant le premier abonnement.
-class _Welcome extends StatelessWidget {
-  const _Welcome({required this.store});
-
-  final AppStore store;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(D.margin, 22, D.margin, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            tr('Your subscriptions\non one calendar', 'Vos abonnements\nsur un seul calendrier'),
-            style: inter(24, bold, D.ink, height: 1.15, spacing: -0.7),
-          ),
-          const SizedBox(height: 14),
-          TextAction(
-            tr('Find what you already pay for', 'Trouver ce que vous payez déjà'),
-            icon: Icons.manage_search_rounded,
-            onTap: () => openFind(context, store),
-          ),
-          TextAction(
-            tr('See an example', 'Voir un exemple'),
-            icon: Icons.visibility_outlined,
-            onTap: store.addExamples,
-          ),
-        ],
       ),
     );
   }

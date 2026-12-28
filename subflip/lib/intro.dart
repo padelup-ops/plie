@@ -379,8 +379,8 @@ class IntroState extends State<Intro> with TickerProviderStateMixin {
         _heading(
           tr('What do you pay for?', 'Que payez-vous ?'),
           tr(
-            'Everything you add stays on this phone. There is no account to make.',
-            'Ce que vous ajoutez reste sur ce téléphone. Il n’y a pas de compte à créer.',
+            'Everything you add stays on this device. There is no account to make.',
+            'Ce que vous ajoutez reste sur cet appareil. Il n’y a pas de compte à créer.',
           ),
         ),
         SizedBox(height: size.height * 0.07),

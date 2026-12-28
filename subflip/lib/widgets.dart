@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'book.dart';
 import 'design.dart';
+import 'l10n.dart';
 import 'phone.dart';
 
 /// Une zone qu'on touche : elle s'éclaircit sous le doigt.
@@ -345,10 +347,10 @@ class RoundToggle extends StatelessWidget {
   }
 }
 
-/// Ouvre un panneau qui monte du bas de l'écran.
+/// Ouvre un panneau qui monte du bas de l'écran, ou de la page de droite dans un livre ouvert.
 Future<T?> showSheet<T>(BuildContext context, WidgetBuilder builder) {
   return showModalBottomSheet<T>(
-    context: context,
+    context: Book.pageOf(context),
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: D.sheet,
@@ -586,4 +588,51 @@ class _RulesPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RulesPainter old) => old.color != color || old.pitch != pitch;
+}
+
+/// Le nom de l'app, avec son signe : trois pièces sur un fil.
+class AppMark extends StatelessWidget {
+  const AppMark({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: SizedBox(
+        height: 44,
+        child: Row(
+          children: [
+            CustomPaint(size: const Size(26, 14), painter: _LogoPainter(D.green, D.ink)),
+            const SizedBox(width: 7),
+            Text(appName, style: inter(14, semibold, D.grey, spacing: -0.3)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LogoPainter extends CustomPainter {
+  _LogoPainter(this.green, this.ink);
+
+  final Color green;
+  final Color ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final y = size.height / 2;
+    canvas.drawLine(
+      Offset(0, y),
+      Offset(size.width, y),
+      Paint()
+        ..strokeWidth = 1.7
+        ..strokeCap = StrokeCap.round
+        ..color = green,
+    );
+    canvas.drawCircle(Offset(size.width * 0.5, y), 6.4, Paint()..color = ink);
+    canvas.drawCircle(Offset(size.width * 0.06, y), 2.3, Paint()..color = green);
+    canvas.drawCircle(Offset(size.width * 0.94, y), 2.3, Paint()..color = green);
+  }
+
+  @override
+  bool shouldRepaint(_LogoPainter old) => old.green != green || old.ink != ink;
 }

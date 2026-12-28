@@ -21,7 +21,7 @@ const proLink = 'subflip://pro';
 /// Un jour, compté depuis le 1er janvier 1970 : c'est ainsi que les widgets comparent les dates.
 int epochDay(DateTime date) => date.millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
 
-String _hex(Color color) => '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+String hexOf(Color color) => '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
 
 /// Ce que les widgets de l'écran d'accueil affichent, écrit par l'app à chaque changement.
 ///
@@ -53,9 +53,31 @@ String widgetSnapshot({
 
   final start = dateOnly(today);
   final end = start.add(Duration(days: days));
+  var (table, due) = dueTable(subs: subs, catalog: catalog, money: money, start: start, end: end);
+  // Le dernier jour où la fiche suffit encore : il faut qu'il reste après lui de quoi remplir un widget.
+  var until = epochDay(end) - 35;
+  if (due.length > limit) {
+    until = math.min(until, due[limit - widgetRows][0] as int);
+    due = due.sublist(0, limit);
+  }
+  return jsonEncode({'v': 1, 'pro': true, 'until': until, 't': texts, 'subs': table, 'due': due});
+}
+
+/// Les abonnements et leurs paiements du jour [start] au jour [end], déjà mis en forme pour un widget ou une montre.
+///
+/// Un paiement : son jour, le rang de son abonnement, ce qui reste à payer dans le mois à partir de lui, sa date en
+/// peu de place, et son mois (année x 12 + mois, janvier = 0). [more] complète la fiche d'un abonnement.
+(List<Map<String, Object>>, List<List<Object>>) dueTable({
+  required List<Subscription> subs,
+  required Catalog catalog,
+  required Money money,
+  required DateTime start,
+  required DateTime end,
+  Map<String, Object> Function(Subscription sub)? more,
+}) {
   final index = <String, int>{};
   final table = <Map<String, Object>>[];
-  var due = <List<Object>>[];
+  final due = <List<Object>>[];
   for (var year = start.year, month = start.month; !day(year, month, 1).isAfter(end);) {
     final all = occurrencesIn(subs, year, month);
     // Ce qui reste à payer dans le mois à partir de chaque paiement, lui compris.
@@ -73,9 +95,10 @@ String widgetSnapshot({
           'p': money.format(sub.cents),
           // Le dessin du service (une image livrée avec le widget), ou l'initiale sur la couleur choisie.
           if (service.id.isNotEmpty) 's': service.id,
-          'c': _hex(service.bg),
-          'f': _hex(service.fg),
+          'c': hexOf(service.bg),
+          'f': hexOf(service.fg),
           'l': service.mono ?? (sub.name.trim().isEmpty ? '?' : sub.name.trim().characters.first.toUpperCase()),
+          ...?more?.call(sub),
         });
         return table.length - 1;
       });
@@ -87,31 +110,33 @@ String widgetSnapshot({
       year++;
     }
   }
-  // Le dernier jour où la fiche suffit encore : il faut qu'il reste après lui de quoi remplir un widget.
-  var until = epochDay(end) - 35;
-  if (due.length > limit) {
-    until = math.min(until, due[limit - widgetRows][0] as int);
-    due = due.sublist(0, limit);
-  }
-  return jsonEncode({'v': 1, 'pro': true, 'until': until, 't': texts, 'subs': table, 'due': due});
+  return (table, due);
 }
 
 /// L'écran d'accueil du téléphone, vu par l'app : elle y dépose ce que ses widgets affichent.
 /// Les tests le remplacent par un faux.
 abstract class WidgetBoard {
   Future<void> publish(String snapshot);
+
+  /// Envoie à l'Apple Watch ce qu'elle affiche (lib/watch_data.dart).
+  Future<void> publishWatch(String snapshot) async {}
 }
 
 /// Les widgets du téléphone (iPhone et Android), joints par un canal de l'app.
-class PhoneWidgetBoard implements WidgetBoard {
+class PhoneWidgetBoard extends WidgetBoard {
   static const _channel = MethodChannel('subflip/widget');
 
   @override
-  Future<void> publish(String snapshot) async {
+  Future<void> publish(String snapshot) => _send('save', snapshot);
+
+  @override
+  Future<void> publishWatch(String snapshot) => _send('watch', snapshot);
+
+  Future<void> _send(String what, String snapshot) async {
     try {
-      await _channel.invokeMethod<void>('save', snapshot);
+      await _channel.invokeMethod<void>(what, snapshot);
     } catch (_) {
-      // Un téléphone sans widgets ne doit pas arrêter l'app.
+      // Un téléphone sans widgets ni montre ne doit pas arrêter l'app.
     }
   }
 }

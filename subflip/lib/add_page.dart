@@ -37,6 +37,7 @@ Future<void> openAdd(BuildContext context, AppStore store, {Subscription? existi
   return openFrom<void>(
     context,
     from: from,
+    leaf: true,
     color: D.paper,
     builder: (_) => ServicePage(store: store, date: date),
   );

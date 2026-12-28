@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import 'book.dart';
+
 /// Une petite secousse sous le doigt.
 void tick() => HapticFeedback.selectionClick();
 void thud() => HapticFeedback.mediumImpact();
@@ -70,9 +72,35 @@ class Tilt extends ValueNotifier<Offset> {
 
 /// Une page qui s'ouvre depuis l'endroit touché : un rectangle rond de la couleur [color] grandit jusqu'à prendre
 /// tout l'écran, et la page apparaît dedans. Un balayage depuis le bord gauche la referme.
-Future<T?> openFrom<T>(BuildContext context, {Rect? from, Color? color, required WidgetBuilder builder}) {
-  return Navigator.of(context).push<T>(GrowRoute<T>(from: from, color: color, builder: builder));
+///
+/// [leaf] : une page qu'on feuillette (une fiche, le choix d'un service). Dans un livre ouvert, celle qu'on ouvre
+/// ensuite depuis le calendrier prend sa place au lieu de s'empiler dessus.
+Future<T?> openFrom<T>(
+  BuildContext context, {
+  Rect? from,
+  Color? color,
+  bool leaf = false,
+  required WidgetBuilder builder,
+}) {
+  final page = Book.pageOf(context);
+  final navigator = Navigator.of(page);
+  final box = navigator.context.findRenderObject();
+  // L'endroit touché, dans le repère de la page où elle s'ouvre.
+  final start = from == null || box is! RenderBox
+      ? null
+      : Rect.fromPoints(box.globalToLocal(from.topLeft), box.globalToLocal(from.bottomRight));
+  final route = GrowRoute<T>(
+    from: start,
+    color: color,
+    settings: RouteSettings(name: leaf ? _leaf : null),
+    builder: builder,
+  );
+  return identical(page, context)
+      ? navigator.push(route)
+      : navigator.pushAndRemoveUntil(route, (r) => r.settings.name != _leaf);
 }
+
+const _leaf = 'leaf';
 
 /// La place d'un élément à l'écran, pour ouvrir une page depuis lui.
 Rect? rectOf(BuildContext context) {
@@ -81,7 +109,7 @@ Rect? rectOf(BuildContext context) {
 }
 
 class GrowRoute<T> extends PageRoute<T> {
-  GrowRoute({this.from, this.color, required this.builder});
+  GrowRoute({this.from, this.color, super.settings, required this.builder});
 
   final Rect? from;
   final Color? color;

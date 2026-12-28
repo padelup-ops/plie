@@ -1,9 +1,26 @@
 // La fiche que l'app donne à ses widgets, et l'endroit où elle la dépose.
 //
-// Ce fichier est compilé dans l'app, qui écrit la fiche, et dans le widget, qui la lit.
+// Ce fichier est compilé dans l'app, qui écrit la fiche, et dans les widgets, l'app de la montre et ses complications,
+// qui la lisent.
 
 import Foundation
 import Security
+import SwiftUI
+
+/// Vrai si le téléphone est en français : les rares textes que la fiche de l'app ne porte pas suivent sa langue.
+let french = Locale.preferredLanguages.first?.hasPrefix("fr") ?? false
+
+extension Color {
+    /// Une couleur écrite « #rrggbb ».
+    init(hex: String) {
+        let value = UInt64(hex.hasPrefix("#") ? String(hex.dropFirst()) : hex, radix: 16) ?? 0
+        self.init(
+            red: Double((value >> 16) & 0xFF) / 255,
+            green: Double((value >> 8) & 0xFF) / 255,
+            blue: Double(value & 0xFF) / 255
+        )
+    }
+}
 
 /// Un paiement à venir, tel que le widget l'affiche.
 struct WidgetRow: Identifiable {
@@ -31,8 +48,8 @@ struct WidgetData {
         case ready
     }
 
-    private let json: [String: Any]?
-    private let texts: [String: Any]?
+    let json: [String: Any]?
+    let texts: [String: Any]?
 
     init(text: String?) {
         var object: [String: Any]?
@@ -54,11 +71,11 @@ struct WidgetData {
         return .ready
     }
 
-    private var due: [[Any]] {
+    var due: [[Any]] {
         json?["due"] as? [[Any]] ?? []
     }
 
-    private var subs: [[String: Any]] {
+    var subs: [[String: Any]] {
         json?["subs"] as? [[String: Any]] ?? []
     }
 

@@ -4,6 +4,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:subflip/app.dart';
+import 'package:subflip/book.dart';
 import 'package:subflip/home.dart';
 import 'package:subflip/l10n.dart';
 import 'package:subflip/rows.dart';
@@ -17,15 +18,25 @@ void main() {
   setUpAll(loadFonts);
 
   // Du plus petit iPhone à l'iPad, et avec un texte agrandi : chaque écran, clair ou sombre, sans débordement.
-  for (final (size, scale, fr) in const [
-    (Size(320, 568), 1.0, false),
-    (Size(375, 667), 1.0, true),
-    (Size(393, 852), 1.35, true),
-    (Size(430, 932), 1.0, false),
-    (Size(820, 1180), 1.0, false),
+  const phone = EdgeInsets.only(top: 59, bottom: 34), pad = EdgeInsets.only(top: 24, bottom: 20);
+  for (final ((size, safe), scale, fr) in const [
+    ((Size(320, 568), phone), 1.0, false),
+    ((Size(375, 667), phone), 1.0, true),
+    ((Size(393, 852), phone), 1.35, true),
+    ((Size(430, 932), phone), 1.0, false),
+    // L'iPad : debout, couché, le plus petit, le plus grand, et l'app sur une moitié d'écran.
+    ((Size(820, 1180), pad), 1.0, false),
+    ((Size(1180, 820), pad), 1.0, true),
+    ((Size(744, 1133), pad), 1.35, true),
+    ((Size(1376, 1032), pad), 1.0, false),
+    ((Size(590, 820), pad), 1.0, false),
+    // L'iPhone Duo : fermé, ouvert comme un livre, ouvert debout.
+    (duoClosed, 1.0, true),
+    (duoOpen, 1.0, false),
+    (duoOpenTall, 1.35, true),
   ]) {
     testWidgets('rien ne déborde en ${size.width.round()} × ${size.height.round()}, texte × $scale', (tester) async {
-      usePhone(tester, size: size, pixelRatio: 1);
+      usePhone(tester, size: size, safe: safe, pixelRatio: 1);
       tester.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       final store = richStore(
@@ -35,15 +46,18 @@ void main() {
       await tester.pumpWidget(SubflipApp(store: store));
       await tester.pumpAndSettle();
       final at = 'size_${size.width.round()}';
+      final wide = tester.widget<Book>(find.byType(Book)).wide;
       Future<void> seen(String name) async {
         expect(tester.takeException(), isNull, reason: name);
         await snap(tester, '${at}_$name');
       }
 
       await seen('month');
-      tester.state<HomeScreenState>(find.byType(HomeScreen)).month.currentState!.toYear();
-      await tester.pumpAndSettle();
-      await seen('year');
+      if (!wide) {
+        tester.state<HomeScreenState>(find.byType(HomeScreen)).month.currentState!.toYear();
+        await tester.pumpAndSettle();
+        await seen('year');
+      }
       await tester.tap(_label(tr('All', 'Tous')));
       await run(tester, 600);
       await seen('all');
