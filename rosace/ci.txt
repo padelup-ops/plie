@@ -4,6 +4,6 @@
 # iphone : les écrans capturés sur un iPhone classique. Un écran peut porter +gauche (bouton rond à gauche) ou +grand.
 devices=duo iphone
 langs=fr en ja
-closed=mois mois-vide liste roue pave image vide calendriers
+closed=mois mois-vide liste roue pave image detail vide calendriers
 open=accueil detail jour calendriers
 iphone=mois liste roue accueil detail calendriers
