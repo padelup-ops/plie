@@ -174,7 +174,7 @@ struct Rail: View {
                 ui.go(.notes)
             }
             item("doc.viewfinder", L("Scan"), on: ui.screen == .scan) { ui.go(.scan) }
-            item("hourglass", L("Échéances"), on: ui.screen == .deadlines) { ui.go(.deadlines) }
+            item("rectangle.3.group.fill", L("Échéances"), on: ui.screen == .deadlines) { ui.go(.deadlines) }
             Spacer(minLength: 0)
             item("gearshape", L("Réglages"), on: ui.screen == .settings) { ui.go(.settings) }
             item("magnifyingglass", L("Saisie"), on: ui.screen == .input) { ui.go(.input) }
@@ -303,9 +303,9 @@ struct HeaderButton: View {
     var body: some View {
         Tap(action) {
             Image(systemName: icon)
-                .font(.system(size: filled ? 14 : 17, weight: .semibold))
+                .font(.system(size: filled ? 12 : 17, weight: .bold))
                 .foregroundStyle(filled ? Color.white : Theme.ink2)
-                .frame(width: filled ? 28 : 34, height: filled ? 28 : 34)
+                .frame(width: filled ? 23 : 34, height: filled ? 23 : 34)
                 .background(Circle().fill(filled ? Theme.accent : Color.clear))
                 .frame(width: 36, height: 40)
         }
@@ -324,20 +324,31 @@ struct ImageViewer: View {
     var body: some View {
         ZStack(alignment: .top) {
             Color.black.padTarget(tap: {})
-            TabView(selection: $index) {
-                ForEach(Array(viewer.images.enumerated()), id: \.offset) { offset, name in
-                    Group {
-                        if let image = ImageStore.image(name) {
-                            Image(uiImage: image).resizable().scaledToFit()
-                        } else {
-                            Image(systemName: "photo").font(.system(size: 40)).foregroundStyle(.white.opacity(0.5))
-                        }
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .tag(offset)
+            // Une image à la fois, cadrée entre la barre du haut et les flèches du bas ; on passe à la suivante en
+            // glissant ou avec les flèches.
+            let top = screen.headerTop + 48
+            let bottom = screen.bottomPad + (viewer.images.count > 1 ? 58 : 12)
+            Group {
+                if index < viewer.images.count, let image = ImageStore.image(viewer.images[index]) {
+                    Image(uiImage: image).resizable().scaledToFit()
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                } else {
+                    Image(systemName: "photo").font(.system(size: 40)).foregroundStyle(.white.opacity(0.5))
                 }
             }
-            .tabViewStyle(.page(indexDisplayMode: .never))
+            .frame(width: max(60, screen.size.width - 24), height: max(60, screen.size.height - top - bottom))
+            .padding(.top, top)
+            .id(index)
+            .transition(.opacity)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 24)
+                    .onEnded { value in
+                        guard abs(value.translation.width) > 40 else { return }
+                        let next = index + (value.translation.width < 0 ? 1 : -1)
+                        if next >= 0 && next < viewer.images.count { withAnimation(.easeOut(duration: 0.18)) { index = next } }
+                    }
+            )
             HStack {
                 Text("\(index + 1) / \(viewer.images.count)")
                     .font(.system(size: 14, weight: .semibold))

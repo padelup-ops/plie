@@ -33,7 +33,7 @@ struct CalendarHeader: View {
                 Tap({ ui.popup = .monthPicker }) {
                     HStack(spacing: 5) {
                         Text(title)
-                            .font(Theme.font(20, .semibold))
+                            .font(Theme.font(18.5, .semibold))
                             .foregroundStyle(Theme.ink)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
@@ -53,12 +53,12 @@ struct CalendarHeader: View {
                 .accessibilityLabel(L("Aujourd’hui"))
                 Spacer(minLength: 4)
                 Tap({ ui.shift(-1) }) {
-                    Image(systemName: "chevron.left").font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.ink)
+                    Image(systemName: "chevron.left").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
                         .frame(width: 38, height: 40)
                 }
                 .accessibilityLabel(L("Période précédente"))
                 Tap({ ui.shift(1) }) {
-                    Image(systemName: "chevron.right").font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.ink)
+                    Image(systemName: "chevron.right").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
                         .frame(width: 38, height: 40)
                 }
                 .accessibilityLabel(L("Période suivante"))
@@ -202,7 +202,7 @@ struct MonthView: View {
             }
         }
         .padding(.horizontal, 16)
-        .padding(.bottom, screen.wide ? max(screen.bottom, 14) : max(screen.bottom - 6, 12))
+        .padding(.bottom, screen.wide ? max(screen.bottom, 14) : max(screen.bottom + 10, 12))
         .contentShape(Rectangle())
         .gesture(
             DragGesture(minimumDistance: 30)
@@ -231,7 +231,7 @@ struct DayCell: View {
         let holiday = Holidays.name(day)
         // Anniversaires et échéances se signalent par une icône près de la date, pas par une étiquette.
         let chips = occs.filter { !$0.item.birthday && $0.item.kind != .deadline }
-        let room = max(1, Int((height - 19 - 13) / 16))
+        let room = max(1, Int((height - 17 - 11) / 13.5))
         let shown = chips.count > room ? Array(chips.prefix(room)) : chips
         let picked = screen.wide && ui.paneDay.map { Cal.sameDay($0, day) } == true && ui.draft == nil
 
@@ -243,10 +243,10 @@ struct DayCell: View {
                 ui.popup = .day(day)
             }
         }) {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 1.5) {
                 HStack(spacing: 2) {
                     Text(String(Cal.parts(day).d))
-                        .font(Theme.font(13, isToday ? .bold : .regular))
+                        .font(Theme.font(12.5, isToday ? .bold : .regular))
                         .foregroundStyle(numberColor(weekday: weekday, holiday: holiday != nil, isToday: isToday))
                     Spacer(minLength: 0)
                     if let holiday {
@@ -263,7 +263,7 @@ struct DayCell: View {
                         Image(systemName: "gift").font(.system(size: 9.5, weight: .semibold)).foregroundStyle(Theme.orange)
                     }
                 }
-                .frame(height: 16)
+                .frame(height: 15)
                 .padding(.horizontal, 4)
 
                 if ui.monthImages {
@@ -274,7 +274,7 @@ struct DayCell: View {
                     }
                     if chips.count > shown.count {
                         Text("+" + String(chips.count - shown.count))
-                            .font(Theme.font(9.5, .semibold))
+                            .font(Theme.font(8.5, .semibold))
                             .foregroundStyle(Theme.ink3)
                             .padding(.leading, 5)
                     }
@@ -331,14 +331,14 @@ struct Chip: View {
 
     var body: some View {
         Text(text)
-            .font(Theme.font(10, .semibold))
+            .font(Theme.font(9, .semibold))
             .foregroundStyle(.white)
             .lineLimit(1)
             .truncationMode(.tail)
-            .padding(.horizontal, 3.5)
+            .padding(.horizontal, 3)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(height: 14)
-            .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(color.opacity(faded ? 0.5 : 1)))
+            .frame(height: 12)
+            .background(RoundedRectangle(cornerRadius: 3.5, style: .continuous).fill(color.opacity(faded ? 0.5 : 1)))
             .padding(.horizontal, 1.5)
     }
 }

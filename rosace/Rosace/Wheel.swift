@@ -35,8 +35,8 @@ enum WheelMenu {
         if screen != .home { items.append(WheelItem(action: .home, icon: "house", label: L("Accueil"))) }
         if screen != .inbox { items.append(WheelItem(action: .inbox, icon: "tray", label: L("Boîte"))) }
         if screen != .notes { items.append(WheelItem(action: .notes, icon: "checklist", label: L("Tâches et notes"))) }
-        if screen != .deadlines { items.append(WheelItem(action: .deadlines, icon: "square.grid.2x2", label: L("Échéances, contrats"))) }
-        items.append(WheelItem(action: .datePad, icon: "dpad", label: L("Pavé de dates")))
+        if screen != .deadlines { items.append(WheelItem(action: .deadlines, icon: "square.grid.2x2", label: L("Échéances"))) }
+        items.append(WheelItem(action: .datePad, icon: "dpad", label: L("Dates|rosace")))
         if screen != .settings { items.append(WheelItem(action: .settings, icon: "gearshape", label: L("Réglages"))) }
         return Array(items.prefix(9))
     }
@@ -161,8 +161,8 @@ struct WheelLayer: View {
             Text(item.label)
                 .font(.system(size: 10.5 * scale, weight: .semibold))
                 .multilineTextAlignment(.center)
-                .lineLimit(2)
-                .minimumScaleFactor(0.75)
+                .lineLimit(item.label.contains(" ") ? 2 : 1)
+                .minimumScaleFactor(0.7)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(on ? Theme.accent : Theme.ink)
@@ -187,7 +187,6 @@ struct FloatingButton: View {
                 Image(systemName: "plus")
                     .font(.system(size: 24, weight: .medium))
                     .foregroundStyle(.white)
-                    .rotationEffect(.degrees(ui.wheel ? 45 : 0))
             )
             .frame(width: 50, height: 50)
             .shadow(color: Theme.accent.opacity(0.4), radius: 8, y: 4)

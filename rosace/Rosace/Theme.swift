@@ -121,7 +121,7 @@ struct ScreenInfo: Equatable {
     /// Le centre du bouton rond : dans le coin du pouce, ou au pied de la colonne de navigation.
     func fabCenter(left: Bool) -> CGPoint {
         if wide { return CGPoint(x: size.width - railWidth / 2, y: size.height - max(bottom - 8, 18) - 25) }
-        return CGPoint(x: left ? 34 : size.width - 34, y: size.height - max(bottom - 5, 16) - 25)
+        return CGPoint(x: left ? 34 : size.width - 34, y: size.height - max(bottom, 16) - 25)
     }
 
     /// Marge à garder sous une liste pour que le bouton rond ne cache rien.

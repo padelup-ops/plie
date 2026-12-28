@@ -212,7 +212,8 @@ struct AwaitingCard: View {
                             HStack(alignment: .top, spacing: 9) {
                                 Circle().fill(Theme.orange).frame(width: 6, height: 6).padding(.top, 8)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(ItemText.title(item))
+                                    // En japonais, un rendez-vous provisoire porte la marque 【仮】 devant son titre.
+                                    Text(L("|provisoire") + ItemText.title(item))
                                         .font(Theme.font(15, .semibold))
                                         .foregroundStyle(Theme.ink)
                                         .lineLimit(2)
