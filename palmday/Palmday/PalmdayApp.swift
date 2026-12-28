@@ -1,0 +1,133 @@
+import SwiftUI
+import UIKit
+
+// PALMDAY : rendez-vous, tâches, notes, trajets et billets au même endroit, pensé pour l'iPhone Duo.
+// Fermé : plein écran jusqu'au bord de l'appareil photo, tout à portée du pouce (rosace et pavé virtuel).
+// Ouvert : la liste à gauche, le détail à droite. Tout reste sur l'appareil.
+
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    // Un iPhone classique reste droit. L'iPhone Duo et l'iPad suivent l'appareil.
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        if UIDevice.current.userInterfaceIdiom == .pad { return .all }
+        guard let size = window?.bounds.size, size.width > 0 else { return .allButUpsideDown }
+        return ScreenInfo.looksLikeDuo(size) ? .all : .portrait
+    }
+}
+
+enum Launch {
+    static let store = Store()
+    static let ui = UI()
+
+    /// Capture d'écran demandée au lancement (`-shot nom`) : exemples chargés, date figée, rien n'est enregistré.
+    static let shot: String? = argument("-shot")
+
+    static func argument(_ name: String) -> String? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: name), i + 1 < args.count else { return nil }
+        return args[i + 1]
+    }
+
+    static func start() {
+        if let shot {
+            store.persists = false
+            Notify.enabled = false
+            store.applySettings()
+            Clock.fixed = Cal.date(2026, 12, 28, 9, 41)
+            store.loadSamples()
+            ui.anchor = Cal.today
+            configure(shot)
+        } else {
+            store.load()
+            store.onChange = { Notify.sync(store.items) }
+            Notify.sync(store.items)
+        }
+        Theme.scale = store.settings.bigText ? 1.14 : 1
+        ui.anchor = Cal.today
+    }
+
+    /// Les écrans des captures : `mois`, `liste`, `roue`, `pave`, `accueil`, `detail`…
+    private static func configure(_ shot: String) {
+        let parts = shot.split(separator: "+").map(String.init)
+        let name = parts.first ?? ""
+        if parts.contains("gauche") { store.settings.fabLeft = true }
+        if parts.contains("grand") { store.settings.bigText = true }
+        func later(_ seconds: Double, _ action: @escaping () -> Void) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: action)
+        }
+        func sample(_ needle: String) -> Item? {
+            store.items.first { $0.images.count > 0 } ?? store.items.first { $0.title.contains(needle) }
+        }
+        ui.screen = .calendar
+        switch name {
+        case "mois": ui.calMode = .month
+        case "images": ui.calMode = .month; ui.monthImages = true
+        case "liste": ui.calMode = .list
+        case "semaine": ui.calMode = .week
+        case "tags": ui.calMode = .tags
+        case "roue": ui.calMode = .month; later(1.2) { ui.openWheel() }
+        case "roue-liste": ui.calMode = .list; later(1.2) { ui.openWheel() }
+        case "pave": ui.calMode = .month; later(1.2) { ui.openPad(in: lastInfo.size); ui.cursor = CGPoint(x: lastInfo.size.width * 0.5, y: lastInfo.size.height * 0.34) }
+        case "jour": ui.calMode = .month; later(1.2) { if lastInfo.wide { ui.paneDay = Cal.today } else { ui.popup = .day(Cal.today) } }
+        case "accueil": ui.screen = .home
+        case "detail":
+            ui.screen = .home
+            later(1.0) { if let item = sample("") { ui.open(item) } }
+        case "boite": ui.screen = .inbox
+        case "taches": ui.screen = .notes; ui.notesTab = .todo
+        case "notes": ui.screen = .notes; ui.notesTab = .memo
+        case "echeances": ui.screen = .deadlines
+        case "reglages": ui.screen = .settings
+        case "saisie": ui.screen = .input
+        case "scan": ui.screen = .scan
+        case "filtre": ui.calMode = .month; later(1.2) { ui.popup = .tagFilter }
+        case "choix-mois": ui.calMode = .month; later(1.2) { ui.popup = .monthPicker }
+        case "pave-dates": ui.calMode = .month; later(1.2) { ui.popup = .datePad }
+        case "anniversaires": ui.calMode = .month; later(1.2) { ui.popup = .birthdays }
+        case "image":
+            later(1.0) { if let item = sample("") { ui.viewer = Viewer(images: item.images, index: 0) } }
+        case "vide":
+            store.items = []
+            store.tags = []
+            store.settings.welcomed = false
+            ui.screen = .home
+        default: ui.calMode = .month
+        }
+    }
+
+    // MARK: Sonde : ce que le système dit de l'écran, écrit dans Documents pour les captures
+
+    static var lastInfo = ScreenInfo()
+
+    static func probe(_ info: ScreenInfo, safeArea: EdgeInsets) {
+        lastInfo = info
+        guard shot != nil else { return }
+        var lines: [String] = []
+        lines.append("taille \(Int(info.size.width)) x \(Int(info.size.height)) ; fenêtre \(Int(info.windowHeight))")
+        lines.append("marges vues : haut \(safeArea.top) gauche \(safeArea.leading) bas \(safeArea.bottom) droite \(safeArea.trailing)")
+        if let insets = PadScroll.window?.safeAreaInsets {
+            lines.append("marges fenêtre : haut \(insets.top) gauche \(insets.left) bas \(insets.bottom) droite \(insets.right)")
+        }
+        lines.append("appareil photo : \(info.camera.map { "\($0)" } ?? "aucun")")
+        lines.append("duo \(info.duo) ; large \(info.wide) ; langue \(Lang.current.rawValue)")
+        let url = Store.documents.appendingPathComponent("sonde.txt")
+        let previous = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+        try? (previous + lines.joined(separator: "\n") + "\n---\n").write(to: url, atomically: true, encoding: .utf8)
+    }
+}
+
+@main
+struct PalmdayApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+
+    init() {
+        Launch.start()
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environment(Launch.store)
+                .environment(Launch.ui)
+        }
+    }
+}

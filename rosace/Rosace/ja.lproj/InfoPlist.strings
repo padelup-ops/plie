@@ -1,3 +1,0 @@
-"CFBundleDisplayName" = "Rosace";
-"NSCameraUsageDescription" = "チケットや書類をスキャンして予定に添付するためにカメラを使います。画像が送信されることはありません。";
-"NSLocationWhenInUseUsageDescription" = "設定した場合に、予定の場所へ到着したことをお知らせするために使います。位置情報は保存も送信もしません。";

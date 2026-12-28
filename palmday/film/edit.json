@@ -1,0 +1,22 @@
+[
+  {"frame": 0, "kind": "copy", "label": "Le bouton rond arrive ; cinq mots épars autour de lui", "line": "Rendez-vous, tâches, notes, trajets, billets", "role": "accroche", "readable": 60, "read_until": 150, "carry": "le bouton rond"},
+  {"frame": 144, "kind": "effect", "label": "Le bouton attire les mots un à un ; il bat à chaque mot", "readable": 156},
+  {"frame": 180, "kind": "copy", "label": "La rosace se dessine en filigrane autour du bouton", "line": "Tout au même endroit.", "role": "promesse", "readable": 206, "read_until": 288, "carry": "le bouton rond"},
+  {"frame": 288, "kind": "effect", "label": "Le téléphone monte, le bouton file vers son coin", "readable": 312},
+  {"frame": 324, "kind": "product", "label": "Le bouton se pose : l'écran s'allume à partir de lui ; le mois occupe tout l'écran fermé", "line": "Fermé, plein écran.", "role": "fonction", "feature": "Plein écran, appareil fermé", "readable": 362, "read_until": 486, "carry": "le bouton rond"},
+  {"frame": 396, "kind": "action", "label": "Deux ondes autour de l'appareil photo, que l'en-tête contourne", "feature": "Jusqu'à l'appareil photo", "readable": 402},
+  {"frame": 504, "kind": "copy", "label": "Le doigt arrive par le bas de l'écran", "line": "Une main suffit.", "role": "fonction", "readable": 534, "read_until": 772, "carry": "le bouton rond"},
+  {"frame": 540, "kind": "action", "label": "Appui sur le bouton rond : la rosace sort du bouton ; le doigt survole deux secteurs, qui se teintent", "feature": "Rosace", "readable": 564},
+  {"frame": 648, "kind": "action", "label": "Second appui : la rosace rentre dans le bouton, le pavé virtuel monte", "line": "Le pavé virtuel atteint le haut de l’écran.", "role": "détail", "feature": "Pavé virtuel", "readable": 678, "read_until": 772},
+  {"frame": 684, "kind": "action", "label": "Le doigt glisse sur le pavé ; le pointeur monte jusqu'à « Liste » et appuie", "feature": "Pointeur", "readable": 712},
+  {"frame": 756, "kind": "result", "label": "La liste remplace le mois ; le pavé redescend", "readable": 774},
+  {"frame": 792, "kind": "copy", "label": "La liste des rendez-vous, appareil fermé", "line": "Depuis la liste, un seul geste.", "role": "fonction", "readable": 824, "read_until": 952},
+  {"frame": 828, "kind": "action", "label": "Deux ondes : « Itinéraire », puis « Lien » ; leurs mots s'éclairent sous le titre", "feature": "Itinéraire et lien", "readable": 832},
+  {"frame": 900, "kind": "action", "label": "Appui sur la vignette : le billet s'ouvre en grand", "feature": "Billet en image", "readable": 928},
+  {"frame": 972, "kind": "effect", "label": "L'appareil se retourne et se déplie", "readable": 1002},
+  {"frame": 1008, "kind": "product", "label": "L'iPhone Duo ouvert : l'accueil à gauche, un volet vide à droite", "line": "Ouvert, deux volets.", "role": "fonction", "feature": "Deux volets", "readable": 1040, "read_until": 1172},
+  {"frame": 1080, "kind": "action", "label": "Appui sur un rendez-vous : son détail s'ouvre à droite", "feature": "Liste et détail", "readable": 1102},
+  {"frame": 1188, "kind": "effect", "label": "L'appareil s'efface vers son bouton rond, qui rejoint le centre", "readable": 1212},
+  {"frame": 1224, "kind": "brand", "label": "Le bouton se lève au-dessus du nom, la rosace en rayons", "line": "Palmday", "role": "nom", "readable": 1250, "read_until": 1440, "carry": "le bouton rond"},
+  {"frame": 1260, "kind": "copy", "label": "La signature, puis la ligne de bas d'image", "line": "Tout sous le pouce.", "role": "signature", "readable": 1286, "read_until": 1440}
+]

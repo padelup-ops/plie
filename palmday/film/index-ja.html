@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Palmday : le film</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  
+  body { margin: 0; background: #e9ecf9; color: #17204a; font: 14px system-ui, sans-serif; display: grid; place-items: center; min-height: 100vh; gap: 12px; }
+  canvas { width: min(100vw, 177.78vh); height: auto; display: block; background: #e9ecf9; }
+  .bar { display: flex; gap: 12px; align-items: center; padding: 0 12px 12px; width: min(100vw, 177.78vh); box-sizing: border-box; }
+  .bar input { flex: 1; }
+  .bar button { font: inherit; padding: 6px 14px; }
+  .render .bar { display: none; }
+</style>
+</head>
+<body>
+<canvas id="film" width="1920" height="1080"></canvas>
+<div class="bar">
+  <button id="play" type="button">Lecture</button>
+  <input id="seek" type="range" min="0" max="1439" value="0" aria-label="Image">
+  <output id="clock">0.00 s</output>
+</div>
+<script type="module">
+  import { canvas, FPS, FRAMES, CUTS, ready, draw } from './film.js';
+
+  if (new URLSearchParams(location.search).get('cinetic') === 'render') {
+    // Rendu image par image (canvas_movie.py de Cinetic Studio) : pas d'horloge, pas de lecteur.
+    document.body.classList.add('render');
+    window.cinetic = { canvas, fps: FPS, frames: FRAMES, cuts: CUTS, ready, draw };
+  } else {
+    const seek = document.getElementById('seek'), clock = document.getElementById('clock'), play = document.getElementById('play');
+    let playing = false, origin = 0;
+    const show = f => { draw(f); seek.value = Math.floor(f); clock.textContent = (f / FPS).toFixed(2) + ' s'; };
+    const tick = now => {
+      if (!playing) return;
+      const f = ((now - origin) / 1000) * FPS;
+      if (f >= FRAMES) { playing = false; play.textContent = 'Lecture'; show(FRAMES - 1); return; }
+      show(f); requestAnimationFrame(tick);
+    };
+    play.onclick = () => {
+      playing = !playing; play.textContent = playing ? 'Pause' : 'Lecture';
+      if (playing) { origin = performance.now() - ((+seek.value >= FRAMES - 1 ? 0 : +seek.value) / FPS) * 1000; requestAnimationFrame(tick); }
+    };
+    seek.oninput = () => { playing = false; play.textContent = 'Lecture'; show(+seek.value); };
+    await ready;
+    const at = Number(new URLSearchParams(location.search).get('t'));
+    show(at ? at * FPS : 0);
+  }
+</script>
+</body>
+</html>

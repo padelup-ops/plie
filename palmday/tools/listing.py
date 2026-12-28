@@ -1,0 +1,199 @@
+"""La fiche App Store de Palmday, en français, en anglais et en japonais.
+
+Ces textes sont ceux de `store/fiche.md`. Les outils de mise en vente ne s'en servent que pour compléter un champ
+resté vide : rien de ce qui est déjà saisi sur App Store Connect n'est remplacé.
+
+Lancé seul, vérifie les longueurs imposées par l'App Store et écrit les textes dans store/fiche.md :
+
+    python3 palmday/tools/listing.py            (vérifie)
+    python3 palmday/tools/listing.py --fiche    (vérifie, puis réécrit les tableaux de store/fiche.md)
+"""
+import pathlib
+import re
+import sys
+
+BUNDLE = "com.padelup.palmday"
+SKU = "palmday-001"
+
+# Productivité, puis Style de vie.
+CATEGORIES = ["PRODUCTIVITY", "LIFESTYLE"]
+
+LOCALES = {
+    "fr-FR": {
+        "name": "Palmday – Agenda et tâches",
+        "subtitle": "Rendez-vous, notes, billets",
+        "promo": "L'agenda pensé pour l'iPhone Duo : plein écran même fermé, tout sous le pouce avec la rosace et le "
+                 "pavé virtuel, la liste et le détail côte à côte une fois ouvert.",
+        "keywords": "calendrier,planning,todo,mémo,famille,itinéraire,trajet,rappel,pliable,duo,scan,échéance,contrat",
+        "description": """Palmday réunit au même endroit vos rendez-vous, vos tâches, vos notes, vos temps de trajet et vos billets. Elle est pensée pour l'iPhone Duo, et marche aussi sur les autres iPhone et sur iPad.
+
+FERMÉ : TOUT L'ÉCRAN
+Le calendrier occupe l'écran extérieur jusqu'au bord de l'appareil photo. Mois, semaine, liste ou classement par tag : un mois entier tient sous les yeux.
+
+À UNE MAIN
+Le bouton rond reste sous le pouce. Un appui ouvre la rosace : deux anneaux pour créer un rendez-vous, une tâche ou une note, et pour changer d'écran. Deux appuis ouvrent le pavé virtuel : un petit pavé tactile en bas de l'écran déplace un pointeur jusqu'en haut, sans changer de prise.
+
+OUVERT : LA LISTE ET LE DÉTAIL
+Une fois l'iPhone Duo ouvert, la liste reste à gauche et le détail s'affiche à droite. On choisit un rendez-vous, on le lit, on le corrige, sans aller-retour.
+
+EN UN TOUCHER DEPUIS LA LISTE
+L'itinéraire vers le lieu, le site de réservation, le billet ou le plan en image : chaque rendez-vous garde ce qu'il faut à portée de doigt, sans avoir à l'ouvrir.
+
+CE QUE PALMDAY SAIT FAIRE
+• Rendez-vous avec lieu, heure de départ et d'arrivée du trajet, liste « À emporter », lien et images.
+• Rendez-vous provisoires : ils attendent sur l'accueil, un toucher les confirme.
+• Tâches à cocher, avec ou sans date, et notes libres.
+• Échéances et contrats : abonnement à résilier, papier à renouveler, avec un rappel la veille.
+• Saisie rapide : « dentiste demain 15h » devient un rendez-vous.
+• Scan : photographiez un billet ou un mot de l'école, Palmday garde l'image et repère la date et l'heure.
+• Tags de couleur pour chaque membre de la famille, et filtre par tag.
+• Répétitions, rappels, anniversaires, jours fériés (France, États-Unis, Japon).
+• Français, anglais et japonais.
+
+TOUT RESTE SUR L'APPAREIL
+Pas de compte, pas de serveur, pas de publicité. Vos données ne quittent pas votre iPhone ; une sauvegarde s'exporte et s'importe en un fichier.""",
+    },
+    "en-US": {
+        "name": "Palmday – Planner & To-Dos",
+        "subtitle": "Events, notes, tickets, routes",
+        "promo": "The planner made for iPhone Duo: full screen even when closed, all under your thumb with the wheel "
+                 "and the virtual trackpad, list and details side by side when open.",
+        "keywords": "calendar,schedule,todo,tasks,memo,family,itinerary,travel,reminder,foldable,duo,scan,deadline,agenda",
+        "description": """Palmday keeps your events, to-dos, notes, travel times and tickets in one place. It is designed for iPhone Duo, and works on other iPhones and on iPad too.
+
+CLOSED: THE WHOLE SCREEN
+The calendar fills the cover display right up to the edge of the camera. Month, week, list or by tag: a full month in view.
+
+ONE-HANDED
+The round button stays under your thumb. One press opens the wheel: two rings to create an event, a to-do or a note, and to switch screens. Two presses open the virtual trackpad: a small pad at the bottom moves a pointer all the way to the top, without changing your grip.
+
+OPEN: LIST AND DETAILS
+Open your iPhone Duo and the list stays on the left while the details appear on the right. Pick an event, read it, fix it, with no back and forth.
+
+ONE TAP FROM THE LIST
+The route to the place, the booking site, the ticket or the map as an image: every event keeps what you need one tap away, without opening it.
+
+WHAT PALMDAY DOES
+• Events with a place, travel departure and arrival times, a "things to bring" list, a link and images.
+• Tentative events: they wait on the home screen, one tap confirms them.
+• To-dos to tick off, with or without a date, and free notes.
+• Deadlines and contracts: a subscription to cancel, a paper to renew, with a reminder the day before.
+• Quick input: "dentist tomorrow 3pm" becomes an event.
+• Scan: take a picture of a ticket or a note from school, Palmday keeps the image and spots the date and time.
+• Colour tags for each family member, and a tag filter.
+• Repeats, reminders, birthdays, public holidays (France, United States, Japan).
+• English, French and Japanese.
+
+EVERYTHING STAYS ON THE DEVICE
+No account, no server, no ads. Your data never leaves your iPhone; a backup exports and imports as a single file.""",
+    },
+    "ja": {
+        "name": "Palmday – 予定・ToDo・メモ",
+        "subtitle": "閉じたまま片手で使えるカレンダー",
+        "promo": "iPhone Duoのためのカレンダー。閉じたままでも全画面、ホイールと仮想パッドで片手操作、開けば一覧と詳細を並べて表示。",
+        "keywords": "スケジュール,タスク,手帳,家族,チケット,経路,リマインダー,折りたたみ,期限,契約,スキャン,日程,行事,通知,買い物,学校",
+        "description": """Palmdayは、予定・ToDo・メモ・移動時間・チケットをひとつにまとめるアプリです。iPhone Duoのために設計し、ほかのiPhoneやiPadでも使えます。
+
+閉じたままでも、全画面
+カレンダーが外側のディスプレイいっぱいに、カメラのふちまで広がります。月・週・リスト・タグ別。ひと月がひと目で見渡せます。
+
+片手で使える
+丸いボタンはいつも親指の下に。1回押すとホイールが開き、2つのリングから予定・ToDo・メモの作成や画面の切り替えができます。2回押すと仮想パッド。画面下の小さなパッドでポインタを動かせば、持ち替えずに画面の上まで届きます。
+
+開いたら、一覧と詳細を並べて
+iPhone Duoを開くと、左に一覧、右に詳細。予定を選んで、読んで、直す。行き来はいりません。
+
+一覧からワンタップ
+目的地までの経路、予約ページ、チケットや案内図の画像。予定を開かなくても、必要なものにすぐ届きます。
+
+Palmdayでできること
+• 予定に、場所・移動の出発と到着の時刻・持ち物リスト・リンク・画像を登録。
+• 仮の予定はホームで確定待ち。ワンタップで確定。
+• チェックできるToDo（日付あり・なし）と自由なメモ。
+• 期限・契約：解約したいサブスクや更新が必要な書類を、前日にお知らせ。
+• クイック入力：「明日15時 歯医者」がそのまま予定に。
+• スキャン：チケットや学校のおたよりを撮ると、画像を保存し日時を読み取ります。
+• 家族それぞれの色つきタグと、タグでの絞り込み。
+• 繰り返し、通知、誕生日、祝日（日本・フランス・アメリカ）。
+• 日本語・英語・フランス語。
+
+データはすべて端末内に
+アカウントもサーバーも広告もありません。データがiPhoneの外に出ることはなく、バックアップはファイルひとつで書き出し・読み込みができます。""",
+    },
+}
+
+# Ce que les testeurs TestFlight lisent sous « À tester ».
+BETA_NOTES = {
+    "fr-FR": "À essayer : le bouton rond (un appui : la rosace ; deux appuis : le pavé virtuel) ; sur iPhone Duo, "
+             "le calendrier fermé puis ouvert (liste et détail) ; depuis la liste, « Itinéraire », « Lien » et "
+             "l'image du billet ; la saisie rapide (« dentiste demain 15h ») ; le scan d'un document. "
+             "Réglages › Charger les exemples remplit l'appli d'une semaine de famille.",
+    "en-US": "Please try: the round button (one press: the wheel; two presses: the virtual trackpad); on iPhone Duo, "
+             "the calendar closed then open (list and details); from the list, Route, Link and the ticket image; "
+             "quick input (\"dentist tomorrow 3pm\"); scanning a document. Settings > Load samples fills the app "
+             "with a family week.",
+    "ja": "お試しください：丸いボタン（1回押すとホイール、2回押すと仮想パッド）、iPhone Duoを閉じた状態と開いた状態の"
+          "カレンダー（一覧と詳細）、一覧からの「経路確認」「リンク」とチケット画像、クイック入力（「明日15時 歯医者」）、"
+          "書類のスキャン。設定 › サンプルを読み込む で、家族の一週間が入ります。",
+}
+
+# Notes pour l'équipe de vérification d'Apple (celles de store/fiche.md).
+REVIEW = """Palmday needs no account and has no server: everything is stored on the device.
+
+To see the app with content: on first launch tap "Try with samples" on the home screen (or Settings > Load samples). This loads a fictional family week; nothing is downloaded.
+
+The round button at the bottom: one press opens the wheel (create an event, a to-do or a note, switch screens). A second press opens the virtual trackpad: a small pad that moves a pointer so the top of the screen can be reached with one hand. The pointer only triggers the app's own buttons.
+
+On iPhone Duo: closed, the calendar uses the whole cover display around the camera; open, the list is on the left and the details on the right.
+
+Permissions, all optional:
+- Camera: only when the user taps "Scan a document" (VisionKit document camera). Text is recognised on device.
+- Notifications: reminders for events and deadlines.
+- Location (when in use): only if the user turns on "Notify on arrival" for an event with a place. The app uses a location-based local notification; it does not read, store or send the user's position.
+"Route" opens Apple Maps with the event's place; "Link" opens the web address the user typed.
+
+No ads, no analytics, no data collected."""
+
+LIMITS = {"name": 30, "subtitle": 30, "keywords": 100, "promo": 170, "description": 4000}
+LABELS = {"name": "Nom", "subtitle": "Sous-titre", "promo": "Texte promotionnel", "keywords": "Mots-clés"}
+
+
+def check():
+    for code, m in LOCALES.items():
+        for field, limit in LIMITS.items():
+            assert len(m[field]) <= limit, (code, field, len(m[field]), limit)
+        assert not m["keywords"].endswith(","), code
+        # Un mot-clé déjà dans le nom ou le sous-titre est une place perdue.
+        for word in m["keywords"].split(","):
+            assert word.lower() not in (m["name"] + " " + m["subtitle"]).lower(), (code, "déjà dans le nom", word)
+    for code, text in BETA_NOTES.items():
+        assert code in LOCALES and len(text) <= 4000, (code, "à tester")
+    assert len(REVIEW) <= 4000, len(REVIEW)
+
+
+def tables():
+    """Les tableaux et descriptions de la fiche, pour store/fiche.md."""
+    names = {"fr-FR": "français", "en-US": "anglais (États-Unis)", "ja": "japonais"}
+    out = []
+    for code, m in LOCALES.items():
+        out.append(f"### Textes : {names[code]}\n")
+        out.append("| Champ | Texte |\n| --- | --- |")
+        for field in ("name", "subtitle", "promo", "keywords"):
+            out.append(f"| {LABELS[field]} ({len(m[field])}/{LIMITS[field]}) | `{m[field]}` |")
+        out.append(f"\nDescription ({len(m['description'])}/4000) :\n\n```\n{m['description']}\n```\n")
+    return "\n".join(out)
+
+
+if __name__ == "__main__":
+    check()
+    for code, m in LOCALES.items():
+        print(code, "| nom", len(m["name"]), "| sous-titre", len(m["subtitle"]), "| mots-clés", len(m["keywords"]),
+              "| promo", len(m["promo"]), "| description", len(m["description"]))
+    print("à tester", {c: len(t) for c, t in BETA_NOTES.items()}, "| vérification", len(REVIEW))
+    if "--fiche" in sys.argv:
+        path = pathlib.Path(__file__).resolve().parent.parent / "store" / "fiche.md"
+        text = path.read_text(encoding="utf-8")
+        text = re.sub(r"<!-- textes -->.*<!-- fin des textes -->",
+                      lambda _: "<!-- textes -->\n" + tables() + "\n<!-- fin des textes -->", text, flags=re.S)
+        path.write_text(text, encoding="utf-8")
+        print("store/fiche.md réécrit")

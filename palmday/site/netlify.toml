@@ -1,0 +1,5 @@
+# Site de Palmday : assistance et confidentialité, en français (/fr/), en anglais (/en/) et en japonais (/ja/).
+# Pages statiques, publiées telles quelles sur Netlify, sans étape de construction.
+# Ces adresses sont celles de la fiche App Store (palmday/tools/links.py).
+[build]
+  publish = "."
