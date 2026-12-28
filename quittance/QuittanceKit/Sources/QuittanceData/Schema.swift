@@ -63,6 +63,8 @@ public enum QuittanceSchemaV1: VersionedSchema {
         /// Le jour du mois où le loyer est attendu, de 1 à 31.
         public var dueDay: Int
         var chargesKindCode: String
+        /// L'aide au logement versée chaque mois au bailleur. Zéro si le locataire la reçoit lui-même, ou n'en a pas.
+        var housingAidCents: Int
         /// 3 ans pour un logement vide, 1 an pour un meublé, 6 ans si le bailleur est une société.
         public var years: Int
         public var hasRevisionClause: Bool
@@ -77,13 +79,14 @@ public enum QuittanceSchemaV1: VersionedSchema {
         @Relationship(deleteRule: .cascade, inverse: \IssuedDocument.lease) public var documents: [IssuedDocument] = []
 
         public init(
-            tenants: [String], start: Day, rent: Money, charges: Money, chargesKind: ChargesKind, dueDay: Int, years: Int = 3,
+            tenants: [String], start: Day, rent: Money, charges: Money, chargesKind: ChargesKind, housingAid: Money = .zero, dueDay: Int, years: Int = 3,
             hasRevisionClause: Bool = false, referenceQuarter: Quarter? = nil
         ) {
             self.tenants = tenants
             startISO = start.iso
             self.dueDay = dueDay
             chargesKindCode = chargesKind.rawValue
+            housingAidCents = housingAid.cents
             self.years = years
             self.hasRevisionClause = hasRevisionClause
             referenceYear = referenceQuarter?.year
@@ -106,13 +109,15 @@ public enum QuittanceSchemaV1: VersionedSchema {
         }
     }
 
-    /// Un mois où quelque chose a été reçu. Les montants dus sont copiés au premier versement : ils ne bougent plus ensuite.
+    /// Un mois commencé : un versement reçu, ou une aide au logement corrigée. Les montants dus y sont copiés, et ne suivent
+    /// plus le bail ensuite.
     @Model public final class MonthRecord {
         var firstISO: String
         var lastISO: String
         var rentCents: Int
         var chargesCents: Int
         var chargesKindCode: String
+        var housingAidCents: Int
         public var lease: Lease?
         @Relationship(deleteRule: .cascade, inverse: \PaymentRecord.month) public var payments: [PaymentRecord] = []
 
@@ -122,6 +127,7 @@ public enum QuittanceSchemaV1: VersionedSchema {
             rentCents = due.rent.cents
             chargesCents = due.charges.cents
             chargesKindCode = due.chargesKind.rawValue
+            housingAidCents = due.housingAid.cents
         }
     }
 

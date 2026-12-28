@@ -35,6 +35,13 @@ final class PDFTests: XCTestCase {
         XCTAssertFalse(text.contains("donne quittance"))
     }
 
+    func testHousingAid() throws {
+        let quittance = try text(DocumentPDF.data(for: Samples.aidQuittance))
+        assert(quittance, contains: ["Aide au logement versée au bailleur", "200,00 €", "Reste à charge du locataire", "450,00 €", "650,00 €"])
+        let receipt = try text(DocumentPDF.data(for: Samples.aidReceipt))
+        assert(receipt, contains: ["Reçu de paiement partiel", "Somme versée par le locataire", "300,00 €", "Reste dû", "150,00 €"])
+    }
+
     func testLetter() throws {
         let text = try text(DocumentPDF.data(for: Samples.letter))
         assert(text, contains: ["Objet : révision annuelle du loyer", "148,37", "146,68", "606,91 €", "1er janvier 2027"])
@@ -51,7 +58,7 @@ final class PDFTests: XCTestCase {
     }
 
     func testUsualPagesAreNotShrunk() {
-        for document in [Samples.quittance, Samples.receipt] {
+        for document in [Samples.quittance, Samples.receipt, Samples.aidQuittance, Samples.aidReceipt] {
             XCTAssertEqual(DocumentPDF.scale { DocumentPDF.draw(document, on: $0) }, 1)
         }
         XCTAssertEqual(DocumentPDF.scale { DocumentPDF.draw(Samples.letter, on: $0) }, 1)
@@ -73,6 +80,8 @@ final class PDFTests: XCTestCase {
             ("1-quittance", DocumentPDF.data(for: Samples.quittance)), ("2-recu", DocumentPDF.data(for: Samples.receipt)),
             ("3-prorata", DocumentPDF.data(for: Samples.moveIn)), ("4-revision", DocumentPDF.data(for: Samples.letter)),
             ("5-page-chargee", DocumentPDF.data(for: Samples.crowded)),
+            ("6-quittance-avec-aide", DocumentPDF.data(for: Samples.aidQuittance)),
+            ("7-recu-avec-aide", DocumentPDF.data(for: Samples.aidReceipt)),
         ]
         for (name, data) in files { try data.write(to: url.appendingPathComponent("\(name).pdf")) }
     }

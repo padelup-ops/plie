@@ -80,6 +80,68 @@ final class DocumentTests: XCTestCase {
         XCTAssertEqual(plain(none.rows[1].value), "0,00 €")
     }
 
+    // MARK: Aide au logement versée au bailleur
+
+    /// Loyer 600, charges 50, aide 200.
+    private let aided = RentDue(
+        period: RentPeriod(year: 2026, month: 12), rent: euros(600), charges: euros(50), chargesKind: .provision, housingAid: euros(200))
+
+    func testAidAndTenantCoverTheRent() throws {
+        let quittance = try document(due: aided, payments: [paid("2026-12-05", 450)])
+        XCTAssertEqual(quittance.kind, .quittance)
+        XCTAssertEqual(quittance.remaining, .zero)
+        XCTAssertEqual(quittance.rows.map(\.label), [
+            "Loyer hors charges", "Provision pour charges", "Total dû", "Aide au logement versée au bailleur", "Reste à charge du locataire",
+        ])
+        XCTAssertEqual(quittance.rows.map { plain($0.value) }, ["600,00 €", "50,00 €", "650,00 €", "200,00 €", "450,00 €"])
+        XCTAssertEqual(
+            plain(quittance.statement),
+            "Je soussigné(e) Dominique Bernard, bailleur, reconnais avoir reçu la somme de 650,00 € (six cent cinquante euros) au titre "
+                + "du loyer et des charges de décembre 2026, dont 450,00 € versés par Camille Martin et 200,00 € d'aide au logement versée "
+                + "directement au bailleur, et en donne quittance, sous réserve de tous mes droits.")
+    }
+
+    func testAidAndTenantDoNotCoverTheRent() throws {
+        let receipt = try document(due: aided, payments: [paid("2026-12-05", 300)])
+        XCTAssertEqual(receipt.kind, .recu)
+        XCTAssertEqual(receipt.remaining, euros(150))
+        XCTAssertEqual(Settlement(due: aided, payments: [paid("2026-12-05", 300)]), .partial(paid: euros(300), remaining: euros(150)))
+        XCTAssertEqual(receipt.rows.map(\.label), [
+            "Loyer hors charges", "Provision pour charges", "Total dû", "Aide au logement versée au bailleur", "Reste à charge du locataire",
+            "Somme versée par le locataire", "Reste dû",
+        ])
+        XCTAssertEqual(
+            receipt.rows.map { plain($0.value) }, ["600,00 €", "50,00 €", "650,00 €", "200,00 €", "450,00 €", "300,00 €", "150,00 €"])
+        XCTAssertTrue(plain(receipt.statement).contains("en plus de l'aide au logement de 200,00 € versée directement au bailleur"))
+    }
+
+    func testNoAidLineWithoutAid() throws {
+        for payment in [780, 300] {
+            let document = try document(payments: [paid("2026-12-05", payment)])
+            XCTAssertFalse(document.rows.contains { $0.label.contains("Aide") } || document.statement.contains("aide"))
+        }
+    }
+
+    /// L'aide seule ne donne pas de document : le locataire n'a rien versé. Sauf si elle paie tout.
+    func testAidAlone() throws {
+        XCTAssertEqual(Settlement(due: aided, payments: []), .unpaid)
+        XCTAssertThrowsError(try document(due: aided, payments: []))
+        let full = try document(due: aided.with(housingAid: euros(700)), payments: [])
+        XCTAssertEqual(full.kind, .quittance)
+        XCTAssertEqual(full.paymentDates, "Loyer réglé en totalité par l'aide au logement.")
+        XCTAssertTrue(plain(full.statement).contains("dont 650,00 € d'aide au logement"))
+    }
+
+    func testAidIsNotProposedForAPartialMonth() {
+        func due(_ start: String) -> RentDue {
+            RentDue(
+                period: RentPeriod(year: 2026, month: 12).limited(from: day(start), to: nil)!, monthlyRent: euros(600),
+                monthlyCharges: euros(50), chargesKind: .provision, monthlyHousingAid: euros(200))
+        }
+        XCTAssertEqual(due("2026-12-01").housingAid, euros(200))
+        XCTAssertEqual(due("2026-12-15").housingAid, .zero)
+    }
+
     // MARK: Ce qui empêche d'établir un document
 
     func testNothingPaid() {

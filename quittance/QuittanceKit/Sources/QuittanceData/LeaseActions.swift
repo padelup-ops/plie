@@ -21,7 +21,8 @@ extension Lease {
     public func due(for month: RentPeriod) -> RentDue? {
         if let record = record(for: month) { return record.due }
         guard let period = month.fullMonth.limited(from: start, to: end), let step = rentStep(on: period.first) else { return nil }
-        return RentDue(period: period, monthlyRent: step.rent, monthlyCharges: step.charges, chargesKind: chargesKind)
+        return RentDue(
+            period: period, monthlyRent: step.rent, monthlyCharges: step.charges, chargesKind: chargesKind, monthlyHousingAid: housingAid)
     }
 
     public func record(for month: RentPeriod) -> MonthRecord? {
@@ -36,25 +37,32 @@ extension Lease {
         Day(month.year, month.month, min(max(dueDay, 1), month.daysInMonth))!
     }
 
-    /// « Loyer reçu ? » : sans montant, note tout ce qui reste dû. Ne fait rien si le mois est déjà soldé.
+    /// « Loyer reçu ? » : sans montant, note tout ce que le locataire doit encore, l'aide au logement étant reçue de son côté.
+    /// Ne fait rien si le mois est déjà soldé.
     public func receive(_ amount: Money? = nil, on day: Day, for month: RentPeriod) throws {
-        guard let due = due(for: month) else { throw Problem.notRented }
+        let record = try openRecord(for: month)
         let left: Money
-        switch settlement(for: month) {
-        case .unpaid: left = due.total
+        switch record.settlement {
+        case .unpaid: left = record.due.tenantShare
         case .partial(_, let remaining): left = remaining
         case .paid: left = .zero
         }
         let received = amount ?? left
         guard received > .zero else { return }
-        let record: MonthRecord
-        if let existing = self.record(for: month) {
-            record = existing
-        } else {
-            record = MonthRecord(due: due)
-            months.append(record)
-        }
         record.payments.append(PaymentRecord(day: day, amount: received))
+    }
+
+    /// L'aide au logement de ce mois seulement, quand elle diffère du montant habituel.
+    public func setHousingAid(_ amount: Money, for month: RentPeriod) throws {
+        try openRecord(for: month).housingAidCents = max(amount, .zero).cents
+    }
+
+    private func openRecord(for month: RentPeriod) throws -> MonthRecord {
+        if let existing = record(for: month) { return existing }
+        guard let due = due(for: month) else { throw Problem.notRented }
+        let record = MonthRecord(due: due)
+        months.append(record)
+        return record
     }
 
     /// Établit la quittance ou le reçu du mois. Redemandé sans que rien n'ait changé, rend le document déjà établi.

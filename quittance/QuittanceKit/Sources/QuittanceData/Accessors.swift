@@ -52,6 +52,11 @@ extension Lease {
         set { chargesKindCode = newValue.rawValue }
     }
 
+    public var housingAid: Money {
+        get { Money(cents: housingAidCents) }
+        set { housingAidCents = newValue.cents }
+    }
+
     public var revisionAnchor: Day {
         get { revisionAnchorISO.map(stored) ?? start }
         set { revisionAnchorISO = newValue.iso }
@@ -83,7 +88,7 @@ extension MonthRecord {
     public var due: RentDue {
         RentDue(
             period: period, rent: Money(cents: rentCents), charges: Money(cents: chargesCents),
-            chargesKind: ChargesKind(rawValue: chargesKindCode) ?? .provision)
+            chargesKind: ChargesKind(rawValue: chargesKindCode) ?? .provision, housingAid: Money(cents: housingAidCents))
     }
 
     public var settlement: Settlement { Settlement(due: due, payments: payments.map(\.payment)) }

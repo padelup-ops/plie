@@ -14,6 +14,10 @@ enum Samples {
             period: december.limited(from: Day(2026, 12, 15)!, to: nil)!, monthlyRent: Money(euros: 700), monthlyCharges: Money(euros: 80),
             chargesKind: .forfait),
         payments: [(15, 500)])
+    private static let aided = RentDue(
+        period: december, rent: Money(euros: 600), charges: Money(euros: 50), chargesKind: .provision, housingAid: Money(euros: 200))
+    static let aidQuittance = make(due: aided, payments: [(5, 450)])
+    static let aidReceipt = make(due: aided, payments: [(5, 300)])
     static let crowded = make(
         landlord: "Société civile immobilière familiale des Trois Tilleuls de la Croix-Rousse",
         tenants: [

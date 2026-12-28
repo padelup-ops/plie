@@ -14,7 +14,7 @@ public struct RentDocument: Hashable, Codable, Sendable {
     public let tenants: [String]
     public let home: Address
     public let due: RentDue
-    /// Quittance : les versements qui ont soldé le mois. Reçu : le seul versement concerné.
+    /// Les versements du locataire. Quittance : ceux qui ont soldé le mois. Reçu : le seul versement concerné.
     public let payments: [Payment]
     /// Reçu seulement : ce qui avait été versé avant.
     public let paidBefore: Money
@@ -58,11 +58,10 @@ public struct RentDocument: Hashable, Codable, Sendable {
             paidBefore = paid - received.last!.amount
         case .paid:
             kind = .quittance
-            self.payments = RentDocument.settling(received, total: due.total)
+            self.payments = RentDocument.settling(received, total: due.tenantShare)
             paidBefore = .zero
         }
-        let lastPayment = self.payments.last!.day
-        guard issuedOn >= lastPayment else { throw Problem.issuedBeforePayment(lastPayment) }
+        if let lastPayment = self.payments.last?.day, issuedOn < lastPayment { throw Problem.issuedBeforePayment(lastPayment) }
 
         self.landlord = landlord.trimmed
         self.landlordAddress = landlordAddress
@@ -86,8 +85,8 @@ public struct RentDocument: Hashable, Codable, Sendable {
         return result
     }
 
-    /// La somme que le document atteste avoir reçue.
+    /// La somme versée par le locataire que le document atteste avoir reçue, sans l'aide au logement.
     public var amount: Money { payments.map(\.amount).reduce(.zero, +) }
 
-    public var remaining: Money { due.total - paidBefore - amount }
+    public var remaining: Money { due.tenantShare - paidBefore - amount }
 }

@@ -66,6 +66,24 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(try reloaded().documents.count, 2)
     }
 
+    /// Loyer 600, charges 80, aide 200 : un appui note les 480 € du locataire. L'aide d'un mois se corrige sans toucher aux autres.
+    func testHousingAid() throws {
+        let lease = try makeLease()
+        lease.housingAid = Money(euros: 200)
+        try lease.receive(on: day("2026-12-05"), for: december)
+        let quittance = try XCTUnwrap(lease.issueDocument(for: december, on: day("2026-12-05")).rentDocument)
+        XCTAssertEqual(quittance.kind, .quittance)
+        XCTAssertEqual(quittance.amount, Money(euros: 480))
+
+        try lease.setHousingAid(Money(euros: 150), for: november)
+        XCTAssertEqual(lease.settlement(for: november), .unpaid)
+        try lease.receive(Money(euros: 480), on: day("2026-11-05"), for: november)
+        let copy = try reloaded()
+        XCTAssertEqual(copy.settlement(for: november), .partial(paid: Money(euros: 480), remaining: Money(euros: 50)))
+        XCTAssertEqual(copy.settlement(for: december), .paid(on: day("2026-12-05"), surplus: .zero))
+        XCTAssertEqual(copy.due(for: december.next)?.housingAid, Money(euros: 200))
+    }
+
     /// Corriger le bail refait une quittance juste, sans toucher à celle déjà remise.
     func testOldDocumentsNeverChange() throws {
         let lease = try makeLease()
