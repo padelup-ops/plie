@@ -3,7 +3,26 @@
 Quittances de loyer pour le bailleur particulier : hors ligne, sans compte. iOS 17 et plus, SwiftUI, 100 % sur l'appareil.
 Identifiant : `com.padelup.quittance`.
 
-**État : étape 1 sur 4 (les données et les PDF).** Suivront les écrans, l'abonnement, puis les rappels.
+**État : étape 2 sur 4 (les écrans).** Suivront l'abonnement, puis les rappels et la mise en vente.
+
+## L'app
+
+```sh
+cd quittance && xcodegen generate && open Quittance.xcodeproj
+```
+
+| Fichier de `Quittance/` | Contenu |
+|---|---|
+| `HomeScreen` | Le mois, le geste « loyer reçu », le document qui sort de la fente, le carnet des mois. |
+| `SetupFlow` | Les questions du premier lancement, d'un nouveau logement ou d'un nouveau locataire. |
+| `PaymentSheet` | Un versement partiel ou d'un autre jour, et l'aide au logement du mois. |
+| `DocumentScreen` | Le PDF en grand, et l'envoi par la feuille de partage d'iOS. |
+| `RevisionScreen`, `SettingsScreen` | La révision IRL, et les réglages. |
+| `Theme`, `Plaque`, `Paper`, `SlideToConfirm`, `SignaturePad`, `Fields` | Le décor et les éléments partagés. |
+| `Shot` | Le bail inventé des captures (`-shot accueil`), absent de la version publiée. |
+
+Le flux **Quittance - écrans** compile l'app, capture chaque écran (clair, sombre, très gros texte) et filme le geste.
+L'icône se redessine avec `tools/icon.mjs`.
 
 ## Le cœur
 
@@ -36,9 +55,13 @@ Il y a trois séries : métropole, Corse et outre-mer. L'app choisit d'après le
 ## Les règles suivies
 
 - **Quittance ou reçu** : la quittance n'existe que si tout le mois est payé. Sinon, chaque versement donne un reçu.
+- **Aide au logement** : si elle est versée au bailleur, le mois est soldé quand l'aide et le locataire couvrent ensemble le
+  total dû. La ligne n'apparaît que si le montant est supérieur à zéro. Elle est proposée à zéro pour un mois incomplet.
+- **Annuler** : effacer le seul versement d'un mois le rend comme neuf, avec le loyer actuel du bail.
 - **Textes** : modèles de quittance et de reçu partiel de l'ANIL.
 - **Prorata** : au nombre de jours réels du mois ; le loyer et les charges sont arrondis séparément.
 - **Révision** : l'indice du trimestre de référence contre celui d'un an avant. Une année sautée est perdue. Refusée sans
   clause au bail, avant la date prévue, deux fois la même année, ou pour un logement classé F ou G dont le bail a été signé,
   renouvelé ou reconduit depuis le 24 août 2022 (1er juillet 2024 en outre-mer).
+- **Date d'effet** : l'app applique une révision à partir d'un mois entier, après la date prévue au bail.
 - **Documents figés** : modifier le bail ne change pas les documents déjà établis.
