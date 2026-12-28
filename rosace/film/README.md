@@ -1,21 +1,23 @@
 # Rosace : le film de lancement
 
-24 secondes, 1920 × 1080, 60 images par seconde, avec musique et sons. Le film fini : `out/rosace-film.mp4`
+28,8 secondes, 1920 × 1080, 60 images par seconde, avec musique et sons. Le film fini : `out/rosace-film.mp4`
 (et `out/rosace-film-en.mp4`, `out/rosace-film-ja.mp4` pour l'anglais et le japonais).
 
 ## L'idée
 
 Le bouton rond bleu **est** l'app. Il attire à lui les mots épars (rendez-vous, tâches, notes, trajets, billets :
-« Tout au même endroit. »), se pose dans le coin du téléphone et allume l'écran, ouvre la rosace puis le pavé
-virtuel, reste en place quand l'appareil se déplie, et finit en « o » du nom : « Tout sous le pouce. »
+« Tout au même endroit. »), se pose dans le coin du téléphone et allume l'écran, y répand le calendrier de
+l'iPhone, ouvre la rosace puis le pavé virtuel, reste en place quand l'appareil se déplie, et finit en « o » du nom : « Tout sous le pouce. »
 
-Les quatre moments suivent ce que l'app fait sur un iPhone Duo :
+Les cinq moments suivent ce que l'app fait sur un iPhone Duo :
 
-1. **Fermé, plein écran** : le mois occupe tout l'écran extérieur, jusqu'au bord de l'appareil photo.
-2. **Une main suffit** : un appui ouvre la rosace, un second le pavé virtuel, dont le pointeur va toucher
+1. **Votre calendrier, déjà là** : l'app encore vide, un appui sur « Afficher le calendrier de l'iPhone », et les
+   rendez-vous sortent du bouton rond pour rejoindre chacun leur case.
+2. **Fermé, plein écran** : le mois occupe tout l'écran extérieur, jusqu'au bord de l'appareil photo.
+3. **Une main suffit** : un appui ouvre la rosace, un second le pavé virtuel, dont le pointeur va toucher
    « Liste » tout en haut.
-3. **Depuis la liste, un seul geste** : « Itinéraire », « Lien », puis le billet ouvert depuis sa vignette.
-4. **Ouvert, deux volets** : un appui sur un rendez-vous, son détail s'ouvre à droite.
+4. **Depuis la liste, un seul geste** : « Itinéraire », « Lien », puis le billet ouvert depuis sa vignette.
+5. **Ouvert, deux volets** : un appui sur un rendez-vous, son détail s'ouvre à droite.
 
 ## Refaire le film
 
@@ -47,6 +49,9 @@ le film et le parcourir image par image ; `?lang=en` ou `?lang=ja` change la lan
 - **Dessinés par-dessus les captures** : le doigt et ses ondes, le pointeur du pavé virtuel (la capture du
   pavé le montre immobile ; il est effacé puis redessiné en mouvement), la teinte du secteur survolé, les ondes
   autour de l'appareil photo et des boutons « Itinéraire » et « Lien », la lentille de l'appareil photo.
+- **Le mois qui se remplit** est une mise en scène : le mois vide et le mois plein sont deux captures, et chaque étiquette
+  est découpée dans la seconde. Dans l'app, l'iPhone demande d'abord l'autorisation, puis les rendez-vous s'affichent
+  d'un coup. Ce sont les données d'exemple, pas le calendrier de quelqu'un.
 - **Les passages d'un écran à l'autre** (la rosace qui sort du bouton, le pavé qui monte, le billet qui
   s'ouvre depuis sa vignette, le détail qui apparaît) sont des fondus entre deux captures : l'app enchaîne
   ces écrans, mais son animation exacte n'est pas filmée.

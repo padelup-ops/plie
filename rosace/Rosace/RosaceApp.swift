@@ -41,6 +41,7 @@ enum Launch {
             store.load()
             store.onChange = { Notify.sync(store.items) }
             Notify.sync(store.items)
+            PhoneCalendar.shared.watch(store)
         }
         Theme.scale = store.settings.bigText ? 1.14 : 1
         ui.anchor = Cal.today
@@ -81,6 +82,12 @@ enum Launch {
         case "notes": ui.screen = .notes; ui.notesTab = .memo
         case "echeances": ui.screen = .deadlines
         case "reglages": ui.screen = .settings
+        case "calendriers": ui.screen = .settings; PhoneCalendar.shared.pretend(store)
+        case "essai-calendrier":
+            ui.calMode = .list
+            #if DEBUG && targetEnvironment(simulator)
+            PhoneCalendar.shared.rehearse(store)
+            #endif
         case "saisie": ui.screen = .input
         case "scan": ui.screen = .scan
         case "filtre": ui.calMode = .month; later(1.2) { ui.popup = .tagFilter }
@@ -89,6 +96,9 @@ enum Launch {
         case "anniversaires": ui.calMode = .month; later(1.2) { ui.popup = .birthdays }
         case "image":
             later(1.0) { if let item = sample("") { ui.viewer = Viewer(images: item.images, index: 0) } }
+        case "mois-vide":                  // le film : le mois avant l'arrivée du calendrier de l'iPhone
+            store.items = []
+            ui.calMode = .month
         case "vide":
             store.items = []
             store.tags = []

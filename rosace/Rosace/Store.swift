@@ -92,6 +92,8 @@ final class Store {
                 try? FileManager.default.removeItem(at: Store.imagesDir.appendingPathComponent(name))
             }
         }
+        // Un rendez-vous du calendrier de l'iPhone retiré d'ici y reste ; il ne doit pas revenir à la prochaine lecture.
+        settings.phoneIgnored += items.filter { ids.contains($0.id) }.compactMap { $0.phone?.key }
         items.removeAll { ids.contains($0.id) }
         touch()
     }
@@ -247,6 +249,7 @@ final class Store {
 
     func loadSamples() {
         let sample = Samples.make(now: Clock.now)
+        forgetPhone()
         tags = sample.tags
         items = sample.items
         settings.welcomed = true
@@ -256,6 +259,7 @@ final class Store {
     func clearAll() {
         delete(Set(items.map(\.id)))
         tags = []
+        forgetPhone()
         touch()
     }
 }

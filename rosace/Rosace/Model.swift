@@ -45,6 +45,24 @@ struct CheckLine: Identifiable, Codable, Hashable {
     var done = false
 }
 
+/// Le lien d'un élément avec le calendrier de l'iPhone : d'où il vient, et ce qu'on y a lu la dernière fois
+/// (pour savoir ce qui a changé depuis, là-bas ou ici). Voir PhoneImport.swift.
+struct PhoneLink: Codable, Hashable {
+    var key: String
+    var calendar: String
+    var title: String
+    var start: Date
+    var end: Date
+    var allDay: Bool
+    var place: Place?
+    var note: String
+    var link: String
+    /// Supprimé du calendrier, mais gardé ici parce qu'on l'avait complété.
+    var gone: Bool
+
+    static func base(_ key: String) -> String { String(key.prefix { $0 != "|" }) }
+}
+
 struct Item: Identifiable, Codable, Hashable {
     var id = UUID()
     var kind: Kind = .event
@@ -78,6 +96,8 @@ struct Item: Identifiable, Codable, Hashable {
     /// Échéance ou contrat : le montant, en texte libre.
     var amount = ""
     var birthday = false
+    /// Nil : créé dans Rosace. Sinon, repris du calendrier de l'iPhone.
+    var phone: PhoneLink?
     var created = Date()
     var modified = Date()
 
@@ -95,7 +115,7 @@ struct Item: Identifiable, Codable, Hashable {
     enum CodingKeys: String, CodingKey {
         case id, kind, title, emoji, tagIDs, start, end, allDay, place, arrivalAlert, travel, link, images, note
         case belongings, tentative, done, doneDays, hidden, inbox, repeatRule, repeatUntil, reminder, amount
-        case birthday, created, modified
+        case birthday, phone, created, modified
     }
 
     // Lecture tolérante : un champ absent (sauvegarde plus ancienne) prend sa valeur par défaut.
@@ -132,6 +152,7 @@ struct Item: Identifiable, Codable, Hashable {
         reminder = o(.reminder)
         amount = v(.amount, "")
         birthday = v(.birthday, false)
+        phone = o(.phone)
         created = v(.created, Date())
         modified = v(.modified, Date())
     }
@@ -207,10 +228,20 @@ struct Settings: Codable, Equatable {
     var fabLeft = false
     var bigText = false
     var welcomed = false
+    /// Le calendrier de l'iPhone est affiché dans Rosace.
+    var phoneOn = false
+    /// Les calendriers choisis ou écartés à la main (les autres suivent PhoneCalendarInfo.standard).
+    var phoneChoices: [String: Bool] = [:]
+    /// Le tag de chaque calendrier.
+    var phoneTags: [String: UUID] = [:]
+    /// Les rendez-vous du calendrier retirés de Rosace : ils n'y reviennent pas.
+    var phoneIgnored: [String] = []
 
     init() {}
 
-    enum CodingKeys: String, CodingKey { case language, firstWeekday, holidays, fabLeft, bigText, welcomed }
+    enum CodingKeys: String, CodingKey {
+        case language, firstWeekday, holidays, fabLeft, bigText, welcomed, phoneOn, phoneChoices, phoneTags, phoneIgnored
+    }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -220,6 +251,10 @@ struct Settings: Codable, Equatable {
         fabLeft = ((try? c.decodeIfPresent(Bool.self, forKey: .fabLeft)) ?? nil) ?? false
         bigText = ((try? c.decodeIfPresent(Bool.self, forKey: .bigText)) ?? nil) ?? false
         welcomed = ((try? c.decodeIfPresent(Bool.self, forKey: .welcomed)) ?? nil) ?? false
+        phoneOn = ((try? c.decodeIfPresent(Bool.self, forKey: .phoneOn)) ?? nil) ?? false
+        phoneChoices = ((try? c.decodeIfPresent([String: Bool].self, forKey: .phoneChoices)) ?? nil) ?? [:]
+        phoneTags = ((try? c.decodeIfPresent([String: UUID].self, forKey: .phoneTags)) ?? nil) ?? [:]
+        phoneIgnored = ((try? c.decodeIfPresent([String].self, forKey: .phoneIgnored)) ?? nil) ?? []
     }
 }
 

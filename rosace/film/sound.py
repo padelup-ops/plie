@@ -7,7 +7,7 @@ gestes sont des bruits d'objets (cartes, papier, livre, souris, doigt sur une ta
 toutes en licence CC0 : provenance dans sons/SOURCES.md.
 
 L'idée : tout ce que fait l'app a une matière. Les mots sont des cartes qu'on pose, le bouton les ramasse, la rosace
-est un jeu de cartes ouvert en éventail, le pointeur un vrai clic de souris, l'appareil un livre qu'on ouvre.
+est un jeu de cartes ouvert en éventail, le calendrier de l'iPhone un paquet qu'on distribue, le pointeur un vrai clic de souris, l'appareil un livre qu'on ouvre.
 Un geste = un bruit, et le silence autour. Tempo 100 (un temps = 0,6 s), ré majeur : chaque appui tombe sur un temps.
 Les instants sont ceux de T dans film.js : si l'un bouge, l'autre doit suivre.
 """
@@ -21,7 +21,7 @@ import numpy as np
 from scipy import ndimage, signal
 
 RATE = 48000
-SECONDS = 24.0
+SECONDS = 28.8
 N = int(SECONDS * RATE)
 BEAT = 0.6
 SONS = pathlib.Path(__file__).resolve().parent / "sons"
@@ -30,12 +30,13 @@ rng = np.random.default_rng(11)
 # ——— Les instants du film (secondes), comme T dans film.js ———
 POP, WORDS, GATHER, ONE = 0.1, 0.3, 2.4, 3
 PHONE, LAND = 4.8, 5.4
-CAM = (6.6, 7.2)
-WHEEL, HOVER, PAD = 9, (9.6, 10.2), 10.8
-DRAG, CLICK = (11.4, 12.5), 12.6
-LIST, MARKS, TICKET = 13.2, (13.8, 14.4), 15
-FOLD, OPEN, ROW = 16.2, 16.8, 18
-END, NAME, SIGN = 19.8, 20.4, 21
+ASK, FILL = 6.6, (7.2, 8.8)
+CAM = (11.4, 12)
+WHEEL, HOVER, PAD = 13.8, (14.4, 15), 15.6
+DRAG, CLICK = (16.2, 17.3), 17.4
+LIST, MARKS, TICKET = 18, (18.6, 19.2), 19.8
+FOLD, OPEN, ROW = 21, 21.6, 22.8
+END, NAME, SIGN = 24.6, 25.2, 25.8
 
 music = np.zeros((N, 2))      # la musique
 hands = np.zeros((N, 2))      # les gestes
@@ -168,8 +169,10 @@ RIGHT = 0.36                                                                   #
 hand("souffle-doux", PHONE + 0.3, -10, RIGHT * 0.6, on="pic")
 hand("livre-pose-2", LAND, -4, RIGHT)
 
-# Six mesures : ré, si mineur, sol, la, si mineur, puis sol et la.
+# Huit mesures : ré, sol (le calendrier arrive), puis ré, si mineur, sol, la, si mineur, enfin sol et la.
 MELODY = [
+    [(0, D5), (1.5, A4), (3, A4), (3.25, B4), (3.5, CS5), (3.75, D5)],
+    [(0, G5), (1, D5), (2, B4), (3, D5), (3.5, E5)],
     [(0, FS5), (1.5, E5), (2, D5), (3, A4)],
     [(0, FS5), (1.5, E5), (2, D5), (3, B4), (3.5, D5)],
     [(0, G5), (1.5, FS5), (2, D5), (3, B4), (3.5, D5)],
@@ -177,13 +180,13 @@ MELODY = [
     [(0, FS5), (1.5, A5), (2, FS5), (3, E5), (3.5, D5)],
     [(0, D5), (1, B4), (2, CS5), (3, E5)]
 ]
-LEFT = [(D2, A2, FS3), (47, FS3, D4), (43, D3, 59), (A2, 52, 61), (47, FS3, D4), (43, D3, 59)]        # basse, quinte, tierce
-ROOT = [38, 35, 43, 45, 35, 43]                                                # les violoncelles
-UPPER = [(FS4, A4), (FS4, D5), (G4, B4), (E4, CS5), (FS4, D5), (G4, B4)]         # les violons
-FORCE = [-1.5, -0.5, 0, 0, 1, 0.5]                                             # la phrase monte, puis se pose
-for b in range(6):
+LEFT = [(D2, A2, FS3), (43, D3, 59), (D2, A2, FS3), (47, FS3, D4), (43, D3, 59), (A2, 52, 61), (47, FS3, D4), (43, D3, 59)]        # basse, quinte, tierce
+ROOT = [38, 43, 38, 35, 43, 45, 35, 43]                                                # les violoncelles
+UPPER = [(FS4, A4), (G4, B4), (FS4, A4), (FS4, D5), (G4, B4), (E4, CS5), (FS4, D5), (G4, B4)]         # les violons
+FORCE = [-2.5, -1, -1, -0.5, 0, 0, 1, 0.5]                                      # la phrase monte, puis se pose
+for b in range(8):
     start = LAND + b * 4 * BEAT
-    last = b == 5
+    last = b == 7
     for beat, midi in MELODY[b]:
         piano(midi, start + beat * BEAT, -3 + FORCE[b] - (0 if beat == 0 else 1.8), 2.2)
     for beat, k in ((0, 0), (1, 1), (1.5, 2), (2, 0), (3, 1)):
@@ -195,15 +198,22 @@ for b in range(6):
         halves = [(0, 2, 43, (G4, B4)), (2, 2, 45, (E4, CS5))] if last else [(0, 4, ROOT[b], UPPER[b])]
         for beat, beats, low, upper in halves:
             bow("violoncelles", low, start + beat * BEAT, beats * BEAT, -13 + FORCE[b], pan=-0.25)
-            if b >= 2:
+            if b == 1 or b >= 4:
                 bow("violons", upper[0], start + beat * BEAT, beats * BEAT, -17 + FORCE[b], pan=0.2)
                 bow("violons", upper[1], start + beat * BEAT, beats * BEAT, -16 + FORCE[b], pan=0.35)
         # Les archets brefs portent les croches, avec l'appui sur les temps.
         for i in range(8):
             low = 45 if last and i >= 4 else ROOT[b]
-            short(low + (12 if i in (3, 6) else 0), start + i * BEAT / 2, -13 + FORCE[b] + b * 0.4 + (2.5 if i in (0, 4) else 0 if i % 2 == 0 else -2))
+            short(low + (12 if i in (3, 6) else 0), start + i * BEAT / 2, -13 + FORCE[b] + b * 0.3 + (2.5 if i in (0, 4) else 0 if i % 2 == 0 else -2))
 
 # ——— Les gestes ———
+hand("doigt-3", ASK, -1, RIGHT)                                                # « Afficher le calendrier de l'iPhone »
+hand("carte-glissee-5", ASK + 0.24, -9, RIGHT, on="pic")                       # le mois vide s'ouvre
+hand("cartes-poussees", FILL[0] + 0.12, -9, RIGHT, on="pic")                   # le paquet sort du bouton…
+hand("cartes-eventail", FILL[0] + 0.5, -7, RIGHT - 0.1)
+for i in range(9):                                                             # … et les cartes se posent dans leurs cases
+    hand(f"carte-posee-{(1, 3, 2)[i % 3]}", FILL[0] + 0.62 + i * 0.118 + rng.normal(0, 0.012), -13 - (i % 3) * 1.6 + i * 0.25,
+         RIGHT + 0.12 - i * 0.045, on="pic", rate=1 + ((i * 5) % 7 - 3) * 0.03)
 hand("doigt-1", WHEEL, -1, RIGHT)
 hand("cartes-eventail", WHEEL + 0.05, -6, RIGHT)                               # la rosace s'ouvre comme un jeu de cartes
 for i, at in enumerate(HOVER):                                                 # deux secteurs survolés : le bord d'une carte

@@ -109,6 +109,7 @@ struct EditorView: View {
             Scroller(bottom: screen.bottomPad + 28) {
                 VStack(alignment: .leading, spacing: 16) {
                     mainCard
+                    if let link = item.phone { phoneNote(link) }
                     if item.kind != .memo { dateSection }
                     if item.kind == .event { travelSection }
                     if item.kind == .event || item.kind == .todo { belongingsSection }
@@ -187,6 +188,19 @@ struct EditorView: View {
             content()
         }
         .frame(minHeight: 50)
+    }
+
+    /// D'où vient un rendez-vous repris du calendrier de l'iPhone.
+    private func phoneNote(_ link: PhoneLink) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 7) {
+            Image(systemName: link.gone ? "calendar.badge.exclamationmark" : "calendar").font(.system(size: 13, weight: .semibold))
+            Text(link.gone ? L("Ce rendez-vous n’est plus dans le calendrier de l’iPhone.")
+                 : L("Repris du calendrier de l’iPhone, que Rosace ne modifie jamais. Ce que vous ajoutez ici y reste."))
+                .font(Theme.font(12.5))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(link.gone ? Theme.orange : Theme.ink2)
+        .padding(.horizontal, 6)
     }
 
     // MARK: Type, titre, tags, lieu
@@ -844,7 +858,7 @@ struct EditorView: View {
                 if confirmDelete {
                     store.delete([item.id])
                     ui.closeEditor()
-                    ui.say(L("Supprimé"))
+                    ui.say(item.phone == nil || item.phone?.gone == true ? L("Supprimé") : L("Retiré de Rosace, gardé dans le calendrier"))
                 } else {
                     confirmDelete = true
                 }

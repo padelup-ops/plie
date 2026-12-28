@@ -5,7 +5,7 @@ iPhone et iPhone Duo. Tout se pilote d'une main : un bouton rond ouvre une **ros
 pour créer ou changer d'écran), un second appui ouvre un **pavé virtuel** dont le pointeur atteint le haut de
 l'écran.
 
-- Identifiant : `com.padelup.rosace` · gratuite, sans compte, sans serveur : tout reste sur l'appareil.
+- Identifiant : `com.padelup.rosace` · payante (prix dans `store/release.json`), sans compte, sans serveur : tout reste sur l'appareil.
 - Langues : français, anglais, japonais.
 - Site : https://rosace-app.netlify.app. L'accueil fait essayer l'app sur un iPhone Duo en 3D (`site/demo/README.md`) ;
   `/fr/`, `/en/` et `/ja/` sont l'assistance et la confidentialité, dont les adresses figurent sur la fiche App Store.
@@ -24,6 +24,7 @@ sont pas récupérables.
 | **Ouvert, deux volets** (`Layout.swift`) | La liste ou l'accueil à gauche, le détail à droite, une barre d'écrans sur le bord. |
 | **Depuis la liste** (`Rows.swift`) | « Itinéraire » ouvre Plans, « Lien » ouvre l'adresse notée, la vignette ouvre l'image jointe (billet, plan). |
 | **Calendrier** (`CalendarScreen.swift`, `Planner.swift`) | Liste, semaine, mois, par tag ; filtre par tag ; mode images ; répétitions. |
+| **Calendrier de l'iPhone** (`PhoneCalendar.swift`, `PhoneImport.swift`) | Si on l'allume, les rendez-vous de l'iPhone s'affichent dans Rosace et suivent leurs changements ; un tag par calendrier. Lecture seule : ce que l'on ajoute ici (images, trajet, liste) reste ici. |
 | **Accueil** (`HomeScreen.swift`) | La journée : compteurs, rendez-vous à confirmer, fil des heures. |
 | **Création rapide** (`Input.swift`, `Parser.swift`) | « dentiste demain 15h » devient un rendez-vous ; scan d'un document avec lecture de la date. |
 | **Trajets** (`Editor.swift`, `Notify.swift`) | Les heures de départ et d'arrivée du trajet se notent avec le rendez-vous et s'affichent dans la liste ; rappel avant, notification à l'arrivée sur place (déclenchée par iOS). |
@@ -44,7 +45,7 @@ comme sur Linux :
 
 ```sh
 cd rosace/Rosace && swiftc -O -o /tmp/essais Model.swift Dates.swift Planner.swift Parser.swift Store.swift \
-  Samples.swift Strings.swift WheelGeometry.swift ../Tests/main.swift && /tmp/essais
+  PhoneImport.swift Samples.swift Strings.swift WheelGeometry.swift ../Tests/main.swift && /tmp/essais
 python3 rosace/tools/textes.py        # chaque texte du code a sa traduction anglaise et japonaise
 ```
 

@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 // La géométrie de la rosace : deux anneaux de secteurs autour d'un moyeu. Tout est calculé ici (où dessiner,
 // quel secteur est sous le doigt), sans interface : ce fichier se teste aussi sur Linux.

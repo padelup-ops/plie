@@ -300,17 +300,25 @@ struct WelcomeCard: View {
                 .font(Theme.font(13.5))
                 .foregroundStyle(Theme.ink2)
                 .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 8) {
+            Tap({ PhoneAsk.run(ui) }) {
+                Text(L("Afficher le calendrier de l’iPhone"))
+                    .font(Theme.font(14, .bold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 42)
+                    .background(Capsule().fill(Theme.accent))
+            }
+            Flow(spacing: 8) {
                 Tap({
                     store.loadSamples()
                     ui.say(L("Exemples chargés"))
                 }) {
                     Text(L("Voir avec des exemples"))
-                        .font(Theme.font(13.5, .bold))
-                        .foregroundStyle(.white)
+                        .font(Theme.font(13.5, .semibold))
+                        .foregroundStyle(Theme.accent)
                         .padding(.horizontal, 14)
                         .frame(height: 36)
-                        .background(Capsule().fill(Theme.accent))
+                        .background(Capsule().fill(Theme.accentSoft))
                 }
                 Tap({
                     store.settings.welcomed = true

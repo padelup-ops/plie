@@ -13,7 +13,8 @@ const PANE = [526, 0, 341, 669];                       // ouvert : le volet du d
 
 // Ce qui se pose devant un écran, et se referme.
 const SHEETS = new Set(['image', 'detail', 'jour', 'pave-dates', 'nouveau', 'nouvelle-tache', 'nouvelle-note']);
-const IN_PANE = new Set(['detail', 'jour']);           // ouvert : à droite, à côté de la liste
+const IN_PANE = new Set(['detail', 'jour', 'nouveau', 'nouvelle-tache', 'nouvelle-note']);           // ouvert : à droite, à côté de la liste
+const HINTS = new Set(['itineraire', 'lien', 'app', 'jour28']);
 const INNER = ['nouveau', 'nouvelle-tache', 'nouvelle-note', 'scan', 'saisie', 'mois'];
 const OUTER = ['liste', 'semaine', 'mois', 'tags', 'accueil', 'boite', 'taches', 'echeances', 'pave-dates', 'reglages'];
 // Les étiquettes de la rosace, dans l'ordre de la planche shots/<langue>/rosace.webp.
@@ -214,7 +215,8 @@ export class Ecran {
       if (under && !under.padArea) this.act(under);
     } else if (t.go === 'fermer') this.back();
     else if (t.go === 'rosace') this.openWheel();
-    else if (t.go === 'itineraire' || t.go === 'lien') this.say(t.go);
+    else if (t.go === 'rien') return;
+    else if (HINTS.has(t.go)) this.say(t.go);           // un vrai bouton de l'app, mais sans suite dans la démo
     else if (t.go) this.go(t.go);
   }
   run(hit) {

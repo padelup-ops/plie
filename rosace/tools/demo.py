@@ -1,6 +1,7 @@
 """Prépare les écrans de la démo du site (rosace/site/demo/shots) à partir des captures du flux « Rosace - captures ».
 
-    python rosace/tools/demo.py <dossier des captures>
+    python rosace/tools/demo.py <dossier des captures>            (tout)
+    python rosace/tools/demo.py <dossier des captures> --zones    (seulement les zones touchables)
 
 Dans rosace/ci.txt, pour cette série : devices=duo, et les écrans de SCREENS dans closed et open (voir README du site).
 Par langue : les écrans fermés (f-*.webp) et ouverts (o-*.webp) à 2 pixels par point, la planche des étiquettes de la
@@ -9,6 +10,7 @@ elle-même : elle écrit les cadres de ses boutons à côté des captures (cible
 """
 import json
 import math
+import multiprocessing
 import pathlib
 import sys
 
@@ -21,6 +23,8 @@ SIZE = {"f": (466, 678), "o": (951, 669)}
 POSE = {"f": "ferme", "o": "ouvert"}
 SCREENS = ("mois liste semaine tags accueil boite taches notes echeances reglages image detail jour saisie scan "
            "nouveau nouvelle-tache nouvelle-note pave-dates").split()
+CALENDAR_ORDER = ["liste", "semaine", "mois", "tags"]
+LANG = "fr"                                            # la langue en cours, pour where()
 OUTER = ["liste", "semaine", "mois", "tags", "accueil", "boite", "taches", "echeances", "pave-dates", "reglages"]
 INNER = ["nouveau", "nouvelle-tache", "nouvelle-note", "scan", "saisie", "aujourdhui"]
 LABEL_W, LABEL_H, COLS, PX, KEEP = 66, 54, 4, 3, 2
@@ -77,32 +81,151 @@ def targets(folder):
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
-    folder = pathlib.Path(sys.argv[1])
+    folder, images = pathlib.Path(sys.argv[1]), "--zones" not in sys.argv
+    with multiprocessing.Pool(len(LANGS)) as pool:     # une langue par processus
+        pool.starmap(prepare, [(folder, lang, images) for lang in LANGS])
+
+
+def prepare(folder, lang, images=True):
+    global LANG
+    LANG = lang
     frames = targets(folder)
-    for lang in LANGS:
-        out = OUT / lang
-        out.mkdir(parents=True, exist_ok=True)
+    out = OUT / lang
+    out.mkdir(parents=True, exist_ok=True)
+    if images:
         labels(folder, lang).save(out / "x-rosace.webp", lossless=True, quality=100, method=6)
-        zones = {"f": {}, "o": {}, "pad": {"f": [103, 430, 260, 226], "o": [345.5, 421, 260, 226]}}
-        weight = 0
-        for pose in "fo":
-            for name in SCREENS + (["pave"] if pose == "f" else []):
-                image = shot(folder, pose, lang, name)
-                if image is None:
-                    print("      capture absente :", pose, lang, name)
-                    continue
-                size = (SIZE[pose][0] * KEEP, SIZE[pose][1] * KEEP)
+    zones = {"f": {}, "o": {}, "pad": {"f": [103, 430, 260, 226], "o": [345.5, 421, 260, 226]}}
+    weight = 0
+    for pose in "fo":
+        for name in SCREENS + (["pave"] if pose == "f" else []):
+            image = shot(folder, pose, lang, name)
+            if image is None:
+                print("      capture absente :", pose, lang, name)
+                continue
+            size = (SIZE[pose][0] * KEEP, SIZE[pose][1] * KEEP)
+            if images:
                 image.resize(size, Image.LANCZOS).save(out / f"{pose}-{name}.webp", quality=86, method=6)
-                weight += (out / f"{pose}-{name}.webp").stat().st_size
-                if name != "pave":
-                    zones[pose][name] = where(pose, name, frames.get((pose, lang, name), []))
-        (out / "zones.json").write_text(json.dumps(zones, separators=(",", ":")), encoding="utf-8")
-        print(lang, len(zones["f"]), "écrans fermés,", len(zones["o"]), "ouverts,", weight // 1024, "Ko")
+            weight += (out / f"{pose}-{name}.webp").stat().st_size
+            if name != "pave":
+                zones[pose][name] = where(pose, name, pick(frames, pose, lang, name))
+    (out / "zones.json").write_text(json.dumps(zones, separators=(",", ":")), encoding="utf-8")
+    print(lang, len(zones["f"]), "écrans fermés,", len(zones["o"]), "ouverts,", weight // 1024, "Ko")
+
+
+CALENDAR = ("mois", "liste", "semaine", "tags")
+EDITORS = ("detail", "nouveau", "nouvelle-tache", "nouvelle-note")
+PLUS = {"taches": "nouvelle-tache", "notes": "nouvelle-note", "echeances": "app"}
+SIDE = ["accueil", "boite", "mois", "taches", "notes", "scan", "echeances"]      # la colonne de droite, ouvert
+
+
+def tidy(frames):
+    """Un même bouton peut être noté deux fois, à un point près : on n'en garde qu'un."""
+    out = []
+    for f in sorted(frames, key=lambda f: (f[1], f[0])):
+        if not any(all(abs(a - b) < 3 for a, b in zip(f, o)) for o in out):
+            out.append(f)
+    return out
+
+
+def pick(frames, pose, lang, name):
+    """Les cadres d'un écran. L'app en note parfois un de moins : on prend alors le même écran dans une autre langue,
+    et pour la liste et le détail fermés, ce qu'ils partagent avec le mois et la création."""
+    if frames.get((pose, lang, name)):
+        return tidy(frames[(pose, lang, name)])
+    if name in EDITORS:                                # mêmes boutons « Annuler » et « Enregistrer »
+        for other in EDITORS:
+            if frames.get((pose, lang, other)):
+                return [f for f in tidy(frames[(pose, lang, other)]) if f[1] < 60 or f[0] < 526 and pose == "o"]
+    for other in ("en", "ja", "fr") if lang != "fr" else ("en", "ja"):
+        if frames.get((pose, other, name)):
+            found = tidy(frames[(pose, other, name)])
+            if name not in CALENDAR:
+                return found
+            # L'en-tête change de largeur avec la langue : il vient du mois, qui est toujours noté.
+            line = 155 if pose == "f" and lang == "fr" else 110
+            return [f for f in pick(frames, pose, lang, "mois") if f[1] < line or f[0] > 860] + \
+                   [f for f in found if f[1] > 150 and f[0] < 860 and name != "semaine"]
+    if name == "liste":
+        head = [f for f in pick(frames, pose, lang, "mois") if f[1] < 200 and f[3] < 60]
+        return head + [[*box, 0.0] for box in listed(lang)]
+    return []
+
+
+def listed(lang):
+    """La liste, fermé : la rangée du billet, mesurée dans l'image pour le film (film/shots/geo.js)."""
+    text = (OUT.parent.parent.parent / "film" / "shots" / "geo.js").read_text(encoding="utf-8")
+    geo = json.loads(text[text.index("{"): text.rindex("}") + 1])[lang]
+    x, y, w, h = geo["row"]
+    return [[20, y, geo["route"][0] - 28, h], geo["route"], geo["link"], geo["thumb"]]
 
 
 def where(pose, name, frames):
-    """Où mène chaque cadre d'un écran."""
-    return []
+    """Où mène chaque cadre d'un écran. Un vrai bouton sans suite dans la démo mène à « app », qui le dit."""
+    w, h = SIZE[pose]
+    out, sheet = [], name in EDITORS or name in ("jour", "pave-dates", "image")
+    pane = pose == "o" and name in EDITORS + ("jour",)
+    if pane:
+        frames = [f for f in frames if 526 <= f[0] < 867]
+    elif sheet:
+        top = max((f[4] for f in frames), default=0)
+        frames = [f for f in frames if f[4] == top]
+    thumb = next((f for f in frames if 54 < f[2] < 58 and 54 < f[3] < 58), None)
+    modes = []
+    if name in CALENDAR:
+        rows = {}
+        for f in frames:
+            if 26 <= f[3] <= 28:
+                rows.setdefault(round(f[1]), []).append(f)
+        modes = next((sorted(r) for r in rows.values() if len(r) == 4), [])
+    cells = sorted((f for f in frames if name == "mois" and f[3] > 60 and f[2] < 72), key=lambda f: (round(f[1]), f[0]))
+    first = 0 if LANG == "fr" else 1                   # en français la semaine commence un lundi
+    pills = sorted((f for f in frames if thumb and 28 <= f[3] <= 30 and f[0] < thumb[0] and thumb[1] - 14 < f[1] < thumb[1] + 56),
+                   key=lambda f: f[1])
+    for f in frames:
+        x, y, fw, fh, _ = f
+        go = "app"
+        if fw >= w - 2 and fh >= h - 2:
+            continue
+        if f in modes:
+            go = CALENDAR_ORDER[modes.index(f)]
+        elif f in cells:
+            go = "jour" if cells.index(f) == 28 + first else "jour28"
+        elif f is thumb:
+            go = "image"
+        elif f in pills:
+            go = "itineraire" if f is pills[0] else "lien"
+        elif thumb and x < 30 + (526 if pane else 0) and fw > 140 and 60 < fh < 200 and y <= thumb[1] + 6 and y + fh >= thumb[1] + 50:
+            go = "detail"
+        elif pose == "o" and x > 860 and name != "image":
+            go = SIDE[round((y - 48) / 48)] if y < 400 else ("reglages" if y < 520 else "saisie")
+        elif not sheet and 34 <= fw <= 38 and 38 <= fh <= 42 and y < 40 and x == max(g[0] for g in frames if g[1] < 40 and g[0] < 526):
+            go = "reglages" if name == "accueil" else PLUS.get(name, "nouveau")
+        elif name == "accueil" and y < 110 and 36 < fh < 40:
+            go = ("liste", "taches", "app")[round((x - 16) / (147 if pose == "f" else 167))]
+        elif name == "accueil" and y < 40 and x > 300 and x == max(g[0] for g in frames if g[1] < 40 and g[0] < 526):
+            go = "reglages"
+        elif name in ("taches", "notes") and y < 80 and 26 <= fh <= 28:
+            go = "taches" if x < 40 else "notes"
+        elif name == "jour" and 29 <= fw <= 31 and y < 200 and 29 <= fh <= 31:
+            go = "fermer"
+        elif name == "jour" and 90 < fw < 145 and 33 <= fh <= 35:
+            go = ("nouveau", "nouvelle-tache", "app")[sorted(g[0] for g in frames if abs(g[1] - y) < 2 and abs(g[2] - fw) < 2).index(x)]
+        elif name in EDITORS and fh == 44 and y < 40:
+            go = "fermer"
+        elif name == "pave-dates" and 29 <= fw <= 31 and y < 300:
+            go = "fermer"
+        elif name == "image" and 35 <= fw <= 37 and y < 80:
+            go = "fermer"
+        elif sheet and fw * fh > 0.3 * w * h:
+            go = "rien"                                # le corps de la feuille : le toucher ne la referme pas
+        elif 28.5 <= fh <= 29.5 and 70 < fw < 96 and x > 260 and name in (*CALENDAR, "accueil", "jour"):
+            go = "itineraire"
+        out.append([round(v, 1) for v in (x, y, fw, fh)] + [go])
+    if name in ("jour", "pave-dates") and not pane:
+        out.append([0, 0, w, h, "fermer"])
+    if name == "image" and not any(z[4] == "fermer" for z in out):
+        out.append([w - 110, 25, 44, 44, "fermer"])
+    return out
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 import Foundation
 
 // Essais du cœur de Rosace (dates, répétitions, saisie rapide, jours fériés), sans interface.
-// Sur Linux ou macOS : swiftc Rosace/{Model,Dates,Planner,Parser,Store,Samples,Strings}.swift Tests/main.swift -o /tmp/rosace-tests && /tmp/rosace-tests
+// Sur Linux ou macOS : swiftc Rosace/{Model,Dates,Planner,Parser,Store,PhoneImport,Samples,Strings,WheelGeometry}.swift Tests/main.swift -o /tmp/rosace-tests && /tmp/rosace-tests
 
 var failures = 0
 func check(_ ok: Bool, _ what: String, file: String = #file, line: Int = #line) {
@@ -152,6 +152,129 @@ for lang in ["fr", "en", "ja"] {
         check(!(after[20261215] ?? []).contains { $0.item.id == occ.item.id }, "\(lang) : fait le 15")
         check((after[20261208] ?? []).contains { $0.item.id == occ.item.id }, "\(lang) : pas fait le 8")
     } else { check(false, "\(lang) : rien le 15 décembre") }
+}
+
+// --- Le calendrier de l'iPhone ---
+do {
+    let store = Store()
+    store.persists = false
+    let from = Cal.addDays(Cal.startOfDay(now), -31), to = Cal.addDays(Cal.startOfDay(now), 366)
+    let family = PhoneCalendarInfo(id: "F", title: "Famille", color: 1), work = PhoneCalendarInfo(id: "T", title: "Travail", color: 2)
+    let feast = PhoneCalendarInfo(id: "J", title: "Jours fériés", standard: false)
+    let all = [family, work, feast]
+    func at(_ day: Int, _ hour: Int) -> Date { Cal.addMinutes(Cal.addDays(Cal.startOfDay(now), day), hour * 60) }
+    func event(_ key: String, _ calendar: String, _ title: String, _ day: Int, _ hour: Int) -> PhoneEvent {
+        PhoneEvent(key: key, calendar: calendar, title: title, start: at(day, hour), end: at(day, hour + 1))
+    }
+    func read(_ events: [PhoneEvent], _ calendars: [PhoneCalendarInfo]? = nil) { store.mergePhone(events, calendars: calendars ?? all, from: from, to: to) }
+    func find(_ key: String) -> Item? { store.items.first { $0.phone?.key == key } }
+    func change(_ key: String, _ edit: (inout Item) -> Void) { if var item = find(key) { edit(&item); store.upsert(item) } else { check(false, "\(key) introuvable") } }
+
+    let mine = Item(kind: .event, title: "À moi", start: at(1, 9), end: at(1, 10))
+    store.upsert(mine)
+    var a = event("a", "F", "Dentiste", 1, 15), b = event("b", "T", "Réunion", 2, 10)
+    let holiday = event("h", "J", "Noël", 3, 0)
+    let weekly = [event("w|20261229", "F", "Piano", 1, 17), event("w|20270105", "F", "Piano", 8, 17)]
+    read([a, b, holiday] + weekly)
+    eq(store.items.count, 1, "calendrier éteint : rien n'est repris")
+    store.settings.phoneOn = true
+    read([a, b, holiday] + weekly)
+    eq(store.items.count, 5, "quatre rendez-vous repris, sans les jours fériés")
+    eq(store.tags.map(\.name).sorted(), ["Famille", "Travail"], "un tag par calendrier")
+    eq(store.tags(of: find("b")!).first?.color ?? -1, 2, "le tag a la couleur du calendrier")
+    eq(store.day(at(1, 0)).map(\.item.title), ["À moi", "Dentiste", "Piano"], "rangés dans la journée, par heure")
+    let before = store.items
+    read([a, b, holiday] + weekly)
+    check(store.items == before, "relire la même chose ne change rien")
+
+    // Le calendrier change : Rosace suit, et garde ce qui y a été ajouté.
+    change("a") { $0.note = "Apporter la carte"; $0.images = ["sample-x"]; $0.title = "Dentiste de Léa" }
+    a.start = at(2, 11); a.end = at(2, 12)
+    read([a, b] + weekly)
+    eq(find("a")?.start, at(2, 11), "l'heure suit le calendrier")
+    eq(find("a")?.title, "Dentiste de Léa", "le titre retouché ici reste")
+    eq(find("a")?.note, "Apporter la carte", "la note ajoutée ici reste")
+    a.title = "Orthodontiste"
+    read([a, b] + weekly)
+    eq(find("a")?.title, "Orthodontiste", "un titre changé dans le calendrier gagne")
+    change("b") { $0.start = at(4, 8); $0.end = at(4, 9) }
+    read([a, b] + weekly)
+    eq(find("b")?.start, at(4, 8), "une heure changée ici reste tant que le calendrier ne bouge pas")
+
+    // Supprimer.
+    store.delete([find("w|20261229")!.id])
+    read([a, b] + weekly)
+    check(find("w|20261229") == nil, "retiré de Rosace : ne revient pas")
+    check(find("w|20270105") != nil, "les autres jours de la répétition restent")
+    read([weekly[1]])
+    check(find("b") == nil, "supprimé du calendrier : disparaît")
+    eq(find("a")?.tentative, true, "supprimé du calendrier mais complété ici : gardé, à confirmer")
+    store.confirm(find("a")!.id)
+    read([weekly[1]])
+    eq(find("a")?.tentative, false, "une fois confirmé, il le reste")
+    read([a, weekly[1]])
+    eq(find("a")?.phone?.gone, false, "revenu dans le calendrier : le lien reprend")
+    check(store.items.contains { $0.id == mine.id }, "ce qui a été créé dans Rosace n'est jamais touché")
+
+    // Un rendez-vous simple devient une répétition : pas de doublon.
+    a.key = "a|20261230"
+    read([a, weekly[1]])
+    eq(store.items.filter { $0.title == "Orthodontiste" }.count, 1, "changement d'identifiant : pas de doublon")
+    eq(find("a|20261230")?.images ?? [], ["sample-x"], "et les images suivent")
+    // Partagé entre deux calendriers : une seule fois.
+    b.calendar = "F"
+    read([a, b, event("b", "T", "Réunion", 2, 10), weekly[1]])
+    eq(store.items.filter { $0.title == "Réunion" }.count, 1, "un rendez-vous partagé n'apparaît qu'une fois")
+
+    // Le passé lointain reste ; une lecture vide (calendriers pas encore chargés) ne vide rien.
+    var old = Item(phone: event("vieux", "F", "Vieux", -90, 9), tag: nil)
+    old.done = false
+    store.upsert(old)
+    let count = store.items.count
+    read([], [])
+    eq(store.items.count, count, "aucun calendrier : rien n'est touché")
+    read([a, b, weekly[1]])
+    check(find("vieux") != nil, "un ancien rendez-vous, hors de l'intervalle lu, est gardé")
+
+    // Choisir ses calendriers.
+    store.settings.phoneChoices = ["F": false, "J": true]
+    read([a, b, holiday, weekly[1]])
+    check(find("w|20270105") == nil && find("h") != nil, "un calendrier écarté s'en va, un calendrier choisi arrive")
+    check(find("a|20261230") != nil, "ce qui a été complété reste, même si son calendrier est écarté")
+
+    // Sauvegarde et relecture.
+    let data = store.archiveData()!
+    let copy = Store()
+    copy.persists = false
+    check(copy.restore(from: data) && copy.items == store.items && copy.settings == store.settings, "la sauvegarde garde les liens")
+
+    store.stopPhone()
+    eq(store.items.map(\.title).sorted(), ["Orthodontiste", "À moi"].sorted(), "éteint : ne restent que les miens et le complété")
+    eq(store.tags.map(\.name), ["Famille"], "les tags qui ne servent plus s'en vont")
+    store.settings.phoneOn = true
+    store.settings.phoneChoices = [:]
+    read([a, b, weekly[1]])
+    eq(store.items.filter { $0.title == "Orthodontiste" }.count, 1, "rallumé : pas de doublon")
+    store.clearAll()
+    check(store.items.isEmpty && !store.settings.phoneOn && store.settings.phoneIgnored.isEmpty, "tout effacer oublie aussi le calendrier")
+
+    // Plusieurs jours, toute la journée ; et la vitesse avec un calendrier bien rempli.
+    store.settings.phoneOn = true
+    let trip = PhoneEvent(key: "v", calendar: "F", title: "Vacances", start: Cal.addDays(Cal.startOfDay(now), 5), end: Cal.addDays(Cal.startOfDay(now), 8), allDay: true)
+    read([trip] + (0..<3000).map { event("n\($0)", "T", "R\($0)", $0 % 360, 8 + $0 % 10) })
+    eq((5...8).filter { d in store.day(at(d, 0)).contains { $0.item.title == "Vacances" && $0.allDay } }.count, 4, "quatre jours de vacances")
+    check(!store.day(at(9, 0)).contains { $0.item.title == "Vacances" }, "et pas un de plus")
+    let clock = Date()
+    for _ in 0..<10 { _ = store.agenda(from: Cal.startOfDay(now), to: at(41, 0)) }
+    let ms = Date().timeIntervalSince(clock) * 100
+    check(ms < 60, "un mois avec 3000 rendez-vous se calcule en \(Int(ms)) ms")
+    print("mois avec 3000 rendez-vous : \(Int(ms)) ms")
+
+    eq(PhonePalette.nearest(0.1, 0.4, 1), 2, "bleu")
+    eq(PhonePalette.nearest(0.4, 0.8, 0.2), 4, "vert")
+    eq(PhonePalette.nearest(1, 0.8, 0), 5, "jaune")
+    eq(PhonePalette.nearest(0.5, 0.5, 0.52), 6, "gris")
+    eq(PhonePalette.nearest(1, 0.2, 0.25), 1, "rouge")
 }
 
 // --- Rosace ---
