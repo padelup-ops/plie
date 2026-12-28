@@ -22,6 +22,7 @@ function defaults() {
     checkins: {},          // { 'AAAA-MM-JJ': { sleep, energy, soreness } }
     food: {},              // { 'AAAA-MM-JJ': { plan, eaten: [mealId], extra: [{ label, kcal, protein }] } }
     foodPrefs: { veg: false },
+    live: { on: false, pace: 'normal', ready: 5, sound: true },   // la série en plein écran : ouverte d'office, rythme, temps pour se placer, son
     pass: { owned: false }
   };
 }
@@ -96,6 +97,7 @@ function clean(data) {
   }
   if (obj(data.food)) out.food = Object.fromEntries(Object.entries(data.food).filter(([, f]) => obj(f)));
   if (obj(data.foodPrefs)) out.foodPrefs = { veg: !!data.foodPrefs.veg };
+  if (obj(data.live)) out.live = { ...base.live, ...data.live };   // les valeurs inconnues sont ignorées à la lecture (ui/live.js)
   return out;
 }
 

@@ -162,6 +162,147 @@ async function run(lang, scheme) {
   await ctx.close();
 }
 
+// La série en plein écran : la même séance que la liste, faite au doigt puis au rythme, corrigée, reprise après une coupure.
+// Le temps de l'écran est accéléré (window.__carrure.live.time.rate) ; le repos, lui, suit la vraie horloge.
+async function live(lang) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: lang === 'fr' ? 'fr-FR' : 'en-US', deviceScaleFactor: keep ? 2 : 1 });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', e => errors.push(`${e.message}\n${(e.stack || '').split('\n').slice(0, 3).join('\n')}`));
+  const step = async (name, fn) => { await fn(); assert.deepEqual(errors, [], `erreurs console pendant « ${name} »`); steps.push(`${lang} plein écran : ${name}`); };
+  const tap = sel => page.click(sel, { timeout: 4000 });
+  const shot = async name => { if (keep) await page.screenshot({ path: `${shotsDir}live-${lang}-${name}.png` }); };
+  const phase = want => page.waitForFunction(want => window.__carrure.live.phase() === want, want, { timeout: 8000 });
+  const active = () => page.evaluate(() => JSON.parse(JSON.stringify(window.__carrure.state.active)));
+  const rate = n => page.evaluate(n => { window.__carrure.live.time.rate = n; }, n);
+  const reps = async n => { for (let i = 0; i < n; i++) { await page.click('.lv-stage', { position: { x: 180, y: 200 } }); await page.waitForTimeout(60); } };
+  const doSet = async n => { await tap('[data-act="live-go"]'); await phase('ready'); await tap('.lv-stage'); await phase('set'); await reps(n); await tap('[data-act="live-end"]'); await phase('result'); };
+
+  await page.goto(`http://localhost:${PORT}/`);
+  await tap('[data-act="skip-all"]');
+  await page.evaluate(async () => {
+    const { startWorkout } = await import('/js/app.js');
+    const d = new Date(Date.now() - 3 * 864e5).toISOString();
+    window.__carrure.state.history.push({ id: 'avant', name: { fr: 'Avant', en: 'Before' }, start: d, end: d, items: [{ exId: 'bench_press', sets: [1, 2, 3].map(() => ({ w: 60, r: 8, done: true })) }] });
+    startWorkout({ exIds: ['bench_press', 'push_up'] });
+  });
+  await rate(5);
+
+  await step('la charge se règle au doigt, au clavier et aux boutons', async () => {
+    await tap('[data-act="live"]');
+    await phase('load');
+    const w = async () => (await active()).items[0].sets[0].w;
+    assert.equal(await w(), 60);
+    await tap('[data-act="live-more"]');
+    assert.equal(await w(), 62.5);
+    assert.match(await page.innerText('.lv-say em'), /record/i);
+    await page.focus('#live-dial');
+    await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft');
+    assert.equal(await w(), 57.5);
+    const b = await page.locator('#live-dial').boundingBox();
+    await page.mouse.move(b.x + b.width / 2, b.y + 40);
+    await page.mouse.down(); await page.mouse.move(b.x + b.width / 2 - 65, b.y + 40, { steps: 6 });
+    await page.waitForTimeout(120);                 // le doigt s'arrête : pas d'élan
+    await page.mouse.up();
+    assert.equal(await w(), 70, 'cinq crans vers la gauche ajoutent 12,5 kg');
+    assert.equal(await page.getAttribute('#live-dial', 'aria-valuenow'), '70');
+    assert.match(await page.innerText('.lv-say em'), /saut|jump/i, 'dix kilos de plus d\'un coup : l\'app prévient');
+    assert.deepEqual((await active()).items[0].sets.map(x => x.w), [70, 70, 70], 'la charge vaut pour les séries qui restent');
+    await shot('1-charge');
+  });
+
+  await step('au doigt : un appui par répétition, le compte se corrige', async () => {
+    await tap('[data-act="live-settings"]');
+    await tap('#pace .option[data-v="tap"]');
+    await tap('#pace [data-act="ok"]');
+    assert.equal(await page.evaluate(() => window.__carrure.sheetCount()), 0);
+    // Rien de fait : rien d'enregistré.
+    await tap('[data-act="live-go"]'); await tap('[data-act="live-cancel"]'); await phase('load');
+    await tap('[data-act="live-go"]'); await tap('.lv-stage'); await phase('set'); await tap('[data-act="live-end"]'); await phase('load');
+    assert.equal((await active()).items[0].sets.filter(x => x.done).length, 0);
+    await doSet(4);
+    let s = (await active()).items[0].sets[0];
+    assert.deepEqual([s.done, s.w, s.r], [true, 70, 4]);
+    assert.ok((await active()).rest, 'le repos part dès la fin de la série');
+    const easier = (await active()).items[0].sets[1].w;
+    assert.ok(easier < 70, 'quatre répétitions sous la fourchette : la suite est allégée');
+    for (let i = 0; i < 6; i++) await tap('[data-act="reps-more"]');
+    s = await active();
+    assert.equal(s.items[0].sets[0].r, 10);
+    assert.equal(s.items[0].sets[1].w, 70, 'le compte corrigé remet la charge des séries suivantes');
+    assert.equal(await page.getAttribute('#live', 'data-ground'), 'yellow', 'dix à 70 kg : un record');
+    assert.match(await page.innerText('.lv-before'), /60 kg × 8/);
+    await page.waitForTimeout(250); await shot('2-record');
+  });
+
+  await step('le repos : trois suites possibles, celle qu\'on touche est retenue', async () => {
+    await tap('[data-act="live-rest"]'); await phase('rest');
+    assert.equal(await page.locator('.lv-card').count(), 3);
+    assert.equal(await page.locator('.lv-card[aria-checked="true"]').count(), 1, 'une suite conseillée d\'office');
+    await tap('[data-choice="up"]');
+    assert.deepEqual((await active()).items[0].sets.slice(1).map(x => x.w), [72.5, 72.5]);
+    const before = (await active()).rest.until;
+    await tap('[data-act="live-rest-plus"]');
+    assert.equal((await active()).rest.until - before, 15000);
+    await page.waitForTimeout(200); await shot('3-repos');
+  });
+
+  await step('au rythme : la série se compte et se termine toute seule', async () => {
+    await tap('[data-act="live-ready"]'); await phase('load');
+    assert.equal((await active()).rest, null);
+    await tap('[data-act="live-settings"]');
+    await tap('#pace .option[data-v="fast"]'); await tap('#pace [data-act="ok"]');
+    const goal = (await active()).items[0].sets[1].r;
+    await tap('[data-act="live-go"]'); await phase('set');       // sans toucher l'écran : le compte à rebours suffit
+    await phase('result');
+    const s = (await active()).items[0].sets[1];
+    assert.deepEqual([s.done, s.w, s.r], [true, 72.5, goal]);
+  });
+
+  await step('app fermée pendant le repos : on reprend au même endroit', async () => {
+    await tap('[data-act="live-rest"]'); await phase('rest');
+    await page.waitForTimeout(250);
+    await page.reload();
+    await tap('[data-act="resume"]');
+    await phase('rest');
+    assert.equal(await page.locator('.lv-card').count(), 3);
+    await rate(5);
+    // La liste montre la même séance ; le plein écran ne s'impose plus une fois quitté.
+    await tap('[data-act="live-list"]');
+    assert.equal(await page.locator('#live').count(), 0);
+    assert.equal(await page.locator('[data-act="check"][aria-pressed="true"]').count(), 2);
+    assert.ok(await page.isVisible('#rest-dock'));
+    assert.equal(await page.evaluate(() => window.__carrure.state.live.on), false);
+    await tap('[data-act="minimize"]'); await tap('[data-act="resume"]');
+    assert.equal(await page.locator('#live').count(), 0);
+  });
+
+  await step('jusqu\'au bilan, d\'un exercice à l\'autre, sans rien vendre', async () => {
+    await tap('[data-act="live"]'); await phase('load');
+    await tap('[data-act="live-settings"]'); await tap('#pace .option[data-v="tap"]'); await tap('#pace [data-act="ok"]');
+    for (let guard = 0; guard < 12; guard++) {
+      await doSet(2);
+      const left = (await active()).items.flatMap(it => it.sets).filter(x => !x.done).length;
+      if (!left) break;
+      await tap('[data-act="live-rest"]'); await phase('rest');
+      const cur = (await active()).cur, other = await page.locator('.lv-upnext').count();
+      assert.equal(await page.evaluate(() => window.__carrure.sheetCount()), 0);
+      await tap('[data-act="live-ready"]'); await phase('load');
+      if (other) assert.equal((await active()).cur, cur + 1, 'on passe à l\'exercice annoncé');
+    }
+    await tap('[data-act="live-rest"]');                          // le même bouton termine la séance
+    await page.waitForSelector('#summary');
+    assert.equal(await page.locator('#live').count(), 0);
+    assert.equal(await page.locator('#pass').count(), 0);
+    const done = await page.evaluate(() => window.__carrure.state.history.at(-1).items.map(it => [it.exId, it.sets.length]));
+    assert.equal(done.length, 2);
+    assert.ok(done.every(([, n]) => n >= 2));
+  });
+
+  await ctx.close();
+}
+
 // L'iPhone Duo : mêmes écrans, autres formes. La page reconnaît l'écran à la taille de la fenêtre ; la charnière
 // et les marges sûres (connues de la seule app iPhone) sont données ici comme l'app les donnerait.
 //   fermé 466 × 678 · ouvert comme un livre 951 × 669 · ouvert en hauteur 669 × 951 · fermé en largeur 678 × 466
@@ -289,7 +430,7 @@ async function duo() {
     assert.ok((await box('.w-ex-head')).right <= fold && (await box('.sets')).left >= fold);
     assert.equal(await shownStyle('.w-board'), 'none', 'pas de tableau d\'affichage : l\'en-tête dit déjà tout');
     acts = await workoutActs();
-    assert.deepEqual(acts, ['add-exercise', 'add-set', 'check', 'end', 'how', 'minimize', 'next', 'prev', 'remove', 'remove-set', 'swap']);
+    assert.deepEqual(acts, ['add-exercise', 'add-set', 'check', 'end', 'how', 'live', 'minimize', 'next', 'prev', 'remove', 'remove-set', 'swap']);
     // Compte neuf : aucune charge connue. On en saisit une, comme au premier jour.
     const load = page.locator('#w-0-0');
     if (await load.count() && !(await load.inputValue())) { await load.fill('20'); await load.press('Tab'); }
@@ -382,14 +523,56 @@ async function duo() {
     assert.ok(head.bottom <= sets.top && head.width > 340 && sets.width > 340, 'l\'exercice au-dessus de ses séries, sur toute la largeur');
   });
 
+  await step('la série en plein écran, dans toutes les positions : tout à l\'écran, rien sur la pliure', async () => {
+    await page.evaluate(() => { window.__carrure.live.time.rate = 5; window.__carrure.state.live.pace = 'tap'; });
+    const poses = [
+      ['livre', 951, 669, { safe: [0, 0, 20, 0] }, 'x'],
+      ['table', 669, 951, { safe: [40, 0, 20, 0], hinge: { status: 'partial', angle: 100 } }, 'y'],
+      ['large', 678, 466, { safe: [0, 84, 20, 0] }, null],
+      ['ferme', 466, 678, { safe: [44, 0, 20, 0] }, null],
+      ['iphone', 390, 844, { safe: [59, 0, 34, 0] }, null]
+    ];
+    const check = async (name, w, h, right, axis, where) => {
+      if (axis) await offTheFold('#live', axis, `${name}, ${where}`);
+      for (const c of await controls('#live')) {
+        assert.ok(c.left >= -0.5 && c.top >= -0.5 && c.right <= w - right + 0.5 && c.bottom <= h + 0.5, `${name}, ${where} : « ${c.name} » sort de l'écran (${JSON.stringify(c)})`);
+      }
+      // Les cases de la scène ne se marchent pas dessus et restent à l'écran.
+      const slots = await page.evaluate(() => [...document.querySelectorAll('#live [data-slot]')].map(el => { const r = el.getBoundingClientRect(); return { n: el.dataset.slot, t: r.top, b: r.bottom, h: r.height }; }));
+      for (const s of slots) assert.ok(s.h > 18 && s.b <= h + 0.5, `${name}, ${where} : case ${s.n} (${JSON.stringify(s)})`);
+      if (keep) await shot(`live-${name}-${where}`);
+    };
+    const phase = want => page.waitForFunction(want => window.__carrure.live.phase() === want, want, { timeout: 8000 });
+    for (const [name, w, h, opts, axis] of poses) {
+      const right = opts.safe[1];
+      await pose(w, h, opts);
+      if (!(await page.locator('#live').count())) {
+        if (await page.locator('[data-act="live"]').count() === 0) await page.evaluate(async () => { const { state } = await import('/js/store.js'); state.active.items.forEach(it => it.sets.forEach(x => { x.done = false; })); state.active.cur = 0; state.active.rest = null; (await import('/js/ui/workout.js')).openWorkout(); });
+        await tap('[data-act="live"]');
+      }
+      await phase('load'); await check(name, w, h, right, axis, 'charge');
+      await tap('[data-act="live-go"]'); await phase('ready'); await check(name, w, h, right, axis, 'en place');
+      await tap('.lv-stage'); await phase('set'); await page.waitForTimeout(60); await tap('.lv-stage'); await check(name, w, h, right, axis, 'série');
+      await tap('[data-act="live-end"]'); await phase('result'); await check(name, w, h, right, axis, 'résultat');
+      await tap('[data-act="live-rest"]');
+      if (await page.evaluate(() => !!window.__carrure.state.active.rest)) { await phase('rest'); await check(name, w, h, right, axis, 'repos'); await tap('[data-act="live-ready"]'); }
+      await phase('load');
+    }
+    // Plier ou tourner l'appareil en pleine série ne la recommence pas.
+    await tap('[data-act="live-go"]'); await tap('.lv-stage'); await phase('set'); await page.waitForTimeout(60);
+    await tap('.lv-stage'); await page.waitForTimeout(80); await tap('.lv-stage');
+    await pose(951, 669);
+    assert.equal(await page.getAttribute('#live', 'data-count'), '2');
+    assert.equal(await page.evaluate(() => window.__carrure.live.phase()), 'set');
+    await tap('[data-act="live-list"]');
+  });
+
   await ctx.close();
 }
 
-try {
-  await run('fr', 'light');
-  await run('en', 'dark');
-  await duo();
-} catch (e) { failed = e; }
+// Chaque parcours a son propre navigateur vierge : ils peuvent avancer en même temps.
+const results = await Promise.allSettled([run('fr', 'light'), run('en', 'dark'), live('fr'), live('en'), duo()]);
+failed = results.find(r => r.status === 'rejected')?.reason ?? null;
 
 await browser.close();
 server.close();

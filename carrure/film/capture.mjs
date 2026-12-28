@@ -1,21 +1,22 @@
 // Captures de la vraie app pour le film : mêmes écrans, mêmes données qu'un utilisateur après huit semaines.
 //   node film/capture.mjs                          → film/shots/*.png et film/shots/meta.json (390 × 844, pour le film et le site)
+//   LOCALE=en-US CLOCK=2026-12-26T10:00 OUT=film/shots-en node film/capture.mjs   → les mêmes en anglais (film portrait)
 //   SIZE=430x932 OUT=store/shots node film/capture.mjs   → captures 1290 × 2796 pour la fiche App Store
 // L'historique est fabriqué ici (charges qui montent un peu chaque semaine) ; tout le reste est l'app telle quelle.
 
 import { createRequire } from 'node:module';
-import { mkdir, writeFile, rm } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { serve } from '../scripts/serve.mjs';
 import { fakeBridge, priceFor, seedHistory } from './seed.mjs';
+import { liveShots } from './live-shots.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const [VW, VH] = (process.env.SIZE || '390x844').split('x').map(Number);
 const out = process.env.OUT ? fileURLToPath(new URL(`../${process.env.OUT}/`, import.meta.url)) : fileURLToPath(new URL('./shots/', import.meta.url));
-await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
 
-const PORT = 8797;
+const PORT = +(process.env.PORT || 8797);
 const server = await serve(PORT);
 const browser = await chromium.launch();
 const context = await browser.newContext({
@@ -25,6 +26,8 @@ const context = await browser.newContext({
 // (Pass disponible, 4,99 €). C'est la seule chose mise en scène ; aucun achat n'est simulé.
 await context.addInitScript(fakeBridge, priceFor(process.env.LOCALE));
 const page = await context.newPage();
+// Le film compte 32 séances : c'est l'historique d'un samedi. CLOCK=2026-12-26T10:00 rejoue ce jour-là.
+if (process.env.CLOCK) await page.clock.install({ time: new Date(process.env.CLOCK) });
 const problems = [];
 page.on('console', m => { if (m.type() === 'error') problems.push(m.text()); });
 page.on('pageerror', e => problems.push('page : ' + e.message));
@@ -90,6 +93,7 @@ for (let i = 0; i < 3; i++) {
 }
 await page.waitForTimeout(1100);                      // le chrono de repos a tourné : 1:59
 await page.screenshot({ path: `${out}w4.png` });
+await liveShots(page, name => page.screenshot({ path: `${out}${name}.png` }));
 await page.evaluate(async () => { const store = await import('/js/store.js'); store.update(s => { s.active = null; }); store.flush(); });
 await page.reload();
 await page.waitForSelector('#tabs');

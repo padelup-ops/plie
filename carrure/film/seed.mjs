@@ -13,7 +13,8 @@ export function fakeBridge(price) {
   };
 }
 
-export const priceFor = locale => ((locale || 'fr-FR').startsWith('fr') ? '4,99 €' : '€4.99');
+// Le prix de l'App Store du pays (3,99 $ aux États-Unis).
+export const priceFor = locale => ((locale || 'fr-FR').startsWith('fr') ? '4,99 €' : locale === 'en-US' ? '$3.99' : '€4.99');
 
 // Huit semaines d'entraînement, quatre séances par semaine, jusqu'à hier : des charges qui montent un peu chaque semaine.
 export const seedHistory = async () => {
