@@ -9,3 +9,5 @@ foldboard/tools/grip/logs/
 
 foldboard/Vendor/
 somewho/site/dist/
+# Local secrets written by `elevenlabs onboard`
+/.env
