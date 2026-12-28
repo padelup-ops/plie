@@ -333,6 +333,20 @@ except (OSError, ValueError, KeyError):
 
 RELEASE_NOTES = {
     "1.0.3": WHATS_NEW_103,
+    "1.0.41": {
+        "en-US": "• The thank-you price for Foldly+ has ended, so its message is gone from the app. Thank you to everyone who took part!\n• Also in the latest update: a fold is no longer counted at night while your Duo is open, locked and charging.",
+        "fr-FR": "• Le prix de remerciement de Foldly+ est terminé : son message disparaît de l'app. Merci à tous ceux qui en ont profité !\n• Aussi dans la dernière mise à jour : plus de pli compté la nuit quand ton Duo est ouvert, verrouillé et en charge.",
+        "de-DE": "• Der Dankeschön-Preis für Foldly+ ist beendet, der Hinweis ist aus der App verschwunden. Danke an alle, die mitgemacht haben!\n• Ebenfalls im letzten Update: Nachts wird keine Faltung mehr gezählt, wenn dein Duo offen, gesperrt und am Ladegerät ist.",
+        "es-ES": "• El precio de agradecimiento de Foldly+ ha terminado y su mensaje ya no aparece en la app. ¡Gracias a quienes lo aprovecharon!\n• También en la última actualización: ya no se cuenta un pliegue por la noche con el Duo abierto, bloqueado y cargando.",
+        "it": "• Il prezzo di ringraziamento di Foldly+ è terminato e il messaggio non appare più nell'app. Grazie a chi ne ha approfittato!\n• Anche nell'ultimo aggiornamento: di notte non viene più contata una chiusura con il Duo aperto, bloccato e in carica.",
+        "pt-BR": "• O preço de agradecimento do Foldly+ terminou, e o aviso saiu do app. Obrigado a quem aproveitou!\n• Também na última atualização: nenhuma dobra é contada à noite com o Duo aberto, bloqueado e carregando.",
+        "nl-NL": "• De bedankprijs voor Foldly+ is voorbij, dus de melding is uit de app verdwenen. Bedankt aan iedereen die meedeed!\n• Ook in de laatste update: 's nachts wordt geen vouw meer geteld terwijl je Duo open, vergrendeld en aan de lader is.",
+        "ja": "• Foldly+の感謝価格は終了したため、アプリ内のお知らせを削除しました。ご利用いただいた皆さま、ありがとうございました！\n• 前回のアップデート：夜間、Duoを開いたままロックして充電しているときに、折りたたみが数えられることはなくなりました。",
+        "ko": "• Foldly+ 감사 가격이 종료되어 앱에서 안내를 없앴습니다. 함께해 주신 모든 분께 감사드립니다!\n• 지난 업데이트: 밤에 Duo를 펼친 채 잠그고 충전하는 동안 더 이상 접은 횟수가 늘어나지 않습니다.",
+        "zh-Hans": "• Foldly+ 感谢价已结束，应用内的相关提示已移除。感谢每一位参与的朋友！\n• 上次更新还包括：夜间 Duo 展开、锁定并充电时，不再误计折叠。",
+        "zh-Hant": "• Foldly+ 感謝價已結束，App 內的相關提示已移除。感謝每一位參與的朋友！\n• 上次更新還包括：夜間 Duo 展開、鎖定並充電時，不再誤計摺疊。",
+        "ru": "• Специальная цена на Foldly+ больше не действует, и сообщение о ней убрано из приложения. Спасибо всем, кто воспользовался!\n• Также в последнем обновлении: ночью складывание больше не засчитывается, если Duo открыт, заблокирован и заряжается.",
+    },
     "1.0.40": {
         "en-US": "• Fixed: a fold could be counted at night while your Duo was open, locked and charging, even though nobody touched it. Thank you to everyone who reported it!",
         "fr-FR": "• Corrigé : un pli pouvait être compté la nuit alors que ton Duo était ouvert, verrouillé et en charge, sans que personne n'y touche. Merci à ceux qui l'ont signalé !",
@@ -858,7 +872,7 @@ if NEW_VERSION:
             new_vid = ev["id"]
         else:
             r = step(f"version {NEW_VERSION} créée", call("POST", "/v1/appStoreVersions", {"data": {"type": "appStoreVersions",
-                     "attributes": {"platform": "IOS", "versionString": NEW_VERSION, "releaseType": "MANUAL" if BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.0.32", "1.0.33", "1.0.34", "1.0.35", "1.0.36", "1.0.37", "1.0.38", "1.0.39", "1.0.40", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"},
+                     "attributes": {"platform": "IOS", "versionString": NEW_VERSION, "releaseType": "MANUAL" if BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.0.32", "1.0.33", "1.0.34", "1.0.35", "1.0.36", "1.0.37", "1.0.38", "1.0.39", "1.0.40", "1.0.41", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"},
                      "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}}))
             new_vid = r.get("data", {}).get("id")
     # Les numéros de version se recoupent entre les apps : chaque app a ses propres notes quand il le faut.
@@ -908,7 +922,7 @@ if origamo:
             owner = c.split(" ", 1)[1] if c[:4].isdigit() and " " in c else c
             break
 step(f"copyright « 2026 {owner} » et sortie dès l'accord d'Apple", call("PATCH", f"/v1/appStoreVersions/{vid}", {"data": {
-    "type": "appStoreVersions", "id": vid, "attributes": {"copyright": f"2026 {owner}", "releaseType": "MANUAL" if NEW_VERSION and BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.0.32", "1.0.33", "1.0.34", "1.0.35", "1.0.36", "1.0.37", "1.0.38", "1.0.39", "1.0.40", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"}}}))
+    "type": "appStoreVersions", "id": vid, "attributes": {"copyright": f"2026 {owner}", "releaseType": "MANUAL" if NEW_VERSION and BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.0.32", "1.0.33", "1.0.34", "1.0.35", "1.0.36", "1.0.37", "1.0.38", "1.0.39", "1.0.40", "1.0.41", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"}}}))
 
 # Coordonnées pour la vérification : celles déjà données pour la bêta
 contact = call("GET", f"/v1/apps/{app_id}/betaAppReviewDetail").get("data", {}).get("attributes", {})

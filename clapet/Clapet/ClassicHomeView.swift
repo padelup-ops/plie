@@ -74,7 +74,6 @@ struct ClassicHomeView: View {
     @State private var nudgeHidden = false
     @State private var giftHidden = false
     @State private var thanksHidden = false
-    @State private var newYearHidden = false
     @State private var importHidden = false
     @State private var updateHidden = false
     @Environment(\.openURL) private var openURL
@@ -165,14 +164,7 @@ struct ClassicHomeView: View {
                             }
                         }
                     }
-                    if !newYearHidden && NewYearOffer.shouldShow {
-                        ClassicCard {
-                            NewYearCard(hasPlus: store.hasPlus, price: store.price) { plusReason = .offer } onHide: {
-                                NewYearOffer.hide()
-                                withAnimation { newYearHidden = true }
-                            }
-                        }
-                    } else if !thanksHidden && Thanks10000.shouldShow {
+                    if !thanksHidden && Thanks10000.shouldShow {
                         ClassicCard {
                             Thanks10000Card {
                                 Thanks10000.hide()
