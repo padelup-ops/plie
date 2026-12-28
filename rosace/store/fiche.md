@@ -46,8 +46,14 @@ serveur, ni mesure d'audience ; tout est écrit dans un fichier du téléphone (
 
 | Champ | Valeur |
 | --- | --- |
-| Adresse de la politique de confidentialité | la page `confidentialite` du site de `rosace/site` (voir le compte rendu de la session) |
-| Adresse d'assistance | la page d'accueil du même site |
+| Adresse de la politique de confidentialité | `https://rosace-app.netlify.app/fr/privacy.html` (anglais : `/en/privacy.html`, japonais : `/ja/privacy.html`) |
+| Adresse d'assistance | `https://rosace-app.netlify.app/fr/` (anglais : `/en/`, japonais : `/ja/`) |
+
+Les pages sont celles de `rosace/site`, déposées sur Netlify (projet `rosace-app`). **À faire une fois** : le projet
+a été créé avec la protection par connexion du compte Netlify (« Team login »), donc les pages demandent encore de
+se connecter. Pour les ouvrir à tous : Netlify › projet `rosace-app` › Project configuration › Access & security ›
+Visitor access › Site protection › « No protection ». Tant que ce n'est pas fait, `tools/links.py` n'écrit pas ces
+adresses dans la fiche (il vérifie d'abord que la page répond) et Apple refuserait l'app à l'examen.
 
 Autorisations demandées par l'app, toutes facultatives :
 
@@ -209,16 +215,26 @@ No ads, no analytics, no data collected.
 
 ## 8. Captures d'écran
 
-Les affiches sont dans `rosace/store/fr`, `en` et `ja` (faites par `rosace/store/make.mjs` à partir de vraies
-captures de l'app sur le simulateur iPhone Duo, avec les seules données d'exemple, fictives) :
+Les affiches sont faites par `rosace/store/make.mjs` à partir de vraies captures de l'app sur le simulateur, avec
+les seules données d'exemple (une famille inventée). `rosace/tools/captures.py` les envoie dans la fiche, par
+langue, une fois qu'elle existe.
 
-1. `01-ferme` : tout l'écran, même fermé, jusqu'au bord de l'appareil photo.
-2. `02-rosace` : à une main, avec le bouton rond et le pavé virtuel.
-3. `03-ouvert` : ouvert, la liste et le détail sur deux volets.
-4. `04-liste` : depuis la liste, l'itinéraire, le lien et le billet en un toucher.
+**iPhone 6,7 pouces** (1290 × 2796), dans `rosace/store/fr`, `en` et `ja` :
 
-Apple affiche le badge « Optimisé pour iPhone Duo » aux apps qui envoient des captures Duo. Prévois aussi le jeu
-iPhone 6,9 pouces (mêmes affiches, cadrées en 1320 × 2868).
+1. `01-accueil` : la journée d'un coup d'œil.
+2. `02-rosace` : tout part du bouton rond.
+3. `03-mois` : le mois entier, une couleur par tag.
+4. `04-liste` : itinéraire, lien, billet en un geste.
+5. `05-detail` : tout le rendez-vous sur une page.
+
+**iPhone Duo** (2007 × 2853), dans `rosace/store/fr/duo`, `en/duo` et `ja/duo` :
+
+1. `01-ferme` : plein écran, même fermé, jusqu'au bord de l'appareil photo.
+2. `02-pouce` : d'un seul pouce, avec la rosace et le pavé virtuel.
+3. `03-ouvert` : ouvert, la liste et le détail côte à côte.
+4. `04-liste` : depuis la liste, l'itinéraire, le lien et le billet en un geste.
+
+Apple affiche le badge « Optimisé pour iPhone Duo » aux apps qui envoient des captures Duo.
 
 ## 9. TestFlight
 

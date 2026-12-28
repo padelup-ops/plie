@@ -1,0 +1,58 @@
+# Rosace : le film de lancement
+
+24 secondes, 1920 × 1080, 60 images par seconde, avec musique et sons. Le film fini : `out/rosace-film.mp4`
+(et `out/rosace-film-en.mp4`, `out/rosace-film-ja.mp4` pour l'anglais et le japonais).
+
+## L'idée
+
+Le bouton rond bleu **est** l'app. Il attire à lui les mots épars (rendez-vous, tâches, notes, trajets, billets :
+« Tout au même endroit. »), se pose dans le coin du téléphone et allume l'écran, ouvre la rosace puis le pavé
+virtuel, reste en place quand l'appareil se déplie, et finit en « o » du nom : « Tout sous le pouce. »
+
+Les quatre moments suivent ce que l'app fait sur un iPhone Duo :
+
+1. **Fermé, plein écran** : le mois occupe tout l'écran extérieur, jusqu'au bord de l'appareil photo.
+2. **Une main suffit** : un appui ouvre la rosace, un second le pavé virtuel, dont le pointeur va toucher
+   « Liste » tout en haut.
+3. **Depuis la liste, un seul geste** : « Itinéraire », « Lien », puis le billet ouvert depuis sa vignette.
+4. **Ouvert, deux volets** : un appui sur un rendez-vous, son détail s'ouvre à droite.
+
+## Refaire le film
+
+```sh
+python rosace/film/prepare.py <dossier des captures>      # captures du flux « Rosace - captures »
+CINETIC=/chemin/vers/cinetic/skills/cinetic-studio/scripts rosace/film/build.sh          # français
+CINETIC=… rosace/film/build.sh fr en ja                                                   # les trois langues
+```
+
+Il faut Python avec NumPy, SciPy, Pillow, OpenCV et Playwright, FFmpeg, et les polices Inter, Inter Display et
+Noto Sans JP installées sur la machine. `index.html` s'ouvre aussi dans un navigateur (servi en local) pour lire
+le film et le parcourir image par image ; `?lang=en` ou `?lang=ja` change la langue.
+
+| Fichier | Rôle |
+| --- | --- |
+| `film.js` | l'image : chaque image est calculée à partir de son numéro (`T` donne tous les instants) |
+| `sound.py` | la bande-son, synthétisée ; ses instants reprennent ceux de `T` |
+| `edit.json`, `cues.json` | le plan de montage et les points de synchronisation, pour le contrôle |
+| `prepare.py` | réduit les captures et mesure dans l'image la place des boutons (`shots/geo.js`) |
+| `shots/fr`, `shots/en`, `shots/ja` | les captures de l'app, par langue |
+| `index-en.html`, `index-ja.html` | la même page, dans une autre langue, pour le rendu |
+| `build.sh` | image, son, contrôle, version légère et image d'attente (dans `out/`) |
+
+## Ce qui est vrai, ce qui est redessiné
+
+- **Les écrans sont ceux de la vraie app**, capturés sur le simulateur de l'iPhone Duo (fermé, puis ouvert)
+  avec les données d'exemple de l'app (une famille inventée). Aucun contenu de tiers, aucun compte.
+- **Dessinés par-dessus les captures** : le doigt et ses ondes, le pointeur du pavé virtuel (la capture du
+  pavé le montre immobile ; il est effacé puis redessiné en mouvement), la teinte du secteur survolé, les ondes
+  autour de l'appareil photo et des boutons « Itinéraire » et « Lien », la lentille de l'appareil photo.
+- **Les passages d'un écran à l'autre** (la rosace qui sort du bouton, le pavé qui monte, le billet qui
+  s'ouvre depuis sa vignette, le détail qui apparaît) sont des fondus entre deux captures : l'app enchaîne
+  ces écrans, mais son animation exacte n'est pas filmée.
+- **Le boîtier et le dépliage** sont un dessin : un rectangle noir arrondi, pas une photo d'iPhone Duo.
+
+## Crédits
+
+- Méthode et outils de rendu, de mixage et de contrôle : Cinetic Studio (licence MIT).
+- Polices : Inter, Inter Display et Noto Sans JP (licence OFL).
+- Musique et sons : écrits et synthétisés pour ce film par `sound.py`. Aucun enregistrement, aucun échantillon.
