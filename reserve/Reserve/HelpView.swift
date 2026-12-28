@@ -25,8 +25,9 @@ struct HelpView: View {
             Section {
                 Link("Ouvrir autoentrepreneur.urssaf.fr", destination: Copy.urssaf)
             } footer: {
-                Text(Copy.disclaimer)
+                Text(Copy.disclaimer).foregroundStyle(Theme.secondary)
             }
+            .listRowBackground(Theme.card)
         }
         .scrollContentBackground(.hidden)
         .background(Theme.background)
@@ -45,5 +46,6 @@ struct HelpView: View {
             .padding(.vertical, 4)
             .accessibilityElement(children: .combine)
         }
+        .listRowBackground(Theme.card)
     }
 }

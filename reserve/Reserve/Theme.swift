@@ -154,6 +154,16 @@ struct Breakdown: View {
     }
 }
 
+/// L'intitulé d'un groupe de lignes, plus lisible que le gris du système.
+struct SectionTitle: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.secondary).textCase(nil)
+    }
+}
+
 struct Disclaimer: View {
     var body: some View {
         Text(Copy.disclaimer)

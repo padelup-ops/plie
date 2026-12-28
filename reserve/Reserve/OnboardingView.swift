@@ -52,16 +52,16 @@ struct OnboardingView: View {
     private var header: some View {
         let index = pages.firstIndex(of: page) ?? 0
         return HStack(spacing: 12) {
-            Button("Retour", systemImage: "chevron.left") { page = pages[max(0, index - 1)] }
-                .labelStyle(.iconOnly)
-                .font(.headline)
-                .frame(width: 44, height: 44)
+            Button { page = pages[max(0, index - 1)] } label: {
+                Image(systemName: "chevron.left").font(.headline).frame(width: 48, height: 48).contentShape(Rectangle())
+            }
+                .accessibilityLabel("Retour")
                 .opacity(index == 0 ? 0 : 1)
                 .disabled(index == 0)
                 .accessibilityHidden(index == 0)
             ProgressView(value: Double(index + 1), total: Double(pages.count))
                 .accessibilityLabel("Question \(index + 1) sur \(pages.count)")
-            Color.clear.frame(width: 44, height: 44)
+            Color.clear.frame(width: 48, height: 48)
         }
         .padding(.horizontal, 8)
     }
@@ -126,10 +126,13 @@ struct OnboardingView: View {
         }
         if draft.activity == .artisan {
             Card {
+                Text("Ton département").font(.headline)
                 Picker("Ton département", selection: $draft.craftRegion) {
                     ForEach(CraftRegion.allCases, id: \.self) { Text($0.name).tag($0) }
                 }
                 .pickerStyle(.menu)
+                .labelsHidden()
+                .padding(.leading, -12)
                 Text("Le taux est plus élevé en Alsace et en Moselle.")
                     .font(.footnote).foregroundStyle(Theme.secondary)
             }

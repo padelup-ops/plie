@@ -15,6 +15,7 @@ enum Demo {
     #endif
 
     static var opensEditor: Bool { screen == "saisie" || screen == "saisie-mixte" }
+    static var showsBottom: Bool { screen?.hasPrefix("seuils") ?? false }
     static var typedAmount: String? { opensEditor ? "1000" : nil }
 
     #if DEBUG
@@ -68,7 +69,7 @@ enum Demo {
         switch screen {
         case "vide", "historique-vide", "accueil-activite", "accueil-creation", "accueil-taxe":
             break
-        case "mixte", "saisie-mixte", "reglages-mixte":
+        case "mixte", "seuils-mixte", "saisie-mixte", "reglages-mixte":
             preferences.isMixed = true
             preferences.profile = Profile(activity: .artisan, creation: Day(2025, 3, 10), frequency: .quarterly, craftRegion: .alsace)
             add(14_800, 3, 18, "Rénovation cuisine", .artisan)

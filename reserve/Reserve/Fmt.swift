@@ -15,6 +15,11 @@ enum Fmt {
         amount.decimal.formatted(.number.locale(locale).grouping(.never).precision(.fractionLength(amount.cents % 100 == 0 ? 0 : 2)))
     }
 
+    /// Le total à déclarer. Sans encaissement, on ne dit pas « 0 € » : l'utilisateur a pu encaisser sans le noter ici.
+    static func turnover(_ amounts: [Activity: Money]) -> String {
+        amounts.isEmpty ? "Rien de noté" : euros(amounts.values.reduce(.zero, +))
+    }
+
     static func percent(_ rate: Rate) -> String {
         rate.percent.formatted(.number.locale(locale).precision(.fractionLength(0...3))) + " %"
     }
@@ -109,7 +114,7 @@ extension Frequency {
 extension CraftRegion {
     var name: String {
         switch self {
-        case .france: return "Autre département"
+        case .france: return "Hors Alsace-Moselle"
         case .alsace: return "Alsace (67, 68)"
         case .moselle: return "Moselle (57)"
         }

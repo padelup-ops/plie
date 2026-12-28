@@ -15,13 +15,15 @@ struct SettingsView: View {
                 Section {
                     Toggle("Mode mixte", isOn: $preferences.isMixed)
                 } footer: {
-                    Text("Tu as plusieurs activités ? Choisis le type à chaque encaissement.")
+                    Text("Tu as plusieurs activités ? Choisis le type à chaque encaissement.").foregroundStyle(Theme.secondary)
                 }
+                .listRowBackground(Theme.card)
                 aboutSection
             }
             .scrollContentBackground(.hidden)
             .background(Theme.background)
             .navigationTitle("Réglages")
+            .toolbarTitleDisplayMode(.inlineLarge)
         }
     }
 
@@ -29,16 +31,11 @@ struct SettingsView: View {
 
     private func activitySection(_ profile: Binding<Profile>) -> some View {
         Section {
-            Picker("Activité", selection: profile.activity) {
-                ForEach(Activity.allCases, id: \.self) { activity in
-                    VStack(alignment: .leading) {
-                        Text(activity.name)
-                        Text(activity.examples).font(.footnote).foregroundStyle(Theme.secondary)
-                    }
-                    .tag(activity)
-                }
+            NavigationLink {
+                ActivityPicker(selection: profile.activity)
+            } label: {
+                LabeledContent("Activité", value: profile.wrappedValue.activity.name)
             }
-            .pickerStyle(.navigationLink)
 
             Toggle("Créée avant \(String(Copy.firstYear))", isOn: Binding(
                 get: { profile.wrappedValue.creation == nil },
@@ -54,10 +51,11 @@ struct SettingsView: View {
                 ForEach(Frequency.allCases, id: \.self) { Text($0.name).tag($0) }
             }
         } header: {
-            Text("Ton activité")
+            SectionTitle("Ton activité")
         } footer: {
-            Text("Un changement recalcule tous tes encaissements.")
+            Text("Un changement recalcule tous tes encaissements.").foregroundStyle(Theme.secondary)
         }
+        .listRowBackground(Theme.card)
     }
 
     // MARK: Cotisations et impôt
@@ -67,7 +65,7 @@ struct SettingsView: View {
             if profile.wrappedValue.creation != nil { Toggle("ACRE", isOn: profile.hasAcre) }
             Toggle("Versement libératoire", isOn: profile.paysIncomeTaxAtSource)
         } header: {
-            Text("Cotisations et impôt")
+            SectionTitle("Cotisations et impôt")
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
                 if let last = preferences.engine.acreLastDay {
@@ -77,7 +75,9 @@ struct SettingsView: View {
                      ? "Ton impôt sur le revenu est compté avec tes cotisations."
                      : "Sans versement libératoire, l'impôt sur le revenu n'est pas compté.")
             }
+            .foregroundStyle(Theme.secondary)
         }
+        .listRowBackground(Theme.card)
     }
 
     // MARK: Taxe de chambre consulaire
@@ -90,13 +90,13 @@ struct SettingsView: View {
                 ForEach(ConsularTaxAnswer.allCases, id: \.self) { Text($0.name).tag($0) }
             }
             if profile.wrappedValue.activity == .artisan || preferences.isMixed {
-                Picker("Artisan installé en", selection: profile.craftRegion) {
+                Picker("Département de l'artisan", selection: profile.craftRegion) {
                     ForEach(CraftRegion.allCases, id: \.self) { Text($0.name).tag($0) }
                 }
                 Toggle("Artisan inscrit aussi à la CCI", isOn: profile.craftAlsoInCCI)
             }
         } header: {
-            Text("Taxe de chambre consulaire")
+            SectionTitle("Taxe de chambre consulaire")
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
                 Text(Copy.consularHelp)
@@ -106,7 +106,9 @@ struct SettingsView: View {
                     Text(Copy.consularUnknown)
                 }
             }
+            .foregroundStyle(Theme.secondary)
         }
+        .listRowBackground(Theme.card)
     }
 
     // MARK: À propos
@@ -120,7 +122,7 @@ struct SettingsView: View {
             }
             LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
         } header: {
-            Text("À propos")
+            SectionTitle("À propos")
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
                 if table.validFrom.year < today.year {
@@ -129,6 +131,40 @@ struct SettingsView: View {
                 Text(Copy.disclaimer)
                 Text("Tes données restent sur ton iPhone. Réserve n'a ni compte, ni serveur.")
             }
+            .foregroundStyle(Theme.secondary)
         }
+        .listRowBackground(Theme.card)
+    }
+}
+
+/// Le choix de l'activité, avec des exemples pour s'y retrouver.
+private struct ActivityPicker: View {
+    @Binding var selection: Activity
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        List(Activity.allCases, id: \.self) { activity in
+            Button {
+                selection = activity
+                dismiss()
+            } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(activity.name)
+                        Text(activity.examples).font(.footnote).foregroundStyle(Theme.secondary)
+                    }
+                    Spacer()
+                    if activity == selection { Image(systemName: "checkmark").foregroundStyle(Theme.accent) }
+                }
+                .foregroundStyle(Color.primary)
+                .contentShape(Rectangle())
+            }
+            .accessibilityAddTraits(activity == selection ? .isSelected : [])
+            .listRowBackground(Theme.card)
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.background)
+        .navigationTitle("Activité")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

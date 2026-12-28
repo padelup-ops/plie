@@ -24,12 +24,27 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v5
+        with:
+          sparse-checkout: reserve
       - name: Choisir Xcode 27.1
         run: |
           XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
           sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
           xcodebuild -version
           mkdir -p sortie
+      - name: Démarrer un iPhone pendant la compilation
+        run: |
+          PICK=$(xcrun simctl list -j runtimes | python3 -c "
+          import json, re, sys
+          for r in reversed([r for r in json.load(sys.stdin)['runtimes'] if r.get('platform') == 'iOS' and r.get('isAvailable')]):
+              found = [d for d in r.get('supportedDeviceTypes', []) if re.fullmatch(r'iPhone \d+ Pro', d['name'])]
+              if found:
+                  best = max(found, key=lambda d: int(re.search(r'\d+', d['name'])[0]))
+                  print(r['identifier'], best['identifier']); break")
+          UDID=$(xcrun simctl create "Reserve" "${PICK#* }" "${PICK% *}")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          echo "$PICK" | tee sortie/simulateur.txt
       - name: Tests du moteur
         run: |
           set -o pipefail
@@ -43,23 +58,11 @@ jobs:
             -IDEBuildingContinueBuildingAfterErrors=YES > build.log 2>&1 || true
           grep -E "(error|warning):" build.log | grep -E "error:|reserve/" | sed "s#$PWD/##" | sort -u | cut -c1-400 | tee sortie/compilation.txt
           grep -q "TEST BUILD SUCCEEDED" build.log || { tail -30 build.log; exit 1; }
-      - name: Préparer un iPhone
-        run: |
-          PICK=$(xcrun simctl list -j runtimes | python3 -c "
-          import json, re, sys
-          for r in reversed([r for r in json.load(sys.stdin)['runtimes'] if r.get('platform') == 'iOS' and r.get('isAvailable')]):
-              found = [d for d in r.get('supportedDeviceTypes', []) if re.fullmatch(r'iPhone \d+ Pro', d['name'])]
-              if found:
-                  best = max(found, key=lambda d: int(re.search(r'\d+', d['name'])[0]))
-                  print(r['identifier'], best['identifier']); break")
-          UDID=$(xcrun simctl create "Reserve" "${PICK#* }" "${PICK% *}")
-          echo "UDID=$UDID" >> "$GITHUB_ENV"
-          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b > /dev/null
-          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100
-          echo "$PICK" | tee sortie/simulateur.txt
       - name: Essais des gestes dans l'app
         run: |
           set -o pipefail
+          xcrun simctl bootstatus "$UDID" -b > /dev/null
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100
           xcodebuild test-without-building -project reserve/Reserve.xcodeproj -scheme Reserve -destination "id=$UDID" \
             -derivedDataPath build -parallel-testing-enabled NO -resultBundlePath essais.xcresult 2>&1 \
             | tee sortie/essais.txt | grep -E "error:|AUDIT|Test Case.*(passed|failed)|Executed"
@@ -75,7 +78,7 @@ jobs:
             xcrun simctl io "$UDID" screenshot "sortie/$1-$2.png" > /dev/null 2>&1
           }
           shoot chauffe accueil; rm -f sortie/chauffe-accueil.png
-          for S in accueil vide mois-vide debut mixte saisie saisie-mixte historique historique-vide reglages reglages-mixte \
+          for S in accueil vide mois-vide debut mixte seuils seuils-mixte saisie saisie-mixte historique historique-vide reglages reglages-mixte \
                    accueil-activite accueil-creation accueil-taxe; do shoot clair $S; done
           xcrun simctl ui "$UDID" appearance dark
           for S in accueil saisie historique accueil-activite; do shoot sombre $S; done
@@ -83,6 +86,7 @@ jobs:
           xcrun simctl ui "$UDID" content_size accessibility-large
           for S in accueil saisie historique; do shoot grand $S; done
       - name: Compiler pour un vrai iPhone
+        if: ${{ !cancelled() }}
         run: |
           xcodebuild build -project reserve/Reserve.xcodeproj -scheme Reserve -configuration Release \
             -destination "generic/platform=iOS" -derivedDataPath build-iphone CODE_SIGNING_ALLOWED=NO > iphone.log 2>&1 || true

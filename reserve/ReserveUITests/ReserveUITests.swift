@@ -15,7 +15,7 @@ final class ReserveUITests: XCTestCase {
     }
 
     private func answer(_ text: String, file: StaticString = #filePath, line: UInt = #line) {
-        let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch
+        let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch   // « titre, détail »
         XCTAssertTrue(button.waitForExistence(timeout: 5), "réponse « \(text) »", file: file, line: line)
         if !button.isHittable { app.swipeUp() }
         button.tap()
@@ -76,7 +76,7 @@ final class ReserveUITests: XCTestCase {
         let field = app.textFields["montant"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
-        field.typeText("0")   // 1000 devient 10000
+        field.typeText("10000")   // l'ancien montant est sélectionné : il est remplacé
         app.buttons["enregistrer"].tap()
         XCTAssertTrue(label(any("trimestre")).contains("10 000 €"), label(any("trimestre")))
 

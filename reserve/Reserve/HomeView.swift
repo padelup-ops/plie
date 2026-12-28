@@ -27,8 +27,10 @@ struct HomeView: View {
                 .padding(16)
                 .frame(maxWidth: .infinity)
             }
+            .defaultScrollAnchor(Demo.showsBottom ? .bottom : nil)
             .background(Theme.background)
             .navigationTitle(Fmt.monthAndYear(today).capitalizedFirst)
+            .toolbarTitleDisplayMode(.inlineLarge)
             .safeAreaInset(edge: .bottom) {
                 Button { isAdding = true } label: {
                     Label("Encaissement", systemImage: "plus").frame(maxWidth: .infinity)
@@ -101,7 +103,7 @@ private struct WelcomeCard: View {
         let split = engine.split(Receipt(amount: Money(euros: 1000), day: today, activity: engine.profile.activity))
         Card {
             Text("Exemple avec ton activité").font(.subheadline).foregroundStyle(Theme.secondary)
-            PromiseText(split: split)
+            PromiseText(split: split, start: "Sur")
                 .font(.system(.title2, design: .rounded, weight: .semibold))
                 .fixedSize(horizontal: false, vertical: true)
             SplitBar(split: split)
@@ -116,11 +118,13 @@ private struct WelcomeCard: View {
 /// « Sur ces 1 000 €, mets 258 € de côté, il te reste 742 € vraiment à toi. »
 struct PromiseText: View {
     let split: Split
+    /// « Sur ces » pour un encaissement réel, « Sur » pour un exemple.
+    let start: String
 
     var body: some View {
         let aside = Text(Fmt.euros(split.setAside)).foregroundStyle(Theme.aside)
         let yours = Text(Fmt.euros(split.yours)).foregroundStyle(Theme.yours)
-        Text("Sur ces \(Fmt.euros(split.amount)), mets \(aside) de côté, il te reste \(yours) vraiment à toi.")
+        Text("\(start) \(Fmt.euros(split.amount)), mets \(aside) de côté, il te reste \(yours) vraiment à toi.")
     }
 }
 
@@ -133,7 +137,7 @@ private struct DeadlineCard: View {
     var body: some View {
         let period = engine.nextDeclaration(from: today)
         let days = today.days(until: period.due)
-        let turnover = engine.turnover(receipts, in: period).values.reduce(.zero, +)
+        let turnover = engine.turnover(receipts, in: period)
         Card {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Prochaine déclaration").font(.subheadline).foregroundStyle(Theme.secondary)
@@ -144,7 +148,7 @@ private struct DeadlineCard: View {
             }
             .accessibilityElement(children: .combine)
             Divider()
-            ValueRow(value: Fmt.euros(turnover), bold: true) {
+            ValueRow(value: Fmt.turnover(turnover), bold: !turnover.isEmpty) {
                 Text("Chiffre d'affaires \(periodName(period))" + (period.contains(today) ? ", pour l'instant" : ""))
             }
             if engine.isFirstDeadlineUncertain(for: period) {

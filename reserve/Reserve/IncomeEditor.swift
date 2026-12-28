@@ -32,10 +32,10 @@ struct IncomeEditor: View {
         NavigationStack {
             Form {
                 Section {
-                    amountField
+                    amountField.listRowSeparator(.hidden)
                     if amount > .zero {
                         VStack(alignment: .leading, spacing: 14) {
-                            PromiseText(split: split)
+                            PromiseText(split: split, start: "Sur ces")
                                 .font(.system(.title3, design: .rounded, weight: .semibold))
                                 .fixedSize(horizontal: false, vertical: true)
                                 .accessibilityIdentifier("promesse")
@@ -48,6 +48,7 @@ struct IncomeEditor: View {
                         .padding(.vertical, 6)
                     }
                 }
+                .listRowBackground(Theme.card)
                 Section {
                     DatePicker("Date", selection: Binding(get: { day.date() }, set: { day = Day($0) }),
                                in: Day.firstDay(ofMonth: 1, year: Copy.firstYear).date()...today.date(), displayedComponents: .date)
@@ -63,7 +64,10 @@ struct IncomeEditor: View {
                         ForEach(PaymentMethod.allCases) { Text($0.name).tag(PaymentMethod?.some($0)) }
                     }
                 }
+                .listRowBackground(Theme.card)
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.background)
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(income == nil ? "Encaissement" : "Modifier")
             .navigationBarTitleDisplayMode(.inline)
@@ -91,6 +95,13 @@ struct IncomeEditor: View {
                 .onChange(of: text) { old, new in
                     // Une virgule seule est le début de « ,50 » ; tout le reste doit être un montant.
                     if !new.isEmpty, new != ",", new != ".", Money(typed: new) == nil { text = old }
+                }
+                .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { note in
+                    // Toucher un montant déjà rempli le sélectionne : ce qu'on tape le remplace.
+                    guard let field = note.object as? UITextField, field.keyboardType == .decimalPad else { return }
+                    DispatchQueue.main.async {
+                        field.selectedTextRange = field.textRange(from: field.beginningOfDocument, to: field.endOfDocument)
+                    }
                 }
             Text("€").foregroundStyle(Theme.secondary).accessibilityHidden(true)
         }

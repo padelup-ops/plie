@@ -42,6 +42,7 @@ struct HistoryView: View {
             }
             .background(Theme.background)
             .navigationTitle("Historique")
+            .toolbarTitleDisplayMode(.inlineLarge)
             .sheet(item: $edited) { IncomeEditor(income: $0) }
             .sheet(isPresented: $isAdding) { IncomeEditor(income: nil) }
         }
@@ -55,6 +56,7 @@ struct HistoryView: View {
                     ValueRow(value: Fmt.euros(quarter.total), bold: true) { Text(Fmt.quarter(quarter.id)).fontWeight(.semibold) }
                         .accessibilityIdentifier("trimestre")
                 }
+                .listRowBackground(Theme.card)
                 ForEach(quarter.months) { month in
                     Section {
                         ForEach(month.incomes) { row($0, engine) }
@@ -64,8 +66,9 @@ struct HistoryView: View {
                             .foregroundStyle(Color.primary)
                             .textCase(nil)
                     } footer: {
-                        Text("\(Fmt.euros(month.split.setAside)) à mettre de côté")
+                        Text("\(Fmt.euros(month.split.setAside)) à mettre de côté").foregroundStyle(Theme.secondary)
                     }
+                    .listRowBackground(Theme.card)
                 }
             }
         }
@@ -76,17 +79,20 @@ struct HistoryView: View {
     private func declarations(_ engine: Engine) -> some View {
         let next = engine.nextDeclaration(from: today)
         let current = Period(containing: today, frequency: engine.profile.frequency)
-        return Section("Chiffre d'affaires à déclarer") {
+        return Section {
             if next != current { declaration(next, "Au plus tard le \(Fmt.longDay(next.due))", engine) }
             declaration(current, "Période en cours, à déclarer pour le \(Fmt.longDay(current.due))", engine)
+        } header: {
+            SectionTitle("Chiffre d'affaires à déclarer")
         }
+        .listRowBackground(Theme.card)
     }
 
     @ViewBuilder
     private func declaration(_ period: Period, _ detail: String, _ engine: Engine) -> some View {
         let turnover = engine.turnover(incomes.map { $0.receipt(for: preferences.profile) }, in: period)
         VStack(alignment: .leading, spacing: 6) {
-            ValueRow(value: Fmt.euros(turnover.values.reduce(.zero, +)), bold: true) {
+            ValueRow(value: Fmt.turnover(turnover), bold: !turnover.isEmpty) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Fmt.period(period, engine.profile.frequency).capitalizedFirst).fontWeight(.medium)
                     Text(detail).font(.footnote).foregroundStyle(Theme.secondary)
