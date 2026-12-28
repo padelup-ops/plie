@@ -28,4 +28,4 @@ if [[ " $LANGS " == *" fr "* ]]; then
   ffmpeg -v error -y -i out/palmday-film.mp4 -vf "scale=1280:720:flags=lanczos,fps=30" -c:v libx264 -preset slow -crf 25 -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart out/palmday-film-720.mp4
   ffmpeg -v error -y -ss 22.8 -i out/palmday-film.mp4 -frames:v 1 -q:v 3 out/poster.jpg
 fi
-ls -la out/*.mp4 out/poster.jpg
+ls -la out/
