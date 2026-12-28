@@ -333,6 +333,20 @@ except (OSError, ValueError, KeyError):
 
 RELEASE_NOTES = {
     "1.0.3": WHATS_NEW_103,
+    "1.0.40": {
+        "en-US": "• Fixed: a fold could be counted at night while your Duo was open, locked and charging, even though nobody touched it. Thank you to everyone who reported it!",
+        "fr-FR": "• Corrigé : un pli pouvait être compté la nuit alors que ton Duo était ouvert, verrouillé et en charge, sans que personne n'y touche. Merci à ceux qui l'ont signalé !",
+        "de-DE": "• Behoben: Nachts konnte eine Faltung gezählt werden, obwohl dein Duo offen, gesperrt und am Ladegerät war und niemand es berührt hat. Danke an alle, die es gemeldet haben!",
+        "es-ES": "• Corregido: por la noche podía contarse un pliegue con el Duo abierto, bloqueado y cargando, sin que nadie lo tocara. ¡Gracias a quienes lo avisaron!",
+        "it": "• Corretto: di notte poteva essere contata una chiusura con il Duo aperto, bloccato e in carica, senza che nessuno lo toccasse. Grazie a chi l'ha segnalato!",
+        "pt-BR": "• Corrigido: à noite, uma dobra podia ser contada com o Duo aberto, bloqueado e carregando, sem ninguém tocar nele. Obrigado a quem avisou!",
+        "nl-NL": "• Opgelost: 's nachts kon een vouw worden geteld terwijl je Duo open, vergrendeld en aan de lader was, zonder dat iemand hem aanraakte. Bedankt aan iedereen die het meldde!",
+        "ja": "• 修正：夜間、Duoを開いたままロックして充電しているとき、触っていないのに折りたたみが1回数えられることがある問題を直しました。ご報告ありがとうございました！",
+        "ko": "• 수정: 밤에 Duo를 펼친 채 잠그고 충전하는 동안, 아무도 만지지 않았는데 접은 횟수가 늘어날 수 있던 문제를 해결했습니다. 알려 주신 분들께 감사드립니다!",
+        "zh-Hans": "• 修复：夜间 Duo 展开、锁定并充电时，即使没人碰它，也可能多计一次折叠。感谢各位的反馈！",
+        "zh-Hant": "• 修正：夜間 Duo 展開、鎖定並充電時，即使沒人碰它，也可能多計一次摺疊。感謝各位的回報！",
+        "ru": "• Исправлено: ночью могло засчитаться складывание, хотя Duo был открыт, заблокирован и заряжался, и никто его не трогал. Спасибо всем, кто сообщил!",
+    },
     "1.0.39": {
         "en-US": "• Thank you for 10,000 downloads! To say thank you, Foldly+ for life is at a special price until December 31. You will find it on the home screen.\n• Happy New Year from Foldly!",
         "fr-FR": "• Merci pour les 10 000 téléchargements ! Pour te remercier, Foldly+ à vie est à prix réduit jusqu'au 31 décembre. Tu le trouveras sur l'accueil.\n• Bonne année de la part de Foldly !",
@@ -844,7 +858,7 @@ if NEW_VERSION:
             new_vid = ev["id"]
         else:
             r = step(f"version {NEW_VERSION} créée", call("POST", "/v1/appStoreVersions", {"data": {"type": "appStoreVersions",
-                     "attributes": {"platform": "IOS", "versionString": NEW_VERSION, "releaseType": "MANUAL" if BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.0.32", "1.0.33", "1.0.34", "1.0.35", "1.0.36", "1.0.37", "1.0.38", "1.0.39", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"},
+                     "attributes": {"platform": "IOS", "versionString": NEW_VERSION, "releaseType": "MANUAL" if BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.0.32", "1.0.33", "1.0.34", "1.0.35", "1.0.36", "1.0.37", "1.0.38", "1.0.39", "1.0.40", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"},
                      "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}}))
             new_vid = r.get("data", {}).get("id")
     # Les numéros de version se recoupent entre les apps : chaque app a ses propres notes quand il le faut.
@@ -894,7 +908,7 @@ if origamo:
             owner = c.split(" ", 1)[1] if c[:4].isdigit() and " " in c else c
             break
 step(f"copyright « 2026 {owner} » et sortie dès l'accord d'Apple", call("PATCH", f"/v1/appStoreVersions/{vid}", {"data": {
-    "type": "appStoreVersions", "id": vid, "attributes": {"copyright": f"2026 {owner}", "releaseType": "MANUAL" if NEW_VERSION and BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.0.32", "1.0.33", "1.0.34", "1.0.35", "1.0.36", "1.0.37", "1.0.38", "1.0.39", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"}}}))
+    "type": "appStoreVersions", "id": vid, "attributes": {"copyright": f"2026 {owner}", "releaseType": "MANUAL" if NEW_VERSION and BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.0.32", "1.0.33", "1.0.34", "1.0.35", "1.0.36", "1.0.37", "1.0.38", "1.0.39", "1.0.40", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"}}}))
 
 # Coordonnées pour la vérification : celles déjà données pour la bêta
 contact = call("GET", f"/v1/apps/{app_id}/betaAppReviewDetail").get("data", {}).get("attributes", {})

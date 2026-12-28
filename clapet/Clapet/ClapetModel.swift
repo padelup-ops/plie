@@ -159,8 +159,16 @@ final class ClapetModel {
         changed()
     }
 
-    /// Un pli envoyé par l'automatisation Raccourcis « iPhone fermé ».
-    func automationClose(screen: Double? = nil) {
+    /// Un pli envoyé par l'automatisation Raccourcis « iPhone fermé ». Faux : pli fantôme de la nuit, ignoré.
+    @discardableResult
+    func automationClose(screen: Double? = nil) -> Bool {
+        let idle = FoldJournal.idleNight(stats)
+        guard NightGhost.judge({ $0.close(stats, idle: idle) }) == .real else {
+            FoldJournal.note("close · automation (night, charging: stray signal ignored)")
+            stats.autoLast = Date()
+            ClapetVault.save(stats)
+            return false
+        }
         lastAutoClose = Date()
         stats.autoLast = Date()
         health { $0.autoClose(screen: screen) }
@@ -173,20 +181,34 @@ final class ClapetModel {
         }
         // L'app peut être remise en veille juste après : les widgets tout de suite.
         WidgetCenter.shared.reloadAllTimelines()
+        return true
     }
 
-    /// Une ouverture envoyée par l'automatisation Raccourcis « iPhone ouvert ».
-    func automationOpen(screen: Double? = nil) {
+    /// Une ouverture envoyée par l'automatisation Raccourcis « iPhone ouvert ». Faux : signal parasite de la nuit, ignoré.
+    @discardableResult
+    func automationOpen(screen: Double? = nil) -> Bool {
+        let idle = FoldJournal.idleNight(stats)
+        switch NightGhost.judge({ $0.open(stats, idle: idle) }) {
+        case .real:
+            break
+        case .stray:
+            FoldJournal.note("open · automation (night, charging: stray signal ignored)")
+            stats.autoLast = Date()
+            ClapetVault.save(stats)
+            return false
+        case .undo(let before):
+            FoldJournal.note("open · automation (night, charging: stray signals, last close undone)")
+            stats = before
+            stats.autoLast = Date()
+            changed()
+            WidgetCenter.shared.reloadAllTimelines()
+            return false
+        }
         lastAutoOpen = Date()
         stats.autoLast = Date()
         health { $0.autoOpen(screen: screen) }
         if Date().timeIntervalSince(lastHingeOpen) > sameFold {
-            // Pas de pli déduit la nuit, en charge et verrouillé (signal parasite, personne ne plie le téléphone).
-            if FoldJournal.idleNight(stats) {
-                FoldJournal.note("open · automation (night, charging: no inferred close)")
-            } else {
-                FoldJournal.note(stats.closeIfMissed() ? "open · automation (+ inferred close)" : "open · automation")
-            }
+            FoldJournal.note(stats.closeIfMissed() ? "open · automation (+ inferred close)" : "open · automation")
             stats.addOpen()
         } else {
             FoldJournal.note("open · automation (already counted)")
@@ -196,6 +218,7 @@ final class ClapetModel {
         changed()
         WhyRule.askByNotification(plus: stats.plus)
         WidgetCenter.shared.reloadAllTimelines()
+        return true
     }
 
     /// Raccourci « Foldly repos » : le téléphone ne sert pas (clapet://repos) ou sert de nouveau (clapet://utilise).

@@ -383,5 +383,50 @@ do {
           "vide au départ \(empty), \(list.count) repères, relus à l'identique \(back == list)")
 }
 
+// Les plis fantômes de la nuit (journal d'un client, 28/12) : Duo ouvert, en charge et verrouillé.
+do {
+    var clock = at(24.63)   // le Duo est ouvert à 0 h 38
+    var s = fresh()
+    var ghost = NightGhost()
+    var folds = 0
+    // Les mêmes étapes que l'app : le verdict, puis le comptage.
+    func signal(_ close: Bool, idle: Bool) {
+        if close {
+            guard ghost.close(s, idle: idle, at: clock) == .real else { return }
+            s.addClose(clock); s.endOpen(clock, event: true)
+        } else {
+            switch ghost.open(s, idle: idle, at: clock) {
+            case .real: _ = s.closeIfMissed(before: clock); s.addOpen(clock); s.noteOpen(clock); s.startOpen(clock, event: true)
+            case .stray: break
+            case .undo(let before): s = before
+            }
+        }
+    }
+    func start() { s = fresh(); ghost = NightGhost(); clock = at(24.2); signal(true, idle: false); clock = at(24.63); signal(false, idle: false); folds = s.totalCloses }
+
+    // La rafale du journal : ouvert, fermé dans la même seconde, ouvert 3 s après.
+    start(); let opens = s.totalOpens, since = s.openSince
+    clock = at(25.5); signal(false, idle: true); clock += 0.3; signal(true, idle: true); clock += 3; signal(false, idle: true)
+    check("nuit : rafale ouvert, fermé, ouvert", s.totalCloses == folds && s.totalOpens == opens && s.openSince == since,
+          "plis \(s.totalCloses) (attendu \(folds)), ouvertures \(s.totalOpens) (attendu \(opens)), session gardée \(s.openSince == since)")
+
+    // La même, la fermeture arrivée en premier.
+    start(); let before = s
+    clock = at(25.5); signal(true, idle: true); clock += 0.3; signal(false, idle: true); clock += 3; signal(false, idle: true)
+    check("nuit : rafale fermé, ouvert, ouvert", s == before, "plis \(s.totalCloses) (attendu \(folds)), chiffres identiques \(s == before)")
+
+    // Le vrai pli du matin compte toujours après une rafale.
+    clock = at(35.25); signal(true, idle: false); clock = at(35.5); signal(false, idle: false)
+    check("nuit : le pli du matin", s.totalCloses == folds + 1 && s.totalOpens == opens + 1, "plis \(s.totalCloses) (attendu \(folds + 1))")
+
+    // Refermer son Duo la nuit sur le chargeur, puis le rouvrir plus tard : compté.
+    start(); clock = at(26); signal(true, idle: true); clock = at(26.1); signal(false, idle: true)
+    check("nuit : un vrai pli sur le chargeur", s.totalCloses == folds + 1 && s.totalOpens == opens + 1, "plis \(s.totalCloses) (attendu \(folds + 1))")
+
+    // En journée, une fermeture ratée est toujours déduite à l'ouverture suivante.
+    start(); clock = at(38); signal(false, idle: false)
+    check("jour : pli déduit", s.totalCloses == folds + 1, "plis \(s.totalCloses) (attendu \(folds + 1))")
+}
+
 print("RESULT stats \(failed == 0 ? "yes" : "no") (\(failed) raté)")
 exit(failed == 0 ? 0 : 1)

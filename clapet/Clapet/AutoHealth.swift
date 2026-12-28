@@ -185,6 +185,79 @@ struct AutoHealth: Codable, Equatable {
     }
 }
 
+// MARK: - Les plis fantômes de la nuit
+
+/// La nuit, Duo ouvert, en charge et verrouillé, iOS envoie parfois une rafale : « ouvert », « fermé » dans la même
+/// seconde, puis « ouvert » trois secondes après, sans que personne ne touche au téléphone (journal d'un client, 28/12 :
+/// un pli compté chaque nuit vers 1 h). Ne pas déduire de pli de l'ouverture ne suffisait pas : le « fermé » est un vrai
+/// appel. Ce qui trahit la rafale, c'est une ouverture alors que le Duo est déjà ouvert.
+/// Une fermeture seule reste comptée, même la nuit : c'est quelqu'un qui referme son Duo.
+struct NightGhost: Codable, Equatable {
+    /// La dernière ouverture reçue alors que le Duo était déjà ouvert.
+    var strayOpen: Date?
+    /// Une fermeture comptée dans ces conditions, et les chiffres d'avant : les deux automatisations partent en même
+    /// temps, la fermeture peut donc arriver juste avant l'ouverture qui la trahit.
+    var closedAt: Date?
+    var before: ClapetStats?
+
+    /// Après une fausse ouverture, la fermeture ignorée doit suivre de près.
+    static let burst: TimeInterval = 10
+    /// Fermeture puis ouverture : personne ne replie et rouvre un téléphone verrouillé aussi vite.
+    static let flip: TimeInterval = 2
+
+    enum Verdict: Equatable {
+        case real
+        /// À ne pas compter.
+        case stray
+        /// À ne pas compter, et la fermeture d'avant non plus : reprendre ces chiffres.
+        case undo(ClapetStats)
+    }
+
+    static func isOpen(_ stats: ClapetStats) -> Bool {
+        guard let opened = stats.lastOpen else { return false }
+        return opened > (stats.lastClose ?? .distantPast)
+    }
+
+    /// `idle` : la nuit, en charge et verrouillé (FoldJournal.idleNight).
+    mutating func open(_ stats: ClapetStats, idle: Bool, at now: Date = Date()) -> Verdict {
+        defer { closedAt = nil; before = nil }
+        guard idle else { strayOpen = nil; return .real }
+        if Self.isOpen(stats) {
+            strayOpen = now
+            return .stray
+        }
+        if let closedAt, let before, now.timeIntervalSince(closedAt) >= 0, now.timeIntervalSince(closedAt) < Self.flip {
+            strayOpen = now
+            return .undo(before)
+        }
+        return .real
+    }
+
+    mutating func close(_ stats: ClapetStats, idle: Bool, at now: Date = Date()) -> Verdict {
+        closedAt = nil
+        before = nil
+        guard idle else { strayOpen = nil; return .real }
+        if let strayOpen, now.timeIntervalSince(strayOpen) >= 0, now.timeIntervalSince(strayOpen) < Self.burst { return .stray }
+        if Self.isOpen(stats) {
+            closedAt = now
+            before = stats
+        }
+        return .real
+    }
+
+    // MARK: Sauvegarde (iOS peut relancer l'app entre deux signaux)
+
+    private static let key = "nightGhost"
+
+    static func judge(_ defaults: UserDefaults = .standard, _ ask: (inout NightGhost) -> Verdict) -> Verdict {
+        let saved = defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(NightGhost.self, from: $0) } ?? NightGhost()
+        var ghost = saved
+        let verdict = ask(&ghost)
+        if ghost != saved, let data = try? JSONEncoder().encode(ghost) { defaults.set(data, forKey: key) }
+        return verdict
+    }
+}
+
 // MARK: - Le test en direct (écran « Comptage automatique »)
 
 /// « Ferme ton téléphone, puis rouvre-le » : Foldly voit le geste par la charnière et regarde si chaque

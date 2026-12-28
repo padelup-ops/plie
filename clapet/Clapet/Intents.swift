@@ -17,16 +17,27 @@ enum AutomaticCounter {
         return Double(max(b.width, b.height))
     }
 
+    /// Le dernier signal reçu était un pli fantôme de la nuit : ni compté, ni accompagné d'un son.
+    static var strayed = false
+
     /// Un pli. Passe par le compteur de l'app s'il tourne (pour ne pas compter deux fois), sinon par le coffre.
     static func close() -> Int {
         let screen = activeScreen
         // L'automatisation répond : l'alerte « plus de nouvelles » repart d'ici.
         AutoQuietAlert.schedule()
         if let model = ClapetModel.current {
-            model.automationClose(screen: screen)
+            strayed = !model.automationClose(screen: screen)
             return model.stats.today
         }
         var stats = ClapetVault.load()
+        let idle = FoldJournal.idleNight(stats)
+        strayed = NightGhost.judge { $0.close(stats, idle: idle) } != .real
+        if strayed {
+            FoldJournal.note("close · automation (night, charging: stray signal ignored)")
+            stats.autoLast = Date()
+            ClapetVault.save(stats)
+            return stats.today
+        }
         AutoHealth.record(seed: stats.autoLast) { $0.autoClose(screen: screen) }
         // Déjà compté par l'app au moment où elle a quitté l'écran ?
         if stats.isRepeatClose() {
@@ -53,18 +64,30 @@ enum AutomaticCounter {
     static func open() {
         let screen = activeScreen
         if let model = ClapetModel.current {
-            model.automationOpen(screen: screen)
+            strayed = !model.automationOpen(screen: screen)
             return
         }
         var stats = ClapetVault.load()
-        AutoHealth.record(seed: stats.autoLast) { $0.autoOpen(screen: screen) }
-        // Une ouverture sans fermeture avant : on en déduit un pli… sauf la nuit, en charge et verrouillé
-        // (personne ne plie le téléphone : c'est un signal parasite d'iOS, pas un vrai pli).
-        if FoldJournal.idleNight(stats) {
-            FoldJournal.note("open · automation (night, charging: no inferred close)")
-        } else {
-            FoldJournal.note(stats.closeIfMissed() ? "open · automation (+ inferred close)" : "open · automation")
+        // La nuit, en charge et verrouillé, une ouverture alors que le Duo est déjà ouvert est un signal parasite d'iOS.
+        let idle = FoldJournal.idleNight(stats)
+        let verdict = NightGhost.judge { $0.open(stats, idle: idle) }
+        strayed = verdict != .real
+        if strayed {
+            if case .undo(let before) = verdict { stats = before }
+            FoldJournal.note(verdict == .stray ? "open · automation (night, charging: stray signal ignored)"
+                                               : "open · automation (night, charging: stray signals, last close undone)")
+            stats.autoLast = Date()
+            ClapetVault.save(stats)
+            if verdict != .stray {
+                WidgetCenter.shared.reloadAllTimelines()
+                LiveCounter.refresh(stats)
+                WatchSync.shared.push(stats)
+            }
+            return
         }
+        AutoHealth.record(seed: stats.autoLast) { $0.autoOpen(screen: screen) }
+        // Une ouverture sans fermeture avant : on en déduit un pli.
+        FoldJournal.note(stats.closeIfMissed() ? "open · automation (+ inferred close)" : "open · automation")
         stats.addOpen()
         stats.noteOpen()
         stats.startOpen(event: true)
@@ -91,7 +114,7 @@ struct CountClapIntent: AudioPlaybackIntent, LiveActivityIntent {
     func perform() async throws -> some IntentResult & ReturnsValue<Int> {
         let today = AutomaticCounter.close()
         LiveCounter.revive()
-        if ClapetModel.current == nil || UIApplication.shared.applicationState != .active { await ClapetSound.playFromAutomation(close: true) }
+        if !AutomaticCounter.strayed, ClapetModel.current == nil || UIApplication.shared.applicationState != .active { await ClapetSound.playFromAutomation(close: true) }
         return .result(value: today)
     }
 }
@@ -106,7 +129,7 @@ struct CountOpenIntent: AudioPlaybackIntent, LiveActivityIntent {
     func perform() async throws -> some IntentResult {
         AutomaticCounter.open()
         LiveCounter.revive()
-        if ClapetModel.current == nil || UIApplication.shared.applicationState != .active { await ClapetSound.playFromAutomation(close: false) }
+        if !AutomaticCounter.strayed, ClapetModel.current == nil || UIApplication.shared.applicationState != .active { await ClapetSound.playFromAutomation(close: false) }
         return .result()
     }
 }

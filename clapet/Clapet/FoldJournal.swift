@@ -46,8 +46,8 @@ enum FoldJournal {
 
     @MainActor static var locked: Bool { !UIApplication.shared.isProtectedDataAvailable }
 
-    /// La nuit, téléphone en charge et verrouillé : personne n'est en train de le plier. Un pli « déduit » (une
-    /// ouverture signalée sans fermeture avant) ne doit pas être compté dans ces conditions.
+    /// La nuit, téléphone en charge et verrouillé : il y a peu de chances que quelqu'un le plie. Dans ces
+    /// conditions, NightGhost écarte les signaux parasites d'iOS.
     static func idleNight(_ stats: ClapetStats, now: Date = Date()) -> Bool {
         guard MainActor.assumeIsolated({ charging && locked }) else { return false }
         let h = Calendar.current.component(.hour, from: now)
