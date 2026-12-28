@@ -249,7 +249,7 @@ struct NightGhost: Codable, Equatable {
 
     private static let key = "nightGhost"
 
-    static func judge(_ defaults: UserDefaults = .standard, _ ask: (inout NightGhost) -> Verdict) -> Verdict {
+    static func judge(in defaults: UserDefaults = .standard, _ ask: (inout NightGhost) -> Verdict) -> Verdict {
         let saved = defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(NightGhost.self, from: $0) } ?? NightGhost()
         var ghost = saved
         let verdict = ask(&ghost)
