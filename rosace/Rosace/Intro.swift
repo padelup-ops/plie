@@ -10,30 +10,6 @@ import SwiftUI
 
 // MARK: - Le mouvement
 
-enum Ease {
-    static func clamp(_ x: Double) -> Double { min(1, max(0, x)) }
-    /// L'avancement, de 0 à 1, d'un mouvement qui commence à `from` et dure `length` secondes.
-    static func part(_ t: Double, _ from: Double, _ length: Double) -> Double { clamp((t - from) / length) }
-    static func inOut(_ x: Double) -> Double {
-        if x < 0.5 { return 4 * x * x * x }
-        let y = 2 - 2 * x
-        return 1 - y * y * y / 2
-    }
-    static func out(_ x: Double) -> Double {
-        let y = 1 - x
-        return 1 - y * y * y
-    }
-    /// Arrive un peu trop loin, puis revient.
-    static func back(_ x: Double) -> Double {
-        let y = x - 1
-        return 1 + 2.70158 * y * y * y + 1.70158 * y * y
-    }
-    static func mix(_ a: Double, _ b: Double, _ p: Double) -> Double { a + (b - a) * p }
-    static func mix(_ a: CGPoint, _ b: CGPoint, _ p: Double) -> CGPoint {
-        CGPoint(x: a.x + (b.x - a.x) * CGFloat(p), y: a.y + (b.y - a.y) * CGFloat(p))
-    }
-}
-
 /// Les instants où tombent les gestes, partagés entre le dessin et les petites vibrations.
 enum IntroTiming {
     static let flight = 0.95
@@ -83,8 +59,10 @@ struct IntroView: View {
             skip
         }
         .frame(width: screen.size.width, height: screen.size.height)
-        .scaleEffect(leaving && !calm ? 1.06 : 1)
-        .opacity(leaving ? 0 : 1)
+        // À la fin, la page prend la couleur du bouton rond et se referme dedans : l'appli est dessous.
+        .overlay(Theme.accent.opacity(leaving && !calm ? 1 : 0).animation(.easeIn(duration: 0.34).delay(0.14), value: leaving))
+        .clipShape(FoldShape(closing: leaving && !calm ? 1 : 0, target: screen.fabCenter(left: store.settings.fabLeft)))
+        .opacity(leaving && calm ? 0 : 1)
         .allowsHitTesting(!leaving)
         .gesture(DragGesture(minimumDistance: 30).onEnded { value in
             if value.translation.width < -50, scene < IntroView.count - 1 { next() }
@@ -212,14 +190,13 @@ struct IntroView: View {
         scene += 1
     }
 
-    /// La page s'efface en s'approchant ; l'appli est dessous.
     private func finish() {
         guard !leaving else { return }
         Haptic.tap()
         store.settings.introSeen = true
         store.touch()
-        withAnimation(.easeInOut(duration: 0.42)) { leaving = true }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { ui.intro = false }
+        withAnimation(calm ? .easeInOut(duration: 0.3) : .timingCurve(0.6, 0, 0.2, 1, duration: 0.62)) { leaving = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (calm ? 0.32 : 0.64)) { ui.intro = false }
     }
 
     /// Une petite vibration quand une pastille se pose, et quand le rappel arrive.

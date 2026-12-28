@@ -1,0 +1,27 @@
+# Le projet des essais de gestes : l'appli de project.yml, plus une cible qui la touche du doigt sur un simulateur.
+# Séparé de project.yml pour que la version envoyée sur TestFlight n'en contienne rien.
+# `xcodegen generate --spec gestes.yml`, puis `xcodebuild test -scheme Gestes`.
+include:
+  - project.yml
+name: Rosace
+targets:
+  RosaceGestes:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: Gestes
+    dependencies:
+      - target: Rosace
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.padelup.rosace.gestes
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Rosace
+schemes:
+  Gestes:
+    build:
+      targets:
+        Rosace: all
+        RosaceGestes: [test]
+    test:
+      targets: [RosaceGestes]

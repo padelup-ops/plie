@@ -79,6 +79,20 @@ enum Launch {
         }
         switch name {
         case "mois": ui.calMode = .month
+        case "gestes-film":                // les mouvements de l'appli, joués à la suite pour les filmer
+            ui.calMode = .month
+            later(2.0) { ui.shift(1) }
+            later(3.2) { ui.shift(-1) }
+            later(4.6) { ui.openWheel() }
+            later(6.8) { ui.closeWheel() }
+            later(8.0) { ui.calMode = .week }
+            later(9.4) { ui.calMode = .list }
+            later(10.8) { ui.calMode = .month }
+            later(12.2) { ui.go(.notes); ui.notesTab = .todo }
+            later(14.0) {
+                guard let item = store.items.first(where: { $0.title.contains("plombier") }) else { return }
+                ui.toggleDone(item.id.uuidString, done: false) { store.setDone(item.id, true) }
+            }
         case "images": ui.calMode = .month; ui.monthImages = true
         case "liste": ui.calMode = .list
         case "semaine": ui.calMode = .week

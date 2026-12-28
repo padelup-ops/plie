@@ -50,6 +50,10 @@ final class UI {
     /// La présentation du premier lancement (Intro.swift).
     var intro = false
 
+    /// Les tâches que l'on vient de cocher : la coche se dessine, le titre se barre, puis la ligne s'en va. Ce qui
+    /// reste à enregistrer est gardé ici, et fait tout de suite si l'on quitte l'appli entre-temps.
+    var finishing: [String: () -> Void] = [:]
+
     var wheel = false
     /// Le doigt, pendant qu'on glisse depuis le bouton jusqu'à un secteur.
     var wheelDrag: CGPoint?
@@ -150,6 +154,34 @@ final class UI {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { [weak self] in
             if self?.toast == text { self?.toast = nil }
         }
+    }
+
+    // MARK: Cocher
+
+    /// Coche ou décoche. Toucher de nouveau pendant que la ligne se barre annule.
+    func toggleDone(_ id: String, done: Bool, _ save: @escaping () -> Void) {
+        if done {
+            Haptic.tick()
+            withAnimation(.easeOut(duration: 0.25)) { save() }
+        } else if finishing.removeValue(forKey: id) != nil {
+            Haptic.tick()
+        } else {
+            Haptic.done()
+            finishing[id] = save
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.62) { [weak self] in
+                guard let self, let save = self.finishing[id] else { return }
+                withAnimation(.easeOut(duration: 0.25)) {
+                    self.finishing[id] = nil
+                    save()
+                }
+            }
+        }
+    }
+
+    func finishNow() {
+        let waiting = finishing.values
+        finishing = [:]
+        waiting.forEach { $0() }
     }
 
     // MARK: Rosace et pavé

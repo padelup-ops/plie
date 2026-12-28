@@ -37,6 +37,8 @@ struct CalendarHeader: View {
                             .foregroundStyle(Theme.ink)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
+                            .contentTransition(.numericText())
+                            .animation(.easeOut(duration: 0.25), value: title)
                         Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.ink2)
                     }
                     .frame(height: 40)
@@ -165,14 +167,38 @@ struct TagFilterButton: View {
 
 // MARK: - Vue du mois
 
+/// Le mois, qui suit le doigt : le mois voisin arrive par le côté, et l'on relâche pour y aller ou revenir.
 struct MonthView: View {
     @Environment(UI.self) private var ui
-    @Environment(Store.self) private var store
     @Environment(\.screen) private var screen
+    @Environment(\.accessibilityReduceMotion) private var calm
+
+    /// Vrai pendant que le doigt fait glisser le mois : lever le doigt n'ouvre alors aucun jour.
+    static var sliding = false
+
+    // Les mois sont posés côte à côte sur une longue bande, chacun à sa place ; c'est la bande qui glisse.
+    /// Le mois devant lequel se trouve la bande (2,5 : à mi-chemin entre deux mois).
+    @State private var position: Double?
+    /// L'autre mois visible pendant un glissement.
+    @State private var beside: Int?
+    /// Le mois vient de changer sous le doigt : le glissement est déjà en cours.
+    @State private var turned = false
+    @State private var held = false
+    @State private var slide = 0
+    @GestureState private var dragging = false
+
+    /// Le rang d'un mois sur la bande, et le mois d'un rang.
+    private static func rank(_ day: Date) -> Int {
+        let parts = Cal.parts(day)
+        return parts.y * 12 + parts.m - 1
+    }
+    private static func month(_ rank: Int) -> Date { Cal.date(rank / 12, rank % 12 + 1, 1) }
+    private static let origin = 2026 * 12
 
     var body: some View {
-        let days = Cal.monthGrid(ui.anchor)
-        let agenda = store.agenda(from: days[0], to: days[41], status: ui.status, tags: ui.tagFilter)
+        let here = MonthView.rank(ui.anchor)
+        let place = position ?? Double(here)
+        let visible = [here, beside].compactMap { $0 }.reduce(into: [Int]()) { if !$0.contains($1) { $0.append($1) } }.sorted()
         VStack(spacing: 4) {
             HStack(spacing: 0) {
                 ForEach(Cal.weekdayOrder, id: \.self) { weekday in
@@ -184,33 +210,109 @@ struct MonthView: View {
             }
             .frame(height: 20)
             GeometryReader { geo in
-                let cellW = geo.size.width / 7
-                let cellH = max(58, geo.size.height / 6)
-                VStack(spacing: 0) {
-                    ForEach(0..<6, id: \.self) { row in
-                        HStack(spacing: 0) {
-                            ForEach(0..<7, id: \.self) { column in
-                                let day = days[row * 7 + column]
-                                DayCell(day: day, occs: agenda[Cal.key(day)] ?? [], inMonth: Cal.sameMonth(day, ui.anchor),
-                                        width: cellW, height: cellH)
-                            }
-                        }
+                let size = CGSize(width: geo.size.width, height: max(58 * 6, geo.size.height))
+                ZStack(alignment: .topLeading) {
+                    ForEach(visible, id: \.self) { rank in
+                        MonthGrid(month: MonthView.month(rank), size: size)
+                            .offset(x: CGFloat(rank - MonthView.origin) * size.width)
+                            .allowsHitTesting(rank == here)
+                            .transition(.identity)
                     }
                 }
+                .frame(width: size.width, height: size.height, alignment: .topLeading)
+                .offset(x: -CGFloat(place - Double(MonthView.origin)) * size.width)
+                .frame(width: size.width, height: size.height, alignment: .topLeading)
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
+                .contentShape(Rectangle())
+                .gesture(drag(size.width))
             }
         }
         .padding(.horizontal, 16)
         .padding(.bottom, screen.wide ? max(screen.bottom, 14) : max(screen.bottom + 10, 12))
-        .contentShape(Rectangle())
-        .gesture(
-            DragGesture(minimumDistance: 30)
-                .onEnded { value in
-                    guard abs(value.translation.width) > 60, abs(value.translation.width) > abs(value.translation.height) * 1.5 else { return }
-                    withAnimation(.easeOut(duration: 0.15)) { ui.shift(value.translation.width < 0 ? 1 : -1) }
+        .onAppear { if position == nil { position = Double(here) } }
+        .onDisappear { MonthView.sliding = false }
+        .onChange(of: here) { old, new in arrive(from: old, to: new) }
+        .onChange(of: dragging) { _, now in
+            // Le geste est fini, ou le système l'a interrompu : dans ce cas le mois revient en place.
+            guard !now else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                MonthView.sliding = false
+                if held { held = false; settle(on: MonthView.rank(ui.anchor)) }
+            }
+        }
+    }
+
+    private func drag(_ width: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 14)
+            .updating($dragging) { _, state, _ in state = true }
+            .onChanged { value in
+                let dx = value.translation.width, here = MonthView.rank(ui.anchor)
+                if !held {
+                    guard abs(dx) > abs(value.translation.height) * 1.2 else { return }
+                    held = true
+                    MonthView.sliding = true
+                    slide += 1
                 }
-        )
+                if calm { return }
+                let next = dx < 0 ? here + 1 : here - 1
+                if beside != next { beside = next }
+                position = Double(here) - Double(min(width, max(-width, dx)) / max(1, width))
+            }
+            .onEnded { value in
+                guard held else { return }
+                held = false
+                let here = MonthView.rank(ui.anchor)
+                let dx = value.translation.width, far = value.predictedEndTranslation.width
+                let goes = abs(dx) > width * 0.3 || (abs(far) > width * 0.45 && abs(dx) > 30 && (far < 0) == (dx < 0))
+                guard goes else { settle(on: here); return }
+                let direction = dx < 0 ? 1 : -1
+                Haptic.tick()
+                turned = true
+                beside = here
+                ui.shift(direction)
+                settle(on: here + direction)
+            }
+    }
+
+    /// Le mois a changé autrement (flèches, pavé de dates, choix du mois) : le mois voisin glisse aussi.
+    private func arrive(from old: Int, to new: Int) {
+        if turned { turned = false; return }
+        slide += 1
+        beside = abs(new - old) == 1 && !calm ? old : nil
+        if beside == nil { position = Double(new) } else { settle(on: new) }
+    }
+
+    private func settle(on rank: Int) {
+        let mine = slide
+        withAnimation(calm ? nil : .spring(response: 0.34, dampingFraction: 0.92)) { position = Double(rank) } completion: {
+            if mine == slide { beside = nil }
+        }
+    }
+}
+
+/// Les six semaines d'un mois. Tant que ses données ne changent pas, il n'est pas redessiné pendant qu'il glisse.
+struct MonthGrid: View {
+    let month: Date
+    let size: CGSize
+    @Environment(UI.self) private var ui
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        let days = Cal.monthGrid(month)
+        let agenda = store.agenda(from: days[0], to: days[41], status: ui.status, tags: ui.tagFilter)
+        VStack(spacing: 0) {
+            ForEach(0..<6, id: \.self) { row in
+                HStack(spacing: 0) {
+                    ForEach(0..<7, id: \.self) { column in
+                        let day = days[row * 7 + column]
+                        DayCell(day: day, occs: agenda[Cal.key(day)] ?? [], inMonth: Cal.sameMonth(day, month),
+                                width: size.width / 7, height: size.height / 6)
+                    }
+                }
+            }
+        }
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
     }
 }
 
@@ -236,6 +338,7 @@ struct DayCell: View {
         let picked = screen.wide && ui.paneDay.map { Cal.sameDay($0, day) } == true && ui.draft == nil
 
         Tap({
+            if MonthView.sliding { return }          // le doigt tournait la page
             if screen.wide {
                 ui.paneDay = day
                 ui.draft = nil

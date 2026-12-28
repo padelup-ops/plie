@@ -159,7 +159,10 @@ extension EnvironmentValues {
 
 struct PressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.opacity(configuration.isPressed ? 0.55 : 1)
+        configuration.label
+            .opacity(configuration.isPressed ? 0.6 : 1)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.spring(response: 0.24, dampingFraction: 0.7), value: configuration.isPressed)
     }
 }
 
@@ -217,6 +220,8 @@ struct Segmented<T: Hashable>: View {
     let selected: T
     var stretch = false
     let onSelect: (T) -> Void
+    @Namespace private var space
+    @Environment(\.accessibilityReduceMotion) private var calm
 
     var body: some View {
         HStack(spacing: 2) {
@@ -231,14 +236,19 @@ struct Segmented<T: Hashable>: View {
                         .padding(.horizontal, 11)
                         .frame(maxWidth: stretch ? .infinity : nil)
                         .frame(height: 27)
-                        .background(
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(on ? Theme.segOn : Color.clear)
-                                .shadow(color: .black.opacity(on ? 0.13 : 0), radius: 2, y: 1)
-                        )
+                        .background {
+                            // La même pastille blanche va d'un choix à l'autre.
+                            if on {
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .fill(Theme.segOn)
+                                    .shadow(color: .black.opacity(0.13), radius: 2, y: 1)
+                                    .matchedGeometryEffect(id: "choix", in: space)
+                            }
+                        }
                 }
             }
         }
+        .animation(calm ? nil : .spring(response: 0.3, dampingFraction: 0.82), value: selected)
         .padding(3)
         .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Theme.seg))
     }
@@ -268,14 +278,21 @@ struct CheckCircle: View {
     let done: Bool
     var color: Color = Theme.orange
     var size: CGFloat = 22
+    @Environment(\.accessibilityReduceMotion) private var calm
 
     var body: some View {
         ZStack {
             Circle().strokeBorder(color, lineWidth: 1.8)
-            if done {
-                Circle().fill(color)
-                Image(systemName: "checkmark").font(.system(size: size * 0.5, weight: .bold)).foregroundStyle(.white)
-            }
+            Circle().fill(color)
+                .scaleEffect(done ? 1 : 0.2)
+                .opacity(done ? 1 : 0)
+                .animation(calm ? nil : .spring(response: 0.3, dampingFraction: 0.55), value: done)
+            Tick()
+                .trim(from: 0, to: done ? 1 : 0)
+                .stroke(Color.white, style: StrokeStyle(lineWidth: max(1.6, size * 0.11), lineCap: .round, lineJoin: .round))
+                .frame(width: size * 0.44, height: size * 0.33)
+                .opacity(done ? 1 : 0)
+                .animation(calm ? nil : .easeOut(duration: 0.22).delay(done ? 0.08 : 0), value: done)
         }
         .frame(width: size, height: size)
     }

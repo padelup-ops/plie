@@ -381,11 +381,12 @@ struct DeadlineRow: View {
             RowActions(item: item)
             if item.repeatRule == .none {
                 Tap({
-                    Haptic.done()
-                    store.setDone(item.id, true)
-                    ui.say(L("Marqué comme fait"))
+                    ui.toggleDone(item.id.uuidString, done: false) {
+                        store.setDone(item.id, true)
+                        ui.say(L("Marqué comme fait"))
+                    }
                 }) {
-                    CheckCircle(done: false, color: color).frame(width: 36, height: 44)
+                    CheckCircle(done: ui.finishing[item.id.uuidString] != nil, color: color).frame(width: 36, height: 44)
                 }
                 .accessibilityLabel(L("Marquer comme fait"))
             }

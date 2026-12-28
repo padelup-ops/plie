@@ -3,12 +3,14 @@
 # langs : les langues des captures. closed / open : les écrans capturés iPhone Duo fermé, puis ouvert.
 # iphone : les écrans capturés sur un iPhone classique. Un écran peut porter +gauche (bouton rond à gauche), +grand ou +nuit.
 # fold : les écrans où l'on plie puis déplie l'iPhone Duo pendant que l'appli tourne.
-# film : les langues où la présentation du premier lancement est filmée (vide : aucune).
+# film : les langues où l'on filme les écrans de `films`, qui se déroulent seuls (vide : aucun film).
 # intro-2-265 : la présentation arrêtée dans la scène 2 (la première est 0), à 2,65 secondes.
+# Avec un iPhone classique dans devices, les essais de gestes (dossier Gestes) tournent aussi.
 devices=duo iphone
 langs=fr
-closed=vide intro-0-060 intro-0-300 intro-1-085 intro-1-300 intro-2-150 intro-2-265 intro-2-405 intro-3-070 intro-3-095 intro-3-195 intro-3-600 intro-2-265+nuit
-open=intro-0-300 intro-1-085 intro-2-265 intro-3-600
-iphone=intro-0-300 intro-2-265 intro-3-110 intro-3-600
+closed=mois liste taches roue accueil vide intro-0-300 intro-1-085 intro-2-265 intro-3-070 intro-3-095 intro-3-600 intro-3-600+nuit
+open=accueil detail intro-1-085 intro-2-265 intro-3-600
+iphone=mois intro-0-300 intro-2-265 intro-3-600
 fold=accueil detail intro-2-265
 film=fr
+films=intro-film gestes-film
