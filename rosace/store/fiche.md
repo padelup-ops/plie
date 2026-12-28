@@ -37,7 +37,8 @@ Dès que la fiche existe, le flux « Rosace - TestFlight » envoie le build (il 
 
 ## 4. Prix
 
-Gratuit (0 €), tous les pays, sans achat intégré ni abonnement. (À changer ici si tu préfères la vendre.)
+L'app est **payante**, dans tous les pays, sans achat intégré ni abonnement. Le prix (en euros, pour la France) se met dans
+`store/release.json`, à `"price"` ; Apple calcule les autres pays. Tant qu'il est vide, rien ne part en vérification.
 
 ## 5. Confidentialité
 

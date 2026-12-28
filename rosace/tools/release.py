@@ -2,7 +2,7 @@
 
 La fiche se crée à la main (store/fiche.md, section 2) : l'API d'Apple ne le permet pas. Cet outil ne remplace rien
 de ce qui est saisi : il ajoute les langues qui manquent (anglais, japonais), complète ce qui est resté vide
-(catégories, sous-titre, mots-clés, texte promotionnel, description, droits sur le contenu, prix gratuit,
+(catégories, sous-titre, mots-clés, texte promotionnel, description, droits sur le contenu, prix,
 disponibilité, copyright, coordonnées et notes pour la vérification), choisit le build et règle la sortie.
 La classification par âge n'est jamais modifiée : elle est seulement lue.
 Les captures d'écran sont déposées par tools/captures.py, les adresses des pages par tools/links.py : ici, on
@@ -211,32 +211,43 @@ else:
     step("catégories " + " / ".join(CATEGORIES), call("PATCH", f"/v1/appInfos/{info_id}",
          {"data": {"type": "appInfos", "id": info_id, "relationships": rel}}))
 
-# Prix : l'app est gratuite. Un prix déjà choisi à la main n'est pas changé.
-manual = call("GET", f"/v1/appPriceSchedules/{app_id}/manualPrices?include=appPricePoint&limit=50")
-paid = [x for x in manual.get("included", []) if x["type"] == "appPricePoints"
-        and float(x["attributes"].get("customerPrice") or 0) > 0]
-if manual.get("data") and paid:
-    problems.append("prix")
-    print("ÉCHEC  la fiche porte un prix payant : laissé tel quel, à régler à la main (l'app est prévue gratuite)")
-elif manual.get("data"):
-    print("ok     app gratuite (déjà en place)")
-else:
+# Prix : l'app est payante. Le prix, en euros pour la France, est dans store/release.json ; Apple calcule les autres pays.
+# Tant qu'il est vide, rien ne part en vérification. Un autre prix payant déjà posé sur la fiche n'est pas changé.
+def set_price(wanted):
+    manual = call("GET", f"/v1/appPriceSchedules/{app_id}/manualPrices?include=appPricePoint&limit=50")
+    known = [float(x["attributes"].get("customerPrice") or 0) for x in manual.get("included", []) if x["type"] == "appPricePoints"]
+    now = max(known, default=0.0)
+    if not wanted:
+        problems.append("prix à choisir")
+        print(f"       prix à choisir : l'app est prévue payante, la fiche porte {now:.2f} EUR")
+        return
+    goal = float(wanted.replace(",", "."))
+    if known and abs(now - goal) < 0.001:
+        print(f"ok     prix déjà en place : {now:.2f} EUR (France)")
+        return
+    if now > 0:
+        problems.append("prix")
+        print(f"ÉCHEC  la fiche porte déjà un autre prix payant ({now:.2f} EUR, demandé {goal:.2f}) : laissé tel quel")
+        return
     point, url = None, f"/v1/apps/{app_id}/appPricePoints?filter[territory]=FRA&limit=200"
     while url and not point:
         page = call("GET", url)
-        point = next((p for p in page.get("data", []) if float(p["attributes"].get("customerPrice") or -1) == 0.0), None)
+        point = next((x for x in page.get("data", []) if abs(float(x["attributes"].get("customerPrice") or -1) - goal) < 0.001), None)
         url = (page.get("links", {}).get("next") or "").replace(API, "") or None
     if not point:
         problems.append("prix")
-        print("ÉCHEC  palier gratuit introuvable")
-    else:
-        step("app gratuite", call("POST", "/v1/appPriceSchedules", {
-            "data": {"type": "appPriceSchedules", "relationships": {
-                "app": {"data": {"type": "apps", "id": app_id}},
-                "baseTerritory": {"data": {"type": "territories", "id": "FRA"}},
-                "manualPrices": {"data": [{"type": "appPrices", "id": "${prix}"}]}}},
-            "included": [{"type": "appPrices", "id": "${prix}", "attributes": {"startDate": None},
-                          "relationships": {"appPricePoint": {"data": {"type": "appPricePoints", "id": point["id"]}}}}]}))
+        print(f"ÉCHEC  aucun palier d'Apple à {goal:.2f} EUR")
+        return
+    step(f"prix : {goal:.2f} EUR (France), équivalents ailleurs", call("POST", "/v1/appPriceSchedules", {
+        "data": {"type": "appPriceSchedules", "relationships": {
+            "app": {"data": {"type": "apps", "id": app_id}},
+            "baseTerritory": {"data": {"type": "territories", "id": "FRA"}},
+            "manualPrices": {"data": [{"type": "appPrices", "id": "${prix}"}]}}},
+        "included": [{"type": "appPrices", "id": "${prix}", "attributes": {"startDate": None},
+                      "relationships": {"appPricePoint": {"data": {"type": "appPricePoints", "id": point["id"]}}}}]}))
+
+
+set_price(str(PLAN.get("price") or "").strip())
 
 # Classification par âge : remplie à la main, jamais modifiée ici.
 rated = info["attributes"].get("appStoreAgeRating")

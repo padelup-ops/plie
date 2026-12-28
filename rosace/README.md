@@ -5,7 +5,7 @@ iPhone et iPhone Duo. Tout se pilote d'une main : un bouton rond ouvre une **ros
 pour créer ou changer d'écran), un second appui ouvre un **pavé virtuel** dont le pointeur atteint le haut de
 l'écran.
 
-- Identifiant : `com.padelup.rosace` · gratuite, sans compte, sans serveur : tout reste sur l'appareil.
+- Identifiant : `com.padelup.rosace` · payante (prix dans `store/release.json`), sans compte, sans serveur : tout reste sur l'appareil.
 - Langues : français, anglais, japonais.
 - Site : https://rosace-app.netlify.app. L'accueil fait essayer l'app sur un iPhone Duo en 3D (`site/demo/README.md`) ;
   `/fr/`, `/en/` et `/ja/` sont l'assistance et la confidentialité, dont les adresses figurent sur la fiche App Store.
