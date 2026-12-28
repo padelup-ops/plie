@@ -1,0 +1,12 @@
+mode : check
+PRODUIT com.padelup.subflip.pro
+ok     produit déjà là, état : WAITING_FOR_REVIEW
+ok     textes déjà là : 6 langues
+ok     prix déjà fixé : 4.99 EUR en France
+ok     disponibilité déjà réglée
+       capture de vérification chez Apple : COMPLETE | différente du dépôt
+à faire  ancienne capture de vérification retirée
+à faire  capture de vérification envoyée (212390 octets)
+ÉTAT    WAITING_FOR_REVIEW
+RESTE  le produit part à la vérification d'Apple avec la première version de l'app.
+BILAN  vérification seulement : rien n'a été changé. Reste à faire : 2 étape(s).
