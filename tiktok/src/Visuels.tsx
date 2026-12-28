@@ -6,7 +6,7 @@ import type { Visuel } from "./types";
 
 type V<T extends Visuel["type"]> = Extract<Visuel, { type: T }>;
 /** Place disponible pour un visuel, sous le titre. */
-export const HAUTEUR_VISUEL = 560;
+export const HAUTEUR_VISUEL = 480;
 const fixe = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const nombre = (n: number) => Math.round(n).toString().replace(/\B(?=(\d{3})+$)/g, "\u00a0");
 
@@ -28,7 +28,7 @@ const Capture: React.FC<{ v: V<"capture">; duree: number }> = ({ v, duree }) => 
   const e = interpolate(f, [4, Math.max(20, duree - 4)], [1, z.echelle], { ...fixe, easing: Easing.inOut(Easing.cubic) });
   const style = { transform: `scale(${e})`, transformOrigin: `${z.x}% ${z.y}%` } as const;
   if (v.cadre === "decoupe") {
-    return <Img src={src} style={{ ...style, height: 860, marginTop: -10, filter: "drop-shadow(0 18px 0 rgba(58,92,150,.25))" }} />;
+    return <Img src={src} style={{ ...style, height: 760, marginTop: -20, filter: "drop-shadow(0 18px 0 rgba(58,92,150,.25))" }} />;
   }
   const plein = { ...style, display: "block", width: "100%", height: "100%", objectFit: "contain" } as const;
   return (
@@ -49,7 +49,7 @@ const Chiffre: React.FC<{ v: V<"chiffre"> }> = ({ v }) => {
   const n = interpolate(f, [2, 26], [v.valeur * 0.35, v.valeur], { ...fixe, easing: Easing.out(Easing.cubic) });
   const coup = interpolate(f, [24, 28, 36], [1, 1.07, 1], fixe);
   return (
-    <Carte style={{ width: LARGEUR, height: 470, display: "grid", alignContent: "center", justifyItems: "center" }}>
+    <Carte style={{ width: LARGEUR, height: 430, display: "grid", alignContent: "center", justifyItems: "center" }}>
       <div style={{ fontSize: taille, lineHeight: 1.05, color: C.echarpe, fontVariantNumeric: "tabular-nums", transform: `scale(${coup})` }}>{texte(n)}</div>
       <div style={{ fontSize: 84, lineHeight: 1.1 }}>{v.libelle}</div>
     </Carte>
@@ -63,18 +63,18 @@ const Etapes: React.FC<{ v: V<"etapes">; duree: number }> = ({ v, duree }) => {
   const fini = spring({ frame: f - quand(v.etapes.length - 1) - 4, fps, config: { damping: 11 } });
   return (
     <Carte style={{ width: LARGEUR }}>
-      <div style={{ background: C.encre, color: "#fff", padding: "24px 34px 22px", display: "flex", alignItems: "center", gap: 22 }}>
+      <div style={{ background: C.encre, color: "#fff", padding: "18px 34px 16px", display: "flex", alignItems: "center", gap: 22 }}>
         <Coche p={fini} taille={66} />
         <div>
           <div style={{ fontSize: 48, lineHeight: 1.1 }}>{v.titre}</div>
           {v.sousTitre && <div style={{ fontFamily: MONO, fontSize: 28, lineHeight: 1.35, color: "#b9c9ec" }}>{v.sousTitre}</div>}
         </div>
       </div>
-      <div style={{ padding: "14px 34px 22px" }}>
+      <div style={{ padding: "8px 34px 12px" }}>
         {v.etapes.map((s, i) => {
           const p = spring({ frame: f - quand(i), fps, config: { damping: 11, stiffness: 180 } });
           return (
-            <div key={i} style={{ display: "flex", alignItems: "center", gap: 20, height: 78, borderBottom: i < v.etapes.length - 1 ? `4px solid ${C.papierOmbre}` : 0 }}>
+            <div key={i} style={{ display: "flex", alignItems: "center", gap: 20, height: 68, borderBottom: i < v.etapes.length - 1 ? `4px solid ${C.papierOmbre}` : 0 }}>
               <Coche p={p} taille={46} />
               <span style={{ fontSize: 38, flex: 1, whiteSpace: "nowrap", opacity: 0.45 + 0.55 * Math.min(1, p) }}>{s.nom}</span>
               {s.duree && <span style={{ fontFamily: MONO, fontSize: 27, color: C.encreDouce, whiteSpace: "nowrap", opacity: Math.min(1, p) }}>{s.duree}</span>}
@@ -91,7 +91,7 @@ const SansMac: React.FC = () => {
   const barre = (d: number) => interpolate(f, [d, d + 7], [1, 0], { ...fixe, easing: Easing.out(Easing.quad) });
   const secousse = f > 9 && f < 24 ? Math.sin(f * 2.1) * (24 - f) * 0.35 : 0;
   return (
-    <svg width={760} height={560} viewBox="0 0 760 560" style={{ overflow: "visible", transform: `rotate(${secousse}deg)`, filter: "drop-shadow(0 14px 0 rgba(58,92,150,.28))" }}>
+    <svg width={650} height={479} viewBox="0 0 760 560" style={{ overflow: "visible", transform: `rotate(${secousse}deg)`, filter: "drop-shadow(0 14px 0 rgba(58,92,150,.28))" }}>
       <g stroke={C.ardoise} strokeWidth={9} strokeLinejoin="round">
         <rect x={130} y={50} width={500} height={336} rx={30} fill={C.papier} />
         <rect x={160} y={80} width={440} height={276} rx={12} fill="#cfe0f7" stroke="none" />
@@ -171,7 +171,7 @@ const Liste: React.FC<{ v: V<"liste">; reperes: number[] }> = ({ v, reperes }) =
         const p = spring({ frame: f - Math.round(reperes[i] * fps), fps, config: { damping: 11, stiffness: 150 } });
         return (
           <div key={i} style={{ transform: `translateX(${(1 - p) * 260}px) rotate(${(1 - p) * 5}deg)`, opacity: Math.min(1, p * 1.6) }}>
-            <Carte style={{ width: LARGEUR, height: 188, display: "flex", alignItems: "center", gap: 34, padding: "0 40px" }}>
+            <Carte style={{ width: LARGEUR, height: 180, display: "flex", alignItems: "center", gap: 34, padding: "0 40px" }}>
               <Signe s={it.signe} />
               <span style={{ fontSize: Math.min(92, (92 * (LARGEUR - 250)) / largeurTexte(it.texte, 92)), whiteSpace: "nowrap" }}>{it.texte}</span>
             </Carte>

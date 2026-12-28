@@ -71,13 +71,13 @@
           "visuel": {
             "type": "etapes",
             "titre": "Foldly · TestFlight",
-            "sousTitre": "GitHub Actions · run n° 185",
+            "sousTitre": "GitHub Actions",
             "etapes": [
-              { "nom": "Récupérer le code", "duree": "42 s" },
-              { "nom": "Vérifier que l'app compile", "duree": "3 min 27" },
-              { "nom": "Archiver", "duree": "2 min 48" },
-              { "nom": "Signer pour l'App Store", "duree": "2 min 50" },
-              { "nom": "Envoyer sur TestFlight", "duree": "4 min 30" }
+              { "nom": "Récupérer le code" },
+              { "nom": "Vérifier que l'app compile" },
+              { "nom": "Archiver" },
+              { "nom": "Signer pour l'App Store" },
+              { "nom": "Envoyer sur TestFlight" }
             ]
           },
           "mascotte": "clin"

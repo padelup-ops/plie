@@ -44,7 +44,7 @@ Une seule fois : ajoute ta clé ElevenLabs dans Settings > Secrets and variables
 | `code` | du code qui s'écrit | `fichier`, `lignes` |
 | `liste` | des cartes qui arrivent quand on les dit | `items` (`texte`, `signe` : `plus`, `moins`, `point`, `des`) |
 | `sansmac` | un MacBook barré | |
-| `abonnement` | le bouton | `bouton` |
+| `abonnement` | le bouton (les sous-titres s'effacent pendant ce plan) | `bouton` |
 
 ## La voix
 

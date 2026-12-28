@@ -29,11 +29,11 @@ export const Mascotte: React.FC<{ pose: Pose; vedette: boolean; arrivee: "vol" |
   const { fps } = useVideoConfig();
   const im = IMAGES[pose];
   // Même surface à l'écran pour toutes les poses, quelle que soit la forme de l'image.
-  const surface = vedette ? 730 * 590 : 372 * 298;
+  const surface = vedette ? 700 * 565 : 335 * 268;
   const h = Math.sqrt((surface * im.h) / im.l);
   const l = (h * im.l) / im.h;
   const cx = vedette ? CENTRE_X + 25 : 40 + l / 2;
-  const cy = vedette ? 1035 - bas : SOUS_TITRES.y - h / 2 + 34;
+  const cy = vedette ? 985 - bas : SOUS_TITRES.y - h / 2 + 34;
 
   const rebond = spring({ frame: f, fps, config: { damping: 9, stiffness: 130, mass: 0.8 } });
   const sortie = interpolate(f, [duree, duree + 7], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
@@ -66,7 +66,7 @@ export const Mascotte: React.FC<{ pose: Pose; vedette: boolean; arrivee: "vol" |
             [[0.86, 0, -18], [0.98, 0, 22], [0.93, 0.3, 74], [0.9, 0.42, 104]].map(([a, b, r], i) => (
               <Trait key={i} x={a * l} y={b * h} a={r} p={traits} couleur={C.papier} e={e} />
             ))}
-          {pose === "clin" &&
+          {pose === "clin" && vedette &&
             [[0.93, 0, 4], [0.98, 0.03, 42], [1, 0.12, 80]].map(([a, b, r], i) => (
               <Trait key={i} x={a * l} y={b * h} a={r} p={traits} couleur={C.pointille} e={e * 0.8} />
             ))}

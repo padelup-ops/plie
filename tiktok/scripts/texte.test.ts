@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { aerer, caler, calerPlans, chercher, lignes, lireTexte, narration } from "../src/texte";
+import { aerer, caler, calerPlans, chercher, lignes, lireTexte, masquer, narration } from "../src/texte";
 import type { Mot, Video } from "../src/types";
 import { controlerVideo } from "./verifier";
 
@@ -64,6 +64,11 @@ test("les sous-titres tiennent sur une ligne et ne laissent pas de mot seul", ()
   assert.equal(l.join(" "), "Elle compte combien de fois tu plies ton iPhone. C'est tout.");
   assert.ok(l.every((x) => x.length <= 23));
   assert.ok(!l.includes("iPhone."));
+});
+
+test("les sous-titres s'effacent pendant le bouton d'abonnement, et seulement là", () => {
+  const l = (debut: number, fin: number) => ({ mots: [], debut, fin });
+  assert.deepEqual(masquer([l(0, 1), l(1, 2.2), l(2.1, 3)], [{ debut: 2, fin: 4 }]), [l(0, 1), l(1, 2)]);
 });
 
 test("le contrôle signale une capture absente, un « des » introuvable et des hashtags en trop", () => {

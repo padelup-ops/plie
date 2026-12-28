@@ -5,8 +5,8 @@ import { Mascotte } from "./Mascotte";
 import { TexteDecoupe } from "./Papier";
 import { ajuster, bouts, policesPretes } from "./police";
 import { SousTitres } from "./SousTitres";
-import { aerer, calerPlans, chercher, lignes, type PlanCale } from "./texte";
-import { C, CENTRE_X, LARGEUR, SUR, VIDEO } from "./theme";
+import { aerer, calerPlans, chercher, lignes, masquer, type PlanCale } from "./texte";
+import { C, CENTRE_X, LARGEUR, SOUS_TITRES, SUR, VIDEO } from "./theme";
 import type { Video, Voix } from "./types";
 import { HAUTEUR_VISUEL, VisuelVue } from "./Visuels";
 
@@ -22,7 +22,7 @@ const Titre: React.FC<{ texte: string; vedette: boolean; premier: boolean; accen
   const b = useMemo(() => bouts(texte), [texte]);
   // Plan vedette : la partie forte prend toute la largeur. Sinon : tout le titre sur deux lignes au plus.
   const blocs = useMemo(
-    () => (vedette ? b.map((x) => ajuster([x], LARGEUR - (x.fort ? 40 : 60), x.fort ? 1 : 2, x.fort ? 300 : 122)) : [ajuster(b, LARGEUR - 40, 2, 124)]),
+    () => (vedette ? b.map((x) => ajuster([x], LARGEUR - (x.fort ? 40 : 60), x.fort ? 1 : 2, x.fort ? 300 : 120)) : [ajuster(b, LARGEUR - 40, 2, 114)]),
     [b, vedette],
   );
   const coup = accent === null ? 0 : interpolate(f - accent, [0, 4, 9, 14, 19], [0, 1, -0.25, 0.35, 0], fixe);
@@ -53,7 +53,7 @@ const Vue: React.FC<{ plan: PlanCale; duree: number; premier: boolean; dernier: 
       {plan.visuel && (
         <div
           style={{
-            position: "absolute", left: CENTRE_X - 540, width: 1080, top: vedette ? 1115 : SUR.haut + 310, height: vedette ? 180 : HAUTEUR_VISUEL,
+            position: "absolute", left: CENTRE_X - 540, width: 1080, top: vedette ? SOUS_TITRES.y - 10 : SUR.haut + 290, height: vedette ? 180 : HAUTEUR_VISUEL,
             display: "grid", justifyItems: "center", alignItems: plan.visuel.type === "capture" && plan.visuel.cadre === "decoupe" ? "start" : "center",
             transform: `translateX(${(1 - entree) * 240}px) scale(${0.88 + 0.12 * entree}) rotate(${(1 - entree) * 3}deg)`, opacity: Math.min(1, entree * 1.8),
           }}
@@ -113,7 +113,9 @@ export const Film: React.FC<FilmProps & { zones?: boolean }> = ({ nom, video, vo
       if (der && der.pose === p.mascotte && der.vedette === !!p.vedette && der.de + der.duree === de) der.duree += duree;
       else poses.push({ pose: p.mascotte, vedette: !!p.vedette, bas: p.vedette && p.visuel ? 75 : 0, de, duree });
     }
-    return { cales, poses, morceaux, lignes: lignes(scenes) };
+    // Le bouton dit déjà « Abonne-toi » : pas de sous-titre en double.
+    const bouton = plans.filter((p) => p.visuel?.type === "abonnement");
+    return { cales, poses, morceaux, lignes: masquer(lignes(scenes), bouton) };
   }, [video, voix, fps, durationInFrames]);
 
   if (!montage) return <AbsoluteFill style={{ background: C.ciel }} />;

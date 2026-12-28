@@ -178,3 +178,13 @@ export const lignes = (scenes: Mot[][], maxCar = 23): Ligne[] => {
   });
   return out;
 };
+
+/** Retire les sous-titres pendant certains passages. */
+export const masquer = (l: Ligne[], passages: { debut: number; fin: number }[]): Ligne[] =>
+  passages.reduce(
+    (reste, p) =>
+      reste
+        .filter((x) => x.debut < p.debut || x.debut >= p.fin)
+        .map((x) => (x.debut < p.debut && x.fin > p.debut ? { ...x, fin: p.debut } : x)),
+    l,
+  );
