@@ -35,7 +35,7 @@ jobs:
           xcodebuild build -project quittance/Quittance.xcodeproj -scheme Quittance -configuration Debug -sdk iphonesimulator \
             -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGNING_ALLOWED=NO ARCHS="$(uname -m)" \
             -IDEBuildingContinueBuildingAfterErrors=YES 2>&1 | tee build.log | grep -E "BUILD (SUCCEEDED|FAILED)" || true
-          grep -E "(error|warning):" build.log | grep -E "quittance/|error:" | sed "s#$PWD/##g" | sort -u | cut -c1-400 | tee captures/remarques.txt
+          grep -E "(error|warning):" build.log | grep -E "quittance/|error:" | sed "s#$PWD/##g" | sort -u | cut -c1-400 | tee captures/remarques.txt || true
           grep -q "BUILD SUCCEEDED" build.log
       - name: Captures et film
         run: |
