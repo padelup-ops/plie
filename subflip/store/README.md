@@ -115,7 +115,7 @@ Ce que l'outil remplit :
 | Classification par âge | « Aucun » ou « non » à toutes les questions : 4 ans et plus |
 | Prix | Gratuit, avec un achat intégré (« Subflip Pro », point 4) |
 | Pays | Tous, et ceux qu'Apple ajoutera |
-| Captures d'écran | Six par langue, lues dans `store/screenshots/en/` et `store/screenshots/fr/` : 1290 × 2796, la taille de l'iPhone de 6,9 pouces, qu'Apple réduit pour les autres |
+| Captures d'écran | Sept par langue, lues dans `store/screenshots/en/` et `store/screenshots/fr/` : 1290 × 2796, la taille de l'iPhone de 6,9 pouces, qu'Apple réduit pour les autres |
 | Build | Le dernier validé ; la version de la fiche prend son numéro (`1.0.0`) |
 | Note pour l'équipe de vérification | Où trouver l'achat et les rappels (en tête de `tools/release.py`) ; écrite seulement si le champ est vide |
 
@@ -235,7 +235,7 @@ testeurs de licence (console Play → Paramètres → Tests de licence).
   `store/listing/fr-FR/description.txt`).
 - Catégorie : Finance. Icône : `store/play-icon-512.png`.
 - Images de la fiche, dans `store/play/` : la bannière (« image de présentation », 1024 × 500) `banner-en.png` et
-  `banner-fr.png` ; six captures de téléphone par langue, `en/` et `fr/` (1242 × 2208). Elles se refont avec
+  `banner-fr.png` ; sept captures de téléphone par langue, `en/` et `fr/` (1242 × 2208). Elles se refont avec
   `tools/screens.py --play` (voir plus haut, « Captures d'écran »).
 - Sécurité des données : aucune donnée collectée ni partagée. Pas de publicité. L'app contient un achat
   intégré (à cocher dans le questionnaire de contenu).
