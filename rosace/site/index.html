@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rosace: planner, to-dos and notes for iPhone Duo</title>
+<meta name="description" content="Events, to-dos, notes, travel times and tickets in one place. Try the app on a 3D iPhone Duo.">
+<meta name="theme-color" content="#3661e3">
+<meta property="og:title" content="Rosace">
+<meta property="og:description" content="Your whole day, under your thumb. Try the app on a 3D iPhone Duo.">
+<meta property="og:image" content="https://rosace-app.netlify.app/demo/partage.jpg">
+<meta property="og:url" content="https://rosace-app.netlify.app/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" href="demo/fonts/display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="demo/page.css">
+<link rel="modulepreload" href="demo/three.min.mjs">
+<script type="module" src="demo/page.js"></script>
+</head>
+<body>
+<main id="hero">
+<svg class="motif" viewBox="-170 -170 340 340" aria-hidden="true"><path d="M46.6 -83.9A96 96 0 0 0 -46.6 -83.9L-16.1 -31.1A35 35 0 0 1 16.1 -31.1ZM96.0 -1.6A96 96 0 0 0 49.4 -82.3L18.9 -29.5A35 35 0 0 1 35.0 -1.6ZM49.4 82.3A96 96 0 0 0 96.0 1.6L35.0 1.6A35 35 0 0 1 18.9 29.5ZM-46.6 83.9A96 96 0 0 0 46.6 83.9L16.1 31.1A35 35 0 0 1 -16.1 31.1ZM-96.0 1.6A96 96 0 0 0 -49.4 82.3L-18.9 29.5A35 35 0 0 1 -35.0 1.6ZM-49.4 -82.3A96 96 0 0 0 -96.0 -1.6L-35.0 -1.6A35 35 0 0 1 -18.9 -29.5Z"/><path d="M153.0 -58.9A164 164 0 0 0 111.6 -120.2L68.5 -72.9A100 100 0 0 1 93.1 -36.5ZM109.2 -122.4A164 164 0 0 0 44.3 -157.9L27.6 -96.1A100 100 0 0 1 66.1 -75.0ZM41.2 -158.7A164 164 0 0 0 -32.8 -160.7L-19.4 -98.1A100 100 0 0 1 24.5 -97.0ZM-35.9 -160.0A164 164 0 0 0 -102.6 -127.9L-62.1 -78.4A100 100 0 0 1 -22.5 -97.4ZM-105.1 -125.9A164 164 0 0 0 -149.8 -66.9L-91.1 -41.3A100 100 0 0 1 -64.6 -76.4ZM-151.0 -63.9A164 164 0 0 0 -163.8 9.0L-99.9 4.9A100 100 0 0 1 -92.3 -38.4ZM-163.5 12.2A164 164 0 0 0 -141.5 82.8L-86.6 50.0A100 100 0 0 1 -99.7 8.0ZM-139.9 85.6A164 164 0 0 0 -88.0 138.4L-54.2 84.0A100 100 0 0 1 -85.0 52.7ZM-85.3 140.1A164 164 0 0 0 -15.0 163.3L-9.8 99.5A100 100 0 0 1 -51.5 85.7Z"/></svg>
+<canvas id="gl" aria-hidden="true"></canvas>
+<header>
+<a class="brand" href="./"><img src="icon.png" alt="" width="36" height="36">Rosace</a>
+<nav aria-label="Language"><a href="?lang=fr" data-lang="fr" lang="fr">Français</a><a href="?lang=en" data-lang="en" lang="en">English</a><a href="?lang=ja" data-lang="ja" lang="ja">日本語</a></nav>
+</header>
+<section class="words">
+<h1 data-t="h1">Your whole day, under your thumb.</h1>
+<div class="more">
+<p data-t="lead">Events, to-dos, notes, travel times and tickets in one place. Try the app right here, on a 3D iPhone Duo.</p>
+<div class="get"><a id="store" class="store" role="link" aria-disabled="true" data-t="soon">Coming soon to the App Store</a><small data-t="free">Free, no account, no ads.</small></div>
+</div>
+</section>
+<section class="play">
+<div id="stage" role="img" aria-label="Rosace demo on an iPhone Duo"><span class="wait" data-t="loading">The phone is on its way…</span></div>
+<p id="say" aria-live="polite"></p>
+<div class="keys"><button id="b-wheel" type="button" data-t="wheel" aria-pressed="false">The wheel</button><button id="b-pad" type="button" data-t="pad" aria-pressed="false">The virtual pad</button><button id="b-fold" type="button" data-t="open">Unfold</button></div>
+</section>
+<footer><span data-t="note">This demo uses real screenshots of the app; the family is made up.</span><span class="links"><a id="help" href="en/" data-t="help">Support</a><a id="privacy" href="en/privacy.html" data-t="privacy">Privacy</a></span></footer>
+</main>
+</body>
+</html>

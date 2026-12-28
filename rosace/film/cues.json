@@ -1,0 +1,18 @@
+[
+  {"frame": 6, "action": "le bouton rond arrive"},
+  {"frame": 171, "action": "premier mot avalé par le bouton"},
+  {"frame": 210, "action": "la rosace en filigrane sonne"},
+  {"frame": 324, "action": "le bouton se pose, première pulsation"},
+  {"frame": 396, "action": "première onde autour de l'appareil photo"},
+  {"frame": 432, "action": "seconde onde"},
+  {"frame": 540, "action": "appui : la rosace"},
+  {"frame": 648, "action": "second appui : le pavé virtuel"},
+  {"frame": 756, "action": "le pointeur appuie sur « Liste »"},
+  {"frame": 828, "action": "onde sur « Itinéraire »"},
+  {"frame": 864, "action": "onde sur « Lien »"},
+  {"frame": 900, "action": "appui sur la vignette : le billet"},
+  {"frame": 972, "action": "l'appareil se retourne"},
+  {"frame": 1080, "action": "appui sur un rendez-vous : le détail"},
+  {"frame": 1224, "action": "le nom sonne"},
+  {"frame": 1260, "action": "la signature"}
+]

@@ -1,0 +1,390 @@
+import SwiftUI
+import UIKit
+
+// La mise en page. Écran étroit (iPhone Duo fermé, iPhone) : une page à la fois, le bouton rond dans le coin du
+// pouce. Écran large (iPhone Duo ouvert, iPad) : la page à gauche, le détail à droite, la navigation en colonne.
+
+enum Duo {
+    /// L'appareil photo qui mord sur l'écran (iPhone Duo fermé), dans les coordonnées de la vue.
+    static func camera(_ geo: GeometryProxy) -> CGRect? {
+        #if DUO_SDK
+        if #available(iOS 27.1, *) {
+            let frames = geo.reservedRegions(kind: .occlusion).filter(\.isActive).map(\.frame)
+            return frames.first { $0.width > 4 && $0.height > 4 }
+        }
+        #endif
+        return nil
+    }
+}
+
+struct RootView: View {
+    @Environment(Store.self) private var store
+    @Environment(UI.self) private var ui
+    @State private var hideStatusBar = false
+
+    var body: some View {
+        GeometryReader { geo in
+            let info = RootView.measure(geo)
+            ZStack(alignment: .topLeading) {
+                Theme.bg
+                if info.wide { WideLayout() } else { CompactLayout() }
+                if info.duo { DuoClock() }
+                Overlays()
+            }
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+            .environment(\.screen, info)
+            .onChange(of: info, initial: true) { _, new in
+                hideStatusBar = new.duo
+                Launch.probe(new, safeArea: geo.safeAreaInsets)
+            }
+        }
+        .ignoresSafeArea(.container)
+        .statusBarHidden(hideStatusBar)
+        .tint(Theme.accent)
+        .id(ui.lookToken)
+    }
+
+    static func measure(_ geo: GeometryProxy) -> ScreenInfo {
+        var info = ScreenInfo()
+        info.size = geo.size
+        let window = PadScroll.window
+        info.windowHeight = max(geo.size.height, window?.bounds.height ?? 0)
+        var top = geo.safeAreaInsets.top, bottom = geo.safeAreaInsets.bottom
+        if top == 0, bottom == 0, let insets = window?.safeAreaInsets {
+            top = insets.top
+            bottom = insets.bottom
+        }
+        info.top = top
+        info.bottom = bottom
+        info.duo = ScreenInfo.looksLikeDuo(CGSize(width: geo.size.width, height: info.windowHeight))
+        info.camera = Duo.camera(geo)
+        // iPhone Duo fermé, tenu droit : si le système ne dit rien, l'appareil photo est dans le coin en haut à droite.
+        if info.duo, !info.wide, info.camera == nil, geo.size.height > geo.size.width {
+            info.camera = CGRect(x: geo.size.width - 64, y: 28, width: 38, height: 38)
+        }
+        return info
+    }
+}
+
+/// L'heure, en petit dans le coin : sur l'iPhone Duo l'appli prend tout l'écran, barre d'état comprise.
+private struct DuoClock: View {
+    var body: some View {
+        TimelineView(.periodic(from: Date(), by: 20)) { _ in
+            Text(Launch.shot != nil ? "9:41" : Fmt.looseTime(Cal.minutes(Date())))
+                .font(.system(size: 10.5, weight: .semibold))
+                .foregroundStyle(Theme.ink)
+                .padding(.leading, 38)
+                .padding(.top, 3)
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+struct CompactLayout: View {
+    @Environment(UI.self) private var ui
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            ScreenHost()
+            if let draft = ui.draft {
+                EditorView(draft: draft, isNew: ui.draftIsNew)
+                    .id(ui.draftToken)
+                    .background(Theme.group.padTarget(tap: {}))
+                    .environment(\.padLayer, 10)
+                    .transition(.move(edge: .bottom))
+                    .zIndex(1)
+            }
+        }
+        .animation(.easeOut(duration: 0.22), value: ui.draft != nil)
+    }
+}
+
+struct WideLayout: View {
+    @Environment(UI.self) private var ui
+    @Environment(\.screen) private var screen
+
+    var body: some View {
+        let usable = screen.size.width - screen.railWidth
+        let left = (usable * 0.606).rounded()
+        HStack(spacing: 0) {
+            ScreenHost().frame(width: left)
+            Rectangle().fill(Theme.line).frame(width: 1)
+            DetailPane().frame(width: max(0, usable - left - 1))
+            Rail().frame(width: screen.railWidth)
+        }
+    }
+}
+
+struct ScreenHost: View {
+    @Environment(UI.self) private var ui
+
+    var body: some View {
+        Group {
+            switch ui.screen {
+            case .home: HomeScreen()
+            case .inbox: InboxScreen()
+            case .calendar: CalendarScreen()
+            case .notes: NotesScreen()
+            case .scan: ScanScreen()
+            case .deadlines: DeadlinesScreen()
+            case .settings: SettingsScreen()
+            case .input: InputScreen()
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+}
+
+/// Le volet de droite de l'écran large : le détail de l'élément ouvert, ou la journée choisie.
+struct DetailPane: View {
+    @Environment(UI.self) private var ui
+
+    var body: some View {
+        ZStack {
+            Theme.group
+            if let draft = ui.draft {
+                EditorView(draft: draft, isNew: ui.draftIsNew).id(ui.draftToken)
+            } else if let day = ui.paneDay {
+                DayPane(day: day)
+            } else {
+                EmptyNote(icon: "rectangle.righthalf.inset.filled", title: L("Rien d’ouvert"),
+                          text: L("Touchez un élément : son détail s’affiche ici."))
+            }
+        }
+    }
+}
+
+/// La colonne de navigation de l'écran large.
+struct Rail: View {
+    @Environment(UI.self) private var ui
+    @Environment(Store.self) private var store
+    @Environment(\.screen) private var screen
+
+    var body: some View {
+        VStack(spacing: 3) {
+            item("house.fill", L("Accueil"), on: ui.screen == .home) { ui.go(.home) }
+            item("tray.full", L("Boîte"), on: ui.screen == .inbox, badge: store.inbox.count) { ui.go(.inbox) }
+            item("calendar", L("Calendrier"), on: ui.screen == .calendar) { ui.go(.calendar) }
+            item("checklist", L("Tâches"), on: ui.screen == .notes && ui.notesTab == .todo) {
+                ui.notesTab = .todo
+                ui.go(.notes)
+            }
+            item("note.text", L("Notes"), on: ui.screen == .notes && ui.notesTab == .memo) {
+                ui.notesTab = .memo
+                ui.go(.notes)
+            }
+            item("doc.viewfinder", L("Scan"), on: ui.screen == .scan) { ui.go(.scan) }
+            item("rectangle.3.group.fill", L("Échéances"), on: ui.screen == .deadlines) { ui.go(.deadlines) }
+            Spacer(minLength: 0)
+            item("gearshape", L("Réglages"), on: ui.screen == .settings) { ui.go(.settings) }
+            item("magnifyingglass", L("Saisie"), on: ui.screen == .input) { ui.go(.input) }
+            Color.clear.frame(height: max(screen.bottom - 8, 18) + 58)
+        }
+        .padding(.top, screen.duo ? 48 : max(screen.top, 16) + 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.bg)
+    }
+
+    private func item(_ icon: String, _ label: String, on: Bool, badge: Int = 0, _ action: @escaping () -> Void) -> some View {
+        Tap(action) {
+            VStack(spacing: 3) {
+                Image(systemName: icon)
+                    .font(.system(size: 20, weight: .regular))
+                    .frame(height: 24)
+                    .overlay(alignment: .topTrailing) {
+                        if badge > 0 {
+                            Text(String(badge))
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 4)
+                                .frame(minWidth: 14, minHeight: 14)
+                                .background(Capsule().fill(Theme.orange))
+                                .offset(x: 9, y: -4)
+                        }
+                    }
+                Text(label)
+                    .font(Theme.font(9.5, on ? .semibold : .regular))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            .foregroundStyle(on ? Theme.accent : Theme.ink3)
+            .frame(maxWidth: .infinity)
+            .frame(height: 45)
+        }
+    }
+}
+
+/// Ce qui passe au-dessus des pages : fenêtres du bas, images en grand, rosace, bouton rond, pavé, message.
+struct Overlays: View {
+    @Environment(UI.self) private var ui
+    @Environment(\.screen) private var screen
+
+    private var showsButton: Bool {
+        if ui.pad || ui.viewer != nil || ui.popup != nil { return false }
+        return screen.wide || ui.draft == nil
+    }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            PopupLayer()
+            if let viewer = ui.viewer {
+                ImageViewer(viewer: viewer)
+                    .environment(\.padLayer, 26)
+                    .transition(.opacity)
+            }
+            WheelLayer()
+            if showsButton { FloatingButton() }
+            if ui.pad {
+                PadPanel()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                CursorView()
+            }
+            if let toast = ui.toast {
+                Text(toast)
+                    .font(Theme.font(13.5, .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(Capsule().fill(Color.black.opacity(0.82)))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    .padding(.bottom, max(screen.bottom, 16) + 84)
+                    .transition(.opacity)
+                    .allowsHitTesting(false)
+            }
+        }
+        .frame(width: screen.size.width, height: screen.size.height, alignment: .topLeading)
+        .animation(.easeOut(duration: 0.2), value: ui.toast)
+        .animation(.easeOut(duration: 0.2), value: ui.viewer)
+    }
+}
+
+/// L'en-tête des pages : le titre à gauche, quelques boutons à droite, à côté de l'appareil photo s'il y en a un.
+struct ScreenHeader<Trailing: View>: View {
+    let title: String
+    let trailing: () -> Trailing
+    @Environment(\.screen) private var screen
+
+    init(_ title: String, @ViewBuilder trailing: @escaping () -> Trailing) {
+        self.title = title
+        self.trailing = trailing
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text(title)
+                .font(Theme.font(22, .bold))
+                .foregroundStyle(Theme.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Spacer(minLength: 8)
+            trailing()
+        }
+        .frame(height: 44)
+        .padding(.leading, 18)
+        .padding(.trailing, screen.headerTrailing)
+        .padding(.top, screen.headerTop)
+    }
+}
+
+extension ScreenHeader where Trailing == EmptyView {
+    init(_ title: String) {
+        self.init(title) { EmptyView() }
+    }
+}
+
+/// Un bouton rond de l'en-tête.
+struct HeaderButton: View {
+    let icon: String
+    let label: String
+    var filled = false
+    let action: () -> Void
+
+    var body: some View {
+        Tap(action) {
+            Image(systemName: icon)
+                .font(.system(size: filled ? 12 : 17, weight: .bold))
+                .foregroundStyle(filled ? Color.white : Theme.ink2)
+                .frame(width: filled ? 23 : 34, height: filled ? 23 : 34)
+                .background(Circle().fill(filled ? Theme.accent : Color.clear))
+                .frame(width: 36, height: 40)
+        }
+        .accessibilityLabel(label)
+    }
+}
+
+// MARK: - Les images en grand
+
+struct ImageViewer: View {
+    let viewer: Viewer
+    @Environment(UI.self) private var ui
+    @Environment(\.screen) private var screen
+    @State private var index = 0
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            Color.black.padTarget(tap: {})
+            // Une image à la fois, cadrée entre la barre du haut et les flèches du bas ; on passe à la suivante en
+            // glissant ou avec les flèches.
+            let top = screen.headerTop + 48
+            let bottom = screen.bottomPad + (viewer.images.count > 1 ? 58 : 12)
+            Group {
+                if index < viewer.images.count, let image = ImageStore.image(viewer.images[index]) {
+                    Image(uiImage: image).resizable().scaledToFit()
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                } else {
+                    Image(systemName: "photo").font(.system(size: 40)).foregroundStyle(.white.opacity(0.5))
+                }
+            }
+            .frame(width: max(60, screen.size.width - 24), height: max(60, screen.size.height - top - bottom))
+            .padding(.top, top)
+            .id(index)
+            .transition(.opacity)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 24)
+                    .onEnded { value in
+                        guard abs(value.translation.width) > 40 else { return }
+                        let next = index + (value.translation.width < 0 ? 1 : -1)
+                        if next >= 0 && next < viewer.images.count { withAnimation(.easeOut(duration: 0.18)) { index = next } }
+                    }
+            )
+            HStack {
+                Text("\(index + 1) / \(viewer.images.count)")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.white)
+                Spacer()
+                Tap({ ui.viewer = nil }) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 36, height: 36)
+                        .background(Circle().fill(Color.white.opacity(0.22)))
+                }
+                .accessibilityLabel(L("Fermer"))
+            }
+            .padding(.leading, 20)
+            .padding(.trailing, screen.headerTrailing)
+            .padding(.top, screen.headerTop + 4)
+            HStack(spacing: 30) {
+                Tap({ if index > 0 { withAnimation { index -= 1 } } }) {
+                    Image(systemName: "chevron.left").font(.system(size: 20, weight: .semibold)).foregroundStyle(.white)
+                        .frame(width: 56, height: 44)
+                }
+                .opacity(index > 0 ? 1 : 0.25)
+                .accessibilityLabel(L("Image précédente"))
+                Tap({ if index < viewer.images.count - 1 { withAnimation { index += 1 } } }) {
+                    Image(systemName: "chevron.right").font(.system(size: 20, weight: .semibold)).foregroundStyle(.white)
+                        .frame(width: 56, height: 44)
+                }
+                .opacity(index < viewer.images.count - 1 ? 1 : 0.25)
+                .accessibilityLabel(L("Image suivante"))
+            }
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            .padding(.bottom, screen.bottomPad + 8)
+            .opacity(viewer.images.count > 1 ? 1 : 0)
+        }
+        .frame(width: screen.size.width, height: screen.size.height)
+        .onAppear { index = min(max(0, viewer.index), max(0, viewer.images.count - 1)) }
+    }
+}

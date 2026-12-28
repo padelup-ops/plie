@@ -1,0 +1,9 @@
+# Ce que fait le flux « Rosace - captures » à chaque envoi sur une branche claude/**.
+# devices : duo, iphone (séparés par un espace), ou aucun pour ne faire que compiler (le plus rapide).
+# langs : les langues des captures. closed / open : les écrans capturés iPhone Duo fermé, puis ouvert.
+# iphone : les écrans capturés sur un iPhone classique. Un écran peut porter +gauche (bouton rond à gauche) ou +grand.
+devices=duo
+langs=fr en ja
+closed=mois liste semaine tags accueil boite taches notes echeances reglages roue roue-liste pave pave-dates image detail jour saisie scan nouveau nouvelle-tache nouvelle-note
+open=mois liste semaine tags accueil boite taches notes echeances reglages roue roue-liste pave pave-dates image detail jour saisie scan nouveau nouvelle-tache nouvelle-note
+iphone=mois liste roue accueil detail
