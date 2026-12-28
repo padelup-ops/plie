@@ -2,8 +2,8 @@
 # devices : duo, iphone (séparés par un espace), ou aucun pour ne faire que compiler (le plus rapide).
 # langs : les langues des captures. closed / open : les écrans capturés iPhone Duo fermé, puis ouvert.
 # iphone : les écrans capturés sur un iPhone classique. Un écran peut porter +gauche (bouton rond à gauche) ou +grand.
-devices=duo iphone
+devices=duo
 langs=fr en ja
-closed=mois liste roue pave image
-open=accueil detail jour
+closed=mois liste semaine tags accueil boite taches notes echeances reglages roue roue-liste pave pave-dates image detail jour saisie scan
+open=mois liste semaine tags accueil boite taches notes echeances reglages roue detail jour saisie scan
 iphone=mois liste roue accueil detail
