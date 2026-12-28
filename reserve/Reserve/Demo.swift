@@ -16,7 +16,12 @@ enum Demo {
 
     static var opensEditor: Bool { screen == "saisie" || screen == "saisie-mixte" }
     static var showsBottom: Bool { screen?.hasPrefix("seuils") ?? false }
-    static var typedAmount: String? { opensEditor ? "1000" : nil }
+    static var typedAmount: AmountInput? {
+        guard opensEditor else { return nil }
+        var input = AmountInput()
+        for digit in [1, 0, 0, 0] { _ = input.type(digit: digit) }
+        return input
+    }
 
     #if DEBUG
     struct Setup {

@@ -66,6 +66,19 @@ jobs:
           xcodebuild test-without-building -project reserve/Reserve.xcodeproj -scheme Reserve -destination "id=$UDID" \
             -derivedDataPath build -parallel-testing-enabled NO -resultBundlePath essais.xcresult 2>&1 \
             | tee sortie/essais.txt | grep -E "error:|AUDIT|Test Case.*(passed|failed)|Executed"
+      - name: Images des essais
+        if: always()
+        continue-on-error: true   # des images à relire, pas un contrôle
+        run: |
+          [ -d essais.xcresult ] || exit 0
+          xcrun xcresulttool export attachments --path essais.xcresult --output-path images-essais > /dev/null
+          python3 - <<'PY'
+          import json, pathlib, shutil
+          for test in json.loads(pathlib.Path("images-essais/manifest.json").read_text()):
+              for a in test["attachments"]:
+                  name = a["suggestedHumanReadableName"].split("_")[0]
+                  if a["exportedFileName"].endswith(".png"): shutil.copy("images-essais/" + a["exportedFileName"], f"sortie/essai-{name}.png")
+          PY
       - name: Captures d'écran
         if: always() && env.UDID != ''
         run: |

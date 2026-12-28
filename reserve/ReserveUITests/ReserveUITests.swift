@@ -41,16 +41,31 @@ final class ReserveUITests: XCTestCase {
 
     private func add(_ amount: String, label: String? = nil) {
         app.buttons["ajouter"].tap()
-        let field = app.textFields["montant"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.tap()
-        field.typeText(amount)
+        type(amount)
         if let label {
-            let labelField = app.textFields["libelle"]
-            if !labelField.isHittable { app.swipeUp() }
-            labelField.tap()
-            labelField.typeText(label)
+            let field = app.textFields["libelle"]
+            field.tap()
+            field.typeText(label + "\n")   // « OK » referme le clavier : le pavé revient
+            XCTAssertTrue(any("touche-1").waitForExistence(timeout: 5))
         }
+    }
+
+    /// Tape un montant sur le pavé de l'app.
+    private func type(_ amount: String) {
+        XCTAssertTrue(any("montant").waitForExistence(timeout: 5))
+        for key in amount { any("touche-\(key == "," ? "Virgule" : String(key))").tap() }
+    }
+
+    private var typedAmount: String {
+        (any("montant").value as? String ?? "").replacingOccurrences(of: "[\u{00A0}\u{202F}]", with: " ", options: .regularExpression)
+    }
+
+    /// Garde une image de l'écran dans les résultats, pour la relire.
+    private func keepScreenshot(_ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     /// La promesse du produit, de bout en bout : saisir 1 000 €, lire 258 € et 742 €, retrouver, modifier, supprimer.
@@ -61,6 +76,8 @@ final class ReserveUITests: XCTestCase {
         add("1000", label: "Logo")
         XCTAssertEqual(label(any("promesse")), "Sur ces 1 000 €, mets 258 € de côté, il te reste 742 € vraiment à toi.")
         app.buttons["enregistrer"].tap()
+        XCTAssertTrue(any("confirmation").waitForExistence(timeout: 3))
+        keepScreenshot("confirmation")
         XCTAssertEqual(label(any("mettre-de-cote")), "À mettre de côté ce mois-ci : 258 €")
         XCTAssertTrue(label(any("vraiment-a-toi")).hasPrefix("Vraiment à toi : 742 €"))
 
@@ -73,10 +90,11 @@ final class ReserveUITests: XCTestCase {
         let row = app.buttons["encaissement"].firstMatch
         XCTAssertTrue(label(row).contains("Logo"))
         row.tap()
-        let field = app.textFields["montant"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.tap()
-        field.typeText("10000")   // l'ancien montant est sélectionné : il est remplacé
+        XCTAssertTrue(any("montant").waitForExistence(timeout: 5))
+        XCTAssertEqual(typedAmount, "1 000 €")
+        keepScreenshot("modifier")
+        type("10000")   // la première touche remplace l'ancien montant
+        XCTAssertEqual(typedAmount, "10 000 €")
         app.buttons["enregistrer"].tap()
         XCTAssertTrue(label(any("trimestre")).contains("10 000 €"), label(any("trimestre")))
 
@@ -89,8 +107,10 @@ final class ReserveUITests: XCTestCase {
         launch("neuf")
         onboardAsConsultant()
         add("19,999")   // la troisième décimale est refusée
-        XCTAssertEqual(app.textFields["montant"].value as? String, "19,99")
+        XCTAssertEqual(typedAmount, "19,99 €")
         XCTAssertEqual(label(any("promesse")), "Sur ces 19,99 €, mets 5,16 € de côté, il te reste 14,83 € vraiment à toi.")
+        any("touche-Effacer").tap()
+        XCTAssertEqual(typedAmount, "19,9 €")
         app.buttons["Annuler"].tap()
         XCTAssertTrue(any("bienvenue").waitForExistence(timeout: 5), "annuler n'enregistre rien")
     }
@@ -107,9 +127,26 @@ final class ReserveUITests: XCTestCase {
         add("1000")
         // 212 + 3 + 4,80 + 17
         XCTAssertEqual(label(any("promesse")), "Sur ces 1 000 €, mets 236,80 € de côté, il te reste 763,20 € vraiment à toi.")
-        app.swipeUp()
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Taxe de chambre consulaire")).firstMatch.exists
-            || app.otherElements.matching(NSPredicate(format: "label BEGINSWITH %@", "Taxe de chambre consulaire")).firstMatch.exists)
+        let tax = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Taxe consulaire")).firstMatch
+        XCTAssertTrue(tax.exists)
+    }
+
+    /// D'un mois à l'autre, avec les flèches puis en glissant.
+    func testChangerDeMois() {
+        app.launchArguments = ["-shot", "accueil", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launch()
+        XCTAssertTrue(label(any("mettre-de-cote")).hasPrefix("À mettre de côté ce mois-ci"))
+        XCTAssertFalse(app.buttons["Mois suivant"].isEnabled)
+        app.buttons["Mois précédent"].tap()
+        // 2 340 + 980 = 3 320 € en novembre
+        XCTAssertEqual(label(any("mettre-de-cote")), "À mettre de côté en novembre : 856,56 €")
+        XCTAssertTrue(label(any("vraiment-a-toi")).contains("sur 3 320 € encaissés"), label(any("vraiment-a-toi")))
+        keepScreenshot("novembre")
+        any("vraiment-a-toi").swipeRight()
+        XCTAssertTrue(label(any("mettre-de-cote")).contains("en octobre"), label(any("mettre-de-cote")))
+        any("vraiment-a-toi").swipeLeft()
+        app.buttons["Mois suivant"].tap()
+        XCTAssertTrue(label(any("mettre-de-cote")).contains("ce mois-ci"), label(any("mettre-de-cote")))
     }
 
     func testModeMixte() {
@@ -121,7 +158,6 @@ final class ReserveUITests: XCTestCase {
         toggle.switches.firstMatch.exists ? toggle.switches.firstMatch.tap() : toggle.tap()
         app.tabBars.buttons["Accueil"].tap()
         add("100")
-        app.swipeUp()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Activité")).firstMatch.waitForExistence(timeout: 5))
     }
 

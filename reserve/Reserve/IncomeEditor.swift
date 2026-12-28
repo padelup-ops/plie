@@ -2,143 +2,272 @@ import ReserveEngine
 import SwiftData
 import SwiftUI
 
-/// Ajouter ou modifier un encaissement. Le partage se calcule pendant la saisie.
+/// Ajouter ou modifier un encaissement. Un seul écran : le montant, son partage en direct, le pavé.
 struct IncomeEditor: View {
     /// L'encaissement à modifier, nil pour un nouveau.
     let income: Income?
+    /// Appelé après l'enregistrement, avec le partage et la date.
+    var onSave: (Split, Day) -> Void = { _, _ in }
 
     @Environment(Preferences.self) private var preferences
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Environment(\.today) private var today
-    @State private var text = ""
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.verticalSizeClass) private var heightClass
+    @State private var input = AmountInput()
     @State private var day = Today.current
     @State private var label = ""
     @State private var activity: Activity?
     @State private var payment: PaymentMethod?
-    @State private var saved = false
-    @FocusState private var isAmountFocused: Bool
-    @ScaledMetric(relativeTo: .largeTitle) private var amountSize: CGFloat = 52
-
-    private var amount: Money { Money(typed: text) ?? .zero }
+    @State private var refusals = 0
+    @State private var keystrokes = 0
+    @State private var isFilled = false
+    @FocusState private var isLabelFocused: Bool
 
     /// Le choix du type n'apparaît qu'en mode mixte, ou si cet encaissement en porte déjà un.
     private var choosesActivity: Bool { preferences.isMixed || income?.activity != nil }
 
+    private var receipt: Receipt {
+        Receipt(amount: input.amount, day: day, activity: activity ?? preferences.profile.activity)
+    }
+
     var body: some View {
-        let engine = preferences.engine
-        let receipt = Receipt(amount: amount, day: day, activity: activity ?? preferences.profile.activity)
-        let split = engine.split(receipt)
+        let split = preferences.engine.split(receipt)
         NavigationStack {
-            Form {
-                Section {
-                    amountField.listRowSeparator(.hidden)
-                    if amount > .zero {
-                        VStack(alignment: .leading, spacing: 14) {
-                            PromiseText(split: split, start: "Sur ces")
-                                .font(.system(.title3, design: .rounded, weight: .semibold))
-                                .fixedSize(horizontal: false, vertical: true)
-                                .accessibilityIdentifier("promesse")
-                            SplitBar(split: split)
-                            Breakdown(split: split, engine: engine, receipt: receipt)
-                            if !engine.profile.paysIncomeTaxAtSource {
-                                Text("L'impôt sur le revenu n'est pas compté.").font(.footnote).foregroundStyle(Theme.secondary)
-                            }
-                        }
-                        .padding(.vertical, 6)
+            Group {
+                if heightClass == .compact {
+                    HStack(spacing: 0) {
+                        content(split)
+                        ScrollView { panel(split) }.frame(maxWidth: 380).scrollBounceBehavior(.basedOnSize)
+                    }
+                } else {
+                    VStack(spacing: 0) {
+                        content(split)
+                        panel(split)
                     }
                 }
-                .listRowBackground(Theme.card)
-                Section {
-                    DatePicker("Date", selection: Binding(get: { day.date() }, set: { day = Day($0) }),
-                               in: Day.firstDay(ofMonth: 1, year: Copy.firstYear).date()...today.date(), displayedComponents: .date)
-                    if choosesActivity {
-                        Picker("Activité", selection: $activity) {
-                            ForEach(Activity.allCases, id: \.self) { Text($0.name).tag(Activity?.some($0)) }
-                        }
-                    }
-                    TextField("Libellé (facultatif)", text: $label)
-                        .accessibilityIdentifier("libelle")
-                    Picker("Paiement", selection: $payment) {
-                        Text("Non précisé").tag(PaymentMethod?.none)
-                        ForEach(PaymentMethod.allCases) { Text($0.name).tag(PaymentMethod?.some($0)) }
-                    }
-                }
-                .listRowBackground(Theme.card)
             }
-            .scrollContentBackground(.hidden)
             .background(Theme.background)
-            .scrollDismissesKeyboard(.interactively)
             .navigationTitle(income == nil ? "Encaissement" : "Modifier")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(income == nil ? "Ajouter" : "Enregistrer", action: save)
-                        .disabled(amount == .zero)
-                        .accessibilityIdentifier("enregistrer")
-                }
             }
-            .sensoryFeedback(.success, trigger: saved)
+            .sensoryFeedback(.selection, trigger: keystrokes)
+            .sensoryFeedback(.error, trigger: refusals)
             .onAppear(perform: fill)
         }
     }
 
-    private var amountField: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            TextField("0", text: $text)
-                .keyboardType(.decimalPad)
-                .multilineTextAlignment(.trailing)
-                .focused($isAmountFocused)
-                .accessibilityLabel("Montant encaissé en euros")
-                .accessibilityIdentifier("montant")
-                .onChange(of: text) { old, new in
-                    // Une virgule seule est le début de « ,50 » ; tout le reste doit être un montant.
-                    if !new.isEmpty, new != ",", new != ".", Money(typed: new) == nil { text = old }
-                }
-                .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { note in
-                    // Toucher un montant déjà rempli le sélectionne : ce qu'on tape le remplace.
-                    guard let field = note.object as? UITextField, field.keyboardType == .decimalPad else { return }
-                    DispatchQueue.main.async {
-                        field.selectedTextRange = field.textRange(from: field.beginningOfDocument, to: field.endOfDocument)
+    // MARK: Le montant et son partage
+
+    private func content(_ split: Split) -> some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                AmountDisplay(input: input, refusals: refusals)
+                TextField("Ajouter un libellé", text: $label)
+                    .multilineTextAlignment(.center)
+                    .submitLabel(.done)
+                    .focused($isLabelFocused)
+                    .accessibilityLabel("Libellé, facultatif")
+                    .accessibilityIdentifier("libelle")
+                Card {
+                    if split.amount > .zero {
+                        PromiseText(split: split, start: "Sur ces")
+                            .font(.system(.title3, design: .rounded, weight: .semibold))
+                            .contentTransition(.numericText())
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("promesse")
+                        SplitBar(split: split)
+                        Breakdown(split: split, engine: preferences.engine, receipt: receipt)
+                        if !preferences.profile.paysIncomeTaxAtSource {
+                            Text("L'impôt sur le revenu n'est pas compté.").font(.footnote).foregroundStyle(Theme.secondary)
+                        }
+                    } else {
+                        Text("Tape le montant reçu : ton partage s'affiche ici.").foregroundStyle(Theme.secondary)
+                        SplitBar(split: split)
                     }
                 }
-            Text("€").foregroundStyle(Theme.secondary).accessibilityHidden(true)
+            }
+            .padding(16)
+            .frame(maxWidth: Theme.maxWidth)
+            .frame(maxWidth: .infinity)
+            .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: split)
         }
-        .font(.system(size: min(amountSize, 84), weight: .bold, design: .rounded))
-        .minimumScaleFactor(0.5)
-        .monospacedDigit()
-        .frame(maxWidth: .infinity)
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollDismissesKeyboard(.interactively)
     }
 
+    // MARK: La date, le paiement, le pavé
+
+    private func panel(_ split: Split) -> some View {
+        VStack(spacing: 10) {
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    DatePicker("Date", selection: Binding(get: { day.date() }, set: { day = Day($0) }),
+                               in: Day.firstDay(ofMonth: 1, year: Copy.firstYear).date()...today.date(), displayedComponents: .date)
+                        .labelsHidden()
+                    if choosesActivity {
+                        chip(activity?.name ?? "Activité", symbol: "briefcase", label: "Activité") {
+                            Picker("Activité", selection: $activity) {
+                                ForEach(Activity.allCases, id: \.self) { Text($0.name).tag(Activity?.some($0)) }
+                            }
+                        }
+                    }
+                    chip(payment?.name ?? "Paiement", symbol: "creditcard", label: "Mode de paiement") {
+                        Picker("Paiement", selection: $payment) {
+                            Text("Non précisé").tag(PaymentMethod?.none)
+                            ForEach(PaymentMethod.allCases) { Text($0.name).tag(PaymentMethod?.some($0)) }
+                        }
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            if !isLabelFocused {
+                AmountPad(press: press)
+            }
+            Button(income == nil ? "Ajouter" : "Enregistrer") { save(split) }
+                .buttonStyle(MainButtonStyle())
+                .disabled(split.amount == .zero)
+                .accessibilityIdentifier("enregistrer")
+        }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .padding(.horizontal, 16)
+        .padding(.top, 10)
+        .padding(.bottom, 8)
+        .frame(maxWidth: Theme.maxWidth)
+    }
+
+    private func chip(_ title: String, symbol: String, label: String, @ViewBuilder menu: () -> some View) -> some View {
+        Menu(content: menu) {
+            Label(title, systemImage: symbol)
+                .lineLimit(1)
+                .foregroundStyle(Color.primary)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 44)
+                .background(Theme.card, in: Capsule())
+        }
+        .accessibilityLabel(label)
+        .accessibilityValue(title)
+    }
+
+    private func press(_ key: AmountPad.Key) {
+        let accepted: Bool
+        switch key {
+        case .digit(let digit): accepted = input.type(digit: digit)
+        case .comma: accepted = input.typeComma()
+        case .erase: accepted = input.erase()
+        }
+        if accepted { keystrokes += 1 } else { refusals += 1 }
+    }
+
+    // MARK: Lecture et enregistrement
+
     private func fill() {
+        guard !isFilled else { return }   // onAppear revient après un menu : ne pas effacer la saisie
+        isFilled = true
+        activity = preferences.isMixed ? preferences.profile.activity : nil
         if let income {
-            text = Fmt.typed(income.amount)
+            input = AmountInput(amount: income.amount)
             day = income.day
             label = income.label
-            activity = income.activity ?? (preferences.isMixed ? preferences.profile.activity : nil)
+            activity = income.activity ?? activity
             payment = income.payment
         } else {
             day = today
-            activity = preferences.isMixed ? preferences.profile.activity : nil
-            isAmountFocused = true
-            text = Demo.typedAmount ?? ""
+            input = Demo.typedAmount ?? input
         }
     }
 
-    private func save() {
+    private func save(_ split: Split) {
         let label = label.trimmingCharacters(in: .whitespacesAndNewlines)
         if let income {
-            income.amount = amount
+            income.amount = split.amount
             income.day = day
             income.label = label
             income.activity = activity
             income.payment = payment
         } else {
-            context.insert(Income(amount: amount, day: day, label: label, activity: activity, payment: payment))
+            context.insert(Income(amount: split.amount, day: day, label: label, activity: activity, payment: payment))
         }
         try? context.save()
-        saved = true
+        onSave(split, day)
         dismiss()
+    }
+}
+
+/// Le montant en cours de saisie. Rétrécit quand il s'allonge, et secoue la tête quand une touche est refusée.
+private struct AmountDisplay: View {
+    let input: AmountInput
+    let refusals: Int
+    @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 60
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Text("\(input.display)\u{00A0}€")
+            .font(.system(size: min(size, 92), weight: .bold, design: .rounded))
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.4)
+            .foregroundStyle(input.text.isEmpty ? Theme.secondary : Color.primary)
+            .contentTransition(.numericText())
+            .padding(.horizontal, 12)
+            .background(input.replacesOnNextKey ? Theme.accent.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: 14))
+            .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: input)
+            .keyframeAnimator(initialValue: 0.0, trigger: refusals) { text, x in
+                text.offset(x: reduceMotion ? 0 : x)
+            } keyframes: { _ in
+                KeyframeTrack {
+                    CubicKeyframe(9, duration: 0.06)
+                    CubicKeyframe(-8, duration: 0.08)
+                    CubicKeyframe(5, duration: 0.07)
+                    CubicKeyframe(0, duration: 0.08)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Montant encaissé")
+            .accessibilityValue("\(input.display) €")
+            .accessibilityAddTraits(.updatesFrequently)
+            .accessibilityIdentifier("montant")
+    }
+}
+
+/// Le pavé : les chiffres, la virgule, effacer. Garder le doigt sur effacer continue d'effacer.
+private struct AmountPad: View {
+    enum Key { case digit(Int), comma, erase }
+    let press: (Key) -> Void
+
+    var body: some View {
+        Grid(horizontalSpacing: 6, verticalSpacing: 6) {
+            ForEach([1, 4, 7], id: \.self) { first in
+                GridRow { ForEach(first..<first + 3, id: \.self) { digit($0) } }
+            }
+            GridRow {
+                button("Virgule", .comma) { Text(verbatim: ",") }
+                digit(0)
+                button("Effacer", .erase) { Image(systemName: "delete.left") }.buttonRepeatBehavior(.enabled)
+            }
+        }
+    }
+
+    private func digit(_ value: Int) -> some View {
+        button("\(value)", .digit(value)) { Text(verbatim: "\(value)") }
+    }
+
+    private func button(_ name: String, _ key: Key, @ViewBuilder label: () -> some View) -> some View {
+        Button { press(key) } label: {
+            label()
+                .font(.system(.title2, design: .rounded, weight: .medium))
+                .foregroundStyle(Color.primary)
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityLabel(name)
+        .accessibilityAddTraits(.isKeyboardKey)
+        .accessibilityIdentifier("touche-\(name)")
     }
 }

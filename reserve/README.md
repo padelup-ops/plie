@@ -18,6 +18,22 @@ compilation, essais des gestes dans le simulateur et captures d'écran, à tél�
 
 `Reserve/Demo.swift` liste les écrans que `-shot <écran>` ouvre avec des données d'exemple.
 
+## Le design
+
+Les gestes viennent de la bibliothèque d'exemples [Open UI](https://github.com/21ar/open-ui), réécrits en SwiftUI. Aucun
+fichier n'en est repris : elle n'affiche pas de licence.
+
+| Dans Réserve | Exemples étudiés |
+| --- | --- |
+| Pavé du montant, touche refusée | Family (1098358670), Wise (1806648599) |
+| Anneau du mois, passage d'un mois à l'autre | Five Cents (1106693964) |
+| Confirmation après un ajout | Plasma (1788546003) |
+| Exemple qui change à chaque réponse de l'accueil | Liquid Cats (1291113551) |
+| Seuils qui se remplissent | Finma (1270242084) |
+| Écran vide en pointillés | Family (1119899933) |
+
+Les couleurs et les composants communs sont dans `Reserve/Theme.swift`. « Réduire les animations » est respecté.
+
 ## Le moteur
 
 `ReserveEngine/` est un paquet Swift sans interface ni stockage. Il se teste seul, sur Mac comme sur Linux :

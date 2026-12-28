@@ -7,6 +7,7 @@ struct OnboardingView: View {
 
     @Environment(Preferences.self) private var preferences
     @Environment(\.today) private var today
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var draft = Profile(activity: .servicesBIC)
     @State private var page = Page.activity
     @State private var creation = Today.current
@@ -42,11 +43,33 @@ struct OnboardingView: View {
             .id(page)
             .transition(.opacity)
         }
+        .safeAreaInset(edge: .bottom) {
+            // Dès la première réponse, l'effet de chaque choix se voit sur 1 000 €.
+            if page != .activity { preview }
+        }
         .background(Theme.background)
-        .animation(.snappy, value: page)
+        .animation(reduceMotion ? nil : .snappy, value: page)
+        .animation(reduceMotion ? nil : .snappy, value: draft)
         #if DEBUG
         .onAppear { Demo.prepareOnboarding(&draft, &page) }
         #endif
+    }
+
+    private var preview: some View {
+        let split = Engine(profile: draft).split(Receipt(amount: Money(euros: 1000), day: today, activity: draft.activity))
+        return VStack(alignment: .leading, spacing: 10) {
+            PromiseText(split: split, start: "Sur")
+                .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                .contentTransition(.numericText())
+            SplitBar(split: split, height: 12)
+        }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .frame(maxWidth: Theme.maxWidth, alignment: .leading)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity)
+        .background(.bar)
+        .accessibilityIdentifier("apercu")
     }
 
     private var header: some View {
@@ -183,7 +206,7 @@ struct OnboardingView: View {
             .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableStyle())
     }
 
     private func next() {

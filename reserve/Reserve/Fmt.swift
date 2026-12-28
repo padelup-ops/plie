@@ -10,11 +10,6 @@ enum Fmt {
         amount.decimal.formatted(.currency(code: "EUR").locale(locale).precision(.fractionLength(amount.cents % 100 == 0 ? 0 : 2)))
     }
 
-    /// Le montant tel qu'on le retape dans le champ : « 1234,5 ».
-    static func typed(_ amount: Money) -> String {
-        amount.decimal.formatted(.number.locale(locale).grouping(.never).precision(.fractionLength(amount.cents % 100 == 0 ? 0 : 2)))
-    }
-
     /// Le total à déclarer. Sans encaissement, on ne dit pas « 0 € » : l'utilisateur a pu encaisser sans le noter ici.
     static func turnover(_ amounts: [Activity: Money]) -> String {
         amounts.isEmpty ? "Rien de noté" : euros(amounts.values.reduce(.zero, +))

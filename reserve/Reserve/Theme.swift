@@ -56,33 +56,7 @@ struct BigAmount: View {
             .lineLimit(1)
             .minimumScaleFactor(0.35)
             .foregroundStyle(color)
-            .contentTransition(.numericText())
-    }
-}
-
-/// La barre de partage : la part mise de côté, puis celle qui reste.
-struct SplitBar: View {
-    let split: Split
-    var height: CGFloat = 22
-
-    private var share: Double {
-        split.amount > .zero ? Double(split.setAside.cents) / Double(split.amount.cents) : 0
-    }
-
-    var body: some View {
-        GeometryReader { geometry in
-            let gap: CGFloat = share > 0 ? 4 : 0
-            HStack(spacing: gap) {
-                if share > 0 {
-                    RoundedRectangle(cornerRadius: 6).fill(Theme.aside)
-                        .frame(width: max(8, (geometry.size.width - gap) * share))
-                }
-                RoundedRectangle(cornerRadius: 6).fill(split.amount > .zero ? Theme.yours : Theme.track)
-            }
-        }
-        .frame(height: height)
-        .animation(.snappy, value: share)
-        .accessibilityHidden(true)
+            .contentTransition(.numericText(value: Double(amount.cents)))
     }
 }
 
@@ -128,14 +102,14 @@ struct Breakdown: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             row("Cotisations sociales", split.contributions,
-                note: receipt.map { Fmt.percent(engine.contributionRate(for: $0.activity, on: $0.day)) + (engine.isAcreActive(on: $0.day) ? ", ACRE comprise" : "") })
-            row("Formation professionnelle (CFP)", split.training,
+                note: receipt.map { Fmt.percent(engine.contributionRate(for: $0.activity, on: $0.day)) + (engine.isAcreActive(on: $0.day) ? " avec l'ACRE" : "") })
+            row("Formation (CFP)", split.training,
                 note: receipt.map { Fmt.percent(engine.trainingRate(for: $0.activity, on: $0.day)) })
             if split.consularTax > .zero || consularRate != nil {
-                row("Taxe de chambre consulaire", split.consularTax, note: consularRate.map { Fmt.percent($0) })
+                row("Taxe consulaire", split.consularTax, note: consularRate.map { Fmt.percent($0) })
             }
             if engine.profile.paysIncomeTaxAtSource {
-                row("Impôt (versement libératoire)", split.incomeTax,
+                row("Impôt libératoire", split.incomeTax,
                     note: receipt.map { Fmt.percent(engine.incomeTaxRate(for: $0.activity, on: $0.day)) })
             }
         }
@@ -146,10 +120,8 @@ struct Breakdown: View {
 
     private func row(_ title: String, _ amount: Money, note: String?) -> some View {
         ValueRow(value: Fmt.euros(amount)) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title)
-                if let note { Text(note).font(.caption).foregroundStyle(Theme.secondary) }
-            }
+            let rate = Text(note ?? "").foregroundStyle(Theme.secondary)
+            Text("\(title)  \(rate)")
         }
     }
 }
@@ -182,7 +154,17 @@ struct MainButtonStyle: ButtonStyle {
             .font(.headline)
             .foregroundStyle(Theme.onAccent)
             .frame(maxWidth: Theme.maxWidth, minHeight: 54)
-            .background(Theme.accent, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(Theme.accent, in: Capsule())
             .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.8 : 1)
+    }
+}
+
+/// Une réponse ou une touche : s'enfonce un peu sous le doigt.
+struct PressableStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .opacity(configuration.isPressed ? 0.75 : 1)
+            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
     }
 }

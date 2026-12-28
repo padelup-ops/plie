@@ -28,14 +28,7 @@ struct HistoryView: View {
         NavigationStack {
             Group {
                 if incomes.isEmpty {
-                    ContentUnavailableView {
-                        Label("Aucun encaissement", systemImage: "tray")
-                    } description: {
-                        Text("Tes encaissements seront rangés ici, mois par mois, avec le montant à déclarer.")
-                    } actions: {
-                        Button("Ajouter un encaissement") { isAdding = true }.buttonStyle(.borderedProminent)
-                            .foregroundStyle(Theme.onAccent)
-                    }
+                    empty
                 } else {
                     list(engine)
                 }
@@ -45,6 +38,24 @@ struct HistoryView: View {
             .toolbarTitleDisplayMode(.inlineLarge)
             .sheet(item: $edited) { IncomeEditor(income: $0) }
             .sheet(isPresented: $isAdding) { IncomeEditor(income: nil) }
+        }
+    }
+
+    private var empty: some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                WaitingCoin().padding(.bottom, 8)
+                Text("Aucun encaissement")
+                    .font(.system(.title2, design: .rounded, weight: .bold))
+                    .accessibilityAddTraits(.isHeader)
+                Text("Tes encaissements seront rangés ici, mois par mois, avec le montant à déclarer.")
+                    .foregroundStyle(Theme.secondary)
+                Button("Ajouter un encaissement") { isAdding = true }.buttonStyle(MainButtonStyle()).padding(.top, 8)
+            }
+            .multilineTextAlignment(.center)
+            .padding(32)
+            .frame(maxWidth: Theme.maxWidth)
+            .containerRelativeFrame([.horizontal, .vertical])
         }
     }
 

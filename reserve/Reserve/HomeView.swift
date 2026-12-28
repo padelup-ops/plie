@@ -5,19 +5,28 @@ import SwiftUI
 struct HomeView: View {
     @Environment(Preferences.self) private var preferences
     @Environment(\.today) private var today
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(sort: Income.newestFirst) private var incomes: [Income]
     @State private var isAdding = Demo.opensEditor
+    /// Le mois affiché, compté à partir du mois en cours : 0, -1, -2…
+    @State private var offset = 0
+    /// L'encaissement qui vient d'être ajouté, confirmé quelques secondes en haut de l'écran.
+    @State private var added: Split?
 
     var body: some View {
         let engine = preferences.engine
         let receipts = incomes.map { $0.receipt(for: preferences.profile) }
+        let month = Period(containing: Day.firstDay(ofMonth: today.month + offset, year: today.year), frequency: .monthly)
+        let split = engine.split(receipts.filter { month.contains($0.day) })
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
                     if receipts.isEmpty {
                         WelcomeCard(engine: engine, today: today)
                     } else {
-                        MonthCard(receipts: receipts, engine: engine, today: today)
+                        MonthSplit(split: split, engine: engine, month: month, isCurrent: offset == 0)
+                            .contentShape(Rectangle())
+                            .simultaneousGesture(swipe(receipts))
                     }
                     DeadlineCard(receipts: receipts, engine: engine, today: today)
                     GaugesCard(receipts: receipts, engine: engine, today: today)
@@ -26,11 +35,24 @@ struct HomeView: View {
                 .frame(maxWidth: Theme.maxWidth)
                 .padding(16)
                 .frame(maxWidth: .infinity)
+                .animation(reduceMotion ? nil : .snappy(duration: 0.45), value: split)
             }
             .defaultScrollAnchor(Demo.showsBottom ? .bottom : nil)
             .background(Theme.background)
-            .navigationTitle(Fmt.monthAndYear(today).capitalizedFirst)
-            .toolbarTitleDisplayMode(.inlineLarge)
+            .navigationTitle(Fmt.monthAndYear(month.first).capitalizedFirst)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if !receipts.isEmpty {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Mois précédent", systemImage: "chevron.left") { move(-1, receipts) }
+                            .disabled(offset <= oldest(receipts))
+                    }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Mois suivant", systemImage: "chevron.right") { move(1, receipts) }
+                            .disabled(offset == 0)
+                    }
+                }
+            }
             .safeAreaInset(edge: .bottom) {
                 Button { isAdding = true } label: {
                     Label("Encaissement", systemImage: "plus").frame(maxWidth: .infinity)
@@ -43,52 +65,132 @@ struct HomeView: View {
                 .frame(maxWidth: .infinity)
                 .background(.bar)
             }
-            .sheet(isPresented: $isAdding) { IncomeEditor(income: nil) }
+            .overlay(alignment: .top) { banner }
+            .sheet(isPresented: $isAdding) {
+                IncomeEditor(income: nil) { split, day in confirm(split, day) }
+            }
+        }
+    }
+
+    // MARK: D'un mois à l'autre
+
+    /// Le mois du premier encaissement, compté à partir du mois en cours.
+    private func oldest(_ receipts: [Receipt]) -> Int {
+        guard let first = receipts.map(\.day).min() else { return 0 }
+        return min(0, (first.year - today.year) * 12 + first.month - today.month)
+    }
+
+    private func move(_ step: Int, _ receipts: [Receipt]) {
+        offset = min(0, max(oldest(receipts), offset + step))
+    }
+
+    private func swipe(_ receipts: [Receipt]) -> some Gesture {
+        DragGesture(minimumDistance: 30).onEnded { drag in
+            let across = drag.translation.width
+            guard abs(across) > 60, abs(across) > abs(drag.translation.height) * 1.5 else { return }
+            move(across > 0 ? -1 : 1, receipts)
+        }
+    }
+
+    // MARK: Confirmation
+
+    private func confirm(_ split: Split, _ day: Day) {
+        offset = min(0, (day.year - today.year) * 12 + day.month - today.month)
+        withAnimation(reduceMotion ? nil : .snappy) { added = split }
+    }
+
+    @ViewBuilder private var banner: some View {
+        if let added {
+            HStack(spacing: 12) {
+                Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(Theme.yours)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("+ \(Fmt.euros(added.amount))").font(.system(.headline, design: .rounded))
+                    Text("dont \(Fmt.euros(added.setAside)) à mettre de côté").font(.subheadline).foregroundStyle(Theme.secondary)
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+            .background(Theme.card, in: Capsule())
+            .shadow(color: .black.opacity(0.14), radius: 18, y: 6)
+            .padding(.top, 4)
+            .transition(.move(edge: .top).combined(with: .opacity))
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("confirmation")
+            .onTapGesture { withAnimation { self.added = nil } }
+            .task(id: added) {
+                // VoiceOver coupe une annonce faite pendant la fermeture de la feuille : attendre qu'elle soit partie.
+                try? await Task.sleep(for: .seconds(0.8))
+                guard !Task.isCancelled else { return }
+                AccessibilityNotification.Announcement("Encaissement ajouté, \(Fmt.euros(added.setAside)) à mettre de côté").post()
+                try? await Task.sleep(for: .seconds(2.2))
+                guard !Task.isCancelled else { return }
+                withAnimation(reduceMotion ? nil : .snappy) { self.added = nil }
+            }
         }
     }
 }
 
-/// Le mois en cours : ce qui part, ce qui reste.
-private struct MonthCard: View {
-    let receipts: [Receipt]
+/// Un mois : ce qui part au centre de l'anneau, ce qui reste en dessous.
+private struct MonthSplit: View {
+    let split: Split
     let engine: Engine
-    let today: Day
+    let month: Period
+    let isCurrent: Bool
     @State private var showsDetail = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let month = Period(containing: today, frequency: .monthly)
-        let split = engine.split(receipts.filter { month.contains($0.day) })
-        Card {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("À mettre de côté ce mois-ci").font(.headline)
-                BigAmount(split.setAside, size: 64, color: Theme.aside)
+        VStack(spacing: 14) {
+            if typeSize.isAccessibilitySize {
+                // En très grand texte, l'anneau serrerait le chiffre : la barre prend sa place.
+                VStack(alignment: .leading, spacing: 10) {
+                    aside(size: 56)
+                    SplitBar(split: split)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                SplitRing(split: split)
+                    .overlay { aside(size: 52).multilineTextAlignment(.center).padding(.horizontal, 36) }
+                    .frame(maxWidth: 270)
+                    .padding(.top, 4)
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("À mettre de côté ce mois-ci : \(Fmt.euros(split.setAside))")
-            .accessibilityIdentifier("mettre-de-cote")
-
-            SplitBar(split: split)
-
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(spacing: 0) {
                 Text("Vraiment à toi").font(.headline)
-                BigAmount(split.yours, size: 38, color: Theme.yours)
-                Text(yoursNote(split)).font(.subheadline).foregroundStyle(Theme.secondary)
+                BigAmount(split.yours, size: 40, color: Theme.yours)
+                Text(note).font(.subheadline).foregroundStyle(Theme.secondary).multilineTextAlignment(.center)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Vraiment à toi : \(Fmt.euros(split.yours)), \(yoursNote(split))")
+            .accessibilityLabel("Vraiment à toi : \(Fmt.euros(split.yours)), \(note)")
             .accessibilityIdentifier("vraiment-a-toi")
 
             if split.amount > .zero {
-                DisclosureGroup("Voir le détail", isExpanded: $showsDetail) {
-                    Breakdown(split: split, engine: engine).padding(.top, 10)
+                Card {
+                    DisclosureGroup("Voir le détail", isExpanded: $showsDetail) {
+                        Breakdown(split: split, engine: engine).padding(.top, 12)
+                    }
+                    .font(.subheadline.weight(.medium))
                 }
-                .font(.subheadline)
             }
         }
     }
 
-    private func yoursNote(_ split: Split) -> String {
-        guard split.amount > .zero else { return "Rien encaissé en \(Fmt.month(today)) pour l'instant" }
+    private func aside(size: CGFloat) -> some View {
+        VStack(alignment: typeSize.isAccessibilitySize ? .leading : .center, spacing: 0) {
+            Text("À mettre de côté").font(.headline)
+            BigAmount(split.setAside, size: size, color: Theme.aside)
+            Text(when).font(.subheadline).foregroundStyle(Theme.secondary)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("À mettre de côté \(when) : \(Fmt.euros(split.setAside))")
+        .accessibilityIdentifier("mettre-de-cote")
+    }
+
+    private var when: String { isCurrent ? "ce mois-ci" : "en \(Fmt.month(month.first))" }
+
+    private var note: String {
+        guard split.amount > .zero else {
+            return "Rien encaissé en \(Fmt.month(month.first))" + (isCurrent ? " pour l'instant" : "")
+        }
         let base = "sur \(Fmt.euros(split.amount)) encaissés"
         return engine.profile.paysIncomeTaxAtSource ? base : base + ", avant impôt sur le revenu"
     }
@@ -101,16 +203,17 @@ private struct WelcomeCard: View {
 
     var body: some View {
         let split = engine.split(Receipt(amount: Money(euros: 1000), day: today, activity: engine.profile.activity))
-        Card {
-            Text("Exemple avec ton activité").font(.subheadline).foregroundStyle(Theme.secondary)
-            PromiseText(split: split, start: "Sur")
-                .font(.system(.title2, design: .rounded, weight: .semibold))
-                .fixedSize(horizontal: false, vertical: true)
-            SplitBar(split: split)
-            Text("Note ton premier encaissement pour voir ta vraie part.")
-                .font(.subheadline)
-                .foregroundStyle(Theme.secondary)
+        VStack(spacing: 18) {
+            WaitingCoin().padding(.top, 20)
+            Text("Note ton premier encaissement")
+                .font(.system(.title2, design: .rounded, weight: .bold))
+                .accessibilityAddTraits(.isHeader)
+            PromiseText(split: split, start: "Avec ton activité, sur").foregroundStyle(Theme.secondary)
         }
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity)
+        .padding(.bottom, 16)
         .accessibilityIdentifier("bienvenue")
     }
 }
@@ -118,7 +221,7 @@ private struct WelcomeCard: View {
 /// « Sur ces 1 000 €, mets 258 € de côté, il te reste 742 € vraiment à toi. »
 struct PromiseText: View {
     let split: Split
-    /// « Sur ces » pour un encaissement réel, « Sur » pour un exemple.
+    /// « Sur ces » pour un encaissement réel, « sur » pour un exemple.
     let start: String
 
     var body: some View {
@@ -191,6 +294,8 @@ private struct GaugeRow: View {
     let gauge: ThresholdGauge
     /// En activité mixte, deux jauges par seuil : préciser ce que chacune compte.
     let showsScope: Bool
+    @State private var isFilled = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -199,11 +304,15 @@ private struct GaugeRow: View {
                 ZStack(alignment: .leading) {
                     Capsule().fill(Theme.track)
                     if gauge.used > .zero {
-                        Capsule().fill(gauge.level.color).frame(width: max(10, geometry.size.width * min(gauge.ratio, 1)))
+                        Capsule().fill(gauge.level.color)
+                            .frame(width: max(10, geometry.size.width * (isFilled ? min(gauge.ratio, 1) : 0)))
                     }
                 }
             }
             .frame(height: 10)
+            .onAppear {
+                withAnimation(reduceMotion ? nil : .smooth(duration: 0.8).delay(0.15)) { isFilled = true }
+            }
             .accessibilityHidden(true)
             Text("\(Fmt.euros(gauge.used)) sur \(Fmt.euros(gauge.limit))").font(.subheadline).foregroundStyle(Theme.secondary)
             if let message {
