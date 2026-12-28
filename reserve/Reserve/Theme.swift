@@ -27,7 +27,7 @@ extension Color {
     }
 }
 
-extension Gauge.Level {
+extension ThresholdGauge.Level {
     var color: Color {
         switch self {
         case .calm: return Theme.yours

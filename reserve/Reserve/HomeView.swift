@@ -184,7 +184,7 @@ private struct GaugesCard: View {
 }
 
 private struct GaugeRow: View {
-    let gauge: Gauge
+    let gauge: ThresholdGauge
     /// En activité mixte, deux jauges par seuil : préciser ce que chacune compte.
     let showsScope: Bool
 

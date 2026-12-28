@@ -5,7 +5,7 @@ final class GaugeTests: XCTestCase {
     private let services = Engine(profile: Profile(activity: .liberalBNC))
     private let sales = Engine(profile: Profile(activity: .vente))
 
-    private func level(_ kind: Gauge.Kind, _ activity: Activity, cents: Int) -> Gauge.Level {
+    private func level(_ kind: ThresholdGauge.Kind, _ activity: Activity, cents: Int) -> ThresholdGauge.Level {
         let engine = Engine(profile: Profile(activity: activity))
         let one = Receipt(amount: Money(cents: cents), day: day("2026-05-01"), activity: activity)
         let gauges = engine.gauges(kind, receipts: [one], year: 2026)
@@ -72,7 +72,7 @@ final class GaugeTests: XCTestCase {
 
     // MARK: Prorata de l'année de création
 
-    private func gauge(_ kind: Gauge.Kind, _ activity: Activity, created: String?, year: Int) -> Gauge {
+    private func gauge(_ kind: ThresholdGauge.Kind, _ activity: Activity, created: String?, year: Int) -> ThresholdGauge {
         Engine(profile: Profile(activity: activity, creation: created.map(day))).gauges(kind, receipts: [], year: year)[0]
     }
 
@@ -111,7 +111,7 @@ final class GaugeTests: XCTestCase {
 
     func testLesAlertesSuiventLeSeuilReduit() {
         let engine = Engine(profile: Profile(activity: .liberalBNC, creation: day("2026-04-01")))
-        func level(_ amount: Int) -> Gauge.Level {
+        func level(_ amount: Int) -> ThresholdGauge.Level {
             engine.gauges(.vatExemption, receipts: [receipt(amount, "2026-06-01")], year: 2026)[0].level
         }
         XCTAssertEqual([22_602, 22_603, 28_253, 31_079, 31_080].map(level), [.calm, .near, .reached, .reached, .raisedExceeded])

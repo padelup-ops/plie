@@ -1,5 +1,5 @@
 /// Une jauge annuelle : le chiffre d'affaires de l'année face à un seuil.
-public struct Gauge: Hashable, Sendable {
+public struct ThresholdGauge: Hashable, Sendable {
     public enum Kind: Hashable, Sendable { case microCeiling, vatExemption }
 
     /// Ce que la jauge compte : les services seuls, ou tout le chiffre d'affaires (dès qu'il y a de la vente).
@@ -43,7 +43,7 @@ extension Engine {
     /// jauges, car le total ne doit pas dépasser le seuil de la vente ET les services leur propre seuil.
     /// L'année de création, chaque seuil est multiplié par les jours d'activité (création et 31 décembre compris) sur
     /// les jours de l'année, et arrondi à l'euro.
-    public func gauges(_ kind: Gauge.Kind, receipts: some Sequence<Receipt>, year: Int) -> [Gauge] {
+    public func gauges(_ kind: ThresholdGauge.Kind, receipts: some Sequence<Receipt>, year: Int) -> [ThresholdGauge] {
         var services = Money.zero
         var sales = Money.zero
         for receipt in receipts where receipt.day.year == year {
@@ -57,20 +57,20 @@ extension Engine {
 
         func prorated(_ euros: Int) -> Money { Money(euros: (euros * activeDays * 2 + daysInYear) / (daysInYear * 2)) }
 
-        func gauge(_ scope: Gauge.Scope, _ used: Money) -> Gauge {
+        func gauge(_ scope: ThresholdGauge.Scope, _ used: Money) -> ThresholdGauge {
             switch kind {
             case .microCeiling:
                 let limit = scope == .total ? table.microCeiling.sales : table.microCeiling.services
-                return Gauge(kind: kind, scope: scope, used: used, limit: prorated(limit), raisedLimit: nil,
+                return ThresholdGauge(kind: kind, scope: scope, used: used, limit: prorated(limit), raisedLimit: nil,
                              proratedDays: proratedDays)
             case .vatExemption:
                 let threshold = scope == .total ? table.vatExemption.sales : table.vatExemption.services
-                return Gauge(kind: kind, scope: scope, used: used, limit: prorated(threshold.base),
+                return ThresholdGauge(kind: kind, scope: scope, used: used, limit: prorated(threshold.base),
                              raisedLimit: prorated(threshold.raised), proratedDays: proratedDays)
             }
         }
 
-        var result: [Gauge] = []
+        var result: [ThresholdGauge] = []
         if services > .zero || (sales == .zero && !profile.activity.isSale) { result.append(gauge(.services, services)) }
         if sales > .zero || (services == .zero && profile.activity.isSale) { result.append(gauge(.total, services + sales)) }
         return result.sorted { $0.ratio > $1.ratio }
