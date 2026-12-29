@@ -1,0 +1,10 @@
+APP 6838298570 Vicefold: 100% Game Tracker
+bibliothèque : {"data": {"type": "appAssetLibraries", "id": "6838298570", "relationships": {"images": {"links": {"self": "https://api.appstoreconnect.apple.com/v1/appAssetLibraries/6838298570/relationships/images", "related": "https://api.appstoreconnect.apple.com/v1/appAssetLibraries/6838298570/images"}}, "videos": {"links": {"self": "https://api.appstoreconnect.apple.com/v1/appAssetLibraries/6838298570/relationships/videos", "related": "https://api.appstoreconnect.apple.com/v1/appAssetLibraries/6838298570/videos"}}}, "links": {"self": "https://api.appstoreconnect.apple.com/v1/appAssetLibraries/6838298570"}}, "links": {"self": "https://api.appstoreconnect.apple.com/v1/apps/6838298570/assetLibrary"}}
+ok     en-US aucune vidéo placée
+ok     es-MX aucune vidéo placée
+ok     pt-BR aucune vidéo placée
+ok     es-ES aucune vidéo placée
+ok     it aucune vidéo placée
+ok     de-DE aucune vidéo placée
+ok     fr-FR aucune vidéo placée
+RETRAIT TERMINÉ
