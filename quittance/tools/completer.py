@@ -3,7 +3,7 @@
 Un champ déjà rempli à la main est gardé tel quel, y compris les captures. Une seule exception, demandée par le propriétaire :
 le lien vers les conditions d'utilisation, ajouté à la fin de la description s'il n'y est pas. Remplit, si c'est vide :
 l'adresse d'assistance, les notes pour la vérification, les captures d'écran (quittance/store/fr), le nom public du groupe
-d'abonnements, la capture de vérification de chaque abonnement (quittance/store/abonnement.png), la version de l'app à vérifier
+d'abonnements, les pays où chacun est vendu (ceux de l'app), la capture de vérification de chaque abonnement (quittance/store/abonnement.png), la version de l'app à vérifier
 (la dernière reçue par Apple).
 Le journal du flux est public : aucune coordonnée n'y est écrite.
 
@@ -180,7 +180,12 @@ else:
         if s.get("state") != "COMPLETE":
             done("capture " + name, {"error": s.get("state"), "detail": str(s.get("errors"))[:200]})
 
-# Les abonnements : le nom public du groupe et la capture que l'équipe d'Apple regarde.
+# Les abonnements : le nom public du groupe, les pays et la capture que l'équipe d'Apple regarde.
+sold = call("GET", f"/v1/apps/{app}/appAvailabilityV2")
+new_lands = (sold.get("data") or {}).get("attributes", {}).get("availableInNewTerritories", False)
+lands = [x["relationships"]["territory"]["data"]["id"] for x in
+         rows(f"/v2/appAvailabilities/{sold['data']['id']}/territoryAvailabilities?include=territory&limit=200")
+         if x["attributes"].get("available")] if sold.get("data") else []
 for group in rows(f"/v1/apps/{app}/subscriptionGroups?limit=10"):
     if rows(f"/v1/subscriptionGroups/{group['id']}/subscriptionGroupLocalizations"):
         print("gardé  nom du groupe d'abonnements")
@@ -189,6 +194,15 @@ for group in rows(f"/v1/apps/{app}/subscriptionGroups?limit=10"):
             "type": "subscriptionGroupLocalizations", "attributes": {"locale": LOCALE, "name": "Quittance Pro"},
             "relationships": {"subscriptionGroup": {"data": {"type": "subscriptionGroups", "id": group["id"]}}}}}))
     for s in rows(f"/v1/subscriptionGroups/{group['id']}/subscriptions?limit=20"):
+        if one(f"/v1/subscriptions/{s['id']}/subscriptionAvailability"):
+            print("gardé  pays de " + s["attributes"]["productId"])
+        elif not lands:
+            done("pays de " + s["attributes"]["productId"], {"error": "lecture", "detail": "les pays de l'app sont introuvables"})
+        else:
+            done(f"pays de {s['attributes']['productId']} : les {len(lands)} de l'app", call("POST", "/v1/subscriptionAvailabilities", {"data": {
+                "type": "subscriptionAvailabilities", "attributes": {"availableInNewTerritories": new_lands}, "relationships": {
+                    "subscription": {"data": {"type": "subscriptions", "id": s["id"]}},
+                    "availableTerritories": {"data": [{"type": "territories", "id": x} for x in lands]}}}}))
         label = "capture de " + s["attributes"]["productId"]
         if one(f"/v1/subscriptions/{s['id']}/appStoreReviewScreenshot"):
             print("gardé ", label)
