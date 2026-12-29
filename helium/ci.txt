@@ -1,0 +1,13 @@
+# Ce que fait le flux « Helium - captures » à chaque envoi sur une branche claude/**.
+# devices : iphone, duo (séparés par un espace), ou aucun pour ne faire que compiler (le plus rapide).
+# langs : les langues des captures. iphone : les écrans capturés (voir pose() dans HeliumApp.swift) ; +en à la fin d'un
+# écran : capturé seulement en anglais. closed / open : les écrans capturés iPhone Duo fermé, puis ouvert.
+# film : les langues où l'on filme les écrans de `films`, qui se déroulent seuls (vide : aucun film).
+devices=iphone
+langs=fr
+closed=accueil
+open=accueil
+iphone=accueil detail detail-ouvert detail-gelule jour report prise apres-prise tout-pris demain ajout fiche traitements reglages vide accueil+en
+fold=
+film=
+films=film

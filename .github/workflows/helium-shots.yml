@@ -1,0 +1,212 @@
+# HÉLIUM (dossier helium) : compile l'app pour le simulateur, fait tourner les essais du cœur (journées, reports,
+# composition, chute des pilules et des billes) et capture les écrans (branche ci-helium-shots). Ne touche ni à la
+# signature ni à App Store Connect. Se lance à chaque envoi sur une branche claude/** qui modifie l'app.
+# Les appareils, les langues et les écrans viennent de helium/ci.txt.
+name: Helium - captures
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "helium/Helium/**"
+      - "helium/Tests/**"
+      - "helium/project.yml"
+      - "helium/ci.txt"
+      - ".github/workflows/helium-shots.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: helium-shots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    runs-on: xcode-27
+    timeout-minutes: 50
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Choisir Xcode 27.1
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
+          sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
+          xcodebuild -version
+      - name: Essais du cœur de l'app (sans interface)
+        run: |
+          mkdir -p shots
+          cd helium/Helium
+          if xcrun swiftc -O -o "$RUNNER_TEMP/essais" -swift-version 5 Model.swift Dates.swift Planner.swift Nutrients.swift Store.swift Samples.swift \
+               Physics.swift Strings.swift ../Tests/main.swift 2> ../../shots/essais-compilation.txt; then
+            "$RUNNER_TEMP/essais" > ../../shots/essais.txt 2>&1 || echo "ÉCHEC des essais : $?" >> ../../shots/essais.txt
+            tail -5 ../../shots/essais.txt
+          else
+            cut -c1-400 ../../shots/essais-compilation.txt | head -40
+            echo "ÉCHEC : les essais ne compilent pas" > ../../shots/essais.txt
+          fi
+          python3 ../tools/textes.py > ../../shots/textes.txt 2>&1 || true
+          tail -3 ../../shots/textes.txt
+      - name: Générer et compiler pour le simulateur
+        run: |
+          echo "commit ${{ github.sha }} - $(date -u)" > shots/build.txt
+          command -v xcodegen >/dev/null || brew install xcodegen >/dev/null 2>&1
+          cd helium && xcodegen generate && cd ..
+          set -o pipefail
+          xcodebuild build -project helium/Helium.xcodeproj -scheme Helium -configuration Debug -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
+            -IDEBuildingContinueBuildingAfterErrors=YES 2>&1 | tee shots/build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          # D'abord chaque erreur une seule fois, puis les mêmes avec leur contexte.
+          grep -E "error:" shots/build.log | sed "s#$PWD/##" | sort -u | cut -c1-400 | head -300 > shots/erreurs.txt || true
+          echo "----- avec le contexte -----" >> shots/erreurs.txt
+          grep -n -B2 -A8 -E "error:" shots/build.log | cut -c1-500 | head -700 >> shots/erreurs.txt || true
+          grep -n -E "warning:" shots/build.log | grep "helium/Helium" | sed "s#$PWD/##" | sort -u | cut -c1-400 | head -150 > shots/avertissements.txt || true
+          tail -n 60 shots/build.log > shots/fin-build.txt
+          rm -f shots/build.log
+          grep -q "BUILD SUCCEEDED" shots/fin-build.txt
+      - name: Captures sur les simulateurs
+        run: |
+          BID=com.padelup.helium
+          APP=$(find build -name "Helium.app" -path "*iphonesimulator*" | head -1)
+          conf() { grep "^$1=" helium/ci.txt 2>/dev/null | head -1 | cut -d= -f2-; }
+          DEVICES="$(conf devices)"
+          LANGS="$(conf langs)"; [ -z "$LANGS" ] && LANGS=fr
+          echo "appareils=$DEVICES ; langues=$LANGS" | tee shots/simulateur.txt
+          for KIND in $DEVICES; do
+            case "$KIND" in duo|iphone) ;; *) continue ;; esac
+            PICK=$(xcrun simctl list -j runtimes devicetypes | KIND=$KIND python3 -c "
+          import json, os, re, sys
+          data = json.load(sys.stdin)
+          kind = os.environ['KIND']
+          def fits(d):
+              name = d.get('name', '')
+              if kind == 'duo': return 'Duo' in name
+              return name.startswith('iPhone') and 'Duo' not in name and name.endswith(' Pro Max')
+          def rank(d):
+              return max([int(n) for n in re.findall(r'\d+', d.get('name', ''))] or [0])
+          runtimes = [r for r in data['runtimes'] if r.get('platform') == 'iOS' and r.get('isAvailable')]
+          for runtime in reversed(runtimes):
+              found = sorted([d for d in runtime.get('supportedDeviceTypes', []) if fits(d)], key=rank)
+              if found:
+                  print(runtime['identifier'], found[-1]['identifier'])
+                  break
+          else:
+              print('')") || PICK=""
+            if [ -z "$PICK" ]; then echo "$KIND : aucun simulateur" | tee -a shots/simulateur.txt; continue; fi
+            RUNTIME=${PICK% *}; DT=${PICK#* }
+            echo "$KIND : runtime=$RUNTIME device=$DT" | tee -a shots/simulateur.txt
+            UDID=$(xcrun simctl create "Helium $KIND" "$DT" "$RUNTIME") || continue
+            xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b || continue
+            xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
+            xcrun simctl install "$UDID" "$APP" || continue
+            xcrun simctl io "$UDID" enumerate > "shots/ecrans-$KIND.txt" 2>&1 || true
+            shoot() {  # nom du fichier sans extension, pose (ferme, ouvert ou vide pour un iPhone)
+              if [ "$KIND" = duo ]; then
+                # Le Duo a deux écrans : « primary » est l'écran extérieur (appareil fermé), « primary-1 » l'écran intérieur.
+                D=primary; [ "$2" = ouvert ] && D=primary-1
+                xcrun simctl io "$UDID" screenshot --display=$D --mask=black "$1.png" > /dev/null 2>>shots/erreurs-captures.txt || true
+                if [ ! -f "$1.png" ] || [ "$(wc -c < "$1.png")" -lt 30000 ]; then
+                  O=primary-1; [ "$D" = primary-1 ] && O=primary
+                  xcrun simctl io "$UDID" screenshot --display=$O --mask=black "$1-autre.png" > /dev/null 2>>shots/erreurs-captures.txt || true
+                fi
+              else
+                xcrun simctl io "$UDID" screenshot "$1.png" > /dev/null 2>>shots/erreurs-captures.txt || true
+              fi
+            }
+            run() {  # pose, liste d'écrans
+              POSE=$1; shift
+              N=0
+              for R in "$@"; do
+                N=$((N+1))
+                case "$R" in *+nuit*) xcrun simctl ui "$UDID" appearance dark || true ;; esac
+                # Un écran peut porter sa langue : accueil+en, accueil+ja.
+                LGS=$LANGS; for X in en ja; do case "$R" in *+$X) LGS=$X; R=${R%+$X} ;; esac; done
+                for LG in $LGS; do
+                  xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+                  xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LG)" -shot "$R" > /dev/null 2>&1 || true
+                  sleep 6
+                  shoot "shots/$KIND${POSE:+-$POSE}-$LG-$(printf %02d $N)-$(echo "$R" | tr '+' '_')" "$POSE"
+                done
+                case "$R" in *+nuit*) xcrun simctl ui "$UDID" appearance light || true ;; esac
+              done
+            }
+            film() {  # pose, puis les écrans qui se déroulent seuls (présentation, gestes) : filmés pendant 31 secondes
+              FP=$1; shift
+              for F in "$@"; do for LG in $(conf film); do
+                xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+                NAME="shots/$F-$KIND${FP:+-$FP}-$LG.mp4"
+                if [ "$KIND" = duo ]; then
+                  D=primary; [ "$FP" = ouvert ] && D=primary-1
+                  xcrun simctl io "$UDID" recordVideo --codec=h264 --display=$D --mask=black --force "$NAME" 2>> shots/erreurs-captures.txt &
+                else
+                  xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$NAME" 2>> shots/erreurs-captures.txt &
+                fi
+                REC=$!
+                sleep 2
+                xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LG)" -shot "$F" > /dev/null 2>&1 || true
+                sleep 31
+                kill -INT $REC 2>/dev/null || true
+                wait $REC || true
+              done; done
+            }
+            # Premier lancement sur un simulateur tout neuf : on laisse l'app s'ouvrir une fois avant de capturer.
+            xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -shot accueil > /dev/null 2>&1 || true
+            sleep 20
+            if [ "$KIND" = duo ]; then
+              # Plier et déplier le simulateur (outil libre duo-hinge, récupéré au moment du job, jamais copié dans le dépôt)
+              [ -d "$RUNNER_TEMP/hinge" ] || git clone -q --depth 1 https://github.com/BugenZhao/duo-hinge-skill "$RUNNER_TEMP/hinge" || true
+              hinge() { DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" "$1" 2>&1 | tail -3 >> shots/simulateur.txt || true; sleep 4; }
+              hinge close
+              hinge status
+              run ferme $(conf closed)
+              film ferme $(conf films)
+              hinge open
+              hinge status
+              run ouvert $(conf open)
+              film ouvert $(conf films)
+              # Plier et déplier pendant que l'app tourne : la page doit se remettre en place toute seule.
+              for R in $(conf fold); do
+                xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+                xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -shot "$R" > /dev/null 2>&1 || true
+                sleep 6
+                hinge close; sleep 2
+                shoot "shots/pli-$R-1-referme" ferme
+                hinge open; sleep 2
+                shoot "shots/pli-$R-2-rouvert" ouvert
+              done
+            else
+              run "" $(conf iphone)
+              film "" $(conf films)
+            fi
+            # Si l'app a planté, le rapport du simulateur dit où.
+            REPORT=$(ls -t "$HOME"/Library/Logs/DiagnosticReports/Helium*.ips 2>/dev/null | head -1)
+            [ -n "$REPORT" ] && head -c 30000 "$REPORT" > "shots/plantage-$KIND.txt" || true
+            xcrun simctl shutdown "$UDID" || true
+          done
+      - name: Vérifier que l'app compile aussi pour un vrai appareil
+        # Sans signature ni envoi : seulement la preuve que la version destinée aux iPhone et aux iPad se construit.
+        run: |
+          set -o pipefail
+          xcodebuild build -project helium/Helium.xcodeproj -scheme Helium -configuration Release \
+            -destination "generic/platform=iOS" -derivedDataPath build-appareil CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee "$RUNNER_TEMP/appareil.log" | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          { grep -E "error:" "$RUNNER_TEMP/appareil.log" | sed "s#$PWD/##" | sort -u | cut -c1-400 | head -100;
+            grep -E "BUILD (SUCCEEDED|FAILED)" "$RUNNER_TEMP/appareil.log"; } > shots/appareil.txt || true
+          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/appareil.log"
+      - name: Vérifier les essais du cœur
+        if: always()
+        run: |
+          tail -5 shots/essais.txt
+          ! grep -q "ÉCHEC" shots/essais.txt && grep -q "ESSAIS OK" shots/essais.txt
+      - name: Publier
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p shots && cd shots
+          rm -f build.log
+          echo "commit ${{ github.sha }} - $(date -u)" > commit.txt
+          git init -q -b ci-helium-shots
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Captures Helium"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-helium-shots
