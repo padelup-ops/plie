@@ -1,0 +1,20 @@
+/* Quittance : les couleurs de l'app (zinc, plaque émaillée bleue, papier). */
+:root { color-scheme: light dark; --ground: #e4e8eb; --surface: #f4f6f7; --ink: #12181d; --soft: #505c65; --line: #c9d0d5; --enamel: #1a3f8f; --accent: #1a3f8f; }
+@media (prefers-color-scheme: dark) {
+  :root { --ground: #101418; --surface: #1b2127; --ink: #eef2f4; --soft: #a3afb8; --line: #323b43; --enamel: #2f5dbd; --accent: #8fb2f5; }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 17px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; }
+main { max-width: 680px; margin: 0 auto; padding: 28px 20px 56px; }
+header { display: flex; align-items: center; gap: 14px; }
+header img { width: 56px; height: 56px; border-radius: 13px; }
+header strong { display: block; font-size: 21px; }
+header span { color: var(--soft); font-size: 15px; }
+h1 { font-size: 34px; line-height: 1.15; letter-spacing: -.02em; margin: 34px 0 4px; }
+h2 { font-size: 19px; margin: 30px 0 4px; }
+p { margin: .5em 0; }
+a { color: var(--accent); }
+.date { color: var(--soft); font-size: 15px; margin: 0 0 18px; }
+.lead { font-size: 19px; }
+footer { color: var(--soft); font-size: 14px; margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); }

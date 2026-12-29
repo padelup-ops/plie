@@ -28,6 +28,12 @@ iPhone) et filme le geste (`tools/captures.sh`). Il essaie aussi les achats (`Qu
 lancement à la quittance (`QuittanceUITests`).
 L'icône se redessine avec `tools/icon.mjs`.
 
+## Confidentialité
+
+La politique est à https://quittance-app.netlify.app/fr/privacy.html (projet Netlify `quittance-app`, fichiers dans `site/`).
+Le flux **Quittance - fiche** écrit cette adresse dans la fiche App Store si le champ est vide (`tools/links.py`).
+Le même texte est dans l'app (`Legal.swift`) : changer les deux ensemble.
+
 ## Gratuit et Pro
 
 | | Gratuit | Pro |

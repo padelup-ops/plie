@@ -1,0 +1,5 @@
+# Site de Quittance : la politique de confidentialité et le contact. En français, comme l'app.
+# Pages statiques, publiées telles quelles sur Netlify (projet « quittance-app »), sans étape de construction.
+# L'adresse de la page est celle de la fiche App Store (quittance/tools/links.py) et de l'app (Legal.swift).
+[build]
+  publish = "."
