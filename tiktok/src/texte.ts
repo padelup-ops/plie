@@ -1,5 +1,5 @@
 /** Le passage du texte écrit au texte dit, puis des timestamps ElevenLabs aux mots affichés. */
-import type { Mot, Plan, Scene, Video } from "./types";
+import type { Mot, Plan, Scene, Video, Visuel } from "./types";
 
 export interface Jeton {
   affiche: string;
@@ -81,6 +81,17 @@ export const chercher = (mots: string[], phrase: string) => {
     if (cible.every((c, k) => src[i + k].t === c)) return src[i].i;
   }
   return -1;
+};
+
+/** Les mots qui déclenchent un changement à l'intérieur d'un visuel, dans l'ordre de ses éléments. */
+export const declencheurs = (v?: Visuel): (string | undefined)[] => {
+  switch (v?.type) {
+    case "liste":
+    case "tarifs": return v.items.map((x) => x.des);
+    case "trajet": return v.etapes.map((x) => x.des);
+    case "profil": return [v.ecrit, v.clic];
+    default: return [];
+  }
 };
 
 export interface PlanCale extends Plan {

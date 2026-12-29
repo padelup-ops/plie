@@ -1,0 +1,288 @@
+{
+  "titre": "Sans MacBook",
+  "description": "Publier une app iPhone sans Mac, étape par étape. Apple : 99 $/an, Claude : 20 $/mois, GitHub : gratuit pour débuter. Jour 2 de l'usine à apps.",
+  "hashtags": [
+    "#appios",
+    "#sansmac",
+    "#claude",
+    "#github",
+    "#buildinpublic"
+  ],
+  "scenes": [
+    {
+      "dit": "On te dit qu'il faut un Mac à {1 500|mille cinq cents} euros pour publier une app iPhone. C'est faux.",
+      "plans": [
+        {
+          "texte": "Un Mac à *1 500 € ?*",
+          "mascotte": "etonnee",
+          "vedette": true,
+          "accent": "1 500"
+        },
+        {
+          "des": "pour publier",
+          "texte": "Pour publier *une app ?*",
+          "visuel": {
+            "type": "mac",
+            "prix": "1 500 €"
+          },
+          "mascotte": "reflexion"
+        },
+        {
+          "des": "C'est faux",
+          "texte": "C'est *faux.*",
+          "visuel": {
+            "type": "sansmac",
+            "prix": "1 500 €"
+          },
+          "mascotte": "clin"
+        }
+      ]
+    },
+    {
+      "dit": "Claude écrit le code. GitHub héberge. Et les serveurs Mac de GitHub compilent l'app et l'envoient à Apple, sur TestFlight.",
+      "plans": [
+        {
+          "texte": "*Claude* écrit le code",
+          "visuel": {
+            "type": "code",
+            "fichier": "ClapetStats.swift",
+            "lignes": [
+              "// Foldly : un pli de plus",
+              "var d = day(date)",
+              "d.closes += 1",
+              "days[Self.key(date)] = d",
+              "totalCloses += 1"
+            ]
+          },
+          "mascotte": "salut"
+        },
+        {
+          "des": "GitHub héberge",
+          "texte": "*GitHub* garde le code",
+          "visuel": {
+            "type": "trajet",
+            "etapes": [
+              {
+                "nom": "Claude",
+                "icone": "code"
+              },
+              {
+                "nom": "GitHub",
+                "icone": "branche",
+                "des": "GitHub héberge"
+              },
+              {
+                "nom": "Mac",
+                "icone": "mac",
+                "plusTard": true
+              },
+              {
+                "nom": "Apple",
+                "icone": "nuage",
+                "plusTard": true
+              }
+            ]
+          },
+          "mascotte": "salut"
+        },
+        {
+          "des": "Et les serveurs",
+          "texte": "Des *Mac* à distance",
+          "visuel": {
+            "type": "code",
+            "fichier": "clapet-testflight.yml",
+            "lignes": [
+              "# Compile l'app sur un Mac de GitHub",
+              "runs-on: xcode-27",
+              "steps:",
+              "  - name: Récupérer le code",
+              "  - name: Vérifier que l'app compile",
+              "  - name: Archiver"
+            ]
+          },
+          "mascotte": "clin"
+        },
+        {
+          "des": "compilent",
+          "texte": "Direct chez *Apple*",
+          "visuel": {
+            "type": "trajet",
+            "etapes": [
+              {
+                "nom": "GitHub",
+                "icone": "branche"
+              },
+              {
+                "nom": "Mac",
+                "icone": "mac",
+                "des": "compilent"
+              },
+              {
+                "nom": "Apple",
+                "icone": "nuage",
+                "des": "l'envoient"
+              },
+              {
+                "nom": "TestFlight",
+                "icone": "telephone",
+                "des": "sur TestFlight"
+              }
+            ]
+          },
+          "mascotte": "clin"
+        }
+      ]
+    },
+    {
+      "dit": "Je teste sur mon iPhone, je corrige, je renvoie.",
+      "plans": [
+        {
+          "texte": "Je *teste*",
+          "visuel": {
+            "type": "capture",
+            "fichier": "foldly-accueil.png",
+            "cadre": "decoupe",
+            "zoom": {
+              "x": 28,
+              "y": 33,
+              "echelle": 1.2
+            }
+          },
+          "mascotte": "fiere"
+        },
+        {
+          "des": "je corrige",
+          "texte": "Et je *recommence*",
+          "visuel": {
+            "type": "liste",
+            "items": [
+              {
+                "texte": "Je corrige",
+                "signe": "point",
+                "des": "je corrige"
+              },
+              {
+                "texte": "Je renvoie",
+                "signe": "plus",
+                "des": "je renvoie"
+              }
+            ]
+          },
+          "mascotte": "fiere"
+        }
+      ]
+    },
+    {
+      "dit": "Le seul vrai coût obligatoire, c'est le compte Apple à {99|quatre-vingt-dix-neuf} dollars par an.",
+      "plans": [
+        {
+          "texte": "Le vrai *coût ?*",
+          "mascotte": "reflexion",
+          "vedette": true
+        },
+        {
+          "des": "c'est le compte",
+          "texte": "Les *vrais* coûts",
+          "visuel": {
+            "type": "tarifs",
+            "items": [
+              {
+                "nom": "Compte Apple",
+                "note": "obligatoire",
+                "prix": "99 $/an",
+                "des": "99"
+              },
+              {
+                "nom": "Claude",
+                "prix": "20 $/mois"
+              },
+              {
+                "nom": "GitHub",
+                "prix": "0 $ au début"
+              }
+            ]
+          },
+          "mascotte": "clin"
+        }
+      ]
+    },
+    {
+      "dit": "J'ai fait un cours qui montre chaque étape. Le cours est gratuit, l'adresse est dans ma bio.",
+      "plans": [
+        {
+          "texte": "Un cours *pas à pas*",
+          "visuel": {
+            "type": "capture",
+            "fichier": "site-cours.png",
+            "fond": "#146bf2",
+            "zoom": {
+              "x": 10,
+              "y": 25,
+              "echelle": 1.12
+            }
+          },
+          "mascotte": "salut"
+        },
+        {
+          "des": "Le cours est gratuit",
+          "texte": "L'adresse est *dans ma bio*",
+          "visuel": {
+            "type": "profil",
+            "compte": "usine.apps.ia",
+            "adresse": "decolle-cours.netlify.app",
+            "ecrit": "l'adresse"
+          },
+          "mascotte": "salut"
+        }
+      ]
+    },
+    {
+      "dit": "À {1 000|mille} abonnés, le lien devient cliquable, alors abonne-toi pour m'y amener. Demain : le prompt exact que je donne à Claude.",
+      "plans": [
+        {
+          "texte": "À *1 000* abonnés",
+          "visuel": {
+            "type": "profil",
+            "compte": "usine.apps.ia",
+            "adresse": "decolle-cours.netlify.app",
+            "clic": "cliquable"
+          },
+          "mascotte": "clin"
+        },
+        {
+          "des": "alors abonne-toi",
+          "texte": "Amène-moi à *1 000*",
+          "visuel": {
+            "type": "abonnement",
+            "bouton": "Abonne-toi"
+          },
+          "mascotte": "celebration",
+          "vedette": true
+        },
+        {
+          "des": "Demain",
+          "texte": "Demain : *le prompt*",
+          "mascotte": "clin",
+          "vedette": true
+        },
+        {
+          "des": "que je donne",
+          "texte": "Le prompt *exact*",
+          "visuel": {
+            "type": "code",
+            "fichier": "prompt.txt",
+            "flou": 1,
+            "lignes": [
+              "// Ce que je donne à Claude",
+              "Un : le produit, en une phrase",
+              "Deux : les écrans",
+              "Trois : comment elle gagne",
+              "Quatre : étape par étape"
+            ]
+          },
+          "mascotte": "clin"
+        }
+      ]
+    }
+  ]
+}

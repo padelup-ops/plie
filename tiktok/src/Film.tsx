@@ -5,7 +5,7 @@ import { Mascotte } from "./Mascotte";
 import { TexteDecoupe } from "./Papier";
 import { ajuster, bouts, policesPretes } from "./police";
 import { SousTitres } from "./SousTitres";
-import { aerer, calerPlans, chercher, lignes, masquer, type PlanCale } from "./texte";
+import { aerer, calerPlans, chercher, declencheurs, lignes, masquer, type PlanCale } from "./texte";
 import { C, CENTRE_X, LARGEUR, SOUS_TITRES, SUR, VIDEO } from "./theme";
 import type { Video, Voix } from "./types";
 import { HAUTEUR_VISUEL, VisuelVue } from "./Visuels";
@@ -95,13 +95,10 @@ export const Film: React.FC<FilmProps & { zones?: boolean }> = ({ nom, video, vo
       const de = Math.round(p.debut * fps);
       const a = i + 1 < plans.length ? Math.round(plans[i + 1].debut * fps) : durationInFrames;
       const mots = scenes[p.scene];
-      const reperes =
-        p.visuel?.type === "liste"
-          ? p.visuel.items.map((it) => {
-              const m = it.des ? chercher(mots.map((x) => x.texte), it.des) : -1;
-              return m < 0 ? 0 : Math.max(0, mots[m].debut - 0.1 - p.debut);
-            })
-          : [];
+      const reperes = declencheurs(p.visuel).map((des) => {
+        const m = des ? chercher(mots.map((x) => x.texte), des) : -1;
+        return m < 0 ? 0 : Math.max(0, mots[m].debut - 0.1 - p.debut);
+      });
       const m = p.accent ? chercher(mots.map((x) => x.texte), p.accent) : -1;
       const accent = m < 0 ? null : Math.round(mots[m].debut * fps) - de;
       return { p, de, duree: a - de, reperes, accent };

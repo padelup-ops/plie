@@ -1,6 +1,6 @@
 /** Relit les JSON avant de dépenser des crédits ou du temps de rendu. npm run verifier [-- 01-la-preuve] */
 import { existsSync } from "node:fs";
-import { aerer, calerPlans, chercher, lireTexte } from "../src/texte";
+import { aerer, calerPlans, chercher, declencheurs, lireTexte } from "../src/texte";
 import type { Mot, Video } from "../src/types";
 import { chemin, lireVideo, lireVoix, videosDemandees } from "./commun";
 
@@ -26,15 +26,24 @@ export const controlerVideo = (v: Video, voix: Mot[][] | null, existe = (f: stri
       if (p.des && chercher(mots, p.des) < 0) e.push(`${ou}, plan ${k + 1} : « ${p.des} » n'est pas dans le texte dit.`);
       if (p.accent && chercher(mots, p.accent) < 0) e.push(`${ou}, plan ${k + 1} : « ${p.accent} » n'est pas dans le texte dit.`);
       if (p.visuel?.type === "capture" && !existe(p.visuel.fichier)) e.push(`${ou}, plan ${k + 1} : public/captures/${p.visuel.fichier} n'existe pas.`);
-      if (p.visuel?.type === "liste")
-        for (const it of p.visuel.items) if (it.des && chercher(mots, it.des) < 0) e.push(`${ou}, plan ${k + 1} : « ${it.des} » n'est pas dans le texte dit.`);
+      for (const des of declencheurs(p.visuel)) if (des && chercher(mots, des) < 0) e.push(`${ou}, plan ${k + 1} : « ${des} » n'est pas dans le texte dit.`);
     });
   });
   if (!v.scenes[0].plans?.[0]?.texte) e.push("scène 1 : il manque le crochet en gros texte.");
   if (!/abonne/i.test(v.scenes[v.scenes.length - 1].dit ?? "")) a.push("la dernière scène ne dit pas de s'abonner.");
   if (!e.length && voix) {
-    const { plans, duree } = calerPlans(v.scenes, aerer(voix).scenes);
-    for (const p of plans) if (p.fin - p.debut > LONG && !p.accent) a.push(`scène ${p.scene + 1} : ${(p.fin - p.debut).toFixed(1)} s sans changement d'image (« ${p.texte ?? "…"} »).`);
+    const { scenes } = aerer(voix);
+    const { plans, duree } = calerPlans(v.scenes, scenes);
+    for (const p of plans) {
+      // Un mot qui allume un élément du visuel compte comme un changement d'image.
+      const mots = scenes[p.scene];
+      const temps = [p.accent, ...declencheurs(p.visuel)]
+        .map((des) => (des ? (mots[chercher(mots.map((m) => m.texte), des)]?.debut ?? p.debut) : p.debut))
+        .filter((t) => t > p.debut && t < p.fin)
+        .sort((x, y) => x - y);
+      const fixe = Math.max(...[...temps, p.fin].map((t, i) => t - (i ? temps[i - 1] : p.debut)));
+      if (fixe > LONG) a.push(`scène ${p.scene + 1} : ${fixe.toFixed(1)} s sans changement d'image (« ${p.texte ?? "…"} »).`);
+    }
     if (duree < 30 || duree > 45) a.push(`durée ${duree.toFixed(1)} s, hors des 30 à 45 s visées.`);
   }
   return { e, a };

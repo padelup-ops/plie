@@ -41,9 +41,12 @@ Une seule fois : ajoute ta clé ElevenLabs dans Settings > Secrets and variables
 | `capture` | une image ou une vidéo de `public/captures` | `fichier`, `cadre` (`carte` ou `decoupe`), `fond`, `zoom` (`x`, `y` en %, `echelle`), `debut`, `vitesse` |
 | `chiffre` | un chiffre qui monte | `valeur`, `prefixe`, `suffixe`, `libelle` |
 | `etapes` | des étapes qui se cochent | `titre`, `sousTitre`, `etapes` (`nom`, `duree`) |
-| `code` | du code qui s'écrit | `fichier`, `lignes` |
+| `code` | du code qui s'écrit | `fichier`, `lignes`, `flou` (floute à partir de cette ligne) |
 | `liste` | des cartes qui arrivent quand on les dit | `items` (`texte`, `signe` : `plus`, `moins`, `point`, `des`) |
-| `sansmac` | un MacBook barré | |
+| `mac`, `sansmac` | un MacBook, ou le même barré | `prix` (une étiquette) |
+| `trajet` | quatre étapes reliées, qui s'allument quand on les dit | `etapes` (`nom`, `icone` : `code`, `branche`, `mac`, `nuage`, `telephone`, `des`, `plusTard`) |
+| `tarifs` | un tableau de prix | `items` (`nom`, `note`, `prix`, `des`) |
+| `profil` | ta bio TikTok | `compte`, `adresse`, `ecrit` et `clic` (les mots où l'adresse s'écrit, puis devient un lien) |
 | `abonnement` | le bouton (les sous-titres s'effacent pendant ce plan) | `bouton` |
 
 ## La voix

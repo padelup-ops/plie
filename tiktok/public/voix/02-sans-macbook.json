@@ -1,0 +1,508 @@
+{
+ "empreinte": "aa0799286eb72088",
+ "duree": 32.72,
+ "scenes": [
+  [
+   {
+    "texte": "On",
+    "debut": 0,
+    "fin": 0.16
+   },
+   {
+    "texte": "te",
+    "debut": 0.2,
+    "fin": 0.24
+   },
+   {
+    "texte": "dit",
+    "debut": 0.32,
+    "fin": 0.4
+   },
+   {
+    "texte": "qu'il",
+    "debut": 0.44,
+    "fin": 0.64
+   },
+   {
+    "texte": "faut",
+    "debut": 0.693,
+    "fin": 0.8
+   },
+   {
+    "texte": "un",
+    "debut": 0.84,
+    "fin": 0.88
+   },
+   {
+    "texte": "Mac",
+    "debut": 0.96,
+    "fin": 1.2
+   },
+   {
+    "texte": "à",
+    "debut": 1.28,
+    "fin": 1.36
+   },
+   {
+    "texte": "1 500",
+    "debut": 1.44,
+    "fin": 2
+   },
+   {
+    "texte": "euros",
+    "debut": 2.08,
+    "fin": 2.32
+   },
+   {
+    "texte": "pour",
+    "debut": 2.4,
+    "fin": 2.48
+   },
+   {
+    "texte": "publier",
+    "debut": 2.56,
+    "fin": 2.88
+   },
+   {
+    "texte": "une",
+    "debut": 2.96,
+    "fin": 3.04
+   },
+   {
+    "texte": "app",
+    "debut": 3.12,
+    "fin": 3.2
+   },
+   {
+    "texte": "iPhone.",
+    "debut": 3.28,
+    "fin": 4
+   },
+   {
+    "texte": "C'est",
+    "debut": 4.24,
+    "fin": 4.48
+   },
+   {
+    "texte": "faux.",
+    "debut": 4.52,
+    "fin": 4.8
+   }
+  ],
+  [
+   {
+    "texte": "Claude",
+    "debut": 5.2,
+    "fin": 5.52
+   },
+   {
+    "texte": "écrit",
+    "debut": 5.68,
+    "fin": 5.92
+   },
+   {
+    "texte": "le",
+    "debut": 5.96,
+    "fin": 6
+   },
+   {
+    "texte": "code.",
+    "debut": 6.08,
+    "fin": 6.6
+   },
+   {
+    "texte": "GitHub",
+    "debut": 6.8,
+    "fin": 7.28
+   },
+   {
+    "texte": "héberge.",
+    "debut": 7.36,
+    "fin": 8.08
+   },
+   {
+    "texte": "Et",
+    "debut": 8.24,
+    "fin": 8.32
+   },
+   {
+    "texte": "les",
+    "debut": 8.4,
+    "fin": 8.48
+   },
+   {
+    "texte": "serveurs",
+    "debut": 8.6,
+    "fin": 8.8
+   },
+   {
+    "texte": "Mac",
+    "debut": 8.88,
+    "fin": 9.04
+   },
+   {
+    "texte": "de",
+    "debut": 9.08,
+    "fin": 9.12
+   },
+   {
+    "texte": "GitHub",
+    "debut": 9.2,
+    "fin": 9.68
+   },
+   {
+    "texte": "compilent",
+    "debut": 9.76,
+    "fin": 10.16
+   },
+   {
+    "texte": "l'app",
+    "debut": 10.2,
+    "fin": 10.48
+   },
+   {
+    "texte": "et",
+    "debut": 10.56,
+    "fin": 10.64
+   },
+   {
+    "texte": "l'envoient",
+    "debut": 10.68,
+    "fin": 11.04
+   },
+   {
+    "texte": "à",
+    "debut": 11.08,
+    "fin": 11.12
+   },
+   {
+    "texte": "Apple,",
+    "debut": 11.32,
+    "fin": 11.68
+   },
+   {
+    "texte": "sur",
+    "debut": 11.76,
+    "fin": 11.84
+   },
+   {
+    "texte": "TestFlight.",
+    "debut": 11.92,
+    "fin": 12.68
+   }
+  ],
+  [
+   {
+    "texte": "Je",
+    "debut": 12.88,
+    "fin": 13.04
+   },
+   {
+    "texte": "teste",
+    "debut": 13.12,
+    "fin": 13.36
+   },
+   {
+    "texte": "sur",
+    "debut": 13.44,
+    "fin": 13.52
+   },
+   {
+    "texte": "mon",
+    "debut": 13.6,
+    "fin": 13.68
+   },
+   {
+    "texte": "iPhone,",
+    "debut": 13.96,
+    "fin": 14.4
+   },
+   {
+    "texte": "je",
+    "debut": 14.48,
+    "fin": 14.56
+   },
+   {
+    "texte": "corrige,",
+    "debut": 14.68,
+    "fin": 15.28
+   },
+   {
+    "texte": "je",
+    "debut": 15.36,
+    "fin": 15.44
+   },
+   {
+    "texte": "renvoie.",
+    "debut": 15.52,
+    "fin": 16.24
+   }
+  ],
+  [
+   {
+    "texte": "Le",
+    "debut": 16.36,
+    "fin": 16.48
+   },
+   {
+    "texte": "seul",
+    "debut": 16.52,
+    "fin": 16.72
+   },
+   {
+    "texte": "vrai",
+    "debut": 16.76,
+    "fin": 16.96
+   },
+   {
+    "texte": "coût",
+    "debut": 17,
+    "fin": 17.12
+   },
+   {
+    "texte": "obligatoire,",
+    "debut": 17.16,
+    "fin": 17.92
+   },
+   {
+    "texte": "c'est",
+    "debut": 17.96,
+    "fin": 18.08
+   },
+   {
+    "texte": "le",
+    "debut": 18.12,
+    "fin": 18.16
+   },
+   {
+    "texte": "compte",
+    "debut": 18.24,
+    "fin": 18.4
+   },
+   {
+    "texte": "Apple",
+    "debut": 18.48,
+    "fin": 18.88
+   },
+   {
+    "texte": "à",
+    "debut": 18.96,
+    "fin": 19.04
+   },
+   {
+    "texte": "99",
+    "debut": 19.12,
+    "fin": 19.76
+   },
+   {
+    "texte": "dollars",
+    "debut": 19.84,
+    "fin": 20.16
+   },
+   {
+    "texte": "par",
+    "debut": 20.2,
+    "fin": 20.24
+   },
+   {
+    "texte": "an.",
+    "debut": 20.32,
+    "fin": 20.8
+   }
+  ],
+  [
+   {
+    "texte": "J'ai",
+    "debut": 20.88,
+    "fin": 20.96
+   },
+   {
+    "texte": "fait",
+    "debut": 21.04,
+    "fin": 21.12
+   },
+   {
+    "texte": "un",
+    "debut": 21.16,
+    "fin": 21.2
+   },
+   {
+    "texte": "cours",
+    "debut": 21.28,
+    "fin": 21.52
+   },
+   {
+    "texte": "qui",
+    "debut": 21.56,
+    "fin": 21.6
+   },
+   {
+    "texte": "montre",
+    "debut": 21.68,
+    "fin": 22
+   },
+   {
+    "texte": "chaque",
+    "debut": 22.04,
+    "fin": 22.24
+   },
+   {
+    "texte": "étape.",
+    "debut": 22.32,
+    "fin": 22.96
+   },
+   {
+    "texte": "Le",
+    "debut": 23,
+    "fin": 23.04
+   },
+   {
+    "texte": "cours",
+    "debut": 23.12,
+    "fin": 23.28
+   },
+   {
+    "texte": "est",
+    "debut": 23.32,
+    "fin": 23.36
+   },
+   {
+    "texte": "gratuit,",
+    "debut": 23.4,
+    "fin": 24
+   },
+   {
+    "texte": "l'adresse",
+    "debut": 24.04,
+    "fin": 24.4
+   },
+   {
+    "texte": "est",
+    "debut": 24.44,
+    "fin": 24.48
+   },
+   {
+    "texte": "dans",
+    "debut": 24.507,
+    "fin": 24.56
+   },
+   {
+    "texte": "ma",
+    "debut": 24.64,
+    "fin": 24.72
+   },
+   {
+    "texte": "bio.",
+    "debut": 24.84,
+    "fin": 25.36
+   }
+  ],
+  [
+   {
+    "texte": "À",
+    "debut": 25.44,
+    "fin": 25.52
+   },
+   {
+    "texte": "1 000",
+    "debut": 25.56,
+    "fin": 25.68
+   },
+   {
+    "texte": "abonnés,",
+    "debut": 25.76,
+    "fin": 26.32
+   },
+   {
+    "texte": "le",
+    "debut": 26.36,
+    "fin": 26.4
+   },
+   {
+    "texte": "lien",
+    "debut": 26.48,
+    "fin": 26.64
+   },
+   {
+    "texte": "devient",
+    "debut": 26.72,
+    "fin": 26.96
+   },
+   {
+    "texte": "cliquable,",
+    "debut": 27,
+    "fin": 27.68
+   },
+   {
+    "texte": "alors",
+    "debut": 27.76,
+    "fin": 28
+   },
+   {
+    "texte": "abonne-toi",
+    "debut": 28.16,
+    "fin": 28.64
+   },
+   {
+    "texte": "pour",
+    "debut": 28.72,
+    "fin": 28.8
+   },
+   {
+    "texte": "m'y",
+    "debut": 28.827,
+    "fin": 28.88
+   },
+   {
+    "texte": "amener.",
+    "debut": 28.96,
+    "fin": 29.28
+   },
+   {
+    "texte": "Demain :",
+    "debut": 29.68,
+    "fin": 30
+   },
+   {
+    "texte": "le",
+    "debut": 30.453,
+    "fin": 30.48
+   },
+   {
+    "texte": "prompt",
+    "debut": 30.56,
+    "fin": 30.88
+   },
+   {
+    "texte": "exact",
+    "debut": 31.04,
+    "fin": 31.52
+   },
+   {
+    "texte": "que",
+    "debut": 31.56,
+    "fin": 31.6
+   },
+   {
+    "texte": "je",
+    "debut": 31.68,
+    "fin": 31.76
+   },
+   {
+    "texte": "donne",
+    "debut": 31.8,
+    "fin": 31.92
+   },
+   {
+    "texte": "à",
+    "debut": 31.96,
+    "fin": 32
+   },
+   {
+    "texte": "Claude.",
+    "debut": 32.08,
+    "fin": 32.72
+   }
+  ]
+ ]
+}

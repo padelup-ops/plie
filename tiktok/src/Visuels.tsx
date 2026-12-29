@@ -2,7 +2,7 @@ import { Easing, Img, interpolate, OffthreadVideo, spring, staticFile, useCurren
 import { Carte } from "./Papier";
 import { largeurTexte, MONO, TITRE } from "./police";
 import { C, LARGEUR } from "./theme";
-import type { Visuel } from "./types";
+import type { Icone, Visuel } from "./types";
 
 type V<T extends Visuel["type"]> = Extract<Visuel, { type: T }>;
 /** Place disponible pour un visuel, sous le titre. */
@@ -86,10 +86,10 @@ const Etapes: React.FC<{ v: V<"etapes">; duree: number }> = ({ v, duree }) => {
   );
 };
 
-const SansMac: React.FC = () => {
+const Mac: React.FC<{ prix?: string; barre: boolean }> = ({ prix, barre: barrer }) => {
   const f = useCurrentFrame();
   const barre = (d: number) => interpolate(f, [d, d + 7], [1, 0], { ...fixe, easing: Easing.out(Easing.quad) });
-  const secousse = f > 9 && f < 24 ? Math.sin(f * 2.1) * (24 - f) * 0.35 : 0;
+  const secousse = barrer && f > 9 && f < 24 ? Math.sin(f * 2.1) * (24 - f) * 0.35 : 0;
   return (
     <svg width={570} height={420} viewBox="0 0 760 560" style={{ overflow: "visible", transform: `rotate(${secousse}deg)`, filter: "drop-shadow(0 14px 0 rgba(58,92,150,.28))" }}>
       <g stroke={C.ardoise} strokeWidth={9} strokeLinejoin="round">
@@ -99,7 +99,8 @@ const SansMac: React.FC = () => {
         <path d="M44 402H716L690 452Q684 464 668 464H92Q76 464 70 452Z" fill={C.papier} />
         <path d="M310 402H450L442 424H318Z" fill={C.papierOmbre} strokeWidth={6} />
       </g>
-      {[["M150 70L610 450", 8], ["M610 70L150 450", 13]].map(([d, t], i) => (
+      {prix && <Etiquette prix={prix} balance={barrer ? 0 : Math.sin(f / 4.5) * 9 * Math.exp(-f / 38)} />}
+      {barrer && [["M150 70L610 450", 8], ["M610 70L150 450", 13]].map(([d, t], i) => (
         <g key={i} fill="none" strokeLinecap="round" opacity={f >= Number(t) ? 1 : 0}>
           {[[C.papier, 76], [C.echarpeSombre, 54], [C.echarpe, 40]].map(([c, w]) => (
             <path key={c} d={d as string} pathLength={1} strokeDasharray="1 1" strokeDashoffset={barre(Number(t))} stroke={c as string} strokeWidth={w as number} />
@@ -110,13 +111,25 @@ const SansMac: React.FC = () => {
   );
 };
 
-const MOTIF = /(\/\/.*$)|("[^"]*"?)|\b(guard|let|else|return|if|func|var|struct|import)\b/g;
+const Etiquette: React.FC<{ prix: string; balance: number }> = ({ prix, balance }) => {
+  const l = largeurTexte(prix, 96) + 130;
+  return (
+    <g transform={`translate(560 70) rotate(${8 + balance})`}>
+      <path d="M0 0V74" stroke={C.ardoise} strokeWidth={8} strokeLinecap="round" />
+      <path d={`M${-l / 2 + 34} 62H${l / 2 - 34}Q${l / 2} 62 ${l / 2} 96V172Q${l / 2} 206 ${l / 2 - 34} 206H${-l / 2 + 34}Q${-l / 2} 206 ${-l / 2} 172V96Q${-l / 2} 62 ${-l / 2 + 34} 62Z`} fill={C.soleil} stroke={C.papier} strokeWidth={12} />
+      <circle cy={82} r={11} fill={C.papier} stroke={C.ardoise} strokeWidth={6} />
+      <text y={174} textAnchor="middle" fontFamily={TITRE} fontSize={96} fill={C.encre}>{prix}</text>
+    </g>
+  );
+};
+
+const MOTIF = /(\/\/.*$|^\s*#.*$|^\s*(?:- )?[a-z-]+:(?= |$))|("[^"]*"?)|\b(guard|let|else|return|if|func|var|struct|import)\b/g;
 const Colore: React.FC<{ t: string }> = ({ t }) => {
   const out: React.ReactNode[] = [];
   let i = 0;
   for (const m of t.matchAll(MOTIF)) {
     out.push(t.slice(i, m.index));
-    out.push(<span key={m.index} style={{ color: m[1] ? "#8fa3cf" : m[2] ? C.soleil : "#ff9b8b" }}>{m[0]}</span>);
+    out.push(<span key={m.index} style={{ color: m[1] ? (m[1].endsWith(":") ? "#7fd6ff" : "#8fa3cf") : m[2] ? C.soleil : "#ff9b8b" }}>{m[0]}</span>);
     i = m.index + m[0].length;
   }
   out.push(t.slice(i));
@@ -140,7 +153,7 @@ const Code: React.FC<{ v: V<"code">; duree: number }> = ({ v, duree }) => {
           const curseur = reste > 0 && reste <= l.length;
           reste -= l.length;
           return (
-            <div key={i} style={{ whiteSpace: "pre", height: `${taille * 1.3}px` }}>
+            <div key={i} style={{ whiteSpace: "pre", height: `${taille * 1.3}px`, filter: v.flou !== undefined && i >= v.flou ? "blur(11px)" : undefined }}>
               <Colore t={visible} />
               {curseur && <span style={{ display: "inline-block", width: taille * 0.5, height: taille * 1.05, background: C.soleil, verticalAlign: "text-bottom" }} />}
             </div>
@@ -204,12 +217,114 @@ const Abonnement: React.FC<{ v: V<"abonnement"> }> = ({ v }) => {
   );
 };
 
+const DESSINS: Record<Icone, React.ReactNode> = {
+  code: <path d="M34 30L16 48 34 66M62 30L80 48 62 66M54 22L42 74" />,
+  branche: <path d="M30 34V62M30 62A8 8 0 1 0 30 78A8 8 0 1 0 30 62M30 18A8 8 0 1 0 30 34A8 8 0 1 0 30 18M66 26A8 8 0 1 0 66 42A8 8 0 1 0 66 26M66 42Q66 56 30 58" />,
+  mac: <path d="M22 26H74V60H22ZM10 72H86" />,
+  nuage: <path d="M30 68H24A15 15 0 0 1 26 38A23 23 0 0 1 70 36A16 16 0 0 1 72 68H66M48 80V50M36 61L48 49 60 61" />,
+  telephone: <path d="M30 12H66Q70 12 70 16V80Q70 84 66 84H30Q26 84 26 80V16Q26 12 30 12ZM38 48L46 56 59 40" />,
+};
+
+const Trajet: React.FC<{ v: V<"trajet">; reperes: number[] }> = ({ v, reperes }) => {
+  const f = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  // Le cadre de la carte prend 7 px de chaque côté.
+  const large = LARGEUR - 14;
+  const pas = large / v.etapes.length;
+  const allume = v.etapes.map((e, i) => (e.plusTard ? 0 : e.des ? spring({ frame: f - Math.round(reperes[i] * fps), fps, config: { damping: 10, stiffness: 170 } }) : 1));
+  return (
+    <Carte style={{ width: LARGEUR, height: 370, position: "relative" }}>
+      <svg width={large} height={370} style={{ position: "absolute", inset: 0 }}>
+        {v.etapes.slice(1).map((_, i) =>
+          Array.from({ length: 5 }, (_, k) => {
+            const p = Math.min(1, allume[i + 1]) * 6;
+            return <circle key={`${i}-${k}`} cx={pas * (i + 0.5) + 84 + ((pas - 168) * (k + 0.5)) / 5} cy={150} r={6} fill={p > k ? C.pointille : "#c9d6ee"} />;
+          }),
+        )}
+      </svg>
+      {v.etapes.map((e, i) => {
+        const a = Math.min(1, Math.max(0, allume[i]));
+        return (
+          <div key={i} style={{ position: "absolute", left: pas * i, width: pas, top: 72, display: "grid", justifyItems: "center", gap: 22 }}>
+            <div style={{ width: 156, height: 156, borderRadius: 156, position: "relative", background: C.papierOmbre, transform: `scale(${e.des ? 0.9 + 0.1 * allume[i] : e.plusTard ? 0.9 : 1})` }}>
+              <div style={{ position: "absolute", inset: 0, borderRadius: 156, background: C.pointille, opacity: a, boxShadow: "0 9px 0 #1463b0" }} />
+              <svg viewBox="0 0 96 96" width={156} height={156} style={{ position: "absolute", inset: 0, transform: "scale(.68)" }} fill="none" stroke={a > 0.5 ? "#fff" : "#9db0d4"} strokeWidth={8.5} strokeLinecap="round" strokeLinejoin="round">
+                {DESSINS[e.icone]}
+              </svg>
+            </div>
+            <div style={{ fontSize: Math.min(46, (46 * (pas - 24)) / largeurTexte(e.nom, 46)), lineHeight: 1.1, whiteSpace: "nowrap", color: a > 0.5 ? C.encre : "#9db0d4" }}>{e.nom}</div>
+          </div>
+        );
+      })}
+    </Carte>
+  );
+};
+
+const Tarifs: React.FC<{ v: V<"tarifs">; reperes: number[] }> = ({ v, reperes }) => {
+  const f = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  return (
+    <Carte style={{ width: LARGEUR, padding: 8 }}>
+      {v.items.map((t, i) => {
+        const p = spring({ frame: f - 3 - i * 5, fps, config: { damping: 14, stiffness: 150 } });
+        const dit = t.des ? interpolate(f - reperes[i] * fps, [0, 7], [0, 1], { ...fixe, easing: Easing.out(Easing.quad) }) : 0;
+        const coup = t.des ? interpolate(f - reperes[i] * fps, [2, 7, 14], [1, 1.12, 1], fixe) : 1;
+        return (
+          <div key={i} style={{ position: "relative", height: 126, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 34px", borderBottom: i < v.items.length - 1 ? `4px solid ${C.papierOmbre}` : 0, opacity: Math.min(1, p * 1.5), transform: `translateX(${(1 - p) * 160}px)` }}>
+            <div style={{ position: "absolute", inset: 0, borderRadius: 28, background: C.soleil, transform: `scaleX(${dit})`, transformOrigin: "0 50%" }} />
+            <div style={{ position: "relative" }}>
+              <div style={{ fontSize: 58, lineHeight: 1.05 }}>{t.nom}</div>
+              {t.note && <div style={{ fontSize: 34, lineHeight: 1.15, color: C.echarpeSombre }}>{t.note}</div>}
+            </div>
+            <div style={{ position: "relative", fontSize: 58, whiteSpace: "nowrap", transform: `scale(${coup})`, transformOrigin: "100% 50%" }}>{t.prix}</div>
+          </div>
+        );
+      })}
+    </Carte>
+  );
+};
+
+const Profil: React.FC<{ v: V<"profil">; reperes: number[] }> = ({ v, reperes }) => {
+  const f = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const ecrit = v.ecrit ? interpolate(f - reperes[0] * fps, [0, 16], [0, 1], fixe) : 1;
+  const clic = v.clic ? spring({ frame: f - Math.round(reperes[1] * fps), fps, config: { damping: 11, stiffness: 170 } }) : 0;
+  const lien = clic > 0.5;
+  const taille = Math.min(60, (60 * (LARGEUR - 230)) / largeurTexte(v.adresse, 60));
+  return (
+    <Carte style={{ width: LARGEUR, height: 390, display: "grid", alignContent: "center", gap: 30, padding: "0 40px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 30 }}>
+        <div style={{ width: 150, height: 150, borderRadius: 150, background: C.ciel, border: `6px solid ${C.ardoise}`, display: "grid", placeItems: "center", overflow: "hidden", flex: "none" }}>
+          <Img src={staticFile("mascotte/salut.png")} style={{ width: 128 }} />
+        </div>
+        <div>
+          <div style={{ fontSize: 62, lineHeight: 1.1 }}>{v.compte}</div>
+          <div style={{ fontSize: 38, lineHeight: 1.2, color: C.encreDouce }}>Ma bio TikTok</div>
+        </div>
+      </div>
+      <div style={{ height: 124, borderRadius: 34, position: "relative", display: "flex", alignItems: "center", gap: 20, padding: "0 28px", background: C.papierOmbre, transform: `scale(${1 + 0.05 * Math.sin(Math.min(1, clic) * Math.PI)})` }}>
+        <div style={{ position: "absolute", inset: 0, borderRadius: 34, background: C.pointille, opacity: Math.min(1, clic), boxShadow: "0 10px 0 #1463b0" }} />
+        <svg viewBox="0 0 48 48" width={62} height={62} style={{ position: "relative", flex: "none" }} fill="none" stroke={lien ? "#fff" : C.encreDouce} strokeWidth={5.5} strokeLinecap="round">
+          <path d="M20 28A9 9 0 0 0 33 29L40 22A9 9 0 0 0 27 9L24 12M28 20A9 9 0 0 0 15 19L8 26A9 9 0 0 0 21 39L24 36" />
+        </svg>
+        <span style={{ position: "relative", fontSize: taille, whiteSpace: "nowrap", color: lien ? "#fff" : C.encre, textDecoration: lien ? "underline" : "none", textDecorationThickness: 6, textUnderlineOffset: 10 }}>
+          {v.adresse.slice(0, Math.round(v.adresse.length * ecrit))}
+        </span>
+      </div>
+    </Carte>
+  );
+};
+
 export const VisuelVue: React.FC<{ v: Visuel; duree: number; reperes: number[] }> = ({ v, duree, reperes }) => {
   switch (v.type) {
     case "capture": return <Capture v={v} duree={duree} />;
     case "chiffre": return <Chiffre v={v} />;
     case "etapes": return <Etapes v={v} duree={duree} />;
-    case "sansmac": return <SansMac />;
+    case "mac": return <Mac prix={v.prix} barre={false} />;
+    case "sansmac": return <Mac prix={v.prix} barre />;
+    case "trajet": return <Trajet v={v} reperes={reperes} />;
+    case "tarifs": return <Tarifs v={v} reperes={reperes} />;
+    case "profil": return <Profil v={v} reperes={reperes} />;
     case "code": return <Code v={v} duree={duree} />;
     case "liste": return <Liste v={v} reperes={reperes} />;
     case "abonnement": return <Abonnement v={v} />;

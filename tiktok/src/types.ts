@@ -1,5 +1,7 @@
 export type Pose = "salut" | "etonnee" | "clin" | "fiere" | "reflexion" | "celebration";
 
+export type Icone = "code" | "branche" | "mac" | "nuage" | "telephone";
+
 export type Visuel =
   /** Une image ou une petite vidéo rangée dans public/captures. */
   | {
@@ -19,10 +21,18 @@ export type Visuel =
   | { type: "chiffre"; valeur: number; prefixe?: string; suffixe?: string; libelle: string }
   /** Des étapes qui se cochent, comme un run GitHub Actions. */
   | { type: "etapes"; titre: string; sousTitre?: string; etapes: { nom: string; duree?: string }[] }
-  /** Un MacBook barré. */
-  | { type: "sansmac" }
-  /** Des lignes de code qui s'écrivent. */
-  | { type: "code"; fichier: string; lignes: string[] }
+  /** Un MacBook, avec son étiquette de prix. */
+  | { type: "mac"; prix?: string }
+  /** Le même, barré. */
+  | { type: "sansmac"; prix?: string }
+  /** Des lignes de code qui s'écrivent. flou : à partir de cette ligne, on devine sans pouvoir lire. */
+  | { type: "code"; fichier: string; lignes: string[]; flou?: number }
+  /** Quatre étapes au plus, reliées en pointillés. Chacune s'allume sur son « des » ; sans « des », elle l'est déjà. « plus tard » : éteinte. */
+  | { type: "trajet"; etapes: { nom: string; icone: Icone; des?: string; plusTard?: boolean }[] }
+  /** Un tableau de prix. La ligne qui a un « des » passe en jaune quand on la dit. */
+  | { type: "tarifs"; items: { nom: string; note?: string; prix: string; des?: string }[] }
+  /** La bio du compte. ecrit : le mot où l'adresse s'écrit. clic : le mot où elle devient un lien. */
+  | { type: "profil"; compte: string; adresse: string; ecrit?: string; clic?: string }
   /** Des cartes qui arrivent quand le mot « des » est prononcé. */
   | { type: "liste"; items: { texte: string; signe: "plus" | "moins" | "point"; des?: string }[] }
   /** Le bouton d'abonnement. */

@@ -78,3 +78,17 @@ test("le contrôle signale une capture absente, un « des » introuvable et des 
   };
   assert.equal(controlerVideo(v, null, () => false).e.length, 3);
 });
+
+test("un mot qui allume un élément du visuel compte comme un changement d'image", () => {
+  const mots = ["Un", "deux", "trois,", "abonne-toi."].map((texte, i) => ({ texte, debut: i * 2.5, fin: i * 2.5 + 0.4 }));
+  const film = (des?: string): Video => ({
+    titre: "t", description: "d", hashtags: ["#a", "#b", "#c"],
+    scenes: [{ dit: "Un deux trois, abonne-toi.", plans: [{ texte: "x", visuel: { type: "trajet", etapes: ["Un", "deux", "trois", "abonne-toi"].map((nom) => ({ nom, icone: "mac", des: des && nom })) } }] }],
+  });
+  const fige = (v: Video) => controlerVideo(v, [mots]).a.filter((m) => m.includes("sans changement")).length;
+  assert.equal(fige(film()), 1);
+  assert.equal(fige(film("oui")), 0);
+  const faux = film("oui");
+  faux.scenes[0].plans[0].visuel = { type: "profil", compte: "c", adresse: "a", clic: "jamais dit" };
+  assert.equal(controlerVideo(faux, null).e.length, 1);
+});
