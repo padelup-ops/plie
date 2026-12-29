@@ -20,18 +20,18 @@ on:
       quoi:
         description: "Ce qu'on lance"
         type: choice
-        options: [tout, essais, captures]
+        options: [tout, essais, captures, duo]
         default: tout
 
 concurrency:
-  group: quittance-ecrans-${{ github.ref }}
+  group: quittance-ecrans-${{ github.ref }}-${{ inputs.quoi || 'tout' }}
   cancel-in-progress: true
 
 jobs:
   # Les Mac « xcode-27 » du dépôt : le même Xcode que la version envoyée à Apple (quittance-testflight.yml).
   # Ils sont souvent tous pris, et GitHub abandonne au bout de 15 minutes : trois Mac suffisent, et chacun compile l'app (deux minutes).
   essais:
-    if: inputs.quoi != 'captures'
+    if: inputs.quoi != 'captures' && inputs.quoi != 'duo'
     runs-on: xcode-27
     timeout-minutes: 60
     permissions:
@@ -63,13 +63,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lot: [ecrans, film]
+        lot: ${{ fromJSON(inputs.quoi == 'duo' && '["duo"]' || '["ecrans", "film"]') }}
     steps:
       - uses: actions/checkout@v5
       - name: Compiler
         run: quittance/tools/compiler.sh
       - name: iPhone Duo
-        if: matrix.lot == 'ecrans'
+        if: matrix.lot != 'film'
         timeout-minutes: 25
         run: quittance/tools/captures.sh duo
       - name: Clair

@@ -53,13 +53,21 @@ case $SERIE in
     U=$(simulateur se); prepare "$U"
     shoot "$U" petit accueil paye versement loyer paywall ;;
   duo)
-    # L'iPhone Duo : iOS donne à l'app tout l'écran intérieur, dans n'importe quel sens. 0 est l'écran intérieur, 1 l'extérieur.
+    # L'iPhone Duo : fermé (écran 1), puis ouvert (« primary-1 »), où iOS donne à l'app tout l'écran, debout ou couché.
     U=$(simulateur duo); prepare "$U"
-    for S in accueil paye versement document revision paywall reglages loyer signature; do
-      ouvrir "$U" "$S"
-      for E in 0 1; do xcrun simctl io "$U" screenshot --display=$E "captures/duo-$S-$E.png" >/dev/null 2>&1 || echo "écran $E muet"; done
-      echo "duo-$S"
-    done ;;
+    photo() {  # écran, nom
+      xcrun simctl io "$U" screenshot --display=$1 "captures/$2.png" >/dev/null 2>&1 || { echo "$2 : écran $1 muet"; return 0; }
+      echo "$2"
+    }
+    for S in accueil document paywall; do ouvrir "$U" "$S"; photo 1 "duo-ferme-$S"; done
+    # Pour déplier le simulateur : l'outil libre duo-hinge, récupéré au moment du job, jamais copié dans le dépôt.
+    OUTIL=$(mktemp -d); git clone -q --depth 1 https://github.com/BugenZhao/duo-hinge-skill "$OUTIL"
+    DUO_HINGE_DEVICE=$U "$OUTIL/scripts/duo-hinge" open 2>&1 | tail -3 || true
+    sleep 5
+    for S in accueil paye versement document revision paywall reglages loyer signature; do ouvrir "$U" "$S"; photo primary-1 "duo-ouvert-$S"; done
+    xcrun devicectl device orientation set --device "$U" landscapeLeft 2>&1 | tail -2 || true
+    sleep 4
+    for S in accueil paye versement document paywall signature; do ouvrir "$U" "$S"; photo primary-1 "duo-couche-$S"; done ;;
   *) echo "série inconnue : $SERIE"; exit 2 ;;
 esac
 
