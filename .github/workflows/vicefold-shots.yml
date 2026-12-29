@@ -30,7 +30,7 @@ on:
         required: false
         default: "Duo"
       lang:
-        description: "Langue de l'app (en, fr)"
+        description: "Langue de l'app (en, fr) ; plusieurs séparées par un espace : les fichiers commencent alors par la langue"
         required: false
         default: "en"
       resize:
@@ -115,10 +115,13 @@ jobs:
             # Avec plusieurs orientations, seules les captures de la dernière comptent quand on filme.
             if [ -n "${{ inputs.record }}" ] && [ "$O" != "$LAST" ]; then continue; fi
             N=0
+            for LG in ${{ inputs.lang }}; do
+            P=""; if [ "$(echo ${{ inputs.lang }} | wc -w | tr -d ' ')" -gt 1 ]; then P="$LG-"; fi
+            N=0
             for R in ${{ inputs.routes }}; do
               N=$((N+1))
               xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
-              xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(${{ inputs.lang }})" -AppleLocale "${{ inputs.lang }}" -shot "$R" > /dev/null 2>&1 || true
+              xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LG)" -AppleLocale "$LG" -shot "$R" > /dev/null 2>&1 || true
               if [ -n "${{ inputs.resize }}" ]; then
                 sleep 3
                 DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" resize start ${{ inputs.resize }} 2>&1 | tail -2 | tee -a shots/simulateur.txt || true
@@ -152,11 +155,12 @@ jobs:
               fi
               sleep ${{ inputs.wait }}
               xcrun devicectl device info displays --device "$UDID" 2>/dev/null | grep -o 'Main display orientation: [a-zA-Z]*' | sed "s/^/$R$SUF : /" >> shots/simulateur.txt || true
-              for D in primary primary-1; do xcrun simctl io "$UDID" screenshot --display=$D --mask=black "shots/$(printf %02d $N)-$R$SUF-d$D.png" > /dev/null 2>>shots/erreurs-captures.txt || true; done
+              for D in primary primary-1; do xcrun simctl io "$UDID" screenshot --display=$D --mask=black "shots/$P$(printf %02d $N)-$R$SUF-d$D.png" > /dev/null 2>>shots/erreurs-captures.txt || true; done
               # L'app tourne-t-elle encore ? (un écran noir : plantage au lancement, ou app bloquée)
               PID=$(pgrep -f "Vicefold.app/Vicefold" | head -1 || true)
               if [ -z "$PID" ]; then echo "$R$SUF : l'app ne tourne plus" >> shots/simulateur.txt; fi
               if [ -n "$PID" ] && [ "${{ inputs.diag }}" = "1" ]; then sample "$PID" 1 -file "shots/sample-$R.txt" > /dev/null 2>&1 || true; fi
+            done
             done
           done
           ls -la shots; command -v ffmpeg avconvert || true
@@ -186,7 +190,7 @@ jobs:
           mkdir -p shots && cd shots
           rm -f *.sb-*
           find . -type f -size +90M -print -delete
-          B=ci-vicefold-shots-${{ inputs.lang }}$(echo "${{ inputs.device }}" | tr -cd 'A-Za-z0-9' | tr 'A-Z' 'a-z' | sed 's/^duo$//;s/^./-&/')$( [ "${{ inputs.pose }}" = "close" ] && echo -closed || true )$( [ "${{ inputs.appearance }}" = "dark" ] && echo -dark || true )
+          B=ci-vicefold-shots-$(echo "${{ inputs.lang }}" | tr " " "-")$(echo "${{ inputs.device }}" | tr -cd 'A-Za-z0-9' | tr 'A-Z' 'a-z' | sed 's/^duo$//;s/^./-&/')$( [ "${{ inputs.pose }}" = "close" ] && echo -closed || true )$( [ "${{ inputs.appearance }}" = "dark" ] && echo -dark || true )
           git init -q -b "$B"
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
