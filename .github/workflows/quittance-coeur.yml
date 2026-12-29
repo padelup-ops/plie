@@ -17,9 +17,9 @@ concurrency:
 
 jobs:
   coeur:
-    # Un Mac standard suffit au cœur : on n'attend pas les Mac « xcode-27 », que se partagent les autres apps.
-    runs-on: macos-latest
-    timeout-minutes: 20
+    # Un Mac Intel, comme les écrans : ceux à puce Apple sont souvent tous pris, et GitHub abandonne au bout de 15 minutes.
+    runs-on: macos-26-intel
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
