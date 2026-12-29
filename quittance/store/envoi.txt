@@ -1,2 +1,3 @@
 Changer ce fichier envoie une version de l'app sur TestFlight (flux « Quittance - TestFlight »).
 
+1.0, première version : quittances, reçus, révision IRL, Quittance Pro, rappels. Essais du 29 décembre 2026 : 67 + 11, tous bons.
