@@ -1,0 +1,35 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "F0990A13-BB71-448E-9C8B-823AE5880E91.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "fin_0_AA759371-61EF-4F51-83D9-DF1CC06D9B96.png",
+        "timestamp" : 1798583777.838
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "A7D59F94-11DC-4F70-AAE7-B23275E491CA.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "séance_0_D29F8C53-7AB4-49CB-95BA-F8ECB0E4BDE3.png",
+        "timestamp" : 1798583769.769
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "D6177B9E-C02D-46FB-BCDF-DA586EA666E4.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "aujourd'hui_0_49805415-913C-4F0E-BD13-635B0FFFD9B5.png",
+        "timestamp" : 1798583750.729
+      }
+    ],
+    "testIdentifier" : "DoubleAppui/testDoubleAppui()",
+    "testIdentifierURL" : "test://com.apple.xcode/Simulateur/Gestes/DoubleAppui/testDoubleAppui"
+  }
+]

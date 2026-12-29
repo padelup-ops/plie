@@ -1,0 +1,22 @@
+Application, 0x1072bc140, pid: 15327, label: 'Carrure' <App element pid: 15327>
+  Window (Main), 0x1072be800, {{0.0, 0.0}, {420.0, 912.0}} <AX element pid: 15327, elementOrHash.elementID: 4401692672.4>
+    Other, 0x1072bee40, {{0.0, 0.0}, {420.0, 912.0}} <AX element pid: 15327, elementOrHash.elementID: 4449796096.6>
+      Other, 0x1072bebc0, {{0.0, 0.0}, {420.0, 912.0}} <AX element pid: 15327, elementOrHash.elementID: 4449796736.8>
+        WebView, 0x1072bf200, {{0.0, 0.0}, {420.0, 912.0}} <AX element pid: 15327, elementOrHash.elementID: 4402036736.10>
+          Other, 0x1072bef80, {{0.0, 0.0}, {1.0, 1.0}} <AX element pid: 15327, elementOrHash.elementID: 4401694720.11>
+            Other, 0x1072bea80, {{0.0, 0.0}, {1.0, 1.0}} <AX element pid: 15327, elementOrHash.elementID: 4454152416.21>
+          WebView, 0x1072bc8c0, {{0.0, 0.0}, {420.0, 912.0}} <AX element pid: 15327, elementOrHash.elementID: 4402041856.12>
+            Other, 0x1072bca00, {{0.0, 0.0}, {420.0, 912.0}} <AX element pid: 15327, elementOrHash.elementID: 4403169920.14>
+              Other, 0x1072bf0c0, {{0.0, 0.0}, {420.0, 108.0}} <AX element pid: 15327, elementOrHash.elementID: 4403170816.18>
+            Other, 0x1072bc3c0, {{0.0, 0.0}, {420.0, 912.0}} <AX element pid: 15327, elementOrHash.elementID: 4403169472.15>
+            Other, 0x1072bc280, {{387.0, 62.0}, {30.0, 788.0}}, label: 'Barre de défilement verticale, 1 page', value: 0 % <AX element pid: 15327, elementOrHash.elementID: 4446587904.16>
+              Other, 0x1072bc500, {{414.0, 844.3}, {3.0, 7.0}} <AX element pid: 15327, elementOrHash.elementID: 4403177536.19>
+            Other, 0x1072bc780, {{62.0, 879.0}, {296.0, 30.0}}, label: 'Barre de défilement horizontale, 1 page', value: 0 % <AX element pid: 15327, elementOrHash.elementID: 4446586880.17>
+              Other, 0x1072bf980, {{352.3, 906.0}, {7.0, 3.0}} <AX element pid: 15327, elementOrHash.elementID: 4403177088.20>
+            Other, 0x1072bf840, {{387.0, 62.0}, {30.0, 788.0}}, label: 'Barre de défilement verticale, 1 page', value: 0 % <AX element pid: 15327, elementOrHash.elementID: 4446587904.16>
+              Other, 0x1072bf480, {{414.0, 844.3}, {3.0, 7.0}} <AX element pid: 15327, elementOrHash.elementID: 4403177536.19>
+            Other, 0x1072bc000, {{62.0, 879.0}, {296.0, 30.0}}, label: 'Barre de défilement horizontale, 1 page', value: 0 % <AX element pid: 15327, elementOrHash.elementID: 4446586880.17>
+              Other, 0x1072bfe80, {{352.3, 906.0}, {7.0, 3.0}} <AX element pid: 15327, elementOrHash.elementID: 4403177088.20>
+  Window, 0x1072bcc80, {{0.0, 0.0}, {420.0, 912.0}} <AX element pid: 15327, elementOrHash.elementID: 4401775872.5>
+    Other, 0x1072bcb40, {{0.0, 0.0}, {420.0, 912.0}} <AX element pid: 15327, elementOrHash.elementID: 4446590976.7>
+      Other, 0x1072bf5c0, {{0.0, 0.0}, {420.0, 912.0}} <AX element pid: 15327, elementOrHash.elementID: 4446592000.9>

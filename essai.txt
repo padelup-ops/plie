@@ -1,0 +1,32 @@
+Xcode 27.1
+Build version 27A9275
+== Devices ==
+-- iOS 27.0 --
+-- iOS 27.1 --
+-- iOS 27.2 --
+    iPhone Air (148FB4DA-67C9-427F-9871-08BCB3F2B4B4) (Booted) 
+-- iOS 27.2 --
+-- tvOS 27.0 --
+-- tvOS 27.2 --
+-- watchOS 27.0 --
+-- watchOS 27.2 --
+-- visionOS 27.0 --
+-- visionOS 27.2 --
+== avant : name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"
+MESURE | Aujourd'hui, titre | zoom 1.60
+/Users/runner/work/plie/plie/carrure/tests/simulateur/DoubleAppui.swift:31: error: -[Gestes.DoubleAppui testDoubleAppui] : failed - Aujourd'hui, carte de la séance : nutrition introuvable
+MESURE | Aujourd'hui, liste des exercices | zoom 1.60
+MESURE | Progrès | zoom 1.00
+MESURE | Séance, bouton « charge, série 1 + » | zoom 1.60
+/Users/runner/work/plie/plie/carrure/tests/simulateur/DoubleAppui.swift:84: error: -[Gestes.DoubleAppui testDoubleAppui] : XCTAssertGreaterThanOrEqual failed: ("4") is less than ("5") - trop peu de mesures
+Test Case '-[Gestes.DoubleAppui testDoubleAppui]' failed (109.911 seconds).
+** TEST EXECUTE FAILED **
+== apres : name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no"
+MESURE | Aujourd'hui, titre | zoom 1.00
+MESURE | Aujourd'hui, carte de la séance | zoom 1.00
+MESURE | Aujourd'hui, liste des exercices | zoom 1.00
+MESURE | Progrès | zoom 1.00
+MESURE | Séance, bouton « charge, série 1 + » | zoom 1.00
+MESURE | Séance, bouton « répétitions, série 1 + » | zoom 1.00
+Test Case '-[Gestes.DoubleAppui testDoubleAppui]' passed (49.419 seconds).
+** TEST EXECUTE SUCCEEDED **

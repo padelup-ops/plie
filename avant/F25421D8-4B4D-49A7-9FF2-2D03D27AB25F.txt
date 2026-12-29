@@ -1,0 +1,6 @@
+Query chain:
+ →Find: Application 'com.padelup.carrure'
+  ↪︎Find: Descendants matching type WebView
+    ↪︎Find: Descendants matching type Button
+      ↪︎Find: Elements matching predicate 'label CONTAINS[cd] "voir ma première séance"'
+        ↪︎Find: First Match

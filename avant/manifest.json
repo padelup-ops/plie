@@ -1,0 +1,467 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "7269C539-9C30-462E-AC96-CC8EE8C26111.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "fin_0_AFAFDE0B-D914-4E2F-9057-8B5A7A6E98B2.png",
+        "timestamp" : 1798583628.175
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "C2385530-82FF-44BF-9808-A5F616C97665.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "zoom - Séance, bouton « charge, série 1 + »_0_23F8EBCE-6A59-4BE3-BF2B-8B1949F9EC71.png",
+        "timestamp" : 1798583619.324
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "83D01DCC-A232-48EA-B9E0-9ED39777B735",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-29 at 10.33.37 PM",
+        "timestamp" : 1798583617.017
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "5C7D44B9-F7E7-4D33-A6FF-406B834CF872",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-29 at 10.33.37 PM",
+        "timestamp" : 1798583617.595
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "24E7BF89-5B54-4E18-A81B-35823D9C241C.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "séance_0_82F67F10-E62D-4693-877C-E14861D071AB.png",
+        "timestamp" : 1798583615.274
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "801564E8-18A3-45C3-8F79-C172EBEAC782",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-29 at 10.33.33 PM",
+        "timestamp" : 1798583613.337
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "EF14AE36-D58D-417F-9E20-62117E338631",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-29 at 10.33.33 PM",
+        "timestamp" : 1798583613.747
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "DC62FA73-6F38-4E7C-B4A9-81C50BB5D041",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-29 at 10.33.31 PM",
+        "timestamp" : 1798583611.727
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "93F12401-2F03-40E7-966B-48ECEB951420",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-29 at 10.33.32 PM",
+        "timestamp" : 1798583612.033
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "F583CE43-00BB-454B-B72A-02EAE4B41E95",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-29 at 10.33.28 PM",
+        "timestamp" : 1798583608.588
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "71E93C21-FBBB-4159-A2A5-5097078CF9A5",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-29 at 10.33.29 PM",
+        "timestamp" : 1798583609.044
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "BA8E60E3-6988-4841-B1FC-EF3FEA6ACF10",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-29 at 10.33.26 PM",
+        "timestamp" : 1798583606.987
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "C371A82F-ACAD-4B57-B5D7-AF86BD763EB6",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-29 at 10.33.27 PM",
+        "timestamp" : 1798583607.315
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "D15F193B-C8B2-4FB2-9D7D-B41E43F9D80A.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `Button (First Match)`_0_862B3893-8C86-4CC4-A753-E4B4EC470D3E.txt",
+        "timestamp" : 1798583605.654
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "B07D489F-88F6-4955-84E5-5642E8815513.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `Button (First Match)`_0_C73D300D-BF6F-4E49-9DCB-E59B6D3B68E4.txt",
+        "timestamp" : 1798583604.655
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "CA3DAC3B-E2B9-4CE8-9B9A-1A7D1013667C.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `Button (First Match)`_0_4A21D4DF-076F-4DCF-A275-C3859CF24215.txt",
+        "timestamp" : 1798583603.803
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "7E4EBB0E-60B6-403F-A47E-DC3A9534062F.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "zoom - Aujourd'hui, liste des exercices_0_4C7A41BE-56AD-4235-82FA-4E407340D448.png",
+        "timestamp" : 1798583589.342
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "D68983E6-2814-42C3-95DD-5A1903EC2B8A",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-29 at 10.33.06 PM",
+        "timestamp" : 1798583586.999
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "DB2A77C6-F1C9-4083-ACED-6EE85A70D8CA",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-29 at 10.33.07 PM",
+        "timestamp" : 1798583587.65
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "F8511999-8FC3-4B30-85E1-093D506584ED.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "App UI hierarchy for com.padelup_0_66A9ED57-7FC5-43B2-BABD-64CF2630DD0B.carrure",
+        "timestamp" : 1798583584.479
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "BF6ECF2B-D972-48CC-ABEC-BD1C62635961",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-29 at 10.33.04 PM",
+        "timestamp" : 1798583584.48
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "96D54F3F-4CAD-4FB1-A92B-D1C901A4218B.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `Button (First Match)`_0_2749CB98-95F0-463F-A50C-38C42EADF59A.txt",
+        "timestamp" : 1798583584.435
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "09ABAB52-27C1-4D10-9D2C-4E9F9EBA8FC1.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `Button (First Match)`_0_AA6E166E-5E2F-4FF2-B6AF-8902006BB264.txt",
+        "timestamp" : 1798583583.427
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "30AAB49C-E608-4FC6-8E37-B8CC25A7AFC5.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `Button (First Match)`_0_07A5F590-0131-41F2-9CFA-2EB32B7C755D.txt",
+        "timestamp" : 1798583582.459
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "C8068F78-352C-4C4A-AB9C-05548BB2533F.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `Button (First Match)`_0_D0689B18-F683-4826-8175-97997B9FC507.txt",
+        "timestamp" : 1798583581.486
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "0B798AD8-C30C-45ED-A221-5074CD18A6C2.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `Button (First Match)`_0_6806773B-E28F-48AB-8AA9-E633BFDE2864.txt",
+        "timestamp" : 1798583580.42
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "C765D224-35EF-497C-92F7-B2EBB4E7D384.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `Button (First Match)`_0_0141E9D0-E709-4DE0-B5C2-E0D0EDB2776E.txt",
+        "timestamp" : 1798583579.441
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "2C0C80D9-2766-4913-A9F6-5BCB7C8E20CD.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `Button (First Match)`_0_ECCE8A8A-4AA8-4BFE-A52C-1534C9A79FDC.txt",
+        "timestamp" : 1798583578.518
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "EDF2FC7C-770D-4D5E-B184-7AC049AFB05B.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `Button (First Match)`_0_F03E1830-A982-471D-86D2-81340B2F5953.txt",
+        "timestamp" : 1798583577.496
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "ABBA683D-5E63-4FE7-B294-12944B924F52.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `Button (First Match)`_0_B13E893F-11CB-4724-9333-A98441A7F102.txt",
+        "timestamp" : 1798583576.505
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "17771136-5AB9-4F5E-B7EF-277375F449D5.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `Button (First Match)`_0_3190DE7D-6051-42BF-9668-47454E899B7B.txt",
+        "timestamp" : 1798583575.662
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "92C1AB93-F7A0-4BA5-851E-7F2274ECAC44.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "zoom - Aujourd'hui, titre_0_7A5A903F-AED9-465E-B9CF-4A5B181EBED9.png",
+        "timestamp" : 1798583564.985
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "AF90A2CE-140D-4A14-A12C-157CAE030939",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-29 at 10.32.42 PM",
+        "timestamp" : 1798583562.743
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "37E4E801-B405-4658-A335-7486E77DDFCF",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-29 at 10.32.43 PM",
+        "timestamp" : 1798583563.328
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "FB6DB29D-4083-4BFF-AA9B-DD05E9A47BE3.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "aujourd'hui_0_2E1EE187-0EE7-4E49-BD4A-566372AE4202.png",
+        "timestamp" : 1798583561.249
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "B2E178CE-0203-4DD1-8E1A-115FC08AEE8A.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "App UI hierarchy for com.padelup_0_D58B9B85-98DF-4052-810F-5634A4AE3AB6.carrure",
+        "timestamp" : 1798583559.888
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "8069B4FE-52DD-4A1A-8414-A55D9247BB0A",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-12-29 at 10.32.39 PM",
+        "timestamp" : 1798583559.888
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "2B3E32BC-9F2B-4547-B172-D9472C03415D.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `Button (First Match)`_0_51374A45-9680-4E30-9C8C-76378F95EEC7.txt",
+        "timestamp" : 1798583559.564
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "0CE95FA4-92E4-440D-882E-55E2469CC734.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `Button (First Match)`_0_AB9E3A04-C875-4079-955D-4DDEEDEA11CD.txt",
+        "timestamp" : 1798583558.553
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "946308ED-F3B0-4257-A17F-05078D52635F.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `Button (First Match)`_0_18FD0563-2B86-4CAE-AD17-F0282BB9FE8E.txt",
+        "timestamp" : 1798583557.549
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "F25421D8-4B4D-49A7-9FF2-2D03D27AB25F.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `Button (First Match)`_0_2974CE1D-67A1-4E8B-AD5F-3025B9D6E897.txt",
+        "timestamp" : 1798583556.849
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "A280D93A-DC2E-482A-9EC6-2F05324710E7.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `Button (First Match)`_0_06A10607-3875-469C-978F-24652F5BF17D.txt",
+        "timestamp" : 1798583555.595
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "27C00490-5BC8-416D-91F3-951D4FCBA1C3",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-29 at 10.32.34 PM",
+        "timestamp" : 1798583554.359
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "175DB155-52F9-4D96-A55C-1C907C1B611D.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `Button (First Match)`_0_F9B69C43-1035-4D6F-8FF4-D82AEE37F4CD.txt",
+        "timestamp" : 1798583551.067
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "6A9D226E-2997-4951-A127-135FDB54E2A3.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `Button (First Match)`_0_5FD729B7-FB6A-4FC0-94D1-547B308239D2.txt",
+        "timestamp" : 1798583550.07
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "E122CA12-CFE2-4CE2-87B2-8BFCCA85607C.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `Button (First Match)`_0_69952986-9DA2-4915-AD61-DA0FE9102834.txt",
+        "timestamp" : 1798583549.287
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "CF3E6993-E50F-4289-8DBA-467530EC00FD.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `Button (First Match)`_0_E5C32F12-7A67-45BC-A8B5-BFB5E3E0CA2F.txt",
+        "timestamp" : 1798583547.987
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "C1CC9673-824A-4C80-9C92-EE5C66C498CD.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `Button (First Match)`_0_89971751-FC0C-418C-A638-E3F208FDB5D4.txt",
+        "timestamp" : 1798583547.03
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "D0155C67-6BB3-4277-9F59-D35B8228EE44.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `Button (First Match)`_0_DCB73BA0-BAEC-44DA-92F5-0FA0172787F2.txt",
+        "timestamp" : 1798583545.953
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "91388DA7-DE61-413E-9D2F-56532DC64033.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `Button (First Match)`_0_9E9EC904-E376-435A-8593-69A8510CACA5.txt",
+        "timestamp" : 1798583545.194
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "148FB4DA-67C9-427F-9871-08BCB3F2B4B4",
+        "deviceName" : "iPhone Air",
+        "exportedFileName" : "CC853EE4-C49B-46BA-837A-E9FE6C7BEDC3.mp4",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Screen Recording 2026-12-29 at 10.32.10 PM.mp4",
+        "timestamp" : 1798583530.233
+      }
+    ],
+    "testIdentifier" : "DoubleAppui/testDoubleAppui()",
+    "testIdentifierURL" : "test://com.apple.xcode/Simulateur/Gestes/DoubleAppui/testDoubleAppui"
+  }
+]

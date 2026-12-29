@@ -1,0 +1,107 @@
+Application, 0x102e23980, pid: 14896, label: 'Carrure' <App element pid: 14896>
+  Window (Main), 0x102e212c0, {{0.0, 0.0}, {420.0, 912.0}} <AX element pid: 14896, elementOrHash.elementID: 4338795520.4>
+    Other, 0x102e23ac0, {{0.0, 0.0}, {420.0, 912.0}} <AX element pid: 14896, elementOrHash.elementID: 4386505344.6>
+      Other, 0x102e23840, {{0.0, 0.0}, {420.0, 912.0}} <AX element pid: 14896, elementOrHash.elementID: 4386505984.8>
+        WebView, 0x102e23c00, {{0.0, 0.0}, {420.0, 912.0}} <AX element pid: 14896, elementOrHash.elementID: 4339138560.10>
+          Other, 0x1072bc140, {{0.0, 0.0}, {1.0, 1.0}} <AX element pid: 14896, elementOrHash.elementID: 4338794496.11>
+            Other, 0x107265680, {{0.0, 0.0}, {1.0, 1.0}} <AX element pid: 14896, elementOrHash.elementID: 5200320768.20>
+          WebView, 0x107265040, {{0.0, 0.0}, {420.0, 912.0}} <AX element pid: 14896, elementOrHash.elementID: 4339141120.12>
+            Other, 0x107265400, {{0.0, 0.0}, {420.0, 912.0}} <AX element pid: 14896, elementOrHash.elementID: 4340372288.13>
+              Other, 0x107265540, {{0.0, 0.0}, {420.0, 108.0}} <AX element pid: 14896, elementOrHash.elementID: 4340367360.17>
+            WebView, 0x1072652c0, {{0.0, 0.0}, {420.0, 912.0}} <AX element pid: 14896, elementOrHash.elementID: 4339433472.3>
+              Other, 0x107265180, {{0.0, 0.0}, {420.0, 912.0}} <AX element pid: 14896, elementOrHash.elementID: 2374748462877819561.9999>
+                Other, 0x1072666c0, {{0.0, 0.0}, {420.0, 912.0}} <AX element pid: 15152, elementOrHash.elementID: 4377662896.3>
+                  Other, 0x107265f40, {{0.0, 0.0}, {420.0, 912.0}} <AX element pid: 15152, elementOrHash.elementID: 4434893888.6>
+                    Other, 0x107265cc0, {{0.0, 0.0}, {420.0, 912.0}}, label: 'Carrure', Focused <AX element pid: 15152, elementOrHash.elementID: 4434890016.7>
+                      Other, 0x107265b80, {{0.0, 0.0}, {420.0, 813.0}}, label: 'main', Focused <AX element pid: 15152, elementOrHash.elementID: 4434893792.8>
+                        Other, 0x107265e00, {{16.0, 80.0}, {388.0, 615.0}}, Focused <AX element pid: 15152, elementOrHash.elementID: 4434841056.31>
+                          Other, 0x107266440, {{16.0, 80.0}, {388.0, 83.0}}, label: 'section header', Focused <AX element pid: 15152, elementOrHash.elementID: 5279974016.38>
+                            Other, 0x107265900, {{16.0, 80.0}, {215.0, 54.0}}, label: 'AUJOURD'HUI', value: 1, Focused <AX element pid: 15152, elementOrHash.elementID: 5279980096.64>
+                              StaticText, 0x107266300, {{16.0, 79.0}, {216.0, 55.0}}, label: 'AUJOURD'HUI', value: AUJOURD'HUI, Focused <AX element pid: 15152, elementOrHash.elementID: 5279986720.88>
+                            Other, 0x107266080, {{16.0, 129.0}, {215.0, 22.0}}, Focused <AX element pid: 15152, elementOrHash.elementID: 5279980192.65>
+                              StaticText, 0x107264f00, {{16.0, 130.0}, {127.0, 19.0}}, label: 'mardi 29 décembre', value: mardi 29 décembre, Focused <AX element pid: 15152, elementOrHash.elementID: 5279986976.89>
+                            Button, 0x107266580, {{360.0, 86.0}, {44.0, 44.0}}, label: 'Réglages', Focused <AX element pid: 15152, elementOrHash.elementID: 5279980256.66>
+                          Other, 0x107266940, {{33.0, 191.0}, {256.0, 18.0}}, Focused <AX element pid: 15152, elementOrHash.elementID: 5279974272.39>
+                            StaticText, 0x107266800, {{33.0, 190.0}, {109.0, 18.0}}, label: 'SÉANCE DU JOUR', value: SÉANCE DU JOUR, Focused <AX element pid: 15152, elementOrHash.elementID: 5279980640.67>
+                          Other, 0x107266a80, {{33.0, 203.0}, {256.0, 96.0}}, label: 'CORPS ENTIER A', value: 2, Focused <AX element pid: 15152, elementOrHash.elementID: 5279974304.40>
+                            StaticText, 0x107266bc0, {{33.0, 203.0}, {144.0, 96.0}}, label: 'CORPS ENTIER A', value: CORPS ENTIER A, Focused <AX element pid: 15152, elementOrHash.elementID: 5279980864.68>
+                          Other, 0x107266d00, {{33.0, 295.0}, {256.0, 42.0}}, Focused <AX element pid: 15152, elementOrHash.elementID: 5279974336.41>
+                            StaticText, 0x107264500, {{33.0, 296.0}, {209.0, 39.0}}, label: '6 exercices · Épaules, Fessiers, Abdominaux', value: 6 exercices · Épau..., Focused <AX element pid: 15152, elementOrHash.elementID: 5279981088.69>
+                          Other, 0x107266e40, {{17.0, 353.0}, {386.0, 224.0}}, Focused <AX element pid: 15152, elementOrHash.elementID: 5279974560.42>
+                            Other, 0x107266f80, {{33.0, 357.0}, {354.0, 36.0}}, Focused <AX element pid: 15152, elementOrHash.elementID: 5279981312.70>
+                              StaticText, 0x1072670c0, {{33.0, 365.0}, {168.0, 20.0}}, label: 'Squat gobelet à l'haltère', value: Squat gobelet à l'..., Focused <AX element pid: 15152, elementOrHash.elementID: 5279988000.90>
+                              StaticText, 0x107267700, {{324.0, 365.0}, {63.0, 20.0}}, label: '3 × 6–10', value: 3 × 6–10, Focused <AX element pid: 15152, elementOrHash.elementID: 5279988064.91>
+                            Other, 0x107267480, {{33.0, 393.0}, {354.0, 37.0}}, Focused <AX element pid: 15152, elementOrHash.elementID: 5279981344.71>
+                              StaticText, 0x107267340, {{33.0, 402.0}, {210.0, 20.0}}, label: 'Presse pectoraux à la machine', value: Presse pectoraux à..., Focused <AX element pid: 15152, elementOrHash.elementID: 5279988384.92>
+                              StaticText, 0x1072675c0, {{324.0, 402.0}, {63.0, 20.0}}, label: '3 × 6–10', value: 3 × 6–10, Focused <AX element pid: 15152, elementOrHash.elementID: 5279988448.93>
+                            Other, 0x107267200, {{33.0, 429.0}, {354.0, 38.0}}, Focused <AX element pid: 15152, elementOrHash.elementID: 5279981376.72>
+                              StaticText, 0x107267840, {{33.0, 439.0}, {169.0, 20.0}}, label: 'Rowing haltère à un bras', value: Rowing haltère à u..., Focused <AX element pid: 15152, elementOrHash.elementID: 5279988768.94>
+                              StaticText, 0x107267980, {{324.0, 439.0}, {63.0, 20.0}}, label: '3 × 6–10', value: 3 × 6–10, Focused <AX element pid: 15152, elementOrHash.elementID: 5279988832.95>
+                            Other, 0x107264dc0, {{33.0, 466.0}, {354.0, 38.0}}, Focused <AX element pid: 15152, elementOrHash.elementID: 5279981408.73>
+                              StaticText, 0x107264c80, {{33.0, 475.0}, {259.0, 20.0}}, label: 'Soulevé de terre roumain aux haltères', value: Soulevé de terre r..., Focused <AX element pid: 15152, elementOrHash.elementID: 5279989152.96>
+                              StaticText, 0x107264b40, {{324.0, 475.0}, {63.0, 20.0}}, label: '3 × 8–12', value: 3 × 8–12, Focused <AX element pid: 15152, elementOrHash.elementID: 5279989216.97>
+                            Other, 0x107264a00, {{33.0, 503.0}, {354.0, 37.0}}, Focused <AX element pid: 15152, elementOrHash.elementID: 5279981440.74>
+                              StaticText, 0x1072648c0, {{33.0, 512.0}, {220.0, 20.0}}, label: 'Élévations latérales aux haltères', value: Élévations latéral..., Focused <AX element pid: 15152, elementOrHash.elementID: 5279989536.98>
+                              StaticText, 0x107264640, {{314.0, 512.0}, {73.0, 20.0}}, label: '3 × 10–15', value: 3 × 10–15, Focused <AX element pid: 15152, elementOrHash.elementID: 5279989600.99>
+                            Other, 0x107264780, {{33.0, 540.0}, {354.0, 37.0}}, Focused <AX element pid: 15152, elementOrHash.elementID: 5279981472.75>
+                              StaticText, 0x1072661c0, {{33.0, 549.0}, {55.0, 20.0}}, label: 'Planche', value: Planche, Focused <AX element pid: 15152, elementOrHash.elementID: 5279989920.100>
+                              StaticText, 0x1072643c0, {{303.0, 549.0}, {84.0, 20.0}}, label: '3 × 20–40 s', value: 3 × 20–40 s, Focused <AX element pid: 15152, elementOrHash.elementID: 5279989984.101>
+                          Button, 0x107264000, {{33.0, 590.0}, {354.0, 55.0}}, label: 'COMMENCER', Focused <AX element pid: 15152, elementOrHash.elementID: 5279974624.43>
+                          Button, 0x107264140, {{70.0, 654.0}, {174.0, 41.0}}, label: 'Choisir une autre séance', Focused <AX element pid: 15152, elementOrHash.elementID: 5279974688.44>
+                          Button, 0x107267ac0, {{261.0, 654.0}, {89.0, 41.0}}, label: 'Séance libre', Focused <AX element pid: 15152, elementOrHash.elementID: 5279974720.45>
+                        Other, 0x107264280, {{16.0, 738.0}, {388.0, 912.0}}, Focused <AX element pid: 15152, elementOrHash.elementID: 4434840928.32>
+                          StaticText, 0x107267e80, {{43.0, 754.0}, {7.0, 15.0}}, label: 'L', value: L, Focused <AX element pid: 15152, elementOrHash.elementID: 5279975552.46>
+                          StaticText, 0x107265a40, {{73.0, 754.0}, {11.0, 15.0}}, label: 'M', value: M, Focused <AX element pid: 15152, elementOrHash.elementID: 5279975680.47>
+                          StaticText, 0x107267c00, {{105.0, 754.0}, {11.0, 15.0}}, label: 'M', value: M, Focused <AX element pid: 15152, elementOrHash.elementID: 5279975808.48>
+                          StaticText, 0x107267d40, {{139.0, 754.0}, {7.0, 15.0}}, label: 'J', value: J, Focused <AX element pid: 15152, elementOrHash.elementID: 5279975936.49>
+                          StaticText, 0x1072c8000, {{170.0, 754.0}, {9.0, 15.0}}, label: 'V', value: V, Focused <AX element pid: 15152, elementOrHash.elementID: 5279976064.50>
+                          StaticText, 0x1072c8140, {{202.0, 754.0}, {8.0, 15.0}}, label: 'S', value: S, Focused <AX element pid: 15152, elementOrHash.elementID: 5279976192.51>
+                          StaticText, 0x1072c8280, {{234.0, 754.0}, {9.0, 15.0}}, label: 'D', value: D, Focused <AX element pid: 15152, elementOrHash.elementID: 5279976320.52>
+                          Other, 0x1072c83c0, {{263.0, 738.0}, {124.0, 40.0}}, Focused <AX element pid: 15152, elementOrHash.elementID: 5279976416.53>
+                            StaticText, 0x1072c8500, {{330.0, 737.0}, {57.0, 40.0}}, label: '0 / 3', value: 0 / 3, Focused <AX element pid: 15152, elementOrHash.elementID: 5279983552.76>
+                          StaticText, 0x1072c8640, {{302.0, 774.0}, {85.0, 37.0}}, label: 'séances cette semaine', value: séances cette sema..., Focused <AX element pid: 15152, elementOrHash.elementID: 5279976448.54>
+                          Button, 0x1072c8780, {{16.0, 840.0}, {388.0, 71.0}}, label: 'Comment tu te sens aujourd'hui ? Facultatif. Si tu es à plat, la séance s'allège.', Focused <AX element pid: 15152, elementOrHash.elementID: 5279976480.55>
+                          Other, 0x1072c88c0, {{16.0, 928.0}, {388.0, 28.0}}, label: 'CONSEILS DU COACH', value: 2, Focused <AX element pid: 15152, elementOrHash.elementID: 5279976544.56>
+                            StaticText, 0x1072c8a00, {{16.0, 928.0}, {167.0, 28.0}}, label: 'CONSEILS DU COACH', value: CONSEILS DU COACH, Focused <AX element pid: 15152, elementOrHash.elementID: 5279984416.77>
+                          Other, 0x1072c8b40, {{66.0, 977.0}, {323.0, 62.0}}, Focused <AX element pid: 15152, elementOrHash.elementID: 5279976736.57>
+                            StaticText, 0x1072c8c80, {{66.0, 978.0}, {317.0, 60.0}}, label: 'Première séance : choisis des charges avec lesquelles tu finis chaque série en gardant deux répétitions sous le pied. Carrure ajustera ensuite.', value: Première séance : ..., Focused <AX element pid: 15152, elementOrHash.elementID: 5279984704.78>
+                          Other, 0x1072c8dc0, {{16.0, 1069.0}, {388.0, 28.0}}, label: 'RÉCUPÉRATION', value: 2, Focused <AX element pid: 15152, elementOrHash.elementID: 5279976800.58>
+                            StaticText, 0x1072c8f00, {{16.0, 1069.0}, {120.0, 28.0}}, label: 'RÉCUPÉRATION', value: RÉCUPÉRATION, Focused <AX element pid: 15152, elementOrHash.elementID: 5279984928.79>
+                          Other, 0x1072c9040, {{61.0, 1122.0}, {140.0, 389.0}}, Focused <AX element pid: 15152, elementOrHash.elementID: 5279976896.59>
+                            Image, 0x1072c9180, {{61.0, 1122.0}, {140.0, 368.0}}, label: 'Récupération', Focused <AX element pid: 15152, elementOrHash.elementID: 5279985216.80>
+                            Other, 0x1072c92c0, {{117.0, 1493.0}, {28.0, 18.0}}, Focused <AX element pid: 15152, elementOrHash.elementID: 5279985248.81>
+                              StaticText, 0x1072c9400, {{117.0, 1494.0}, {28.0, 16.0}}, label: 'Face', value: Face, Focused <AX element pid: 15152, elementOrHash.elementID: 5279992128.102>
+                          Other, 0x1072c9540, {{219.0, 1122.0}, {140.0, 389.0}}, Focused <AX element pid: 15152, elementOrHash.elementID: 5279976928.60>
+                            Image, 0x1072c9680, {{219.0, 1122.0}, {140.0, 368.0}}, label: 'Récupération', Focused <AX element pid: 15152, elementOrHash.elementID: 5279985536.82>
+                            Other, 0x1072c97c0, {{277.0, 1493.0}, {24.0, 18.0}}, Focused <AX element pid: 15152, elementOrHash.elementID: 5279985568.83>
+                              StaticText, 0x1072c9900, {{277.0, 1494.0}, {24.0, 16.0}}, label: 'Dos', value: Dos, Focused <AX element pid: 15152, elementOrHash.elementID: 5279993664.103>
+                          Other, 0x1072c9a40, {{33.0, 1520.0}, {354.0, 20.0}}, Focused <AX element pid: 15152, elementOrHash.elementID: 5279976960.61>
+                            Other, 0x1072c9b80, {{108.0, 1520.0}, {42.0, 20.0}}, Focused <AX element pid: 15152, elementOrHash.elementID: 5279985856.84>
+                              StaticText, 0x1072c9cc0, {{124.0, 1521.0}, {26.0, 18.0}}, label: 'Prêt', value: Prêt, Focused <AX element pid: 15152, elementOrHash.elementID: 5279993920.104>
+                            Other, 0x1072c9e00, {{163.0, 1520.0}, {75.0, 20.0}}, Focused <AX element pid: 15152, elementOrHash.elementID: 5279985888.85>
+                              StaticText, 0x1072c9f40, {{179.0, 1521.0}, {58.0, 18.0}}, label: 'Récupère', value: Récupère, Focused <AX element pid: 15152, elementOrHash.elementID: 5279994176.105>
+                            Other, 0x1072ca080, {{250.0, 1520.0}, {62.0, 20.0}}, Focused <AX element pid: 15152, elementOrHash.elementID: 5279985920.86>
+                              StaticText, 0x1072ca1c0, {{266.0, 1521.0}, {46.0, 18.0}}, label: 'Fatigué', value: Fatigué, Focused <AX element pid: 15152, elementOrHash.elementID: 5279994432.106>
+                          Other, 0x1072ca300, {{33.0, 1549.0}, {354.0, 45.0}}, Focused <AX element pid: 15152, elementOrHash.elementID: 5279976992.62>
+                            StaticText, 0x1072ca440, {{33.0, 1550.0}, {322.0, 42.0}}, label: 'Tous tes muscles sont prêts. La carte se colore après ta première séance.', value: Tous tes muscles s..., Focused <AX element pid: 15152, elementOrHash.elementID: 5279986272.87>
+                          Button, 0x1072ca580, {{33.0, 1603.0}, {354.0, 47.0}}, label: 'VOIR MUSCLE PAR MUSCLE', Focused <AX element pid: 15152, elementOrHash.elementID: 5279977024.63>
+                      Other, 0x1072ca6c0, {{0.0, 812.0}, {420.0, 101.0}}, label: 'Navigation, navigation', Focused <AX element pid: 15152, elementOrHash.elementID: 4434889888.30>
+                        Button, 0x1072ca800, {{6.0, 820.0}, {79.0, 52.0}}, label: 'AUJOURD'HUI', Focused <AX element pid: 15152, elementOrHash.elementID: 4434840864.33>
+                        Button, 0x1072ca940, {{88.0, 820.0}, {79.0, 52.0}}, label: 'PROGRAMME', Focused <AX element pid: 15152, elementOrHash.elementID: 4434841760.34>
+                        Button, 0x1072caa80, {{170.0, 820.0}, {80.0, 52.0}}, label: 'EXERCICES', Focused <AX element pid: 15152, elementOrHash.elementID: 5279973376.35>
+                        Button, 0x1072cabc0, {{253.0, 820.0}, {79.0, 52.0}}, label: 'PROGRÈS', Focused <AX element pid: 15152, elementOrHash.elementID: 5279973408.36>
+                        Button, 0x1072cad00, {{335.0, 820.0}, {79.0, 52.0}}, label: 'NUTRITION', Focused <AX element pid: 15152, elementOrHash.elementID: 5279973440.37>
+                      Other, 0x1072cae40, {{194.0, 784.0}, {32.0, 20.0}}, label: 'application status', Focused <AX element pid: 15152, elementOrHash.elementID: 4434893952.9>
+            Other, 0x1072caf80, {{0.0, 0.0}, {420.0, 912.0}} <AX element pid: 14896, elementOrHash.elementID: 4340371840.14>
+              Other, 0x1072cb0c0, {{0.0, 0.0}, {420.0, 108.0}} <AX element pid: 14896, elementOrHash.elementID: 4386508544.21>
+            Other, 0x1072cb200, {{387.0, 62.0}, {30.0, 788.0}}, label: 'Barre de défilement verticale, 1 page', value: 0 % <AX element pid: 14896, elementOrHash.elementID: 4383837184.15>
+              Other, 0x1072cb340, {{414.0, 844.3}, {3.0, 7.0}} <AX element pid: 14896, elementOrHash.elementID: 4340379456.18>
+            Other, 0x1072cb480, {{62.0, 879.0}, {296.0, 30.0}}, label: 'Barre de défilement horizontale, 1 page', value: 0 % <AX element pid: 14896, elementOrHash.elementID: 4383836160.16>
+              Other, 0x1072cb5c0, {{352.3, 906.0}, {7.0, 3.0}} <AX element pid: 14896, elementOrHash.elementID: 4340379008.19>
+            Other, 0x1072cb700, {{387.0, 62.0}, {30.0, 788.0}}, label: 'Barre de défilement verticale, 1 page', value: 0 % <AX element pid: 14896, elementOrHash.elementID: 4383837184.15>
+              Other, 0x1072cb840, {{414.0, 844.3}, {3.0, 7.0}} <AX element pid: 14896, elementOrHash.elementID: 4340379456.18>
+            Other, 0x1072cb980, {{62.0, 879.0}, {296.0, 30.0}}, label: 'Barre de défilement horizontale, 1 page', value: 0 % <AX element pid: 14896, elementOrHash.elementID: 4383836160.16>
+              Other, 0x1072cbac0, {{352.3, 906.0}, {7.0, 3.0}} <AX element pid: 14896, elementOrHash.elementID: 4340379008.19>
+  Window, 0x1072cbc00, {{0.0, 0.0}, {420.0, 912.0}} <AX element pid: 14896, elementOrHash.elementID: 4387028992.5>
+    Other, 0x1072cbd40, {{0.0, 0.0}, {420.0, 912.0}} <AX element pid: 14896, elementOrHash.elementID: 4383840256.7>
+      Other, 0x1072cbe80, {{0.0, 0.0}, {420.0, 912.0}} <AX element pid: 14896, elementOrHash.elementID: 4383841280.9>
