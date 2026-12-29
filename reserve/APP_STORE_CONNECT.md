@@ -1,12 +1,14 @@
 # Réserve : ce qu'il reste à régler dans App Store Connect
 
-Rien de cette liste n'est fait par l'app ni par le dépôt. Les cases cochées sont celles déjà annoncées comme faites.
+Rien de cette liste n'est fait par l'app ni par le dépôt. Les cases cochées ont été relues chez Apple le
+29 décembre 2026 ; les autres sont annoncées comme faites, mais ne se vérifient qu'à la main.
 
 ## 1. L'app
 
 - [x] App créée, Apple ID `6853281349`, nom « Réserve : Auto-Entrepreneur ».
-- [ ] Identifiant (bundle ID) : `com.padelup.reserve`. Il ne se change plus après le premier envoi.
-- [ ] Langue principale : français. Catégorie : Finance. Prix de l'app : gratuit.
+- [x] Identifiant (bundle ID) : `com.padelup.reserve`. Il ne se change plus après le premier envoi.
+- [x] Langue principale : français. Prix de l'app : gratuit.
+- [ ] Catégorie : Finance.
 - [ ] Pays : la France suffit, les barèmes sont français (métropole ; l'outre-mer a ses propres taux).
 - [ ] Classification par âge : répondre « non » partout.
 - [ ] Droits sur le contenu : aucun contenu de tiers.
@@ -30,19 +32,19 @@ Un seul groupe, « Réserve Pro », avec les deux abonnements au même niveau.
 | Description | Encaissements illimités, alertes, rappels et exports. | la même |
 
 - [x] Mensuel créé à 3,99 €.
-- [ ] Annuel créé à 24,99 €, avec son essai de 7 jours.
-- [ ] Nom affiché et description en français, pour chaque abonnement **et** pour le groupe.
-- [ ] Une capture de l'écran d'abonnement pour la vérification, sur chacun des deux.
+- [x] Annuel créé, avec son essai de 7 jours.
+- [ ] Prix de l'annuel en France : 24,99 €.
+- [x] Nom, description et capture pour la vérification : Apple affiche les deux abonnements « Prêt à être soumis ».
 - [ ] Les deux abonnements ajoutés à la version 1.0 avant l'envoi : les premiers partent avec l'app.
 
 Les identifiants doivent être exactement ceux-ci : l'app lit les prix et l'essai chez Apple à partir d'eux.
 
 ## 4. Confidentialité et liens
 
-- [ ] URL de politique de confidentialité : `https://reserve-autoentrepreneur.netlify.app/confidentialite.html`
-- [ ] URL d'assistance : `https://reserve-autoentrepreneur.netlify.app`
+- [x] URL de politique de confidentialité : `https://reserve-autoentrepreneur.netlify.app/confidentialite.html`
+- [x] URL d'assistance : `https://reserve-autoentrepreneur.netlify.app`
 - [ ] Confidentialité de l'app : « Données non collectées ».
-- [ ] Contrat de licence : garder celui d'Apple, et mettre son lien dans la description :
+- [x] Contrat de licence : garder celui d'Apple, et mettre son lien dans la description :
       `https://www.apple.com/legal/internet-services/itunes/dev/stdeula/`
 
 ## 5. La fiche
