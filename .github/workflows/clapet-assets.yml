@@ -9,7 +9,7 @@ on:
         required: false
         default: "com.padelup.clapet"
       mode:
-        description: "discover, upload ou place"
+        description: "discover, upload, place ou unplace"
         required: false
         default: "discover"
       assets:

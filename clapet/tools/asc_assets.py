@@ -3,6 +3,7 @@
 MODE=discover   lit la bibliothèque d'assets de l'app et les données de référence (placements, spécifications)
 MODE=upload     envoie les vidéos de ASSETS_DIR/<locale>/(header|search).mp4 dans la bibliothèque (sans rien soumettre)
 MODE=place      les place sur la version modifiable (en-tête et recherche, par langue) : elles partent en vérification avec elle
+MODE=unplace    retire de la version modifiable les vidéos d'en-tête et de recherche (elles restent dans la bibliothèque)
 """
 import hashlib, json, os, sys, time, urllib.request, urllib.error
 import jwt
@@ -242,3 +243,28 @@ if MODE == "place":
             else:
                 print(f"ok     {kind} {locale} placée sur la version")
     print("\nPLACÉES" if not problems else "\nÀ REVOIR : " + ", ".join(problems))
+
+# ---------------------------------------------------------------- retrait de la version (MODE=unplace)
+if MODE == "unplace":
+    versions = call("GET", f"/v1/apps/{app['id']}/appStoreVersions?filter[platform]=IOS&limit=10").get("data", [])
+    version = next((v for v in versions if v["attributes"].get("appStoreState") in
+                    ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED")), None)
+    if not version:
+        sys.exit("aucune version modifiable")
+    left = 0
+    for loc in call("GET", f"/v1/appStoreVersions/{version['id']}/appStoreVersionLocalizations?limit=50").get("data", []):
+        r = call("GET", f"/v1/appStoreVersionLocalizations/{loc['id']}/placements?limit=50")
+        if "error" in r:
+            print("ÉCHEC  lecture", loc["attributes"]["locale"], short(r, 500))
+            left += 1
+            continue
+        mine = [p for p in r.get("data", []) if p["attributes"].get("placementType") in KINDS.values()]
+        for p in mine:
+            d = call("DELETE", f"/v1/appAssetLibraryPlacements/{p['id']}")
+            left += "error" in d
+            print("ÉCHEC " if "error" in d else "ok    ", loc["attributes"]["locale"], p["attributes"].get("placementType"),
+                  short(d, 500) if "error" in d else "retirée")
+        if not mine:
+            print("ok    ", loc["attributes"]["locale"], "aucune vidéo placée")
+    print("RETRAIT TERMINÉ" if not left else f"À REVOIR : {left}")
+    sys.exit(1 if left else 0)

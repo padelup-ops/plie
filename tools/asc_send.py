@@ -294,8 +294,8 @@ else:
     det = call("GET", f"/v1/appStoreVersions/{vid}/appStoreReviewDetail").get("data")
     if det:
         old = (attrs(det).get("notes") or "").strip()
-        keep = old.split("Terms of Use (EULA), as requested")[0].strip() if WITH_EULA else ""
-        notes = (NOTES + ("\n\n" + keep if keep else ""))[:4000] if NOTES else old
+        # La note est complète à elle seule : on ne recolle pas l'ancienne derrière.
+        notes = NOTES[:4000] if NOTES else old
         step("note pour Apple", write("PATCH", f"/v1/appStoreReviewDetails/{det['id']}", {"data": {
             "type": "appStoreReviewDetails", "id": det["id"], "attributes": {"notes": notes}}}))
     elif NOTES:
