@@ -1,6 +1,6 @@
-# QUITTANCE : écrit dans la fiche App Store l'adresse de la politique de confidentialité, seulement si le champ est vide.
-# Dit ensuite ce que contient la fiche et ce qui manque (etat.py, lecture seule). Ne touche à rien d'autre et ne soumet rien
-# à Apple. Le compte rendu est dans le journal du flux.
+# QUITTANCE : complète la fiche App Store là où elle est vide (confidentialité, assistance, captures, abonnements, version),
+# puis dit ce qu'elle contient et ce qui manque (etat.py, lecture seule). Un champ déjà rempli est gardé tel quel, et rien
+# n'est soumis à Apple. Le compte rendu est dans le journal du flux.
 name: Quittance - fiche
 
 on:
@@ -8,9 +8,15 @@ on:
     branches: ["claude/**"]
     paths:
       - "quittance/tools/links.py"
+      - "quittance/tools/completer.py"
+      - "quittance/store/fr/**"
+      - "quittance/store/abonnement.png"
       - "quittance/tools/etat.py"
       - ".github/workflows/quittance-fiche.yml"
   workflow_dispatch:
+
+concurrency:
+  group: quittance-fiche
 
 jobs:
   fiche:
@@ -28,5 +34,8 @@ jobs:
         run: |
           python3 -m pip install --quiet pyjwt cryptography
           python3 quittance/tools/links.py
+      - name: Compléter ce qui est vide
+        run: python3 quittance/tools/completer.py
       - name: Lire la fiche
+        if: always()
         run: python3 quittance/tools/etat.py

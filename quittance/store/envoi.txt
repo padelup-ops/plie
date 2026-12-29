@@ -1,0 +1,2 @@
+Changer ce fichier envoie une version de l'app sur TestFlight (flux « Quittance - TestFlight »).
+
