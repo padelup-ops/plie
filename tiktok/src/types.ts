@@ -43,6 +43,10 @@ export type Visuel =
   | { type: "brief"; lignes: string[] }
   /** Une app qui prend un coup de tampon. */
   | { type: "refus"; nom: string; tampon: string }
+  /** Deux cartes : ce qui est annoncé, puis la réalité qui le contredit, sur le mot « des ». */
+  | { type: "decalage"; dit: { titre: string; texte: string }; vrai: { titre: string; texte: string; des?: string } }
+  /** Un formulaire, quatre champs au plus. Un champ avec « manque » vire au rouge sur le mot « des ». */
+  | { type: "formulaire"; titre: string; champs: { nom: string; manque?: string; des?: string }[] }
   /** Le bouton d'abonnement. */
   | { type: "abonnement"; bouton: string };
 

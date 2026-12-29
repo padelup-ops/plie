@@ -397,6 +397,70 @@ const Refus: React.FC<{ v: V<"refus"> }> = ({ v }) => {
   );
 };
 
+const Croix: React.FC<{ taille: number; fond: string; trait: string }> = ({ taille, fond, trait }) => (
+  <svg width={taille} height={taille} viewBox="0 0 48 48" style={{ flex: "none" }}>
+    <circle cx={24} cy={24} r={23} fill={fond} />
+    <path d="M16 16L32 32M32 16L16 32" stroke={trait} strokeWidth={6} strokeLinecap="round" />
+  </svg>
+);
+
+const secousse = (f: number, t: number) => (f >= t && f < t + 12 ? Math.sin((f - t) * 2.3) * (t + 12 - f) * 0.9 : 0);
+
+const Decalage: React.FC<{ v: V<"decalage">; reperes: number[] }> = ({ v, reperes }) => {
+  const f = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const t = Math.round((v.vrai.des ? reperes[0] : 0.8) * fps);
+  const cartes = [
+    { ...v.dit, p: spring({ frame: f - 2, fps, config: { damping: 12, stiffness: 160 } }), rouge: false },
+    { ...v.vrai, p: spring({ frame: f - t, fps, config: { damping: 11, stiffness: 190 } }), rouge: true },
+  ];
+  return (
+    <div style={{ display: "grid", gap: 26, height: HAUTEUR_VISUEL, alignContent: "start", transform: `translateX(${secousse(f, t + 4)}px)` }}>
+      {cartes.map((c) => (
+        <div key={c.titre} style={{ transform: `translateX(${(1 - c.p) * (c.rouge ? 260 : -260)}px)`, opacity: Math.min(1, c.p * 1.6) }}>
+          <Carte style={{ width: LARGEUR, height: 190, display: "flex", alignItems: "center", gap: 34, padding: "0 40px", background: c.rouge ? C.echarpe : C.papier, color: c.rouge ? "#fff" : C.encre }}>
+            {c.rouge ? <Croix taille={100} fond="#fff" trait={C.echarpe} /> : <Coche p={Math.min(1, c.p)} taille={100} />}
+            <div>
+              <div style={{ fontSize: 36, lineHeight: 1.2, opacity: 0.8 }}>{c.titre}</div>
+              <div style={{ fontSize: Math.min(74, (74 * (LARGEUR - 250)) / largeurTexte(c.texte, 74)), lineHeight: 1.15, whiteSpace: "nowrap" }}>{c.texte}</div>
+            </div>
+          </Carte>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+const Formulaire: React.FC<{ v: V<"formulaire">; reperes: number[] }> = ({ v, reperes }) => {
+  const f = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const quand = (i: number) => (v.champs[i].des ? Math.round(reperes[i] * fps) : 5 + i * 7);
+  const trou = v.champs.findIndex((c) => c.manque);
+  return (
+    <Carte style={{ width: LARGEUR, transform: `translateX(${trou < 0 ? 0 : secousse(f, quand(trou) + 3)}px)` }}>
+      <div style={{ background: C.encre, color: "#fff", fontSize: 46, lineHeight: 1.1, padding: "18px 38px 20px" }}>{v.titre}</div>
+      <div style={{ padding: "8px 38px 14px" }}>
+        {v.champs.map((c, i) => {
+          const p = spring({ frame: f - quand(i), fps, config: { damping: 11, stiffness: 190 } });
+          return (
+            <div key={i} style={{ height: 98, display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: i < v.champs.length - 1 ? `4px solid ${C.papierOmbre}` : 0 }}>
+              <span style={{ fontSize: 48, whiteSpace: "nowrap", color: c.manque && p > 0.4 ? C.echarpe : C.encre }}>{c.nom}</span>
+              {c.manque ? (
+                <div style={{ position: "relative", width: 300, height: 72 }}>
+                  <div style={{ position: "absolute", inset: 0, borderRadius: 20, border: `5px dashed ${C.ardoise}`, opacity: 1 - Math.min(1, p) }} />
+                  <div style={{ position: "absolute", inset: 0, borderRadius: 20, background: C.echarpe, color: "#fff", fontSize: 44, lineHeight: "66px", textAlign: "center", transform: `scale(${p})` }}>{c.manque}</div>
+                </div>
+              ) : (
+                <Coche p={p} taille={60} />
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </Carte>
+  );
+};
+
 export const VisuelVue: React.FC<{ v: Visuel; duree: number; reperes: number[] }> = ({ v, duree, reperes }) => {
   switch (v.type) {
     case "capture": return <Capture v={v} duree={duree} />;
@@ -406,6 +470,8 @@ export const VisuelVue: React.FC<{ v: Visuel; duree: number; reperes: number[] }
     case "ecrans": return <Ecrans v={v} />;
     case "brief": return <Brief v={v} />;
     case "refus": return <Refus v={v} />;
+    case "decalage": return <Decalage v={v} reperes={reperes} />;
+    case "formulaire": return <Formulaire v={v} reperes={reperes} />;
     case "mac": return <Mac prix={v.prix} barre={false} />;
     case "sansmac": return <Mac prix={v.prix} barre />;
     case "trajet": return <Trajet v={v} reperes={reperes} />;

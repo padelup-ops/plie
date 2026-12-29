@@ -50,6 +50,8 @@ Une seule fois : ajoute ta clé ElevenLabs dans Settings > Secrets and variables
 | `ecrans` | jusqu'à trois écrans détourés | `fichiers` |
 | `brief` | une liste numérotée | `lignes` (quatre au plus) |
 | `refus` | une app tamponnée | `nom`, `tampon` |
+| `decalage` | ce qui est annoncé, puis la réalité | `dit` et `vrai` (`titre`, `texte`, `des`) |
+| `formulaire` | des champs, dont un qui manque | `titre`, `champs` (`nom`, `manque`, `des`) |
 | `profil` | ta bio TikTok | `compte`, `adresse`, `ecrit` et `clic` (les mots où l'adresse s'écrit, puis devient un lien) |
 | `abonnement` | le bouton (les sous-titres s'effacent pendant ce plan) | `bouton` |
 

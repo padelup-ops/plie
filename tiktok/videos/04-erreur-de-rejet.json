@@ -1,0 +1,229 @@
+{
+  "titre": "L'erreur de rejet",
+  "description": "Les 3 pièges qui font rejeter une app par Apple, et comment les éviter. Jour 4 de l'usine à apps.",
+  "hashtags": [
+    "#appios",
+    "#appstore",
+    "#claude",
+    "#devmobile",
+    "#buildinpublic"
+  ],
+  "scenes": [
+    {
+      "dit": "Ton app peut être parfaite, Apple la rejette pour un détail.",
+      "plans": [
+        {
+          "texte": "App parfaite, *rejetée*",
+          "mascotte": "etonnee",
+          "vedette": true
+        },
+        {
+          "des": "Apple",
+          "texte": "Pour *un détail*",
+          "visuel": {
+            "type": "refus",
+            "nom": "Ton app",
+            "tampon": "REJETÉE"
+          },
+          "mascotte": "etonnee"
+        }
+      ]
+    },
+    {
+      "dit": "Les trois pièges : la confidentialité mal déclarée, l'achat intégré sans capture de vérification, et la description qui promet ce que l'app ne fait pas.",
+      "plans": [
+        {
+          "texte": "Les *3 pièges*",
+          "mascotte": "reflexion",
+          "vedette": true
+        },
+        {
+          "des": "la confidentialité",
+          "texte": "1. *Vie privée*",
+          "visuel": {
+            "type": "decalage",
+            "dit": {
+              "titre": "Tu déclares",
+              "texte": "Aucune donnée"
+            },
+            "vrai": {
+              "titre": "Ton app demande",
+              "texte": "Un e-mail",
+              "des": "mal"
+            }
+          },
+          "mascotte": "etonnee"
+        },
+        {
+          "des": "l'achat",
+          "texte": "2. *L'achat*",
+          "visuel": {
+            "type": "formulaire",
+            "titre": "Achat intégré",
+            "champs": [
+              {
+                "nom": "Nom"
+              },
+              {
+                "nom": "Prix"
+              },
+              {
+                "nom": "Capture",
+                "manque": "manquante",
+                "des": "sans"
+              }
+            ]
+          },
+          "mascotte": "etonnee"
+        },
+        {
+          "des": "et la description",
+          "texte": "3. *La promesse*",
+          "visuel": {
+            "type": "decalage",
+            "dit": {
+              "titre": "La fiche promet",
+              "texte": "Scanne tes reçus"
+            },
+            "vrai": {
+              "titre": "Dans l'app",
+              "texte": "Aucun scanner",
+              "des": "ce que l'app"
+            }
+          },
+          "mascotte": "etonnee"
+        }
+      ]
+    },
+    {
+      "dit": "Moi je prépare la fiche avant même de finir le code, comme ça le jour de la soumission, tout est déjà prêt.",
+      "plans": [
+        {
+          "texte": "Moi, *la fiche d'abord*",
+          "visuel": {
+            "type": "code",
+            "fichier": "fiche App Store",
+            "lignes": [
+              "# Foldly, en français",
+              "Nom : compteur de plis",
+              "Sous-titre : Garde tes plis",
+              "  sous contrôle",
+              "Mots-clés : pli, charnière…"
+            ]
+          },
+          "mascotte": "fiere"
+        },
+        {
+          "des": "le jour",
+          "texte": "Jour J : *tout est prêt*",
+          "visuel": {
+            "type": "etapes",
+            "titre": "App Store Connect",
+            "sousTitre": "avant la soumission",
+            "etapes": [
+              {
+                "nom": "Nom et description",
+                "des": "le jour"
+              },
+              {
+                "nom": "Captures d'écran",
+                "des": "soumission"
+              },
+              {
+                "nom": "Confidentialité",
+                "des": "tout"
+              },
+              {
+                "nom": "Capture de l'achat",
+                "des": "déjà"
+              }
+            ]
+          },
+          "mascotte": "celebration"
+        }
+      ]
+    },
+    {
+      "dit": "Dans le cours gratuit, une page t'explique quoi faire quand Apple refuse. L'adresse est dans ma bio.",
+      "plans": [
+        {
+          "texte": "La page *Pannes*",
+          "visuel": {
+            "type": "capture",
+            "fichier": "site-pannes.png",
+            "zoom": {
+              "x": 20,
+              "y": 20,
+              "echelle": 1.12
+            }
+          },
+          "mascotte": "salut"
+        },
+        {
+          "des": "quoi faire",
+          "texte": "Apple refuse ? *Que faire*",
+          "visuel": {
+            "type": "capture",
+            "fichier": "site-refus.png",
+            "zoom": {
+              "x": 0,
+              "y": 0,
+              "echelle": 1.05
+            }
+          },
+          "mascotte": "clin"
+        },
+        {
+          "des": "L'adresse",
+          "texte": "L'adresse est *dans ma bio*",
+          "visuel": {
+            "type": "profil",
+            "compte": "usine.apps.ia",
+            "adresse": "decolle-cours.netlify.app",
+            "ecrit": "l'adresse"
+          },
+          "mascotte": "salut"
+        }
+      ]
+    },
+    {
+      "dit": "Demain, les vrais chiffres : achat unique ou abonnement ? Abonne-toi pour la suite.",
+      "plans": [
+        {
+          "texte": "Demain : *les chiffres*",
+          "mascotte": "fiere",
+          "vedette": true
+        },
+        {
+          "des": "achat unique",
+          "texte": "Lequel *choisir ?*",
+          "visuel": {
+            "type": "liste",
+            "items": [
+              {
+                "texte": "Achat unique ?",
+                "signe": "point"
+              },
+              {
+                "texte": "Abonnement ?",
+                "signe": "point",
+                "des": "abonnement"
+              }
+            ]
+          },
+          "mascotte": "salut"
+        },
+        {
+          "des": "Abonne-toi",
+          "texte": "La suite *demain*",
+          "visuel": {
+            "type": "abonnement",
+            "bouton": "Abonne-toi"
+          },
+          "mascotte": "celebration",
+          "vedette": true
+        }
+      ]
+    }
+  ]
+}

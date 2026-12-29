@@ -1,0 +1,446 @@
+{
+ "empreinte": "83dc0b41295c0035",
+ "duree": 29.6,
+ "scenes": [
+  [
+   {
+    "texte": "Ton",
+    "debut": 0,
+    "fin": 0.24
+   },
+   {
+    "texte": "app",
+    "debut": 0.32,
+    "fin": 0.48
+   },
+   {
+    "texte": "peut",
+    "debut": 0.56,
+    "fin": 0.72
+   },
+   {
+    "texte": "être",
+    "debut": 0.8,
+    "fin": 1.12
+   },
+   {
+    "texte": "parfaite,",
+    "debut": 1.12,
+    "fin": 2
+   },
+   {
+    "texte": "Apple",
+    "debut": 2.16,
+    "fin": 2.32
+   },
+   {
+    "texte": "la",
+    "debut": 2.4,
+    "fin": 2.48
+   },
+   {
+    "texte": "rejette",
+    "debut": 2.56,
+    "fin": 2.88
+   },
+   {
+    "texte": "pour",
+    "debut": 2.96,
+    "fin": 3.04
+   },
+   {
+    "texte": "un",
+    "debut": 3.12,
+    "fin": 3.2
+   },
+   {
+    "texte": "détail.",
+    "debut": 3.24,
+    "fin": 3.76
+   }
+  ],
+  [
+   {
+    "texte": "Les",
+    "debut": 4.24,
+    "fin": 4.4
+   },
+   {
+    "texte": "trois",
+    "debut": 4.48,
+    "fin": 4.64
+   },
+   {
+    "texte": "pièges :",
+    "debut": 4.72,
+    "fin": 5.12
+   },
+   {
+    "texte": "la",
+    "debut": 5.573,
+    "fin": 5.6
+   },
+   {
+    "texte": "confidentialité",
+    "debut": 5.68,
+    "fin": 6.56
+   },
+   {
+    "texte": "mal",
+    "debut": 6.64,
+    "fin": 6.8
+   },
+   {
+    "texte": "déclarée,",
+    "debut": 6.88,
+    "fin": 7.68
+   },
+   {
+    "texte": "l'achat",
+    "debut": 7.76,
+    "fin": 8.08
+   },
+   {
+    "texte": "intégré",
+    "debut": 8.16,
+    "fin": 8.64
+   },
+   {
+    "texte": "sans",
+    "debut": 8.72,
+    "fin": 8.88
+   },
+   {
+    "texte": "capture",
+    "debut": 9.08,
+    "fin": 9.28
+   },
+   {
+    "texte": "de",
+    "debut": 9.32,
+    "fin": 9.36
+   },
+   {
+    "texte": "vérification,",
+    "debut": 9.4,
+    "fin": 10.48
+   },
+   {
+    "texte": "et",
+    "debut": 10.52,
+    "fin": 10.56
+   },
+   {
+    "texte": "la",
+    "debut": 10.6,
+    "fin": 10.64
+   },
+   {
+    "texte": "description",
+    "debut": 10.72,
+    "fin": 11.28
+   },
+   {
+    "texte": "qui",
+    "debut": 11.36,
+    "fin": 11.44
+   },
+   {
+    "texte": "promet",
+    "debut": 11.52,
+    "fin": 11.84
+   },
+   {
+    "texte": "ce",
+    "debut": 11.92,
+    "fin": 12
+   },
+   {
+    "texte": "que",
+    "debut": 12.08,
+    "fin": 12.16
+   },
+   {
+    "texte": "l'app",
+    "debut": 12.2,
+    "fin": 12.4
+   },
+   {
+    "texte": "ne",
+    "debut": 12.48,
+    "fin": 12.56
+   },
+   {
+    "texte": "fait",
+    "debut": 12.68,
+    "fin": 12.8
+   },
+   {
+    "texte": "pas.",
+    "debut": 12.88,
+    "fin": 13.04
+   }
+  ],
+  [
+   {
+    "texte": "Moi",
+    "debut": 13.52,
+    "fin": 13.68
+   },
+   {
+    "texte": "je",
+    "debut": 13.72,
+    "fin": 13.76
+   },
+   {
+    "texte": "prépare",
+    "debut": 13.84,
+    "fin": 14.08
+   },
+   {
+    "texte": "la",
+    "debut": 14.12,
+    "fin": 14.16
+   },
+   {
+    "texte": "fiche",
+    "debut": 14.24,
+    "fin": 14.48
+   },
+   {
+    "texte": "avant",
+    "debut": 14.56,
+    "fin": 14.88
+   },
+   {
+    "texte": "même",
+    "debut": 15,
+    "fin": 15.12
+   },
+   {
+    "texte": "de",
+    "debut": 15.16,
+    "fin": 15.2
+   },
+   {
+    "texte": "finir",
+    "debut": 15.28,
+    "fin": 15.52
+   },
+   {
+    "texte": "le",
+    "debut": 15.56,
+    "fin": 15.6
+   },
+   {
+    "texte": "code,",
+    "debut": 15.68,
+    "fin": 16.16
+   },
+   {
+    "texte": "comme",
+    "debut": 16.2,
+    "fin": 16.32
+   },
+   {
+    "texte": "ça",
+    "debut": 16.4,
+    "fin": 16.56
+   },
+   {
+    "texte": "le",
+    "debut": 16.64,
+    "fin": 16.72
+   },
+   {
+    "texte": "jour",
+    "debut": 16.8,
+    "fin": 16.96
+   },
+   {
+    "texte": "de",
+    "debut": 16.987,
+    "fin": 17.013
+   },
+   {
+    "texte": "la",
+    "debut": 17.04,
+    "fin": 17.08
+   },
+   {
+    "texte": "soumission,",
+    "debut": 17.12,
+    "fin": 17.84
+   },
+   {
+    "texte": "tout",
+    "debut": 17.92,
+    "fin": 18
+   },
+   {
+    "texte": "est",
+    "debut": 18.04,
+    "fin": 18.08
+   },
+   {
+    "texte": "déjà",
+    "debut": 18.16,
+    "fin": 18.32
+   },
+   {
+    "texte": "prêt.",
+    "debut": 18.4,
+    "fin": 18.88
+   }
+  ],
+  [
+   {
+    "texte": "Dans",
+    "debut": 19.12,
+    "fin": 19.28
+   },
+   {
+    "texte": "le",
+    "debut": 19.32,
+    "fin": 19.36
+   },
+   {
+    "texte": "cours",
+    "debut": 19.413,
+    "fin": 19.52
+   },
+   {
+    "texte": "gratuit,",
+    "debut": 19.6,
+    "fin": 20.24
+   },
+   {
+    "texte": "une",
+    "debut": 20.36,
+    "fin": 20.48
+   },
+   {
+    "texte": "page",
+    "debut": 20.6,
+    "fin": 20.72
+   },
+   {
+    "texte": "t'explique",
+    "debut": 20.747,
+    "fin": 21.2
+   },
+   {
+    "texte": "quoi",
+    "debut": 21.32,
+    "fin": 21.44
+   },
+   {
+    "texte": "faire",
+    "debut": 21.48,
+    "fin": 21.68
+   },
+   {
+    "texte": "quand",
+    "debut": 21.76,
+    "fin": 21.84
+   },
+   {
+    "texte": "Apple",
+    "debut": 21.92,
+    "fin": 22.24
+   },
+   {
+    "texte": "refuse.",
+    "debut": 22.36,
+    "fin": 23.12
+   },
+   {
+    "texte": "L'adresse",
+    "debut": 23.16,
+    "fin": 23.52
+   },
+   {
+    "texte": "est",
+    "debut": 23.56,
+    "fin": 23.6
+   },
+   {
+    "texte": "dans",
+    "debut": 23.627,
+    "fin": 23.68
+   },
+   {
+    "texte": "ma",
+    "debut": 23.76,
+    "fin": 23.84
+   },
+   {
+    "texte": "bio.",
+    "debut": 23.96,
+    "fin": 24.56
+   }
+  ],
+  [
+   {
+    "texte": "Demain,",
+    "debut": 24.64,
+    "fin": 25.2
+   },
+   {
+    "texte": "les",
+    "debut": 25.28,
+    "fin": 25.36
+   },
+   {
+    "texte": "vrais",
+    "debut": 25.44,
+    "fin": 25.68
+   },
+   {
+    "texte": "chiffres :",
+    "debut": 25.72,
+    "fin": 26.08
+   },
+   {
+    "texte": "achat",
+    "debut": 26.613,
+    "fin": 26.72
+   },
+   {
+    "texte": "unique",
+    "debut": 26.8,
+    "fin": 27.2
+   },
+   {
+    "texte": "ou",
+    "debut": 27.36,
+    "fin": 27.44
+   },
+   {
+    "texte": "abonnement ?",
+    "debut": 27.52,
+    "fin": 27.92
+   },
+   {
+    "texte": "Abonne-toi",
+    "debut": 28.427,
+    "fin": 28.8
+   },
+   {
+    "texte": "pour",
+    "debut": 28.84,
+    "fin": 28.88
+   },
+   {
+    "texte": "la",
+    "debut": 28.92,
+    "fin": 28.96
+   },
+   {
+    "texte": "suite.",
+    "debut": 29.04,
+    "fin": 29.6
+   }
+  ]
+ ]
+}

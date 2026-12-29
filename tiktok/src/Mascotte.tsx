@@ -62,7 +62,7 @@ export const Mascotte: React.FC<{ pose: Pose; vedette: boolean; arrivee: "vol" |
         </svg>
         <Img src={staticFile(`mascotte/${pose}.png`)} style={{ position: "absolute", width: l, height: h }} />
         <svg width={l} height={h} style={{ position: "absolute", overflow: "visible" }}>
-          {pose === "etonnee" &&
+          {pose === "etonnee" && vedette &&
             [[0.86, 0, -18], [0.98, 0, 22], [0.93, 0.3, 74], [0.9, 0.42, 104]].map(([a, b, r], i) => (
               <Trait key={i} x={a * l} y={b * h} a={r} p={traits} couleur={C.papier} e={e} />
             ))}

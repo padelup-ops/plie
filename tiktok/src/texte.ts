@@ -91,6 +91,8 @@ export const declencheurs = (v?: Visuel): (string | undefined)[] => {
     case "trajet":
     case "etapes": return v.etapes.map((x) => x.des);
     case "bulle": return [v.ecrit];
+    case "decalage": return [v.vrai.des];
+    case "formulaire": return v.champs.map((x) => x.des);
     case "profil": return [v.ecrit, v.clic];
     default: return [];
   }
