@@ -93,7 +93,7 @@ for t in (t for a_ in APPS for t in pages(f"/v1/betaTesters?filter[apps]={a_}&li
 
 def sealed_email():
     """L'adresse inconnue d'App Store Connect : remise chiffrée. Le job crée une clé jetable, publie sa clé publique
-    sur la branche ci-invite-box, et attend l'adresse chiffrée avec elle (seule sa clé privée, qui ne quitte jamais
+    sur la branche où tourne le job, et attend l'adresse chiffrée avec elle (seule sa clé privée, qui ne quitte jamais
     la machine du job, peut la lire). Le dépôt public ne voit qu'un bloc chiffré illisible."""
     import base64
     from cryptography.hazmat.primitives import hashes, serialization
@@ -112,16 +112,13 @@ def sealed_email():
         except urllib.error.HTTPError as e:
             return {"error": e.code}
 
-    ref = gh_call("GET", f"/repos/{repo}/git/ref/heads/ci-invite-box")
-    if "error" in ref:
-        main = gh_call("GET", f"/repos/{repo}/git/ref/heads/main")
-        gh_call("POST", f"/repos/{repo}/git/refs", {"ref": "refs/heads/ci-invite-box", "sha": main["object"]["sha"]})
+    box = os.environ["GITHUB_REF_NAME"]
     r = gh_call("PUT", f"/repos/{repo}/contents/invite/{run}.pub",
-                {"message": "Clé publique jetable", "branch": "ci-invite-box", "content": base64.b64encode(pub).decode()})
+                {"message": "Clé publique jetable [skip ci]", "branch": box, "content": base64.b64encode(pub).decode()})
     print("clé publique jetable publiée :", "ok" if "error" not in r else r)
     for _ in range(90):
         time.sleep(10)
-        f = gh_call("GET", f"/repos/{repo}/contents/invite/{run}.sealed?ref=ci-invite-box")
+        f = gh_call("GET", f"/repos/{repo}/contents/invite/{run}.sealed?ref={urllib.parse.quote(box, safe='')}")
         if "content" in f:
             blob = base64.b64decode(base64.b64decode(f["content"]).strip())
             e = key.decrypt(blob, padding.OAEP(mgf=padding.MGF1(algorithm=hashes.SHA256()), algorithm=hashes.SHA256(),
