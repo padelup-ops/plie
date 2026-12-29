@@ -14,22 +14,28 @@ final class ProStoreTests: XCTestCase {
         session.resetToDefaultState()
         session.disableDialogs = true
         session.clearTransactions()
+        session.locale = Locale(identifier: "fr_FR")
+        session.storefront = "FRA"
         defaults = UserDefaults(suiteName: "tests")
         defaults.removePersistentDomain(forName: "tests")
     }
 
-    private func makeStore() async -> ProStore {
+    private struct NoTestStore: Error { let price: String? }
+
+    private func makeStore() async throws -> ProStore {
         let store = ProStore(defaults: defaults)
         store.start()
         // Au démarrage, la boutique lit les prix de son côté : on attend qu'elle ait fini.
         for _ in 0..<50 where store.plans.isEmpty { try? await Task.sleep(for: .seconds(0.2)) }
+        // Sans elle, l'app reçoit les vrais produits de l'App Store, et l'achat attend un mot de passe sans fin.
+        guard store.plans.first?.price.hasPrefix("24,99") == true else { throw NoTestStore(price: store.plans.first?.price) }
         return store
     }
 
     private func plan(_ id: String, in store: ProStore) throws -> Plan { try XCTUnwrap(store.plans.first { $0.id == id }) }
 
     func testYearlyComesFirstWithItsTrial() async throws {
-        let store = await makeStore()
+        let store = try await makeStore()
         XCTAssertEqual(store.plans.map(\.id), [ProStore.yearlyID, ProStore.monthlyID])
         let yearly = try plan(ProStore.yearlyID, in: store), monthly = try plan(ProStore.monthlyID, in: store)
         XCTAssertEqual([yearly.trialDays, monthly.trialDays], [7, 0])
@@ -40,7 +46,7 @@ final class ProStoreTests: XCTestCase {
     }
 
     func testBuyingUnlocksUntilItExpires() async throws {
-        let store = await makeStore()
+        let store = try await makeStore()
         await store.buy(try plan(ProStore.yearlyID, in: store))
         XCTAssertTrue(store.isPro, store.message ?? "")
         XCTAssertTrue(ProStore(defaults: defaults).isPro, "le prochain lancement ne montre pas de verrou")
@@ -56,7 +62,7 @@ final class ProStoreTests: XCTestCase {
     }
 
     func testMonthlyUnlocksToo() async throws {
-        let store = await makeStore()
+        let store = try await makeStore()
         await store.buy(try plan(ProStore.monthlyID, in: store))
         XCTAssertTrue(store.isPro, store.message ?? "")
     }

@@ -8,23 +8,28 @@ mkdir -p captures
 source "$(dirname "$0")/simulateur.sh"
 
 shoot() {  # simulateur, préfixe, écrans
-  local U=$1 P=$2 S ESSAI; shift 2
+  local U=$1 P=$2 S; shift 2
   for S in "$@"; do
-    xcrun simctl terminate "$U" $BID 2>/dev/null || true
-    xcrun simctl launch "$U" $BID -AppleLanguages "(fr)" -AppleLocale fr_FR -shot "$S" >/dev/null
-    # Une image presque vide pèse très peu : l'app n'a pas fini de s'ouvrir.
-    for ESSAI in 1 2 3 4; do
-      sleep 9
-      xcrun simctl io "$U" screenshot "captures/$P-$S.png" >/dev/null 2>&1
-      [ "$(stat -f %z "captures/$P-$S.png")" -gt "$LEGER" ] && break
-    done
+    ouvrir "$U" "$S"
+    xcrun simctl io "$U" screenshot "captures/$P-$S.png" >/dev/null 2>&1
     echo "$P-$S"
   done
 }
+# Ouvre un écran et attend que l'app dise qu'il est en place (Shot.report).
+ouvrir() {
+  local PRET; PRET="$(xcrun simctl get_app_container "$1" $BID data)/Documents/pret"
+  xcrun simctl terminate "$1" $BID 2>/dev/null || true
+  rm -f "$PRET"
+  xcrun simctl launch "$1" $BID -AppleLanguages "(fr)" -AppleLocale fr_FR -shot "$2" >/dev/null
+  local FIN=$((SECONDS + 240))
+  until [ -e "$PRET" ]; do
+    [ $SECONDS -lt $FIN ] || { echo "« $2 » ne s'est jamais ouvert."; return 1; }
+    sleep 1
+  done
+}
 # La première ouverture est lente : on la laisse passer avant de photographier.
-prepare() { xcrun simctl install "$1" "$APP"; xcrun simctl launch "$1" $BID -AppleLanguages "(fr)" -shot accueil >/dev/null; sleep 60; }
+prepare() { xcrun simctl install "$1" "$APP"; ouvrir "$1" accueil; }
 
-LEGER=100000
 case $SERIE in
   clair)
     U=$(simulateur pro); prepare "$U"
@@ -38,16 +43,10 @@ case $SERIE in
     shoot "$U" grand accueil paye versement loyer revision paywall ;;
   film)
     U=$(simulateur pro); prepare "$U"
-    # La démonstration se joue 12 fois plus lentement, on la photographie en rafale. Le nom porte l'heure de la photo.
-    mkdir -p captures/film
-    xcrun simctl terminate "$U" $BID 2>/dev/null || true
-    xcrun simctl launch "$U" $BID -AppleLanguages "(fr)" -AppleLocale fr_FR -shot demo >/dev/null
-    FIN=$((SECONDS + 80))
-    while [ $SECONDS -lt $FIN ]; do
-      xcrun simctl io "$U" screenshot --type=jpeg "captures/film/$(perl -MTime::HiRes=time -e 'printf "%d", time*1000').jpg" >/dev/null 2>&1 || true
-    done
+    # La démonstration se joue 12 fois plus lentement, et l'app se photographie elle-même (Shot.film).
+    ouvrir "$U" demo
+    cp -R "$(xcrun simctl get_app_container "$U" $BID data)/Documents/film" captures/film
     xcrun simctl shutdown "$U"
-    LEGER=60000
     U=$(simulateur se); prepare "$U"
     shoot "$U" petit accueil paye versement loyer paywall ;;
   *) echo "série inconnue : $SERIE"; exit 2 ;;

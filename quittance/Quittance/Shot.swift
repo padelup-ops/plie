@@ -3,6 +3,7 @@ import Foundation
 import QuittanceData
 import QuittanceEngine
 import SwiftData
+import UIKit
 
 /// Les écrans des captures : l'app lancée avec `-shot accueil` s'ouvre sur cet écran, avec un bail inventé et une date figée.
 /// Rien n'est enregistré, et rien de ceci n'est dans la version publiée.
@@ -61,6 +62,49 @@ enum Shot: String {
     private func pay(_ lease: Lease, _ month: RentPeriod, _ amount: Money?, on day: Day) {
         try? lease.receive(amount, on: day, for: month)
         _ = try? lease.issueDocument(for: month, on: day)
+    }
+
+    private var opensSheet: Bool { [.versement, .document, .reglages, .bail, .revision, .paywall].contains(self) }
+
+    @MainActor
+    private static var window: UIWindow? {
+        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+    }
+
+    /// Dit au script de capture que l'écran est en place, avec un fichier `pret` dans Documents. Pour la démonstration, la filme.
+    @MainActor
+    func report() async {
+        if self == .demo { await film() }
+        for _ in 0..<200 {
+            try? await Task.sleep(for: .seconds(0.3))
+            guard let root = Shot.window?.rootViewController else { continue }
+            if !opensSheet { break }
+            if let sheet = root.presentedViewController, !sheet.isBeingPresented, sheet.transitionCoordinator == nil { break }
+        }
+        try? await Task.sleep(for: .seconds(3))
+        try? Data().write(to: .documentsDirectory.appending(path: "pret"))
+    }
+
+    /// L'app se photographie elle-même pendant que la démonstration se joue au ralenti : le nom de l'image est l'instant en millisecondes.
+    @MainActor
+    private func film() async {
+        let folder = URL.documentsDirectory.appending(path: "film")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 2
+        format.opaque = true
+        let start = ContinuousClock.now
+        while start.duration(to: .now) < .seconds(6 * Motion.pace) {
+            if let window = Shot.window {
+                let time = start.duration(to: .now)
+                let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
+                    window.drawHierarchy(in: window.bounds, afterScreenUpdates: false)
+                }
+                let name = String(format: "%06d.jpg", Int(time / .milliseconds(1)))
+                try? image.jpegData(compressionQuality: 0.85)?.write(to: folder.appending(path: name))
+            }
+            try? await Task.sleep(for: .seconds(0.05))
+        }
     }
 
     /// Un paraphe inventé.

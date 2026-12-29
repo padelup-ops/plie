@@ -170,11 +170,14 @@ private struct PlanCard: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(plan.period == .year ? "Annuel" : "Mensuel").font(.headline).foregroundStyle(Theme.ink)
-                    if let detail { Text(detail).font(.subheadline).foregroundStyle(Theme.softInk) }
+                    if plan.trialDays > 0 { Text("\(plan.trialDays) jours gratuits").font(.subheadline).foregroundStyle(Theme.softInk) }
                 }
             }
             if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
-            Text(plan.fullPrice).font(.plate(.title3)).foregroundStyle(Theme.ink)
+            VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 1) {
+                Text(plan.fullPrice).font(.plate(.title3)).foregroundStyle(Theme.ink)
+                if let monthly = plan.monthlyPrice { Text("soit \(monthly) par mois").font(.subheadline).foregroundStyle(Theme.softInk) }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
@@ -187,15 +190,6 @@ private struct PlanCard: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
-
-    private var detail: String? {
-        [plan.trialDays > 0 ? "\(plan.trialDays) jours gratuits" : nil, plan.monthlyPrice.map { "soit \($0) par mois" }]
-            .compactMap { $0 }.joined(separator: ", ").nilIfEmpty
-    }
-}
-
-private extension String {
-    var nilIfEmpty: String? { isEmpty ? nil : self }
 }
 
 /// Douze quittances signées, une par mois : ce qu'on obtient en un an.

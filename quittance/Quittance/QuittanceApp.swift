@@ -70,6 +70,9 @@ struct RootView: View {
         }
         .animation(.default, value: homes.isEmpty)
         .tint(Theme.accent)
+        #if DEBUG
+        .task { await Shot.requested?.report() }
+        #endif
     }
 
     private func delete(_ home: Home) {

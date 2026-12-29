@@ -57,6 +57,19 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(lease.documents.count, 1)
     }
 
+    /// Le compteur gratuit reconnaît un mois de bail, même relu plus tard, et ne le confond avec aucun autre.
+    func testQuotaKeyNamesOneMonthOfOneLease() throws {
+        let lease = try makeLease()
+        let key = lease.quotaKey(for: december)
+        XCTAssertEqual(try reloaded().quotaKey(for: december), key)
+        XCTAssertNotEqual(lease.quotaKey(for: november), key)
+        XCTAssertEqual(lease.quotaKey(for: try XCTUnwrap(december.limited(from: day("2026-12-10"), to: nil))), key, "un mois entamé reste le même mois")
+        let other = Lease(
+            tenants: ["Camille Martin"], start: day("2025-07-20"), trackedFrom: day("2026-10-01"), rent: Money(euros: 600), charges: .zero,
+            chargesKind: .provision, dueDay: 5)
+        XCTAssertNotEqual(other.quotaKey(for: december), key)
+    }
+
     func testPartialThenPaid() throws {
         let lease = try makeLease()
         try lease.receive(Money(euros: 300), on: day("2026-12-05"), for: december)

@@ -22,11 +22,13 @@ struct FieldDivider: View {
 /// Un nom et sa valeur : côte à côte, ou l'un sous l'autre quand le texte est très grand.
 struct FormRow<Value: View>: View {
     let title: String
+    let hidesLabels: Bool
     let value: Value
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    init(_ title: String, @ViewBuilder value: () -> Value) {
+    init(_ title: String, hidesLabels: Bool = true, @ViewBuilder value: () -> Value) {
         self.title = title
+        self.hidesLabels = hidesLabels
         self.value = value()
     }
 
@@ -37,10 +39,47 @@ struct FormRow<Value: View>: View {
             // La valeur porte déjà ce nom pour VoiceOver.
             Text(title).foregroundStyle(Theme.ink).accessibilityHidden(true)
             if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
-            value.labelsHidden()
+            if hidesLabels { value.labelsHidden() } else { value }
         }
         .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
         .padding(.vertical, 6)
+    }
+}
+
+/// Un choix dans un menu. Le bouton de menu d'iOS coupe les très gros caractères ; celui-ci passe à la ligne.
+struct ChoiceRow<Option: Hashable>: View {
+    let title: String
+    @Binding var selection: Option
+    let options: [Option]
+    let text: (Option) -> String
+
+    init(_ title: String, selection: Binding<Option>, options: [Option], text: @escaping (Option) -> String) {
+        self.title = title
+        _selection = selection
+        self.options = options
+        self.text = text
+    }
+
+    var body: some View {
+        FormRow(title, hidesLabels: false) {
+            Menu {
+                Picker(title, selection: $selection) {
+                    ForEach(options, id: \.self) { Text(text($0)).tag($0) }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } label: {
+                HStack(spacing: 6) {
+                    Text(text(selection)).multilineTextAlignment(.leading)
+                    Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold))
+                }
+                .foregroundStyle(Theme.accent)
+                .frame(minHeight: 36)
+                .contentShape(.rect)
+            }
+            .accessibilityLabel(title)
+            .accessibilityValue(text(selection))
+        }
     }
 }
 
@@ -213,17 +252,13 @@ struct LeaseFields: View {
         FieldGroup {
             FormRow("Début du bail") { DatePicker("Début du bail", selection: $draft.start, displayedComponents: .date) }
             FieldDivider()
-            FormRow("Loyer attendu le") {
-                Picker("Loyer attendu le", selection: $draft.dueDay) {
-                    ForEach(1...31, id: \.self) { Text($0 == 1 ? "1er du mois" : "\($0) du mois").tag($0) }
-                }
-            }
+            ChoiceRow("Loyer attendu le", selection: $draft.dueDay, options: Array(1...31)) { $0 == 1 ? "1er du mois" : "\($0) du mois" }
             FieldDivider()
-            FormRow("Type de bail") {
-                Picker("Type de bail", selection: $draft.years) {
-                    Text("Vide, 3 ans").tag(3)
-                    Text("Meublé, 1 an").tag(1)
-                    Text("Société, 6 ans").tag(6)
+            ChoiceRow("Type de bail", selection: $draft.years, options: [3, 1, 6]) { years in
+                switch years {
+                case 1: return "Meublé, 1 an"
+                case 6: return "Société, 6 ans"
+                default: return "Vide, 3 ans"
                 }
             }
         }

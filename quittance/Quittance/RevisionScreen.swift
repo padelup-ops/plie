@@ -7,7 +7,6 @@ struct RevisionScreen: View {
     let lease: Lease
     let home: Home
 
-    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var usesManual = false
     @State private var manualNew = ""
     @State private var manualOld = ""
@@ -70,20 +69,14 @@ struct RevisionScreen: View {
                             displayedComponents: .date)
                     }
                     FieldDivider()
-                    FormRow("Trimestre IRL") {
-                        Picker("Trimestre IRL", selection: .init(get: { lease.referenceQuarter }, set: { lease.referenceQuarter = $0 })) {
-                            ForEach(quarters, id: \.self) { Text($0.text).tag(Optional($0)) }
-                        }
-                        .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
-                    }
+                    ChoiceRow(
+                        "Trimestre IRL", selection: .init(get: { lease.referenceQuarter }, set: { lease.referenceQuarter = $0 }),
+                        options: quarters.map(Optional.some)) { $0?.text ?? "À choisir" }
                 }
                 FieldDivider()
-                FormRow("Classe énergie (DPE)") {
-                    Picker("Classe énergie (DPE)", selection: .init(get: { home.energyClass }, set: { home.energyClass = $0 })) {
-                        Text("Non précisée").tag(EnergyClass?.none)
-                        ForEach(EnergyClass.allCases, id: \.self) { Text($0.rawValue).tag(Optional($0)) }
-                    }
-                }
+                ChoiceRow(
+                    "Classe énergie (DPE)", selection: .init(get: { home.energyClass }, set: { home.energyClass = $0 }),
+                    options: [nil] + EnergyClass.allCases.map(Optional.some)) { $0?.rawValue ?? "Non précisée" }
             }
             if lease.hasRevisionClause {
                 Text("La date et le trimestre sont écrits dans le bail. Sinon, gardez le début du bail et le dernier indice publié à la signature.")
@@ -202,11 +195,9 @@ struct RevisionScreen: View {
                     index(outlook.oldQuarter, revision.oldIndex)
                 }
                 FieldDivider()
-                FormRow("À partir du loyer de") {
-                    Picker("À partir du loyer de", selection: .init(get: { effective ?? months(outlook)[0] }, set: { effective = $0 })) {
-                        ForEach(months(outlook), id: \.self) { Text($0.monthText).tag($0) }
-                    }
-                }
+                ChoiceRow(
+                    "À partir du loyer de", selection: .init(get: { effective ?? months(outlook)[0] }, set: { effective = $0 }),
+                    options: months(outlook)) { $0.monthText }
             }
             if isPublished(outlook) {
                 Button(usesManual ? "Reprendre les indices de l’Insee" : "Saisir les indices à la main") { withAnimation { usesManual.toggle() } }
