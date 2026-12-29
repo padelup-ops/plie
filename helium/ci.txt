@@ -4,12 +4,12 @@
 # écran : capturé seulement en anglais. vol@48 : l'image figée 0,48 s après le geste. closed / open : les écrans capturés
 # iPhone Duo fermé, puis ouvert ; ipad : sur l'iPad 13 pouces ; fold : ceux où l'on plie puis déplie le Duo.
 # film : les langues où l'on filme les écrans de `films`, qui se déroulent seuls (vide : aucun film).
-devices=iphone duo ipad
+devices=ipad duo iphone
 langs=fr
-closed=accueil ouverture@95 detail-gelule vide accueil+en ouverture@95+en
-open=accueil ouverture@95 report accueil+en report+en
-ipad=accueil vol@48 ouverture@95 report accueil+en vol@48+en ouverture@95+en report+en vide
-iphone=accueil vol@48 ouverture@95 detail report jour vide accueil+en vol@48+en ouverture@95+en report+en jour+en
-fold=detail-gelule detail-pli accueil
+closed=detail-gelule ouverture@95 ouverture@95+en
+open=report
+ipad=accueil ouverture@95 ouverture@95+en detail
+iphone=detail ouverture@160 ouverture@95
+fold=detail-gelule
 film=
 films=film

@@ -139,6 +139,13 @@ struct Picture {
     var slide = 0.0
     var open = 0.0
     var sprites: [Sprite] = []
+    /// Les billes visibles et ce qu'elles représentent déjà. Tout ce qui bouge doit passer par ici : SwiftUI ne redessine
+    /// un Canvas ou une liste que si les valeurs qu'on lui donne ont changé.
+    var beads: [Spot] = []
+    var beadRadius = 5.7
+    var percents: [Double] = []
+
+    struct Spot: Equatable { var column: Int; var x: Double; var y: Double }
 }
 
 @Observable
@@ -169,6 +176,8 @@ final class Stage {
     /// Pour les captures : le temps qui reste avant que la scène se fige.
     @ObservationIgnored var budget: Double?
     @ObservationIgnored private(set) var frames = 0
+    /// Pour les captures : les billes réellement dessinées à l'écran la dernière fois.
+    @ObservationIgnored var drawn = 0
     @ObservationIgnored private var open = Spring(0, stiffness: 95, damping: 17)
     @ObservationIgnored private var crack = Spring(0, stiffness: 160, damping: 20)
     @ObservationIgnored private var slide = Spring(0, stiffness: 150, damping: 21)
@@ -549,7 +558,7 @@ final class Stage {
 
     /// Pour les captures : où en est la scène.
     var state: String {
-        "images \(frames), écran \(screen), éveillée \(awake), sachet \(Int(geo.pouch.width))×\(Int(geo.pouch.height)), ouverture \(String(format: "%.2f", open.value)), fissure \(String(format: "%.2f", crack.value)), billes \(beads.columns.map(\.landed))/\(beads.columns.map(\.total))"
+        "images \(frames), écran \(screen), éveillée \(awake), sachet \(Int(geo.pouch.width))×\(Int(geo.pouch.height)), ouverture \(String(format: "%.2f", open.value)), fissure \(String(format: "%.2f", crack.value)), billes \(beads.columns.map(\.landed))/\(beads.columns.map(\.total)), dessinées \(drawn)"
     }
 
     private func pour() {
@@ -622,6 +631,12 @@ final class Stage {
                                         pos: CGPoint(x: m(h.pos.x, geo.hero.x), y: m(h.pos.y, geo.hero.y)), radius: mix(h.R, big, o),
                                         axes: Axes(turn * smooth(0.02, 0.98, o), 0, mix(from, heroAngle(shape), o)), open: max(0, crack.value)))
             }
+        }
+
+        if detail != nil {
+            s.beadRadius = beads.radius
+            s.beads = beads.beads.filter { $0.state == 1 || $0.state == 2 }.map { Picture.Spot(column: $0.column, x: $0.pos.x, y: $0.pos.y) }
+            s.percents = beads.columns.indices.map { beads.percent($0) }
         }
 
         for f in flights {

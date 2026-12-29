@@ -90,7 +90,7 @@ struct HomeView: View {
                     .opacity(1 - smooth(0.02, 0.28, s.open))
                 }
                 if stage.detail != nil {
-                    beads
+                    beads(s.beads, s.beadRadius * 1.08)
                     pouch(s, gloss: true).opacity(smooth(0.5, 1, s.open))
                     lines(s, parts)
                     rows(geo, s, parts)
@@ -127,13 +127,13 @@ struct HomeView: View {
                 .image(Image("Folds"))))
     }
 
-    private var beads: some View {
+    private func beads(_ spots: [Picture.Spot], _ r: Double) -> some View {
         Canvas { context, _ in
             let images = BeadLook.images.map { context.resolve(Image(uiImage: $0)) }
-            let r = stage.beads.radius * 1.08
-            for b in stage.beads.beads where b.state == 1 || b.state == 2 {
-                context.draw(images[b.column % images.count], in: CGRect(x: b.pos.x - r, y: b.pos.y - r, width: 2 * r, height: 2 * r))
+            for b in spots {
+                context.draw(images[b.column % images.count], in: CGRect(x: b.x - r, y: b.y - r, width: 2 * r, height: 2 * r))
             }
+            stage.drawn = spots.count
         }
         .frame(width: size.width, height: size.height)
         .allowsHitTesting(false)
@@ -161,16 +161,23 @@ struct HomeView: View {
         .opacity(smooth(0.86, 1, s.open))
     }
 
+    /// Une ligne de la composition, avec le pourcentage du moment.
+    private struct Row: Identifiable, Equatable { var id: Int; var name: String; var amount: String; var percent: String? }
+
     private func rows(_ geo: Geo, _ s: Picture, _ c: Composition) -> some View {
-        VStack(spacing: 0) {
-            ForEach(0..<c.parts.count, id: \.self) { i in
+        let list = c.parts.indices.map { i in
+            Row(id: i, name: c.parts[i].name, amount: c.parts[i].amount,
+                percent: c.parts[i].percent == nil ? nil : Show.percent(s.percents.count == c.parts.count ? s.percents[i] : 0))
+        }
+        return VStack(spacing: 0) {
+            ForEach(list) { row in
                 HStack(spacing: 10) {
-                    BeadDot(index: i, size: 12.5)
-                    Text(c.parts[i].name).foregroundStyle(Look.ink)
+                    BeadDot(index: row.id, size: 12.5)
+                    Text(row.name).foregroundStyle(Look.ink)
                     Spacer(minLength: 8)
-                    Text(c.parts[i].amount).foregroundStyle(Look.grey)
-                    if c.parts[i].percent != nil {
-                        Text(Show.percent(stage.beads.columns.count == c.parts.count ? stage.beads.percent(i) : 0))
+                    Text(row.amount).foregroundStyle(Look.grey)
+                    if let percent = row.percent {
+                        Text(percent)
                             .fontWeight(.medium).monospacedDigit().foregroundStyle(Look.ink)
                             .frame(minWidth: 52, alignment: .trailing)
                     }
@@ -178,7 +185,7 @@ struct HomeView: View {
                 .font(.system(size: 17)).tracking(-0.2)
                 .lineLimit(1).minimumScaleFactor(0.75)
                 .frame(height: geo.rowH - 1)
-                if i < c.parts.count - 1 { Rectangle().fill(Look.hair).frame(height: 1).padding(.leading, 23) }
+                if row.id < list.count - 1 { Rectangle().fill(Look.hair).frame(height: 1).padding(.leading, 23) }
             }
         }
         .frame(width: stage.sachets.width)

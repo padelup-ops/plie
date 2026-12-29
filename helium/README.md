@@ -1,6 +1,6 @@
 # Hélium
 
-Le suivi des traitements, un sachet par jour. App iPhone (iOS 17), en français et en anglais. Sans compte ni serveur.
+Le suivi des traitements, un sachet par jour. App iPhone, iPhone Duo et iPad (iOS 17), en français et en anglais. Sans compte ni serveur.
 
 - La prochaine prise est dans la poche du sachet : on la maintient, elle sort, l'anneau du jour avance.
 - Un appui court ouvre la pilule : ses composants remplissent leurs sachets (part des apports de référence des étiquettes).
