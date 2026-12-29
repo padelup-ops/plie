@@ -25,7 +25,10 @@ def call(method, path, body=None):
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as error:
         try:
-            detail = " / ".join(e.get("detail", "") for e in json.loads(error.read())["errors"])
+            errors = json.loads(error.read())["errors"]
+            # Apple range souvent la vraie raison dans les erreurs associées.
+            errors += [one for e in errors for some in ((e.get("meta") or {}).get("associatedErrors") or {}).values() for one in some]
+            detail = " / ".join(f"{e.get('code')} : {e.get('detail')}" for e in errors)
         except (ValueError, KeyError):
             detail = ""
         return {"error": error.code, "detail": detail}

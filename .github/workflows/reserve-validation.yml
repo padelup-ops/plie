@@ -1,0 +1,31 @@
+# RÉSERVE : contrôle la fiche, puis envoie la version à la validation d'Apple avec ses abonnements (reserve/tools/validation.py).
+# Se lance quand reserve/store/validation.json change. "envoyer": false relit seulement ; "envoyer": true envoie.
+name: Réserve - validation
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "reserve/store/validation.json"
+  workflow_dispatch:
+
+concurrency:
+  group: reserve-validation
+
+permissions:
+  contents: read
+
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: reserve
+      - run: python3 -m pip install --quiet pyjwt cryptography
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: python3 -u reserve/tools/validation.py
