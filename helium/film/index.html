@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hélium: the film</title>
+<style>body { margin: 0; background: #1a1a1a; } canvas { height: 100vh; display: block; margin: 0 auto; }</style>
+</head>
+<body>
+<canvas id="film"></canvas>
+<script type="module">
+  // Rendu image par image (film/build.sh). Ouverte dans un navigateur, servie en local, la page montre l'image ?t=<secondes>.
+  import { canvas, FPS, FRAMES, CUTS, ready, draw, drops } from './film.js';
+  window.cinetic = { canvas, fps: FPS, frames: FRAMES, cuts: CUTS, ready, draw };
+  window.drops = drops;
+  await ready;
+  const q = new URLSearchParams(location.search);
+  if (q.get('only') !== 'dots') draw(Math.round(Number(q.get('t') || 0) * FPS));
+</script>
+</body>
+</html>
