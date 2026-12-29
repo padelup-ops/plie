@@ -10,11 +10,15 @@ import SwiftData
 ///     -essai suite      rouvre ce même stockage
 ///     -pro              fait comme si l'abonnement était pris
 ///     -rappels          demande vraiment l'autorisation des notifications
+///     -lent             laisse chaque résultat plus longtemps à l'écran : un Mac chargé met parfois plus de 3 s à le lire
 enum Demo {
     #if DEBUG
     static let screen: String? = value(after: "-shot")
+    static let readingTime: Duration = ProcessInfo.processInfo.arguments.contains("-lent") ? .seconds(12) : .seconds(3)
     #else
     static let screen: String? = nil
+    /// Le temps de lire un résultat avant que l'app enchaîne.
+    static let readingTime: Duration = .seconds(3)
     #endif
 
     static var opensEditor: Bool { screen?.hasPrefix("saisie") ?? false }

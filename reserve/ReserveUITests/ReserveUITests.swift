@@ -71,22 +71,23 @@ final class ReserveUITests: XCTestCase {
 
     /// La promesse du produit, de bout en bout : saisir 1 000 €, lire 258 € et 742 €, retrouver, modifier, supprimer.
     func testDuPremierLancementALaSuppression() {
-        launch("neuf")
+        launch("neuf", "-lent")
         onboardAsConsultant()
 
         add("1000", label: "Logo")
         XCTAssertEqual(label(any("promesse")), "Sur ces 1 000 €, mets 258 € de côté, il te reste 742 € vraiment à toi.")
         app.buttons["enregistrer"].tap()
-        XCTAssertTrue(any("confirmation").waitForExistence(timeout: 3))
+        XCTAssertTrue(any("confirmation").waitForExistence(timeout: 5))
         keepScreenshot("confirmation")
         XCTAssertEqual(label(any("mettre-de-cote")), "À mettre de côté ce mois-ci : 258 €")
         XCTAssertTrue(label(any("vraiment-a-toi")).hasPrefix("Vraiment à toi : 742 €"))
 
         // L'abonnement s'ouvre après ce premier calcul, une seule fois.
-        XCTAssertTrue(any("abonnement").waitForExistence(timeout: 15))
+        XCTAssertTrue(any("abonnement").waitForExistence(timeout: 20))
         XCTAssertEqual(label(any("abonnement")), "Ton premier calcul est fait")
         app.buttons["Fermer"].tap()
         XCTAssertTrue(any("abonnement").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(any("confirmation").waitForNonExistence(timeout: 10), "la confirmation s'efface toute seule")
 
         // Les données et le profil survivent à la fermeture de l'app.
         app.terminate()

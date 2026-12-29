@@ -138,7 +138,7 @@ struct HomeView: View {
                 try? await Task.sleep(for: .seconds(0.8))
                 guard !Task.isCancelled else { return }
                 AccessibilityNotification.Announcement("Encaissement ajouté, \(Fmt.euros(added.setAside)) à mettre de côté").post()
-                try? await Task.sleep(for: .seconds(2.2))
+                try? await Task.sleep(for: Demo.readingTime - .seconds(0.8))
                 guard !Task.isCancelled else { return }
                 withAnimation(reduceMotion ? nil : .snappy) { self.added = nil }
             }

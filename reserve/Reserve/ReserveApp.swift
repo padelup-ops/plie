@@ -115,7 +115,7 @@ struct MainView: View {
     private func offerOnce() async {
         guard preferences.hasCalculated, !preferences.hasSeenOffer else { return }
         Task { await store.load() }   // les prix sont prêts quand l'écran s'ouvre
-        try? await Task.sleep(for: .seconds(3))
+        try? await Task.sleep(for: Demo.readingTime)
         guard !Task.isCancelled, !preferences.hasSeenOffer, !store.isPro else { return }
         paywall = .firstCalculation
     }
