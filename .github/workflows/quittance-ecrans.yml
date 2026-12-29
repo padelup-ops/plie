@@ -1,5 +1,5 @@
 # QUITTANCE (dossier quittance) : compile l'app pour le simulateur, capture ses écrans (clair, sombre, très gros texte, petit
-# iPhone), filme le geste « loyer reçu », essaie les achats avec la boutique de test, et essaie l'app au doigt, du premier
+# iPhone, iPhone Duo), filme le geste « loyer reçu », essaie les achats avec la boutique de test, et essaie l'app au doigt, du premier
 # lancement à la quittance. Ne touche ni à la signature ni à App Store Connect. Tout se télécharge en bas de la page du flux.
 # Le bail montré est inventé (Shot.swift).
 name: Quittance - écrans
@@ -22,10 +22,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Des Mac Intel : ceux à puce Apple sont souvent tous pris, et GitHub abandonne au bout de 15 minutes.
+  # Les Mac « xcode-27 » du dépôt : le même Xcode que la version envoyée à Apple (quittance-testflight.yml).
   # On compile une fois ; les captures et les essais se partagent ensuite l'app compilée, chacun sur son Mac.
   compiler:
-    runs-on: macos-26-intel
+    runs-on: xcode-27
     timeout-minutes: 45
     permissions:
       contents: read
@@ -33,8 +33,7 @@ jobs:
       - uses: actions/checkout@v5
       - name: Générer et compiler
         run: |
-          xcodebuild -version
-          command -v xcodegen >/dev/null || brew install xcodegen >/dev/null 2>&1
+          quittance/tools/xcode.sh
           mkdir -p captures
           cd quittance && xcodegen generate && cd ..
           set -o pipefail
@@ -58,14 +57,14 @@ jobs:
 
   captures:
     needs: compiler
-    runs-on: macos-26-intel
+    runs-on: xcode-27
     timeout-minutes: 60
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
-        serie: [clair, sombre, film]
+        serie: [clair, sombre, film, duo]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
@@ -73,7 +72,7 @@ jobs:
           name: quittance-app
       - name: Photographier
         timeout-minutes: 50
-        run: tar -xzf app.tgz && quittance/tools/captures.sh ${{ matrix.serie }}
+        run: quittance/tools/xcode.sh && tar -xzf app.tgz && quittance/tools/captures.sh ${{ matrix.serie }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -83,7 +82,7 @@ jobs:
 
   essais:
     needs: compiler
-    runs-on: macos-26-intel
+    runs-on: xcode-27
     timeout-minutes: 60
     permissions:
       contents: read
@@ -102,6 +101,7 @@ jobs:
         timeout-minutes: 50
         run: |
           set -o pipefail
+          quittance/tools/xcode.sh
           mkdir -p captures && tar -xzf app.tgz
           source quittance/tools/simulateur.sh
           APP=$(find build -name Quittance.app -path "*iphonesimulator*" | head -1)

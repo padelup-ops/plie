@@ -11,6 +11,8 @@ Identifiant : `com.padelup.quittance`.
 cd quittance && xcodegen generate && open Quittance.xcodeproj
 ```
 
+Xcode 27.1 ou plus récent : Apple exige le SDK iOS 27 à partir d'avril 2027. Sur GitHub, `tools/xcode.sh` le choisit.
+
 | Fichier de `Quittance/` | Contenu |
 |---|---|
 | `HomeScreen` | Le mois, le geste « loyer reçu », le document qui sort de la fente, le carnet des mois. |
@@ -25,7 +27,7 @@ cd quittance && xcodegen generate && open Quittance.xcodeproj
 | `Shot` | Le bail inventé des captures (`-shot accueil`), absent de la version publiée. |
 
 Le flux **Quittance - écrans** compile l'app, capture chaque écran (clair, sombre, très gros texte, petit
-iPhone) et filme le geste (`tools/captures.sh`). Il essaie aussi les achats (`QuittanceTests`), et l'app au doigt, du premier
+iPhone, iPhone Duo) et filme le geste (`tools/captures.sh`). Il essaie aussi les achats (`QuittanceTests`), et l'app au doigt, du premier
 lancement à la quittance (`QuittanceUITests`).
 L'icône se redessine avec `tools/icon.mjs`.
 

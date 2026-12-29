@@ -212,17 +212,17 @@ for group in rows(f"/v1/apps/{app}/subscriptionGroups?limit=10"):
             done(label, upload("subscriptionAppStoreReviewScreenshots", os.path.join(STORE, "abonnement.png"), {
                 "subscription": {"data": {"type": "subscriptions", "id": s["id"]}}}))
 
-# La version à vérifier : la dernière qu'Apple a fini de traiter.
-if one(f"/v1/appStoreVersions/{vid}/build"):
-    print("gardé  version de l'app déjà choisie")
+# La version à vérifier : la dernière qu'Apple a fini de traiter. Elles viennent toutes du flux TestFlight, la nouvelle remplace l'ancienne.
+chosen = one(f"/v1/appStoreVersions/{vid}/build")
+builds = rows(f"/v1/builds?filter[app]={app}&filter[preReleaseVersion.version]={version['attributes']['versionString']}"
+              "&filter[processingState]=VALID&filter[expired]=false&sort=-uploadedDate&limit=1")
+if not builds:
+    print("       aucune version prête chez Apple pour l'instant")
+elif chosen and chosen["id"] == builds[0]["id"]:
+    print("gardé  version de l'app : build " + builds[0]["attributes"]["version"])
 else:
-    builds = rows(f"/v1/builds?filter[app]={app}&filter[preReleaseVersion.version]={version['attributes']['versionString']}"
-                  "&filter[processingState]=VALID&filter[expired]=false&sort=-uploadedDate&limit=1")
-    if not builds:
-        print("       aucune version prête chez Apple pour l'instant")
-    else:
-        done("version choisie : build " + builds[0]["attributes"]["version"],
-             call("PATCH", f"/v1/appStoreVersions/{vid}/relationships/build", {"data": {"type": "builds", "id": builds[0]["id"]}}))
+    done("version choisie : build " + builds[0]["attributes"]["version"],
+         call("PATCH", f"/v1/appStoreVersions/{vid}/relationships/build", {"data": {"type": "builds", "id": builds[0]["id"]}}))
 
 print("\nÀ REVOIR :" if problems else "\nComplété.", ", ".join(problems))
 sys.exit(1 if problems else 0)

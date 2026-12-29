@@ -1,5 +1,5 @@
 #!/bin/bash
-# Photographie les écrans de Quittance sur un simulateur : captures.sh <clair|sombre|film> [dossier de l'app compilée]
+# Photographie les écrans de Quittance sur un simulateur : captures.sh <clair|sombre|film|duo> [dossier de l'app compilée]
 # S'utilise sur un Mac. Les images vont dans « captures/ ».
 set -eo pipefail
 SERIE=$1; BID=com.padelup.quittance
@@ -51,6 +51,14 @@ case $SERIE in
     xcrun simctl shutdown "$U"
     U=$(simulateur se); prepare "$U"
     shoot "$U" petit accueil paye versement loyer paywall ;;
+  duo)
+    # L'iPhone Duo : iOS donne à l'app tout l'écran intérieur, dans n'importe quel sens. 0 est l'écran intérieur, 1 l'extérieur.
+    U=$(simulateur duo); prepare "$U"
+    for S in accueil paye versement document revision paywall reglages loyer signature; do
+      ouvrir "$U" "$S"
+      for E in 0 1; do xcrun simctl io "$U" screenshot --display=$E "captures/duo-$S-$E.png" >/dev/null 2>&1 || echo "écran $E muet"; done
+      echo "duo-$S"
+    done ;;
   *) echo "série inconnue : $SERIE"; exit 2 ;;
 esac
 

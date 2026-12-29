@@ -14,7 +14,7 @@ concurrency:
   group: quittance-testflight
 
 jobs:
-  # Le groupe de testeurs. À part : sur un Mac Intel, installer ce qu'il faut à Python prend cinq minutes.
+  # Le groupe de testeurs. À part : il n'a pas besoin d'un Mac.
   testeurs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -30,7 +30,7 @@ jobs:
 
   envoyer:
     # Le même Mac et le même Xcode que les essais (quittance-ecrans.yml).
-    runs-on: macos-26-intel
+    runs-on: xcode-27
     timeout-minutes: 75
     permissions:
       contents: read
@@ -51,8 +51,7 @@ jobs:
       # Archive sans signature : aucun certificat de développement n'est créé à chaque envoi.
       - name: Archiver
         run: |
-          xcodebuild -version
-          command -v xcodegen >/dev/null || brew install xcodegen >/dev/null 2>&1
+          quittance/tools/xcode.sh
           cd quittance && xcodegen generate && cd ..
           set -o pipefail
           xcodebuild archive -project quittance/Quittance.xcodeproj -scheme Quittance -configuration Release \
@@ -64,6 +63,7 @@ jobs:
           APP="$RUNNER_TEMP/Quittance.xcarchive/Products/Applications/Quittance.app"
           ls "$APP"; /usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" -c "Print CFBundleVersion" -c "Print DTSDKName" "$APP/Info.plist"
           test -f "$APP/PrivacyInfo.xcprivacy"
+          /usr/libexec/PlistBuddy -c "Print DTSDKName" "$APP/Info.plist" | grep -q "^iphoneos27"
 
       - name: Signer et envoyer sur TestFlight
         run: |

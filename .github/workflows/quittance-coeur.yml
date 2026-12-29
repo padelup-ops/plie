@@ -18,15 +18,14 @@ concurrency:
 
 jobs:
   coeur:
-    # Un Mac Intel, comme les écrans : ceux à puce Apple sont souvent tous pris, et GitHub abandonne au bout de 15 minutes.
-    runs-on: macos-26-intel
+    runs-on: xcode-27
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v5
       - name: Versions
-        run: sw_vers && xcodebuild -version && swift --version
+        run: sw_vers && quittance/tools/xcode.sh && swift --version
       - name: Tests
         run: cd quittance/QuittanceKit && QUITTANCE_EXEMPLES="$RUNNER_TEMP/exemples" swift test
       - name: Garder les PDF d'exemple
