@@ -11,7 +11,7 @@ on:
       - "quittance/**"
       - "!quittance/README.md"
       - "!quittance/site/**"
-      - "!quittance/tools/links.py"
+      - "!quittance/tools/*.py"
       - ".github/workflows/quittance-ecrans.yml"
   workflow_dispatch:
 
