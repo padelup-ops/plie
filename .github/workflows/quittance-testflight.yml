@@ -1,0 +1,80 @@
+# QUITTANCE (dossier quittance) : compile la version finale, la signe et l'envoie sur TestFlight.
+# Ne part que si l'on change quittance/store/envoi.txt : une version se décide, elle ne suit pas chaque modification du code.
+# Ne soumet rien à la vérification d'Apple.
+name: Quittance - TestFlight
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "quittance/store/envoi.txt"
+  workflow_dispatch:
+
+concurrency:
+  group: quittance-testflight
+
+jobs:
+  envoyer:
+    # Le même Mac et le même Xcode que les essais (quittance-ecrans.yml).
+    runs-on: macos-26-intel
+    timeout-minutes: 75
+    permissions:
+      contents: read
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Préparer la clé et les testeurs
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s\n' "$ASC_PRIVATE_KEY" > "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
+          python3 -m venv "$RUNNER_TEMP/py" && "$RUNNER_TEMP/py/bin/pip" install --quiet pyjwt cryptography
+          "$RUNNER_TEMP/py/bin/python" quittance/tools/testeurs.py
+
+      # Archive sans signature : aucun certificat de développement n'est créé à chaque envoi.
+      - name: Archiver
+        run: |
+          xcodebuild -version
+          command -v xcodegen >/dev/null || brew install xcodegen >/dev/null 2>&1
+          cd quittance && xcodegen generate && cd ..
+          set -o pipefail
+          xcodebuild archive -project quittance/Quittance.xcodeproj -scheme Quittance -configuration Release \
+            -destination "generic/platform=iOS" -archivePath "$RUNNER_TEMP/Quittance.xcarchive" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" 2>&1 \
+            | tee archive.log | grep -E "error:|warning: .*Quittance/|ARCHIVE (SUCCEEDED|FAILED)" || true
+          grep -q "ARCHIVE SUCCEEDED" archive.log
+          APP="$RUNNER_TEMP/Quittance.xcarchive/Products/Applications/Quittance.app"
+          ls "$APP"; /usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" -c "Print CFBundleVersion" -c "Print DTSDKName" "$APP/Info.plist"
+          test -f "$APP/PrivacyInfo.xcprivacy"
+
+      - name: Signer et envoyer sur TestFlight
+        run: |
+          cat > "$RUNNER_TEMP/Envoi.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Quittance.xcarchive" -exportPath "$RUNNER_TEMP/envoi" \
+            -exportOptionsPlist "$RUNNER_TEMP/Envoi.plist" -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" > export.log 2>&1 || true
+          grep -E "error:|EXPORT (SUCCEEDED|FAILED)|Upload succeeded|Uploaded" export.log | head -40
+          grep -qE "EXPORT SUCCEEDED|Upload succeeded" export.log
+          echo "::notice::Quittance 1.0 ($BUILD_NUMBER) envoyée. Elle apparaît dans TestFlight après 15 à 30 minutes."
+
+      - name: Effacer la clé
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"

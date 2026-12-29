@@ -185,7 +185,8 @@ struct HomeScreen: View {
             do {
                 try entry.lease.receive(on: today, for: entry.month)
                 issue(entry)
-                return true
+                if case .paid = entry.lease.settlement(for: entry.month) { return true }
+                return false
             } catch {
                 problem = message(for: error)
                 return false

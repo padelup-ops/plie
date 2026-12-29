@@ -33,7 +33,9 @@ prepare() { xcrun simctl install "$1" "$APP"; ouvrir "$1" accueil; }
 case $SERIE in
   clair)
     U=$(simulateur pro); prepare "$U"
-    shoot "$U" clair accueil paye recu aide versement document reglages bail revision paywall bienvenue logement loyer signature ;;
+    shoot "$U" clair accueil paye recu aide versement document reglages bail revision paywall bienvenue logement loyer signature
+    # Une seconde fois pour la fiche App Store : les notifications d'accueil d'iOS, vues une seule fois, sont passées.
+    shoot "$U" fiche accueil paye document versement revision paywall ;;
   sombre)
     U=$(simulateur pro); prepare "$U"
     xcrun simctl ui "$U" appearance dark
