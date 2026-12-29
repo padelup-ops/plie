@@ -157,14 +157,49 @@ final class ReserveUITests: XCTestCase {
         XCTAssertTrue(label(any("mettre-de-cote")).contains("ce mois-ci"), label(any("mettre-de-cote")))
     }
 
-    /// Le sixième encaissement du mois mène à l'abonnement ; une fois pris, il est noté sans rien retaper.
-    func testLimiteGratuitePuisAbonnement() throws {
+    /// Un App Store simulé, à créer avant de lancer l'app.
+    private func appStore() throws -> SKTestSession {
         let configuration = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "Reserve.storekit")
         let session = try SKTestSession(contentsOf: configuration)
         session.resetToDefaultState()
         session.disableDialogs = true
         session.clearTransactions()
+        return session
+    }
+
+    /// L'abonnement s'arrête : Pro se referme au retour dans l'app, et les encaissements restent.
+    /// Une période dure ici dix secondes.
+    func testFinDeLAbonnement() throws {
+        let session = try appStore()
+        session.timeRate = .oneRenewalEveryTenSeconds
+        defer { session.clearTransactions() }
+
+        launch("cinq")
+        app.tabBars.buttons["Réglages"].tap()
+        let discover = app.buttons["Découvrir Réserve Pro"], manage = app.buttons["Gérer mon abonnement"]
+        for _ in 0..<4 where !discover.isHittable { app.swipeUp() }
+        discover.tap()
+        let buy = app.buttons["abonner"]
+        XCTAssertTrue(buy.waitForExistence(timeout: 15))
+        buy.tap()
+        XCTAssertTrue(manage.waitForExistence(timeout: 20), "Pro est ouvert")
+
+        try session.disableAutoRenewForTransaction(identifier: XCTUnwrap(session.allTransactions().last).identifier)
+        for _ in 0..<8 where !discover.exists {
+            XCUIDevice.shared.press(.home)
+            Thread.sleep(forTimeInterval: 5)
+            app.activate()
+            _ = discover.waitForExistence(timeout: 3)
+        }
+        XCTAssertTrue(discover.exists, "Pro s'est refermé")
+        app.tabBars.buttons["Accueil"].tap()
+        XCTAssertTrue(label(any("vraiment-a-toi")).contains("sur 500 € encaissés"), label(any("vraiment-a-toi")))
+    }
+
+    /// Le sixième encaissement du mois mène à l'abonnement ; une fois pris, il est noté sans rien retaper.
+    func testLimiteGratuitePuisAbonnement() throws {
+        let session = try appStore()
         defer { session.clearTransactions() }
 
         launch("cinq")

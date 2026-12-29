@@ -3,6 +3,9 @@ import XCTest
 @testable import Reserve
 
 /// Les prix, l'achat, la fin et la restauration de l'abonnement, avec un App Store simulé (`Reserve.storekit`).
+///
+/// Juste après l'installation de l'app, le simulateur envoie le premier achat au vrai App Store, et l'essai reste bloqué.
+/// Il suffit d'avoir lancé `testPrixEtEssai` une fois avant ; la vérification GitHub le fait.
 @MainActor
 final class StoreTests: XCTestCase {
     private var session: SKTestSession!
@@ -54,10 +57,10 @@ final class StoreTests: XCTestCase {
         XCTAssertNil(monthly.trialDays, "pas d'essai sur le mensuel")
     }
 
-    /// Un essai arrêté avant la fin reste ouvert jusqu'au bout, puis Pro se referme. Un jour dure ici une seconde.
+    /// Un essai arrêté avant la fin reste ouvert jusqu'au bout, puis Pro se referme. Une période dure ici dix secondes.
     /// (`expireSubscription` n'est pas utilisé : dans le simulateur, l'ancienne date reste parfois en mémoire.)
     func testAchatPuisFinDeLAbonnement() async throws {
-        session.timeRate = .monthlyRenewalEveryThirtySeconds
+        session.timeRate = .oneRenewalEveryTenSeconds
         let store = await loadedStore()
         await store.buy(.yearly)
         XCTAssertNil(store.message)

@@ -18,7 +18,7 @@ struct ReceiptsBookPDF {
     private static let bottom = page.height - 64
     private static let padding: CGFloat = 6
     /// Date, libellé, paiement, montant : où commence chaque colonne, et sa largeur.
-    private static let columns: [(x: CGFloat, width: CGFloat)] = [(48, 70), (124, 238), (368, 76), (450, 97)]
+    private static let columns: [(x: CGFloat, width: CGFloat)] = [(48, 70), (124, 228), (368, 76), (450, 97)]
 
     private static let regular = UIFont.monospacedDigitSystemFont(ofSize: 10, weight: .regular)
     private static let bold = UIFont.monospacedDigitSystemFont(ofSize: 10, weight: .semibold)

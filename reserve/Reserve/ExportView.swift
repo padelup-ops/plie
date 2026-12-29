@@ -84,7 +84,7 @@ struct ExportView: View {
         .foregroundStyle(Color.primary)
         .contentShape(Rectangle())
         if let file {
-            ShareLink(item: file, preview: SharePreview(file.deletingPathExtension().lastPathComponent)) { label }
+            ShareLink(item: file) { label }
                 .accessibilityLabel("Partager en \(title)")
                 .accessibilityIdentifier("partager-\(title)")
         } else {

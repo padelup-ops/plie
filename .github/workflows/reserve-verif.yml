@@ -107,6 +107,11 @@ jobs:
         timeout-minutes: 10
         run: |
           set -o pipefail
+          # Au premier lancement après l'installation, le simulateur ne connaît pas encore l'App Store simulé : un essai sans
+          # achat le lui apprend. Tous les essais, celui-ci compris, passent ensuite.
+          xcodebuild test-without-building -project reserve/Reserve.xcodeproj -scheme Reserve -destination "id=$UDID" \
+            -derivedDataPath build -parallel-testing-enabled NO -only-testing:ReserveTests/StoreTests/testPrixEtEssai \
+            > sortie/premier-lancement.txt 2>&1 || true
           xcodebuild test-without-building -project reserve/Reserve.xcodeproj -scheme Reserve -destination "id=$UDID" \
             -derivedDataPath build -parallel-testing-enabled NO -only-testing:ReserveTests -resultBundlePath essais-abonnement.xcresult \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 60 2>&1 \
