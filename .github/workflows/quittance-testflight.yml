@@ -14,6 +14,20 @@ concurrency:
   group: quittance-testflight
 
 jobs:
+  # Le groupe de testeurs. À part : sur un Mac Intel, installer ce qu'il faut à Python prend cinq minutes.
+  testeurs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 -m pip install --quiet pyjwt cryptography && python3 quittance/tools/testeurs.py
+
   envoyer:
     # Le même Mac et le même Xcode que les essais (quittance-ecrans.yml).
     runs-on: macos-26-intel
@@ -29,12 +43,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Préparer la clé et les testeurs
+      - name: Préparer la clé
         run: |
           mkdir -p "$RUNNER_TEMP/keys"
           printf '%s\n' "$ASC_PRIVATE_KEY" > "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
-          python3 -m venv "$RUNNER_TEMP/py" && "$RUNNER_TEMP/py/bin/pip" install --quiet pyjwt cryptography
-          "$RUNNER_TEMP/py/bin/python" quittance/tools/testeurs.py
 
       # Archive sans signature : aucun certificat de développement n'est créé à chaque envoi.
       - name: Archiver

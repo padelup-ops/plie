@@ -3,7 +3,7 @@
 Quittances de loyer pour le bailleur particulier : hors ligne, sans compte. iOS 17 et plus, SwiftUI, 100 % sur l'appareil.
 Identifiant : `com.padelup.quittance`.
 
-**État : étape 4 sur 4 (les rappels).** Suivra la mise en vente.
+**État : version 1.0, mise en vente en préparation.** L'envoi à la vérification d'Apple se fait à la main, sur décision.
 
 ## L'app
 
@@ -29,10 +29,18 @@ iPhone) et filme le geste (`tools/captures.sh`). Il essaie aussi les achats (`Qu
 lancement à la quittance (`QuittanceUITests`).
 L'icône se redessine avec `tools/icon.mjs`.
 
+## Mise en vente
+
+- **TestFlight** : ajouter une ligne à `store/envoi.txt` et pousser. Le flux **Quittance - TestFlight** compile, signe et envoie.
+- **Fiche App Store** : le flux **Quittance - fiche** remplit ce qui est vide (`tools/links.py`, `tools/completer.py`), puis dit ce
+  qui manque (`tools/etat.py`). Un champ déjà rempli n'est jamais remplacé, et rien n'est soumis à Apple.
+- **Captures de la fiche** : `node quittance/store/make.mjs <images « fiche-*.png » du flux des écrans>`. Les remplacer sur la
+  fiche se fait à la main : l'outil garde celles qui y sont.
+- **Aide** : https://quittance-app.netlify.app/fr/assistance.html, dans `site/`.
+
 ## Confidentialité
 
 La politique est à https://quittance-app.netlify.app/fr/privacy.html (projet Netlify `quittance-app`, fichiers dans `site/`).
-Le flux **Quittance - fiche** écrit cette adresse dans la fiche App Store si le champ est vide (`tools/links.py`).
 Le même texte est dans l'app (`Legal.swift`) : changer les deux ensemble.
 
 ## Gratuit et Pro
