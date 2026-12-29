@@ -122,6 +122,11 @@ async function run(lang, scheme) {
       await tap(`#tabs [data-tab="${tab}"]`);
       await page.waitForTimeout(keep ? 350 : 60);
       await noSheet(`onglet ${tab}`);
+      // Un double appui n'est pas un zoom : aucun élément ne laisse passer ce geste, et aucun champ n'a un texte si petit
+      // que l'iPhone zoomerait en le touchant.
+      const zoomable = await page.evaluate(() => [...document.querySelectorAll('#app, #app *')].filter(e =>
+        getComputedStyle(e).touchAction === 'auto' || (e.matches('input:not([type=file], [type=range]), textarea') && parseFloat(getComputedStyle(e).fontSize) < 16)).map(e => e.outerHTML.slice(0, 90)));
+      assert.deepEqual(zoomable, [], `zoom possible dans l'onglet ${tab}`);
       await shot(`11-${tab}`);
     }
   });

@@ -24,5 +24,11 @@ if (/CARRURE_APP\s*=\s*true/.test(html)) fail('index.html : CARRURE_APP est déj
 const src = /\bsrc="([^"]+)"/.exec(modules[0])?.[1];
 if (!src || !existsSync(path.join(OUT, src))) fail('index.html : le script de l\'app est introuvable dans app-build :', src);
 html = html.replace(modules[0], () => inject + '\n' + modules[0]);
+
+// Une app ne se zoome pas comme une page : ni d'un double appui, ni en touchant un champ. Sur le site, le zoom à deux
+// doigts reste possible ; dans l'app, l'iPhone garde son propre zoom (Réglages, Accessibilité).
+const view = 'content="width=device-width, initial-scale=1, viewport-fit=cover"';
+if (html.split(view).length !== 2 || !/<html\b/.test(html)) fail('index.html : la balise viewport a changé, le zoom resterait actif dans l\'app');
+html = html.replace(view, view.slice(0, -1) + ', maximum-scale=1, user-scalable=no"').replace(/<html\b/, '<html data-app');
 writeFileSync(file, html);
 console.log('app-build prêt');
