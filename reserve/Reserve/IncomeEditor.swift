@@ -129,7 +129,7 @@ struct IncomeEditor: View {
     private func remainingText(_ remaining: Int) -> String {
         let month = Fmt.of(Fmt.month(day))
         switch remaining {
-        case 0: return "Tes \(FreePlan.incomesPerMonth) encaissements gratuits \(month) sont utilisés. Le calcul reste gratuit."
+        case 0: return "Tes \(FreePlan.incomesPerMonth) encaissements gratuits \(month) sont utilisés."
         case 1: return "C'est ton dernier encaissement gratuit \(month)."
         default: return "Il te reste \(remaining) encaissements gratuits \(month)."
         }

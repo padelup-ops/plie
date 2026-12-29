@@ -11,6 +11,7 @@ struct ExportView: View {
     @State private var year: Int?
     @State private var files: Files?
     @State private var hasFailed = false
+    @ScaledMetric(relativeTo: .title3) private var iconWidth: CGFloat = 28
 
     private struct Files {
         let pdf: URL
@@ -72,7 +73,7 @@ struct ExportView: View {
     @ViewBuilder
     private func row(_ title: String, _ detail: String, _ symbol: String, _ file: URL?) -> some View {
         let label = HStack(spacing: 14) {
-            Image(systemName: symbol).font(.title3).foregroundStyle(Theme.accent).frame(width: 28)
+            Image(systemName: symbol).font(.title3).foregroundStyle(Theme.accent).frame(width: iconWidth)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).fontWeight(.medium)
                 Text(detail).font(.footnote).foregroundStyle(Theme.secondary)

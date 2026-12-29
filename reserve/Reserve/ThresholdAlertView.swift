@@ -19,6 +19,7 @@ struct ThresholdAlert: Identifiable {
 struct ThresholdAlertView: View {
     let alert: ThresholdAlert
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var isShown = false
 
     var body: some View {
@@ -55,8 +56,10 @@ struct ThresholdAlertView: View {
                 .buttonStyle(MainButtonStyle())
                 .padding(.horizontal, 20)
                 .padding(.vertical, 12)
+                .frame(maxWidth: .infinity)
+                .background(Theme.background)
         }
-        .presentationDetents(alert.gauges.count > 1 ? [.large] : [.medium, .large])
+        .presentationDetents(alert.gauges.count > 1 || typeSize.isAccessibilitySize ? [.large] : [.medium, .large])
         .presentationDragIndicator(.visible)
         .sensoryFeedback(.warning, trigger: isShown)
         .onAppear { isShown = true }

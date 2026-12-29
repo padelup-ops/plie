@@ -62,6 +62,8 @@ Les limites gratuites sont dans `ReserveEngine/Sources/ReserveEngine/FreePlan.sw
 - **Export** (`Reserve/ExportView.swift`) : le livre des recettes d'une année, ou complet, en PDF
   (`Reserve/ReceiptsBookPDF.swift`) et en CSV (`ReserveEngine`, `ReceiptsBook.swift`), depuis l'historique.
 
+La liste des réglages à faire chez Apple est dans [`APP_STORE_CONNECT.md`](APP_STORE_CONNECT.md).
+
 ## Le moteur
 
 `ReserveEngine/` est un paquet Swift sans interface ni stockage. Il se teste seul, sur Mac comme sur Linux :

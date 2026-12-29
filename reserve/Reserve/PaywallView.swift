@@ -50,6 +50,7 @@ struct PaywallView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var plan = Plan.yearly
+    @ScaledMetric(relativeTo: .subheadline) private var iconWidth: CGFloat = 28
 
     var body: some View {
         NavigationStack {
@@ -113,7 +114,7 @@ struct PaywallView: View {
         Label {
             Text(text).fixedSize(horizontal: false, vertical: true)
         } icon: {
-            Image(systemName: symbol).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.aside).frame(width: 28)
+            Image(systemName: symbol).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.aside).frame(width: iconWidth)
         }
     }
 

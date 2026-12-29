@@ -57,7 +57,7 @@ final class StoreTests: XCTestCase {
     /// Un essai arrêté avant la fin reste ouvert jusqu'au bout, puis Pro se referme. Un jour dure ici une seconde.
     /// (`expireSubscription` n'est pas utilisé : dans le simulateur, l'ancienne date reste parfois en mémoire.)
     func testAchatPuisFinDeLAbonnement() async throws {
-        session.timeRate = .oneSecondIsOneDay
+        session.timeRate = .monthlyRenewalEveryThirtySeconds
         let store = await loadedStore()
         await store.buy(.yearly)
         XCTAssertNil(store.message)

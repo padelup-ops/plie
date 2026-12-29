@@ -153,6 +153,9 @@ struct MainButtonStyle: ButtonStyle {
         configuration.label
             .font(.headline)
             .foregroundStyle(Theme.onAccent)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 8)
             .frame(maxWidth: Theme.maxWidth, minHeight: 54)
             .background(Theme.accent, in: Capsule())
             .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.8 : 1)

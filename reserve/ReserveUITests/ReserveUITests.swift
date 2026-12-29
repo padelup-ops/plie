@@ -169,7 +169,7 @@ final class ReserveUITests: XCTestCase {
 
         launch("cinq")
         add("1000")
-        XCTAssertEqual(label(any("reste-gratuit")), "Tes 5 encaissements gratuits de décembre sont utilisés. Le calcul reste gratuit.")
+        XCTAssertEqual(label(any("reste-gratuit")), "Tes 5 encaissements gratuits de décembre sont utilisés.")
         XCTAssertTrue(any("promesse").exists)
         app.buttons["enregistrer"].tap()
         XCTAssertEqual(label(any("abonnement")), "Tu as utilisé tes 5 encaissements gratuits de décembre")
