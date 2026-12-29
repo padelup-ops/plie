@@ -1,0 +1,30 @@
+FICHE   6852574260 | langue principale fr-FR
+VERSION 1.2.1 PREPARE_FOR_SUBMISSION
+ok     fiche de l'app déjà en place avec la version en vente : catégories, prix, âge, droits, pays,
+       nom et sous-titre gardés tels quels
+       langues déjà sur la fiche : en-US, fr-FR
+ok     textes en place : 2 langue(s) sur 2 | avec les nouveautés | iPhone Duo annoncé
+       page confidentialité -> 200
+       page assistance -> 200
+ok     copyright déjà saisi, gardé
+ok     sortie dès l'accord d'Apple
+       coordonnées de vérification : déjà sur la fiche
+ok     coordonnées et notes pour la vérification
+       captures en-US : 15, dont 7 pour l'iPhone Duo
+       captures fr-FR : 15, dont 7 pour l'iPhone Duo
+       build 25 pas encore prêt chez Apple (pas encore reçu), nouvel essai
+ok     build 25 choisi pour la version
+ok     texte « À tester » fr-FR
+ok     texte « À tester » en-US
+       TestFlight : un groupe interne, 1 testeur(s) | reçoit tous les builds
+ACHAT   com.padelup.carrure.pass | APPROVED
+ok     captures traitées par Apple
+ok     demande de vérification créée
+ok     version ajoutée à la demande
+ok     achat com.padelup.carrure.pass déjà dans une demande ou accepté (APPROVED)
+ok     ENVOI À LA VÉRIFICATION D'APPLE
+       dans la demande : READY_FOR_REVIEW
+ACHAT   com.padelup.carrure.pass | APPROVED
+ÉTAT   version : WAITING_FOR_REVIEW
+
+ENVOYÉ

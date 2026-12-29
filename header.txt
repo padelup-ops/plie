@@ -1,0 +1,5 @@
+VERSION 1.2.1 PREPARE_FOR_SUBMISSION
+EMPLACEMENTS DEFAULT_PROFILE
+ok     en-tête en-US déjà en place
+ok     en-tête fr-FR déjà en place
+RÉSULTAT en-tête en place

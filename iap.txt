@@ -1,0 +1,11 @@
+PRODUIT com.padelup.carrure.pass
+ok     produit déjà là, état : APPROVED | type NON_CONSUMABLE
+ok     textes déjà là : en-US, fr-FR
+       prix actuel en France : 0.99
+ok     prix déjà à 0.99 EUR
+PRIX    FRA 0.99 | USA 0.99 | GBR 0.99 | CAN 0.99 | CHE 1.0 | BEL 0.99 | MAR 0.99
+ok     disponibilité déjà réglée
+       capture de vérification chez Apple : COMPLETE | identique au dépôt 
+ok     capture de vérification gardée
+ÉTAT    APPROVED
+RESTE  le produit part à la vérification avec la première version de l'app (tools/release.py).
