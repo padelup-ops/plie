@@ -71,6 +71,10 @@ jobs:
           DEVICES="$(conf devices)"
           LANGS="$(conf langs)"; [ -z "$LANGS" ] && LANGS=fr
           echo "appareils=$DEVICES ; langues=$LANGS" | tee shots/simulateur.txt
+          # Un simulateur qui ne répond plus ne doit pas bloquer le reste : chaque commande a son délai, chaque appareil le sien.
+          LIMIT() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          note() { echo "$(date -u +%H:%M:%S) $*" >> shots/simulateur.txt; }
+          late() { [ $(( $(date +%s) - BEGAN )) -gt "$1" ]; }
           for KIND in $DEVICES; do
             case "$KIND" in duo|iphone|ipad) ;; *) continue ;; esac
             PICK=$(xcrun simctl list -j runtimes devicetypes | KIND=$KIND python3 -c "
@@ -96,21 +100,23 @@ jobs:
             RUNTIME=${PICK% *}; DT=${PICK#* }
             echo "$KIND : runtime=$RUNTIME device=$DT" | tee -a shots/simulateur.txt
             UDID=$(xcrun simctl create "Helium $KIND" "$DT" "$RUNTIME") || continue
-            xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b || continue
-            xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState discharging --batteryLevel 100 --wifiBars 3 --cellularMode active --cellularBars 4 || true
-            xcrun simctl install "$UDID" "$APP" || continue
-            xcrun simctl io "$UDID" enumerate > "shots/ecrans-$KIND.txt" 2>&1 || true
+            BEGAN=$(date +%s)
+            LIMIT 120 xcrun simctl boot "$UDID" && LIMIT 300 xcrun simctl bootstatus "$UDID" -b > /dev/null || { note "$KIND ne démarre pas"; continue; }
+            note "$KIND démarré"
+            LIMIT 60 xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState discharging --batteryLevel 100 --wifiBars 3 --cellularMode active --cellularBars 4 || true
+            LIMIT 180 xcrun simctl install "$UDID" "$APP" || { note "$KIND : installation impossible"; continue; }
+            LIMIT 60 xcrun simctl io "$UDID" enumerate > "shots/ecrans-$KIND.txt" 2>&1 || true
             shoot() {  # nom du fichier sans extension, pose (ferme, ouvert ou vide pour un iPhone)
               if [ "$KIND" = duo ]; then
                 # Le Duo a deux écrans : « primary » est l'écran extérieur (appareil fermé), « primary-1 » l'écran intérieur.
                 D=primary; [ "$2" = ouvert ] && D=primary-1
-                xcrun simctl io "$UDID" screenshot --display=$D --mask=black "$1.png" > /dev/null 2>>shots/erreurs-captures.txt || true
+                LIMIT 40 xcrun simctl io "$UDID" screenshot --display=$D --mask=black "$1.png" > /dev/null 2>>shots/erreurs-captures.txt || true
                 if [ ! -f "$1.png" ] || [ "$(wc -c < "$1.png")" -lt 30000 ]; then
                   O=primary-1; [ "$D" = primary-1 ] && O=primary
-                  xcrun simctl io "$UDID" screenshot --display=$O --mask=black "$1-autre.png" > /dev/null 2>>shots/erreurs-captures.txt || true
+                  LIMIT 40 xcrun simctl io "$UDID" screenshot --display=$O --mask=black "$1-autre.png" > /dev/null 2>>shots/erreurs-captures.txt || true
                 fi
               else
-                xcrun simctl io "$UDID" screenshot "$1.png" > /dev/null 2>>shots/erreurs-captures.txt || true
+                LIMIT 40 xcrun simctl io "$UDID" screenshot "$1.png" > /dev/null 2>>shots/erreurs-captures.txt || true
               fi
             }
             run() {  # pose, liste d'écrans
@@ -118,12 +124,13 @@ jobs:
               N=0
               for R in "$@"; do
                 N=$((N+1))
+                if late 780; then note "$KIND $POSE : arrêté à $R, trop long"; break; fi
                 case "$R" in *+nuit*) xcrun simctl ui "$UDID" appearance dark || true ;; esac
                 # Un écran peut porter sa langue : accueil+en, accueil+ja.
                 LGS=$LANGS; for X in en ja; do case "$R" in *+$X) LGS=$X; R=${R%+$X} ;; esac; done
                 for LG in $LGS; do
-                  xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
-                  xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LG)" -AppleLocale $([ "$LG" = en ] && echo en_GB || echo fr_FR) -shot "$R" > /dev/null 2>&1 || true
+                  LIMIT 30 xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+                  LIMIT 60 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LG)" -AppleLocale $([ "$LG" = en ] && echo en_GB || echo fr_FR) -shot "$R" > /dev/null 2>&1 || true
                   sleep 6
                   shoot "shots/$KIND${POSE:+-$POSE}-$LG-$(printf %02d $N)-$(echo "$R" | tr '+@' '__')" "$POSE"
                 done
@@ -133,7 +140,7 @@ jobs:
             film() {  # pose, puis les écrans qui se déroulent seuls (présentation, gestes) : filmés pendant 31 secondes
               FP=$1; shift
               for F in "$@"; do for LG in $(conf film); do
-                xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+                LIMIT 30 xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
                 NAME="shots/$F-$KIND${FP:+-$FP}-$LG.mp4"
                 if [ "$KIND" = duo ]; then
                   D=primary; [ "$FP" = ouvert ] && D=primary-1
@@ -143,19 +150,19 @@ jobs:
                 fi
                 REC=$!
                 sleep 2
-                xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LG)" -AppleLocale $([ "$LG" = en ] && echo en_GB || echo fr_FR) -shot "$F" > /dev/null 2>&1 || true
+                LIMIT 60 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LG)" -AppleLocale $([ "$LG" = en ] && echo en_GB || echo fr_FR) -shot "$F" > /dev/null 2>&1 || true
                 sleep 31
                 kill -INT $REC 2>/dev/null || true
                 wait $REC || true
               done; done
             }
             # Premier lancement sur un simulateur tout neuf : on laisse l'app s'ouvrir une fois avant de capturer.
-            xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -shot accueil > /dev/null 2>&1 || true
+            LIMIT 60 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -shot accueil > /dev/null 2>&1 || true
             sleep 20
             if [ "$KIND" = duo ]; then
               # Plier et déplier le simulateur (outil libre duo-hinge, récupéré au moment du job, jamais copié dans le dépôt)
               [ -d "$RUNNER_TEMP/hinge" ] || git clone -q --depth 1 https://github.com/BugenZhao/duo-hinge-skill "$RUNNER_TEMP/hinge" || true
-              hinge() { DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" "$1" 2>&1 | tail -3 >> shots/simulateur.txt || true; sleep 4; }
+              hinge() { DUO_HINGE_DEVICE=$UDID LIMIT 60 "$RUNNER_TEMP/hinge/scripts/duo-hinge" "$1" 2>&1 | tail -3 >> shots/simulateur.txt || true; sleep 4; note "pli : $1"; }
               hinge close
               hinge status
               run ferme $(conf closed)
@@ -166,8 +173,8 @@ jobs:
               film ouvert $(conf films)
               # Plier et déplier pendant que l'app tourne : la page doit se remettre en place toute seule.
               for R in $(conf fold); do
-                xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
-                xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -shot "$R" > /dev/null 2>&1 || true
+                LIMIT 30 xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+                LIMIT 60 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -shot "$R" > /dev/null 2>&1 || true
                 sleep 6
                 hinge close; sleep 2
                 shoot "shots/pli-$R-1-referme" ferme
@@ -183,7 +190,8 @@ jobs:
             # Si l'app a planté, le rapport du simulateur dit où.
             REPORT=$(ls -t "$HOME"/Library/Logs/DiagnosticReports/Helium*.ips 2>/dev/null | head -1)
             [ -n "$REPORT" ] && head -c 30000 "$REPORT" > "shots/plantage-$KIND.txt" || true
-            xcrun simctl shutdown "$UDID" || true
+            LIMIT 60 xcrun simctl shutdown "$UDID" || true
+            note "$KIND terminé"
           done
       - name: Vérifier que l'app compile aussi pour un vrai appareil
         # Sans signature ni envoi : seulement la preuve que la version destinée aux iPhone et aux iPad se construit.
