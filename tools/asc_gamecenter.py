@@ -52,12 +52,12 @@ BOARDS = [
       "ja": "ビーム：クリア数", "ko": "빔: 클리어한 레벨", "zh-Hans": "光束：通过关卡"}),
 ]
 
-# Vicefold : un seul classement, le 100 % de Leonida (en pourcentage entier), que les amis comparent entre eux.
+# Vicefold : un seul classement, le 100 % (en pourcentage entier), que les amis comparent entre eux.
 if BUNDLE == "com.padelup.vicefold":
     BOARDS = [
-        ("vicefold.leonida", "Leonida percent", "INTEGER", "DESC",
-         {"en-US": "Leonida: % done", "fr-FR": "Leonida : % fait", "es-ES": "Leonida: % completado", "de-DE": "Leonida: % geschafft",
-          "it": "Leonida: % completato", "pt-BR": "Leonida: % concluído"}),
+        ("vicefold.leonida", "100% progress", "INTEGER", "DESC",
+         {"en-US": "100%: % done", "fr-FR": "100 % : % fait", "es-ES": "100 %: % completado", "de-DE": "100 %: % geschafft",
+          "it": "100%: % completato", "pt-BR": "100%: % concluído"}),
     ]
 
 token = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time()) + 1200,

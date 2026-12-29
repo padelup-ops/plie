@@ -26,15 +26,26 @@ EULA_URL = "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"
 LINE = "Terms of Use (EULA): " + EULA_URL
 AGREEMENT = ("This app is governed by Apple's Standard Licensed Application End User License Agreement: " + EULA_URL)
 VICEFOLD_NOTES = (
-    "Terms of Use (EULA), as requested in the previous review:\n"
-    "- A functional link to the Terms of Use (EULA) is at the end of the App Description of every localization: "
-    + EULA_URL + "\n"
-    "- The EULA field of the app in App Store Connect is filled in as well.\n"
-    "- In the app, the Vicefold Pro screen (More > Profile and play time > Vicefold Pro, or any Pro badge) shows the "
-    "price and length of the subscription with working \"Terms\" and \"Privacy\" links under the purchase buttons.\n"
-    "- The Privacy Policy URL is set in App Information.\n\n"
-    "Vicefold is an unofficial fan companion: no account, no ads, no tracking. Every guide is free; "
-    "Vicefold Pro (one-time purchase or yearly subscription) unlocks map layers, iCloud sync and widgets.\n\n"
+    "Guideline 4.1(a), review of December 1, 2026: what we changed\n"
+    "- App name, subtitle, keywords, promotional text and description no longer mention any game, game world, "
+    "publisher or console brand, in every localization.\n"
+    "- The name under the icon is now \"Vicefold\".\n"
+    "- All screenshots were replaced. They show the app's own screens (progress ring, widgets, friends, community, how-to) "
+    "and no map, character or mission of the game.\n"
+    "- The header and search videos of the previous submission are not used.\n"
+    "- The app's own interface texts no longer use the name of the game or its world, except in the credits and "
+    "the non-affiliation notice.\n\n"
+    "What the app is, so that nothing is unclear: Vicefold is an unofficial fan companion for players of Grand Theft "
+    "Auto VI. Inside the app, the guides refer to missions, characters and places by name, because a walkthrough cannot "
+    "work without them. We wrote the texts ourselves; the app contains no artwork, logo, screenshot or audio file from the "
+    "game. The map was drawn by the player community (GTADB.org, Creative Commons Attribution 4.0) and is credited on "
+    "the map. The app states that it is not affiliated with, endorsed or approved by Rockstar Games or Take-Two "
+    "Interactive (bottom of Home, and More > Settings).\n\n"
+    "Terms of Use (EULA): the functional link is at the end of the App Description of every localization: "
+    + EULA_URL + " - the EULA field in App Store Connect is filled in, and the Vicefold Pro screen shows the price and "
+    "length of the subscription with working \"Terms\" and \"Privacy\" links.\n\n"
+    "No account, no ads, no tracking. Every guide is free; Vicefold Pro (one-time purchase or subscription) unlocks "
+    "map layers, iCloud sync and widgets.\n\n"
     "New in this build, rare vehicles on the map (Map tab, \"Rare vehicles\" filter): the pins (name and position "
     "only) come from Open GTA 6 Map, used under the Creative Commons Attribution 4.0 license and credited in the map "
     "credits. Players can vote on each pin (\"It's here\" / \"Not here\") and add a rare vehicle they found (car "
@@ -227,6 +238,13 @@ if not version:
         sys.exit(1)
 vid = version["id"]
 vstring = attrs(version).get("versionString")
+# Le build à envoyer porte un autre numéro de version (1.0.1 au lieu de 1.0, par exemple) : tant que rien n'est sorti,
+# on renomme la version en préparation plutôt que d'en créer une seconde.
+if NEW_VERSION and not staged and vstring != NEW_VERSION and attrs(version).get("appStoreState") in EDITABLE:
+    r = step(f"version {vstring} renommée en {NEW_VERSION}", write("PATCH", f"/v1/appStoreVersions/{vid}", {"data": {
+        "type": "appStoreVersions", "id": vid, "attributes": {"versionString": NEW_VERSION}}}))
+    if "error" not in r:
+        vstring = NEW_VERSION
 print("cible", vstring, attrs(version).get("appStoreState"), "première sortie" if first_release else "mise à jour")
 if staged:
     print("version déjà dans une demande ouverte : on passe directement à l'envoi")
