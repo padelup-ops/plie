@@ -68,6 +68,8 @@ Ajouter une ligne à `envois-testflight.md` et l'envoyer sur une branche `claude
 relit la fiche, compile, signe et envoie. Un simple changement de code n'envoie rien, et rien n'est soumis à la
 validation d'Apple.
 
+Le groupe de test interne et son testeur sont créés par `tools/testeurs.py` (flux **Réserve - groupe de test**).
+
 La liste des réglages à faire chez Apple est dans [`APP_STORE_CONNECT.md`](APP_STORE_CONNECT.md).
 
 ## Le moteur

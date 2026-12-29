@@ -8,38 +8,16 @@ journal est public.
 
 Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY.
 """
-import json
-import os
 import sys
 import time
-import urllib.error
-import urllib.request
 
-import jwt
+from asc import APPLE_ID, BUNDLE_ID, call
 
-API = "https://api.appstoreconnect.apple.com"
-BUNDLE_ID = "com.padelup.reserve"
-APPLE_ID = "6853281349"
 PLANS = {BUNDLE_ID + ".pro.monthly": "ONE_MONTH", BUNDLE_ID + ".pro.yearly": "ONE_YEAR"}
 
 
-def read(path):
-    """Une lecture. En cas de refus, la réponse porte « error » au lieu de « data »."""
-    token = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time()) + 600,
-                        "aud": "appstoreconnect-v1"}, os.environ["ASC_PRIVATE_KEY"], algorithm="ES256",
-                       headers={"kid": os.environ["ASC_KEY_ID"], "typ": "JWT"})
-    request = urllib.request.Request(API + path, method="GET", headers={"Authorization": "Bearer " + token})
-    try:
-        with urllib.request.urlopen(request, timeout=30) as answer:
-            return json.load(answer)
-    except urllib.error.HTTPError as error:
-        return {"error": error.code}
-    except (urllib.error.URLError, TimeoutError) as error:
-        return {"error": str(error)}
-
-
 def rows(path):
-    answer = read(path)
+    answer = call("GET", path)
     if "error" in answer:
         print("       lecture impossible :", path.split("?")[0].split("/")[-1], answer["error"])
     return answer.get("data", [])

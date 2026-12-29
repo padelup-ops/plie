@@ -1,0 +1,28 @@
+# RÉSERVE : crée le groupe de test interne de TestFlight et y met son testeur (reserve/tools/testeurs.py).
+# Ne se lance que quand ce script change.
+name: Réserve - groupe de test
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "reserve/tools/testeurs.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testeurs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: reserve
+      - run: python3 -m pip install --quiet pyjwt cryptography
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: python3 reserve/tools/testeurs.py

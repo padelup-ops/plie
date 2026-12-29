@@ -68,6 +68,8 @@ jobs:
           echo "$(lire CFBundleIdentifier) | $(lire CFBundleDisplayName) | $(lire CFBundleShortVersionString) ($(lire CFBundleVersion)) | iOS $(lire MinimumOSVersion) | $(du -sh "$APP" | cut -f1)"
           [ "$(lire CFBundleIdentifier)" = com.padelup.reserve ]
           [ "$(lire CFBundleVersion)" = "$BUILD_NUMBER" ]
+          # iPhone seulement : une seule famille d'appareils, la 1.
+          [ "$(lire UIDeviceFamily | tr -d ' \n')" = "Array{1}" ]
           test -f "$APP/PrivacyInfo.xcprivacy"
           test -n "$(find "$APP" -name baremes.json)"
           # Les écrans d'exemple et l'abonnement simulé ne doivent pas partir.
