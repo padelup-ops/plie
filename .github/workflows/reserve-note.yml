@@ -1,0 +1,31 @@
+# RÉSERVE : met store/reponse-apple.txt dans la note pour la vérification d'Apple (reserve/tools/note.py).
+name: Réserve - note pour Apple
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "reserve/tools/note.py"
+      - "reserve/store/reponse-apple.txt"
+  workflow_dispatch:
+
+concurrency:
+  group: reserve-note
+
+permissions:
+  contents: read
+
+jobs:
+  note:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: reserve
+      - run: python3 -m pip install --quiet pyjwt cryptography
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: python3 -u reserve/tools/note.py
