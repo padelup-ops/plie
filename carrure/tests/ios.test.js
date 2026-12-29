@@ -134,8 +134,8 @@ test('version : le projet Xcode, la page des réglages et package.json disent la
   const versions = [...read('ios/App/App.xcodeproj/project.pbxproj').matchAll(/MARKETING_VERSION = ([\d.]+);/g)].map(m => m[1]);
   assert.equal(versions.length, 2);
   assert.equal(new Set(versions).size, 1, 'Debug et Release');
-  assert.match(read('public/js/ui/settings.js'), new RegExp(`settings\\.about', \\{ v: '${versions[0].replace('.', '\\.')}' \\}`));
-  assert.ok(JSON.parse(read('package.json')).version.startsWith(versions[0] + '.'));
+  assert.match(read('public/js/ui/settings.js'), new RegExp(`settings\\.about', \\{ v: '${versions[0].replaceAll('.', '\\.')}' \\}`));
+  assert.equal(JSON.parse(read('package.json')).version, versions[0].split('.').length === 3 ? versions[0] : versions[0] + '.0');
 });
 
 test('langues : un dossier par langue de l\'app, embarqué par le projet (c\'est ce que lit l\'App Store)', () => {

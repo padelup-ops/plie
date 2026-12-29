@@ -128,6 +128,14 @@ if DUO:
 
 # « Nouveautés » : ce que la fiche dit d'une mise à jour, par version. La première version n'en a pas.
 WHATS_NEW = {
+    "1.2.1": {
+        "fr-FR": """Appuyer deux fois de suite ne zoome plus l'écran : tu peux régler ta charge aussi vite que tu veux.
+
+Merci à ceux qui l'ont signalé.""",
+        "en-US": """Tapping twice in a row no longer zooms the screen: set your load as fast as you like.
+
+Thanks to those who reported it.""",
+    },
     "1.1": {
         "fr-FR": """Carrure s'adapte à l'iPhone Duo.
 
@@ -177,7 +185,8 @@ REVIEW = (
     "is stored on the device.\n\n"
     "All training content is free with no time limit: custom program, guided and free workouts, rest timer, suggested "
     "loads, 153 exercises, history, charts, records, recovery map, nutrition, backup and export.\n\n"
-    "NEW IN THIS VERSION: a full-screen set. Start a workout on the Today screen, then tap \"Start set 1\" at the bottom. "
+    "NEW IN THIS VERSION: a fix only. Double-tapping no longer zooms the page.\n\n"
+    "THE FULL-SCREEN SET (added in 1.2): start a workout on the Today screen, then tap \"Start set 1\" at the bottom. "
     "Slide the dial to choose the load, tap \"Start set\", and the app counts reps at a chosen pace (or by tapping the "
     "screen; see the settings icon). It measures nothing: no sensor, camera or microphone is used, and the count can be "
     "corrected after each set. The icon at the top left goes back to the list.\n\n"
