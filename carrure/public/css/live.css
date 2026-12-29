@@ -14,6 +14,8 @@
 .lv-top .icon-btn { color: var(--ink); }
 .lv-title { flex: 1; min-width: 0; text-align: center; display: flex; flex-direction: column; gap: 3px; }
 .lv-title strong { font: 800 19px/1.05 var(--font-display); letter-spacing: 0.03em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.lv-title { min-height: 44px; justify-content: center; }
+.lv-title span svg { margin-left: 6px; vertical-align: -2px; }
 .lv-title span { font: 700 15px/1 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 .lv-stage { display: flex; flex-direction: column; min-height: 0; min-width: 0; padding: 6px var(--pad) 0; }

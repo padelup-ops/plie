@@ -59,9 +59,11 @@ async function capture(lang) {
   await tap('#tabs [data-tab="progress"]');
   await shot('book-progress');
   await tap('#tabs [data-tab="library"]');
-  await tap('.ex-row[data-ex="bench_press"]');
+  await tap('.ex-row[data-ex="back_squat"]');
   await page.waitForSelector('#exercise', { timeout: 3000 }).catch(() => problems.push(`${lang} : fiche d'exercice introuvable`));
   await page.waitForTimeout(600);
+  // Animations réduites : le dessin est fixe, au milieu du geste, avec son bouton de lecture.
+  await page.waitForFunction(() => document.querySelector('#exercise .mv')?.dataset.frame > 0, null, { timeout: 5000 }).catch(() => problems.push(`${lang} : geste non dessiné`));
   await shot('book-exercise');
   await tap('#exercise [data-act="close"]');
   await tap('#tabs [data-tab="today"]');
@@ -108,7 +110,7 @@ const POSTERS = [
     stage: s => `<div class="duo open"><img src="${s('book-workout')}"></div>` },
   { name: 'progress', tone: [GREEN, LIGHT], fr: ['TOUT TON SUIVI,', 'SANS LIMITE.'], en: ['YOUR PROGRESS,', 'NO LIMIT.'],
     stage: s => `<div class="duo open"><img src="${s('book-progress')}"></div>` },
-  { name: 'exercise', tone: [BLUE, LIGHT], fr: ['153 EXERCICES,', 'FICHE PAR FICHE.'], en: ['153 EXERCISES,', 'STEP BY STEP.'],
+  { name: 'exercise', tone: [BLUE, LIGHT], fr: ['153 EXERCICES,', 'TOUS ANIMÉS.'], en: ['153 EXERCISES,', 'ALL ANIMATED.'],
     stage: s => `<div class="duo open"><img src="${s('book-exercise')}"></div>` },
   { name: 'closed', tone: [PAPER, INK], fr: ['FERMÉ DANS LA POCHE,', 'OUVERT À LA SALLE.'], en: ['CLOSED IN YOUR POCKET,', 'OPEN AT THE GYM.'],
     stage: s => `<div class="pair"><div class="duo open"><img src="${s('book-today')}"></div><div class="duo closed"><img src="${s('closed-today')}"></div></div>` }

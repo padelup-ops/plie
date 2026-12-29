@@ -50,7 +50,10 @@ UN PROGRAMME À TA MESURE
 Quatre questions, toutes passables : ton objectif, ton niveau, ton matériel, ta semaine. Le programme n'utilise que ce que tu as (salle, maison, barre de traction, ou rien du tout). Chaque exercice se remplace, s'ajoute ou se retire.
 
 CHAQUE SÉRIE GUIDÉE
-La charge à viser d'après ta dernière séance, un chrono de repos qui part tout seul, les disques à mettre sur la barre, et une fiche claire pour chacun des 153 exercices.
+La charge à viser d'après ta dernière séance, un chrono de repos qui part tout seul, les disques à mettre sur la barre.
+
+153 EXERCICES, TOUS ANIMÉS
+Chaque geste tourne en boucle, dessiné, avec les muscles qui travaillent en couleur : dans la fiche de l'exercice et pendant ta séance. Trois consignes courtes disent le reste. Ça marche sans réseau, même au sous-sol de la salle.
 
 TA SÉRIE EN PLEIN ÉCRAN
 Charge la barre d'un geste, puis pose le téléphone : l'app compte au rythme que tu choisis, ou à chaque appui, et la couleur monte jusqu'à la dernière répétition. Un record remplit l'écran. Pendant le repos, tu choisis la suite : plus léger, pareil ou plus lourd.
@@ -82,7 +85,10 @@ A PROGRAM THAT FITS YOU
 Four questions, all skippable: your goal, your level, your equipment, your week. The program only uses what you have (gym, home, a pull-up bar, or nothing at all). Every exercise can be swapped, added or removed.
 
 EVERY SET, GUIDED
-The load to aim for based on your last session, a rest timer that starts by itself, the plates to load on the bar, and clear instructions for each of the 153 exercises.
+The load to aim for based on your last session, a rest timer that starts by itself, the plates to load on the bar.
+
+153 EXERCISES, ALL ANIMATED
+Every movement plays on a loop, drawn, with the working muscles in colour: on the exercise page and during your workout. Three short cues say the rest. It works offline, even in a basement gym.
 
 YOUR SET, FULL SCREEN
 Load the bar with one swipe, then put the phone down: the app counts at the pace you choose, or each time you tap, and the colour rises until the last rep. A new record fills the screen. While you rest, pick what comes next: lighter, same or heavier.
@@ -139,8 +145,9 @@ Rien ne change sur les autres iPhone, et tout l'entraînement reste gratuit.""",
 Nothing changes on other iPhones, and all the training stays free.""",
     },
     "1.2": {
-        "fr-FR": """Ta série passe en plein écran.
+        "fr-FR": """Chaque exercice te montre le geste, et ta série passe en plein écran.
 
+• Les 153 exercices sont animés : le mouvement en boucle, les muscles qui travaillent en couleur, sans réseau.
 • Charge la barre d'un geste : les disques s'enfilent, et l'app te dit si ce serait ton record.
 • Fais ta série : les répétitions se comptent au rythme que tu choisis, ou à chaque appui, et la couleur monte jusqu'à la dernière.
 • Un record ? Tout l'écran le dit.
@@ -149,8 +156,9 @@ Nothing changes on other iPhones, and all the training stays free.""",
 La liste des séries est toujours là, à un appui. Les disques à mettre sur la barre s'affichent aussi en livres. Carrure est maintenant bien indiquée en français et en anglais sur l'App Store.
 
 Tout ça est gratuit, comme le reste de l'entraînement.""",
-        "en-US": """Your set goes full screen.
+        "en-US": """Every exercise now shows you the movement, and your set goes full screen.
 
+• All 153 exercises are animated: the movement on a loop, the working muscles in colour, no network needed.
 • Load the bar with one swipe: the plates slide on, and the app tells you if it would be a record.
 • Do your set: reps are counted at the pace you choose, or each time you tap, and the colour rises until the last one.
 • A new record? The whole screen says so.

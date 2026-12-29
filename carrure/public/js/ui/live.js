@@ -18,6 +18,7 @@ import { stepFor, exerciseSeries, oneRepMax } from '../core/progression.js';
 import { platesFor, PLATES, PLATES_LB, BAR } from '../core/plates.js';
 import { PACES, READY, motionOf, repAt, effortColor, holdColor, effortLevel, wordFor, holdWord, bestMark, recordOf, describeLoad, describeGoal, nextChoices, breathAt } from '../core/live.js';
 import { buzz, statusBar } from '../native.js';
+import { openExercise } from './library.js';
 import { weight, fromKg, toKg, unitLabel, clock, num } from './format.js';
 import { onDisplayChange } from '../display.js';
 import { primeAudio, chime, beat } from './sound.js';
@@ -175,10 +176,14 @@ function stage(phase, { top, scene = [], panel = [], layout, step = null, ground
 
 const box = (name, ...children) => h('div', { class: `lv-${name}`, 'data-slot': name }, children);
 
-function header(sub) {
+const showHow = () => openExercise(me.ex.id, { actions: close => [button(t('common.close'), close, { kind: 'primary' })] });
+
+function header(sub, asks = false) {
   return [
     iconButton('list', t('live.list'), () => closeLive({ list: true }), { act: 'live-list' }),
-    h('div', { class: 'lv-title' }, h('strong', { text: L(me.ex.name) }), h('span', { text: sub })),
+    // Toucher le nom montre le geste et les consignes. Pas pendant la série : là, on ne touche que le compte.
+    h(asks ? 'button' : 'div', { class: 'lv-title', ...(asks ? { type: 'button', 'data-act': 'live-how', 'aria-label': `${L(me.ex.name)}. ${t('w.how')}`, onclick: showHow } : {}) },
+      h('strong', { text: L(me.ex.name) }), h('span', {}, sub, asks ? icon('info', 15) : null)),
     iconButton('gear', t('live.settings'), openPace, { act: 'live-settings' })
   ];
 }
@@ -293,7 +298,7 @@ function showLoad() {
   me.scene.lift(0.5, 0);
   figure(); talk();
   stage('load', {
-    top: header(setLabel()),
+    top: header(setLabel(), true),
     scene: [h('h2', { class: 'lv-say' }, line1, line2), box('fig'), weighted && ex.equipment.includes('barbell') ? plates : null, box('num')],
     panel: [
       h('div', { class: 'lv-dial' },

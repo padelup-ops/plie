@@ -49,9 +49,10 @@ Aucune dépendance n'est nécessaire pour l'app web : `public/` se sert tel quel
 ```
 public/
   index.html, css/app.css, css/duo.css (iPhone Duo), css/live.css (série en plein écran), fonts/, icons/
+  anim/          le geste de chaque exercice, dessiné (voir « Les gestes dessinés »)
   js/
     core/        logique pure, testée : programme, progression, récupération, nutrition, coach, offre
-    data/        153 exercices, 36 repas, schéma des muscles et du matériel
+    data/        153 exercices, 36 repas, schéma des muscles et du matériel, liste des gestes dessinés
     lang/        français, anglais
     ui/          écrans (aujourd'hui, programme, exercices, progrès, nutrition, séance, réglages, Pass)
     ui/intro.js  l'ouverture animée de l'accueil ; ui/motion.js, son petit moteur de temps
@@ -64,7 +65,8 @@ site/            la page d'accueil (index.html, site.css, site.js, images, film 
 film/            le film de lancement : source Canvas, son, plan de montage, film fini
 store/           les affiches de la fiche App Store (fr/, en/ ; iPhone Duo dans fr/duo/, en/duo/) et leurs scripts
 docs/            les textes de la fiche App Store
-tools/           la fiche App Store : textes, captures, achat intégré, envoi (voir « La fiche App Store »)
+tools/           la fiche App Store : textes, captures, achat intégré, envoi (voir « La fiche App Store ») ;
+                 animations/, l'atelier des gestes dessinés
 ```
 
 ## Le dessin
@@ -96,6 +98,29 @@ rythme (lent, normal, rapide) ou du doigt, et la courbe du résultat est l'histo
 - `css/live.css` : la place de chaque case, y compris sur le Duo. Le canvas lit la position des cases (`data-slot`) et s'y rend en
   douceur : c'est ce qui fait glisser l'objet et les chiffres d'une étape à l'autre.
 - Tests et captures : `window.__carrure.live.time.rate = 5` accélère l'écran.
+
+## Les gestes dessinés
+
+Chaque exercice montre son geste en boucle : dans sa fiche, à côté du nom pendant la séance, et d'un appui sur le nom dans la série
+en plein écran. Rouge : le muscle principal. Jaune : les secondaires. Un toucher met en pause ; avec « Réduire les animations »,
+le dessin est fixe.
+
+`public/anim/<id>.bin` ne contient que des contours, image par image (15 par seconde). L'app les remplit avec ses propres couleurs
+(`js/ui/moves.js`, variables `--mv-*`) : net sur tous les écrans, juste dans les deux modes, sans réseau. Deux origines, un seul style :
+
+- `tools/animations/liste.json` : 89 gestes tirés des vidéos de free-exercise-3d (domaine public), triées en aplats par `dessin.py`.
+  Une vidéo n'entre dans la liste que si elle montre bien ce que disent nos consignes.
+- `tools/animations/mouvements.py` : 64 gestes que ce dépôt n'a pas, qu'il montre autrement que nos consignes, ou du côté où l'on ne voit pas le muscle. Ils sont posés ici,
+  image clé par image clé, sur le même mannequin (`corps.py`), avec leur matériel (`atelier.py`).
+
+```sh
+pip install numpy opencv-python-headless      # il faut aussi ffmpeg, gcc et node
+python tools/animations/convertir.py <dépôt free-exercise-3d>/out                # tout
+python tools/animations/convertir.py <dépôt free-exercise-3d>/out push_up burpee # seulement ceux-là
+```
+
+Un nouvel exercice a besoin d'une ligne dans l'un des deux fichiers : `tests/moves.test.js` refuse un exercice sans dessin.
+Les gestes ont été comparés un par un à nos consignes, pas relus par un coach diplômé.
 
 ## iPhone Duo
 
@@ -229,3 +254,6 @@ TestFlight que depuis `main`.
 
 Big Shoulders Display, © The Big Shoulders Project Authors, licence SIL Open Font 1.1
 (`public/fonts/OFL.txt`).
+
+Mannequin et 89 des gestes : [free-exercise-3d](https://github.com/webmatehq/free-exercise-3d), domaine public (CC0 1.0).
+Aucune mention n'est exigée ; merci à ses auteurs.

@@ -11,15 +11,18 @@ const read = p => readFileSync(here(p), 'utf8');
 const size = file => { const b = readFileSync(file); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
 const posters = dir => readdirSync(here(dir)).filter(f => /^\d\d-[a-z0-9-]+\.png$/.test(f)).sort();
 
-test('affiches : six par langue et par écran, à la taille du jeu de captures', () => {
+test('affiches : entre six et dix par langue et par écran (le maximum chez Apple), à la taille du jeu de captures', () => {
   for (const lang of ['fr', 'en']) {
     const phone = posters(`../store/${lang}/`);
     const duo = posters(`../store/${lang}/duo/`);
-    assert.equal(phone.length, 6, `${lang} : affiches iPhone`);
-    assert.equal(duo.length, 6, `${lang} : affiches iPhone Duo`);
+    assert.ok(phone.length >= 6 && phone.length <= 10, `${lang} : ${phone.length} affiches iPhone`);
+    assert.ok(duo.length >= 6 && duo.length <= 10, `${lang} : ${duo.length} affiches iPhone Duo`);
+    // Une affiche renommée ne laisse pas son double derrière elle : chaque numéro et chaque sujet une seule fois.
+    for (const set of [phone, duo]) for (const part of [f => f.slice(0, 2), f => f.slice(3)]) assert.equal(new Set(set.map(part)).size, set.length, `${lang} : affiche en double`);
     for (const f of phone) assert.deepEqual(size(here(`../store/${lang}/${f}`)), [1290, 2796], `${lang}/${f}`);
     for (const f of duo) assert.deepEqual(size(here(`../store/${lang}/duo/${f}`)), [2007, 2853], `${lang}/duo/${f}`);
   }
+  assert.deepEqual(posters('../store/fr/'), posters('../store/en/'), 'les mêmes affiches iPhone dans les deux langues');
   assert.deepEqual(posters('../store/fr/duo/'), posters('../store/en/duo/'), 'les mêmes affiches Duo dans les deux langues');
 });
 

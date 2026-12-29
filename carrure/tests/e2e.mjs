@@ -91,6 +91,7 @@ async function run(lang, scheme) {
   await step('une séance entière, sans rien payer', async () => {
     await tap('[data-act="start"]');
     await page.waitForSelector('body.in-workout');
+    await page.waitForFunction(() => Number(document.querySelector('.w-ex-top .mv')?.dataset.frame) >= 0);
     await shot('08-seance');
     for (let guard = 0; guard < 20; guard++) {
       // Première fois sur un exercice chargé : l'app demande la charge, on la saisit une fois.
@@ -123,6 +124,35 @@ async function run(lang, scheme) {
       await noSheet(`onglet ${tab}`);
       await shot(`11-${tab}`);
     }
+  });
+
+  await step('la fiche d\'un exercice montre le geste, qui tourne et s\'arrête d\'un toucher', async () => {
+    await tap('#tabs [data-tab="library"]');
+    await page.locator('[data-ex]').first().click();
+    const move = page.locator('.sheet .mv');
+    await move.waitFor();
+    const frame = () => move.getAttribute('data-frame');
+    await page.waitForFunction(() => Number(document.querySelector('.sheet .mv')?.dataset.frame) >= 0);
+    const first = await frame();
+    await page.waitForFunction(f => document.querySelector('.sheet .mv').dataset.frame !== f, first);
+    // Le dessin remplit son cadre : l'encre du contour et la couleur d'un muscle y sont.
+    const seen = await page.evaluate(() => {
+      const c = document.querySelector('.sheet .mv canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      let ink = 0, main = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { if (d[i] < 40 && d[i + 1] < 40) ink++; else if (d[i] > 180 && d[i + 1] < 80) main++; }
+      return { ink, main };
+    });
+    assert.ok(seen.ink > 200 && seen.main > 20, `dessin vide : ${JSON.stringify(seen)}`);
+    await shot('12-fiche');
+    await move.click();
+    const still = await frame();
+    await page.waitForTimeout(260);
+    assert.equal(await frame(), still, 'en pause, le dessin ne bouge plus');
+    await move.click();
+    await page.waitForFunction(f => document.querySelector('.sheet .mv').dataset.frame !== f, still);
+    await tap('.sheet [data-act="close"]');
+    await noSheet('après la fiche');
+    await tap('#tabs [data-tab="today"]');
   });
 
   await step('le Pass : ouvert à la demande, fermé d\'un geste, jamais rouvert', async () => {
@@ -191,6 +221,13 @@ async function live(lang) {
 
   await step('la charge se règle au doigt, au clavier et aux boutons', async () => {
     await tap('[data-act="live"]');
+    await phase('load');
+    // Le nom de l'exercice ouvre le geste et les consignes, sans quitter l'écran.
+    await tap('[data-act="live-how"]');
+    await page.waitForFunction(() => Number(document.querySelector('.sheet .mv')?.dataset.frame) >= 0);
+    await shot('0-geste');
+    await page.locator('.sheet .btn.primary').click();
+    assert.equal(await page.evaluate(() => window.__carrure.sheetCount()), 0);
     await phase('load');
     const w = async () => (await active()).items[0].sets[0].w;
     assert.equal(await w(), 60);
