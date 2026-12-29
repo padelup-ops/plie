@@ -199,6 +199,13 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(lease.dueDate(for: december), day("2026-12-31"))
     }
 
+    /// Un locataire entré le 20 n'est pas en retard depuis le 5.
+    func testNothingIsDueBeforeTheTenantMovesIn() throws {
+        let lease = try makeLease(start: "2026-11-20")
+        XCTAssertEqual(lease.dueDate(for: november), day("2026-11-20"))
+        XCTAssertEqual(lease.dueDate(for: december), day("2026-12-05"))
+    }
+
     func testDeletingAHomeDeletesEverythingAttached() throws {
         let lease = try makeLease()
         try lease.receive(on: day("2026-12-05"), for: december)

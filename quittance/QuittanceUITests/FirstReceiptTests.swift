@@ -50,6 +50,9 @@ final class FirstReceiptTests: XCTestCase {
             .press(forDuration: 0.05, thenDragTo: pad.coordinate(withNormalizedOffset: .init(dx: 0.7, dy: 0.35)))
         press("Terminer")
 
+        // Sans toucher à la date du bail, le loyer est entier : pas de prorata caché.
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "650,00")).firstMatch.exists)
+
         // Un geste à moitié ne confirme rien ; un geste entier établit la quittance.
         let slider = app.buttons["Glisser : loyer reçu"].firstMatch
         XCTAssertTrue(slider.waitForExistence(timeout: 20))

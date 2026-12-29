@@ -60,7 +60,7 @@ jobs:
               xcrun simctl launch "$UDID" $BID -AppleLanguages "(fr)" -AppleLocale fr_FR -shot "$S" >/dev/null
               # Une image presque vide pèse très peu : l'app n'a pas fini de s'ouvrir.
               for ESSAI in 1 2 3 4; do
-                sleep 6
+                sleep 9
                 xcrun simctl io "$UDID" screenshot "captures/$P-$S.png" >/dev/null 2>&1
                 [ "$(stat -f %z "captures/$P-$S.png")" -gt 100000 ] && break
               done
@@ -78,7 +78,7 @@ jobs:
           xcrun simctl io "$UDID" recordVideo --codec h264 -f captures/film.mp4 & REC=$!
           sleep 3
           xcrun simctl launch "$UDID" $BID -AppleLanguages "(fr)" -AppleLocale fr_FR -shot demo >/dev/null
-          sleep 12
+          sleep 30
           kill -INT $REC; wait $REC || true
           ls "$HOME"/Library/Logs/DiagnosticReports/Quittance*.ips 2>/dev/null | head -1 | while read R; do head -c 20000 "$R" > captures/plantage.txt; done
           test ! -e captures/plantage.txt
@@ -105,11 +105,14 @@ jobs:
           SE=$(xcrun simctl create QuittanceSE "$TYPE" "$RUNTIME")
           xcrun simctl boot "$SE" && xcrun simctl bootstatus "$SE" -b >/dev/null
           xcrun simctl install "$SE" "$(find build -name Quittance.app -path "*iphonesimulator*" | head -1)"
-          for S in accueil accueil paye versement loyer signature; do
+          for S in accueil accueil paye versement loyer; do
             xcrun simctl terminate "$SE" com.padelup.quittance 2>/dev/null || true
             xcrun simctl launch "$SE" com.padelup.quittance -AppleLanguages "(fr)" -AppleLocale fr_FR -shot $S >/dev/null
-            sleep 15
-            xcrun simctl io "$SE" screenshot "captures/petit-$S.png" >/dev/null 2>&1
+            for ESSAI in 1 2 3 4; do
+              sleep 12
+              xcrun simctl io "$SE" screenshot "captures/petit-$S.png" >/dev/null 2>&1
+              [ "$(stat -f %z "captures/petit-$S.png")" -gt 60000 ] && break
+            done
           done
       - name: Garder les captures
         if: always()

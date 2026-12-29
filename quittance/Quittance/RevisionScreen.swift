@@ -60,11 +60,10 @@ struct RevisionScreen: View {
                             displayedComponents: .date)
                     }
                     FieldDivider()
-                    FormRow("Trimestre de départ") {
-                        Picker("Trimestre de départ", selection: .init(get: { lease.referenceQuarter }, set: { lease.referenceQuarter = $0 })) {
+                    FormRow("Trimestre IRL") {
+                        Picker("Trimestre IRL", selection: .init(get: { lease.referenceQuarter }, set: { lease.referenceQuarter = $0 })) {
                             ForEach(quarters, id: \.self) { Text($0.text).tag(Optional($0)) }
                         }
-                        .fixedSize()
                     }
                 }
                 FieldDivider()
@@ -76,7 +75,7 @@ struct RevisionScreen: View {
                 }
             }
             if lease.hasRevisionClause {
-                Text("Les deux sont écrits dans le bail. Sinon, gardez le début du bail et le dernier indice publié à la signature.")
+                Text("La date et le trimestre sont écrits dans le bail. Sinon, gardez le début du bail et le dernier indice publié à la signature.")
                     .font(.footnote).foregroundStyle(Theme.softInk)
             }
         }

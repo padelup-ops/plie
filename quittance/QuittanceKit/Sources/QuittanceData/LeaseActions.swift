@@ -32,9 +32,11 @@ extension Lease {
 
     public func settlement(for month: RentPeriod) -> Settlement { record(for: month)?.settlement ?? .unpaid }
 
-    /// Le jour où le loyer du mois est attendu. Le 31 devient le dernier jour des mois plus courts.
+    /// Le jour où le loyer du mois est attendu. Le 31 devient le dernier jour des mois plus courts, et rien n'est attendu avant
+    /// l'entrée du locataire.
     public func dueDate(for month: RentPeriod) -> Day {
-        Day(month.year, month.month, min(max(dueDay, 1), month.daysInMonth))!
+        let day = Day(month.year, month.month, min(max(dueDay, 1), month.daysInMonth))!
+        return max(day, due(for: month)?.period.first ?? day)
     }
 
     /// « Loyer reçu ? » : sans montant, note tout ce que le locataire doit encore, l'aide au logement étant reçue de son côté.

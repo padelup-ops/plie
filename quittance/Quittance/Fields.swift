@@ -89,6 +89,7 @@ struct AmountField: View {
                     .monospacedDigit()
                     .foregroundStyle(isWrong ? Theme.late : Theme.ink)
                     .frame(width: typeSize.isAccessibilitySize ? nil : 104)
+                    .fixedSize(horizontal: typeSize.isAccessibilitySize, vertical: false)
                     .accessibilityLabel("\(label), en euros")
                 Text("€").foregroundStyle(Theme.softInk).accessibilityHidden(true)
             }
@@ -199,7 +200,8 @@ struct RentFields: View {
 
 /// Les dates du bail et sa durée.
 struct LeaseDraft: Equatable {
-    var start = Date()
+    /// Le premier du mois plutôt qu'aujourd'hui : un bail en cours, qu'on n'a pas corrigé, doit donner un loyer entier.
+    var start = RentPeriod(containing: Today.day).first.date()
     var dueDay = 5
     var years = 3
 }
@@ -225,6 +227,16 @@ struct LeaseFields: View {
                 }
             }
         }
+        Text(note).font(.footnote).foregroundStyle(Theme.softInk)
+    }
+
+    private var note: String {
+        let start = Day(draft.start)
+        let month = RentPeriod(containing: start)
+        if start > month.first, month >= RentPeriod(containing: Today.day), let first = month.limited(from: start, to: nil) {
+            return "Le premier loyer sera calculé au prorata, \(first.rangeText)."
+        }
+        return "Indiquez la date écrite dans le bail. Elle sert aussi à la révision annuelle."
     }
 }
 
