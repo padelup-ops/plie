@@ -17,16 +17,16 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 SRC, OUT = sys.argv[1], sys.argv[2]
 SHEET = sys.argv[sys.argv.index("--sheet") + 1] if "--sheet" in sys.argv else None
 os.makedirs(OUT, exist_ok=True)
-ROUTES = ["home", "mappins", "mission", "thread", "collectibles", "eggs", "widgets", "guide", "characters"]
+# Des écrans de l'app seulement : ni carte, ni personnage, ni lieu du jeu (refus 4.1 d'Apple du 1er décembre 2026).
+ROUTES = ["share", "widgets", "friends", "onb4", "howto"]
 C = {
-    "en": {"home": ("Your Leonida,", "at 100%"), "mappins": ("A detailed map,", "600 places and your pins"), "mission": ("All 91 missions,", "spoiler-free"),
-           "collectibles": ("Every 100% category,", "with a counter"), "eggs": ("Every easter egg,", "spoiler-free"), "guide": ("Guides for", "every part of the game"), "characters": ("Who's who,", "with your notes"), "widgets": ("Progress widgets,", "synced with iCloud"), "thread": ("Stuck on a mission?", "Ask the community")},
-    "fr": {"home": ("Ton Leonida,", "à 100 %"), "mappins": ("Une carte détaillée,", "600 lieux et tes épingles"), "mission": ("Les 91 missions,", "sans spoiler"),
-           "collectibles": ("Tout le 100 %,", "avec un compteur"), "eggs": ("Tous les easter eggs,", "sans spoiler"), "guide": ("Des guides pour", "tout le jeu"), "characters": ("Qui est qui,", "avec tes notes"), "widgets": ("Widgets de progression,", "synchro iCloud"), "thread": ("Bloqué sur une mission ?", "Demande à la communauté")},
+    "en": {"share": ("Your 100%,", "at a glance"), "widgets": ("Progress widgets,", "synced with iCloud"), "friends": ("Compare progress", "with your friends"),
+           "onb4": ("Spoiler-free,", "chapter by chapter"), "howto": ("Up and running", "in two minutes")},
+    "fr": {"share": ("Ton 100 %,", "en un coup d'œil"), "widgets": ("Widgets de progression,", "synchro iCloud"), "friends": ("Compare ta progression", "avec tes amis"),
+           "onb4": ("Sans spoiler,", "chapitre par chapitre"), "howto": ("Prêt à l'emploi", "en deux minutes")},
 }
 SIZES = {"duo": (2007, 2853, "duo-"), "iphone": (1290, 2796, ""), "ipad": (2064, 2752, "ipad-")}
-# Sur iPhone, « mission » montre déjà le suivi (une seule page à la fois) : « collectibles » ferait doublon.
-SKIP = {"iphone": {"collectibles"}}
+SKIP = {}
 ANTON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Fonts", "Anton-Regular.ttf")
 
 # Les couleurs de l'app (Shared/Tokens.swift).
@@ -152,7 +152,7 @@ for dev, (w, h, prefix) in SIZES.items():
         for route in ROUTES:
             if route in SKIP.get(dev, ()):
                 continue
-            f = next((x for x in files if x.split("-", 1)[1] == f"{route}.png"), None)
+            f = next((x for x in files if x.split("-", 1)[1] == f"{route}.png" or x.split("-", 1)[1].startswith(f"{route}-dprimary")), None)
             if not f:
                 continue
             n += 1
