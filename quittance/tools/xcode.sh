@@ -4,7 +4,8 @@
 # un autre ne doit pas partir sans qu'on le voie.
 set -e
 ls -d /Applications/Xcode*
-XCODE=$(ls -d /Applications/Xcode_27.*.app 2>/dev/null | grep -E '/Xcode_27\.[1-9][0-9.]*\.app$' | sort -V | tail -1)
+# « Xcode_27.3.app » peut n'être qu'un raccourci vers une version candidate : on regarde où il mène.
+XCODE=$(for X in /Applications/Xcode_27.[1-9]*.app; do readlink -f "$X"; done | grep -E '/Xcode_27\.[1-9][0-9.]*\.app$' | sort -V | tail -1)
 [ -n "$XCODE" ] || { echo "::error::Xcode 27.1 est introuvable sur ce Mac"; exit 1; }
 sudo xcode-select -s "$XCODE"
 xcodebuild -version

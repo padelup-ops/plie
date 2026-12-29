@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import OSLog
 import QuittanceData
 import QuittanceEngine
 import UserNotifications
@@ -36,6 +37,7 @@ final class Reminders: NSObject {
     /// Le rappel qu'on vient de toucher, tant que l'app ne s'est pas ouverte sur son mois.
     var opened: String?
 
+    private static let log = Logger(subsystem: "com.padelup.quittance", category: "rappels")
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let center: NotificationCenterClient
 
@@ -88,15 +90,30 @@ final class Reminders: NSObject {
             .sorted { ($0.day, $0.id) < ($1.day, $1.id) }.prefix(Reminders.limit)
         let kept = Set(coming.map(\.id))
         center.remove(await center.pendingIDs().filter { !kept.contains($0) })
-        for reminder in coming {
-            guard !Task.isCancelled else { return }
-            let content = UNMutableNotificationContent()
-            content.title = reminder.title
-            content.body = reminder.text
-            content.sound = .default
-            // Le même nom remplace le rappel déjà programmé.
-            try? await center.add(UNNotificationRequest(identifier: reminder.id, content: content, trigger: trigger(for: reminder, after: now)))
+        // Un rappel qu'iOS refuse est proposé de nouveau, deux fois, un instant plus tard : sinon il manquerait sans qu'on le sache.
+        var left = Array(coming)
+        for pause in [0, 1, 3] where !left.isEmpty {
+            if pause > 0 { try? await Task.sleep(for: .seconds(pause)) }
+            var refused: [RentReminder] = []
+            for reminder in left {
+                guard !Task.isCancelled else { return }
+                let content = UNMutableNotificationContent()
+                content.title = reminder.title
+                content.body = reminder.text
+                content.sound = .default
+                do {
+                    // Le même nom remplace le rappel déjà programmé.
+                    try await center.add(UNNotificationRequest(
+                        identifier: reminder.id, content: content, trigger: trigger(for: reminder, after: now)))
+                } catch {
+                    Self.log.error("com.padelup.quittance notification refusée : \(error, privacy: .public)")
+                    refused.append(reminder)
+                }
+            }
+            left = refused
         }
+        let planned = coming.count - left.count, wanted = coming.count
+        Self.log.info("com.padelup.quittance notifications programmées : \(planned) sur \(wanted)")
     }
 
     private func trigger(for reminder: RentReminder, after now: Date) -> UNNotificationTrigger? {

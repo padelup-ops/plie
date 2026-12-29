@@ -8,12 +8,20 @@ import XCTest
 private final class FakeCenter: NotificationCenterClient, @unchecked Sendable {
     var grants = true
     var requests: [String: UNNotificationRequest] = [:]
+    /// Les ajouts qu'iOS refuse avant d'accepter.
+    var refusals = 0
 
     func authorize() async -> Bool { grants }
     func isRefused() async -> Bool { !grants }
     func pendingIDs() async -> [String] { Array(requests.keys) }
     func remove(_ ids: [String]) { ids.forEach { requests[$0] = nil } }
-    func add(_ request: UNNotificationRequest) async throws { requests[request.identifier] = request }
+    func add(_ request: UNNotificationRequest) async throws {
+        if refusals > 0 {
+            refusals -= 1
+            throw UNError(.notificationsNotAllowed)
+        }
+        requests[request.identifier] = request
+    }
 }
 
 @MainActor
@@ -75,6 +83,18 @@ final class RemindersTests: XCTestCase {
         XCTAssertEqual(Set(center.requests.keys), ["mars"])
         XCTAssertEqual(reminders.next(in: [reminder("mars", 2027, 3, 5), reminder("janvier", 2027, 1, 5)], after: now)?.id, "mars")
         await reminders.schedule([], now: now)
+        XCTAssertTrue(center.requests.isEmpty)
+    }
+
+    /// Un rappel refusé au premier essai ne manque pas pour autant, et un refus définitif ne tourne pas sans fin.
+    func testInsistsWhenIOSRefuses() async {
+        let now = date(2026, 12, 29, 10), both = [reminder("a", 2027, 1, 5), reminder("b", 2027, 2, 5)]
+        center.refusals = 1
+        await reminders.schedule(both, now: now)
+        XCTAssertEqual(Set(center.requests.keys), ["a", "b"])
+        center.requests = [:]
+        center.refusals = .max
+        await reminders.schedule(both, now: now)
         XCTAssertTrue(center.requests.isEmpty)
     }
 
