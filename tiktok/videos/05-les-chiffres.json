@@ -1,0 +1,186 @@
+{
+  "titre": "Les chiffres",
+  "description": "Achat unique ou abonnement ? Mes vrais prix, et la règle pour choisir. Jour 5 de l'usine à apps.",
+  "hashtags": [
+    "#appios",
+    "#appstore",
+    "#abonnement",
+    "#devmobile",
+    "#buildinpublic"
+  ],
+  "scenes": [
+    {
+      "dit": "{Foldly+|Foldly pluss} coûte {9,99|neuf virgule quatre-vingt-dix-neuf} euros, à vie.",
+      "plans": [
+        {
+          "texte": "*9,99 €* à vie",
+          "mascotte": "etonnee",
+          "vedette": true,
+          "accent": "9,99"
+        }
+      ]
+    },
+    {
+      "dit": "Pour un compteur de pliages, je ne voulais pas forcer les gens à s'abonner.",
+      "plans": [
+        {
+          "texte": "C'est *Foldly*",
+          "visuel": {
+            "type": "capture",
+            "fichier": "foldly-accueil.png",
+            "cadre": "decoupe",
+            "zoom": {
+              "x": 28,
+              "y": 33,
+              "echelle": 1.35
+            }
+          },
+          "mascotte": "reflexion"
+        },
+        {
+          "des": "je ne voulais",
+          "texte": "S'abonner ? *Pas obligé*",
+          "visuel": {
+            "type": "capture",
+            "fichier": "foldly-prix.png",
+            "fond": "#f4f4f8"
+          },
+          "mascotte": "clin"
+        }
+      ]
+    },
+    {
+      "dit": "Les gens paient pour un gadget, pas pour un service.",
+      "plans": [
+        {
+          "texte": "Ils paient *un gadget*",
+          "visuel": {
+            "type": "liste",
+            "items": [
+              {
+                "texte": "Un gadget",
+                "signe": "plus",
+                "des": "un gadget"
+              },
+              {
+                "texte": "Un service",
+                "signe": "moins",
+                "des": "un service"
+              }
+            ]
+          },
+          "mascotte": "fiere"
+        }
+      ]
+    },
+    {
+      "dit": "Mais ma nouvelle app, pour les auto-entrepreneurs, part en abonnement, parce qu'elle sert chaque mois.",
+      "plans": [
+        {
+          "texte": "Ma *nouvelle app*",
+          "mascotte": "clin",
+          "vedette": true
+        },
+        {
+          "des": "pour les auto",
+          "texte": "Elle, *en abonnement*",
+          "visuel": {
+            "type": "etapes",
+            "titre": "Auto-entrepreneur",
+            "sousTitre": "ce que je mets de côté",
+            "etapes": [
+              {
+                "nom": "Janvier",
+                "des": "part en"
+              },
+              {
+                "nom": "Février",
+                "des": "abonnement"
+              },
+              {
+                "nom": "Mars",
+                "des": "parce qu'elle"
+              },
+              {
+                "nom": "Avril",
+                "des": "chaque mois"
+              }
+            ]
+          },
+          "mascotte": "salut"
+        }
+      ]
+    },
+    {
+      "dit": "La règle : si l'app sert une fois, achat unique. Si elle sert chaque semaine, abonnement.",
+      "plans": [
+        {
+          "texte": "La *règle*",
+          "mascotte": "reflexion",
+          "vedette": true
+        },
+        {
+          "des": "si l'app",
+          "texte": "Elle sert *combien de fois ?*",
+          "visuel": {
+            "type": "tarifs",
+            "items": [
+              {
+                "nom": "Une fois",
+                "prix": "achat unique",
+                "des": "achat unique"
+              },
+              {
+                "nom": "Souvent",
+                "note": "chaque semaine",
+                "prix": "abonnement",
+                "des": "abonnement"
+              }
+            ]
+          },
+          "mascotte": "fiere"
+        }
+      ]
+    },
+    {
+      "dit": "Demain, je te montre la fiche de cette app, créée en direct. Abonne-toi pour la suite.",
+      "plans": [
+        {
+          "texte": "Demain : *la fiche*",
+          "mascotte": "salut",
+          "vedette": true
+        },
+        {
+          "des": "la fiche",
+          "texte": "Créée *en direct*",
+          "visuel": {
+            "type": "formulaire",
+            "titre": "App Store Connect",
+            "champs": [
+              {
+                "nom": "Nom"
+              },
+              {
+                "nom": "Mots-clés"
+              },
+              {
+                "nom": "Abonnements"
+              }
+            ]
+          },
+          "mascotte": "clin"
+        },
+        {
+          "des": "Abonne-toi",
+          "texte": "La suite *demain*",
+          "visuel": {
+            "type": "abonnement",
+            "bouton": "Abonne-toi"
+          },
+          "mascotte": "celebration",
+          "vedette": true
+        }
+      ]
+    }
+  ]
+}

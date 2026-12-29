@@ -1,0 +1,398 @@
+{
+ "empreinte": "f98dc452afd4dbb5",
+ "duree": 26.56,
+ "scenes": [
+  [
+   {
+    "texte": "Foldly+",
+    "debut": 0,
+    "fin": 0.64
+   },
+   {
+    "texte": "coûte",
+    "debut": 0.72,
+    "fin": 0.96
+   },
+   {
+    "texte": "9,99",
+    "debut": 1.04,
+    "fin": 2.4
+   },
+   {
+    "texte": "euros,",
+    "debut": 2.48,
+    "fin": 3.12
+   },
+   {
+    "texte": "à",
+    "debut": 3.16,
+    "fin": 3.2
+   },
+   {
+    "texte": "vie.",
+    "debut": 3.28,
+    "fin": 4
+   }
+  ],
+  [
+   {
+    "texte": "Pour",
+    "debut": 4.08,
+    "fin": 4.16
+   },
+   {
+    "texte": "un",
+    "debut": 4.2,
+    "fin": 4.24
+   },
+   {
+    "texte": "compteur",
+    "debut": 4.32,
+    "fin": 4.56
+   },
+   {
+    "texte": "de",
+    "debut": 4.64,
+    "fin": 4.72
+   },
+   {
+    "texte": "pliages,",
+    "debut": 4.76,
+    "fin": 5.36
+   },
+   {
+    "texte": "je",
+    "debut": 5.44,
+    "fin": 5.52
+   },
+   {
+    "texte": "ne",
+    "debut": 5.56,
+    "fin": 5.6
+   },
+   {
+    "texte": "voulais",
+    "debut": 5.627,
+    "fin": 5.84
+   },
+   {
+    "texte": "pas",
+    "debut": 5.92,
+    "fin": 6
+   },
+   {
+    "texte": "forcer",
+    "debut": 6.16,
+    "fin": 6.32
+   },
+   {
+    "texte": "les",
+    "debut": 6.36,
+    "fin": 6.4
+   },
+   {
+    "texte": "gens",
+    "debut": 6.48,
+    "fin": 6.64
+   },
+   {
+    "texte": "à",
+    "debut": 6.68,
+    "fin": 6.72
+   },
+   {
+    "texte": "s'abonner.",
+    "debut": 6.76,
+    "fin": 7.6
+   }
+  ],
+  [
+   {
+    "texte": "Les",
+    "debut": 7.68,
+    "fin": 7.76
+   },
+   {
+    "texte": "gens",
+    "debut": 7.84,
+    "fin": 8
+   },
+   {
+    "texte": "paient",
+    "debut": 8.04,
+    "fin": 8.16
+   },
+   {
+    "texte": "pour",
+    "debut": 8.24,
+    "fin": 8.32
+   },
+   {
+    "texte": "un",
+    "debut": 8.4,
+    "fin": 8.48
+   },
+   {
+    "texte": "gadget,",
+    "debut": 8.56,
+    "fin": 9.2
+   },
+   {
+    "texte": "pas",
+    "debut": 9.28,
+    "fin": 9.36
+   },
+   {
+    "texte": "pour",
+    "debut": 9.4,
+    "fin": 9.44
+   },
+   {
+    "texte": "un",
+    "debut": 9.52,
+    "fin": 9.56
+   },
+   {
+    "texte": "service.",
+    "debut": 9.6,
+    "fin": 10.56
+   }
+  ],
+  [
+   {
+    "texte": "Mais",
+    "debut": 10.68,
+    "fin": 10.8
+   },
+   {
+    "texte": "ma",
+    "debut": 10.88,
+    "fin": 10.96
+   },
+   {
+    "texte": "nouvelle",
+    "debut": 11.013,
+    "fin": 11.28
+   },
+   {
+    "texte": "app,",
+    "debut": 11.4,
+    "fin": 11.68
+   },
+   {
+    "texte": "pour",
+    "debut": 11.72,
+    "fin": 11.76
+   },
+   {
+    "texte": "les",
+    "debut": 11.84,
+    "fin": 11.92
+   },
+   {
+    "texte": "auto-entrepreneurs,",
+    "debut": 12.04,
+    "fin": 13.04
+   },
+   {
+    "texte": "part",
+    "debut": 13.12,
+    "fin": 13.2
+   },
+   {
+    "texte": "en",
+    "debut": 13.28,
+    "fin": 13.36
+   },
+   {
+    "texte": "abonnement,",
+    "debut": 13.44,
+    "fin": 14.08
+   },
+   {
+    "texte": "parce",
+    "debut": 14.12,
+    "fin": 14.24
+   },
+   {
+    "texte": "qu'elle",
+    "debut": 14.293,
+    "fin": 14.4
+   },
+   {
+    "texte": "sert",
+    "debut": 14.48,
+    "fin": 14.72
+   },
+   {
+    "texte": "chaque",
+    "debut": 14.8,
+    "fin": 14.96
+   },
+   {
+    "texte": "mois.",
+    "debut": 15.04,
+    "fin": 15.76
+   }
+  ],
+  [
+   {
+    "texte": "La",
+    "debut": 15.8,
+    "fin": 15.84
+   },
+   {
+    "texte": "règle :",
+    "debut": 15.92,
+    "fin": 16.24
+   },
+   {
+    "texte": "si",
+    "debut": 16.72,
+    "fin": 16.8
+   },
+   {
+    "texte": "l'app",
+    "debut": 16.84,
+    "fin": 17.04
+   },
+   {
+    "texte": "sert",
+    "debut": 17.12,
+    "fin": 17.36
+   },
+   {
+    "texte": "une",
+    "debut": 17.44,
+    "fin": 17.52
+   },
+   {
+    "texte": "fois,",
+    "debut": 17.6,
+    "fin": 18.16
+   },
+   {
+    "texte": "achat",
+    "debut": 18.32,
+    "fin": 18.48
+   },
+   {
+    "texte": "unique.",
+    "debut": 18.68,
+    "fin": 19.08
+   },
+   {
+    "texte": "Si",
+    "debut": 19.28,
+    "fin": 19.36
+   },
+   {
+    "texte": "elle",
+    "debut": 19.44,
+    "fin": 19.52
+   },
+   {
+    "texte": "sert",
+    "debut": 19.64,
+    "fin": 19.76
+   },
+   {
+    "texte": "chaque",
+    "debut": 19.84,
+    "fin": 20
+   },
+   {
+    "texte": "semaine,",
+    "debut": 20.08,
+    "fin": 20.72
+   },
+   {
+    "texte": "abonnement.",
+    "debut": 20.8,
+    "fin": 21.68
+   }
+  ],
+  [
+   {
+    "texte": "Demain,",
+    "debut": 21.76,
+    "fin": 22.16
+   },
+   {
+    "texte": "je",
+    "debut": 22.2,
+    "fin": 22.24
+   },
+   {
+    "texte": "te",
+    "debut": 22.32,
+    "fin": 22.4
+   },
+   {
+    "texte": "montre",
+    "debut": 22.48,
+    "fin": 22.72
+   },
+   {
+    "texte": "la",
+    "debut": 22.8,
+    "fin": 22.88
+   },
+   {
+    "texte": "fiche",
+    "debut": 22.92,
+    "fin": 23.12
+   },
+   {
+    "texte": "de",
+    "debut": 23.16,
+    "fin": 23.2
+   },
+   {
+    "texte": "cette",
+    "debut": 23.24,
+    "fin": 23.44
+   },
+   {
+    "texte": "app,",
+    "debut": 23.56,
+    "fin": 23.84
+   },
+   {
+    "texte": "créée",
+    "debut": 23.92,
+    "fin": 24.16
+   },
+   {
+    "texte": "en",
+    "debut": 24.24,
+    "fin": 24.4
+   },
+   {
+    "texte": "direct.",
+    "debut": 24.64,
+    "fin": 25.28
+   },
+   {
+    "texte": "Abonne-toi",
+    "debut": 25.36,
+    "fin": 25.68
+   },
+   {
+    "texte": "pour",
+    "debut": 25.76,
+    "fin": 25.84
+   },
+   {
+    "texte": "la",
+    "debut": 25.88,
+    "fin": 25.92
+   },
+   {
+    "texte": "suite.",
+    "debut": 26,
+    "fin": 26.56
+   }
+  ]
+ ]
+}
