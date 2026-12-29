@@ -6,10 +6,10 @@
 # film : les langues où l'on filme les écrans de `films`, qui se déroulent seuls (vide : aucun film).
 devices=iphone duo ipad
 langs=fr
-closed=accueil vol@48 ouverture@95 detail-gelule report jour reglages vide accueil+en ouverture@95+en
-open=accueil vol@48 ouverture@95 report ajout accueil+en vol@48+en ouverture@95+en report+en ajout+en
-ipad=accueil vol@48 ouverture@95 report ajout accueil+en vol@48+en ouverture@95+en report+en ajout+en detail reglages
-iphone=accueil percer@38 vol@30 vol@48 vol@80 vol@118 retour@60 ouverture@16 ouverture@30 ouverture@95 ouverture@160 detail detail-gelule jour report tout-pris sachets@40 demain ajout fiche reglages vide accueil+en vol@48+en ouverture@95+en report+en jour+en
-fold=detail-gelule accueil
+closed=accueil ouverture@95 detail-gelule vide accueil+en ouverture@95+en
+open=accueil ouverture@95 report accueil+en report+en
+ipad=accueil vol@48 ouverture@95 report accueil+en vol@48+en ouverture@95+en report+en vide
+iphone=accueil vol@48 ouverture@95 detail report jour vide accueil+en vol@48+en ouverture@95+en report+en jour+en
+fold=detail-gelule detail-pli accueil
 film=
 films=film

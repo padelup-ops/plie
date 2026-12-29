@@ -109,6 +109,7 @@ struct HomeView: View {
             }
             .frame(width: size.width, height: size.height, alignment: .topLeading)
         }
+        .id(stage.screen)
     }
 
     private func pouch(_ s: Picture, gloss: Bool) -> some View {
@@ -310,6 +311,7 @@ struct HomeView: View {
                 .offset(y: -12 * b.text)
             }
         }
+        .id(stage.screen)
         .frame(width: 64, height: 64)
         .accessibilityHidden(true)
         .allowsHitTesting(false)
@@ -326,7 +328,8 @@ struct HomeView: View {
             }
             .multilineTextAlignment(.center)
             .frame(width: geo.pouch.width - 84)
-            .position(x: geo.pouch.midX, y: geo.pouch.minY + geo.pouch.height * 0.46)
+            // Au milieu du sachet, mais toujours sous le jour : sur un écran court, le sachet l'est aussi.
+            .position(x: geo.pouch.midX, y: geo.pouch.minY + max(geo.pouch.height * 0.46, 219))
             Button(L("Ajouter un traitement")) { sheet = .edit(nil) }
                 .buttonStyle(BlackCapsule(height: 58))
                 .position(x: geo.name.x, y: geo.name.y - 6)

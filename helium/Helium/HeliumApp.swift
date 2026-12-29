@@ -75,7 +75,9 @@ enum Launch {
             store.replace(shot == "vide" ? Book() : Samples.book(today: Day.today))
             stage.slowest = 1
             pose(shot)
-            later(6) { probe(shot) }
+            // Une scène figée est prête plus tôt ; les autres doivent finir de bouger.
+            later(shot.contains("@") || shot == "detail-pli" ? 4.5 : 6.5) { probe(shot) }
+            if ProcessInfo.processInfo.arguments.contains("-suivi") { for s in 1...60 { later(Double(s)) { log("suivi.txt", "\(shot) \(s) s : \(stage.state)") } } }
         } else {
             store.load()
             store.changed = { Notify.sync(store) }
@@ -99,9 +101,12 @@ enum Launch {
 
     /// Combien d'images le simulateur a dessinées, pour savoir ce que valent les captures.
     private static func probe(_ shot: String) {
-        let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("sonde.txt")
+        log("sonde.txt", "\(shot) : \(stage.state)")
+    }
+    private static func log(_ file: String, _ line: String) {
+        let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent(file)
         let before = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
-        try? (before + "\(shot) : \(stage.frames) images en 6 s ; en mouvement : \(stage.awake)\n").write(to: url, atomically: true, encoding: .utf8)
+        try? (before + line + "\n").write(to: url, atomically: true, encoding: .utf8)
     }
 
     /// Un geste, puis la scène figée tant de centièmes de seconde après.
@@ -123,6 +128,7 @@ enum Launch {
         case "sachets": takeFirst(6); freeze(at) { stage.go(to: Day.add(Day.today, 1)) }
         case "retour": takeFirst(1); freeze(at) { if let d = store.undoable?.dose { stage.bringBack(d); _ = store.undo() } }
         case "detail-gelule": takeFirst(3); store.forgetUndo(); later(1.5) { open(0) }
+        case "detail-pli": later(4) { open(0) }        // les billes tombent encore quand on plie l'appareil
         case "jour": takeFirst(3); sheet = .day
         case "report": takeFirst(2); store.forgetUndo(); later(1.5) { withAnimation { stage.menu = true } }
         case "apres-prise": later(1.5) { if let d = stage.next { stage.pop(d.id) } }

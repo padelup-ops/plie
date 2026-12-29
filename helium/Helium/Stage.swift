@@ -145,6 +145,8 @@ struct Picture {
 final class Stage {
     /// Faux quand plus rien ne bouge : l'écran n'est alors plus redessiné.
     private(set) var awake = true
+    /// Change quand l'écran change (pli, rotation, fenêtre) : l'animation repart alors sur le nouvel écran.
+    private(set) var screen = 0
     private(set) var detail: Dose?
     /// Vrai une fois la composition en place (le bouton « Prendre » apparaît).
     private(set) var settled = false
@@ -225,7 +227,11 @@ final class Stage {
         // On a plié, déplié ou tourné pendant que la composition est ouverte : les billes retombent dans les nouveaux sachets.
         if !first && detail != nil && !closing && poured { pour() }
         world.wake()
-        DispatchQueue.main.async { self.wake() }
+        DispatchQueue.main.async {
+            // Une animation en route au moment du pli reste liée à l'écran qui s'éteint : on en ouvre une neuve.
+            if !first { self.screen += 1; self.last = nil }
+            self.wake()
+        }
     }
 
     /// Met le contenu du sachet en accord avec ce qui reste à prendre. `drop` : le sachet vient d'arriver.
@@ -530,9 +536,20 @@ final class Stage {
             }
         }
 
-        let busy = !world.asleep || !open.settled || !crack.settled || !slide.settled || hold != nil || tear.value > 0 || !flights.isEmpty
-            || landed != nil || (detail != nil && (!beads.asleep || !poured)) || closing || touch != nil || pendingDay != nil
-        if !busy { DispatchQueue.main.async { if self.touch == nil && self.world.asleep { self.awake = false } } }
+        // Entre-temps un geste a pu tout relancer : on ne s'endort que si rien ne bouge encore.
+        if !busy { DispatchQueue.main.async { if !self.busy { self.awake = false } } }
+    }
+
+    /// Quelque chose bouge encore. Composition ouverte, les pilules du sachet sont rangées et ne comptent pas.
+    private var busy: Bool {
+        if (open.target == 0 && !world.asleep) || !open.settled || !crack.settled || !slide.settled { return true }
+        if hold != nil || touch != nil || tear.value > 0 || !flights.isEmpty || landed != nil || closing || pendingDay != nil { return true }
+        return detail != nil && (!beads.asleep || !poured)
+    }
+
+    /// Pour les captures : où en est la scène.
+    var state: String {
+        "images \(frames), écran \(screen), éveillée \(awake), sachet \(Int(geo.pouch.width))×\(Int(geo.pouch.height)), ouverture \(String(format: "%.2f", open.value)), fissure \(String(format: "%.2f", crack.value)), billes \(beads.columns.map(\.landed))/\(beads.columns.map(\.total))"
     }
 
     private func pour() {
