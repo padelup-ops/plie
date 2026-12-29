@@ -36,7 +36,7 @@ Un seul groupe, « Réserve Pro », avec les deux abonnements au même niveau.
 - [x] Annuel créé, avec son essai de 7 jours.
 - [x] Prix de l'annuel en France : 24,99 €.
 - [x] Nom, description et capture pour la vérification : Apple affiche les deux abonnements « Prêt à être soumis ».
-- [ ] Les deux abonnements ajoutés à la version 1.0 avant l'envoi : les premiers partent avec l'app.
+- [x] Les deux abonnements ajoutés à la version 1.0 avant l'envoi : les premiers partent avec l'app.
 
 Les identifiants doivent être exactement ceux-ci : l'app lit les prix et l'essai chez Apple à partir d'eux.
 
@@ -58,3 +58,8 @@ Les identifiants doivent être exactement ceux-ci : l'app lit les prix et l'essa
       encaissement, ou depuis Réglages. »
 
 Le chiffrement est déjà déclaré dans l'app (`ITSAppUsesNonExemptEncryption` à `false`) : Apple ne posera pas la question.
+
+## Envoi à Apple
+
+- 2026-12-29 : version 1.0 (build 2) et ses deux abonnements envoyés à la validation. Sortie automatique dès l'accord d'Apple.
+- Pour un prochain envoi : mettre le bon build et `"envoyer": true` dans `store/validation.json`, puis revenir à `false`.
