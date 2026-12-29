@@ -70,6 +70,10 @@ validation d'Apple.
 
 Le groupe de test interne et son testeur sont créés par `tools/testeurs.py` (flux **Réserve - groupe de test**).
 
+Les affiches de la fiche App Store sont dans `store/fr`. `node store/affiches.js` les refait à partir de
+`store/affiches.html` et des écrans de `store/ecrans` ; quand une affiche change, le flux **Réserve - captures de la
+fiche** la dépose.
+
 La liste des réglages à faire chez Apple est dans [`APP_STORE_CONNECT.md`](APP_STORE_CONNECT.md).
 
 ## Le moteur

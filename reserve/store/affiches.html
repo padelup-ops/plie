@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>Réserve : les affiches de l'App Store</title>
+<!-- Cinq affiches de 1290 × 2796 (iPhone 6,9 pouces), prises une par une par affiches.js.
+     Vert : ce qui est à soi. Bleu : ce qui est à mettre de côté. Comme dans l'app. -->
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: "Inter Display", Inter, sans-serif; background: #888; }
+  section { position: relative; width: 1290px; height: 2796px; overflow: hidden; color: #fff; text-align: center; }
+  .vert { background: #0A7A53; }
+  .bleu { background: #3B4CB8; }
+  h2 { position: absolute; inset: 128px 60px auto; font-size: 118px; line-height: 1.06; font-weight: 700; letter-spacing: -.022em; text-wrap: balance; }
+  p { position: absolute; inset: 412px 80px auto; font: 500 51px/1.32 Inter, sans-serif; letter-spacing: -.01em; text-wrap: balance; }
+  .iphone { position: absolute; left: 50%; top: 600px; width: 964px; transform: translateX(-50%); padding: 22px; background: #0B0F0E; border-radius: 152px; box-shadow: 0 0 0 4px rgb(255 255 255 / .22), 0 50px 90px rgb(0 0 0 / .28); }
+  .iphone img { display: block; width: 100%; border-radius: 131px; }
+  /* L'écran d'export ne remplit que le haut du téléphone : il est agrandi, le bas sort de l'affiche. */
+  .grand { width: 1130px; border-radius: 178px; padding: 26px; }
+  .grand img { border-radius: 153px; }
+</style>
+<section id="01-a-toi" class="vert">
+  <h2>Ce qui est vraiment à&nbsp;toi</h2>
+  <p>Et ce qu'il faut mettre de&nbsp;côté, chaque&nbsp;mois.</p>
+  <div class="iphone"><img src="ecrans/accueil.png" alt=""></div>
+</section>
+<section id="02-calcul" class="bleu">
+  <h2>Le calcul à chaque encaissement</h2>
+  <p>Tape le montant, Réserve fait le&nbsp;partage.</p>
+  <div class="iphone"><img src="ecrans/saisie.png" alt=""></div>
+</section>
+<section id="03-declarations" class="vert">
+  <h2>Quoi déclarer, et&nbsp;pour&nbsp;quand</h2>
+  <p>Avec Pro, un rappel 7&nbsp;jours avant et&nbsp;la&nbsp;veille.</p>
+  <div class="iphone"><img src="ecrans/historique.png" alt=""></div>
+</section>
+<section id="04-seuils" class="bleu">
+  <h2>Une alerte avant le&nbsp;seuil de&nbsp;TVA</h2>
+  <p>Avec Pro, et aussi pour le&nbsp;plafond&nbsp;micro.</p>
+  <div class="iphone"><img src="ecrans/alerte.png" alt=""></div>
+</section>
+<section id="05-livre-des-recettes" class="vert">
+  <h2>Ton livre des recettes en&nbsp;PDF</h2>
+  <p>Avec Pro, et aussi en CSV pour Excel ou&nbsp;Numbers.</p>
+  <div class="iphone grand"><img src="ecrans/export.png" alt=""></div>
+</section>
+</html>

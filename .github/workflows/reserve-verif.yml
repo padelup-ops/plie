@@ -11,6 +11,7 @@ on:
       - "!reserve/**.md"
       - "!reserve/site/**"
       - "!reserve/tools/**"
+      - "!reserve/store/**"
       - ".github/workflows/reserve-verif.yml"
   workflow_dispatch:
 
