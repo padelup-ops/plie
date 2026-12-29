@@ -1,0 +1,208 @@
+{
+  "titre": "Le prompt",
+  "description": "Le prompt que je donne à Claude pour créer une app iPhone, en 4 points. Jour 3 de l'usine à apps.",
+  "hashtags": [
+    "#appios",
+    "#prompt",
+    "#claude",
+    "#ia",
+    "#buildinpublic"
+  ],
+  "scenes": [
+    {
+      "dit": "Voici exactement ce que je demande à Claude pour créer une app complète.",
+      "plans": [
+        {
+          "texte": "Mon prompt : *4 points*",
+          "mascotte": "fiere",
+          "vedette": true
+        },
+        {
+          "des": "pour créer",
+          "texte": "Une app *complète*",
+          "visuel": {
+            "type": "code",
+            "fichier": "prompt.txt",
+            "flou": 1,
+            "lignes": [
+              "// Ce que je donne à Claude",
+              "Un : le produit, en une phrase",
+              "Deux : les écrans",
+              "Trois : comment elle gagne",
+              "Quatre : étape par étape"
+            ]
+          },
+          "mascotte": "clin"
+        }
+      ]
+    },
+    {
+      "dit": "Un : le produit, en une phrase. Deux : les écrans. Trois : comment elle gagne de l'argent, dès le premier jour. Quatre : travaille par étapes et montre-moi chaque étape.",
+      "plans": [
+        {
+          "texte": "1. *Le produit*",
+          "visuel": {
+            "type": "bulle",
+            "auteur": "Exemple : Foldly",
+            "texte": "Une app qui compte combien de fois tu plies ton iPhone"
+          },
+          "mascotte": "salut"
+        },
+        {
+          "des": "Deux",
+          "texte": "2. *Les écrans*",
+          "visuel": {
+            "type": "ecrans",
+            "fichiers": [
+              "foldly-accueil.png",
+              "foldly-limite.png",
+              "foldly-historique.png"
+            ]
+          },
+          "mascotte": "salut"
+        },
+        {
+          "des": "Trois",
+          "texte": "3. *L'argent*",
+          "visuel": {
+            "type": "liste",
+            "items": [
+              {
+                "texte": "Achat unique ?",
+                "signe": "point"
+              },
+              {
+                "texte": "Abonnement ?",
+                "signe": "point",
+                "des": "dès le premier"
+              }
+            ]
+          },
+          "mascotte": "fiere"
+        },
+        {
+          "des": "Quatre",
+          "texte": "4. *Par étapes*",
+          "visuel": {
+            "type": "etapes",
+            "titre": "Claude",
+            "sousTitre": "une étape à la fois",
+            "etapes": [
+              {
+                "nom": "Il fait un écran",
+                "des": "travaille"
+              },
+              {
+                "nom": "Il me le montre",
+                "des": "étapes"
+              },
+              {
+                "nom": "Il fait le suivant",
+                "des": "montre-moi"
+              },
+              {
+                "nom": "Il me le montre",
+                "des": "chaque"
+              }
+            ]
+          },
+          "mascotte": "clin"
+        }
+      ]
+    },
+    {
+      "dit": "La plupart des gens demandent {« fais-moi|fais-moi} une {app ».|app.} Moi je donne un brief de chef de produit. C'est toute la différence.",
+      "plans": [
+        {
+          "texte": "La plupart *demandent*",
+          "visuel": {
+            "type": "bulle",
+            "auteur": "Le prompt habituel",
+            "texte": "Fais-moi une app",
+            "ecrit": "fais-moi"
+          },
+          "mascotte": "etonnee"
+        },
+        {
+          "des": "Moi je donne",
+          "texte": "Moi, *un vrai brief*",
+          "visuel": {
+            "type": "brief",
+            "lignes": [
+              "Le produit",
+              "Les écrans",
+              "L'argent",
+              "Étape par étape"
+            ]
+          },
+          "mascotte": "fiere"
+        },
+        {
+          "des": "C'est toute",
+          "texte": "Toute la *différence*",
+          "mascotte": "clin",
+          "vedette": true
+        }
+      ]
+    },
+    {
+      "dit": "Un modèle à copier est dans le cours gratuit, l'adresse est dans ma bio.",
+      "plans": [
+        {
+          "texte": "Un modèle *à copier*",
+          "visuel": {
+            "type": "capture",
+            "fichier": "site-modele.png",
+            "zoom": {
+              "x": 0,
+              "y": 0,
+              "echelle": 1.45
+            }
+          },
+          "mascotte": "salut"
+        },
+        {
+          "des": "l'adresse",
+          "texte": "L'adresse est *dans ma bio*",
+          "visuel": {
+            "type": "profil",
+            "compte": "usine.apps.ia",
+            "adresse": "decolle-cours.netlify.app",
+            "ecrit": "l'adresse"
+          },
+          "mascotte": "salut"
+        }
+      ]
+    },
+    {
+      "dit": "Demain : l'erreur qui fait rejeter ton app par Apple. Abonne-toi.",
+      "plans": [
+        {
+          "texte": "Demain : *l'erreur*",
+          "mascotte": "etonnee",
+          "vedette": true
+        },
+        {
+          "des": "rejeter",
+          "texte": "App *rejetée*",
+          "visuel": {
+            "type": "refus",
+            "nom": "Ton app",
+            "tampon": "REJETÉE"
+          },
+          "mascotte": "etonnee"
+        },
+        {
+          "des": "Abonne-toi",
+          "texte": "La suite *demain*",
+          "visuel": {
+            "type": "abonnement",
+            "bouton": "Abonne-toi"
+          },
+          "mascotte": "celebration",
+          "vedette": true
+        }
+      ]
+    }
+  ]
+}

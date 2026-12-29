@@ -56,10 +56,10 @@ const Chiffre: React.FC<{ v: V<"chiffre"> }> = ({ v }) => {
   );
 };
 
-const Etapes: React.FC<{ v: V<"etapes">; duree: number }> = ({ v, duree }) => {
+const Etapes: React.FC<{ v: V<"etapes">; duree: number; reperes: number[] }> = ({ v, duree, reperes }) => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const quand = (i: number) => 6 + (i * Math.max(12, duree * 0.62)) / v.etapes.length;
+  const quand = (i: number) => v.etapes[i].des ? Math.round(reperes[i] * fps) : 6 + (i * Math.max(12, duree * 0.62)) / v.etapes.length;
   const fini = spring({ frame: f - quand(v.etapes.length - 1) - 4, fps, config: { damping: 11 } });
   return (
     <Carte style={{ width: LARGEUR }}>
@@ -315,11 +315,97 @@ const Profil: React.FC<{ v: V<"profil">; reperes: number[] }> = ({ v, reperes })
   );
 };
 
+const Bulle: React.FC<{ v: V<"bulle">; reperes: number[] }> = ({ v, reperes }) => {
+  const f = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const t0 = v.ecrit ? reperes[0] * fps : 6;
+  const n = Math.round(interpolate(f - t0, [0, Math.max(12, v.texte.length * 0.65)], [0, v.texte.length], fixe));
+  const court = v.texte.length < 24;
+  // Un message court tient sur une seule ligne.
+  const taille = court ? Math.min(96, (96 * (LARGEUR - 140)) / largeurTexte(v.texte, 96)) : 66;
+  const points = n === 0;
+  return (
+    <div style={{ width: LARGEUR, display: "grid", gap: 14, justifyItems: "end", fontFamily: TITRE }}>
+      <div style={{ fontSize: 38, color: C.encre, background: C.papier, borderRadius: 24, padding: "6px 24px 8px", marginRight: 10 }}>{v.auteur}</div>
+      <div style={{ position: "relative", maxWidth: LARGEUR, background: C.pointille, border: `8px solid ${C.papier}`, borderRadius: "56px 56px 12px 56px", boxShadow: "0 14px 0 rgba(58,92,150,.28)", padding: court ? "44px 52px 50px" : "32px 46px 38px", color: "#fff", fontSize: taille, lineHeight: 1.14, whiteSpace: court ? "nowrap" : undefined }}>
+        {v.texte.slice(0, n)}
+        <span style={{ opacity: 0 }}>{v.texte.slice(n)}</span>
+        {points && (
+          <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 26 }}>
+            {[0, 1, 2].map((i) => <span key={i} style={{ width: 30, height: 30, borderRadius: 30, background: "#fff", opacity: 0.45 + 0.55 * Math.max(0, Math.sin(f / 4 - i)) }} />)}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const Ecrans: React.FC<{ v: V<"ecrans"> }> = ({ v }) => {
+  const f = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const pas = LARGEUR / v.fichiers.length;
+  return (
+    <div style={{ position: "relative", width: LARGEUR, height: HAUTEUR_VISUEL }}>
+      {v.fichiers.map((x, i) => {
+        const p = spring({ frame: f - 2 - i * 6, fps, config: { damping: 11, stiffness: 160 } });
+        return (
+          <Img key={x} src={staticFile(`captures/${x}`)} style={{ position: "absolute", height: HAUTEUR_VISUEL, left: pas * (i + 0.5), top: 0, transform: `translate(-50%, ${(1 - p) * 180}px) scale(${0.8 + 0.2 * p})`, opacity: Math.min(1, p * 1.6), filter: "drop-shadow(0 14px 0 rgba(58,92,150,.25))" }} />
+        );
+      })}
+    </div>
+  );
+};
+
+const Brief: React.FC<{ v: V<"brief"> }> = ({ v }) => {
+  const f = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const taille = Math.min(58, ...v.lignes.map((l) => (58 * (LARGEUR - 200)) / largeurTexte(l, 58)));
+  return (
+    <Carte style={{ width: LARGEUR, padding: "14px 34px" }}>
+      {v.lignes.map((l, i) => {
+        const p = spring({ frame: f - 5 - i * 9, fps, config: { damping: 12, stiffness: 170 } });
+        return (
+          <div key={i} style={{ height: 96, display: "flex", alignItems: "center", gap: 26, borderBottom: i < v.lignes.length - 1 ? `4px solid ${C.papierOmbre}` : 0 }}>
+            <div style={{ width: 68, height: 68, borderRadius: 68, background: C.echarpe, color: "#fff", fontSize: 44, lineHeight: "64px", textAlign: "center", flex: "none", transform: `scale(${p})` }}>{i + 1}</div>
+            <span style={{ fontSize: taille, whiteSpace: "nowrap", opacity: Math.min(1, p * 1.4), transform: `translateX(${(1 - p) * 90}px)` }}>{l}</span>
+          </div>
+        );
+      })}
+    </Carte>
+  );
+};
+
+const Refus: React.FC<{ v: V<"refus"> }> = ({ v }) => {
+  const f = useCurrentFrame();
+  const coup = interpolate(f, [9, 14], [0, 1], { ...fixe, easing: Easing.in(Easing.quad) });
+  const choc = f >= 14 && f < 24 ? Math.sin(f * 2.3) * (24 - f) * 0.9 : 0;
+  const taille = Math.min(120, (120 * (LARGEUR - 160)) / largeurTexte(v.tampon, 120));
+  return (
+    <div style={{ position: "relative", width: LARGEUR, height: HAUTEUR_VISUEL, display: "grid", placeItems: "center", transform: `translateX(${choc}px)` }}>
+      <div style={{ display: "grid", justifyItems: "center", gap: 18 }}>
+        <div style={{ width: 290, height: 290, borderRadius: 68, border: `10px solid ${C.papier}`, background: `linear-gradient(${C.cielHaut}, ${C.pointille})`, boxShadow: "0 14px 0 rgba(58,92,150,.28)", display: "grid", placeItems: "center" }}>
+          <svg width={170} height={170} viewBox="0 0 96 96" fill="none" stroke="#fff" strokeWidth={9} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M20 20H42V42H20ZM54 20H76V42H54ZM20 54H42V76H20ZM65 54V76M54 65H76" />
+          </svg>
+        </div>
+        <div style={{ fontFamily: TITRE, fontSize: 50, color: C.encre }}>{v.nom}</div>
+      </div>
+      <div style={{ position: "absolute", top: 130, left: "50%", transform: `translate(-50%, -50%) translateY(78px) rotate(-11deg) scale(${2.4 - 1.4 * coup})`, opacity: coup, fontFamily: TITRE, fontSize: taille, lineHeight: 1, color: C.echarpe, background: C.papier, border: `14px solid ${C.echarpe}`, borderRadius: 34, padding: "18px 34px 26px", whiteSpace: "nowrap", boxShadow: `0 0 0 10px ${C.papier}, 0 18px 0 6px rgba(58,92,150,.28)` }}>
+        {v.tampon}
+      </div>
+    </div>
+  );
+};
+
 export const VisuelVue: React.FC<{ v: Visuel; duree: number; reperes: number[] }> = ({ v, duree, reperes }) => {
   switch (v.type) {
     case "capture": return <Capture v={v} duree={duree} />;
     case "chiffre": return <Chiffre v={v} />;
-    case "etapes": return <Etapes v={v} duree={duree} />;
+    case "etapes": return <Etapes v={v} duree={duree} reperes={reperes} />;
+    case "bulle": return <Bulle v={v} reperes={reperes} />;
+    case "ecrans": return <Ecrans v={v} />;
+    case "brief": return <Brief v={v} />;
+    case "refus": return <Refus v={v} />;
     case "mac": return <Mac prix={v.prix} barre={false} />;
     case "sansmac": return <Mac prix={v.prix} barre />;
     case "trajet": return <Trajet v={v} reperes={reperes} />;

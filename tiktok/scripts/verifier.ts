@@ -25,7 +25,8 @@ export const controlerVideo = (v: Video, voix: Mot[][] | null, existe = (f: stri
       if (k > 0 && !p.des) e.push(`${ou}, plan ${k + 1} : il manque « des ».`);
       if (p.des && chercher(mots, p.des) < 0) e.push(`${ou}, plan ${k + 1} : « ${p.des} » n'est pas dans le texte dit.`);
       if (p.accent && chercher(mots, p.accent) < 0) e.push(`${ou}, plan ${k + 1} : « ${p.accent} » n'est pas dans le texte dit.`);
-      if (p.visuel?.type === "capture" && !existe(p.visuel.fichier)) e.push(`${ou}, plan ${k + 1} : public/captures/${p.visuel.fichier} n'existe pas.`);
+      const fichiers = p.visuel?.type === "capture" ? [p.visuel.fichier] : p.visuel?.type === "ecrans" ? p.visuel.fichiers : [];
+      for (const f of fichiers) if (!existe(f)) e.push(`${ou}, plan ${k + 1} : public/captures/${f} n'existe pas.`);
       for (const des of declencheurs(p.visuel)) if (des && chercher(mots, des) < 0) e.push(`${ou}, plan ${k + 1} : « ${des} » n'est pas dans le texte dit.`);
     });
   });

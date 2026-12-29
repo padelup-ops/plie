@@ -88,7 +88,9 @@ export const declencheurs = (v?: Visuel): (string | undefined)[] => {
   switch (v?.type) {
     case "liste":
     case "tarifs": return v.items.map((x) => x.des);
-    case "trajet": return v.etapes.map((x) => x.des);
+    case "trajet":
+    case "etapes": return v.etapes.map((x) => x.des);
+    case "bulle": return [v.ecrit];
     case "profil": return [v.ecrit, v.clic];
     default: return [];
   }

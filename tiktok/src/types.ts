@@ -19,8 +19,8 @@ export type Visuel =
     }
   /** Un gros chiffre qui monte. */
   | { type: "chiffre"; valeur: number; prefixe?: string; suffixe?: string; libelle: string }
-  /** Des étapes qui se cochent, comme un run GitHub Actions. */
-  | { type: "etapes"; titre: string; sousTitre?: string; etapes: { nom: string; duree?: string }[] }
+  /** Des étapes qui se cochent, comme un run GitHub Actions. Avec « des » partout, chacune se coche sur son mot. */
+  | { type: "etapes"; titre: string; sousTitre?: string; etapes: { nom: string; duree?: string; des?: string }[] }
   /** Un MacBook, avec son étiquette de prix. */
   | { type: "mac"; prix?: string }
   /** Le même, barré. */
@@ -35,6 +35,14 @@ export type Visuel =
   | { type: "profil"; compte: string; adresse: string; ecrit?: string; clic?: string }
   /** Des cartes qui arrivent quand le mot « des » est prononcé. */
   | { type: "liste"; items: { texte: string; signe: "plus" | "moins" | "point"; des?: string }[] }
+  /** Un message qui s'écrit, comme dans une conversation. ecrit : le mot où il commence. */
+  | { type: "bulle"; auteur: string; texte: string; ecrit?: string }
+  /** Trois écrans détourés au plus, côte à côte. */
+  | { type: "ecrans"; fichiers: string[] }
+  /** Une liste numérotée, quatre lignes au plus. */
+  | { type: "brief"; lignes: string[] }
+  /** Une app qui prend un coup de tampon. */
+  | { type: "refus"; nom: string; tampon: string }
   /** Le bouton d'abonnement. */
   | { type: "abonnement"; bouton: string };
 
