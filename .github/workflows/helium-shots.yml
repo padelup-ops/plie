@@ -103,8 +103,9 @@ jobs:
             BEGAN=$(date +%s)
             LIMIT 120 xcrun simctl boot "$UDID" && LIMIT 300 xcrun simctl bootstatus "$UDID" -b > /dev/null || { note "$KIND ne démarre pas"; continue; }
             note "$KIND démarré"
-            LIMIT 60 xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState discharging --batteryLevel 100 --wifiBars 3 --cellularMode active --cellularBars 4 || true
-            LIMIT 180 xcrun simctl install "$UDID" "$APP" || { note "$KIND : installation impossible"; continue; }
+            clean() { LIMIT 60 xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState discharging --batteryLevel 100 --wifiBars 3 --cellularMode active --cellularBars 4 > /dev/null 2>&1 || true; }
+            clean
+            LIMIT 300 xcrun simctl install "$UDID" "$APP" || LIMIT 300 xcrun simctl install "$UDID" "$APP" || { note "$KIND : installation impossible"; continue; }
             LIMIT 60 xcrun simctl io "$UDID" enumerate > "shots/ecrans-$KIND.txt" 2>&1 || true
             shoot() {  # nom du fichier sans extension, pose (ferme, ouvert ou vide pour un iPhone)
               if [ "$KIND" = duo ]; then
@@ -133,6 +134,7 @@ jobs:
                   WAS=$(lines)
                   LIMIT 60 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LG)" -AppleLocale $([ "$LG" = en ] && echo en_GB || echo fr_FR) -shot "$R" > /dev/null 2>&1 || true
                   ready "$WAS"
+                  clean
                   shoot "shots/$KIND${POSE:+-$POSE}-$LG-$(printf %02d $N)-$(echo "$R" | tr '+@' '__')" "$POSE"
                 done
                 case "$R" in *+nuit*) xcrun simctl ui "$UDID" appearance light || true ;; esac
