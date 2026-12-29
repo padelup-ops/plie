@@ -27,6 +27,8 @@ appstoreconnect.apple.com → **Apps** → **+** → **Nouvelle app**
 | Confidentialité de l'app | « Non, nous ne collectons pas de données », puis **Publier** |
 | Classification par âge | « Thèmes de santé ou de bien-être » : Oui. Tout le reste : Non / Aucun |
 | Dispositif médical réglementé (si demandé) | Non, l'app n'est pas un dispositif médical |
+| Conformité de l'app, « Security Assessment » (Chine continentale) | Non : ni contenu généré par IA, ni messagerie |
+| Conformité de l'app, « AI-Generated Content » (Chine continentale) | Non : aucune IA générative dans l'app |
 
 ## 4. Ce que les outils remplissent
 
