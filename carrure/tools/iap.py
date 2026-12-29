@@ -1,7 +1,7 @@
 """CARRURE : complète l'achat intégré « Pass Carrure » sur App Store Connect.
 
 Le produit a été créé à la main. Ce script ajoute ce qui lui manque, sans toucher à ce qui est déjà là :
-ses textes (français et anglais), son prix (4,99 EUR en France, équivalents ailleurs), sa disponibilité dans
+ses textes (français et anglais), son prix (0,99 EUR en France, équivalents ailleurs), sa disponibilité dans
 tous les pays, la note et la capture d'écran demandées par l'équipe de vérification. Il ne soumet rien :
 le produit part à la vérification avec la première version de l'app (tools/release.py).
 Relançable sans risque : chaque étape regarde d'abord ce qui existe.
@@ -19,7 +19,8 @@ import urllib.request
 import jwt
 
 API = "https://api.appstoreconnect.apple.com"
-PRICE_EUR = "4.99"
+PRICE_EUR = "0.99"
+PRICE_WAS = ("4.99",)     # nos anciens prix : ceux-là sont remplacés ; un autre prix, choisi à la main, est gardé
 HERE = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(HERE, "..", "capacitor.config.json"), encoding="utf-8") as f:
     BUNDLE = json.load(f)["appId"]
@@ -96,30 +97,45 @@ for locale, (name, desc) in TEXTS.items():
 if have >= set(TEXTS):
     print("ok     textes déjà là :", ", ".join(sorted(have)))
 
-# 3. le prix : on cherche le palier à 4,99 EUR en France ; Apple calcule les autres pays
-sched = call("GET", "/v2/inAppPurchases/%s/iapPriceSchedule?include=manualPrices" % pid)
-if sched.get("included"):
-    # Le prix a été choisi à la main : on ne le change pas, mais on vérifie que c'est bien celui annoncé partout.
+# 3. le prix : on cherche le palier en France ; Apple calcule les autres pays
+def prices(schedule, land):
     seen = []
     for kind in ("manualPrices", "automaticPrices"):
-        r = call("GET", "/v1/inAppPurchasePriceSchedules/%s/%s?filter[territory]=FRA&include=inAppPurchasePricePoint&limit=10"
-                 % (sched["data"]["id"], kind))
+        r = call("GET", "/v1/inAppPurchasePriceSchedules/%s/%s?filter[territory]=%s&include=inAppPurchasePricePoint&limit=10" % (schedule, kind, land))
         seen += [x["attributes"].get("customerPrice") for x in r.get("included", []) if x["type"] == "inAppPurchasePricePoints"]
-    print("ok     prix déjà fixé | en France :", ", ".join(str(v) for v in seen) or "non lu")
-    if seen and not any(float(v or 0) == float(PRICE_EUR) for v in seen):
-        print("ÉCART  le site, le film et la fiche annoncent %s EUR : prix ou textes à accorder" % PRICE_EUR)
-else:
+    return seen
+
+
+def set_price():
     points = call("GET", "/v2/inAppPurchases/%s/pricePoints?filter[territory]=FRA&limit=200" % pid).get("data", [])
-    point = next((p["id"] for p in points if p["attributes"].get("customerPrice") in (PRICE_EUR, PRICE_EUR + "0")), None)
+    point = next((p["id"] for p in points if float(p["attributes"].get("customerPrice") or 0) == float(PRICE_EUR)), None)
     if not point:
         print("ÉCHEC  palier de prix %s EUR introuvable (%d paliers lus)" % (PRICE_EUR, len(points)))
+        return
+    step("prix %s EUR (France), équivalents ailleurs" % PRICE_EUR, call("POST", "/v1/inAppPurchasePriceSchedules", {
+        "data": {"type": "inAppPurchasePriceSchedules", "relationships": {
+            "inAppPurchase": rel("inAppPurchases", pid), "baseTerritory": rel("territories", "FRA"),
+            "manualPrices": {"data": [{"type": "inAppPurchasePrices", "id": "${prix}"}]}}},
+        "included": [{"type": "inAppPurchasePrices", "id": "${prix}", "attributes": {"startDate": None}, "relationships": {
+            "inAppPurchaseV2": rel("inAppPurchases", pid), "inAppPurchasePricePoint": rel("inAppPurchasePricePoints", point)}}]}))
+
+
+sched = call("GET", "/v2/inAppPurchases/%s/iapPriceSchedule?include=manualPrices" % pid)
+if sched.get("included"):
+    seen = [float(v or 0) for v in prices(sched["data"]["id"], "FRA")]
+    print("       prix actuel en France :", ", ".join("%.2f" % v for v in seen) or "non lu")
+    if float(PRICE_EUR) in seen:
+        print("ok     prix déjà à", PRICE_EUR, "EUR")
+    elif seen and all(v in [float(x) for x in PRICE_WAS] for v in seen):
+        set_price()
     else:
-        step("prix %s EUR (France), équivalents ailleurs" % PRICE_EUR, call("POST", "/v1/inAppPurchasePriceSchedules", {
-            "data": {"type": "inAppPurchasePriceSchedules", "relationships": {
-                "inAppPurchase": rel("inAppPurchases", pid), "baseTerritory": rel("territories", "FRA"),
-                "manualPrices": {"data": [{"type": "inAppPurchasePrices", "id": "${prix}"}]}}},
-            "included": [{"type": "inAppPurchasePrices", "id": "${prix}", "attributes": {"startDate": None}, "relationships": {
-                "inAppPurchaseV2": rel("inAppPurchases", pid), "inAppPurchasePricePoint": rel("inAppPurchasePricePoints", point)}}]}))
+        # Un prix choisi à la main sur App Store Connect : on ne le change pas, on le signale.
+        print("ÉCART  le site, le film et la fiche annoncent %s EUR : prix ou textes à accorder" % PRICE_EUR)
+else:
+    set_price()
+sched = call("GET", "/v2/inAppPurchases/%s/iapPriceSchedule" % pid)
+if sched.get("data"):
+    print("PRIX   ", " | ".join("%s %s" % (land, ", ".join(prices(sched["data"]["id"], land)) or "?") for land in ("FRA", "USA", "GBR", "CAN", "CHE", "BEL", "MAR")))
 
 # 4. la disponibilité : tous les pays, et les nouveaux à venir
 avail = call("GET", "/v2/inAppPurchases/%s/inAppPurchaseAvailability" % pid)
@@ -132,7 +148,8 @@ else:
             "inAppPurchase": rel("inAppPurchases", pid),
             "availableTerritories": {"data": [{"type": "territories", "id": t} for t in lands]}}}}))
 
-# 5. la capture d'écran pour l'équipe de vérification : remplacée si Apple ne l'a pas acceptée ou si le fichier a changé
+# 5. la capture d'écran pour l'équipe de vérification : remplacée si Apple ne l'a pas acceptée ou si le fichier a changé.
+#    Elle montre l'ancien prix (4,99 EUR) : inutile de rouvrir la vérification d'un produit déjà approuvé pour cela.
 shot = call("GET", "/v2/inAppPurchases/%s/appStoreReviewScreenshot" % pid).get("data")
 blob = open(SCREENSHOT, "rb").read() if os.path.exists(SCREENSHOT) else None
 if shot:

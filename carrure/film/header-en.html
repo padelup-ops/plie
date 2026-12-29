@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Carrure: the App Store header</title>
+<style>
+  @font-face { font-family: 'Big Shoulders Display'; font-weight: 100 900; src: url(assets/big-shoulders-display-latin-wght-normal.woff2) format('woff2-variations'); }
+  body { margin: 0; background: #141312; }
+  canvas { width: 100vw; height: auto; display: block; }
+</style>
+</head>
+<body>
+<canvas id="film"></canvas>
+<script type="module">
+  import { canvas, FPS, FRAMES, ready, draw } from './header.js';
+  if (new URLSearchParams(location.search).get('cinetic') === 'render') window.cinetic = { canvas, fps: FPS, frames: FRAMES, cuts: [], ready, draw };
+  else { await ready; const t0 = performance.now(); (function tick(now) { draw((((now - t0) / 1000) * FPS) % FRAMES); requestAnimationFrame(tick); })(t0); }
+</script>
+</body>
+</html>

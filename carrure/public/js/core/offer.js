@@ -11,7 +11,7 @@ export const PASS = {
   productId: 'com.padelup.carrure.pass',
   kind: 'one-time',
   // Prix affiché tant que l'App Store n'a pas répondu (aperçu web, hors ligne). Dans l'app, c'est le prix de l'App Store qui s'affiche.
-  fallbackPrice: { fr: '4,99 €', en: '€4.99' }
+  fallbackPrice: { fr: '0,99 €', en: '€0.99' }
 };
 
 // Chaque fonction de l'app, du côté où elle se trouve.

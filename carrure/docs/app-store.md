@@ -8,7 +8,7 @@ réglages et les détails de l'achat sont ensuite déposés par `tools/release.p
 
 1. **Identifiant** : enregistrer `com.padelup.carrure` (developer.apple.com, Identifiers, App IDs, App, identifiant explicite).
 2. **App** : la créer dans App Store Connect (iOS, identifiant de lot `com.padelup.carrure`, langue principale : français).
-3. **Achat intégré** : un achat non consommable, identifiant `com.padelup.carrure.pass`, 4,99 € (voir plus bas).
+3. **Achat intégré** : un achat non consommable, identifiant `com.padelup.carrure.pass`, 0,99 € (voir plus bas).
    Sans lui, l'écran du Pass affiche « L'App Store ne répond pas » et le bouton d'achat reste inactif ; tout le reste marche.
 4. **Testeurs** : un groupe de testeurs internes dans TestFlight.
 5. **Lien de l'app** (fait : https://apps.apple.com/app/id6852574260) : la coller dans `site/site.js` (`APP_STORE_URL`) et republier le site
@@ -148,7 +148,7 @@ Carrure is not a medical device: loads, recovery times and nutrition targets are
 | Type | Non consommable |
 | Nom de référence | Pass Carrure |
 | Identifiant du produit | `com.padelup.carrure.pass` |
-| Prix | 4,99 € (palier équivalent dans les autres pays) |
+| Prix | 0,99 € (palier équivalent dans les autres pays) |
 | Nom affiché (fr / en) | Pass Carrure / Carrure Pass |
 | Description (fr, 45 max) | Couleurs, équilibre, projection, accent |
 | Description (en, 45 max) | Colours, balance, forecast, muscle focus |
