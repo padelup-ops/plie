@@ -2,7 +2,7 @@ import { AbsoluteFill, Easing, interpolate, random, useCurrentFrame } from "remo
 import { TITRE } from "./police";
 import { C, VIDEO } from "./theme";
 
-const NUAGE = "M40 150C10 150 0 118 26 104 20 66 70 48 96 72 112 22 190 14 212 66 252 44 300 70 290 108 326 112 326 150 290 150Z";
+export const NUAGE = "M40 150C10 150 0 118 26 104 20 66 70 48 96 72 112 22 190 14 212 66 252 44 300 70 290 108 326 112 326 150 290 150Z";
 const NUAGES = Array.from({ length: 7 }, (_, i) => ({
   x: random(`nx${i}`) * 1700,
   y: 90 + i * 262 + random(`ny${i}`) * 90,

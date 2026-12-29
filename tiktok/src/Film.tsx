@@ -5,10 +5,12 @@ import { Mascotte } from "./Mascotte";
 import { TexteDecoupe } from "./Papier";
 import { ajuster, bouts, policesPretes } from "./police";
 import { SousTitres } from "./SousTitres";
-import { aerer, calerPlans, chercher, declencheurs, lignes, masquer, type PlanCale } from "./texte";
+import { monter } from "./montage";
+import type { PlanCale } from "./texte";
 import { C, CENTRE_X, LARGEUR, SOUS_TITRES, SUR, VIDEO } from "./theme";
 import type { Video, Voix } from "./types";
 import { HAUTEUR_VISUEL, VisuelVue } from "./Visuels";
+import { Vol } from "./Vol";
 
 export type FilmProps = { nom: string; video: Video | null; voix: Voix | null };
 
@@ -87,38 +89,25 @@ export const Film: React.FC<FilmProps & { zones?: boolean }> = ({ nom, video, vo
     if (pret) continueRender(attente);
   }, [pret, attente]);
 
-  const montage = useMemo(() => {
-    if (!video || !voix) return null;
-    const { scenes, morceaux } = aerer(voix.scenes);
-    const { plans } = calerPlans(video.scenes, scenes);
-    const cales = plans.map((p, i) => {
-      const de = Math.round(p.debut * fps);
-      const a = i + 1 < plans.length ? Math.round(plans[i + 1].debut * fps) : durationInFrames;
-      const mots = scenes[p.scene];
-      const reperes = declencheurs(p.visuel).map((des) => {
-        const m = des ? chercher(mots.map((x) => x.texte), des) : -1;
-        return m < 0 ? 0 : Math.max(0, mots[m].debut - 0.1 - p.debut);
-      });
-      const m = p.accent ? chercher(mots.map((x) => x.texte), p.accent) : -1;
-      const accent = m < 0 ? null : Math.round(mots[m].debut * fps) - de;
-      return { p, de, duree: a - de, reperes, accent };
-    });
-    // La mascotte ne quitte pas l'écran tant que la pose et la place ne changent pas.
-    const poses: { pose: NonNullable<PlanCale["mascotte"]>; vedette: boolean; bas: number; de: number; duree: number }[] = [];
-    for (const { p, de, duree } of cales) {
-      if (!p.mascotte) continue;
-      const der = poses[poses.length - 1];
-      if (der && der.pose === p.mascotte && der.vedette === !!p.vedette && der.de + der.duree === de) der.duree += duree;
-      else poses.push({ pose: p.mascotte, vedette: !!p.vedette, bas: p.vedette && p.visuel ? 75 : 0, de, duree });
-    }
-    // Le bouton dit déjà « Abonne-toi » : pas de sous-titre en double.
-    const bouton = plans.filter((p) => p.visuel?.type === "abonnement");
-    return { cales, poses, morceaux, lignes: masquer(lignes(scenes), bouton) };
-  }, [video, voix, fps, durationInFrames]);
+  const montage = useMemo(() => (video && voix ? monter(video, voix, fps, durationInFrames) : null), [video, voix, fps, durationInFrames]);
 
   if (!montage) return <AbsoluteFill style={{ background: C.ciel }} />;
   if (!pret) return null;
   const { cales, poses } = montage;
+  const son = montage.morceaux.map((m, i) => (
+    <Sequence key={i} from={Math.round((m.de + m.decalage) * fps)} durationInFrames={m.a ? Math.round((m.a - m.de) * fps) : undefined} name={`voix ${i + 1}`}>
+      <Audio src={staticFile(`voix/${nom}.mp3`)} startFrom={Math.round(m.de * fps)} />
+    </Sequence>
+  ));
+  if (video?.format === "vol") {
+    return (
+      <AbsoluteFill style={{ background: C.ciel, overflow: "hidden" }}>
+        <Vol montage={montage} />
+        {zones && <Zones />}
+        {son}
+      </AbsoluteFill>
+    );
+  }
   return (
     <AbsoluteFill style={{ background: C.ciel, overflow: "hidden" }}>
       <Ciel changements={cales.slice(1).map((c) => c.de)} />
@@ -154,11 +143,7 @@ export const Film: React.FC<FilmProps & { zones?: boolean }> = ({ nom, video, vo
         <SousTitres lignes={montage.lignes} />
       </AbsoluteFill>
       {zones && <AbsoluteFill style={{ zIndex: 5 }}><Zones /></AbsoluteFill>}
-      {montage.morceaux.map((m, i) => (
-        <Sequence key={i} from={Math.round((m.de + m.decalage) * fps)} durationInFrames={m.a ? Math.round((m.a - m.de) * fps) : undefined} name={`voix ${i + 1}`}>
-          <Audio src={staticFile(`voix/${nom}.mp3`)} startFrom={Math.round(m.de * fps)} />
-        </Sequence>
-      ))}
+      {son}
     </AbsoluteFill>
   );
 };

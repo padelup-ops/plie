@@ -3,7 +3,7 @@ import { C, CENTRE_X, SOUS_TITRES } from "./theme";
 import type { Pose } from "./types";
 
 /** Taille des images détourées, et bout de l'aile gauche (en %) où s'accroche la traînée. */
-const IMAGES: Record<Pose, { l: number; h: number; queue: [number, number] }> = {
+export const IMAGES: Record<Pose, { l: number; h: number; queue: [number, number] }> = {
   salut: { l: 884, h: 783, queue: [14, 60] },
   etonnee: { l: 868, h: 703, queue: [20, 66] },
   clin: { l: 1055, h: 607, queue: [14, 66] },
@@ -17,6 +17,33 @@ const Trait: React.FC<{ x: number; y: number; a: number; p: number; couleur: str
     <line x1={0} y1={-14 - 16 * p} x2={0} y2={-14 - 74 * p} stroke={couleur} strokeWidth={17} strokeLinecap="round" opacity={p} />
   </g>
 );
+
+/** L'image de la mascotte et ses petits traits de dessin. */
+export const Figure: React.FC<{ pose: Pose; l: number; h: number; e: number; vedette: boolean }> = ({ pose, l, h, e, vedette }) => {
+  const f = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const traits = spring({ frame: f - 5, fps, config: { damping: 12 } });
+  return (
+    <>
+      <Img src={staticFile(`mascotte/${pose}.png`)} style={{ position: "absolute", width: l, height: h }} />
+      <svg width={l} height={h} style={{ position: "absolute", overflow: "visible" }}>
+        {pose === "etonnee" && vedette &&
+          [[0.86, 0, -18], [0.98, 0, 22], [0.93, 0.3, 74], [0.9, 0.42, 104]].map(([a, b, r], i) => (
+            <Trait key={i} x={a * l} y={b * h} a={r} p={traits} couleur={C.papier} e={e} />
+          ))}
+        {pose === "clin" && vedette &&
+          [[0.93, 0, 4], [0.98, 0.03, 42], [1, 0.12, 80]].map(([a, b, r], i) => (
+            <Trait key={i} x={a * l} y={b * h} a={r} p={traits} couleur={C.pointille} e={e * 0.8} />
+          ))}
+        {pose === "reflexion" &&
+          [0, 1, 2].map((i) => {
+            const p = spring({ frame: f - 6 - i * 5, fps, config: { damping: 12 } });
+            return <circle key={i} cx={l * (0.98 + i * 0.05)} cy={h * (0.02 - i * 0.14) + Math.sin(f / 9 + i) * 5} r={p * (9 + i * 7) * e * 1.3} fill={C.papier} stroke={C.ardoise} strokeWidth={5} />;
+          })}
+      </svg>
+    </>
+  );
+};
 
 export const Mascotte: React.FC<{ pose: Pose; vedette: boolean; arrivee: "vol" | "saut" | "deja"; duree: number; bas?: number }> = ({
   pose,
@@ -42,7 +69,6 @@ export const Mascotte: React.FC<{ pose: Pose; vedette: boolean; arrivee: "vol" |
   const y = cy + vol * 420 + Math.sin(f / 13) * (vedette ? 13 : 7) - sortie * 60;
   const echelle = (arrivee === "saut" ? 0.55 + 0.45 * rebond : arrivee === "deja" ? 0.9 + 0.1 * rebond : 1) * (1 - 0.12 * sortie);
   const angle = -vol * 26 + Math.sin(f / 17) * 1.8;
-  const traits = spring({ frame: f - 5, fps, config: { damping: 12 } });
   const e = vedette ? 1.15 : 0.6;
   const [qx, qy] = [(im.queue[0] / 100) * l, (im.queue[1] / 100) * h];
   const trace = interpolate(f, [arrivee === "deja" ? -20 : 2, 24], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
@@ -60,22 +86,7 @@ export const Mascotte: React.FC<{ pose: Pose; vedette: boolean; arrivee: "vol" |
             <path d={boucle} mask={`url(#${id})`} fill="none" stroke={C.pointille} strokeWidth={21} strokeLinecap="round" pathLength={100} strokeDasharray="0 3.1" strokeDashoffset={-f * 0.12} />
           </g>
         </svg>
-        <Img src={staticFile(`mascotte/${pose}.png`)} style={{ position: "absolute", width: l, height: h }} />
-        <svg width={l} height={h} style={{ position: "absolute", overflow: "visible" }}>
-          {pose === "etonnee" && vedette &&
-            [[0.86, 0, -18], [0.98, 0, 22], [0.93, 0.3, 74], [0.9, 0.42, 104]].map(([a, b, r], i) => (
-              <Trait key={i} x={a * l} y={b * h} a={r} p={traits} couleur={C.papier} e={e} />
-            ))}
-          {pose === "clin" && vedette &&
-            [[0.93, 0, 4], [0.98, 0.03, 42], [1, 0.12, 80]].map(([a, b, r], i) => (
-              <Trait key={i} x={a * l} y={b * h} a={r} p={traits} couleur={C.pointille} e={e * 0.8} />
-            ))}
-          {pose === "reflexion" &&
-            [0, 1, 2].map((i) => {
-              const p = spring({ frame: f - 6 - i * 5, fps, config: { damping: 12 } });
-              return <circle key={i} cx={l * (0.98 + i * 0.05)} cy={h * (0.02 - i * 0.14) + Math.sin(f / 9 + i) * 5} r={p * (9 + i * 7) * e * 1.3} fill={C.papier} stroke={C.ardoise} strokeWidth={5} />;
-            })}
-        </svg>
+        <Figure pose={pose} l={l} h={h} e={e} vedette={vedette} />
       </div>
     </AbsoluteFill>
   );

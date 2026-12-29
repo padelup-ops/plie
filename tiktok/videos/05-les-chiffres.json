@@ -8,6 +8,7 @@
     "#devmobile",
     "#buildinpublic"
   ],
+  "format": "vol",
   "scenes": [
     {
       "dit": "{Foldly+|Foldly pluss} coûte {9,99|neuf virgule quatre-vingt-dix-neuf} euros, à vie.",
@@ -16,7 +17,8 @@
           "texte": "*9,99 €* à vie",
           "mascotte": "etonnee",
           "vedette": true,
-          "accent": "9,99"
+          "accent": "9,99",
+          "ciel": "jour"
         }
       ]
     },
@@ -35,7 +37,8 @@
               "echelle": 1.35
             }
           },
-          "mascotte": "reflexion"
+          "mascotte": "reflexion",
+          "ciel": "eclaircie"
         },
         {
           "des": "je ne voulais",
@@ -69,7 +72,8 @@
               }
             ]
           },
-          "mascotte": "fiere"
+          "mascotte": "fiere",
+          "ciel": "jour"
         }
       ]
     },
@@ -79,7 +83,8 @@
         {
           "texte": "Ma *nouvelle app*",
           "mascotte": "clin",
-          "vedette": true
+          "vedette": true,
+          "ciel": "couchant"
         },
         {
           "des": "pour les auto",
@@ -117,7 +122,8 @@
         {
           "texte": "La *règle*",
           "mascotte": "reflexion",
-          "vedette": true
+          "vedette": true,
+          "ciel": "nuit"
         },
         {
           "des": "si l'app",
@@ -148,7 +154,8 @@
         {
           "texte": "Demain : *la fiche*",
           "mascotte": "salut",
-          "vedette": true
+          "vedette": true,
+          "ciel": "nuit"
         },
         {
           "des": "la fiche",
@@ -178,7 +185,8 @@
             "bouton": "Abonne-toi"
           },
           "mascotte": "celebration",
-          "vedette": true
+          "vedette": true,
+          "ciel": "aube"
         }
       ]
     }

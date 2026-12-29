@@ -388,7 +388,7 @@ const Refus: React.FC<{ v: V<"refus"> }> = ({ v }) => {
             <path d="M20 20H42V42H20ZM54 20H76V42H54ZM20 54H42V76H20ZM65 54V76M54 65H76" />
           </svg>
         </div>
-        <div style={{ fontFamily: TITRE, fontSize: 50, color: C.encre }}>{v.nom}</div>
+        <div style={{ fontFamily: TITRE, fontSize: 56, lineHeight: 1.1, color: C.papier, WebkitTextStroke: `16px ${C.encre}`, paintOrder: "stroke fill", strokeLinejoin: "round" }}>{v.nom}</div>
       </div>
       <div style={{ position: "absolute", top: 130, left: "50%", transform: `translate(-50%, -50%) translateY(78px) rotate(-11deg) scale(${2.4 - 1.4 * coup})`, opacity: coup, fontFamily: TITRE, fontSize: taille, lineHeight: 1, color: C.echarpe, background: C.papier, border: `14px solid ${C.echarpe}`, borderRadius: 34, padding: "18px 34px 26px", whiteSpace: "nowrap", boxShadow: `0 0 0 10px ${C.papier}, 0 18px 0 6px rgba(58,92,150,.28)` }}>
         {v.tampon}

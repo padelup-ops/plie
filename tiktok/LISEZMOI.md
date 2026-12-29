@@ -35,6 +35,9 @@ Une seule fois : ajoute ta clé ElevenLabs dans Settings > Secrets and variables
 - `texte` : le gros texte. `*Entre étoiles*`, il est en rouge.
 - `mascotte` : `salut`, `etonnee`, `clin`, `fiere`, `reflexion`, `celebration`. En coin, ou au centre avec `"vedette": true`.
 - `accent` : le mot qui fait rebondir le texte rouge sous une pluie de pièces.
+- `"format": "vol"` (à côté du titre) : un seul plan-séquence en 3D, la caméra suit l'avion d'un panneau à l'autre. Sans ce réglage, les plans restent séparés, comme dans les vidéos 1 à 3. Avec ce format :
+  - `ciel` sur un plan : `jour`, `orage`, `eclaircie`, `couchant`, `nuit`, `aube`. Il reste jusqu'au plan qui en demande un autre.
+  - `eclair` sur un plan : le mot prononcé où la foudre tombe.
 
 | `visuel.type` | Ce que ça montre | Réglages |
 |---|---|---|

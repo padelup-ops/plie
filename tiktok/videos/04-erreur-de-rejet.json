@@ -8,6 +8,7 @@
     "#devmobile",
     "#buildinpublic"
   ],
+  "format": "vol",
   "scenes": [
     {
       "dit": "Ton app peut être parfaite, Apple la rejette pour un détail.",
@@ -15,7 +16,8 @@
         {
           "texte": "App parfaite, *rejetée*",
           "mascotte": "etonnee",
-          "vedette": true
+          "vedette": true,
+          "ciel": "jour"
         },
         {
           "des": "Apple",
@@ -25,7 +27,9 @@
             "nom": "Ton app",
             "tampon": "REJETÉE"
           },
-          "mascotte": "etonnee"
+          "mascotte": "etonnee",
+          "ciel": "orage",
+          "eclair": "rejette"
         }
       ]
     },
@@ -111,7 +115,8 @@
               "Mots-clés : pli, charnière…"
             ]
           },
-          "mascotte": "fiere"
+          "mascotte": "fiere",
+          "ciel": "eclaircie"
         },
         {
           "des": "le jour",
@@ -157,7 +162,8 @@
               "echelle": 1.12
             }
           },
-          "mascotte": "salut"
+          "mascotte": "salut",
+          "ciel": "couchant"
         },
         {
           "des": "quoi faire",
@@ -192,7 +198,8 @@
         {
           "texte": "Demain : *les chiffres*",
           "mascotte": "fiere",
-          "vedette": true
+          "vedette": true,
+          "ciel": "nuit"
         },
         {
           "des": "achat unique",
@@ -221,7 +228,8 @@
             "bouton": "Abonne-toi"
           },
           "mascotte": "celebration",
-          "vedette": true
+          "vedette": true,
+          "ciel": "aube"
         }
       ]
     }

@@ -50,6 +50,9 @@ export type Visuel =
   /** Le bouton d'abonnement. */
   | { type: "abonnement"; bouton: string };
 
+/** L'ambiance du ciel, pour le format « vol ». */
+export type Ambiance = "jour" | "orage" | "eclaircie" | "couchant" | "nuit" | "aube";
+
 export interface Plan {
   /** Les premiers mots prononcés de ce plan. Inutile pour le premier plan d'une scène. */
   des?: string;
@@ -61,6 +64,10 @@ export interface Plan {
   vedette?: boolean;
   /** Le mot prononcé qui fait rebondir le texte fort, sous une pluie de pièces. Pour un montant réel. */
   accent?: string;
+  /** Format « vol » : le ciel à partir de ce plan. Sans ce réglage, il ne change pas. */
+  ciel?: Ambiance;
+  /** Format « vol » : le mot prononcé où l'éclair tombe. */
+  eclair?: string;
 }
 
 export interface Scene {
@@ -73,6 +80,8 @@ export interface Video {
   titre: string;
   description: string;
   hashtags: string[];
+  /** "vol" : un seul plan-séquence, la caméra suit l'avion d'un panneau à l'autre. Sans ce réglage : plans séparés. */
+  format?: "vol";
   scenes: Scene[];
 }
 

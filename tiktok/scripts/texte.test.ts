@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { monter } from "../src/montage";
 import { aerer, caler, calerPlans, chercher, lignes, lireTexte, masquer, narration } from "../src/texte";
-import type { Mot, Video } from "../src/types";
+import type { Mot, Video, Voix } from "../src/types";
 import { controlerVideo } from "./verifier";
 
 const mot = (texte: string, debut: number, fin = debut + 0.2): Mot => ({ texte, debut, fin });
@@ -91,4 +92,14 @@ test("un mot qui allume un élément du visuel compte comme un changement d'imag
   const faux = film("oui");
   faux.scenes[0].plans[0].visuel = { type: "profil", compte: "c", adresse: "a", clic: "jamais dit" };
   assert.equal(controlerVideo(faux, null).e.length, 1);
+});
+
+test("le format « vol » : l'éclair tombe sur le mot dit, et un mot jamais dit est signalé", () => {
+  const video = (eclair: string): Video => ({
+    titre: "t", description: "d", hashtags: ["#a", "#b", "#c"], format: "vol",
+    scenes: [{ dit: "Un deux, abonne-toi.", plans: [{ texte: "x", ciel: "orage", eclair }] }],
+  });
+  const mots = ["Un", "deux,", "abonne-toi."].map((texte, i) => ({ texte, debut: i, fin: i + 0.4 }));
+  assert.equal(monter(video("deux"), { empreinte: "", duree: 3, scenes: [mots] } satisfies Voix, 30, 90).cales[0].eclair, 30);
+  assert.equal(controlerVideo(video("trois"), null).e.length, 1);
 });
