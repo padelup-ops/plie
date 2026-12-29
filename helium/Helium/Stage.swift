@@ -4,57 +4,103 @@ import SwiftUI
 // La scène : où est chaque chose à chaque image. Le sachet, les pilules qui volent, l'ouverture de la composition.
 // `frame(_:)` avance le temps et rend tout ce qu'il y a à dessiner ; les vues ne font que le poser à l'écran.
 
-/// Les emplacements, calculés pour la taille de l'écran.
+/// Les emplacements, calculés pour la taille de l'écran : iPhone, iPhone Duo fermé ou ouvert, iPad, fenêtre de toute taille.
+/// Debout, tout est en colonne. Sur un écran bas et large (Duo fermé, tourné), le sachet est à gauche et le reste à droite.
 struct Geo: Equatable {
     var size = CGSize(width: 402, height: 874)
-    var top = 62.0
     var pouch = CGRect(x: 21, y: 70, width: 360, height: 550)
-    var check = CGPoint(x: 62, y: 696)
-    var side = CGPoint(x: 340, y: 696)
-    var nameY = 773.0
+    /// L'anneau, le bouton rond et le nom ; puis leur place quand la composition est ouverte.
+    var check = CGPoint(x: 62, y: 696), checkOpen = CGPoint(x: 62, y: 806)
+    var side = CGPoint(x: 340, y: 696), sideOpen = CGPoint(x: 340, y: 806)
+    var name = CGPoint(x: 201, y: 773), title = CGPoint(x: 201, y: 246)
+    /// La largeur laissée aux textes, fermé et ouvert.
+    var nameWidth = 354.0, titleWidth = 354.0
     var hero = CGPoint(x: 201, y: 146)
     var heroR = 66.0
-    var titleY = 246.0
     var sachets = CGRect(x: 29, y: 312, width: 344, height: 239)
-    var rowsY = 572.0
+    /// L'écart entre les sachets et la première ligne, la hauteur d'une ligne, et jusqu'où elles peuvent descendre.
+    var rowsGap = 18.0
     var rowH = 44.0
+    var rowsEnd = 737.0
     var captionY = 755.0
     var actionY = 806.0
 
     init() {}
-    init(size: CGSize, top: Double, bottom: Double) {
+
+    /// `camera` : l'appareil photo qui mord sur l'écran d'un iPhone Duo fermé ; le sachet reste centré et l'évite.
+    init(size: CGSize, top: Double, bottom: Double, leading: Double = 0, trailing: Double = 0, camera: CGRect? = nil) {
         self.size = size
-        self.top = top
-        let W = size.width, H = size.height
-        let foot = max(bottom, 14)
-        let w = min(W - 42, 380)
-        let hang = w * 0.257                      // ce qui dépasse de la poche sous le corps du sachet
-        let y = top + 8
-        let h = max(220, H - y - hang - 128 - foot)
-        pouch = CGRect(x: (W - w) / 2, y: y, width: w, height: h)
-        let pocketEnd = y + h + hang
-        check = CGPoint(x: pouch.minX + 41, y: pocketEnd - 16)
-        side = CGPoint(x: pouch.maxX - 41, y: pocketEnd - 16)
-        nameY = pocketEnd + 61
-        // La composition : on serre un peu sur les petits écrans.
-        let k = clamp((H - top - foot) / 778, 0.74, 1)
+        let W = Double(size.width), H = Double(size.height)
+        let head = max(top, 14), foot = max(bottom, 14)
+        if H < 520 && W > H * 1.2 { aside(W, H, head, foot, leading, trailing) } else { column(W, H, head, foot, camera) }
+    }
+
+    private mutating func column(_ W: Double, _ H: Double, _ head: Double, _ foot: Double, _ camera: CGRect?) {
+        let mid = W / 2
+        // Le sachet : plus grand sur un iPad, moins large si l'écran est court.
+        let room = H - head - 8 - 128 - foot                        // le corps et sa poche (0,257 de la largeur)
+        var w = min(W - 42, W >= 500 ? clamp(H * 0.46, 380, 480) : 380, max(260, room / 1.477))
+        if let c = camera, Double(c.minX) > mid, Double(c.maxY) > head + 8 { w = min(w, 2 * (Double(c.minX) - 9 - mid)) }
+        let hang = w * 0.257
+        let h = min(max(220, room - hang), w * 1.72)
+        let y = head + 8 + max(0, room - hang - h) * 0.42
+        let left = mid - w / 2, end = y + h + hang
+        pouch = CGRect(x: left, y: y, width: w, height: h)
+        check = CGPoint(x: left + 41, y: end - 16)
+        side = CGPoint(x: left + w - 41, y: end - 16)
+        name = CGPoint(x: mid, y: end + 61)
+        nameWidth = min(W - 48, 480)
+        titleWidth = nameWidth
+        // La composition : on serre un peu sur les petits écrans, on l'agrandit et on la centre sur les grands.
+        let k = clamp((H - head - foot) / 778, 0.74, max(1, w / 380))
+        rowH = 44 * clamp(k, 0.82, 1.1)
+        let spare = max(0, H - head - foot - (507 * k + 4 * rowH + 137) - 60)
+        let top = head + spare * 0.42
         heroR = 66 * k
-        hero = CGPoint(x: W / 2, y: top + 18 * k + heroR)
-        titleY = hero.y + heroR + 34 * k
-        actionY = H - foot - 34
+        hero = CGPoint(x: mid, y: top + 18 * k + heroR)
+        title = CGPoint(x: mid, y: top + 184 * k)
+        actionY = H - foot - 34 - spare * 0.58
         captionY = actionY - 51
-        rowH = 44 * max(k, 0.82)
-        let y0 = titleY + 66 * k
-        let sw = min(W - 58, 360)
-        sachets = CGRect(x: (W - sw) / 2, y: y0, width: sw, height: 239 * k)
-        rowsY = sachets.maxY + 18 * k
+        rowsEnd = captionY - 18
+        rowsGap = 18 * k
+        checkOpen = CGPoint(x: check.x, y: actionY)
+        sideOpen = CGPoint(x: side.x, y: actionY)
+        let sw = min(W - 58, 360 * max(1, k))
+        sachets = CGRect(x: mid - sw / 2, y: top + 250 * k, width: sw, height: 239 * k)
+    }
+
+    private mutating func aside(_ W: Double, _ H: Double, _ head: Double, _ foot: Double, _ leading: Double, _ trailing: Double) {
+        let start = max(leading, 12), end = W - max(trailing, 12)
+        let room = H - head - 8 - foot - 4
+        let w = min((end - start) * 0.46, room / 1.477, 380)
+        pouch = CGRect(x: start + 12, y: head + 4, width: w, height: room - w * 0.257)
+        let right = start + 12 + w, mid = (right + end) / 2
+        name = CGPoint(x: mid, y: H * 0.35)
+        nameWidth = min(end - right - 32, 420)
+        let half = min(62, (end - right) / 2 - 40)
+        check = CGPoint(x: mid - half, y: H * 0.35 + 134)
+        side = CGPoint(x: mid + half, y: H * 0.35 + 134)
+        // La composition : la pilule et son nom à gauche, les sachets et leurs lignes à droite.
+        let page = (end - start) / 2, x = start + page / 2
+        let k = clamp((H - head - foot) / 430, 0.7, 1.1)
+        heroR = 58 * k
+        hero = CGPoint(x: x, y: head + 16 * k + heroR)
+        title = CGPoint(x: x, y: head + 172 * k)
+        titleWidth = page - 28
+        actionY = H - foot - 36
+        captionY = actionY - 54
+        checkOpen = CGPoint(x: x - min(104, page / 2 - 34), y: actionY)
+        sideOpen = CGPoint(x: x + min(104, page / 2 - 34), y: actionY)
+        rowH = 40
+        rowsGap = 10
+        rowsEnd = H - foot - 2
+        sachets = CGRect(x: start + page + 8, y: head + 12, width: page - 20, height: 239 * k)
     }
 
     /// Le sachet s'arrête plus haut quand il y a quatre composants.
     func sachets(rows: Int) -> CGRect {
         var r = sachets
-        let room = captionY - 18 - Double(rows) * rowH - 18 - r.minY
-        r.size.height = clamp(room, 110, r.height)
+        r.size.height = clamp(rowsEnd - Double(rows) * rowH - rowsGap - Double(r.minY), 110, Double(r.height))
         return r
     }
 }
@@ -162,8 +208,7 @@ final class Stage {
         if !awake { last = nil; awake = true }
     }
 
-    func layout(size: CGSize, top: Double, bottom: Double) {
-        let g = Geo(size: size, top: top, bottom: bottom)
+    func layout(_ g: Geo) {
         guard g != geo || world.right == 0 else { return }
         let first = world.right == 0
         let old = geo.pouch
@@ -177,6 +222,8 @@ final class Stage {
                                           p.minY + (world.bodies[i].pos.y - old.minY) / old.height * p.height)
             }
         }
+        // On a plié, déplié ou tourné pendant que la composition est ouverte : les billes retombent dans les nouveaux sachets.
+        if !first && detail != nil && !closing && poured { pour() }
         world.wake()
         DispatchQueue.main.async { self.wake() }
     }

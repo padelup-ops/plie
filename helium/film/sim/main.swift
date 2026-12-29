@@ -14,7 +14,7 @@ store.replace(Samples.book(today: Day.today))
 let stage = Stage()
 stage.day = Day.today
 stage.onTake = { id in if let d = store.dose(id) { store.take(d) } }
-stage.layout(size: CGSize(width: 402, height: 874), top: 62, bottom: 34)
+stage.layout(Geo(size: CGSize(width: 402, height: 874), top: 62, bottom: 34))
 stage.sync(store.doses(Day.today))
 var known = ""
 /// Comme HomeView : dès que la journée change, la scène en est prévenue.
@@ -122,7 +122,7 @@ let out: [String: Any] = [
     "sachets": [r(q.minX), r(q.minY), r(q.width), r(q.height)],
     "later": dose.map { d in [30, 60, 240].map { Show.time(d.planned + $0) } } ?? [],
     "geo": ["pouch": [r(g.pouch.minX), r(g.pouch.minY), r(g.pouch.width), r(g.pouch.height)], "check": [r(g.check.x), r(g.check.y)], "side": [r(g.side.x), r(g.side.y)],
-            "nameY": r(g.nameY), "hero": [r(g.hero.x), r(g.hero.y)], "titleY": r(g.titleY), "rowsY": r(q.maxY + (g.rowsY - g.sachets.maxY)), "rowH": r(g.rowH),
+            "nameY": r(g.name.y), "hero": [r(g.hero.x), r(g.hero.y)], "titleY": r(g.title.y), "rowsY": r(q.maxY + g.rowsGap), "rowH": r(g.rowH),
             "captionY": r(g.captionY), "actionY": r(g.actionY), "pocket": [r(stage.world.pocket.x), r(stage.world.pocket.y)]] as [String: Any],
 ]
 try! JSONSerialization.data(withJSONObject: out, options: .sortedKeys).write(to: URL(fileURLWithPath: CommandLine.arguments[2]))

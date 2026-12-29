@@ -71,7 +71,7 @@ let ENGLISH: [String: String] = [
     "Garder": "Keep", "Suivez votre ordonnance et la notice : Hélium ne vérifie ni les doses ni les interactions.": "Follow your prescription and the leaflet: Hélium checks neither doses nor interactions.",
     // Réglages
     "Rappels à l’heure des prises": "Reminders at dose times", "Masquer les noms dans les rappels": "Hide names in reminders",
-    "Les notifications sont coupées pour Hélium.": "Notifications are off for Hélium.", "Ouvrir les réglages de l’iPhone": "Open iPhone Settings",
+    "Les notifications sont coupées pour Hélium.": "Notifications are off for Hélium.", "Ouvrir les réglages": "Open Settings",
     "Sons": "Sounds", "Apports de référence": "Reference intakes", "Étiquetage": "Labelling",
     "À propos des apports de référence": "About the reference intakes",
     "Le pourcentage est la quantité que vous avez saisie, divisée par la valeur de référence des étiquettes : règlement (UE) n° 1169/2011, annexe XIII, ou Daily Values de la FDA (21 CFR 101.9). C’est un repère d’étiquetage pour un adulte, pas une dose conseillée.":
@@ -80,8 +80,8 @@ let ENGLISH: [String: String] = [
     "Charger l’exemple": "Load the example", "Tout effacer": "Erase everything", "Effacer tous les traitements et tout l’historique ?": "Erase all treatments and history?",
     "Remplacer vos traitements par l’exemple ?": "Replace your treatments with the example?", "Remplacer": "Replace",
     "Cette action ne peut pas être annulée.": "This can’t be undone.",
-    "Hélium est un aide-mémoire. L’app ne donne pas de conseil médical et ne remplace ni votre médecin ni votre pharmacien. Vos données restent sur cet iPhone.":
-        "Hélium is a memory aid. It gives no medical advice and does not replace your doctor or pharmacist. Your data stays on this iPhone.",
+    "Hélium est un aide-mémoire. L’app ne donne pas de conseil médical et ne remplace ni votre médecin ni votre pharmacien. Vos données restent sur votre appareil.":
+        "Hélium is a memory aid. It gives no medical advice and does not replace your doctor or pharmacist. Your data stays on your device.",
     "Confidentialité": "Privacy", "Assistance": "Support", "Version %@": "Version %@", "OK": "OK",
     // Rappels
     "C’est l’heure de votre prise": "Time for your dose", "Pris": "Taken", "Plus tard": "Later",

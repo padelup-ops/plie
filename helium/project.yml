@@ -12,7 +12,9 @@ settings:
     MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
-    TARGETED_DEVICE_FAMILY: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    # Il faut Xcode 27.1 ; sans ce drapeau l'app compile aussi, et devine la place de l'appareil photo du Duo.
+    SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DUO_SDK"
     LOCALIZATION_PREFERS_STRING_CATALOGS: NO
 targets:
   Helium:
@@ -32,8 +34,9 @@ targets:
         UILaunchScreen:
           UIColorName: LaunchBackground
         UIUserInterfaceStyle: Light
-        # Un iPhone classique est gardé droit par le code (AppDelegate) ; un iPhone qui s'ouvre suit l'appareil.
+        # Un iPhone classique est gardé droit par le code (AppDelegate) ; l'iPhone Duo et l'iPad suivent l'appareil.
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         ITSAppUsesNonExemptEncryption: false
         LSApplicationCategoryType: public.app-category.healthcare-fitness
         CADisableMinimumFrameDurationOnPhone: true

@@ -1,9 +1,10 @@
 """HÉLIUM : dépose les captures d'écran de store/fr et store/en dans la fiche App Store.
 
 Ne touche à rien d'autre : ni textes, ni prix, ni build, ni envoi en vérification. Pour chaque langue déjà
-présente sur la fiche, deux jeux d'affiches sont envoyés dans l'ordre de leur nom :
+présente sur la fiche, trois jeux d'affiches sont envoyés dans l'ordre de leur nom :
   store/<langue>/*.png       1290 × 2796, iPhone 6,7 pouces ;
-  store/<langue>/duo/*.png   2007 × 2853, iPhone Duo (ce sont elles qui valent à la fiche la mention « iPhone Duo »).
+  store/<langue>/duo/*.png   2007 × 2853, iPhone Duo (ce sont elles qui valent à la fiche la mention « iPhone Duo ») ;
+  store/<langue>/ipad/*.png  2064 × 2752, iPad 13 pouces.
 Une langue absente de la fiche n'est pas créée ici (tools/release.py ajoute l’anglais).
 Les affiches sont composées par store/make.mjs à partir des captures du simulateur, prises avec les seules
 données d'exemple de l'app, fictives.
@@ -38,7 +39,8 @@ BUNDLE = "com.padelup.helium"
 STORE = os.path.join(HERE, "..", "store")
 # Les jeux de captures : (type côté Apple, sous-dossier de store/<langue>/, nom dans le rapport).
 # 1290 × 2796 est le format 6,7 pouces, que l'App Store réutilise pour les autres tailles d'iPhone.
-SETS = (("APP_IPHONE_67", "", "iPhone 6,7 pouces"), ("APP_IPHONE_DUO", "duo", "iPhone Duo"))
+SETS = (("APP_IPHONE_67", "", "iPhone 6,7 pouces"), ("APP_IPHONE_DUO", "duo", "iPhone Duo"),
+        ("APP_IPAD_PRO_3GEN_129", "ipad", "iPad 13 pouces"))
 EDITABLE = ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY")
 REPLACE = os.environ.get("REPLACE") == "1"
 # Le nom de nos affiches : deux chiffres, un tiret, le nom de l'écran.

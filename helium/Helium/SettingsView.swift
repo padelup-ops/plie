@@ -30,7 +30,7 @@ struct SettingsView: View {
                     if refused && store.settings.reminders {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(L("Les notifications sont coupées pour Hélium.")).font(.system(size: 15)).foregroundStyle(Look.grey)
-                            Button(L("Ouvrir les réglages de l’iPhone")) { if let u = URL(string: UIApplication.openSettingsURLString) { openURL(u) } }
+                            Button(L("Ouvrir les réglages")) { if let u = URL(string: UIApplication.openSettingsURLString) { openURL(u) } }
                         }
                         .padding(.vertical, 4)
                     }
@@ -57,7 +57,7 @@ struct SettingsView: View {
                     Link(L("Assistance"), destination: URL(string: Site.support)!)
                 } footer: {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(L("Hélium est un aide-mémoire. L’app ne donne pas de conseil médical et ne remplace ni votre médecin ni votre pharmacien. Vos données restent sur cet iPhone."))
+                        Text(L("Hélium est un aide-mémoire. L’app ne donne pas de conseil médical et ne remplace ni votre médecin ni votre pharmacien. Vos données restent sur votre appareil."))
                         Text(LF("Version %@", Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"))
                     }
                     .padding(.top, 6)

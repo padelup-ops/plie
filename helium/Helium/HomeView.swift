@@ -10,10 +10,11 @@ struct HomeView: View {
     @Binding var sheet: Sheet?
     var size: CGSize
     var insets: EdgeInsets
+    var camera: CGRect?
     /// Sur un écran large, la journée est déjà à côté.
     var alone = true
 
-    private var geo: Geo { Geo(size: size, top: insets.top, bottom: insets.bottom) }
+    private var geo: Geo { Geo(size: size, top: insets.top, bottom: insets.bottom, leading: insets.leading, trailing: insets.trailing, camera: camera) }
     private var doses: [Dose] { store.doses(stage.day) }
     private var next: Dose? { doses.first { $0.status == .pending } }
     private var opened: Bool { stage.detail != nil && !stage.closing }
@@ -36,7 +37,7 @@ struct HomeView: View {
                 Color.black.opacity(0.001).onTapGesture { close() }.accessibilityHidden(true)
                 LaterMenu(dose: d) { delay in later(d, delay) }
                     .fixedSize()
-                    .frame(width: size.width - geo.pouch.minX * 1.2, height: geo.side.y + 34, alignment: .bottomTrailing)
+                    .frame(width: geo.side.x + 36.8, height: geo.side.y + 34, alignment: .bottomTrailing)
                     .transition(.scale(scale: 0.25, anchor: UnitPoint(x: 0.9, y: 0.97)).combined(with: .opacity))
             }
         }
@@ -44,15 +45,15 @@ struct HomeView: View {
         .clipped()
         .onAppear {
             stage.calm = reduceMotion
-            stage.layout(size: size, top: insets.top, bottom: insets.bottom)
+            stage.layout(geo)
             stage.sync(doses)
             stage.settleNow()
         }
-        .onChange(of: size) { _, new in
-            stage.layout(size: new, top: insets.top, bottom: insets.bottom)
+        // Plier, déplier, tourner ou changer la taille de la fenêtre : la scène suit.
+        .onChange(of: geo) { _, new in
+            stage.layout(new)
             stage.sync(doses)
         }
-        .onChange(of: insets.top) { _, _ in stage.layout(size: size, top: insets.top, bottom: insets.bottom) }
         .onChange(of: reduceMotion) { _, new in stage.calm = new }
         .onChange(of: doses) { old, new in stage.sync(new, drop: old.first?.day != new.first?.day && !old.isEmpty) }
         .task(id: store.undoable?.dose.id) {
@@ -180,14 +181,15 @@ struct HomeView: View {
             }
         }
         .frame(width: stage.sachets.width)
-        .offset(x: stage.sachets.minX, y: stage.sachets.maxY + (geo.rowsY - geo.sachets.maxY) + (1 - s.open) * 40)
+        .offset(x: stage.sachets.minX, y: stage.sachets.maxY + geo.rowsGap + (1 - s.open) * 40)
         .opacity(smooth(0.45, 0.9, s.open))
     }
 
     // MARK: Boutons et textes
 
     @ViewBuilder private func controls(_ geo: Geo, _ doses: [Dose]) -> some View {
-        let y = opened ? geo.actionY : geo.side.y
+        let ring = opened ? geo.checkOpen : geo.check, round = opened ? geo.sideOpen : geo.side
+        let name = opened ? geo.title : geo.name, width = opened ? geo.titleWidth : geo.nameWidth
         let shown = stage.detail ?? next
         TimelineView(.periodic(from: .now, by: 20)) { _ in
             ZStack(alignment: .topLeading) {
@@ -196,37 +198,39 @@ struct HomeView: View {
                     .modifier(GrowingFont(size: opened ? 37 : 28))
                     .foregroundStyle(Look.ink)
                     .lineLimit(1).minimumScaleFactor(0.45)
-                    .frame(width: size.width - 48)
+                    .frame(width: width)
                     .id("nom" + (shown?.id ?? "fin"))
                     .transition(.opacity)
-                    .position(x: size.width / 2, y: opened ? geo.titleY : geo.nameY)
+                    .position(name)
                 // La note, dans la composition seulement
                 if opened, let note = stage.detail?.treatment.note, !note.isEmpty {
                     Text(note)
                         .font(.system(size: 17)).foregroundStyle(Look.grey)
                         .lineLimit(1).minimumScaleFactor(0.7)
-                        .frame(width: size.width - 56)
-                        .position(x: size.width / 2, y: geo.titleY + 33)
+                        .frame(width: geo.titleWidth)
+                        .position(x: geo.title.x, y: geo.title.y + 33)
                         .transition(.opacity)
                 }
                 // L'heure
                 Text(subtitle(shown, doses))
                     .font(.system(size: 17)).foregroundStyle(Look.grey)
                     .lineLimit(1).minimumScaleFactor(0.7)
-                    .frame(width: size.width - 48)
+                    .frame(width: width)
                     .id("heure" + (shown?.id ?? "fin") + "\(shown?.minutes ?? 0)")
                     .transition(.opacity)
-                    .position(x: size.width / 2, y: opened ? geo.captionY : geo.nameY + 32)
+                    .position(x: name.x, y: opened ? geo.captionY : geo.name.y + 32)
                 if !store.settings.tookOnce && next != nil && today {
                     Text(L("Maintenez la pilule pour la prendre"))
                         .font(.system(size: 13)).foregroundStyle(Color(white: 0.62))
-                        .position(x: size.width / 2, y: geo.nameY + 57)
+                        .frame(width: geo.nameWidth)
+                        .position(x: geo.name.x, y: geo.name.y + 57)
                         .opacity(opened ? 0 : 1)
                 }
                 if today && next == nil && !doses.isEmpty {
                     Text(L("Glissez vers le haut pour voir demain"))
                         .font(.system(size: 13)).foregroundStyle(Color(white: 0.62))
-                        .position(x: size.width / 2, y: geo.nameY + 57)
+                        .frame(width: geo.nameWidth)
+                        .position(x: geo.name.x, y: geo.name.y + 57)
                 }
             }
         }
@@ -247,14 +251,15 @@ struct HomeView: View {
             }
             .buttonStyle(Press())
             .accessibilityLabel(L("La journée et la semaine"))
-            .position(x: geo.check.x, y: y)
+            .position(ring)
+            .allowsHitTesting(alone)                // sur un écran large, la journée est déjà affichée à côté
 
             if let icon = sideIcon {
                 RoundButton(icon: icon.0, label: icon.1) { side() }
-                    .position(x: geo.side.x, y: y)
+                    .position(round)
                     .transition(.scale(scale: 0.6).combined(with: .opacity))
             }
-            if stage.settled, let d = stage.detail { actionButton(d).position(x: size.width / 2, y: geo.actionY).transition(.scale(scale: 0.3).combined(with: .opacity)) }
+            if stage.settled, let d = stage.detail { actionButton(d).position(x: geo.title.x, y: geo.actionY).transition(.scale(scale: 0.3).combined(with: .opacity)) }
             if opened, stage.composition.parts.isEmpty { blank(geo) }
         }
         .animation(.smooth(duration: 0.55), value: opened)
@@ -264,7 +269,7 @@ struct HomeView: View {
     @ViewBuilder private func actionButton(_ d: Dose) -> some View {
         if d.day == Day.today && d.status == .pending {
             Button(L("Prendre")) { stage.closeDetail(taking: true) }
-                .buttonStyle(BlackCapsule(width: min(geo.side.x - geo.check.x - 92, 220)))
+                .buttonStyle(BlackCapsule(width: min(geo.sideOpen.x - geo.checkOpen.x - 92, 220)))
         } else {
             Button(L("Modifier")) { edit(d.treatment) }
                 .buttonStyle(BlackCapsule())
@@ -324,10 +329,10 @@ struct HomeView: View {
             .position(x: geo.pouch.midX, y: geo.pouch.minY + geo.pouch.height * 0.46)
             Button(L("Ajouter un traitement")) { sheet = .edit(nil) }
                 .buttonStyle(BlackCapsule(height: 58))
-                .position(x: size.width / 2, y: geo.nameY - 6)
+                .position(x: geo.name.x, y: geo.name.y - 6)
             Button(L("Essayer avec un exemple")) { store.replace(Samples.book(today: Day.today)) }
                 .font(.system(size: 16, weight: .medium)).foregroundStyle(Look.grey)
-                .position(x: size.width / 2, y: geo.nameY + 48)
+                .position(x: geo.name.x, y: geo.name.y + 48)
         }
     }
 

@@ -54,6 +54,8 @@ struct DayView: View {
             .padding(.horizontal, 24)
             .padding(.top, beside ? 30 : 34)
             .padding(.bottom, 30)
+            .frame(maxWidth: 620)
+            .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
         .background(Look.paper)

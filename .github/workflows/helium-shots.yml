@@ -72,7 +72,7 @@ jobs:
           LANGS="$(conf langs)"; [ -z "$LANGS" ] && LANGS=fr
           echo "appareils=$DEVICES ; langues=$LANGS" | tee shots/simulateur.txt
           for KIND in $DEVICES; do
-            case "$KIND" in duo|iphone) ;; *) continue ;; esac
+            case "$KIND" in duo|iphone|ipad) ;; *) continue ;; esac
             PICK=$(xcrun simctl list -j runtimes devicetypes | KIND=$KIND python3 -c "
           import json, os, re, sys
           data = json.load(sys.stdin)
@@ -80,6 +80,7 @@ jobs:
           def fits(d):
               name = d.get('name', '')
               if kind == 'duo': return 'Duo' in name
+              if kind == 'ipad': return name.startswith('iPad Pro') and ('13' in name or '12.9' in name)
               return name.startswith('iPhone') and 'Duo' not in name and name.endswith(' Pro Max')
           def rank(d):
               return max([int(n) for n in re.findall(r'\d+', d.get('name', ''))] or [0])
@@ -174,7 +175,7 @@ jobs:
                 shoot "shots/pli-$R-2-rouvert" ouvert
               done
             else
-              run "" $(conf iphone)
+              run "" $(conf $KIND)
               film "" $(conf films)
             fi
             DATA=$(xcrun simctl get_app_container "$UDID" "$BID" data 2>/dev/null) || DATA=""
