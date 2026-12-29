@@ -9,6 +9,8 @@ on:
     paths:
       - "reserve/**"
       - "!reserve/**.md"
+      - "!reserve/site/**"
+      - "!reserve/tools/**"
       - ".github/workflows/reserve-verif.yml"
   workflow_dispatch:
 

@@ -62,6 +62,12 @@ Les limites gratuites sont dans `ReserveEngine/Sources/ReserveEngine/FreePlan.sw
 - **Export** (`Reserve/ExportView.swift`) : le livre des recettes d'une année, ou complet, en PDF
   (`Reserve/ReceiptsBookPDF.swift`) et en CSV (`ReserveEngine`, `ReceiptsBook.swift`), depuis l'historique.
 
+## Envoyer sur TestFlight
+
+Ajouter une ligne à `envois-testflight.md` et l'envoyer sur une branche `claude/**` : le flux **Réserve - TestFlight**
+relit la fiche, compile, signe et envoie. Un simple changement de code n'envoie rien, et rien n'est soumis à la
+validation d'Apple.
+
 La liste des réglages à faire chez Apple est dans [`APP_STORE_CONNECT.md`](APP_STORE_CONNECT.md).
 
 ## Le moteur
