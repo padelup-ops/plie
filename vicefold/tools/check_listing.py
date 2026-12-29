@@ -2,8 +2,9 @@
 
 Usage : python3 check_listing.py   (code de sortie 1 s'il y a un problème)
 Contrôle : tools/meta/vicefold.json (les sept langues), le nom affiché sous l'icône et les textes des autorisations
-(project.yml), les titres des captures (compose.py). La note pour Apple peut nommer le jeu : elle n'est pas publique.
+(project.yml et les InfoPlist.strings de chaque langue), les titres des captures (compose.py). La note pour Apple peut nommer le jeu : elle n'est pas publique.
 """
+import glob
 import json
 import os
 import re
@@ -38,6 +39,14 @@ with open(os.path.join(HERE, "..", "project.yml"), encoding="utf-8") as f:
     for n, line in enumerate(f, 1):
         if re.search(r"CFBundleDisplayName|UsageDescription", line):
             look(f"project.yml:{n}", line)
+# Sous l'icône et dans la barre d'état de l'iPad, le nom vient de ces fichiers (ils passent avant project.yml).
+names = sorted(glob.glob(os.path.join(HERE, "..", "*", "*.lproj", "InfoPlist.strings")))
+if not names:
+    bad.append("InfoPlist.strings introuvables")
+for path in names:
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    look(os.path.relpath(path, os.path.join(HERE, "..")), text)
 with open(os.path.join(HERE, "compose.py"), encoding="utf-8") as f:
     look("compose.py (titres des captures)", re.search(r"^C = \{.*?^\}", f.read(), re.S | re.M).group(0))
 

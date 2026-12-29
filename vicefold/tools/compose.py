@@ -26,7 +26,8 @@ C = {
            "onb4": ("Sans spoiler,", "chapitre par chapitre"), "howto": ("Prêt à l'emploi", "en deux minutes")},
 }
 SIZES = {"duo": (2007, 2853, "duo-"), "iphone": (1290, 2796, ""), "ipad": (2064, 2752, "ipad-")}
-SKIP = {}
+# Sur iPad et sur Duo, la feuille « share » laisse voir la liste des missions et leurs personnages derrière elle.
+SKIP = {"duo": {"share"}, "ipad": {"share"}}
 ANTON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Fonts", "Anton-Regular.ttf")
 
 # Les couleurs de l'app (Shared/Tokens.swift).
