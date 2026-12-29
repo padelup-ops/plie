@@ -27,6 +27,7 @@ struct HomeScreen: View {
     @State private var printing: Entry?
     @State private var problem: String?
     @Environment(ProStore.self) private var pro
+    @Environment(Reminders.self) private var reminders
     /// Le mois dont la quittance attend l'abonnement : elle s'établit dès qu'il est pris.
     @State private var waiting: Entry?
     /// Vrai entre la toute première quittance et la présentation de Quittance Pro.
@@ -111,6 +112,14 @@ struct HomeScreen: View {
             }
         }
         .task(id: owesOffer) { await presentOffer() }
+        .onChange(of: reminders.opened, initial: true) { _, id in
+            // Un rappel touché ouvre son mois, quel que soit l'écran où l'on était.
+            guard let id, let lease = home.leases.first(where: { $0.month(ofReminder: id) != nil }), let month = lease.month(ofReminder: id)
+            else { return }
+            sheet = nil
+            selection = Entry(lease: lease, month: month)
+            reminders.opened = nil
+        }
         #if DEBUG
         .onAppear { openForShot() }
         #endif
@@ -238,7 +247,7 @@ struct HomeScreen: View {
         guard let entry = entries.first else { return }
         switch Shot.requested {
         case .versement: sheet = .payment(entry)
-        case .reglages, .revision, .bail: sheet = .settings
+        case .reglages, .revision, .bail, .rappel: sheet = .settings
         case .paywall: sheet = .paywall(.firstReceipt)
         case .document: sheet = document(entry).map(Sheet.document)
         default: break

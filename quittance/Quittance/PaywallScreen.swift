@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Pourquoi l'écran d'achat s'ouvre.
 enum PaywallReason: String, Identifiable {
-    case firstReceipt, limit, homes, revision, history, offer
+    case firstReceipt, limit, homes, revision, history, reminders, offer
     var id: String { rawValue }
 }
 
@@ -13,6 +13,7 @@ struct PaywallScreen: View {
 
     @Environment(ProStore.self) private var pro
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var selected = ProStore.yearlyID
     @State private var showsPrivacy = false
 
@@ -41,6 +42,8 @@ struct PaywallScreen: View {
                     }
                     Text("Les reçus de paiement partiel restent gratuits et illimités, comme les documents déjà établis.")
                         .font(.footnote).foregroundStyle(Theme.softInk)
+                    // En très gros caractères, tout garder sous le pouce cacherait l'offre.
+                    if typeSize.isAccessibilitySize { conditions.frame(maxWidth: .infinity) }
                 }
                 .column()
                 .padding(.bottom, 24)
@@ -73,6 +76,7 @@ struct PaywallScreen: View {
         case .homes: return "La version gratuite suit un logement. Avec Pro, vous en gérez autant que vous voulez."
         case .revision: return "Pro calcule le nouveau loyer avec l’indice de l’Insee, et prépare la lettre au locataire."
         case .history: return "La version gratuite montre les trois derniers mois. Avec Pro, vous les retrouvez tous."
+        case .reminders: return "Pro vous prévient le jour où le loyer est attendu, sauf si vous l’avez déjà noté."
         case .offer: return left > 0 ? "Vous pouvez continuer gratuitement : \(FreeQuota.limit) quittances sont offertes." : "Vos trois quittances gratuites sont utilisées."
         }
     }
@@ -122,13 +126,28 @@ struct PaywallScreen: View {
                 Text(plan.trialDays > 0 ? "\(plan.trialDays) jours gratuits, puis \(plan.fullPrice)" : plan.fullPrice)
                     .font(.headline)
                     .foregroundStyle(Theme.ink)
+            }
+            if let message = pro.message { Text(message).font(.footnote.weight(.semibold)).foregroundStyle(Theme.late) }
+            if !typeSize.isAccessibilitySize { conditions }
+        }
+        .multilineTextAlignment(.center)
+        .column()
+        .padding(.top, 12)
+        .padding(.bottom, typeSize.isAccessibilitySize ? 12 : 0)
+        .background(Theme.ground)
+        .overlay(alignment: .top) { Rectangle().fill(Theme.line).frame(height: 0.5) }
+    }
+
+    /// Le renouvellement, et les liens qu'Apple demande.
+    private var conditions: some View {
+        VStack(spacing: 8) {
+            if let plan {
                 Text(plan.trialDays > 0
                     ? "Renouvelé chaque année. Annulez au moins 24 heures avant la fin de l’essai pour ne rien payer."
                     : "Renouvelé chaque \(plan.period == .year ? "année" : "mois"), jusqu’à ce que vous l’annuliez dans l’App Store.")
                     .font(.footnote)
                     .foregroundStyle(Theme.softInk)
             }
-            if let message = pro.message { Text(message).font(.footnote.weight(.semibold)).foregroundStyle(Theme.late) }
             ViewThatFits {
                 HStack(spacing: 18) { links }
                 VStack(spacing: 0) { links }
@@ -137,10 +156,6 @@ struct PaywallScreen: View {
             .foregroundStyle(Theme.accent)
         }
         .multilineTextAlignment(.center)
-        .column()
-        .padding(.top, 12)
-        .background(Theme.ground)
-        .overlay(alignment: .top) { Rectangle().fill(Theme.line).frame(height: 0.5) }
     }
 
     @ViewBuilder private var links: some View {

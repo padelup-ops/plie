@@ -3,6 +3,7 @@ import QuittanceEngine
 import StoreKit
 import SwiftData
 import SwiftUI
+import UIKit
 
 struct SettingsScreen: View {
     let home: Home
@@ -17,7 +18,11 @@ struct SettingsScreen: View {
     @State private var addsHome = false
     @State private var paywall: PaywallReason?
     @State private var managesSubscription = false
+    /// Les rappels demandés avant l'abonnement : ils s'allument dès qu'il est pris.
+    @State private var wantsReminders = false
     @Environment(ProStore.self) private var pro
+    @Environment(Reminders.self) private var reminders
+    @Environment(\.openURL) private var openURL
 
     private var lease: Lease? { home.latestLease }
 
@@ -35,6 +40,7 @@ struct SettingsScreen: View {
                     }
                 } header: { heading("Logement") }
                 .listRowBackground(Theme.surface)
+                remindersSection
                 Section {
                     if let landlord = home.landlord {
                         link("Nom et adresse", landlord.name, .landlord)
@@ -103,7 +109,10 @@ struct SettingsScreen: View {
                 }
             }
             .manageSubscriptionsSheet(isPresented: $managesSubscription)
-            .sheet(item: $paywall) { PaywallScreen(reason: $0) }
+            .sheet(item: $paywall, onDismiss: {
+                if wantsReminders, pro.isPro { Task { await reminders.turn(true) } }
+                wantsReminders = false
+            }) { PaywallScreen(reason: $0) }
             .sheet(isPresented: $addsHome) {
                 if let landlord = home.landlord { SetupFlow(mode: .home(landlord)) { added in
                     addsHome = false
@@ -119,6 +128,38 @@ struct SettingsScreen: View {
             if Shot.requested == .bail { path = [.lease] }
         }
         #endif
+    }
+
+    private var remindersSection: some View {
+        let isOn = reminders.isOn && pro.isPro
+        return Section {
+            Toggle("Me prévenir quand le loyer est attendu", isOn: .init(get: { isOn }, set: { on in
+                if on, !pro.isPro {
+                    wantsReminders = true
+                    paywall = .reminders
+                } else {
+                    Task { await reminders.turn(on) }
+                }
+            }))
+            .tint(Theme.enamel)
+            if isOn {
+                DatePicker("Heure", selection: Bindable(reminders).time, displayedComponents: .hourAndMinute)
+            }
+            if reminders.isRefused, pro.isPro {
+                Button("Autoriser les notifications") {
+                    if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+                }
+            }
+        } header: { heading("Rappels") } footer: {
+            if reminders.isRefused, pro.isPro {
+                Text("Les notifications de Quittance sont coupées dans les réglages de l’iPhone.")
+            } else if isOn {
+                let coming = homes.flatMap(\.leases).flatMap { $0.reminders(from: Today.day) }
+                Text(reminders.next(in: coming).map { "Prochain rappel le \($0.day.text), si le loyer n’est pas encore noté." }
+                    ?? "Aucun loyer n’est attendu pour l’instant.")
+            }
+        }
+        .listRowBackground(Theme.surface)
     }
 
     private func heading(_ text: String) -> some View {

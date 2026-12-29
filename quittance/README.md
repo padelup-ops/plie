@@ -3,7 +3,7 @@
 Quittances de loyer pour le bailleur particulier : hors ligne, sans compte. iOS 17 et plus, SwiftUI, 100 % sur l'appareil.
 Identifiant : `com.padelup.quittance`.
 
-**État : étape 3 sur 4 (l'abonnement).** Suivront les rappels et la mise en vente.
+**État : étape 4 sur 4 (les rappels).** Suivra la mise en vente.
 
 ## L'app
 
@@ -19,6 +19,7 @@ cd quittance && xcodegen generate && open Quittance.xcodeproj
 | `DocumentScreen` | Le PDF en grand, et l'envoi par la feuille de partage d'iOS. |
 | `RevisionScreen`, `SettingsScreen` | La révision IRL, et les réglages. |
 | `ProStore`, `PaywallScreen` | L'abonnement (StoreKit 2), le compteur gratuit et l'écran d'achat. |
+| `Reminders` | Les rappels du loyer : des notifications programmées sur l'iPhone. |
 | `Legal` | La mention juridique, les conditions et la politique de confidentialité. |
 | `Theme`, `Plaque`, `Paper`, `SlideToConfirm`, `SignaturePad`, `Fields` | Le décor et les éléments partagés. |
 | `Shot` | Le bail inventé des captures (`-shot accueil`), absent de la version publiée. |
@@ -43,11 +44,14 @@ Le même texte est dans l'app (`Legal.swift`) : changer les deux ensemble.
 | Logements | 1 | sans limite |
 | Révision IRL | dit si elle est possible | calcul et lettre |
 | Carnet | les 3 derniers mois, et tout mois déjà quittancé | tous les mois |
+| Rappel le jour du loyer | non | oui |
 
 - `com.padelup.quittance.pro.yearly` : 24,99 € par an, 7 jours d'essai. `com.padelup.quittance.pro.monthly` : 2,99 € par mois.
 - Le compteur retient un mois de bail : refaire la quittance d'un mois déjà compté ne coûte rien. Annuler ne rend rien.
 - Au-delà de trois, le loyer reçu est noté quand même ; la quittance sort dès que l'abonnement est pris.
 - L'offre s'ouvre une fois après la toute première quittance, quand la feuille de partage est refermée.
+- Les rappels sont éteints au départ. Un par mois et par bail, sur douze mois, à l'heure choisie (9 h par défaut) ; un mois soldé se
+  tait. Ils sont programmés de nouveau à chaque changement : ouvrir l'app une fois par an suffit à les garder.
 - `Quittance.storekit` est la boutique de test : elle marche depuis Xcode, sans App Store. `QuittanceTests` s'en sert.
 
 ## Le cœur

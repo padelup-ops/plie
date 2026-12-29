@@ -8,7 +8,7 @@ import UIKit
 /// Les écrans des captures : l'app lancée avec `-shot accueil` s'ouvre sur cet écran, avec un bail inventé et une date figée.
 /// Rien n'est enregistré, et rien de ceci n'est dans la version publiée.
 enum Shot: String {
-    case accueil, paye, recu, aide, demo, versement, document, reglages, bail, revision, paywall
+    case accueil, paye, recu, aide, demo, versement, document, reglages, bail, revision, paywall, rappel
     case bienvenue, logement, loyer, signature
 
     static let requested: Shot? = {
@@ -30,6 +30,15 @@ enum Shot: String {
     /// Les écrans de la version gratuite, et tous les autres comme un abonné les voit.
     @MainActor
     var pro: ProStore { .sample(isPro: ![.accueil, .demo, .paywall].contains(self), used: 1) }
+
+    /// Les rappels sont allumés sur la capture des réglages. Dans l'essai au doigt (`rappel`), c'est le doigt qui les allume.
+    @MainActor
+    var reminders: Reminders {
+        let defaults = UserDefaults(suiteName: "captures")!
+        defaults.set(self == .reglages, forKey: "rappels")
+        defaults.removeObject(forKey: "rappels.heure")
+        return Reminders(defaults: defaults)
+    }
 
     @MainActor
     func prepare(_ context: ModelContext) {
@@ -64,7 +73,7 @@ enum Shot: String {
         _ = try? lease.issueDocument(for: month, on: day)
     }
 
-    private var opensSheet: Bool { [.versement, .document, .reglages, .bail, .revision, .paywall].contains(self) }
+    private var opensSheet: Bool { [.versement, .document, .reglages, .bail, .revision, .paywall, .rappel].contains(self) }
 
     @MainActor
     private static var window: UIWindow? {

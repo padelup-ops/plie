@@ -53,7 +53,7 @@ public struct RentPeriod: Hashable, Comparable, Codable, Sendable {
     }
 
     /// Ce qui suit « au titre du loyer » : « de décembre 2026 », « d'avril 2026 », « pour la période du 15 au 31 décembre 2026 ».
-    var complement: String {
+    public var complement: String {
         guard isFullMonth else {
             return first == last ? "pour la journée du \(first.text)" : "pour la période \(rangeText)"
         }
