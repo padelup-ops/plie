@@ -2,6 +2,8 @@ export type Pose = "salut" | "etonnee" | "clin" | "fiere" | "reflexion" | "celeb
 
 export type Icone = "code" | "branche" | "mac" | "nuage" | "telephone";
 
+export type Picto = "bouclier" | "mail" | "fiche" | "scan" | "panier" | "promesse" | "image";
+
 export type Visuel =
   /** Une image ou une petite vidéo rangée dans public/captures. */
   | {
@@ -44,11 +46,17 @@ export type Visuel =
   /** Une app qui prend un coup de tampon. */
   | { type: "refus"; nom: string; tampon: string }
   /** Deux cartes : ce qui est annoncé, puis la réalité qui le contredit, sur le mot « des ». */
-  | { type: "decalage"; dit: { titre: string; texte: string }; vrai: { titre: string; texte: string; des?: string } }
+  | { type: "decalage"; dit: { titre: string; texte: string; picto?: Picto }; vrai: { titre: string; texte: string; des?: string; picto?: Picto } }
   /** Un formulaire, quatre champs au plus. Un champ avec « manque » vire au rouge sur le mot « des ». */
   | { type: "formulaire"; titre: string; champs: { nom: string; manque?: string; des?: string }[] }
   /** Le bouton d'abonnement. */
-  | { type: "abonnement"; bouton: string };
+  | { type: "abonnement"; bouton: string }
+  /** Format « studio » seulement. Une app en examen : ses points se cochent, puis le tampon tombe sur le mot « coup ». */
+  | { type: "examen"; nom: string; lignes: { nom: string; des?: string; faux?: boolean }[]; tampon: string; coup: string }
+  /** Format « studio » seulement. Trois tuiles numérotées au plus. */
+  | { type: "trio"; items: { nom: string; picto: Picto }[] }
+  /** Format « studio » seulement. Un achat intégré : le prix claque sur « des », le bouton s'enfonce sur « clic », le résultat s'affiche sur « fin ». */
+  | { type: "achat"; icone: string; nom: string; detail: string; prix: string; resultat: string; des: string; clic: string; fin: string };
 
 /** L'ambiance du ciel, pour le format « vol ». */
 export type Ambiance = "jour" | "orage" | "eclaircie" | "couchant" | "nuit" | "aube";
@@ -64,6 +72,12 @@ export interface Plan {
   vedette?: boolean;
   /** Le mot prononcé qui fait rebondir le texte fort, sous une pluie de pièces. Pour un montant réel. */
   accent?: string;
+  /** Format « studio » : la petite ligne au-dessus du titre. */
+  surtitre?: string;
+  /** Format « studio » : le numéro de l'étape. Les plans numérotés affichent la barre de progression. */
+  etape?: number;
+  /** Format « studio » : garde à l'écran le visuel du plan d'avant, qui continue de s'animer. */
+  suite?: boolean;
   /** Format « vol » : le ciel à partir de ce plan. Sans ce réglage, il ne change pas. */
   ciel?: Ambiance;
   /** Format « vol » : le mot prononcé où l'éclair tombe. */
@@ -80,8 +94,12 @@ export interface Video {
   titre: string;
   description: string;
   hashtags: string[];
-  /** "vol" : un seul plan-séquence, la caméra suit l'avion d'un panneau à l'autre. Sans ce réglage : plans séparés. */
-  format?: "vol";
+  /**
+   * "studio" : fond sombre, étapes numérotées, grandes maquettes, l'avion sur sa piste.
+   * "vol" : un seul plan-séquence, la caméra suit l'avion d'un panneau à l'autre.
+   * Sans ce réglage : plans séparés sur fond bleu ciel.
+   */
+  format?: "studio" | "vol";
   scenes: Scene[];
 }
 

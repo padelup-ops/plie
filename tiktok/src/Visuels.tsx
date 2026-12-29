@@ -480,5 +480,9 @@ export const VisuelVue: React.FC<{ v: Visuel; duree: number; reperes: number[] }
     case "code": return <Code v={v} duree={duree} />;
     case "liste": return <Liste v={v} reperes={reperes} />;
     case "abonnement": return <Abonnement v={v} />;
+    // Dessinés seulement par le format « studio » : le contrôle refuse ces types ailleurs.
+    case "examen":
+    case "trio":
+    case "achat": return null;
   }
 };

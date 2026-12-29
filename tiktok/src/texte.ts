@@ -94,6 +94,8 @@ export const declencheurs = (v?: Visuel): (string | undefined)[] => {
     case "decalage": return [v.vrai.des];
     case "formulaire": return v.champs.map((x) => x.des);
     case "profil": return [v.ecrit, v.clic];
+    case "examen": return [...v.lignes.map((x) => x.des), v.coup];
+    case "achat": return [v.des, v.clic, v.fin];
     default: return [];
   }
 };

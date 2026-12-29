@@ -103,3 +103,13 @@ test("le format « vol » : l'éclair tombe sur le mot dit, et un mot jamais dit
   assert.equal(monter(video("deux"), { empreinte: "", duree: 3, scenes: [mots] } satisfies Voix, 30, 90).cales[0].eclair, 30);
   assert.equal(controlerVideo(video("trois"), null).e.length, 1);
 });
+
+test("le format « studio » : un visuel réservé est refusé ailleurs, et « suite » demande un visuel avant lui", () => {
+  const film = (format: Video["format"], suite: boolean): Video => ({
+    titre: "t", description: "d", hashtags: ["#a", "#b", "#c"], format,
+    scenes: [{ dit: "Un deux, abonne-toi.", plans: [{ texte: "x", suite, visuel: { type: "examen", nom: "n", lignes: [{ nom: "a", des: "un" }], tampon: "NON", coup: "deux" } }, { des: "abonne-toi", suite: true }] }],
+  });
+  assert.equal(controlerVideo(film("studio", false), null).e.length, 0);
+  assert.equal(controlerVideo(film(undefined, false), null).e.length, 1);
+  assert.equal(controlerVideo(film("studio", true), null).e.length, 1);
+});

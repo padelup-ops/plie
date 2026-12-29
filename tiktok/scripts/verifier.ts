@@ -15,6 +15,8 @@ export const controlerVideo = (v: Video, voix: Mot[][] | null, existe = (f: stri
   if (!v.titre || !v.description) e.push("il faut un titre et une description.");
   if (!v.hashtags || v.hashtags.length < 3 || v.hashtags.length > 5) e.push("il faut 3 à 5 hashtags.");
   if (!v.scenes?.length) return { e: [...e, "aucune scène."], a };
+  if (v.scenes.some((s) => s.plans?.some((p) => ["examen", "trio", "achat"].includes(p.visuel?.type ?? "") && v.format !== "studio")))
+    e.push("les visuels examen, trio et achat demandent \"format\": \"studio\".");
   v.scenes.forEach((s, i) => {
     const ou = `scène ${i + 1}`;
     if (!s.dit) return void e.push(`${ou} : il manque le texte dit.`);
@@ -26,7 +28,8 @@ export const controlerVideo = (v: Video, voix: Mot[][] | null, existe = (f: stri
       if (p.des && chercher(mots, p.des) < 0) e.push(`${ou}, plan ${k + 1} : « ${p.des} » n'est pas dans le texte dit.`);
       if (p.accent && chercher(mots, p.accent) < 0) e.push(`${ou}, plan ${k + 1} : « ${p.accent} » n'est pas dans le texte dit.`);
       if (p.eclair && chercher(mots, p.eclair) < 0) e.push(`${ou}, plan ${k + 1} : « ${p.eclair} » n'est pas dans le texte dit.`);
-      const fichiers = p.visuel?.type === "capture" ? [p.visuel.fichier] : p.visuel?.type === "ecrans" ? p.visuel.fichiers : [];
+      const fichiers = p.visuel?.type === "capture" ? [p.visuel.fichier] : p.visuel?.type === "ecrans" ? p.visuel.fichiers : p.visuel?.type === "achat" ? [p.visuel.icone] : [];
+      if (p.suite && (p.visuel || !s.plans[k - 1])) e.push(`${ou}, plan ${k + 1} : « suite » garde le visuel du plan d'avant, dans la même scène.`);
       for (const f of fichiers) if (!existe(f)) e.push(`${ou}, plan ${k + 1} : public/captures/${f} n'existe pas.`);
       for (const des of declencheurs(p.visuel)) if (des && chercher(mots, des) < 0) e.push(`${ou}, plan ${k + 1} : « ${des} » n'est pas dans le texte dit.`);
     });
@@ -36,10 +39,12 @@ export const controlerVideo = (v: Video, voix: Mot[][] | null, existe = (f: stri
   if (!e.length && voix) {
     const { scenes } = aerer(voix);
     const { plans, duree } = calerPlans(v.scenes, scenes);
+    let visuel = plans[0].visuel;
     for (const p of plans) {
+      visuel = p.suite ? visuel : p.visuel;
       // Un mot qui allume un élément du visuel compte comme un changement d'image.
       const mots = scenes[p.scene];
-      const temps = [p.accent, ...declencheurs(p.visuel)]
+      const temps = [p.accent, ...declencheurs(visuel)]
         .map((des) => (des ? (mots[chercher(mots.map((m) => m.texte), des)]?.debut ?? p.debut) : p.debut))
         .filter((t) => t > p.debut && t < p.fin)
         .sort((x, y) => x - y);

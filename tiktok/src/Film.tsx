@@ -10,6 +10,7 @@ import type { PlanCale } from "./texte";
 import { C, CENTRE_X, LARGEUR, SOUS_TITRES, SUR, VIDEO } from "./theme";
 import type { Video, Voix } from "./types";
 import { HAUTEUR_VISUEL, VisuelVue } from "./Visuels";
+import { Studio } from "./Studio";
 import { Vol } from "./Vol";
 
 export type FilmProps = { nom: string; video: Video | null; voix: Voix | null };
@@ -99,6 +100,15 @@ export const Film: React.FC<FilmProps & { zones?: boolean }> = ({ nom, video, vo
       <Audio src={staticFile(`voix/${nom}.mp3`)} startFrom={Math.round(m.de * fps)} />
     </Sequence>
   ));
+  if (video?.format === "studio") {
+    return (
+      <AbsoluteFill style={{ background: "#070a14", overflow: "hidden" }}>
+        <Studio montage={montage} />
+        {zones && <Zones />}
+        {son}
+      </AbsoluteFill>
+    );
+  }
   if (video?.format === "vol") {
     return (
       <AbsoluteFill style={{ background: C.ciel, overflow: "hidden" }}>

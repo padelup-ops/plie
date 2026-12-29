@@ -2,6 +2,9 @@ import { staticFile } from "remotion";
 
 export const TITRE = "Paytone One";
 export const MONO = "B612 Mono";
+/** Les deux graisses du format « studio ». */
+export const GRAS = "Bricolage Gras";
+export const TEXTE = "Bricolage Texte";
 
 const charger = async (nom: string, fichier: string) => {
   const f = await new FontFace(nom, `url(${staticFile(fichier)}) format("woff2")`).load();
@@ -13,6 +16,8 @@ export const policesPretes = () =>
   Promise.all([
     charger(TITRE, "polices/paytone-one-latin-400-normal.woff2"),
     charger(MONO, "polices/b612-mono-latin-400-normal.woff2"),
+    charger(GRAS, "polices/bricolage-grotesque-latin-800-normal.woff2"),
+    charger(TEXTE, "polices/bricolage-grotesque-latin-600-normal.woff2"),
   ]);
 
 let toile: CanvasRenderingContext2D | null = null;

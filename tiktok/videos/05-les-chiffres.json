@@ -8,17 +8,28 @@
     "#devmobile",
     "#buildinpublic"
   ],
-  "format": "vol",
+  "format": "studio",
   "scenes": [
     {
       "dit": "{Foldly+|Foldly pluss} coûte {9,99|neuf virgule quatre-vingt-dix-neuf} euros, à vie.",
       "plans": [
         {
+          "surtitre": "Foldly+, mon app",
           "texte": "*9,99 €* à vie",
+          "visuel": {
+            "type": "achat",
+            "icone": "foldly-icone.jpg",
+            "nom": "Foldly+",
+            "detail": "Achat unique",
+            "prix": "9,99 €",
+            "resultat": "À vie",
+            "des": "9,99",
+            "clic": "euros",
+            "fin": "vie"
+          },
           "mascotte": "etonnee",
           "vedette": true,
-          "accent": "9,99",
-          "ciel": "jour"
+          "accent": "9,99"
         }
       ]
     },
@@ -26,6 +37,7 @@
       "dit": "Pour un compteur de pliages, je ne voulais pas forcer les gens à s'abonner.",
       "plans": [
         {
+          "surtitre": "Compteur de pliages",
           "texte": "C'est *Foldly*",
           "visuel": {
             "type": "capture",
@@ -37,11 +49,11 @@
               "echelle": 1.35
             }
           },
-          "mascotte": "reflexion",
-          "ciel": "eclaircie"
+          "mascotte": "reflexion"
         },
         {
           "des": "je ne voulais",
+          "surtitre": "Sur l'App Store",
           "texte": "S'abonner ? *Pas obligé*",
           "visuel": {
             "type": "capture",
@@ -56,6 +68,7 @@
       "dit": "Les gens paient pour un gadget, pas pour un service.",
       "plans": [
         {
+          "surtitre": "Ce que les gens achètent",
           "texte": "Ils paient *un gadget*",
           "visuel": {
             "type": "liste",
@@ -72,8 +85,7 @@
               }
             ]
           },
-          "mascotte": "fiere",
-          "ciel": "jour"
+          "mascotte": "fiere"
         }
       ]
     },
@@ -81,14 +93,8 @@
       "dit": "Mais ma nouvelle app, pour les auto-entrepreneurs, part en abonnement, parce qu'elle sert chaque mois.",
       "plans": [
         {
+          "surtitre": "Pour auto-entrepreneurs",
           "texte": "Ma *nouvelle app*",
-          "mascotte": "clin",
-          "vedette": true,
-          "ciel": "couchant"
-        },
-        {
-          "des": "pour les auto",
-          "texte": "Elle, *en abonnement*",
           "visuel": {
             "type": "etapes",
             "titre": "Auto-entrepreneur",
@@ -112,6 +118,13 @@
               }
             ]
           },
+          "mascotte": "clin"
+        },
+        {
+          "des": "pour les auto",
+          "surtitre": "Pour auto-entrepreneurs",
+          "texte": "Elle, *en abonnement*",
+          "suite": true,
           "mascotte": "salut"
         }
       ]
@@ -120,14 +133,8 @@
       "dit": "La règle : si l'app sert une fois, achat unique. Si elle sert chaque semaine, abonnement.",
       "plans": [
         {
+          "surtitre": "Pour choisir",
           "texte": "La *règle*",
-          "mascotte": "reflexion",
-          "vedette": true,
-          "ciel": "nuit"
-        },
-        {
-          "des": "si l'app",
-          "texte": "Elle sert *combien de fois ?*",
           "visuel": {
             "type": "tarifs",
             "items": [
@@ -144,6 +151,13 @@
               }
             ]
           },
+          "mascotte": "reflexion"
+        },
+        {
+          "des": "si l'app",
+          "surtitre": "Pour choisir",
+          "texte": "Elle sert *combien de fois ?*",
+          "suite": true,
           "mascotte": "fiere"
         }
       ]
@@ -152,14 +166,8 @@
       "dit": "Demain, je te montre la fiche de cette app, créée en direct. Abonne-toi pour la suite.",
       "plans": [
         {
+          "surtitre": "Prochaine vidéo",
           "texte": "Demain : *la fiche*",
-          "mascotte": "salut",
-          "vedette": true,
-          "ciel": "nuit"
-        },
-        {
-          "des": "la fiche",
-          "texte": "Créée *en direct*",
           "visuel": {
             "type": "formulaire",
             "titre": "App Store Connect",
@@ -175,18 +183,25 @@
               }
             ]
           },
+          "mascotte": "salut"
+        },
+        {
+          "des": "la fiche",
+          "surtitre": "Prochaine vidéo",
+          "texte": "Créée *en direct*",
+          "suite": true,
           "mascotte": "clin"
         },
         {
           "des": "Abonne-toi",
+          "surtitre": "L'usine à apps",
           "texte": "La suite *demain*",
           "visuel": {
             "type": "abonnement",
             "bouton": "Abonne-toi"
           },
           "mascotte": "celebration",
-          "vedette": true,
-          "ciel": "aube"
+          "vedette": true
         }
       ]
     }

@@ -25,6 +25,7 @@
   },
   "devDependencies": {
     "@fontsource/b612-mono": "6.0.0",
+    "@fontsource/bricolage-grotesque": "6.0.2",
     "@fontsource/paytone-one": "6.0.1",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",

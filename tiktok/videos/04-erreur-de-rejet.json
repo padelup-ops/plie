@@ -8,28 +8,49 @@
     "#devmobile",
     "#buildinpublic"
   ],
-  "format": "vol",
+  "format": "studio",
   "scenes": [
     {
       "dit": "Ton app peut être parfaite, Apple la rejette pour un détail.",
       "plans": [
         {
+          "surtitre": "Envoyée à Apple",
           "texte": "App parfaite, *rejetée*",
+          "visuel": {
+            "type": "examen",
+            "nom": "Ton app",
+            "lignes": [
+              {
+                "nom": "Code",
+                "des": "app"
+              },
+              {
+                "nom": "Design",
+                "des": "être"
+              },
+              {
+                "nom": "Tests",
+                "des": "parfaite"
+              },
+              {
+                "nom": "1 détail",
+                "des": "détail",
+                "faux": true
+              }
+            ],
+            "tampon": "REJETÉE",
+            "coup": "rejette"
+          },
           "mascotte": "etonnee",
-          "vedette": true,
-          "ciel": "jour"
+          "vedette": true
         },
         {
           "des": "Apple",
+          "surtitre": "Envoyée à Apple",
           "texte": "Pour *un détail*",
-          "visuel": {
-            "type": "refus",
-            "nom": "Ton app",
-            "tampon": "REJETÉE"
-          },
+          "suite": true,
           "mascotte": "etonnee",
-          "ciel": "orage",
-          "eclair": "rejette"
+          "vedette": true
         }
       ]
     },
@@ -37,30 +58,54 @@
       "dit": "Les trois pièges : la confidentialité mal déclarée, l'achat intégré sans capture de vérification, et la description qui promet ce que l'app ne fait pas.",
       "plans": [
         {
+          "surtitre": "Avant d'envoyer",
           "texte": "Les *3 pièges*",
+          "visuel": {
+            "type": "trio",
+            "items": [
+              {
+                "nom": "Vie privée",
+                "picto": "bouclier"
+              },
+              {
+                "nom": "Achat",
+                "picto": "panier"
+              },
+              {
+                "nom": "Promesse",
+                "picto": "promesse"
+              }
+            ]
+          },
           "mascotte": "reflexion",
           "vedette": true
         },
         {
           "des": "la confidentialité",
-          "texte": "1. *Vie privée*",
+          "surtitre": "Piège 1 sur 3",
+          "etape": 1,
+          "texte": "*Vie privée*",
           "visuel": {
             "type": "decalage",
             "dit": {
               "titre": "Tu déclares",
-              "texte": "Aucune donnée"
+              "texte": "Aucune donnée",
+              "picto": "bouclier"
             },
             "vrai": {
               "titre": "Ton app demande",
               "texte": "Un e-mail",
-              "des": "mal"
+              "des": "mal",
+              "picto": "mail"
             }
           },
           "mascotte": "etonnee"
         },
         {
           "des": "l'achat",
-          "texte": "2. *L'achat*",
+          "surtitre": "Piège 2 sur 3",
+          "etape": 2,
+          "texte": "*L'achat*",
           "visuel": {
             "type": "formulaire",
             "titre": "Achat intégré",
@@ -82,17 +127,21 @@
         },
         {
           "des": "et la description",
-          "texte": "3. *La promesse*",
+          "surtitre": "Piège 3 sur 3",
+          "etape": 3,
+          "texte": "*La promesse*",
           "visuel": {
             "type": "decalage",
             "dit": {
               "titre": "La fiche promet",
-              "texte": "Scanne tes reçus"
+              "texte": "Scanne tes reçus",
+              "picto": "scan"
             },
             "vrai": {
               "titre": "Dans l'app",
               "texte": "Aucun scanner",
-              "des": "ce que l'app"
+              "des": "ce que l'app",
+              "picto": "fiche"
             }
           },
           "mascotte": "etonnee"
@@ -103,6 +152,7 @@
       "dit": "Moi je prépare la fiche avant même de finir le code, comme ça le jour de la soumission, tout est déjà prêt.",
       "plans": [
         {
+          "surtitre": "Ma méthode",
           "texte": "Moi, *la fiche d'abord*",
           "visuel": {
             "type": "code",
@@ -115,11 +165,11 @@
               "Mots-clés : pli, charnière…"
             ]
           },
-          "mascotte": "fiere",
-          "ciel": "eclaircie"
+          "mascotte": "fiere"
         },
         {
           "des": "le jour",
+          "surtitre": "Ma méthode",
           "texte": "Jour J : *tout est prêt*",
           "visuel": {
             "type": "etapes",
@@ -152,21 +202,22 @@
       "dit": "Dans le cours gratuit, une page t'explique quoi faire quand Apple refuse. L'adresse est dans ma bio.",
       "plans": [
         {
+          "surtitre": "Le cours gratuit",
           "texte": "La page *Pannes*",
           "visuel": {
             "type": "capture",
             "fichier": "site-pannes.png",
             "zoom": {
-              "x": 20,
-              "y": 20,
-              "echelle": 1.12
+              "x": 0,
+              "y": 10,
+              "echelle": 1.05
             }
           },
-          "mascotte": "salut",
-          "ciel": "couchant"
+          "mascotte": "salut"
         },
         {
           "des": "quoi faire",
+          "surtitre": "Le cours gratuit",
           "texte": "Apple refuse ? *Que faire*",
           "visuel": {
             "type": "capture",
@@ -181,6 +232,7 @@
         },
         {
           "des": "L'adresse",
+          "surtitre": "Pour y aller",
           "texte": "L'adresse est *dans ma bio*",
           "visuel": {
             "type": "profil",
@@ -196,20 +248,15 @@
       "dit": "Demain, les vrais chiffres : achat unique ou abonnement ? Abonne-toi pour la suite.",
       "plans": [
         {
+          "surtitre": "Prochaine vidéo",
           "texte": "Demain : *les chiffres*",
-          "mascotte": "fiere",
-          "vedette": true,
-          "ciel": "nuit"
-        },
-        {
-          "des": "achat unique",
-          "texte": "Lequel *choisir ?*",
           "visuel": {
             "type": "liste",
             "items": [
               {
                 "texte": "Achat unique ?",
-                "signe": "point"
+                "signe": "point",
+                "des": "achat unique"
               },
               {
                 "texte": "Abonnement ?",
@@ -218,18 +265,27 @@
               }
             ]
           },
-          "mascotte": "salut"
+          "mascotte": "fiere",
+          "vedette": true
+        },
+        {
+          "des": "achat unique",
+          "surtitre": "Prochaine vidéo",
+          "texte": "Lequel *choisir ?*",
+          "suite": true,
+          "mascotte": "salut",
+          "vedette": true
         },
         {
           "des": "Abonne-toi",
+          "surtitre": "L'usine à apps",
           "texte": "La suite *demain*",
           "visuel": {
             "type": "abonnement",
             "bouton": "Abonne-toi"
           },
           "mascotte": "celebration",
-          "vedette": true,
-          "ciel": "aube"
+          "vedette": true
         }
       ]
     }
