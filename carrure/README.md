@@ -20,7 +20,7 @@ revient en boucle sans pouvoir être fermé. Les avis positifs, eux, aiment le s
 | « Avant on pouvait l'utiliser sans payer » | Ce qui est gratuit le reste : une fonction gratuite ne peut pas devenir payante sans faire échouer `tests/offer.test.js`. |
 | « Un paywall en boucle, impossible à fermer » | L'écran du Pass ne s'ouvre jamais seul (ni au lancement, ni après une séance, ni sur un minuteur). Croix active tout de suite, « Non merci » en un appui, aucune contre-offre, aucun rappel. Vérifié dans un vrai navigateur par `tests/e2e.mjs`. |
 | « Tout mis sur le design de l'onboarding » | L'accueil est soigné mais ne retient personne : quatre questions, toutes passables, boutons actifs dès la première image, puis on arrive sur son programme. |
-| « Abonnement obligatoire » | Aucun abonnement. Un seul achat existe, facultatif et définitif : le Pass (4,99 €), pour quatre extras de confort. |
+| « Abonnement obligatoire » | Aucun abonnement. Un seul achat existe, facultatif et définitif : le Pass (0,99 €), pour quatre extras de confort. |
 
 Ce que Carrure ne reprend pas : le mannequin 3D, le scan du corps, la discussion avec une IA, le lien
 avec Santé et le classement. Le nom, les textes, le dessin et le contenu sont originaux.
@@ -31,7 +31,7 @@ avec Santé et le classement. Le nom, les textes, le dessin et le contenu sont o
   chrono de repos, charges conseillées, 153 exercices avec fiches, historique complet, courbes et records,
   carte de récupération, forme du jour, conseils du coach, nutrition (besoins, menus, liste de courses),
   sauvegarde et export, français et anglais, kg et lb.
-- **Pass Carrure, 4,99 € une seule fois** (`com.padelup.carrure.pass`) : couleurs de l'app, équilibre
+- **Pass Carrure, 0,99 € une seule fois** (`com.padelup.carrure.pass`) : couleurs de l'app, équilibre
   musculaire, projection des records, accent sur un muscle.
 
 ## Lancer
@@ -228,6 +228,7 @@ branche `claude/**` qui touche ces fichiers :
 | --- | --- |
 | `tools/listing.py` | les textes (français, anglais), les « Nouveautés » de chaque mise à jour, les adresses, les catégories, l'âge, les notes pour Apple |
 | `tools/captures.py` | dépose les affiches de `store/fr/` et `store/en/` (6,7 pouces) et, si `"duo": true`, celles de `store/*/duo/` (iPhone Duo) |
+| `tools/header.py` | dépose l'en-tête de la page (`store/*/header/header.png`, 3840 × 1646, iOS 27) ; fabriqué par `film/header.sh`, avec les athlètes de l'app. Apple n'y veut pas de prix. `film/header.sh video` fait la même affiche animée, en boucle (non déposée) |
 | `tools/iap.py` | complète le Pass : textes, prix, pays, note et capture pour la vérification |
 | `tools/release.py` | catégories, prix, âge, textes, coordonnées, build ; envoie à Apple seulement si on le demande |
 | `store/release.json` | `"version"` : la version que les outils préparent, et la seule qu'ils touchent. Si elle n'existe pas encore et qu'une version plus ancienne est en vente, elle est créée (mise à jour) ; tant qu'une autre version est chez Apple, rien n'est fait. `"replaces"` : le numéro d'une première version jamais mise en vente que celle-ci remplace ; retirée de la vérification, elle prend le nouveau numéro. `"submit": true` envoie la version à la vérification ; `false` prépare et dit ce qui manque. `"duo": true` annonce l'iPhone Duo (description, notes pour Apple, captures Duo) : à n'allumer qu'avec un build qui contient l'adaptation |

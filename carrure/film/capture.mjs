@@ -23,7 +23,7 @@ const context = await browser.newContext({
   viewport: { width: VW, height: VH }, deviceScaleFactor: 3, locale: process.env.LOCALE || 'fr-FR', colorScheme: 'light', reducedMotion: 'reduce'
 });
 // Le film montre l'app iPhone : on lui présente le pont natif, avec la réponse que donnera l'App Store
-// (Pass disponible, 4,99 €). C'est la seule chose mise en scène ; aucun achat n'est simulé.
+// (Pass disponible, 0,99 €). C'est la seule chose mise en scène ; aucun achat n'est simulé.
 await context.addInitScript(fakeBridge, priceFor(process.env.LOCALE));
 const page = await context.newPage();
 // Le film compte 32 séances : c'est l'historique d'un samedi. CLOCK=2026-12-26T10:00 rejoue ce jour-là.
