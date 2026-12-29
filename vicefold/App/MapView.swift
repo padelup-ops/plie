@@ -111,7 +111,7 @@ struct MapCanvasScreen: View {
                     .padding(.horizontal, 10).padding(.bottom, 6)
                 }
             }
-            .navigationTitle("Leonida")
+            .navigationTitle("Map")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if showsListButton {
@@ -404,7 +404,7 @@ struct LeonidaMapView: View {
         .overlay(alignment: .bottomLeading) { if showsCredit { MapCredit().padding(8) } }
         .clipped()
         .task(id: progress.data.customMap) { myMap = UIImage(contentsOfFile: progress.mapURL.path) }
-        .accessibilityLabel("Map of Leonida")
+        .accessibilityLabel("Map")
     }
 
     private var visiblePlaces: [VFPlace] {

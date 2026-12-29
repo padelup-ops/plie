@@ -486,7 +486,7 @@ struct ProgressEqualizer: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                     .contentTransition(.numericText())
-                Text("of Leonida done").vfHUD(VF.textDim).lineLimit(1).minimumScaleFactor(0.7)
+                Text("of the game done").vfHUD(VF.textDim).lineLimit(1).minimumScaleFactor(0.7)
             }
             .layoutPriority(1)
             Spacer(minLength: 4)

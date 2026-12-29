@@ -473,9 +473,9 @@ struct ShareProgressView: View {
                         .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).stroke(VF.hairline, lineWidth: 1))
                         .shadow(color: VF.flamingo.opacity(0.35), radius: 30, y: 10)
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("My Leonida progress")
+                        .accessibilityLabel("My progress")
                     if let img = image {
-                        ShareLink(item: Image(uiImage: img), preview: SharePreview(String(localized: "My Leonida progress"), image: Image(uiImage: img))) {
+                        ShareLink(item: Image(uiImage: img), preview: SharePreview(String(localized: "My progress"), image: Image(uiImage: img))) {
                             Label("Share", systemImage: "square.and.arrow.up").frame(maxWidth: 280)
                         }
                         .buttonStyle(.vfPrimary)
@@ -517,7 +517,7 @@ struct ShareProgressView: View {
                         if progress.hours > 0 { Text("\(Int(progress.hours)) h played").font(VF.mono(10)).foregroundStyle(VF.textDim) }
                     }
                     Spacer()
-                    Text("Day \(VFWidgetFace.dayInLeonida()) in Leonida").font(VF.mono(9, weight: .bold)).textCase(.uppercase).foregroundStyle(VF.cyan)
+                    Text("Day \(VFWidgetFace.dayInLeonida()) since release").font(VF.mono(9, weight: .bold)).textCase(.uppercase).foregroundStyle(VF.cyan)
                         .lineLimit(1).minimumScaleFactor(0.7)
                         .padding(.horizontal, 7).padding(.vertical, 4)
                         .overlay(Capsule().stroke(VF.cyan.opacity(0.5), lineWidth: 1))
@@ -528,7 +528,7 @@ struct ShareProgressView: View {
                     VStack(spacing: 0) {
                         Text(p.total, format: .percent.precision(.fractionLength(0))).font(VF.display(40)).monospacedDigit()
                             .foregroundStyle(VF.gradient).shadow(color: VF.flamingo.opacity(0.6), radius: 10)
-                        Text("of Leonida").font(VF.mono(9)).textCase(.uppercase).foregroundStyle(VF.textDim)
+                        Text("done").font(VF.mono(9)).textCase(.uppercase).foregroundStyle(VF.textDim)
                     }
                 }
                 .frame(width: 184, height: 184)

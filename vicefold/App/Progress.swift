@@ -157,10 +157,10 @@ final class Progress {
         let c = ContentStore.shared.content
         var d = VFProgressData()
         d.name = "Alex"
-        d.chapter = 3
+        d.chapter = 2
         d.manualHours = 38
-        d.missions = Set(c.missions.prefix(44).map(\.id))
-        if let m = c.missions.dropFirst(44).first { d.objectives[m.id] = [0] }
+        d.missions = Set(c.missions.prefix(30).map(\.id))
+        if let m = c.missions.dropFirst(30).first { d.objectives[m.id] = [0] }
         d.visited = Set(c.places.filter { $0.kind != .region && !$0.community }.prefix(5).map(\.id))
         for (i, s) in c.collectibles.enumerated() { d.collected[s.id] = Int(Double(s.target) * [0.62, 0.35, 0.8, 0.5, 0.2, 0.9][i % 6]) }
         d.challenges = ["f-narco", "f-cars"]

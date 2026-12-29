@@ -29,16 +29,16 @@ struct VFWidgetFace: View {
                 .gaugeStyle(.accessoryCircularCapacity)
         case .rectangular:
             VStack(alignment: .leading, spacing: 1) {
-                Text("\(pct)% of Leonida").font(.headline)
+                Text("\(pct)% done").font(.headline)
                 Text(snap.nextMission ?? String(localized: "All missions done")).font(.caption).lineLimit(2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         case .inline:
-            Text("\(pct)% of Leonida")
+            Text("\(pct)% done")
         case .small:
             VStack(alignment: .leading, spacing: 0) {
                 percent(40)
-                caption("of Leonida done")
+                caption("of the game done")
                 Spacer(minLength: 6)
                 bars(height: 40, labels: false)
             }
@@ -47,7 +47,7 @@ struct VFWidgetFace: View {
             HStack(spacing: 14) {
                 VStack(alignment: .leading, spacing: 0) {
                     percent(40)
-                    caption("of Leonida done")
+                    caption("of the game done")
                     Spacer(minLength: 6)
                     bars(height: 44, labels: false)
                 }
@@ -60,10 +60,10 @@ struct VFWidgetFace: View {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 0) {
                         percent(54)
-                        caption("of Leonida done")
+                        caption("of the game done")
                     }
                     Spacer()
-                    Text("Day \(day) in Leonida")
+                    Text("Day \(day) since release")
                         .font(.system(size: 10, weight: .bold, design: .monospaced))
                         .textCase(.uppercase)
                         .foregroundStyle(VF.cyan)
@@ -168,7 +168,7 @@ struct VFDaysFace: View {
                 .foregroundStyle(VF.gradient)
                 .shadow(color: VF.flamingo.opacity(0.55), radius: 10)
                 .widgetAccentable()
-            Text(days < 0 ? String(localized: "days to go") : String(localized: "days in Leonida"))
+            Text(days < 0 ? String(localized: "days to go") : String(localized: "days since release"))
                 .font(.system(size: 10, weight: .semibold, design: .monospaced))
                 .textCase(.uppercase)
                 .foregroundStyle(VF.textDim)

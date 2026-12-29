@@ -186,7 +186,7 @@ struct OnboardingFlow: View {
         switch page {
         case 0:
             OnbCopy(kicker: "Unofficial fan companion", title: "Welcome to Vicefold",
-                    text: "Your companion for Leonida: guides, a map with your own pins, and every mission on your way to 100%.") {
+                    text: "Your companion on the way to 100%: guides, a map with your own pins, and every mission.") {
                 VStack(alignment: .leading, spacing: 14) {
                     FeatureChips()
                     // Ce qu'il y a vraiment dans le guide, compté dans son contenu.
@@ -195,7 +195,7 @@ struct OnboardingFlow: View {
                 }
             }
         case 1:
-            OnbCopy(kicker: "Map", title: "Every corner of Leonida",
+            OnbCopy(kicker: "Map", title: "Every corner of the map",
                     text: "A detailed fan map with filters by category and your own pins. Mark each place as you visit it.") {
                 OnbPoint(icon: "rectangle.split.2x1", color: VF.cyan, title: "Made for the Duo", text: "Open it: the list on one side, the map on the other.")
             }
@@ -553,7 +553,7 @@ private struct ProfileHero: View {
                 }
                 .frame(width: side, height: side)
                 VStack(alignment: stacked ? .center : .leading, spacing: 4) {
-                    Text(trimmed.isEmpty ? String(localized: "Welcome to Leonida") : String(localized: "Hi \(trimmed)"))
+                    Text(trimmed.isEmpty ? String(localized: "Welcome") : String(localized: "Hi \(trimmed)"))
                         .font(VF.display(30, relativeTo: .title))
                         .foregroundStyle(VF.text)
                         .lineLimit(1).minimumScaleFactor(0.5)

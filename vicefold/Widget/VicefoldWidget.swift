@@ -76,7 +76,7 @@ struct DaysWidgetView: View {
     var body: some View {
         let days = VFDaysFace.days(entry.date)
         if family == .accessoryInline {
-            Text(days < 0 ? String(localized: "\(-days) days to Leonida") : String(localized: "Day \(days + 1) in Leonida"))
+            Text(days < 0 ? String(localized: "\(-days) days to go") : String(localized: "Day \(days + 1) since release"))
         } else {
             VFDaysFace(days: days)
         }
@@ -91,7 +91,7 @@ struct DaysWidget: Widget {
                 .containerBackground(for: .widget) { VFWidgetBackground() }
                 .widgetURL(URL(string: "vicefold://home"))
         }
-        .configurationDisplayName("Days in Leonida")
+        .configurationDisplayName("Days since release")
         .description("Counts the days since the game came out.")
         .supportedFamilies([.systemSmall, .accessoryInline])
     }

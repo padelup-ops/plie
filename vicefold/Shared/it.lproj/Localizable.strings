@@ -3,11 +3,11 @@
 "%@ a month" = "%@ al mese";
 "%@ a year" = "%@ all'anno";
 "%@ once" = "%@ una tantum";
-"%lld days to Leonida" = "Mancano %lld giorni a Leonida";
+"%lld days to go" = "Mancano %lld giorni";
 "%lld h" = "%lld h";
 "%lld h played" = "%lld h giocate";
 "%lld places with Pro" = "%lld luoghi con Pro";
-"%lld%% of Leonida" = "%lld%% di Leonida";
+"%lld%% done" = "%lld%% completato";
 "%lld%%" = "%lld%%";
 "About" = "Info";
 "Activities" = "Attività";
@@ -37,8 +37,8 @@
 "Content" = "Contenuti";
 "Couldn't read your PlayStation play time." = "Impossibile leggere il tuo tempo di gioco PlayStation.";
 "Counts the days since the game came out." = "Conta i giorni dall'uscita del gioco.";
-"Day %lld in Leonida" = "Giorno %lld a Leonida";
-"Days in Leonida" = "Giorni a Leonida";
+"Day %lld since release" = "Giorno %lld dall'uscita";
+"Days since release" = "Giorni dall'uscita";
 "Delete pin" = "Elimina segnaposto";
 "Disconnect" = "Disconnetti";
 "Done" = "Fine";
@@ -79,12 +79,10 @@
 "Just starting" = "Ho appena iniziato";
 "Landmarks" = "Punti di interesse";
 "Layers" = "Livelli";
-"Leonida" = "Leonida";
 "Let's go" = "Andiamo";
 "Line it up with the outline" = "Allineala al contorno";
 "Made for the Duo" = "Fatto per il Duo";
 "Map" = "Mappa";
-"Map of Leonida" = "Mappa di Leonida";
 "Mark as completed" = "Segna come completata";
 "Mark as read" = "Segna come letto";
 "Mark as visited" = "Segna come visitato";
@@ -92,7 +90,7 @@
 "Missions" = "Missioni";
 "Money" = "Soldi";
 "More" = "Altro";
-"My Leonida progress" = "I miei progressi a Leonida";
+"My progress" = "I miei progressi";
 "My game" = "La mia partita";
 "My notes" = "Le mie note";
 "My pin" = "Il mio segnaposto";
@@ -189,7 +187,7 @@
 "Visited" = "Visitato";
 "Walkthrough" = "Soluzione";
 "Weapons" = "Armi";
-"Welcome to Leonida" = "Benvenuto a Leonida";
+"Welcome" = "Ti diamo il benvenuto";
 "Welcome to Vicefold" = "Benvenuto in Vicefold";
 "What you want to remember about them" = "Cosa vuoi ricordare di loro";
 "What's new in the guide" = "Novità nella guida";
@@ -197,7 +195,7 @@
 "Xbox" = "Xbox";
 "You sign in on Sony's own page: Vicefold never sees your password. It only reads your games and hours. This uses the access the PlayStation app uses; Sony may change it at any time." = "Accedi dalla pagina di Sony: Vicefold non vede mai la tua password. Legge solo i tuoi giochi e le ore. Usa lo stesso accesso dell'app PlayStation; Sony può cambiarlo in qualsiasi momento.";
 "Your 100%" = "Il tuo 100%";
-"Your companion for Leonida: guides, a map with your own pins, and every mission on your way to 100%." = "Il tuo compagno per Leonida: guide, una mappa con i tuoi segnaposto e ogni missione verso il 100%.";
+"Your companion on the way to 100%: guides, a map with your own pins, and every mission." = "Il tuo compagno verso il 100%: guide, una mappa con i tuoi segnaposto e ogni missione.";
 "Your hours, read from your account." = "Le tue ore, lette dal tuo account.";
 "Your name" = "Il tuo nome";
 "Your name (optional)" = "Il tuo nome (facoltativo)";
@@ -208,11 +206,11 @@
 "Yours only" = "Solo tuo";
 "a later chapter" = "un capitolo successivo";
 "complete" = "completato";
-"days in Leonida" = "giorni a Leonida";
+"days since release" = "giorni dall'uscita";
 "days to go" = "giorni mancanti";
 "h" = "h";
 "iCloud sync" = "Sincronizzazione iCloud";
-"of Leonida" = "di Leonida";
+"done" = "completato";
 "of the game" = "del gioco";
 "· %lld min" = "· %lld min";
 "Inspired by %@" = "Ispirato a %@";
@@ -269,7 +267,7 @@
 "Photos on GTADB.org" = "Foto su GTADB.org";
 "Spot of the day" = "Luogo del giorno";
 "Secret of the day" = "Segreto del giorno";
-"of Leonida done" = "di Leonida completato";
+"of the game done" = "del gioco completato";
 "%lld missions done" = "%lld missioni completate";
 "Opens the mission" = "Apre la missione";
 "600 places" = "600 luoghi";
@@ -305,7 +303,7 @@
 "I agree" = "Accetto";
 "Invite" = "Invita";
 "It disappears for you now. After 3 reports it's hidden for everyone until we review it." = "Sparisce subito per te. Dopo 3 segnalazioni viene nascosto a tutti finché non lo controlliamo.";
-"Leonida with friends" = "Leonida con gli amici";
+"With your friends" = "Con i tuoi amici";
 "Missions with questions" = "Missioni con domande";
 "No friends here yet. Add your Game Center friends, or invite someone who plays." = "Ancora nessun amico qui. Aggiungi i tuoi amici di Game Center o invita qualcuno che gioca.";
 "No links, ads, personal details or cheating for money." = "Niente link, pubblicità, dati personali o trucchi a pagamento.";
@@ -318,7 +316,7 @@
 "Other" = "Altro";
 "Play with friends" = "Gioca con gli amici";
 "Players' questions" = "Domande dei giocatori";
-"Questions about anything in Leonida. No spoilers here: use a mission's thread for those." = "Domande su tutto Leonida. Niente spoiler qui: per quelli usa il thread di una missione.";
+"Questions about anything in the game. No spoilers here: use a mission's thread for those." = "Domande su tutto il gioco. Niente spoiler qui: per quelli usa il thread di una missione.";
 "Report" = "Segnala";
 "Report a message with … on it: after 3 reports it's hidden until we review it. Block a player to stop seeing their messages. To reach us: foldly.netlify.app/vicefold" = "Segnala un messaggio con il suo …: dopo 3 segnalazioni viene nascosto finché non lo controlliamo. Blocca un giocatore per non vedere più i suoi messaggi. Per contattarci: foldly.netlify.app/vicefold";
 "Report this message?" = "Segnalare questo messaggio?";
@@ -328,7 +326,7 @@
 "Sign in to Game Center to post. Your Game Center name signs your messages." = "Accedi a Game Center per pubblicare. Il tuo nome Game Center firma i tuoi messaggi.";
 "Spam" = "Spam";
 "Spoiler" = "Spoiler";
-"Track your GTA VI 100% with me on Vicefold." = "Segui il tuo 100% di GTA VI con me su Vicefold.";
+"Track your 100% with me on Vicefold." = "Segui il tuo 100% con me su Vicefold.";
 "Unblock everyone (%lld)" = "Sblocca tutti (%lld)";
 "Vicefold can't see your Game Center friends. Allow it in Settings > Game Center > Friends." = "Vicefold non vede i tuoi amici di Game Center. Consentilo in Impostazioni > Game Center > Amici.";
 "You" = "Tu";
@@ -399,7 +397,7 @@
 "Back" = "Indietro";
 "Continue" = "Continua";
 "Start exploring" = "Inizia a esplorare";
-"Every corner of Leonida" = "Ogni angolo di Leonida";
+"Every corner of the map" = "Ogni angolo della mappa";
 "A detailed fan map with filters by category and your own pins. Mark each place as you visit it." = "Una mappa dei fan dettagliata, con filtri per categoria e i tuoi segnaposto. Segna ogni luogo quando lo visiti.";
 "Chase the 100%" = "Punta al 100%";
 "Tick off missions, places, collectibles and challenges. Your progress follows you to the Home Screen and the Lock Screen." = "Spunta missioni, luoghi, collezionabili e sfide. I tuoi progressi ti seguono nella schermata Home e nella schermata di blocco.";

@@ -37,7 +37,10 @@ final class GameCenterHub {
     private init() {
         if ShotMode.route != nil {
             signedIn = true; alias = "Alex"; author = String(repeating: "a", count: 64)
-            friends = Self.demo
+            // Ton rang et ton pourcentage sont ceux de la partie d'exemple (les mêmes que sur les autres écrans).
+            let mine = Int((Progress.shared.parts(ContentStore.shared.content).total * 100).rounded())
+            friends = Self.demo.map { $0.isMe ? VFFriend(id: $0.id, name: $0.name, percent: mine, isMe: true) : $0 }
+                .sorted { ($0.percent ?? -1) > ($1.percent ?? -1) }
         }
     }
 
@@ -123,10 +126,10 @@ final class GameCenterHub {
     }
 
     static let demo: [VFFriend] = [
-        VFFriend(id: "d1", name: "Mia_VC", percent: 62),
+        VFFriend(id: "d1", name: "Mia", percent: 62),
         VFFriend(id: "me", name: "Alex", percent: 45, isMe: true),
-        VFFriend(id: "d2", name: "KeysRunner", percent: 38),
-        VFFriend(id: "d3", name: "Port Gellhorn Pete", percent: 21),
-        VFFriend(id: "d4", name: "Lucia fan #1", percent: nil),
+        VFFriend(id: "d2", name: "NightRunner", percent: 38),
+        VFFriend(id: "d3", name: "Pete", percent: 21),
+        VFFriend(id: "d4", name: "Sam", percent: nil),
     ]
 }

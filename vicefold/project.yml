@@ -35,7 +35,7 @@ targets:
       path: App/Info.plist
       properties:
         UIAppFonts: [Anton-Regular.ttf]
-        CFBundleDisplayName: GTA VI Guide
+        CFBundleDisplayName: Vicefold
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleDevelopmentRegion: en
@@ -50,7 +50,7 @@ targets:
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         ITSAppUsesNonExemptEncryption: false
         NSPhotoLibraryUsageDescription: Vicefold uses a photo you pick for your profile or as your own map.
-        NSGKFriendListUsageDescription: Vicefold shows your Game Center friends who play, with their GTA VI progress.
+        NSGKFriendListUsageDescription: Vicefold shows your Game Center friends who play, with their progress.
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         CFBundleURLTypes:
@@ -90,7 +90,7 @@ targets:
       path: Widget/Info.plist
       properties:
         UIAppFonts: [Anton-Regular.ttf]
-        CFBundleDisplayName: GTA VI Guide
+        CFBundleDisplayName: Vicefold
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleDevelopmentRegion: en

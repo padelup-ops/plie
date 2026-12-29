@@ -18,6 +18,7 @@ struct GuidesView: View {
             }
         }
         .onAppear {
+            if ShotMode.route == "howto", selected == nil { selected = content.content.guides.first { $0.id == "start-how" } }
             if ShotMode.route == "guide", selected == nil { selected = content.content.guides.first { $0.category != .start } ?? content.content.guides.first }
         }
     }
@@ -66,6 +67,12 @@ private struct GuideList: View {
             .navigationTitle("Guides")
             .vfScreen()
             .navigationDestination(item: $push) { GuideReader(guide: $0) }
+            .task {
+                // Captures : « howto » ouvre la prise en main de l'app (sur iPhone, il faut l'empiler).
+                guard ShotMode.route == "howto", !wide, push == nil else { return }
+                try? await Task.sleep(for: .milliseconds(600))
+                push = content.content.guides.first { $0.id == "start-how" }
+            }
             .refreshable { _ = await content.refresh() }
         }
     }

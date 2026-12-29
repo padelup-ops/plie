@@ -44,7 +44,7 @@ struct ProfileView: View {
                             HStack(spacing: 6) {
                                 Text(progress.parts(content.content).total, format: .percent.precision(.fractionLength(0)))
                                     .font(VF.mono(12, weight: .bold)).foregroundStyle(VF.flamingo)
-                                Text("of Leonida done").font(VF.mono(11)).foregroundStyle(VF.textDim).lineLimit(1).minimumScaleFactor(0.7)
+                                Text("of the game done").font(VF.mono(11)).foregroundStyle(VF.textDim).lineLimit(1).minimumScaleFactor(0.7)
                             }
                         }
                     }

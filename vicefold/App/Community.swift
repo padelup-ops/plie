@@ -121,11 +121,11 @@ final class CommunityStore {
                    spoiler: false, votes: votes, voted: false, mine: alias == "Alex", author: String(repeating: "b", count: 12))
         }
         return [
-            p("q1", nil, "KeysRunner", "The guard keeps spotting me at the office door. Is there another way in?", 50, 4),
-            p("a1", "q1", "Mia_VC", "Wait behind the vending machine until he turns toward the window, then go left along the wall. Crouch the whole time.", 41, 9),
+            p("q1", nil, "NightRunner", "The guard keeps spotting me at the office door. Is there another way in?", 50, 4),
+            p("a1", "q1", "Mia", "Wait behind the vending machine until he turns toward the window, then go left along the wall. Crouch the whole time.", 41, 9),
             p("a2", "q1", "Alex", "Same here, the left wall worked for me too. Thanks!", 12, 2),
-            p("q2", nil, "Port Gellhorn Pete", "Does failing the chase at the end change anything later?", 180, 2),
-            p("a3", "q2", "Mia_VC", "No, the story goes on either way. You just miss a little bonus cash.", 160, 6),
+            p("q2", nil, "Pete", "Does failing the chase at the end change anything later?", 180, 2),
+            p("a3", "q2", "Mia", "No, the story goes on either way. You just miss a little bonus cash.", 160, 6),
         ]
     }
 }
@@ -206,7 +206,7 @@ struct CommunityView: View {
                     VFIconBadge(icon: "bubble.left.and.bubble.right.fill", color: VF.flamingo, size: 52)
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Ask the community").font(VF.display(24)).foregroundStyle(VF.text).multilineTextAlignment(.leading)
-                        Text("Questions about anything in Leonida. No spoilers here: use a mission's thread for those.")
+                        Text("Questions about anything in the game. No spoilers here: use a mission's thread for those.")
                             .font(.caption).foregroundStyle(VF.textDim).multilineTextAlignment(.leading)
                     }
                     Spacer(minLength: 0)
@@ -276,7 +276,7 @@ struct CommunityView: View {
         } else {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    SectionTitle(title: "Leonida with friends")
+                    SectionTitle(title: "With your friends")
                     Spacer()
                     if hub.loading { ProgressView() }
                 }
@@ -317,7 +317,7 @@ struct CommunityView: View {
                 HStack(spacing: 12) {
                     Button { hub.addFriends() } label: { Label("Add friends", systemImage: "person.badge.plus").frame(maxWidth: .infinity) }
                         .buttonStyle(.vfPrimary)
-                    ShareLink(item: CommunityStore.appURL, message: Text("Track your GTA VI 100% with me on Vicefold.")) {
+                    ShareLink(item: CommunityStore.appURL, message: Text("Track your 100% with me on Vicefold.")) {
                         Label("Invite", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.vfSecondary)

@@ -1,11 +1,11 @@
 "%@ a month" = "%@ a month";
 "%@ a year" = "%@ a year";
 "%@ once" = "%@ once";
-"%lld days to Leonida" = "%lld days to Leonida";
+"%lld days to go" = "%lld days to go";
 "%lld h" = "%lld h";
 "%lld h played" = "%lld h played";
 "%lld places with Pro" = "%lld places with Pro";
-"%lld%% of Leonida" = "%lld%% of Leonida";
+"%lld%% done" = "%lld%% done";
 "%lld%%" = "%lld%%";
 "About" = "About";
 "Activities" = "Activities";
@@ -35,8 +35,8 @@
 "Content" = "Content";
 "Couldn't read your PlayStation play time." = "Couldn't read your PlayStation play time.";
 "Counts the days since the game came out." = "Counts the days since the game came out.";
-"Day %lld in Leonida" = "Day %lld in Leonida";
-"Days in Leonida" = "Days in Leonida";
+"Day %lld since release" = "Day %lld since release";
+"Days since release" = "Days since release";
 "Delete pin" = "Delete pin";
 "Disconnect" = "Disconnect";
 "Done" = "Done";
@@ -79,12 +79,10 @@
 "Just starting" = "Just starting";
 "Landmarks" = "Landmarks";
 "Layers" = "Layers";
-"Leonida" = "Leonida";
 "Let's go" = "Let's go";
 "Line it up with the outline" = "Line it up with the outline";
 "Made for the Duo" = "Made for the Duo";
 "Map" = "Map";
-"Map of Leonida" = "Map of Leonida";
 "Mark as completed" = "Mark as completed";
 "Mark as read" = "Mark as read";
 "Mark as visited" = "Mark as visited";
@@ -92,7 +90,7 @@
 "Missions" = "Missions";
 "Money" = "Money";
 "More" = "More";
-"My Leonida progress" = "My Leonida progress";
+"My progress" = "My progress";
 "My game" = "My game";
 "My notes" = "My notes";
 "My pin" = "My pin";
@@ -192,7 +190,7 @@
 "Visited" = "Visited";
 "Walkthrough" = "Walkthrough";
 "Weapons" = "Weapons";
-"Welcome to Leonida" = "Welcome to Leonida";
+"Welcome" = "Welcome";
 "Welcome to Vicefold" = "Welcome to Vicefold";
 "What you want to remember about them" = "What you want to remember about them";
 "What's new in the guide" = "What's new in the guide";
@@ -200,7 +198,7 @@
 "Xbox" = "Xbox";
 "You sign in on Sony's own page: Vicefold never sees your password. It only reads your games and hours. This uses the access the PlayStation app uses; Sony may change it at any time." = "You sign in on Sony's own page: Vicefold never sees your password. It only reads your games and hours. This uses the access the PlayStation app uses; Sony may change it at any time.";
 "Your 100%" = "Your 100%";
-"Your companion for Leonida: guides, a map with your own pins, and every mission on your way to 100%." = "Your companion for Leonida: guides, a map with your own pins, and every mission on your way to 100%.";
+"Your companion on the way to 100%: guides, a map with your own pins, and every mission." = "Your companion on the way to 100%: guides, a map with your own pins, and every mission.";
 "Your hours, read from your account." = "Your hours, read from your account.";
 "Your name" = "Your name";
 "Your name (optional)" = "Your name (optional)";
@@ -212,11 +210,11 @@
 "Yours only" = "Yours only";
 "a later chapter" = "a later chapter";
 "complete" = "complete";
-"days in Leonida" = "days in Leonida";
+"days since release" = "days since release";
 "days to go" = "days to go";
 "h" = "h";
 "iCloud sync" = "iCloud sync";
-"of Leonida" = "of Leonida";
+"done" = "done";
 "of the game" = "of the game";
 "· %lld min" = "· %lld min";
 
@@ -275,7 +273,7 @@
 "Photos on GTADB.org" = "Photos on GTADB.org";
 "Spot of the day" = "Spot of the day";
 "Secret of the day" = "Secret of the day";
-"of Leonida done" = "of Leonida done";
+"of the game done" = "of the game done";
 "%lld missions done" = "%lld missions done";
 "Opens the mission" = "Opens the mission";
 "600 places" = "600 places";
@@ -311,7 +309,7 @@
 "I agree" = "I agree";
 "Invite" = "Invite";
 "It disappears for you now. After 3 reports it's hidden for everyone until we review it." = "It disappears for you now. After 3 reports it's hidden for everyone until we review it.";
-"Leonida with friends" = "Leonida with friends";
+"With your friends" = "With your friends";
 "Missions with questions" = "Missions with questions";
 "No friends here yet. Add your Game Center friends, or invite someone who plays." = "No friends here yet. Add your Game Center friends, or invite someone who plays.";
 "No links, ads, personal details or cheating for money." = "No links, ads, personal details or cheating for money.";
@@ -324,7 +322,7 @@
 "Other" = "Other";
 "Play with friends" = "Play with friends";
 "Players' questions" = "Players' questions";
-"Questions about anything in Leonida. No spoilers here: use a mission's thread for those." = "Questions about anything in Leonida. No spoilers here: use a mission's thread for those.";
+"Questions about anything in the game. No spoilers here: use a mission's thread for those." = "Questions about anything in the game. No spoilers here: use a mission's thread for those.";
 "Report" = "Report";
 "Report a message with … on it: after 3 reports it's hidden until we review it. Block a player to stop seeing their messages. To reach us: foldly.netlify.app/vicefold" = "Report a message with … on it: after 3 reports it's hidden until we review it. Block a player to stop seeing their messages. To reach us: foldly.netlify.app/vicefold";
 "Report this message?" = "Report this message?";
@@ -334,7 +332,7 @@
 "Sign in to Game Center to post. Your Game Center name signs your messages." = "Sign in to Game Center to post. Your Game Center name signs your messages.";
 "Spam" = "Spam";
 "Spoiler" = "Spoiler";
-"Track your GTA VI 100% with me on Vicefold." = "Track your GTA VI 100% with me on Vicefold.";
+"Track your 100% with me on Vicefold." = "Track your 100% with me on Vicefold.";
 "Unblock everyone (%lld)" = "Unblock everyone (%lld)";
 "Vicefold can't see your Game Center friends. Allow it in Settings > Game Center > Friends." = "Vicefold can't see your Game Center friends. Allow it in Settings > Game Center > Friends.";
 "You" = "You";
@@ -378,7 +376,7 @@
 "Back" = "Back";
 "Continue" = "Continue";
 "Start exploring" = "Start exploring";
-"Every corner of Leonida" = "Every corner of Leonida";
+"Every corner of the map" = "Every corner of the map";
 "A detailed fan map with filters by category and your own pins. Mark each place as you visit it." = "A detailed fan map with filters by category and your own pins. Mark each place as you visit it.";
 "Chase the 100%" = "Chase the 100%";
 "Tick off missions, places, collectibles and challenges. Your progress follows you to the Home Screen and the Lock Screen." = "Tick off missions, places, collectibles and challenges. Your progress follows you to the Home Screen and the Lock Screen.";

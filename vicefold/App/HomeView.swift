@@ -88,7 +88,7 @@ struct HomeView: View {
 
     static var appName: String {
         Bundle.main.localizedInfoDictionary?["CFBundleDisplayName"] as? String
-            ?? Bundle.main.infoDictionary?["CFBundleDisplayName"] as? String ?? "GTA VI Guide"
+            ?? Bundle.main.infoDictionary?["CFBundleDisplayName"] as? String ?? "Vicefold"
     }
 
     // MARK: En-tête
@@ -96,7 +96,7 @@ struct HomeView: View {
     private var header: some View {
         // Le même compte de jours que les widgets et l'image à partager (jours du calendrier, pas tranches de 24 h).
         let days = VFDaysFace.days()
-        let line: Text = days < 0 ? Text("Release in \(-days) days") : (days == 0 ? Text("Out today on PS5 and Xbox Series") : Text("Day \(days + 1) in Leonida"))
+        let line: Text = days < 0 ? Text("Release in \(-days) days") : (days == 0 ? Text("Out today on PS5 and Xbox Series") : Text("Day \(days + 1) since release"))
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Circle().fill(VF.cyan).frame(width: 6, height: 6).shadow(color: VF.cyan, radius: 5).accessibilityHidden(true)
@@ -110,7 +110,7 @@ struct HomeView: View {
 
     private var greeting: String {
         let n = progress.data.name.trimmingCharacters(in: .whitespaces)
-        return n.isEmpty ? String(localized: "Welcome to Leonida") : String(localized: "Hi \(n)")
+        return n.isEmpty ? String(localized: "Welcome") : String(localized: "Hi \(n)")
     }
 
     // MARK: L'affiche : la prochaine mission sur la carte
