@@ -63,3 +63,5 @@ Le chiffrement est déjà déclaré dans l'app (`ITSAppUsesNonExemptEncryption` 
 
 - 2026-12-29 : version 1.0 (build 2) et ses deux abonnements envoyés à la validation. Sortie automatique dès l'accord d'Apple.
 - Pour un prochain envoi : mettre le bon build et `"envoyer": true` dans `store/validation.json`, puis revenir à `false`.
+- 2026-12-29 : Apple demande des informations (règle 2.1), aucun défaut signalé. Réponse : `store/reponse-apple.txt`, avec une
+  vidéo filmée sur un vrai iPhone, dans la conversation avec Apple. Ne pas renvoyer l'app : cela relancerait un examen complet.

@@ -1,0 +1,38 @@
+Hello,
+
+Thank you for your review. Here is the information you requested for Réserve : Auto-Entrepreneur, version 1.0 (build 2).
+
+1. SCREEN RECORDING
+The recording is attached to our reply in App Store Connect. It was captured on a physical iPhone running the latest version of iOS, with the submitted build installed from TestFlight. It starts with launching the app, then shows the first-launch questions, adding a payment, the subscription screen, a purchase and the paid features.
+The app has no account, no login and no content shared between users.
+
+2. PURPOSE AND AUDIENCE
+Réserve is for self-employed people in France who have the "micro-entrepreneur" (auto-entrepreneur) status. They receive gross payments and must pay their social contributions themselves later, so it is easy to spend money that is already owed.
+Each time the user enters a payment, the app immediately shows how much to set aside and how much is really theirs. It also shows the next declaration date, the amount to declare, and the progress toward the yearly revenue and VAT limits.
+
+3. HOW TO USE THE APP
+No login, credentials or sample files are needed. The interface is in French.
+- First launch: answer the short questions. For example, tap "Profession libérale", "Avant 2026", "Non", then "Chaque mois".
+- Home: tap "+ Encaissement", type 1000, then tap "Ajouter". The app shows 258 € to set aside and 742 € to keep.
+- Subscription: the screen opens by itself once, a few seconds after the first payment. It can be opened again from the "Réglages" tab, "Découvrir Réserve Pro".
+- "Historique" tab: payments by month. The share icon exports them (Pro).
+- "Réglages" tab: activity, reminders (Pro), several activities (Pro), "Restaurer mes achats" (restore purchases).
+
+4. EXTERNAL SERVICES
+None, except Apple's StoreKit for the subscriptions. There is no server, analytics, advertising, AI service, authentication service or third-party SDK. All data stays on the iPhone. The 2026 rates are built into the app.
+The app only contains links to our privacy policy, Apple's standard license agreement and the official URSSAF website. They open outside the app.
+
+5. REGIONAL DIFFERENCES
+The app is available in France only and works the same way for everyone. Only the rates change with the user's answers. For example, craftspeople in Alsace or Moselle can select the official rate for their department.
+
+6. REGULATED INDUSTRY AND THIRD-PARTY MATERIAL
+Réserve is a personal calculator and payment log. It does not hold or move money, connect to a bank or to URSSAF, file declarations, or give personalized tax or financial advice. The app presents its results as estimates based on published official rates, and the App Store description states that it is not affiliated with URSSAF. It includes no protected third-party material, so we have no authorization documents to provide.
+
+7. IN-APP PURCHASES
+One group, "Réserve Pro", with two auto-renewable subscriptions that unlock the same features:
+- Monthly: 3.99 € (com.padelup.reserve.pro.monthly)
+- Yearly: 24.99 €, with a 7-day free trial for new subscribers (com.padelup.reserve.pro.yearly)
+They unlock unlimited payments, declaration reminders, limit alerts, PDF and CSV export, several activities and the full history.
+The free version includes the full calculation, 5 payments per month, and the history of the current and previous quarters.
+
+Thank you for your time.
