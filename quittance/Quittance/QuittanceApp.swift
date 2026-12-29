@@ -6,6 +6,7 @@ import SwiftUI
 @main
 struct QuittanceApp: App {
     private let container: ModelContainer
+    @State private var pro: ProStore
 
     init() {
         do {
@@ -13,10 +14,14 @@ struct QuittanceApp: App {
             if let shot = Shot.requested {
                 container = try QuittanceStore.container(inMemory: true)
                 shot.prepare(container.mainContext)
+                _pro = State(initialValue: shot.pro)
                 return
             }
             #endif
             container = try QuittanceStore.container()
+            let pro = ProStore()
+            pro.start()
+            _pro = State(initialValue: pro)
         } catch {
             // Continuer sans stockage ferait perdre des quittances sans le dire.
             fatalError("Le stockage de l’app ne s’ouvre pas : \(error)")
@@ -24,7 +29,7 @@ struct QuittanceApp: App {
     }
 
     var body: some Scene {
-        WindowGroup { RootView().environment(\.locale, Locale(identifier: "fr_FR")) }
+        WindowGroup { RootView().environment(\.locale, Locale(identifier: "fr_FR")).environment(pro) }
             .modelContainer(container)
     }
 }

@@ -7,8 +7,8 @@ struct PaymentSheet: View {
     let lease: Lease
     let month: RentPeriod
     let today: Day
-    /// Appelé juste avant que le document soit établi, pour que l'accueil le montre en train de sortir.
-    let willIssue: () -> Void
+    /// Le versement est noté : l'accueil referme cette feuille et établit le document.
+    let saved: () -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var amount = ""
@@ -121,12 +121,6 @@ struct PaymentSheet: View {
             problem = message(for: error)
             return
         }
-        // Le versement est noté. S'il manque une information, l'accueil proposera d'établir le document ensuite.
-        withAnimation(.paper) {
-            willIssue()
-            _ = try? lease.issueDocument(for: month, on: max(today, Day(date)))
-        }
-        try? lease.modelContext?.save()
-        dismiss()
+        saved()
     }
 }

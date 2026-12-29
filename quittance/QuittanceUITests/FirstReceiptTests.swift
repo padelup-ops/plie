@@ -63,8 +63,14 @@ final class FirstReceiptTests: XCTestCase {
         let send = app.buttons["Envoyer au locataire"].firstMatch
         XCTAssertTrue(send.waitForExistence(timeout: 20))
         XCTAssertTrue(send.isEnabled)
-        sleep(3)
         keep("quittance")
+
+        // L'offre suit la première quittance, se ferme librement, et une quittance est décomptée.
+        let offer = app.staticTexts["Toutes vos quittances, sans limite"].firstMatch
+        XCTAssertTrue(offer.waitForExistence(timeout: 30))
+        keep("offre")
+        press("Fermer")
+        XCTAssertTrue(send.waitForExistence(timeout: 10))
 
         // Tout est encore là après avoir fermé l'app.
         app.terminate()
@@ -78,5 +84,7 @@ final class FirstReceiptTests: XCTestCase {
         XCTAssertTrue(slider.waitForExistence(timeout: 10))
         XCTAssertFalse(send.exists)
         keep("annulee")
+        app.swipeUp()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Il vous reste 2 quittances")).firstMatch.exists)
     }
 }

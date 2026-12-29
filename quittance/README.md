@@ -3,7 +3,7 @@
 Quittances de loyer pour le bailleur particulier : hors ligne, sans compte. iOS 17 et plus, SwiftUI, 100 % sur l'appareil.
 Identifiant : `com.padelup.quittance`.
 
-**État : étape 2 sur 4 (les écrans).** Suivront l'abonnement, puis les rappels et la mise en vente.
+**État : étape 3 sur 4 (l'abonnement).** Suivront les rappels et la mise en vente.
 
 ## L'app
 
@@ -18,12 +18,30 @@ cd quittance && xcodegen generate && open Quittance.xcodeproj
 | `PaymentSheet` | Un versement partiel ou d'un autre jour, et l'aide au logement du mois. |
 | `DocumentScreen` | Le PDF en grand, et l'envoi par la feuille de partage d'iOS. |
 | `RevisionScreen`, `SettingsScreen` | La révision IRL, et les réglages. |
+| `ProStore`, `PaywallScreen` | L'abonnement (StoreKit 2), le compteur gratuit et l'écran d'achat. |
+| `Legal` | La mention juridique, les conditions et la politique de confidentialité. |
 | `Theme`, `Plaque`, `Paper`, `SlideToConfirm`, `SignaturePad`, `Fields` | Le décor et les éléments partagés. |
 | `Shot` | Le bail inventé des captures (`-shot accueil`), absent de la version publiée. |
 
 Le flux **Quittance - écrans** compile l'app, capture chaque écran (clair, sombre, très gros texte, petit
 iPhone) et filme le geste. Il essaie aussi l'app au doigt, du premier lancement à la quittance (`QuittanceUITests`).
 L'icône se redessine avec `tools/icon.mjs`.
+
+## Gratuit et Pro
+
+| | Gratuit | Pro |
+|---|---|---|
+| Quittances | 3 | sans limite |
+| Reçus de paiement partiel | sans limite | sans limite |
+| Logements | 1 | sans limite |
+| Révision IRL | dit si elle est possible | calcul et lettre |
+| Carnet | les 3 derniers mois, et tout mois déjà quittancé | tous les mois |
+
+- `com.padelup.quittance.pro.yearly` : 24,99 € par an, 7 jours d'essai. `com.padelup.quittance.pro.monthly` : 2,99 € par mois.
+- Le compteur retient un mois de bail : refaire la quittance d'un mois déjà compté ne coûte rien. Annuler ne rend rien.
+- Au-delà de trois, le loyer reçu est noté quand même ; la quittance sort dès que l'abonnement est pris.
+- L'offre s'ouvre une fois après la toute première quittance, quand la feuille de partage est refermée.
+- `Quittance.storekit` est la boutique de test : elle marche depuis Xcode, sans App Store. `QuittanceTests` s'en sert.
 
 ## Le cœur
 

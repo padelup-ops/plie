@@ -14,6 +14,8 @@ struct RevisionScreen: View {
     @State private var effective: RentPeriod?
     @State private var letter: AppDocument?
     @State private var problem: String?
+    @State private var showsPaywall = false
+    @Environment(ProStore.self) private var pro
 
     private var today: Day { Today.day }
 
@@ -23,7 +25,13 @@ struct RevisionScreen: View {
                 conditions
                 if let terms = lease.revisionTerms {
                     let outlook = RevisionOutlook(terms: terms, on: today)
-                    if outlook.obstacles.isEmpty { calculation(outlook) } else { obstacles(outlook) }
+                    if !outlook.obstacles.isEmpty {
+                        obstacles(outlook)
+                    } else if pro.isPro {
+                        calculation(outlook)
+                    } else {
+                        offer(outlook)
+                    }
                 }
                 Text(Legal.notice).font(.footnote).foregroundStyle(Theme.softInk)
             }
@@ -37,6 +45,7 @@ struct RevisionScreen: View {
         .onAppear {
             if lease.referenceQuarter == nil { lease.referenceQuarter = defaultQuarter }
         }
+        .sheet(isPresented: $showsPaywall) { PaywallScreen(reason: .revision) }
         .sheet(item: $letter) { DocumentScreen(document: $0) }
         .alert("La lettre n’a pas été établie", isPresented: .init(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
             Button("OK", role: .cancel) {}
@@ -136,6 +145,21 @@ struct RevisionScreen: View {
         }
     }
 
+    /// Sans abonnement : dire qu'une révision est possible, avant de proposer Pro.
+    private func offer(_ outlook: RevisionOutlook) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            heading("Révision possible")
+            Text("Le loyer peut être révisé depuis le \(outlook.dueOn.text), avec l’IRL du \(outlook.newQuarter.text).")
+                .foregroundStyle(Theme.ink)
+            if outlook.energyClassUnknown { energyWarning }
+            Button("Calculer le nouveau loyer") { showsPaywall = true }.buttonStyle(FilledButtonStyle())
+        }
+    }
+
+    private var energyWarning: some View {
+        Text("Vérifiez le DPE : un logement classé F ou G ne peut pas être révisé.").font(.headline).foregroundStyle(Theme.late)
+    }
+
     // MARK: Le calcul
 
     private func revision(_ outlook: RevisionOutlook) -> Revision? {
@@ -190,9 +214,7 @@ struct RevisionScreen: View {
             } else {
                 Text("Cet indice n’est pas encore dans l’app. Vous le trouverez sur insee.fr.").font(.footnote).foregroundStyle(Theme.softInk)
             }
-            if outlook.energyClassUnknown {
-                Text("Vérifiez le DPE : un logement classé F ou G ne peut pas être révisé.").font(.headline).foregroundStyle(Theme.late)
-            }
+            if outlook.energyClassUnknown { energyWarning }
             Text("La révision n’est pas rétroactive : elle vaut à partir de votre demande.").font(.footnote).foregroundStyle(Theme.softInk)
             Button("Établir la lettre") { if let revision { establish(revision, outlook) } }
                 .buttonStyle(FilledButtonStyle())

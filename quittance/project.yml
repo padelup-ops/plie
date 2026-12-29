@@ -42,8 +42,23 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    # La boutique de test : les deux abonnements, pour essayer l'achat depuis Xcode sans App Store.
     scheme:
-      testTargets: [QuittanceUITests]
+      storeKitConfiguration: Quittance.storekit
+      testTargets: [QuittanceTests, QuittanceUITests]
+  QuittanceTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: QuittanceTests
+      - path: Quittance.storekit
+        buildPhase: resources
+    dependencies:
+      - target: Quittance
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.padelup.quittance.tests
+        GENERATE_INFOPLIST_FILE: YES
   QuittanceUITests:
     type: bundle.ui-testing
     platform: iOS

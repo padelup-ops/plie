@@ -67,12 +67,12 @@ jobs:
             done
           }
           xcrun simctl launch "$UDID" $BID -AppleLanguages "(fr)" -shot accueil >/dev/null; sleep 60
-          shoot clair accueil paye recu aide versement document reglages bail revision bienvenue logement loyer signature
+          shoot clair accueil paye recu aide versement document reglages bail revision paywall bienvenue logement loyer signature
           xcrun simctl ui "$UDID" appearance dark
-          shoot sombre accueil paye recu reglages revision
+          shoot sombre accueil paye recu paywall revision
           xcrun simctl ui "$UDID" appearance light
           xcrun simctl ui "$UDID" content_size accessibility-extra-large
-          shoot grand accueil paye versement loyer revision
+          shoot grand accueil paye versement loyer revision paywall
           xcrun simctl ui "$UDID" content_size large
           xcrun simctl terminate "$UDID" $BID || true
           xcrun simctl io "$UDID" recordVideo --codec h264 -f captures/film.mp4 & REC=$!
@@ -84,11 +84,11 @@ jobs:
           test ! -e captures/plantage.txt
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           echo "RUNTIME=${PICK% *}" >> "$GITHUB_ENV"
-      - name: Essai du premier lancement à la quittance
+      - name: Essais au doigt et achats
         run: |
           xcrun simctl uninstall "$UDID" com.padelup.quittance
           xcodebuild test-without-building -project quittance/Quittance.xcodeproj -scheme Quittance -destination "id=$UDID" \
-            -derivedDataPath build -resultBundlePath essai.xcresult ARCHS="$(uname -m)" > essai.log 2>&1 || ECHEC=1
+            -derivedDataPath build -resultBundlePath essai.xcresult -parallel-testing-enabled NO ARCHS="$(uname -m)" > essai.log 2>&1 || ECHEC=1
           grep -E "error:|Test Case|Executed" essai.log | sort -u | tail -20
           xcrun xcresulttool export attachments --path essai.xcresult --output-path captures/essai >/dev/null 2>&1 || true
           test -z "$ECHEC"
@@ -105,7 +105,7 @@ jobs:
           SE=$(xcrun simctl create QuittanceSE "$TYPE" "$RUNTIME")
           xcrun simctl boot "$SE" && xcrun simctl bootstatus "$SE" -b >/dev/null
           xcrun simctl install "$SE" "$(find build -name Quittance.app -path "*iphonesimulator*" | head -1)"
-          for S in accueil accueil paye versement loyer; do
+          for S in accueil accueil paye versement loyer paywall; do
             xcrun simctl terminate "$SE" com.padelup.quittance 2>/dev/null || true
             xcrun simctl launch "$SE" com.padelup.quittance -AppleLanguages "(fr)" -AppleLocale fr_FR -shot $S >/dev/null
             for ESSAI in 1 2 3 4; do

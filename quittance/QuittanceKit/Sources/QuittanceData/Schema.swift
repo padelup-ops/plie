@@ -60,6 +60,8 @@ public enum QuittanceSchemaV1: VersionedSchema {
 
     @Model public final class Lease {
         public var tenants: [String]
+        /// Distingue ce bail des autres, même après sa suppression.
+        var key: String
         var startISO: String
         var endISO: String?
         /// Le premier mois suivi dans l'app : ceux d'avant ne sont pas affichés comme en attente.
@@ -87,6 +89,7 @@ public enum QuittanceSchemaV1: VersionedSchema {
             hasRevisionClause: Bool = false, referenceQuarter: Quarter? = nil
         ) {
             self.tenants = tenants
+            key = UUID().uuidString
             startISO = start.iso
             trackedFromISO = max(start, trackedFrom).iso
             self.dueDay = dueDay

@@ -9,11 +9,14 @@ struct SettingsScreen: View {
     let select: (Home) -> Void
     let delete: (Home) -> Void
 
-    enum Route: Hashable { case home, lease, rent, revision, landlord, signature }
+    enum Route: Hashable { case home, lease, rent, revision, landlord, signature, privacy }
 
     @Environment(\.dismiss) private var dismiss
     @State private var path: [Route] = []
     @State private var addsHome = false
+    @State private var paywall: PaywallReason?
+    @State private var managesSubscription = false
+    @Environment(ProStore.self) private var pro
 
     private var lease: Lease? { home.latestLease }
 
@@ -50,8 +53,28 @@ struct SettingsScreen: View {
                             }
                         }
                     }
-                    Button("Ajouter un logement", systemImage: "plus") { addsHome = true }
+                    Button("Ajouter un logement", systemImage: "plus") {
+                        if pro.isPro { addsHome = true } else { paywall = .homes }
+                    }
                 } header: { heading("Autres logements") }
+                .listRowBackground(Theme.surface)
+                Section {
+                    if pro.isPro {
+                        Button("Gérer l’abonnement") { managesSubscription = true }
+                    } else {
+                        Button { paywall = .offer } label: {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("Passer à Quittance Pro")
+                                Text(pro.quota.leftText).font(.subheadline).foregroundStyle(Theme.softInk)
+                            }
+                        }
+                        Button("Restaurer un achat") { Task { await pro.restore() } }.disabled(pro.isBusy)
+                    }
+                    Link("Conditions d’utilisation", destination: Legal.terms)
+                    link("Confidentialité", "Aucune donnée recueillie", .privacy)
+                } header: { heading(pro.isPro ? "Quittance Pro, actif" : "Abonnement") } footer: {
+                    if paywall == nil, let message = pro.message { Text(message) }
+                }
                 .listRowBackground(Theme.surface)
                 Section {
                     ForEach(Help.all, id: \.question) { help in
@@ -75,8 +98,11 @@ struct SettingsScreen: View {
                 case .revision: if let lease { RevisionScreen(lease: lease, home: home) }
                 case .landlord: if let landlord = home.landlord { LandlordEditor(landlord: landlord) }
                 case .signature: if let landlord = home.landlord { SignatureEditor(landlord: landlord) }
+                case .privacy: PrivacyScreen()
                 }
             }
+            .manageSubscriptionsSheet(isPresented: $managesSubscription)
+            .sheet(item: $paywall) { PaywallScreen(reason: $0) }
             .sheet(isPresented: $addsHome) {
                 if let landlord = home.landlord { SetupFlow(mode: .home(landlord)) { added in
                     addsHome = false

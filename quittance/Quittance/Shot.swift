@@ -7,7 +7,7 @@ import SwiftData
 /// Les écrans des captures : l'app lancée avec `-shot accueil` s'ouvre sur cet écran, avec un bail inventé et une date figée.
 /// Rien n'est enregistré, et rien de ceci n'est dans la version publiée.
 enum Shot: String {
-    case accueil, paye, recu, aide, demo, versement, document, reglages, bail, revision
+    case accueil, paye, recu, aide, demo, versement, document, reglages, bail, revision, paywall
     case bienvenue, logement, loyer, signature
 
     static let requested: Shot? = {
@@ -25,6 +25,10 @@ enum Shot: String {
         default: return nil
         }
     }
+
+    /// Les écrans de la version gratuite, et tous les autres comme un abonné les voit.
+    @MainActor
+    var pro: ProStore { .sample(isPro: ![.accueil, .demo, .paywall].contains(self), used: 1) }
 
     @MainActor
     func prepare(_ context: ModelContext) {
@@ -46,7 +50,7 @@ enum Shot: String {
         }
         let december = RentPeriod(year: 2026, month: 12)
         switch self {
-        case .paye, .document: pay(lease, december, nil, on: Day(2026, 12, 5)!)
+        case .paye, .document, .paywall: pay(lease, december, nil, on: Day(2026, 12, 5)!)
         case .recu: pay(lease, december, Money(euros: 300), on: Day(2026, 12, 5)!)
         case .aide: pay(lease, december, nil, on: Day(2026, 12, 5)!)
         default: break

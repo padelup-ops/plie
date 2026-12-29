@@ -2,6 +2,7 @@ import QuittanceData
 import QuittanceEngine
 import SwiftData
 import SwiftUI
+import UIKit
 
 struct HomeScreen: View {
     let home: Home
@@ -25,14 +26,20 @@ struct HomeScreen: View {
     /// Le mois dont le papier est en train de sortir : lui seul est animé.
     @State private var printing: Entry?
     @State private var problem: String?
+    @Environment(ProStore.self) private var pro
+    /// Le mois dont la quittance attend l'abonnement : elle s'établit dès qu'il est pris.
+    @State private var waiting: Entry?
+    /// Vrai entre la toute première quittance et la présentation de Quittance Pro.
+    @State private var owesOffer = false
 
     enum Sheet: Identifiable {
-        case settings, payment(Entry), document(AppDocument)
+        case settings, payment(Entry), document(AppDocument), paywall(PaywallReason)
         var id: String {
             switch self {
             case .settings: return "settings"
             case .payment(let entry): return "payment-\(entry.id)"
             case .document(let document): return "document-\(document.hashValue)"
+            case .paywall(let reason): return "paywall-\(reason.id)"
             }
         }
     }
@@ -43,6 +50,11 @@ struct HomeScreen: View {
     }
 
     private var current: Entry? { selection ?? entries.first }
+
+    /// La version gratuite montre les trois derniers mois. Un mois qui a déjà son document reste toujours visible.
+    private var visibleEntries: [Entry] {
+        pro.isPro ? entries : entries.enumerated().filter { $0.offset < 3 || document($0.element) != nil }.map(\.element)
+    }
 
     var body: some View {
         ScrollViewReader { scroll in
@@ -58,10 +70,14 @@ struct HomeScreen: View {
                             redo: { issue(current) },
                             cancel: { withAnimation { current.lease.cancelLastPayment(for: current.month) } })
                     }
-                    MonthList(entries: entries, selected: current, today: today) { entry in
-                        selection = entry
-                        withAnimation { scroll.scrollTo("top", anchor: .top) }
-                    }
+                    MonthList(
+                        entries: visibleEntries, hidden: entries.count - visibleEntries.count, selected: current, today: today,
+                        select: { entry in
+                            selection = entry
+                            withAnimation { scroll.scrollTo("top", anchor: .top) }
+                        },
+                        showAll: { sheet = .paywall(.history) })
+                    if !pro.isPro { freeNote }
                 }
                 .column()
                 .padding(.top, 8)
@@ -77,18 +93,24 @@ struct HomeScreen: View {
         .onChange(of: selection) { printing = nil }
         .onChange(of: scenePhase) { _, phase in
             // L'app rouverte le lendemain ou le mois suivant revient au mois en cours.
-            guard phase == .active, today != Today.day else { return }
+            guard phase == .active else { return }
+            Task { await pro.refresh() }
             if today.month != Today.day.month || today.year != Today.day.year { selection = nil }
             today = Today.day
         }
-        .sheet(item: $sheet) { sheet in
+        .sheet(item: $sheet, onDismiss: resume) { sheet in
             switch sheet {
             case .settings: SettingsScreen(home: home, homes: homes, select: select, delete: delete)
             case .payment(let entry):
-                PaymentSheet(lease: entry.lease, month: entry.month, today: today) { printing = entry }
+                PaymentSheet(lease: entry.lease, month: entry.month, today: today) {
+                    self.sheet = nil
+                    withAnimation(reduceMotion ? nil : .paper) { issue(entry) }
+                }
             case .document(let document): DocumentScreen(document: document)
+            case .paywall(let reason): PaywallScreen(reason: reason)
             }
         }
+        .task(id: owesOffer) { await presentOffer() }
         #if DEBUG
         .onAppear { openForShot() }
         #endif
@@ -128,10 +150,10 @@ struct HomeScreen: View {
                 case .unpaid: SlideToConfirm(title: "Glisser : loyer reçu") { receive(entry) }
                 case .partial: SlideToConfirm(title: "Glisser : le reste est reçu") { receive(entry) }
                 case .paid:
-                    if let document = document(entry) {
+                    if let document = document(entry), !document.isReceipt {
                         SendButton(document: document)
                     } else {
-                        // Le loyer est noté, mais la quittance n'avait pas pu être établie.
+                        // Le loyer est noté, mais la quittance n'a pas encore pu être établie.
                         Button("Établir la quittance") { issue(entry) }.buttonStyle(FilledButtonStyle())
                     }
                 }
@@ -161,14 +183,54 @@ struct HomeScreen: View {
     }
 
     private func issue(_ entry: Entry) {
+        let key = entry.lease.quotaKey(for: entry.month)
+        // Un reçu de paiement partiel est toujours gratuit : seul un mois soldé passe par le compteur.
+        if case .paid = entry.lease.settlement(for: entry.month), !pro.allowsQuittance(key) {
+            try? entry.lease.modelContext?.save()
+            waiting = entry
+            sheet = .paywall(.limit)
+            return
+        }
         do {
             printing = entry
-            _ = try entry.lease.issueDocument(for: entry.month, on: today)
+            let issued = try entry.lease.issueDocument(for: entry.month, on: today)
             try entry.lease.modelContext?.save()
+            if issued.kind == .quittance, pro.countQuittance(key), !pro.isPro { owesOffer = true }
         } catch {
             printing = nil
             problem = message(for: error)
         }
+    }
+
+    /// L'abonnement vient d'être pris : la quittance qui l'attendait sort.
+    private func resume() {
+        guard sheet == nil, let entry = waiting else { return }
+        waiting = nil
+        if pro.isPro { withAnimation(reduceMotion ? nil : .paper) { issue(entry) } }
+    }
+
+    /// Après la première quittance : l'offre laisse le papier sortir, et attend que la feuille de partage soit refermée.
+    private func presentOffer() async {
+        guard owesOffer else { return }
+        repeat { try? await Task.sleep(for: .seconds(3)) } while !Task.isCancelled && (sheet != nil || UIApplication.shared.isPresenting)
+        guard !Task.isCancelled else { return }
+        if !pro.isPro { sheet = .paywall(.firstReceipt) }
+        owesOffer = false
+    }
+
+    private var freeNote: some View {
+        Button { sheet = .paywall(.offer) } label: {
+            HStack {
+                Text(pro.quota.leftText).foregroundStyle(Theme.softInk)
+                Spacer(minLength: 8)
+                Text("Voir Pro").fontWeight(.semibold).foregroundStyle(Theme.accent)
+            }
+            .font(.subheadline)
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .padding(.top, -14)
     }
 
     #if DEBUG
@@ -177,11 +239,29 @@ struct HomeScreen: View {
         switch Shot.requested {
         case .versement: sheet = .payment(entry)
         case .reglages, .revision, .bail: sheet = .settings
+        case .paywall: sheet = .paywall(.firstReceipt)
         case .document: sheet = document(entry).map(Sheet.document)
         default: break
         }
     }
     #endif
+}
+
+extension FreeQuota {
+    var leftText: String {
+        switch left {
+        case 0: return "Vos trois quittances gratuites sont utilisées"
+        case 1: return "Il vous reste une quittance gratuite"
+        default: return "Il vous reste \(left) quittances gratuites"
+        }
+    }
+}
+
+private extension UIApplication {
+    /// Une feuille est ouverte par-dessus l'app : le partage, un menu, une alerte.
+    var isPresenting: Bool {
+        connectedScenes.contains { ($0 as? UIWindowScene)?.keyWindow?.rootViewController?.presentedViewController != nil }
+    }
 }
 
 /// Le mois choisi : ce qui est attendu, puis le document une fois le loyer reçu.
@@ -357,9 +437,12 @@ private struct AmountBlock: View {
 /// Les mois suivis, comme les souches d'un carnet.
 private struct MonthList: View {
     let entries: [HomeScreen.Entry]
+    /// Les mois plus anciens que la version gratuite ne montre pas.
+    let hidden: Int
     let selected: HomeScreen.Entry?
     let today: Day
     let select: (HomeScreen.Entry) -> Void
+    let showAll: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -367,7 +450,12 @@ private struct MonthList: View {
             VStack(spacing: 0) {
                 ForEach(entries) { entry in
                     Button { select(entry) } label: { row(entry) }.buttonStyle(.plain)
-                    if entry != entries.last { Divider().overlay(Theme.line).padding(.leading, 44) }
+                    if entry != entries.last || hidden > 0 { Divider().overlay(Theme.line).padding(.leading, 44) }
+                }
+                if hidden > 0 {
+                    Button(hidden == 1 ? "Voir le mois plus ancien" : "Voir les \(hidden) mois plus anciens", action: showAll)
+                        .foregroundStyle(Theme.accent)
+                        .frame(maxWidth: .infinity, minHeight: 48)
                 }
             }
             .background(Theme.surface, in: .rect(cornerRadius: Theme.radius))
@@ -424,7 +512,7 @@ private struct MonthList: View {
 
     private func label(_ settlement: Settlement, _ entry: HomeScreen.Entry) -> String {
         switch settlement {
-        case .paid: return entry.lease.latestDocument(for: entry.month) == nil ? "Reçu, quittance à établir" : "Quittance"
+        case .paid: return entry.lease.latestDocument(for: entry.month)?.kind == .quittance ? "Quittance" : "Reçu, quittance à établir"
         case .partial(_, let remaining): return "Reçu partiel, reste \(remaining.text)"
         case .unpaid: return entry.lease.dueDate(for: entry.month) < today ? "En retard" : "En attente"
         }

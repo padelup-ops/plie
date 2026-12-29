@@ -47,6 +47,9 @@ extension Lease {
         set { endISO = newValue?.iso }
     }
 
+    /// Le nom d'un mois de ce bail dans le compteur de quittances gratuites.
+    public func quotaKey(for month: RentPeriod) -> String { "\(key)/\(month.fullMonth.first.iso)" }
+
     public var trackedFrom: Day {
         get { stored(trackedFromISO) }
         set { trackedFromISO = newValue.iso }
