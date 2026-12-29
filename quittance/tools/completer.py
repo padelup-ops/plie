@@ -192,6 +192,8 @@ for group in rows(f"/v1/apps/{app}/subscriptionGroups?limit=10"):
         label = "capture de " + s["attributes"]["productId"]
         if one(f"/v1/subscriptions/{s['id']}/appStoreReviewScreenshot"):
             print("gardé ", label)
+        elif not os.path.exists(os.path.join(STORE, "abonnement.png")):
+            print("      ", label, ": l'image n'est pas encore dans le dépôt")
         else:
             done(label, upload("subscriptionAppStoreReviewScreenshots", os.path.join(STORE, "abonnement.png"), {
                 "subscription": {"data": {"type": "subscriptions", "id": s["id"]}}}))
