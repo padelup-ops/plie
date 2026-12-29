@@ -87,13 +87,13 @@ jobs:
             xcrun simctl io "$UDID" screenshot "sortie/$1-$2.png" > /dev/null 2>&1
           }
           shoot chauffe accueil; rm -f sortie/chauffe-accueil.png
-          for S in abonnement abonnement-limite saisie-limite accueil vide mois-vide debut mixte seuils seuils-mixte saisie saisie-mixte historique historique-vide reglages reglages-mixte \
+          for S in export alerte reglages-pro abonnement abonnement-limite saisie-limite accueil vide mois-vide debut mixte seuils seuils-mixte saisie saisie-mixte historique historique-vide reglages reglages-mixte \
                    accueil-activite accueil-creation accueil-taxe; do shoot clair $S; done
           xcrun simctl ui "$UDID" appearance dark
-          for S in accueil saisie historique accueil-activite abonnement; do shoot sombre $S; done
+          for S in accueil saisie historique accueil-activite abonnement export alerte; do shoot sombre $S; done
           xcrun simctl ui "$UDID" appearance light
           xcrun simctl ui "$UDID" content_size accessibility-large
-          for S in accueil saisie historique abonnement; do shoot grand $S; done
+          for S in accueil saisie historique abonnement export alerte; do shoot grand $S; done
           xcrun simctl ui "$UDID" content_size large
       - name: Joindre les captures
         if: always()
@@ -102,13 +102,13 @@ jobs:
           name: reserve-captures
           path: sortie
           retention-days: 14
-      - name: Essais de l'abonnement
+      - name: Essais de l'abonnement, des rappels et du PDF
         if: ${{ !cancelled() && env.UDID != '' }}
         timeout-minutes: 10
         run: |
           set -o pipefail
           xcodebuild test-without-building -project reserve/Reserve.xcodeproj -scheme Reserve -destination "id=$UDID" \
-            -derivedDataPath build -parallel-testing-enabled NO -only-testing:ReserveTests \
+            -derivedDataPath build -parallel-testing-enabled NO -only-testing:ReserveTests -resultBundlePath essais-abonnement.xcresult \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 60 2>&1 \
             | tee sortie/essais-abonnement.txt | grep -E "error:|Test Case.*(passed|failed)|Executed"
       - name: Essais des gestes dans l'app
@@ -124,14 +124,17 @@ jobs:
         if: always()
         continue-on-error: true   # des images à relire, pas un contrôle
         run: |
-          [ -d essais.xcresult ] || exit 0
-          xcrun xcresulttool export attachments --path essais.xcresult --output-path images-essais > /dev/null
+          for R in essais essais-abonnement; do
+            [ -d $R.xcresult ] && xcrun xcresulttool export attachments --path $R.xcresult --output-path images-$R > /dev/null
+          done
           python3 - <<'PY'
           import json, pathlib, shutil
-          for test in json.loads(pathlib.Path("images-essais/manifest.json").read_text()):
-              for a in test["attachments"]:
-                  name = a["suggestedHumanReadableName"].split("_")[0]
-                  if a["exportedFileName"].endswith(".png"): shutil.copy("images-essais/" + a["exportedFileName"], f"sortie/essai-{name}.png")
+          for manifest in pathlib.Path(".").glob("images-*/manifest.json"):
+              for test in json.loads(manifest.read_text()):
+                  for a in test["attachments"]:
+                      file = manifest.parent / a["exportedFileName"]
+                      name = a["suggestedHumanReadableName"].split("_")[0]
+                      if file.suffix in (".png", ".pdf"): shutil.copy(file, f"sortie/essai-{name}{file.suffix}")
           PY
       - name: Compiler pour un vrai iPhone
         if: ${{ !cancelled() }}
@@ -148,4 +151,5 @@ jobs:
           path: |
             sortie/*.txt
             sortie/essai-*.png
+            sortie/essai-*.pdf
           retention-days: 14

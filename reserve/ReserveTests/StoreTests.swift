@@ -31,10 +31,11 @@ final class StoreTests: XCTestCase {
         return store
     }
 
-    /// L'App Store simulé applique parfois un changement avec un léger retard.
-    private func waitUntil(_ isPro: Bool, _ store: Store, line: UInt = #line) async throws {
-        for _ in 0..<50 where store.isPro != isPro {
-            try await Task.sleep(for: .milliseconds(100))
+    /// L'App Store simulé applique un changement avec un peu de retard.
+    private func waitUntil(_ isPro: Bool, _ store: Store, seconds: Double = 15, line: UInt = #line) async throws {
+        let limit = Date(timeIntervalSinceNow: seconds)
+        while store.isPro != isPro, Date() < limit {
+            try await Task.sleep(for: .milliseconds(200))
             await store.refresh()
         }
         XCTAssertEqual(store.isPro, isPro, line: line)
@@ -53,7 +54,10 @@ final class StoreTests: XCTestCase {
         XCTAssertNil(monthly.trialDays, "pas d'essai sur le mensuel")
     }
 
+    /// Un essai arrêté avant la fin reste ouvert jusqu'au bout, puis Pro se referme. Un jour dure ici une seconde.
+    /// (`expireSubscription` n'est pas utilisé : dans le simulateur, l'ancienne date reste parfois en mémoire.)
     func testAchatPuisFinDeLAbonnement() async throws {
+        session.timeRate = .oneSecondIsOneDay
         let store = await loadedStore()
         await store.buy(.yearly)
         XCTAssertNil(store.message)
@@ -62,8 +66,11 @@ final class StoreTests: XCTestCase {
         await store.load()
         XCTAssertNil(store.offers[.yearly]?.trialDays, "l'essai ne sert qu'une fois")
 
-        try session.expireSubscription(productIdentifier: Plan.yearly.rawValue)
-        try await waitUntil(false, store)
+        let transaction = try XCTUnwrap(session.allTransactions().last)
+        try session.disableAutoRenewForTransaction(identifier: transaction.identifier)
+        await store.refresh()
+        XCTAssertTrue(store.isPro, "arrêter le renouvellement ne coupe pas l'essai")
+        try await waitUntil(false, store, seconds: 30)
         XCTAssertFalse(Store(defaults: defaults).isPro)
     }
 
@@ -91,12 +98,16 @@ final class StoreTests: XCTestCase {
         try await waitUntil(false, store)
     }
 
-    func testAchatEnAttenteDeValidation() async throws {
+    /// « Demander l'autorisation d'achat » : rien ne s'ouvre avant l'accord du parent.
+    func testValidationParUnParent() async throws {
         session.askToBuyEnabled = true
         let store = await loadedStore()
         await store.buy(.yearly)
         XCTAssertFalse(store.isPro)
         XCTAssertTrue(store.message?.contains("attend une validation") ?? false, store.message ?? "nil")
+        let transaction = try XCTUnwrap(session.allTransactions().last)
+        try session.approveAskToBuyTransaction(identifier: transaction.identifier)
+        try await waitUntil(true, store)
     }
 
     func testAcheterSansPrixCharges() async {

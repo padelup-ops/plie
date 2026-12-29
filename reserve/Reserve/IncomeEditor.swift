@@ -4,10 +4,16 @@ import SwiftUI
 
 /// Ajouter ou modifier un encaissement. Un seul écran : le montant, son partage en direct, le pavé.
 struct IncomeEditor: View {
+    /// Ce qui vient d'être enregistré, et le seuil passé s'il y en a un.
+    struct Saved {
+        let split: Split
+        let day: Day
+        let alert: ThresholdAlert?
+    }
+
     /// L'encaissement à modifier, nil pour un nouveau.
     let income: Income?
-    /// Appelé après l'enregistrement, avec le partage et la date.
-    let onSave: (Split, Day) -> Void
+    let onSave: (Saved) -> Void
 
     @Environment(Preferences.self) private var preferences
     @Environment(Store.self) private var store
@@ -29,7 +35,7 @@ struct IncomeEditor: View {
     @FocusState private var isLabelFocused: Bool
     @Query private var incomes: [Income]
 
-    init(income: Income?, onSave: @escaping (Split, Day) -> Void = { _, _ in }) {
+    init(income: Income?, onSave: @escaping (Saved) -> Void) {
         self.income = income
         self.onSave = onSave
     }
@@ -223,6 +229,7 @@ struct IncomeEditor: View {
     private func save(_ split: Split) {
         if remaining == 0 { return paywall = .monthFull(day) }
         let label = label.trimmingCharacters(in: .whitespacesAndNewlines)
+        let alert = thresholdAlert()   // avant d'enregistrer : il compare les deux
         if let income {
             income.amount = split.amount
             income.day = day
@@ -234,8 +241,16 @@ struct IncomeEditor: View {
         }
         try? context.save()
         preferences.hasCalculated = true
-        onSave(split, day)
+        onSave(Saved(split: split, day: day, alert: alert))
         dismiss()
+    }
+
+    /// Les alertes de seuils font partie de Pro.
+    private func thresholdAlert() -> ThresholdAlert? {
+        guard store.isPro else { return nil }
+        let others = incomes.filter { $0 !== income }.map { $0.receipt(for: preferences.profile) }
+        let before = income.map { others + [$0.receipt(for: preferences.profile)] } ?? others
+        return ThresholdAlert(preferences.engine.crossedThresholds(from: before, to: others + [receipt], year: day.year), year: day.year)
     }
 }
 

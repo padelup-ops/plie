@@ -11,6 +11,10 @@ struct HistoryView: View {
     @State private var edited: Income?
     @State private var isAdding = false
     @State private var paywall: PaywallReason?
+    @State private var isExporting = Demo.screen == "export"
+    /// Un seuil vient d'être passé : montré une fois la saisie refermée.
+    @State private var pendingAlert: ThresholdAlert?
+    @State private var alert: ThresholdAlert?
 
     /// Un trimestre et ses mois, du plus récent au plus ancien.
     private struct Quarter: Identifiable {
@@ -39,8 +43,23 @@ struct HistoryView: View {
             .navigationTitle("Historique")
             .toolbarTitleDisplayMode(.inlineLarge)
             .sheet(item: $paywall) { PaywallView(reason: $0) }
-            .sheet(item: $edited) { IncomeEditor(income: $0) }
-            .sheet(isPresented: $isAdding) { IncomeEditor(income: nil) }
+            .toolbar {
+                if !incomes.isEmpty {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Exporter", systemImage: "square.and.arrow.up") {
+                            if store.isPro { isExporting = true } else { paywall = .export }
+                        }
+                    }
+                }
+            }
+            .sheet(isPresented: $isExporting) { ExportView() }
+            .sheet(item: $edited, onDismiss: { alert = pendingAlert }) { income in
+                IncomeEditor(income: income) { pendingAlert = $0.alert }
+            }
+            .sheet(isPresented: $isAdding, onDismiss: { alert = pendingAlert }) {
+                IncomeEditor(income: nil) { pendingAlert = $0.alert }
+            }
+            .sheet(item: $alert, onDismiss: { pendingAlert = nil }) { ThresholdAlertView(alert: $0) }
         }
     }
 

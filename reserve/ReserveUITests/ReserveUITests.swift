@@ -234,11 +234,76 @@ final class ReserveUITests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Activité")).firstMatch.waitForExistence(timeout: 5))
     }
 
+    private func open(_ screen: String) {
+        app.launchArguments = ["-shot", screen, "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launch()
+    }
+
+    /// Activer un rappel demande l'autorisation de l'iPhone, puis annonce le prochain.
+    /// iOS ne la demande qu'une fois : pour relancer cet essai chez soi, supprimer d'abord l'app du simulateur.
+    func testRappels() {
+        launch("neuf", "-pro", "-rappels")
+        onboardAsConsultant()
+        app.tabBars.buttons["Réglages"].tap()
+        let week = app.switches["7 jours avant"].firstMatch
+        for _ in 0..<4 where !week.isHittable { app.swipeUp() }
+        XCTAssertEqual(week.value as? String, "0", "rien d'actif sans autorisation")
+        week.switches.firstMatch.exists ? week.switches.firstMatch.tap() : week.tap()
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons
+            .matching(NSPredicate(format: "label IN %@", ["Allow", "Autoriser"])).firstMatch
+        XCTAssertTrue(allow.waitForExistence(timeout: 10))
+        allow.tap()
+        let next = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Prochain rappel : mercredi 30 décembre")).firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 10))
+        XCTAssertEqual(week.value as? String, "1")
+        keepScreenshot("rappels")
+    }
+
+    /// De 30 520 € à 37 520 € en 2026 : le seuil de TVA de 37 500 € est passé, une seule fois.
+    func testAlerteDeSeuil() {
+        open("accueil")
+        add("7000")
+        app.buttons["enregistrer"].tap()
+        XCTAssertEqual(label(any("alerte-seuil")), "Tu as atteint le seuil de TVA")
+        keepScreenshot("alerte")
+        app.buttons["Compris"].tap()
+        XCTAssertTrue(any("alerte-seuil").waitForNonExistence(timeout: 5))
+        add("10")
+        app.buttons["enregistrer"].tap()
+        XCTAssertFalse(any("alerte-seuil").waitForExistence(timeout: 4), "déjà signalé")
+    }
+
+    /// Le livre des recettes, jusqu'à la feuille de partage.
+    func testExport() {
+        open("historique")
+        app.buttons["Exporter"].tap()
+        XCTAssertTrue(label(any("export-total")).contains("15 encaissements"), label(any("export-total")))
+        XCTAssertTrue(any("partager-CSV").waitForExistence(timeout: 10))
+        keepScreenshot("export")
+        any("partager-PDF").tap()
+        let sheet = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier IN %@", ["ActivityListView", "UIActivityContentView"])).firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 20))
+        keepScreenshot("partage")
+    }
+
+    /// Sans Pro, l'export et les rappels mènent à l'abonnement.
+    func testExportEtRappelsSansPro() {
+        open("historique-gratuit")
+        app.buttons["Exporter"].tap()
+        XCTAssertEqual(label(any("abonnement")), "Ton livre des recettes, prêt à envoyer")
+        app.buttons["Fermer"].tap()
+        XCTAssertTrue(any("abonnement").waitForNonExistence(timeout: 5))
+        app.tabBars.buttons["Réglages"].tap()
+        answer("Rappels")
+        XCTAssertEqual(label(any("abonnement")), "Un rappel avant chaque déclaration")
+    }
+
     /// L'audit d'accessibilité d'Apple (contraste, zones à toucher, libellés, texte agrandi) sur chaque écran.
     /// Les remarques sont écrites dans le journal ; elles sont relues, pas bloquantes.
     func testAuditAccessibilite() throws {
         continueAfterFailure = true
-        for screen in ["accueil", "vide", "saisie", "historique", "reglages", "accueil-activite", "accueil-taxe", "abonnement"] {
+        for screen in ["accueil", "vide", "saisie", "historique", "reglages", "accueil-activite", "accueil-taxe", "abonnement", "export", "alerte"] {
             app.launchArguments = ["-shot", screen, "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
             app.launch()
             try app.performAccessibilityAudit { issue in

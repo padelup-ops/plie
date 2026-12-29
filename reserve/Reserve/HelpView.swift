@@ -22,6 +22,8 @@ struct HelpView: View {
                   "Ils sont réduits au nombre de jours entre ta création et le 31 décembre.")
             entry("Je suis artisan et je vends aussi",
                   "Garde Artisanat comme activité principale, active le mode mixte dans les réglages, puis choisis Vente pour ces encaissements.")
+            entry("Comment tenir mon livre des recettes ?",
+                  "Note chaque encaissement à la date où tu reçois l'argent, avec le client et le numéro de facture dans le libellé, et le mode de paiement. Réserve Pro l'exporte depuis l'historique.")
             Section {
                 Link("Ouvrir autoentrepreneur.urssaf.fr", destination: Copy.urssaf)
             } footer: {

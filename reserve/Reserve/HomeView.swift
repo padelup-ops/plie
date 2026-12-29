@@ -14,6 +14,9 @@ struct HomeView: View {
     /// L'encaissement qui vient d'être ajouté, confirmé quelques secondes en haut de l'écran.
     @State private var added: Split?
     @State private var paywall: PaywallReason?
+    /// Un seuil vient d'être passé : montré une fois la saisie refermée.
+    @State private var pendingAlert: ThresholdAlert?
+    @State private var alert = Demo.alert
 
     var body: some View {
         let engine = preferences.engine
@@ -72,9 +75,13 @@ struct HomeView: View {
             }
             .overlay(alignment: .top) { banner }
             .sheet(item: $paywall) { PaywallView(reason: $0) }
-            .sheet(isPresented: $isAdding) {
-                IncomeEditor(income: nil) { split, day in confirm(split, day) }
+            .sheet(isPresented: $isAdding, onDismiss: { alert = pendingAlert }) {
+                IncomeEditor(income: nil) { saved in
+                    confirm(saved.split, saved.day)
+                    pendingAlert = saved.alert
+                }
             }
+            .sheet(item: $alert, onDismiss: { pendingAlert = nil }) { ThresholdAlertView(alert: $0) }
         }
     }
 
@@ -263,7 +270,7 @@ private struct DeadlineCard: View {
             .accessibilityElement(children: .combine)
             Divider()
             ValueRow(value: Fmt.turnover(turnover), bold: !turnover.isEmpty) {
-                Text("Chiffre d'affaires \(periodName(period))" + (period.contains(today) ? ", pour l'instant" : ""))
+                Text("Chiffre d'affaires \(Fmt.ofPeriod(period, engine.profile.frequency))" + (period.contains(today) ? ", pour l'instant" : ""))
             }
             if engine.isFirstDeadlineUncertain(for: period) {
                 Text("Nouvelle activité : ta première échéance peut être plus tardive. Vérifie-la sur ton compte URSSAF.")
@@ -271,10 +278,6 @@ private struct DeadlineCard: View {
                     .foregroundStyle(Theme.secondary)
             }
         }
-    }
-
-    private func periodName(_ period: Period) -> String {
-        engine.profile.frequency == .monthly ? Fmt.of(Fmt.month(period.first)) : "du \(Fmt.quarter(period.first))"
     }
 }
 

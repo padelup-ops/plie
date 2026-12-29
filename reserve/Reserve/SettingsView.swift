@@ -5,6 +5,8 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(Preferences.self) private var preferences
     @Environment(Store.self) private var store
+    @Environment(Reminders.self) private var reminders
+    @Environment(\.openURL) private var openURL
     @Environment(\.today) private var today
     @State private var paywall: PaywallReason?
     @State private var managesSubscription = false
@@ -14,6 +16,7 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 activitySection($preferences.profile)
+                reminderSection(week: $preferences.remindsWeekBefore, day: $preferences.remindsDayBefore)
                 contributionSection($preferences.profile)
                 if showsConsularTax { consularSection($preferences.profile) }
                 mixedSection($preferences.isMixed)
@@ -41,15 +44,7 @@ struct SettingsView: View {
             if store.isPro {
                 Toggle("Mode mixte", isOn: isMixed)
             } else {
-                Button { paywall = .mixed } label: {
-                    HStack {
-                        Text("Mode mixte").foregroundStyle(preferences.hasCalculated ? Color.primary : Theme.secondary)
-                        Spacer()
-                        ProTag()
-                    }
-                    .contentShape(Rectangle())
-                }
-                .disabled(!preferences.hasCalculated)
+                proRow("Mode mixte", .mixed)
             }
         } footer: {
             Text("Tu as plusieurs activités ? Choisis le type à chaque encaissement."
@@ -57,6 +52,64 @@ struct SettingsView: View {
                 .foregroundStyle(Theme.secondary)
         }
         .listRowBackground(Theme.card)
+    }
+
+    /// Ce que Pro ouvre, en version gratuite : la ligne mène à l'abonnement, une fois le premier calcul fait.
+    private func proRow(_ title: String, _ reason: PaywallReason) -> some View {
+        Button { paywall = reason } label: {
+            HStack {
+                Text(title).foregroundStyle(preferences.hasCalculated ? Color.primary : Theme.secondary)
+                Spacer()
+                ProTag()
+            }
+            .contentShape(Rectangle())
+        }
+        .disabled(!preferences.hasCalculated)
+    }
+
+    // MARK: Rappels
+
+    private func reminderSection(week: Binding<Bool>, day: Binding<Bool>) -> some View {
+        Section {
+            if store.isPro {
+                Toggle("7 jours avant", isOn: allowed(week))
+                Toggle("La veille", isOn: allowed(day))
+                if reminders.permission == .denied {
+                    Button("Autoriser dans les réglages de l'iPhone") {
+                        if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+                    }
+                }
+            } else {
+                proRow("Rappels", .reminders)
+            }
+        } header: {
+            SectionTitle("Rappels de déclaration")
+        } footer: {
+            Text(reminderNote).foregroundStyle(Theme.secondary)
+        }
+        .listRowBackground(Theme.card)
+    }
+
+    /// Un rappel n'est affiché comme actif que si l'iPhone le laisse passer. L'activer demande l'autorisation.
+    private func allowed(_ wanted: Binding<Bool>) -> Binding<Bool> {
+        Binding {
+            wanted.wrappedValue && reminders.permission == .granted
+        } set: { isOn in
+            wanted.wrappedValue = isOn
+            if isOn { Task { await reminders.ask() } }
+        }
+    }
+
+    private var reminderNote: String {
+        guard store.isPro else { return "Une notification 7 jours avant la date limite, puis la veille." }
+        switch reminders.permission {
+        case .denied: return "Les notifications de Réserve sont coupées sur cet iPhone."
+        case .undecided: return "Une notification à \(Reminders.hour) h, sans montant affiché."
+        case .granted:
+            let next = preferences.engine.reminders(from: today, daysBefore: preferences.reminderDays, declarations: 2).first { $0.day > today }
+            guard let next else { return "Aucun rappel ne sera envoyé." }
+            return "Prochain rappel : \(Fmt.longDay(next.day)) à \(Reminders.hour) h."
+        }
     }
 
     private var proSection: some View {

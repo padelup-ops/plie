@@ -3,7 +3,7 @@
 À chaque encaissement, l'app dit combien mettre de côté pour l'URSSAF et l'impôt, et combien reste vraiment à
 l'utilisateur. iOS 17 et plus, SwiftUI, 100 % sur l'appareil.
 
-**État : étape 3 sur 4 (le moteur, les écrans et l'abonnement).** Suivront les rappels, les alertes et l'export.
+**État : les quatre étapes sont écrites** (moteur, écrans, abonnement, puis rappels, alertes et export).
 
 ## Lancer l'app
 
@@ -50,7 +50,17 @@ leur essai : rien n'est écrit en dur dans l'app. `Reserve.storekit` les simule 
 
 Les limites gratuites sont dans `ReserveEngine/Sources/ReserveEngine/FreePlan.swift`.
 
-`site/` contient les pages d'assistance et de confidentialité demandées par Apple.
+`site/` contient les pages d'assistance et de confidentialité demandées par Apple, en ligne sur
+[reserve-autoentrepreneur.netlify.app](https://reserve-autoentrepreneur.netlify.app).
+
+## Les rappels, les alertes et l'export
+
+- **Rappels** (`Reserve/Reminders.swift`) : des notifications locales à 9 h, 7 jours avant la date limite et la veille,
+  programmées pour les douze prochaines déclarations. Elles n'affichent aucun montant.
+- **Alertes** (`Reserve/ThresholdAlertView.swift`) : montrées dans l'app juste après l'encaissement qui passe 80 % ou
+  100 % d'un seuil, ou le seuil majoré de TVA.
+- **Export** (`Reserve/ExportView.swift`) : le livre des recettes d'une année, ou complet, en PDF
+  (`Reserve/ReceiptsBookPDF.swift`) et en CSV (`ReserveEngine`, `ReceiptsBook.swift`), depuis l'historique.
 
 ## Le moteur
 

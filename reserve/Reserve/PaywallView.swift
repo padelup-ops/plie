@@ -9,6 +9,8 @@ enum PaywallReason: Hashable, Identifiable {
     case monthFull(Day)
     case mixed
     case history
+    case reminders
+    case export
     case settings
 
     var id: Self { self }
@@ -19,6 +21,8 @@ enum PaywallReason: Hashable, Identifiable {
         case .monthFull(let day): return "Tu as utilisé tes \(FreePlan.incomesPerMonth) encaissements gratuits \(Fmt.of(Fmt.month(day)))"
         case .mixed: return "Plusieurs activités, le bon taux à chaque fois"
         case .history: return "Retrouve tout ton historique"
+        case .reminders: return "Un rappel avant chaque déclaration"
+        case .export: return "Ton livre des recettes, prêt à envoyer"
         case .settings: return "Réserve Pro"
         }
     }
@@ -29,6 +33,8 @@ enum PaywallReason: Hashable, Identifiable {
         case .monthFull: return "Passe à Pro pour en noter autant que tu veux."
         case .mixed: return "Avec Pro, choisis le type d'activité de chaque encaissement."
         case .history: return "Rien n'est effacé : Pro rouvre tous tes mois."
+        case .reminders: return "Avec Pro, Réserve te prévient 7 jours avant, puis la veille."
+        case .export: return "Avec Pro, exporte-le en PDF ou en CSV."
         case .settings: return "Ne te fais plus surprendre par l'URSSAF."
         }
     }

@@ -45,6 +45,11 @@ enum Fmt {
         frequency == .monthly ? monthAndYear(period.first) : quarter(period.first)
     }
 
+    /// « de novembre » ou « du 4e trimestre 2026 »
+    static func ofPeriod(_ period: Period, _ frequency: Frequency) -> String {
+        frequency == .monthly ? of(month(period.first)) : "du \(quarter(period.first))"
+    }
+
     /// « de novembre », « d'octobre »
     static func of(_ word: String) -> String {
         guard let first = word.first, "aeiouyéèàh".contains(first.lowercased()) else { return "de \(word)" }

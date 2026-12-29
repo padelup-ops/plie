@@ -9,6 +9,7 @@ import SwiftData
 ///     -essai cinq       pareil, avec les cinq encaissements gratuits de décembre déjà notés
 ///     -essai suite      rouvre ce même stockage
 ///     -pro              fait comme si l'abonnement était pris
+///     -rappels          demande vraiment l'autorisation des notifications
 enum Demo {
     #if DEBUG
     static let screen: String? = value(after: "-shot")
@@ -25,6 +26,14 @@ enum Demo {
         return input
     }
 
+    /// L'alerte d'exemple : 80 % du seuil de TVA des services.
+    static var alert: ThresholdAlert? {
+        guard screen == "alerte" else { return nil }
+        let receipt = Receipt(amount: Money(euros: 30_520), day: Today.current, activity: .liberalBNC)
+        let engine = Engine(profile: Profile(activity: .liberalBNC))
+        return ThresholdAlert(engine.crossedThresholds(from: [], to: [receipt], year: Today.current.year), year: Today.current.year)
+    }
+
     static var paywall: PaywallReason? {
         switch screen {
         case "abonnement": return .firstCalculation
@@ -38,6 +47,7 @@ enum Demo {
         let container: ModelContainer
         let preferences: Preferences
         let store: Store
+        let reminders: Reminders
     }
 
     private static func value(after name: String) -> String? {
@@ -48,6 +58,8 @@ enum Demo {
 
     @MainActor
     static func fromLaunchArguments() -> Setup? {
+        // Les tests créent leur propre App Store simulé : l'app qui les héberge ne doit pas contacter le vrai avant eux.
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil { return sample("vide") }
         if let screen {
             Today.fixed = Day(2026, 12, 28)!
             return sample(screen)
@@ -83,7 +95,8 @@ enum Demo {
         }
         let isPro = ProcessInfo.processInfo.arguments.contains("-pro")
         return Setup(container: container, preferences: preferences,
-                     store: isPro ? Store(sampleIsPro: true) : Store(defaults: defaults))
+                     store: isPro ? Store(sampleIsPro: true) : Store(defaults: defaults),
+                     reminders: Reminders(isLive: ProcessInfo.processInfo.arguments.contains("-rappels")))
     }
 
     @MainActor
@@ -131,7 +144,7 @@ enum Demo {
             if screen == "saisie-limite" { add(300, 12, 10, "Affiche"); add(120, 12, 11, "Retouches") }
         }
         try! context.save()
-        return Setup(container: container, preferences: preferences, store: Store(sampleIsPro: !isFree))
+        return Setup(container: container, preferences: preferences, store: Store(sampleIsPro: !isFree), reminders: Reminders(isLive: false))
     }
 
     static func prepareOnboarding(_ draft: inout Profile, _ page: inout OnboardingView.Page) {
