@@ -37,10 +37,10 @@ case $SERIE in
   sombre)
     U=$(simulateur pro); prepare "$U"
     xcrun simctl ui "$U" appearance dark
-    shoot "$U" sombre accueil paye recu paywall revision
+    shoot "$U" sombre accueil paye recu paywall revision reglages
     xcrun simctl ui "$U" appearance light
     xcrun simctl ui "$U" content_size accessibility-extra-large
-    shoot "$U" grand accueil paye versement loyer revision paywall ;;
+    shoot "$U" grand accueil paye versement loyer revision paywall reglages ;;
   film)
     U=$(simulateur pro); prepare "$U"
     # La démonstration se joue 12 fois plus lentement, et l'app se photographie elle-même (Shot.film).

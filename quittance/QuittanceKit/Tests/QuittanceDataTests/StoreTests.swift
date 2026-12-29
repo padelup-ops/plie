@@ -93,6 +93,10 @@ final class StoreTests: XCTestCase {
         lease.end = day("2027-03-31")
         reminders = lease.reminders(from: day("2027-02-01"))
         XCTAssertEqual(reminders.map(\.day), [day("2027-02-28"), day("2027-03-31")])
+
+        // L'aide au logement couvre tout : le locataire ne doit rien, l'app ne réclame rien.
+        lease.housingAid = Money(euros: 680)
+        XCTAssertTrue(lease.reminders(from: day("2027-02-01")).isEmpty)
     }
 
     func testPartialThenPaid() throws {
