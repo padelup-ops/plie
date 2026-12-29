@@ -27,7 +27,10 @@ C = {
 }
 SIZES = {"duo": (2007, 2853, "duo-"), "iphone": (1290, 2796, ""), "ipad": (2064, 2752, "ipad-")}
 # Sur iPad et sur Duo, la feuille « share » laisse voir la liste des missions et leurs personnages derrière elle.
-SKIP = {"duo": {"share"}, "ipad": {"share"}}
+# Sur iPad, « howto » montre aussi toute la liste des guides, avec « Strangers & Freaks ».
+SKIP = {"duo": {"share"}, "ipad": {"share", "howto"}}
+# Pixels retirés en haut de la capture : la barre d'état de l'iPad (heure, date, nom de l'app), rien de l'app.
+CROP = {"ipad": 50}
 ANTON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Fonts", "Anton-Regular.ttf")
 
 # Les couleurs de l'app (Shared/Tokens.swift).
@@ -109,8 +112,9 @@ def text_layer(size, lines, font, top, gap):
     return layer
 
 
-def render(w, h, shot, l1, l2, out):
+def render(w, h, shot, l1, l2, out, crop=0):
     img = Image.open(shot).convert("RGB")
+    img = img.crop((0, crop, img.width, img.height))
     iw, ih = img.size
     sy = int(h * 0.19)
     sw = int(min(w * 0.88, (h - sy - h * 0.035) * iw / ih))
@@ -159,7 +163,7 @@ for dev, (w, h, prefix) in SIZES.items():
             n += 1
             l1, l2 = C[lang][route]
             out = os.path.join(OUT, f"{prefix}{lang}-{n}.png")
-            render(w, h, os.path.join(d, f), l1, l2, out)
+            render(w, h, os.path.join(d, f), l1, l2, out, CROP.get(dev, 0))
             made.append(out)
             print("ok", dev, lang, n, route)
 
