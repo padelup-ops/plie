@@ -1,4 +1,5 @@
-// Les exercices : tout le catalogue, la recherche, les filtres, et la fiche de chaque mouvement. Tout est gratuit.
+// Les exercices : tout le catalogue, la recherche, les filtres, et la fiche de chaque mouvement. Tout est gratuit,
+// sauf l'animation des exercices qui ne sont pas dans le programme (le dessin, lui, est toujours là).
 
 import { h, clear, icon, button, chip } from './dom.js';
 import { openSheet, screenHead, toast, pages } from './shell.js';
@@ -10,6 +11,8 @@ import { usable, normalizeProfile, DEFAULT_PROFILE } from '../core/program.js';
 import { exerciseSeries, records, performances } from '../core/progression.js';
 import { bodyMap, musclesClass } from './bodymap.js';
 import { hasMove, moveFigure } from './moves.js';
+import { moveAnimated } from '../core/offer.js';
+import { openPass } from './pass.js';
 import { lineChart } from './charts.js';
 import { weight, dateShort, num, ago } from './format.js';
 
@@ -49,8 +52,12 @@ export function openExercise(exId, opts = {}) {
           : button(t('ex.start_free'), () => { close(); startWorkout({ exIds: [ex.id] }); }, { kind: 'primary', icon: 'play', act: 'start-free' }),
         state.program ? button(t('ex.add_to_session'), () => pickSession(ex, close), { kind: 'ghost', icon: 'plus', act: 'add-session' }) : null
       ];
+      const free = () => moveAnimated(ex.id, state);
+      // En pleine séance, on ne propose jamais le Pass : le dessin fixe suffit pour choisir un remplaçant.
+      const offer = state.active ? null : () => openPass('locked_feature');
       return [
-        hasMove(ex.id) ? moveFigure(ex.id, { name: L(ex.name) }) : null,
+        hasMove(ex.id) ? moveFigure(ex.id, { name: L(ex.name), free, offer }) : null,
+        hasMove(ex.id) && offer && !free() ? h('p', { class: 'fine mv-note', text: t('move.locked_note') }) : null,
         h('div', { class: `ex-top ${hasMove(ex.id) ? 'with-move' : ''}` },
           bodyMap({ classOf: musclesClass(ex.primary, ex.secondary), class: 'small', label: t('ex.map_label') }),
           h('dl', { class: 'facts' },

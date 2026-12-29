@@ -23,6 +23,7 @@ export const FEATURES = {
   timer:        'free',   // chrono de repos
   suggestions:  'free',   // charges conseillées d'une séance à l'autre
   library:      'free',   // tous les exercices, toutes les fiches
+  moves:        'free',   // le geste animé des exercices du programme et de la séance
   history:      'free',   // historique complet, sans limite
   progress:     'free',   // courbes par exercice, records, poids du corps
   recovery:     'free',   // carte des muscles prêts ou fatigués
@@ -32,6 +33,7 @@ export const FEATURES = {
   export_data:  'free',   // sauvegarde et restauration de ses données
   languages:    'free',
   units:        'free',
+  all_moves:    'pass',   // le geste animé des autres exercices du catalogue (dessin fixe sans le Pass)
   themes:       'pass',   // couleurs de l'app
   balance:      'pass',   // équilibre musculaire sur 8 semaines
   forecast:     'pass',   // projection des records
@@ -41,7 +43,7 @@ export const FEATURES = {
 // La promesse publique : ces fonctions sont gratuites aujourd'hui et le resteront.
 // On peut allonger cette liste. On ne la raccourcit pas.
 export const FREE_FOREVER = Object.freeze([
-  'program', 'edit_program', 'workout', 'free_workout', 'timer', 'suggestions', 'library', 'history',
+  'program', 'edit_program', 'workout', 'free_workout', 'timer', 'suggestions', 'library', 'moves', 'history',
   'progress', 'recovery', 'checkin', 'coach', 'nutrition', 'export_data', 'languages', 'units'
 ]);
 
@@ -51,6 +53,13 @@ export function allowed(feature, state) {
   const side = FEATURES[feature];
   if (!side) throw new Error(`Fonction inconnue : ${feature}`);
   return side === 'free' || !!state?.pass?.owned;
+}
+
+// Le geste d'un exercice est-il animé pour cette personne ? Toujours s'il est dans son programme ou dans la séance en
+// cours : c'est ce qui sert à s'entraîner. Pour les autres, avec le Pass ; sans lui, le dessin est là, mais fixe.
+export function moveAnimated(exId, state) {
+  const mine = [...(state?.program?.sessions || []), state?.active];
+  return mine.some(s => s?.items?.some(it => it.exId === exId)) || allowed('all_moves', state);
 }
 
 // Règles de l'écran du Pass. L'interface les lit ; les tests de bout en bout les vérifient sur l'écran réel.

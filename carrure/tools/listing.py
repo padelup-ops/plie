@@ -52,8 +52,8 @@ Quatre questions, toutes passables : ton objectif, ton niveau, ton matériel, ta
 CHAQUE SÉRIE GUIDÉE
 La charge à viser d'après ta dernière séance, un chrono de repos qui part tout seul, les disques à mettre sur la barre.
 
-153 EXERCICES, TOUS ANIMÉS
-Chaque geste tourne en boucle, dessiné, avec les muscles qui travaillent en couleur : dans la fiche de l'exercice et pendant ta séance. Trois consignes courtes disent le reste. Ça marche sans réseau, même au sous-sol de la salle.
+TON PROGRAMME, EN MOUVEMENT
+Chaque exercice de ton programme te montre le geste en boucle, dessiné, avec les muscles qui travaillent en couleur, et trois consignes courtes. C'est gratuit, et ça marche sans réseau, même au sous-sol de la salle. Les 153 exercices du catalogue ont tous leur fiche et leur dessin ; le Pass les anime tous.
 
 TA SÉRIE EN PLEIN ÉCRAN
 Charge la barre d'un geste, puis pose le téléphone : l'app compte au rythme que tu choisis, ou à chaque appui, et la couleur monte jusqu'à la dernière répétition. Un record remplit l'écran. Pendant le repos, tu choisis la suite : plus léger, pareil ou plus lourd.
@@ -66,7 +66,7 @@ La carte des muscles prêts et de ceux qui récupèrent, une séance allégée l
 
 GRATUIT ET PAYANT, EN CLAIR
 Gratuit pour de bon : programme, séances guidées et libres, chrono, charges conseillées, exercices, historique, courbes, records, récupération, forme du jour, nutrition, sauvegarde et export.
-Un seul achat existe, facultatif : le Pass Carrure, payé une fois, pour quatre extras de confort (couleurs de l'app, équilibre musculaire, projection des records, accent sur un muscle). L'écran du Pass ne s'ouvre jamais tout seul et se ferme d'un geste.
+Un seul achat existe, facultatif : le Pass Carrure, payé une fois, pour cinq extras de confort (tout le catalogue animé, couleurs de l'app, équilibre musculaire, projection des records, accent sur un muscle). L'écran du Pass ne s'ouvre jamais tout seul et se ferme d'un geste.
 
 TES DONNÉES RESTENT CHEZ TOI
 Tout est enregistré sur ton iPhone. Tu peux exporter ou effacer tes données quand tu veux.
@@ -87,8 +87,8 @@ Four questions, all skippable: your goal, your level, your equipment, your week.
 EVERY SET, GUIDED
 The load to aim for based on your last session, a rest timer that starts by itself, the plates to load on the bar.
 
-153 EXERCISES, ALL ANIMATED
-Every movement plays on a loop, drawn, with the working muscles in colour: on the exercise page and during your workout. Three short cues say the rest. It works offline, even in a basement gym.
+YOUR PROGRAM, IN MOTION
+Every exercise in your program shows you the movement on a loop, drawn, with the working muscles in colour, and three short cues. It's free, and it works offline, even in a basement gym. All 153 exercises in the catalogue have their page and their drawing; the Pass animates every one of them.
 
 YOUR SET, FULL SCREEN
 Load the bar with one swipe, then put the phone down: the app counts at the pace you choose, or each time you tap, and the colour rises until the last rep. A new record fills the screen. While you rest, pick what comes next: lighter, same or heavier.
@@ -101,7 +101,7 @@ A map of which muscles are ready and which are recovering, a lighter session on 
 
 FREE AND PAID, SPELLED OUT
 Free for good: program, guided and free workouts, timer, suggested loads, exercises, history, charts, records, recovery, daily check-in, nutrition, backup and export.
-There is a single optional purchase: the Carrure Pass, paid once, for four comfort extras (app colours, muscle balance, record forecast, focus on one muscle). The Pass screen never opens by itself and closes with one tap.
+There is a single optional purchase: the Carrure Pass, paid once, for five comfort extras (the whole catalogue animated, app colours, muscle balance, record forecast, focus on one muscle). The Pass screen never opens by itself and closes with one tap.
 
 YOUR DATA STAYS WITH YOU
 Everything is stored on your iPhone. You can export or erase your data at any time.
@@ -145,9 +145,9 @@ Rien ne change sur les autres iPhone, et tout l'entraînement reste gratuit.""",
 Nothing changes on other iPhones, and all the training stays free.""",
     },
     "1.2": {
-        "fr-FR": """Chaque exercice te montre le geste, et ta série passe en plein écran.
+        "fr-FR": """Ton programme te montre le geste, et ta série passe en plein écran.
 
-• Les 153 exercices sont animés : le mouvement en boucle, les muscles qui travaillent en couleur, sans réseau.
+• Les exercices de ton programme sont animés : le mouvement en boucle, les muscles qui travaillent en couleur, sans réseau. Les 153 exercices ont leur dessin ; le Pass les anime tous.
 • Charge la barre d'un geste : les disques s'enfilent, et l'app te dit si ce serait ton record.
 • Fais ta série : les répétitions se comptent au rythme que tu choisis, ou à chaque appui, et la couleur monte jusqu'à la dernière.
 • Un record ? Tout l'écran le dit.
@@ -155,10 +155,10 @@ Nothing changes on other iPhones, and all the training stays free.""",
 
 La liste des séries est toujours là, à un appui. Les disques à mettre sur la barre s'affichent aussi en livres. Carrure est maintenant bien indiquée en français et en anglais sur l'App Store.
 
-Tout ça est gratuit, comme le reste de l'entraînement.""",
-        "en-US": """Every exercise now shows you the movement, and your set goes full screen.
+Pour t'entraîner, tout reste gratuit. Le Pass, facultatif, se paie une seule fois.""",
+        "en-US": """Your program now shows you the movement, and your set goes full screen.
 
-• All 153 exercises are animated: the movement on a loop, the working muscles in colour, no network needed.
+• The exercises in your program are animated: the movement on a loop, the working muscles in colour, no network needed. All 153 exercises have a drawing; the Pass animates every one of them.
 • Load the bar with one swipe: the plates slide on, and the app tells you if it would be a record.
 • Do your set: reps are counted at the pace you choose, or each time you tap, and the colour rises until the last one.
 • A new record? The whole screen says so.
@@ -166,7 +166,7 @@ Tout ça est gratuit, comme le reste de l'entraînement.""",
 
 The list of sets is still there, one tap away. Plates to load on the bar now show in pounds too. Carrure is now properly listed in both French and English on the App Store.
 
-All of it is free, like the rest of the training.""",
+Everything you need to train stays free. The optional Pass is paid once.""",
     },
 }
 
@@ -181,10 +181,11 @@ REVIEW = (
     "Slide the dial to choose the load, tap \"Start set\", and the app counts reps at a chosen pace (or by tapping the "
     "screen; see the settings icon). It measures nothing: no sensor, camera or microphone is used, and the count can be "
     "corrected after each set. The icon at the top left goes back to the list.\n\n"
-    "IN-APP PURCHASE: one optional non-consumable, \"Carrure Pass\" (com.padelup.carrure.pass), for four comfort "
-    "extras: app colours, muscle balance, record forecast, focus on one muscle. To see the purchase sheet: on the "
-    "Today screen tap the settings icon (top right), then \"Carrure Pass\"; or open the Progress tab and tap a card "
-    "under \"Pass analyses\". The sheet never opens by itself and closes with the cross. \"Restore purchases\" is "
+    "IN-APP PURCHASE: one optional non-consumable, \"Carrure Pass\" (com.padelup.carrure.pass), for five comfort "
+    "extras: the whole exercise catalogue animated, app colours, muscle balance, record forecast, focus on one muscle. "
+    "Exercises that are in the user's program or current workout are animated for free; the others show a still drawing "
+    "with a \"Pass\" label. To see the purchase sheet: on the Today screen tap the settings icon (top right), then "
+    "\"Carrure Pass\"; or open the Exercises tab, pick an exercise that is not in the program and tap its drawing. The sheet never opens by itself and closes with the cross. \"Restore purchases\" is "
     "on the same sheet.\n\n"
     "DEVICE SUPPORT: %s The app asks for no permission (no camera, photos, location, notifications or tracking).\n\n"
     "Carrure is not a medical device: loads, recovery times and nutrition targets are estimates."

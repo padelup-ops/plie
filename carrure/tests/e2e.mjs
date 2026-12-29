@@ -45,7 +45,7 @@ async function run(lang, scheme) {
     await tap('.intro-stage');
     assert.ok(await page.evaluate(() => window.__carrure.intro.done));
     const text = await page.innerText('.welcome');
-    assert.match(text, /4[.,]99/, 'le prix du Pass doit être écrit sur le premier écran');
+    assert.match(text, /0[.,]99/, 'le prix du Pass doit être écrit sur le premier écran');
     assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.promises .p2')).opacity), '1');
     await shot('01-accueil');
   });
@@ -128,7 +128,9 @@ async function run(lang, scheme) {
 
   await step('la fiche d\'un exercice montre le geste, qui tourne et s\'arrête d\'un toucher', async () => {
     await tap('#tabs [data-tab="library"]');
-    await page.locator('[data-ex]').first().click();
+    // Un exercice du programme : son geste s'anime sans le Pass.
+    const ids = await page.evaluate(() => window.__carrure.state.program.sessions.flatMap(s => s.items.map(it => it.exId)));
+    await page.locator(`[data-ex="${ids[0]}"]`).click();
     const move = page.locator('.sheet .mv');
     await move.waitFor();
     const frame = () => move.getAttribute('data-frame');
@@ -152,6 +154,33 @@ async function run(lang, scheme) {
     await page.waitForFunction(f => document.querySelector('.sheet .mv').dataset.frame !== f, still);
     await tap('.sheet [data-act="close"]');
     await noSheet('après la fiche');
+
+    // Un exercice hors programme : le dessin est là, fixe ; l'étiquette le dit, un appui ouvre le Pass, la croix le ferme.
+    const other = await page.evaluate(ids => [...document.querySelectorAll('[data-ex]')].map(e => e.dataset.ex).find(id => !ids.includes(id)), ids);
+    await page.locator(`[data-ex="${other}"]`).click();
+    await page.waitForFunction(() => Number(document.querySelector('.sheet .mv.locked')?.dataset.frame) > 0);
+    const fixed = await frame();
+    await page.waitForTimeout(300);
+    assert.equal(await frame(), fixed, 'sans le Pass, le geste d\'un exercice hors programme est fixe');
+    assert.match(await page.innerText('.sheet .mv.locked'), /pass/i);
+    assert.equal(await page.locator('#pass').count(), 0, 'rien ne s\'ouvre tout seul');
+    await shot('12-fiche-pass');
+    await move.click();
+    await page.waitForSelector('#pass');
+    await tap('#pass [data-act="close"]');
+    assert.equal(await page.locator('#pass').count(), 0);
+    // Le Pass acheté, le dessin s'anime sur place, sans rouvrir la fiche.
+    await page.evaluate(async () => (await import('/js/store.js')).update(s => { s.pass.owned = true; }));
+    await page.waitForFunction(f => !document.querySelector('.sheet .mv').classList.contains('locked') && document.querySelector('.sheet .mv').dataset.frame !== f, fixed);
+    await page.evaluate(async () => (await import('/js/store.js')).update(s => { s.pass.owned = false; }));
+    await tap('.sheet [data-act="close"]');
+    // En pleine séance : le même dessin, sans étiquette ni bouton.
+    await page.evaluate(async id => { const { state } = await import('/js/store.js'); state.active = { items: [] }; (await import('/js/ui/library.js')).openExercise(id); }, other);
+    await page.waitForFunction(() => Number(document.querySelector('.sheet div.mv')?.dataset.frame) > 0);
+    assert.equal(await page.locator('.sheet .mv-badge, .sheet .mv-note').count(), 0, 'aucune offre pendant la séance');
+    await page.evaluate(async () => { (await import('/js/store.js')).state.active = null; });
+    await tap('.sheet [data-act="close"]');
+    await noSheet('après la fiche hors programme');
     await tap('#tabs [data-tab="today"]');
   });
 
@@ -406,7 +435,7 @@ async function duo() {
     assert.ok((await box('.intro-stage')).right <= fold, 'la scène d\'ouverture à gauche de la pliure');
     const start = await box('[data-act="start"]');
     assert.ok(start.left >= fold && start.bottom <= 669, 'le bouton de départ à droite, visible sans faire défiler');
-    assert.match(await page.innerText('.welcome'), /4[.,]99/, 'le prix du Pass reste écrit sur le premier écran');
+    assert.match(await page.innerText('.welcome'), /0[.,]99/, 'le prix du Pass reste écrit sur le premier écran');
     await shot('01-livre-accueil');
     await tap('[data-act="start"]');
     await offTheFold('#view', 'x', 'première question');

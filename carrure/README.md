@@ -20,7 +20,7 @@ revient en boucle sans pouvoir être fermé. Les avis positifs, eux, aiment le s
 | « Avant on pouvait l'utiliser sans payer » | Ce qui est gratuit le reste : une fonction gratuite ne peut pas devenir payante sans faire échouer `tests/offer.test.js`. |
 | « Un paywall en boucle, impossible à fermer » | L'écran du Pass ne s'ouvre jamais seul (ni au lancement, ni après une séance, ni sur un minuteur). Croix active tout de suite, « Non merci » en un appui, aucune contre-offre, aucun rappel. Vérifié dans un vrai navigateur par `tests/e2e.mjs`. |
 | « Tout mis sur le design de l'onboarding » | L'accueil est soigné mais ne retient personne : quatre questions, toutes passables, boutons actifs dès la première image, puis on arrive sur son programme. |
-| « Abonnement obligatoire » | Aucun abonnement. Un seul achat existe, facultatif et définitif : le Pass (0,99 €), pour quatre extras de confort. |
+| « Abonnement obligatoire » | Aucun abonnement. Un seul achat existe, facultatif et définitif : le Pass (0,99 €), pour cinq extras de confort. |
 
 Ce que Carrure ne reprend pas : le mannequin 3D, le scan du corps, la discussion avec une IA, le lien
 avec Santé et le classement. Le nom, les textes, le dessin et le contenu sont originaux.
@@ -102,7 +102,9 @@ rythme (lent, normal, rapide) ou du doigt, et la courbe du résultat est l'histo
 ## Les gestes dessinés
 
 Chaque exercice montre son geste en boucle : dans sa fiche, à côté du nom pendant la séance, et d'un appui sur le nom dans la série
-en plein écran. Rouge : le muscle principal. Jaune : les secondaires. Un toucher met en pause ; avec « Réduire les animations »,
+en plein écran. C'est gratuit pour les exercices du programme et de la séance ; pour les autres, le dessin est fixe et le Pass
+l'anime (`moveAnimated`, dans `core/offer.js`). Pendant une séance, un remplaçant montre son dessin fixe, sans proposer le Pass.
+Rouge : le muscle principal. Jaune : les secondaires. Un toucher met en pause ; avec « Réduire les animations »,
 le dessin est fixe.
 
 `public/anim/<id>.bin` ne contient que des contours, image par image (15 par seconde). L'app les remplit avec ses propres couleurs
@@ -194,14 +196,15 @@ en bas de page. La page de confidentialité est `/app/privacy.html`.
 
 ## Le film
 
-`film/out/carrure-film.mp4` : 33 secondes, 1920 × 1080, 60 images par seconde, fait avec la méthode et
+`film/out/carrure-film.mp4` : 40 secondes, 1920 × 1080, 60 images par seconde, fait avec la méthode et
 les outils de [Cinetic Studio](https://github.com/Leonxlnx/cinetic). Il part du ras-le-bol des abonnements :
-pendant quatre secondes, des étiquettes « par mois », « essai gratuit* », « dernière chance » s'empilent,
-la question « Marre des abonnements ? » s'impose, puis le zéro tombe et balaie tout (aucune marque n'est
-citée). Une seule règle visuelle ensuite : le « 0 » est un disque de fonte, et tout ce qui arrive à
-l'écran tombe comme un disque, jusqu'à la plaque « Disponible sur l'App Store » de la fin. Les écrans sont des
-captures de la vraie app (`film/capture.mjs`), avec un historique de huit semaines fabriqué pour
-l'occasion et une réponse de l'App Store simulée pour l'écran du Pass (`film/seed.mjs`, que les affiches
+des étiquettes « par mois », « essai gratuit* », « dernière chance » s'empilent, la question « Marre des
+abonnements ? » s'impose, puis le zéro tombe et balaie tout (aucune marque n'est citée). Ensuite, trois actes :
+les gestes dessinés, un athlète par temps puis le mur des 153 (avec ce qui est gratuit et ce qui est dans le Pass) ;
+une série en plein écran, dont la couleur sort du téléphone et remplit l'image jusqu'au record ; et le prix, dit en
+entier. La fin est la plaque « Disponible sur l'App Store ». Les écrans sont ceux de la vraie app
+(`film/capture.mjs` ; `film/live-frames.mjs` filme la série image par image), avec un historique de huit semaines
+fabriqué pour l'occasion et une réponse de l'App Store simulée pour l'écran du Pass (`film/seed.mjs`, que les affiches
 iPhone Duo réutilisent). Le son est une bande originale
 synthétisée par `film/sound.py` (aucun échantillon, aucune musique sous licence).
 

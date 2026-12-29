@@ -32,8 +32,8 @@ TEXTS = {  # nom : 30 caractères au plus ; description : 45 au plus
     "en-US": ("Carrure Pass", "Colours, balance, forecast, muscle focus"),
 }
 REVIEW_NOTE = ("Optional one-time unlock; everything needed to train is free. To reach the purchase sheet: on the Today "
-               "screen tap the settings icon (top right), then \"Carrure Pass\". The Pass adds four comfort extras: app "
-               "colours, muscle balance over four weeks, record forecast and extra focus on one muscle. "
+               "screen tap the settings icon (top right), then \"Carrure Pass\". The Pass adds five comfort extras: the "
+               "whole exercise catalogue animated, app colours, muscle balance over four weeks, record forecast and extra focus on one muscle. "
                "\"Restore purchases\" is on the same sheet.")
 
 token = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time()) + 1200,

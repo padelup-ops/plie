@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  PASS, FEATURES, FREE_FOREVER, PASS_FEATURES, allowed, PAYWALL, PASS_TRIGGERS, mayOpenPass, pricingTable
+  PASS, FEATURES, FREE_FOREVER, PASS_FEATURES, allowed, PAYWALL, PASS_TRIGGERS, mayOpenPass, pricingTable, moveAnimated
 } from '../public/js/core/offer.js';
 import { FR } from '../public/js/lang/fr.js';
 import { EN } from '../public/js/lang/en.js';
@@ -14,11 +14,11 @@ import { sourceFiles, readSource, stripComments, skeleton, depthAt, topLevelStar
 // La promesse publique, recopiée ici mot pour mot. On peut y ajouter une ligne (ici et dans offer.js) ;
 // en retirer une fait échouer ce test, et c'est voulu.
 const PROMISED_FREE = [
-  'program', 'edit_program', 'workout', 'free_workout', 'timer', 'suggestions', 'library', 'history',
+  'program', 'edit_program', 'workout', 'free_workout', 'timer', 'suggestions', 'library', 'moves', 'history',
   'progress', 'recovery', 'checkin', 'coach', 'nutrition', 'export_data', 'languages', 'units'
 ];
 // Les seuls extras payants.
-const PASS_ONLY = ['themes', 'balance', 'forecast', 'focus'];
+const PASS_ONLY = ['all_moves', 'themes', 'balance', 'forecast', 'focus'];
 // Les seuls gestes qui ouvrent l'écran du Pass.
 const USER_ACTIONS = ['settings', 'pricing', 'locked_feature'];
 
@@ -68,6 +68,23 @@ test('offre : seules les fonctions du Pass sont refusées sans le Pass, et le Pa
     assert.throws(() => allowed(undefined, state));
     assert.throws(() => allowed('', state));
   }
+});
+
+test('offre : le geste des exercices du programme et de la séance s\'anime sans le Pass, les autres avec', () => {
+  const program = { sessions: [{ items: [{ exId: 'bench_press' }, { exId: 'pull_up' }] }, { items: [{ exId: 'back_squat' }] }] };
+  const active = { items: [{ exId: 'push_up' }] };
+  for (const pass of [{ owned: false }, {}, null, undefined]) {
+    for (const id of ['bench_press', 'pull_up', 'back_squat']) assert.equal(moveAnimated(id, { pass, program, active: null }), true, `${id}, dans le programme`);
+    assert.equal(moveAnimated('push_up', { pass, program, active }), true, 'dans la séance en cours');
+    assert.equal(moveAnimated('push_up', { pass, program, active: null }), false, 'hors programme, sans le Pass');
+    assert.equal(moveAnimated('push_up', { pass, program: null, active: null }), false, 'sans programme');
+  }
+  assert.equal(moveAnimated('push_up', { ...WITH_PASS, program: null, active: null }), true);
+  for (const state of [null, undefined, {}]) assert.equal(moveAnimated('push_up', state), false);
+  // En pleine séance, la fiche d'un autre exercice ne propose rien : pas d'offre entre deux séries.
+  assert.match(CODE.get('ui/library.js'), /const offer = state\.active \? null : \(\) => openPass\('locked_feature'\);/);
+  // Et la séance ne demande jamais la permission d'animer : ses exercices sont toujours gratuits.
+  assert.ok(!/moveAnimated|offer\s*:/.test(CODE.get('ui/workout.js')));
 });
 
 test('offre : la page « Gratuit / Payant » dit tout, dans les deux langues', () => {
