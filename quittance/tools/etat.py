@@ -105,10 +105,10 @@ for group in rows("/v1/apps/%s/subscriptionGroups?limit=10" % app):
         print("    prix en France", [p["attributes"].get("customerPrice") for p in prices.get("included", [])])
         offers = rows("/v1/subscriptions/%s/introductoryOffers?limit=200" % s["id"])
         print("    offres de découverte", len(offers), sorted({(o["attributes"].get("offerMode"), o["attributes"].get("duration")) for o in offers}))
-        where = get("/v1/subscriptions/%s/subscriptionAvailability?include=availableTerritories&limit[availableTerritories]=50" % s["id"])
+        where = get("/v1/subscriptions/%s/subscriptionAvailability" % s["id"])
         listed = get("/v1/subscriptions/%s/prices?limit=1" % s["id"]).get("meta", {}).get("paging", {}).get("total")
-        lands = ((where.get("data") or {}).get("relationships", {}).get("availableTerritories", {}).get("meta") or {}).get("paging", {}).get("total")
-        print("    pays", lands if where.get("data") else "VIDE", "| prix réglés", listed)
+        lands = len(rows("/v1/subscriptionAvailabilities/%s/availableTerritories?limit=200" % where["data"]["id"])) if where.get("data") else None
+        print("    pays", "VIDE" if lands is None else lands, where.get("erreur", ""), "| prix réglés", listed)
         if not where.get("data"):
             missing.append("pays de " + sa.get("productId", ""))
         shot = get("/v1/subscriptions/%s/appStoreReviewScreenshot" % s["id"]).get("data")
