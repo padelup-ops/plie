@@ -116,7 +116,7 @@ final class ProStore {
                 await transaction.finish()
                 await refresh()
             case .success(.unverified):
-                message = "L’achat n’a pas pu être vérifié. S’il a été débité, touchez « Restaurer »."
+                message = "L’achat n’a pas pu être vérifié. S’il a été débité, touchez « Restaurer »."
             case .pending:
                 message = "L’achat attend une validation. Quittance Pro s’activera dès qu’elle sera donnée."
             case .userCancelled:

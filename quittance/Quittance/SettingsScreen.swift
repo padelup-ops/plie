@@ -23,6 +23,7 @@ struct SettingsScreen: View {
     @Environment(ProStore.self) private var pro
     @Environment(Reminders.self) private var reminders
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var lease: Lease? { home.latestLease }
 
@@ -170,7 +171,7 @@ struct SettingsScreen: View {
         NavigationLink(value: route) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).foregroundStyle(Theme.ink)
-                Text(value).font(.subheadline).foregroundStyle(Theme.softInk).lineLimit(2)
+                Text(value).font(.subheadline).foregroundStyle(Theme.softInk).lineLimit(typeSize.isAccessibilitySize ? 4 : 2)
             }
         }
     }

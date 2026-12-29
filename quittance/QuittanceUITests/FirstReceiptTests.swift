@@ -69,6 +69,11 @@ final class FirstReceiptTests: XCTestCase {
         let offer = app.staticTexts["Toutes vos quittances, sans limite"].firstMatch
         XCTAssertTrue(offer.waitForExistence(timeout: 30))
         keep("offre")
+        // Ce qu'Apple exige sous le bouton se lit en entier : les liens tiennent sur une ligne, la phrase du renouvellement en prend deux.
+        let restore = app.buttons["Restaurer"].firstMatch, privacy = app.buttons["Confidentialité"].firstMatch
+        XCTAssertEqual(restore.frame.midY, privacy.frame.midY, accuracy: 2, "les liens de l'offre sont empilés")
+        let renewal = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Renouvelé")).firstMatch
+        if renewal.exists { XCTAssertGreaterThan(renewal.frame.height, 28, "la phrase du renouvellement est coupée") }
         press("Fermer")
         XCTAssertTrue(send.waitForExistence(timeout: 10))
 

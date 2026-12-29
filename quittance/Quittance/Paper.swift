@@ -7,7 +7,16 @@ import UIKit
 
 /// Un document prêt à être montré et envoyé.
 struct AppDocument: Hashable {
-    enum Content: Hashable { case rent(RentDocument), letter(RevisionLetter) }
+    enum Content: Hashable {
+        case rent(RentDocument), letter(RevisionLetter)
+
+        var pdf: Data {
+            switch self {
+            case .rent(let document): return DocumentPDF.data(for: document)
+            case .letter(let letter): return DocumentPDF.data(for: letter)
+            }
+        }
+    }
     let content: Content
 
     init?(_ issued: IssuedDocument) {
@@ -40,12 +49,7 @@ struct AppDocument: Hashable {
         }
     }
 
-    var pdf: Data {
-        switch content {
-        case .rent(let document): return DocumentPDF.data(for: document)
-        case .letter(let letter): return DocumentPDF.data(for: letter)
-        }
-    }
+    var pdf: Data { content.pdf }
 
     /// Le PDF dans un dossier temporaire, avec le nom que verra le locataire.
     func file() -> URL? {
@@ -67,23 +71,38 @@ struct AppDocument: Hashable {
 
     /// La page en image, avec ou sans la signature.
     func image(signed: Bool = true) -> UIImage {
-        let data: Data
-        if case .rent(let document) = content, !signed { data = DocumentPDF.data(for: document.unsigned) } else { data = pdf }
-        return PaperImages.render(data)
+        if case .rent(let document) = content, !signed { return PaperImages.image(of: .rent(document.unsigned)) }
+        return PaperImages.image(of: content)
     }
 }
 
+/// Une image par document, gardée tant qu'elle sert. L'écran la redemande à chaque instant d'une animation : une image refaite
+/// ralentirait la sortie du papier et la ferait paraître transparente, car SwiftUI fond deux images différentes l'une dans l'autre.
 enum PaperImages {
-    private static let cache = NSCache<NSData, UIImage>()
+    private final class Key: NSObject {
+        let content: AppDocument.Content
+        init(_ content: AppDocument.Content) { self.content = content }
+        override var hash: Int { content.hashValue }
+        override func isEqual(_ other: Any?) -> Bool { (other as? Key)?.content == content }
+    }
 
-    static func render(_ pdf: Data) -> UIImage {
-        if let known = cache.object(forKey: pdf as NSData) { return known }
+    private static let cache = NSCache<Key, UIImage>()
+
+    static func image(of content: AppDocument.Content) -> UIImage {
+        let key = Key(content)
+        if let known = cache.object(forKey: key) { return known }
+        let image = render(content.pdf)
+        cache.setObject(image, forKey: key)
+        return image
+    }
+
+    private static func render(_ pdf: Data) -> UIImage {
         guard let provider = CGDataProvider(data: pdf as CFData), let page = CGPDFDocument(provider)?.page(at: 1) else { return UIImage() }
         let size = page.getBoxRect(.mediaBox).size
         let format = UIGraphicsImageRendererFormat()
         format.scale = 2.5
         format.opaque = true
-        let image = UIGraphicsImageRenderer(size: size, format: format).image { renderer in
+        return UIGraphicsImageRenderer(size: size, format: format).image { renderer in
             UIColor.white.setFill()
             // Un peu plus grand : la page A4 ne tombe pas juste en pixels, et le bord resterait noir.
             renderer.fill(CGRect(origin: .zero, size: size).insetBy(dx: -2, dy: -2))
@@ -91,8 +110,6 @@ enum PaperImages {
             renderer.cgContext.scaleBy(x: 1, y: -1)
             renderer.cgContext.drawPDFPage(page)
         }
-        cache.setObject(image, forKey: pdf as NSData)
-        return image
     }
 }
 

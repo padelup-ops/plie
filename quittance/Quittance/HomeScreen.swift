@@ -304,6 +304,8 @@ private struct MonthPanel: View {
                         .padding(.top, -6)
                         .padding(.horizontal, 10)
                         .transition(.identity)
+                        // Le papier passe devant le bouton qui s'efface.
+                        .zIndex(0.5)
                 }
                 otherActions.padding(.top, 20)
             } else {
@@ -406,7 +408,7 @@ private struct AmountBlock: View {
                 .minimumScaleFactor(0.5)
                 .contentTransition(.numericText())
                 .animation(.default, value: amount)
-            Text(status).font(.headline).foregroundStyle(statusColor)
+            Text(status).font(.headline).foregroundStyle(statusColor).animation(.snappy(duration: 0.3 * Motion.pace), value: status)
             Text(detail).font(.subheadline).foregroundStyle(Theme.softInk)
         }
         .accessibilityElement(children: .combine)
@@ -514,6 +516,8 @@ private struct MonthList: View {
             }
         }
         .frame(width: 18, height: 25)
+        // Quand le carnet descend, l'ancien feuillet part avec sa ligne au lieu de s'effacer sur place.
+        .geometryGroup()
         .accessibilityHidden(true)
     }
 

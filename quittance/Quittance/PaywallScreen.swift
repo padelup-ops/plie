@@ -131,6 +131,8 @@ struct PaywallScreen: View {
             if !typeSize.isAccessibilitySize { conditions }
         }
         .multilineTextAlignment(.center)
+        // Toute la hauteur nécessaire : sans cela, iOS coupe la phrase du renouvellement et empile les liens.
+        .fixedSize(horizontal: false, vertical: true)
         .column()
         .padding(.top, 12)
         .padding(.bottom, typeSize.isAccessibilitySize ? 12 : 0)
@@ -148,7 +150,7 @@ struct PaywallScreen: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.softInk)
             }
-            ViewThatFits {
+            ViewThatFits(in: .horizontal) {
                 HStack(spacing: 18) { links }
                 VStack(spacing: 0) { links }
             }
