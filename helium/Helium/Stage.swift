@@ -501,11 +501,6 @@ final class Stage {
                      alpha: 1 - smooth(0.96, 1.15, b.age), text: smooth(0.10, 0.2, b.age) * (1 - smooth(0.8, 0.92, b.age)))
     }
 
-    /// Pour les captures : la composition ouverte et remplie, sans attendre.
-    func rehearse(_ seconds: Double) {
-        for _ in 0..<Int(seconds * 60) { advance(1.0 / 60) }
-    }
-
     private func scene() -> Picture {
         var s = Picture()
         let o = clamp(open.value, 0, 1.04)

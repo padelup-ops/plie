@@ -5,7 +5,7 @@ name: Helium - TestFlight
 
 on:
   push:
-    branches: [main]
+    branches: [main, "claude/**"]
     paths:
       - "helium/Helium/**"
       - "helium/project.yml"

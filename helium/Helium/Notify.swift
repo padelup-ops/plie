@@ -86,8 +86,8 @@ enum Notify {
             let content = UNMutableNotificationContent()
             content.title = store.settings.hideNames ? L("Un traitement arrive au bout de sa boîte") : L("Bientôt à court")
             if !store.settings.hideNames { content.body = LF("%@ : il en reste %d", t.name, t.stock ?? 0) }
-            center.add(UNNotificationRequest(identifier: "stock-" + t.id.uuidString, content: content,
-                                             trigger: UNTimeIntervalNotificationTrigger(timeInterval: 2, repeats: false)))
+            // Tout de suite : en attente, elle serait effacée par la prochaine reprogrammation.
+            center.add(UNNotificationRequest(identifier: "stock-" + t.id.uuidString, content: content, trigger: nil))
             store.warned(t.id)
         }
     }

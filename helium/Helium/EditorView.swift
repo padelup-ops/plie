@@ -275,9 +275,8 @@ struct EditorView: View {
                         .scrollIndicators(.hidden)
                     }
                     HStack {
-                        TextField("0", value: $c.amount, format: .number)
+                        NumberField(value: $c.amount, focus: $focus, key: "q\(c.id)")
                             .keyboardType(.decimalPad)
-                            .focused($focus, equals: "q\(c.id)")
                             .frame(width: 90)
                             .accessibilityLabel(L("Quantité"))
                         Picker(L("Unité"), selection: $c.unit) { ForEach(Unit.allCases) { Text($0.label).tag($0) } }
@@ -312,15 +311,41 @@ struct EditorView: View {
                 HStack {
                     Text(L("Il en reste"))
                     Spacer()
-                    TextField("0", value: Binding(get: { draft.stock ?? 0 }, set: { draft.stock = max(0, min(9_999, $0)) }), format: .number)
+                    NumberField(value: Binding(get: { Double(draft.stock ?? 0) }, set: { draft.stock = Int(clamp($0, 0, 9_999)) }), focus: $focus, key: "stock")
                         .keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 90)
-                        .focused($focus, equals: "stock")
                 }
                 Stepper(value: $draft.stockAlert, in: 1...60) {
                     HStack { Text(L("Prévenir à")); Spacer(); Text("\(draft.stockAlert)").foregroundStyle(Look.grey).monospacedDigit() }
                 }
             }
         }
+    }
+}
+
+/// Un nombre, lu à chaque frappe : rien n'est perdu si l'on enregistre sans quitter le champ. Virgule ou point.
+struct NumberField: View {
+    @Binding var value: Double
+    var focus: FocusState<String?>.Binding
+    var key: String
+    @State private var text = ""
+
+    var body: some View {
+        TextField("0", text: $text)
+            .focused(focus, equals: key)
+            .onAppear { if value != 0 { text = NumberField.write(value) } }
+            .onChange(of: text) { _, new in value = NumberField.read(new) }
+    }
+
+    static func read(_ s: String) -> Double {
+        let v = Double(s.replacingOccurrences(of: ",", with: ".").filter { $0.isNumber || $0 == "." }) ?? 0
+        return v.isFinite ? min(v, 9_999_999) : 0
+    }
+    static func write(_ v: Double) -> String {
+        let f = NumberFormatter()
+        f.locale = Lang.locale
+        f.usesGroupingSeparator = false
+        f.maximumFractionDigits = 4
+        return f.string(from: NSNumber(value: v)) ?? "\(v)"
     }
 }
 
