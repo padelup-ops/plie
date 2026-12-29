@@ -50,7 +50,8 @@ Les identifiants doivent être exactement ceux-ci : l'app lit les prix et l'essa
 
 ## 5. La fiche
 
-- [ ] Sous-titre, description, mots-clés, captures iPhone.
+- [x] Description, et cinq captures iPhone (déposées par le dépôt, dossier `store/fr`).
+- [ ] Sous-titre et mots-clés.
 - [ ] Dans la description : le prix des deux abonnements, le renouvellement automatique, les deux liens légaux, et
       « Estimation indicative. Réserve n'est pas lié à l'URSSAF et ne remplace pas un comptable. »
 - [ ] Note pour la vérification : « Aucun compte n'est nécessaire. L'écran d'abonnement s'ouvre après le premier
