@@ -23,118 +23,62 @@ concurrency:
 
 jobs:
   # Les Mac « xcode-27 » du dépôt : le même Xcode que la version envoyée à Apple (quittance-testflight.yml).
-  # On compile une fois ; les captures et les essais se partagent ensuite l'app compilée, chacun sur son Mac.
-  compiler:
+  # Ils sont souvent tous pris, et GitHub abandonne au bout de 15 minutes : trois Mac suffisent, et chacun compile l'app (deux minutes).
+  essais:
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v5
-      - name: Générer et compiler
-        run: |
-          quittance/tools/xcode.sh
-          mkdir -p captures
-          cd quittance && xcodegen generate && cd ..
-          set -o pipefail
-          xcodebuild build-for-testing -project quittance/Quittance.xcodeproj -scheme Quittance -configuration Debug -sdk iphonesimulator \
-            -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGN_IDENTITY=- ARCHS="$(uname -m)" \
-            -IDEBuildingContinueBuildingAfterErrors=YES 2>&1 | tee build.log | grep -E "BUILD (SUCCEEDED|FAILED)" || true
-          grep -E "(error|warning):" build.log | grep -E "quittance/|error:" | sed "s#$PWD/##g" | sort -u | cut -c1-400 | tee captures/remarques.txt || true
-          grep -q "BUILD SUCCEEDED" build.log
-          tar -czf app.tgz build/Build/Products
+      - name: Compiler
+        run: quittance/tools/compiler.sh
+      - name: Achats et rappels
+        timeout-minutes: 20
+        run: quittance/tools/essais.sh achats
+      - name: Au doigt
+        if: ${{ !cancelled() }}
+        timeout-minutes: 35
+        run: quittance/tools/essais.sh doigt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: quittance-remarques
+          name: quittance-essais
           path: captures
           retention-days: 14
-      - uses: actions/upload-artifact@v4
-        with:
-          name: quittance-app
-          path: app.tgz
-          retention-days: 2
 
   captures:
-    needs: compiler
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 75
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
-        serie: [clair, sombre, film, duo]
+        lot: [ecrans, film]
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
-        with:
-          name: quittance-app
-      - name: Photographier
-        timeout-minutes: 50
-        run: quittance/tools/xcode.sh && tar -xzf app.tgz && quittance/tools/captures.sh ${{ matrix.serie }}
+      - name: Compiler
+        run: quittance/tools/compiler.sh
+      - name: iPhone Duo
+        if: matrix.lot == 'ecrans'
+        timeout-minutes: 25
+        run: quittance/tools/captures.sh duo
+      - name: Clair
+        if: ${{ !cancelled() && matrix.lot == 'ecrans' }}
+        timeout-minutes: 25
+        run: quittance/tools/captures.sh clair
+      - name: Sombre et très gros texte
+        if: ${{ !cancelled() && matrix.lot == 'ecrans' }}
+        timeout-minutes: 25
+        run: quittance/tools/captures.sh sombre
+      - name: Film et petit iPhone
+        if: matrix.lot == 'film'
+        timeout-minutes: 40
+        run: quittance/tools/captures.sh film
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: quittance-captures-${{ matrix.serie }}
-          path: captures
-          retention-days: 14
-
-  essais:
-    needs: compiler
-    runs-on: xcode-27
-    timeout-minutes: 60
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { nom: achats, cible: QuittanceTests, secondes: 180 }
-          - { nom: doigt, cible: QuittanceUITests, secondes: 1500 }
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
-        with:
-          name: quittance-app
-      - name: Essayer
-        timeout-minutes: 50
-        run: |
-          set -o pipefail
-          quittance/tools/xcode.sh
-          mkdir -p captures && tar -xzf app.tgz
-          source quittance/tools/simulateur.sh
-          APP=$(find build -name Quittance.app -path "*iphonesimulator*" | head -1)
-          if [ ${{ matrix.nom }} = achats ]; then
-            U=$(simulateur pro achats) || {
-              # Faute d'un autre iOS : la boutique de test accepterait une app signée comme pour le débogage.
-              /usr/libexec/PlistBuddy -c "Add :com.apple.security.get-task-allow bool true" droits.plist
-              codesign --force --sign - --entitlements droits.plist "$APP"
-              U=$(simulateur pro)
-            }
-          else
-            # Le premier démarrage est lent : on ouvre l'app une fois, puis on l'enlève pour partir d'un vrai premier lancement.
-            U=$(simulateur pro)
-            xcrun simctl install "$U" "$APP" && xcrun simctl launch "$U" com.padelup.quittance >/dev/null && sleep 90
-            xcrun simctl uninstall "$U" com.padelup.quittance
-          fi
-          essayer() {
-            rm -rf essai.xcresult
-            xcodebuild test-without-building -xctestrun "$(ls build/Build/Products/*.xctestrun | head -1)" -destination "id=$U" \
-              -only-testing:${{ matrix.cible }} -resultBundlePath essai.xcresult -parallel-testing-enabled NO \
-              -test-timeouts-enabled YES -default-test-execution-time-allowance ${{ matrix.secondes }} \
-              -maximum-test-execution-time-allowance ${{ matrix.secondes }} 2>&1 \
-              | tee captures/essai-${{ matrix.nom }}.log | grep --line-buffered -E "error:|Test Case|Executed|TEST "
-          }
-          # Un simulateur qui ne s'ouvre pas à temps n'est pas un essai raté : on recommence, une fois.
-          essayer || { grep -q "failed to initialize for UI testing" captures/essai-${{ matrix.nom }}.log && essayer; }
-      - name: Garder les images de l'essai
-        if: always()
-        timeout-minutes: 5
-        run: xcrun xcresulttool export attachments --path essai.xcresult --output-path captures/essai || true
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: quittance-essai-${{ matrix.nom }}
+          name: quittance-captures-${{ matrix.lot }}
           path: captures
           retention-days: 14

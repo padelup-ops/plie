@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import QuittanceEngine
 import StoreKit
+import UIKit
 
 /// Une formule, telle que l'écran d'achat la montre.
 struct Plan: Identifiable, Hashable {
@@ -111,7 +112,7 @@ final class ProStore {
         isBusy = true
         defer { isBusy = false }
         do {
-            switch try await product.purchase() {
+            switch try await purchase(product) {
             case .success(.verified(let transaction)):
                 await transaction.finish()
                 await refresh()
@@ -127,6 +128,15 @@ final class ProStore {
         } catch {
             message = "L’achat n’a pas abouti. Vérifiez la connexion, puis réessayez."
         }
+    }
+
+    /// On désigne à Apple la fenêtre où poser sa feuille d'achat. Laissé à lui-même, iOS la cherche, et ne la trouve pas toujours.
+    private func purchase(_ product: Product) async throws -> Product.PurchaseResult {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first else {
+            return try await product.purchase()
+        }
+        return try await product.purchase(confirmIn: scene)
     }
 
     func restore() async {

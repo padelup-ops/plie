@@ -6,6 +6,7 @@ SERIE=$1; BID=com.padelup.quittance
 APP=$(find "${2:-build}" -name Quittance.app -path "*iphonesimulator*" | head -1)
 mkdir -p captures
 source "$(dirname "$0")/simulateur.sh"
+trap "xcrun simctl shutdown all 2>/dev/null || true" EXIT  # Plusieurs séries se suivent sur le même Mac.
 
 shoot() {  # simulateur, préfixe, écrans
   local U=$1 P=$2 S; shift 2
