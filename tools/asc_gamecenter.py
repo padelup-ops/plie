@@ -125,6 +125,21 @@ if MODE == "probe":
 for vid, ref, fmt, sort, names in BOARDS:
     if vid in existing:
         print("déjà là :", vid)
+        if BUNDLE == "com.padelup.vicefold":
+            # Les noms affichés suivent ceux d'ici (la fiche et le classement ne citent plus la marque du jeu).
+            lid = existing[vid]
+            r = call("PATCH", f"/v1/gameCenterLeaderboards/{lid}", {"data": {"type": "gameCenterLeaderboards", "id": lid,
+                     "attributes": {"referenceName": ref}}})
+            print("nom interne :", "ok" if "error" not in r else r)
+            locs = call("GET", f"/v1/gameCenterLeaderboards/{lid}/localizations?limit=50")
+            if "error" in locs:
+                show("ÉCHEC lecture des noms", locs)
+            for l in locs.get("data", []):
+                loc, new = l["attributes"]["locale"], names.get(l["attributes"]["locale"])
+                if new and l["attributes"].get("name") != new:
+                    r = call("PATCH", f"/v1/gameCenterLeaderboardLocalizations/{l['id']}", {"data": {
+                        "type": "gameCenterLeaderboardLocalizations", "id": l["id"], "attributes": {"name": new[:32]}}})
+                    print("nom", loc, "ok" if "error" not in r else r)
         continue
     r = call("POST", "/v1/gameCenterLeaderboards", {"data": {"type": "gameCenterLeaderboards",
              "attributes": {"referenceName": ref, "vendorIdentifier": vid, "defaultFormatter": fmt,
