@@ -99,7 +99,7 @@ enum PaperImages {
 /// La durée du geste et de l'impression. La démonstration filmée se joue au ralenti, puis le montage la remet à vitesse réelle.
 enum Motion {
     #if DEBUG
-    static let pace: Double = Shot.requested == .demo ? 12 : 1
+    static let pace: Double = Shot.requested == .demo ? 60 : 1
     #else
     static let pace: Double = 1
     #endif

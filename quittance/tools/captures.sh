@@ -21,7 +21,7 @@ ouvrir() {
   xcrun simctl terminate "$1" $BID 2>/dev/null || true
   rm -f "$PRET"
   xcrun simctl launch "$1" $BID -AppleLanguages "(fr)" -AppleLocale fr_FR -shot "$2" >/dev/null
-  local FIN=$((SECONDS + 240))
+  local FIN=$((SECONDS + ${3:-240}))
   until [ -e "$PRET" ]; do
     [ $SECONDS -lt $FIN ] || { echo "« $2 » ne s'est jamais ouvert."; return 1; }
     sleep 1
@@ -43,8 +43,8 @@ case $SERIE in
     shoot "$U" grand accueil paye versement loyer revision paywall reglages ;;
   film)
     U=$(simulateur pro); prepare "$U"
-    # La démonstration se joue 12 fois plus lentement, et l'app se photographie elle-même (Shot.film).
-    ouvrir "$U" demo
+    # La démonstration se joue 60 fois plus lentement, et l'app se photographie elle-même (Shot.film).
+    ouvrir "$U" demo 900
     cp -R "$(xcrun simctl get_app_container "$U" $BID data)/Documents/film" captures/film
     xcrun simctl shutdown "$U"
     U=$(simulateur se); prepare "$U"

@@ -4,7 +4,8 @@ import SwiftUI
 /// Avec VoiceOver, le contrôle vocal ou un clavier, c'est un bouton ordinaire.
 struct SlideToConfirm: View {
     let title: String
-    let action: () -> Void
+    /// Rend vrai si c'est fait : une autre action prend alors la place du bouton, qui reste au bout en attendant.
+    let action: () -> Bool
 
     @State private var offset: CGFloat = 0
     @State private var done = false
@@ -67,7 +68,7 @@ struct SlideToConfirm: View {
         }
         .frame(height: height)
         .sensoryFeedback(.success, trigger: done) { _, now in now }
-        .accessibilityRepresentation { Button(title, action: action) }
+        .accessibilityRepresentation { Button(title) { _ = action() } }
     }
 
     private func confirm(_ travel: CGFloat) {
@@ -75,9 +76,7 @@ struct SlideToConfirm: View {
         withAnimation(.easeOut(duration: 0.15)) { offset = travel }
         Task {
             try? await Task.sleep(for: .seconds(0.25))
-            action()
-            // S'il est encore là (le document n'a pas pu être établi), il redevient utilisable.
-            try? await Task.sleep(for: .seconds(0.6))
+            guard !action() else { return }
             withAnimation { offset = 0 }
             done = false
         }

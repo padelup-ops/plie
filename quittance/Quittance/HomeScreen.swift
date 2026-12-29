@@ -179,14 +179,16 @@ struct HomeScreen: View {
         entry.lease.latestDocument(for: entry.month).flatMap(AppDocument.init)
     }
 
-    private func receive(_ entry: Entry) {
+    private func receive(_ entry: Entry) -> Bool {
         // Le carnet descend au rythme du papier qui sort.
         withAnimation(reduceMotion ? nil : .paper) {
             do {
                 try entry.lease.receive(on: today, for: entry.month)
                 issue(entry)
+                return true
             } catch {
                 problem = message(for: error)
+                return false
             }
         }
     }

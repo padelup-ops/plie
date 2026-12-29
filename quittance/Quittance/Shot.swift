@@ -103,7 +103,7 @@ enum Shot: String {
         format.scale = 2
         format.opaque = true
         let start = ContinuousClock.now
-        while start.duration(to: .now) < .seconds(6 * Motion.pace) {
+        while start.duration(to: .now) < .seconds(4.4 * Motion.pace) {
             if let window = Shot.window {
                 let time = start.duration(to: .now)
                 let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
