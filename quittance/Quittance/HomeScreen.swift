@@ -158,7 +158,7 @@ struct HomeScreen: View {
                     }
                 }
             }
-            .animation(.snappy, value: settlement)
+            .animation(.snappy(duration: 0.4 * Motion.pace), value: settlement)
             .column()
             .padding(.vertical, 12)
             .background(Theme.ground)

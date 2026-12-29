@@ -58,9 +58,9 @@ struct SlideToConfirm: View {
             #if DEBUG
             .task {
                 guard Shot.requested == .demo else { return }
-                try? await Task.sleep(for: .seconds(1.5))
-                withAnimation(.easeInOut(duration: 0.7)) { offset = travel }
-                try? await Task.sleep(for: .seconds(0.7))
+                try? await Task.sleep(for: .seconds(1 * Motion.pace))
+                withAnimation(.easeInOut(duration: 0.7 * Motion.pace)) { offset = travel }
+                try? await Task.sleep(for: .seconds(0.7 * Motion.pace))
                 confirm(travel)
             }
             #endif

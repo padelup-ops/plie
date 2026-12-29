@@ -7,6 +7,7 @@ struct RevisionScreen: View {
     let lease: Lease
     let home: Home
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var usesManual = false
     @State private var manualNew = ""
     @State private var manualOld = ""
@@ -73,6 +74,7 @@ struct RevisionScreen: View {
                         Picker("Trimestre IRL", selection: .init(get: { lease.referenceQuarter }, set: { lease.referenceQuarter = $0 })) {
                             ForEach(quarters, id: \.self) { Text($0.text).tag(Optional($0)) }
                         }
+                        .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
                     }
                 }
                 FieldDivider()

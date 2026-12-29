@@ -41,7 +41,7 @@ struct PaymentSheet: View {
                             DatePicker("Reçu le", selection: $date, in: ...today.date(), displayedComponents: .date)
                         }
                         FieldDivider()
-                        AmountField("Aide au logement versée au bailleur ce mois-ci", text: $aid)
+                        AmountField("Aide au logement reçue ce mois-ci", text: $aid)
                     }
                 }
                 .column()

@@ -96,9 +96,18 @@ enum PaperImages {
     }
 }
 
+/// La durée du geste et de l'impression. La démonstration filmée se joue au ralenti, puis le montage la remet à vitesse réelle.
+enum Motion {
+    #if DEBUG
+    static let pace: Double = Shot.requested == .demo ? 12 : 1
+    #else
+    static let pace: Double = 1
+    #endif
+}
+
 extension Animation {
     /// La sortie du papier.
-    static let paper = Animation.timingCurve(0.3, 0.1, 0.2, 1, duration: 1.1)
+    static let paper = Animation.timingCurve(0.3, 0.1, 0.2, 1, duration: 1.1 * Motion.pace)
 }
 
 /// La fente d'où sort le papier. Elle reste à sa place : c'est le repère de l'écran d'accueil.
@@ -156,8 +165,8 @@ struct PrintedPaper: View {
                 return
             }
             withAnimation(.paper) { out = 1 }
-            try? await Task.sleep(for: .seconds(1.15))
-            withAnimation(.easeInOut(duration: 0.8)) { signed = 1 }
+            try? await Task.sleep(for: .seconds(1.15 * Motion.pace))
+            withAnimation(.easeInOut(duration: 0.8 * Motion.pace)) { signed = 1 }
         }
         .sensoryFeedback(.impact(weight: .light), trigger: signed)
     }

@@ -75,11 +75,13 @@ jobs:
           shoot grand accueil paye versement loyer revision paywall
           xcrun simctl ui "$UDID" content_size large
           xcrun simctl terminate "$UDID" $BID || true
-          xcrun simctl io "$UDID" recordVideo --codec h264 -f captures/film.mp4 & REC=$!
-          sleep 3
+          # Le film : la démonstration se joue 12 fois plus lentement, on la photographie en rafale. Le nom porte l'heure de la photo.
+          mkdir -p captures/film
           xcrun simctl launch "$UDID" $BID -AppleLanguages "(fr)" -AppleLocale fr_FR -shot demo >/dev/null
-          sleep 30
-          kill -INT $REC; wait $REC || true
+          FIN=$((SECONDS + 80))
+          while [ $SECONDS -lt $FIN ]; do
+            xcrun simctl io "$UDID" screenshot --type=jpeg "captures/film/$(python3 -c 'import time; print(int(time.time() * 1000))').jpg" >/dev/null 2>&1
+          done
           ls "$HOME"/Library/Logs/DiagnosticReports/Quittance*.ips 2>/dev/null | head -1 | while read R; do head -c 20000 "$R" > captures/plantage.txt; done
           test ! -e captures/plantage.txt
           echo "UDID=$UDID" >> "$GITHUB_ENV"
