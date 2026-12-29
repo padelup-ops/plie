@@ -16,6 +16,12 @@ on:
       - "!quittance/tools/*.py"
       - ".github/workflows/quittance-ecrans.yml"
   workflow_dispatch:
+    inputs:
+      quoi:
+        description: "Ce qu'on lance"
+        type: choice
+        options: [tout, essais, captures]
+        default: tout
 
 concurrency:
   group: quittance-ecrans-${{ github.ref }}
@@ -25,6 +31,7 @@ jobs:
   # Les Mac « xcode-27 » du dépôt : le même Xcode que la version envoyée à Apple (quittance-testflight.yml).
   # Ils sont souvent tous pris, et GitHub abandonne au bout de 15 minutes : trois Mac suffisent, et chacun compile l'app (deux minutes).
   essais:
+    if: inputs.quoi != 'captures'
     runs-on: xcode-27
     timeout-minutes: 60
     permissions:
@@ -48,6 +55,7 @@ jobs:
           retention-days: 14
 
   captures:
+    if: inputs.quoi != 'essais'
     runs-on: xcode-27
     timeout-minutes: 75
     permissions:

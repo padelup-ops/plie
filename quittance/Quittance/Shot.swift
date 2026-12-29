@@ -35,7 +35,8 @@ enum Shot: String {
     @MainActor
     var reminders: Reminders {
         let defaults = UserDefaults(suiteName: "captures")!
-        defaults.set(self == .reglages, forKey: "rappels")
+        defaults.removeObject(forKey: "rappels")
+        if self == .reglages { defaults.set(true, forKey: "rappels") }
         defaults.removeObject(forKey: "rappels.heure")
         return Reminders(defaults: defaults)
     }

@@ -1,4 +1,5 @@
 import QuittanceEngine
+import StoreKit
 import StoreKitTest
 import XCTest
 @testable import Quittance
@@ -46,19 +47,34 @@ final class ProStoreTests: XCTestCase {
     }
 
     func testBuyingUnlocksUntilItExpires() async throws {
+        // Une période dure dix secondes. On coupe le renouvellement et on laisse l'abonnement finir : sous iOS 27.2,
+        // `expireSubscription` reste souvent sans effet.
+        session.timeRate = .oneRenewalEveryTenSeconds
         let store = try await makeStore()
         await store.buy(try plan(ProStore.yearlyID, in: store))
         XCTAssertTrue(store.isPro, store.message ?? "")
+        for bought in session.allTransactions() { try session.disableAutoRenewForTransaction(identifier: bought.identifier) }
         XCTAssertTrue(ProStore(defaults: defaults).isPro, "le prochain lancement ne montre pas de verrou")
-        try session.expireSubscription(productIdentifier: ProStore.yearlyID)
-        for _ in 0..<50 where store.isPro {
-            try? await Task.sleep(for: .seconds(0.2))
+        for _ in 0..<90 where store.isPro {
+            try? await Task.sleep(for: .seconds(0.5))
             await store.refresh()
         }
-        XCTAssertFalse(store.isPro)
+        let seen = await entitlements()
+        XCTAssertFalse(store.isPro, seen)
         // L'essai gratuit ne sert qu'une fois.
         await store.load()
         XCTAssertEqual(try plan(ProStore.yearlyID, in: store).trialDays, 0)
+    }
+
+    /// Ce que la boutique de test croit encore en cours.
+    private func entitlements() async -> String {
+        var lines = ["il est \(Date.now)"]
+        for await entitlement in Transaction.currentEntitlements {
+            let transaction = entitlement.unsafePayloadValue
+            let status = await transaction.subscriptionStatus
+            lines.append("\(transaction.productID), fin \(String(describing: transaction.expirationDate)), état \(String(describing: status?.state))")
+        }
+        return lines.joined(separator: " ; ")
     }
 
     func testMonthlyUnlocksToo() async throws {

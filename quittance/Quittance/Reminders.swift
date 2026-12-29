@@ -34,6 +34,8 @@ final class Reminders: NSObject {
     private(set) var minutes: Int
     /// Vrai si les notifications de Quittance sont coupées dans les réglages d'iOS.
     private(set) var isRefused = false
+    /// Vrai si iOS n'a pas voulu enregistrer un rappel, alors qu'il est autorisé.
+    private(set) var isBlocked = false
     /// Le rappel qu'on vient de toucher, tant que l'app ne s'est pas ouverte sur son mois.
     var opened: String?
 
@@ -86,6 +88,9 @@ final class Reminders: NSObject {
         #if DEBUG
         if let shot = Shot.requested, shot != .rappel { return }
         #endif
+        // Tant qu'on n'a pas demandé l'autorisation, il n'y a rien à programmer ni à retirer. On n'y touche pas : sous iOS 27, le
+        // centre de notifications refuse ensuite les rappels d'une app autorisée après coup (« Source is not authorized »).
+        guard defaults.object(forKey: "rappels") != nil else { return }
         let coming = reminders.filter { trigger(for: $0, after: now) != nil }
             .sorted { ($0.day, $0.id) < ($1.day, $1.id) }.prefix(Reminders.limit)
         let kept = Set(coming.map(\.id))
@@ -112,6 +117,7 @@ final class Reminders: NSObject {
             }
             left = refused
         }
+        isBlocked = !left.isEmpty
         let planned = coming.count - left.count, wanted = coming.count
         Self.log.info("com.padelup.quittance notifications programmées : \(planned) sur \(wanted)")
     }

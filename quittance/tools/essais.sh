@@ -46,6 +46,15 @@ if [ $BON = 1 ] && [ "$NOM" = doigt ]; then
   echo '{"aps":{"alert":{"title":"Essai","body":"Envoyée du dehors"}}}' > essai.apns
   xcrun simctl push "$U" com.padelup.quittance essai.apns || true
   for N in 1 2 3; do sleep 2; xcrun simctl io "$U" screenshot "captures/doigt/dehors-$N.png" >/dev/null 2>&1 || true; done
+  # Le même essai sur un iPhone neuf, où l'app n'a jamais été installée : le défaut vient-il de l'app, ou de sa réinstallation ?
+  if grep -q "ReminderTests.*failed" captures/doigt/essai.log; then
+    mv captures/doigt/essai.log captures/doigt/essai-1.log; mv essai-doigt.xcresult essai-1.xcresult
+    xcrun simctl shutdown "$U" || true
+    U=$(simulateur pro)
+    essayer $CIBLE/ReminderTests && echo "::warning::Le rappel arrive sur un iPhone neuf, pas après une réinstallation." || true
+    mv captures/doigt/essai.log captures/doigt/essai-neuf.log; rm -rf essai-doigt.xcresult; mv essai-1.xcresult essai-doigt.xcresult
+    mv captures/doigt/essai-1.log captures/doigt/essai.log
+  fi
 fi
 xcrun xcresulttool export attachments --path "essai-$NOM.xcresult" --output-path "captures/$NOM/images" || true
 xcrun simctl shutdown "$U" || true

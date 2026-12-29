@@ -154,6 +154,8 @@ struct SettingsScreen: View {
         } header: { heading("Rappels") } footer: {
             if reminders.isRefused, pro.isPro {
                 Text("Les notifications de Quittance sont coupées dans les réglages de l’iPhone.")
+            } else if isOn, reminders.isBlocked {
+                Text("L’iPhone n’a pas enregistré le rappel. Éteignez cette option, puis rallumez-la.")
             } else if isOn {
                 let coming = homes.flatMap(\.leases).flatMap { $0.reminders(from: Today.day) }
                 Text(reminders.next(in: coming).map { "Prochain rappel le \($0.day.text), si le loyer n’est pas encore noté." }
