@@ -170,7 +170,12 @@ struct ClapetStats: Codable, Equatable {
     /// Les plis par jour de la semaine et par heure, depuis le début : 7 × 24 cases (dimanche d'abord).
     var weekHours: [Int] = Array(repeating: 0, count: 168)
     /// Au-delà, une ouverture sans fermeture vue est oubliée (une fermeture a dû nous échapper).
-    static let maxOpenSession: TimeInterval = 16 * 3600
+    /// Trois jours, pas 16 h : certains laissent leur Duo ouvert plus d'une journée d'affilée, et toute l'ouverture
+    /// était perdue (compteur vide le lendemain, rapport du 29/12).
+    static let maxOpenSession: TimeInterval = 72 * 3600
+    /// Une nouvelle ouverture alors que le Duo est déjà noté ouvert depuis plus longtemps que ça : la fermeture
+    /// entre les deux nous a échappé, on repart de la nouvelle.
+    static let missedCloseAfter: TimeInterval = 16 * 3600
     /// Au-delà, un téléphone resté fermé sans nouvelles n'est plus compté (les automatisations ont dû s'arrêter).
     /// Trois jours, pas un : un Duo laissé fermé un jour et demi (week-end, deuxième téléphone) perdait tout ce temps
     /// fermé, hier restait à 0 et aujourd'hui ne repartait qu'au pli suivant (rapport du 14/12).
@@ -449,7 +454,7 @@ struct ClapetStats: Codable, Equatable {
     /// Le Duo vient de s'ouvrir.
     /// `event` : une vraie ouverture (charnière ou automatisation), pas un Duo trouvé ouvert au lancement.
     mutating func startOpen(_ date: Date = Date(), event: Bool = false) {
-        if let s = openSince, date.timeIntervalSince(s) < Self.maxOpenSession { return }
+        if let s = openSince, date.timeIntervalSince(s) < Self.missedCloseAfter { return }
         openSince = date
         openFromEvent = event
     }
@@ -637,7 +642,7 @@ struct ClapetStats: Codable, Equatable {
         return overlapped(closedLog, hour: hour, on: date, now: now, extra: live)
     }
 
-    /// Temps ouvert d'une journée, en comptant l'ouverture en cours pour aujourd'hui.
+    /// Temps ouvert d'une journée, en comptant l'ouverture en cours.
     /// Le temps ouvert sans le repos (heures de repos, mode Repos) : c'est celui qu'on montre.
     /// Les heures d'éveil d'aujourd'hui : en dehors des heures de repos si elles sont réglées (et de jour),
     /// sinon de 7 h à 23 h.
@@ -669,10 +674,19 @@ struct ClapetStats: Codable, Equatable {
     /// Tout le temps ouvert, repos compris.
     func rawOpenTime(_ date: Date = Date(), now: Date = Date()) -> TimeInterval {
         var t = day(date).openSeconds
-        if Self.key(date) == Self.key(now), let s = openSince, now.timeIntervalSince(s) < Self.maxOpenSession {
-            t += max(0, now.timeIntervalSince(max(s, Calendar.current.startOfDay(for: now))))
-        }
+        if let live = liveOpen(on: date, now: now) { t += live.b.timeIntervalSince(live.a) }
         return t
+    }
+
+    /// La part de l'ouverture en cours qui tombe dans cette journée : aujourd'hui, ou un jour d'avant si le Duo est
+    /// resté ouvert depuis (elle n'est ajoutée aux chiffres du jour qu'à la fermeture).
+    private func liveOpen(on date: Date, now: Date) -> RestSpan? {
+        guard let s = openSince, now.timeIntervalSince(s) < Self.maxOpenSession else { return nil }
+        let cal = Calendar.current
+        let start = cal.startOfDay(for: date)
+        guard let next = cal.date(byAdding: .day, value: 1, to: start) else { return nil }
+        let a = max(s, start), b = min(now, next)
+        return b > a ? RestSpan(a: a, b: b) : nil
     }
 
 
@@ -780,9 +794,8 @@ struct ClapetStats: Codable, Equatable {
     /// Temps ouvert au repos d'une journée (l'ouverture en cours comprise pour aujourd'hui).
     func restTime(_ date: Date = Date(), now: Date = Date()) -> TimeInterval {
         var t = day(date).restSeconds
-        if Self.key(date) == Self.key(now), let s = openSince, now.timeIntervalSince(s) < Self.maxOpenSession {
-            let from = max(s, Calendar.current.startOfDay(for: now))
-            t += restSpans(from: from, to: now, openStart: s).reduce(0) { $0 + $1.b.timeIntervalSince($1.a) }
+        if let live = liveOpen(on: date, now: now), let s = openSince {
+            t += restSpans(from: s, to: now).reduce(0) { $0 + max(0, min($1.b, live.b).timeIntervalSince(max($1.a, live.a))) }
         }
         return min(t, rawOpenTime(date, now: now))
     }

@@ -428,5 +428,42 @@ do {
     check("jour : pli déduit", s.totalCloses == folds + 1, "plis \(s.totalCloses) (attendu \(folds + 1))")
 }
 
+// Le Duo laissé ouvert plus d'une journée (rapport du 29/12) : le temps ouvert disparaissait au bout de 16 h.
+do {
+    var s = fresh()
+    s.startOpen(at(16.5), event: true)
+    let now = at(47.98)
+    let first = minutes(s.openTime(at(12), now: now)), second = minutes(s.openTime(now, now: now)), closed = minutes(s.closedTime(now, now: now))
+    check("ouvert 31 h, en direct", first == 450 && second == 1439 && closed == 0, "veille \(first) min, jour \(second) min, fermé \(closed) min (attendu 450, 1439, 0)")
+    s.endOpen(at(50), event: true)
+    let d = [12.0, 36, 49].map { minutes(s.openTime(at($0), now: later)) }
+    check("ouvert 33 h 30, après la fermeture", d == [450, 1440, 120] && minutes(s.lifetimeOpen(now: later)) == 2010, "\(d) (attendu [450, 1440, 120])")
+}
+
+// Le même avec les heures de repos : ce qu'on voit avant la fermeture est ce qui est enregistré après.
+do {
+    var s = fresh()
+    s.nightOn = true
+    s.startOpen(at(16.5), event: true)
+    let live = [12.0, 36, 49].map { minutes(s.openTime(at($0), now: at(50))) }
+    let rest = [12.0, 36, 49].map { minutes(s.restTime(at($0), now: at(50))) }
+    s.endOpen(at(50), event: true)
+    let after = [12.0, 36, 49].map { minutes(s.openTime(at($0), now: later)) }
+    check("ouvert 33 h 30 avec les heures de repos", live == after && live[1] > 0 && rest.reduce(0, +) + live.reduce(0, +) == 2010,
+          "en direct \(live), enregistré \(after), repos \(rest)")
+}
+
+// Une fermeture ratée : la nouvelle ouverture, le lendemain, ne compte pas la nuit d'avant. Au-delà de 72 h, on oublie.
+do {
+    var s = fresh()
+    s.startOpen(at(12), event: true)
+    s.startOpen(at(36), event: true)
+    let day = minutes(s.openTime(at(37), now: at(37)))
+    var old = fresh()
+    old.startOpen(at(12), event: true)
+    let gone = minutes(old.openTime(at(85), now: at(85)))
+    check("fermeture ratée", day == 60 && gone == 0, "jour 2 \(day) min, après 73 h \(gone) min (attendu 60 et 0)")
+}
+
 print("RESULT stats \(failed == 0 ? "yes" : "no") (\(failed) raté)")
 exit(failed == 0 ? 0 : 1)
