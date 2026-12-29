@@ -1,5 +1,7 @@
+import CoreTransferable
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 import UserNotifications
 
 // Les réglages : rappels, sons, apports de référence, données.
@@ -11,7 +13,6 @@ struct SettingsView: View {
     @State private var refused = false
     @State private var loading = false
     @State private var erasing = false
-    @State private var file: URL?
 
     private func setting<T>(_ key: WritableKeyPath<Settings, T>) -> Binding<T> {
         Binding(get: { store.settings[keyPath: key] }, set: { new in store.update { $0[keyPath: key] = new } })
@@ -45,8 +46,8 @@ struct SettingsView: View {
                     }
                 }
                 Section {
-                    if let file {
-                        ShareLink(item: file) { Label(L("Partager l’historique"), systemImage: "square.and.arrow.up") }
+                    ShareLink(item: History(book: store.book), preview: SharePreview(L("Partager l’historique"))) {
+                        Label(L("Partager l’historique"), systemImage: "square.and.arrow.up")
                     }
                     Button(L("Charger l’exemple")) { if store.treatments.isEmpty { example() } else { loading = true } }
                     Button(L("Tout effacer"), role: .destructive) { erasing = true }
@@ -81,10 +82,7 @@ struct SettingsView: View {
             } message: { Text(L("Cette action ne peut pas être annulée.")) }
         }
         .tint(Look.ink)
-        .task {
-            refused = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied
-            file = SettingsView.export(store.book)
-        }
+        .task { refused = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied }
     }
 
     private func example() {
@@ -93,13 +91,18 @@ struct SettingsView: View {
         store.replace(book)
         dismiss()
     }
+}
 
-    /// Un fichier CSV dans le dossier temporaire, prêt à être partagé.
-    static func export(_ book: Book) -> URL? {
+/// L'historique en CSV, écrit dans le dossier temporaire au moment où on le partage.
+struct History: Transferable {
+    var book: Book
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .commaSeparatedText) { SentTransferredFile(try $0.write()) }
+    }
+    func write() throws -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("Helium.csv")
         // L'en-tête UTF-8 garde les accents dans un tableur.
-        guard let data = ("\u{FEFF}" + Planner.csv(book)).data(using: .utf8) else { return nil }
-        do { try data.write(to: url, options: [.atomic, .completeFileProtection]) } catch { return nil }
+        try Data(("\u{FEFF}" + Planner.csv(book)).utf8).write(to: url, options: .atomic)
         return url
     }
 }

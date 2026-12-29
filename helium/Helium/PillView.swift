@@ -53,7 +53,7 @@ extension PillView {
     init(_ t: Treatment, height: Double, axes: Axes? = nil) {
         // Les formes allongées sont penchées, les autres de face : toutes tiennent dans la même case.
         let long = t.shape.half > 0
-        let r = long ? height / 2 * 0.60 : t.shape == .drop ? height / 2 * 0.66 : height / 2 * 0.94
+        let r = long ? height / 2 * 0.53 : t.shape == .drop ? height / 2 * 0.66 : height / 2 * 0.94
         self.init(shape: t.shape, tint: t.tint, tint2: t.tint2, radius: r, axes: axes ?? Axes(0, 0, t.shape == .drop ? 0.25 : long ? -0.42 : 0.42))
     }
 }

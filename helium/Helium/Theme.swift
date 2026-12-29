@@ -42,6 +42,7 @@ struct Press: ButtonStyle {
 
 struct BlackCapsule: ButtonStyle {
     var height: CGFloat = 64
+    var width: CGFloat?
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 17, weight: .medium))
@@ -49,6 +50,7 @@ struct BlackCapsule: ButtonStyle {
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .padding(.horizontal, 26)
+            .frame(minWidth: width)
             .frame(height: height)
             .background(Capsule().fill(Look.ink))
             .contentShape(Capsule())

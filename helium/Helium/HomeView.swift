@@ -264,8 +264,7 @@ struct HomeView: View {
     @ViewBuilder private func actionButton(_ d: Dose) -> some View {
         if d.day == Day.today && d.status == .pending {
             Button(L("Prendre")) { stage.closeDetail(taking: true) }
-                .buttonStyle(BlackCapsule())
-                .frame(width: max(120, geo.side.x - geo.check.x - 96))
+                .buttonStyle(BlackCapsule(width: min(geo.side.x - geo.check.x - 92, 220)))
         } else {
             Button(L("Modifier")) { edit(d.treatment) }
                 .buttonStyle(BlackCapsule())

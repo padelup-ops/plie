@@ -14,7 +14,7 @@ using namespace metal;
 #define PASS , D, count
 #define TEX , texture2d<half> folds
 #define PASSTEX , folds
-#define FOLDS(uv) float4(folds.sample(sampler(filter::linear, address::mirrored_repeat), uv))
+#define FOLDS(uv) float4(folds.sample(sampler(filter::linear, address::repeat), uv))
 #define S(a, b, x) smoothstep_any(a, b, x)
 
 // smoothstep, y compris quand la première borne est la plus grande (le résultat s’inverse alors).
@@ -317,8 +317,10 @@ static float4 pouchColor(float2 p, float px, float4 B, float4 shape, float4 T, f
     float slack = max(max(low * 0.95, lip * 0.9), max(sides * small, corners * 0.8));
     slack *= 1.0 - 0.93 * tight;
     slack = max(slack, 0.030);
-    float4 fo = FOLDS((p - B.xy) / 330.0 + float2(0.0, 0.13));
-    float4 fi = FOLDS((p - B.xy).yx / 170.0 + float2(0.37, 0.21));
+    // L'image des plis se répète sans couture. Elle est étirée en largeur : les plis du bas tombent en travers.
+    float2 fp = p - float2(B.x + B.z * 0.5, B.y + B.w);
+    float4 fo = FOLDS(float2(fp.x / 640.0, (fp.y - 0.0016 * fp.x * fp.x) / 330.0) + float2(0.30, 0.55));
+    float4 fi = FOLDS(float2(fp.x * 0.80 + fp.y * 0.60, fp.y * 0.80 - fp.x * 0.60) / 250.0 + float2(0.37, 0.41));
     float2 fold = (fo.xy - 0.5) * 2.0 * 1.15 + (fi.xy - 0.5) * 2.0 * 0.42;
     slope += fold * slack * 1.25 * S(0.0, 5.0, inner);
     // Tendu entre deux pilules, il fait quelques plis fins.
@@ -339,7 +341,8 @@ static float4 pouchColor(float2 p, float px, float4 B, float4 shape, float4 T, f
     float2 lit = studio(slope);
     lit.x = max(lit.x, blot * 0.9);
     float white = lit.x;
-    float gray = lit.y;
+    // Le film vide et lâche laisse passer la lumière : ses creux restent clairs.
+    float gray = lit.y * (1.0 - 0.52 * low * (1.0 - tight));
     // Deux plis très légers en travers, comme un film qui a été plié.
     float2 m = (p - B.xy) / B.zw - float2(0.48, 0.60);
     float veil = 0.010 * (S(0.030, 0.0, abs(m.y - m.x * 0.92 + 0.012 * sin(m.x * 9.0))) + S(0.026, 0.0, abs(m.y + m.x * 1.15))) * S(0.42, 0.10, length(m));

@@ -37,7 +37,7 @@ struct EditorView: View {
             .navigationTitle(id == nil ? L("Nouveau traitement") : L("Modifier"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(L("Abandonner")) { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(L("Abandonner"), systemImage: "xmark") { dismiss() }.labelStyle(.iconOnly) }
                 ToolbarItem(placement: .confirmationAction) { Button(L("Enregistrer")) { save() }.fontWeight(.semibold).disabled(!valid) }
                 ToolbarItemGroup(placement: .keyboard) { Spacer(); Button(L("OK")) { focus = nil } }
             }

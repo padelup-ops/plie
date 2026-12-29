@@ -41,7 +41,9 @@ enum Launch {
             Feel.silent = true
             Clock.fixed = Day.calendar.date(from: DateComponents(year: 2026, month: 12, day: 31, hour: 9, minute: 41))
             store.replace(shot == "vide" ? Book() : Samples.book(today: Day.today))
+            stage.slowest = 1
             pose(shot)
+            later(6) { probe(shot) }
         } else {
             store.load()
             store.changed = { Notify.sync(store) }
@@ -63,17 +65,34 @@ enum Launch {
         stage.openDetail(list[rank].id, Composition(list[rank].treatment.components, store.settings.reference))
     }
 
-    /// Les écrans des captures.
-    private static func pose(_ shot: String) {
+    /// Combien d'images le simulateur a dessinées, pour savoir ce que valent les captures.
+    private static func probe(_ shot: String) {
+        let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("sonde.txt")
+        let before = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+        try? (before + "\(shot) : \(stage.frames) images en 6 s ; en mouvement : \(stage.awake)\n").write(to: url, atomically: true, encoding: .utf8)
+    }
+
+    /// Un geste, puis la scène figée tant de centièmes de seconde après.
+    private static func freeze(_ hundredths: Double, _ action: @escaping () -> Void) {
+        later(2) { stage.budget = hundredths / 100; action() }
+    }
+
+    /// Les écrans des captures. `vol@45` : la pilule prise, figée 0,45 s plus tard.
+    private static func pose(_ name: String) {
+        let parts = name.split(separator: "@").map(String.init)
+        let shot = parts[0], at = parts.count > 1 ? Double(parts[1]) ?? 50 : 50
         if shot != "vide" { store.update { $0.tookOnce = true } }
         switch shot {
         case "accueil-neuf": store.update { $0.tookOnce = false }
         case "detail": later(1.5) { open(0) }
-        case "detail-ouvert": later(2.4) { open(0) }                      // saisi pendant que les billes tombent
+        case "percer": freeze(at) { let c = stage.world.pocket; stage.touchChanged(CGPoint(x: c.x, y: c.y), start: CGPoint(x: c.x, y: c.y)) }
+        case "vol": freeze(at) { if let d = stage.next { stage.pop(d.id) } }
+        case "ouverture": freeze(at) { open(0) }
+        case "sachets": takeFirst(6); freeze(at) { stage.go(to: Day.add(Day.today, 1)) }
+        case "retour": takeFirst(1); freeze(at) { if let d = store.undoable?.dose { stage.bringBack(d); _ = store.undo() } }
         case "detail-gelule": takeFirst(3); store.forgetUndo(); later(1.5) { open(0) }
         case "jour": takeFirst(3); sheet = .day
         case "report": takeFirst(2); store.forgetUndo(); later(1.5) { withAnimation { stage.menu = true } }
-        case "prise": later(3.6) { if let d = stage.next { stage.pop(d.id) } }
         case "apres-prise": later(1.5) { if let d = stage.next { stage.pop(d.id) } }
         case "tout-pris": takeFirst(6)
         case "demain": takeFirst(6); later(1.5) { stage.go(to: Day.add(Day.today, 1)) }
@@ -137,6 +156,8 @@ struct RootView: View {
         }
         .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { _ in turnDay() }
         .preferredColorScheme(.light)
+        .environment(\.locale, Lang.locale)
+        .environment(\.calendar, Lang.locale.calendar)
     }
 
     /// À 3 h du matin, on passe au sachet du jour.

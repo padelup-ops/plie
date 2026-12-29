@@ -122,9 +122,9 @@ jobs:
                 LGS=$LANGS; for X in en ja; do case "$R" in *+$X) LGS=$X; R=${R%+$X} ;; esac; done
                 for LG in $LGS; do
                   xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
-                  xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LG)" -shot "$R" > /dev/null 2>&1 || true
+                  xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LG)" -AppleLocale $([ "$LG" = en ] && echo en_GB || echo fr_FR) -shot "$R" > /dev/null 2>&1 || true
                   sleep 6
-                  shoot "shots/$KIND${POSE:+-$POSE}-$LG-$(printf %02d $N)-$(echo "$R" | tr '+' '_')" "$POSE"
+                  shoot "shots/$KIND${POSE:+-$POSE}-$LG-$(printf %02d $N)-$(echo "$R" | tr '+@' '__')" "$POSE"
                 done
                 case "$R" in *+nuit*) xcrun simctl ui "$UDID" appearance light || true ;; esac
               done
@@ -142,7 +142,7 @@ jobs:
                 fi
                 REC=$!
                 sleep 2
-                xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LG)" -shot "$F" > /dev/null 2>&1 || true
+                xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LG)" -AppleLocale $([ "$LG" = en ] && echo en_GB || echo fr_FR) -shot "$F" > /dev/null 2>&1 || true
                 sleep 31
                 kill -INT $REC 2>/dev/null || true
                 wait $REC || true
@@ -177,6 +177,8 @@ jobs:
               run "" $(conf iphone)
               film "" $(conf films)
             fi
+            DATA=$(xcrun simctl get_app_container "$UDID" "$BID" data 2>/dev/null) || DATA=""
+            [ -n "$DATA" ] && cp "$DATA/Documents/sonde.txt" "shots/sonde-$KIND.txt" 2>/dev/null || true
             # Si l'app a planté, le rapport du simulateur dit où.
             REPORT=$(ls -t "$HOME"/Library/Logs/DiagnosticReports/Helium*.ips 2>/dev/null | head -1)
             [ -n "$REPORT" ] && head -c 30000 "$REPORT" > "shots/plantage-$KIND.txt" || true

@@ -116,6 +116,11 @@ final class Stage {
     @ObservationIgnored var composition = Composition([], .eu)
 
     @ObservationIgnored private var last: Date?
+    /// Le plus long rattrapage d'une image à l'autre. Au-delà, le temps ralentit au lieu de sauter.
+    @ObservationIgnored var slowest = 0.1
+    /// Pour les captures : le temps qui reste avant que la scène se fige.
+    @ObservationIgnored var budget: Double?
+    @ObservationIgnored private(set) var frames = 0
     @ObservationIgnored private var open = Spring(0, stiffness: 95, damping: 17)
     @ObservationIgnored private var crack = Spring(0, stiffness: 160, damping: 20)
     @ObservationIgnored private var slide = Spring(0, stiffness: 150, damping: 21)
@@ -391,10 +396,17 @@ final class Stage {
     // MARK: Une image
 
     func frame(_ date: Date) -> Picture {
-        let dt = awake ? clamp(date.timeIntervalSince(last ?? date), 0, 1.0 / 20) : 0
+        var left = awake ? clamp(date.timeIntervalSince(last ?? date), 0, slowest) : 0
         last = date
-        advance(dt)
-        return scene()
+        if let b = budget { left = min(left, b); budget = b - left }
+        frames += 1
+        // De petits pas : si l'écran saute des images, le mouvement garde sa vitesse.
+        while left > 0.0001 {
+            let step = min(left, 1.0 / 60)
+            advance(step)
+            left -= step
+        }
+        return picture()
     }
 
     private func advance(_ dt: Double) {
@@ -501,7 +513,7 @@ final class Stage {
                      alpha: 1 - smooth(0.96, 1.15, b.age), text: smooth(0.10, 0.2, b.age) * (1 - smooth(0.8, 0.92, b.age)))
     }
 
-    private func scene() -> Picture {
+    private func picture() -> Picture {
         var s = Picture()
         let o = clamp(open.value, 0, 1.04)
         s.open = o
