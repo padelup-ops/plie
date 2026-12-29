@@ -63,8 +63,14 @@ jobs:
           echo "$PICK" | tee sortie/simulateur.txt
       - name: Compiler pour le simulateur
         run: |
-          command -v xcodegen >/dev/null || brew install xcodegen >/dev/null 2>&1
-          cd reserve && xcodegen generate --quiet && cd ..
+          if ! command -v xcodegen > /dev/null; then
+            curl -fsSL --retry 3 -m 120 -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip \
+              && unzip -qo "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xg" || true
+            export PATH="$RUNNER_TEMP/xg/xcodegen/bin:$PATH"
+            command -v xcodegen > /dev/null || brew install xcodegen
+          fi
+          (cd reserve && xcodegen generate --quiet)
+          test -d reserve/Reserve.xcodeproj
           xcodebuild build-for-testing -project reserve/Reserve.xcodeproj -scheme Reserve -configuration Debug \
             -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
             -IDEBuildingContinueBuildingAfterErrors=YES > build.log 2>&1 || true
