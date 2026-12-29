@@ -16,11 +16,11 @@ const POSTERS = [
   // Aucun prix sur les affiches : Apple n'en veut pas dans les captures. Les trois zéros disent la même chose.
   { shot: 'today', tone: ['#d6302b', '#fbf8f1'], zero: true, fr: ['ABONNEMENT.', 'COMPTE.', 'PUB.'], en: ['SUBSCRIPTIONS.', 'ACCOUNTS.', 'ADS.'] },
   { shot: 'live-set', tone: ['#1f4fd1', '#fbf8f1'], fr: ['TA SÉRIE,', 'EN PLEIN ÉCRAN.'], en: ['YOUR SET,', 'FULL SCREEN.'] },
+  { shot: 'exercise', tone: ['#f5b914', '#141312'], fr: ['153 EXERCICES,', 'TOUS ANIMÉS.'], en: ['153 EXERCISES,', 'ALL ANIMATED.'] },
   { shot: 'live-record', tone: ['#141312', '#f0ebdf'], fr: ['TON RECORD,', 'IMPOSSIBLE À RATER.'], en: ['A NEW RECORD?', 'YOU WILL KNOW.'] },
-  { shot: 'w3', tone: ['#f5b914', '#141312'], fr: ['CHAQUE SÉRIE', 'GUIDÉE.'], en: ['EVERY SET,', 'GUIDED.'] },
+  { shot: 'w3', tone: ['#d6302b', '#fbf8f1'], fr: ['CHAQUE SÉRIE', 'GUIDÉE.'], en: ['EVERY SET,', 'GUIDED.'] },
   { shot: 'progress', tone: ['#1f4fd1', '#fbf8f1'], fr: ['TOUT TON SUIVI,', 'SANS LIMITE.'], en: ['YOUR PROGRESS,', 'NO LIMIT.'] },
   { shot: 'recovery', tone: ['#17804a', '#fbf8f1'], fr: ['TON CORPS A', 'SON MOT À DIRE.'], en: ['YOUR BODY', 'GETS A SAY.'] },
-  { shot: 'exercise', tone: ['#141312', '#f0ebdf'], fr: ['153 EXERCICES,', 'FICHE PAR FICHE.'], en: ['153 EXERCISES,', 'STEP BY STEP.'] },
   { shot: 'plan', tone: ['#f0ebdf', '#141312'], fr: ['UN PROGRAMME', 'À TA MESURE.'], en: ['A PROGRAM', 'THAT FITS YOU.'] }
 ];
 const data = async file => `data:${file.endsWith('woff2') ? 'font/woff2' : 'image/png'};base64,${(await readFile(file)).toString('base64')}`;

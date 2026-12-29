@@ -13,6 +13,7 @@ import { platesFor, PLATES_LB, BAR } from '../core/plates.js';
 import { buzz, keepAwake } from '../native.js';
 import { weight, fromKg, toKg, unitLabel, clock, repRange, minutes, bigWeight, ago, num } from './format.js';
 import { openExercise, pickExercise } from './library.js';
+import { hasMove, moveFigure } from './moves.js';
 import { bodyMap, musclesClass } from './bodymap.js';
 import { chime, primeAudio } from './sound.js';
 import { openLive, closeLive, liveOpen, livePreferred } from './live.js';
@@ -205,12 +206,15 @@ function draw() {
 
   const last = performances(state.history, ex.id, 1)[0];
   const head = h('div', { class: 'w-ex-head' },
-    h('p', { class: 'eyebrow', text: t('w.position', { n: a.cur + 1, total: a.items.length }) }),
-    h('h2', { text: L(ex.name) }),
-    h('p', { class: 'row-sub', text: ex.primary.map(m => L(MUSCLES[m])).join(', ') }),
-    h('p', { class: 'target' },
-      h('strong', { text: `${item.target.sets} × ${repRange(item.target, ex)}` }),
-      h('span', { text: t('w.rest', { t: clock(item.target.rest) }) })),
+    h('div', { class: 'w-ex-top' },
+      h('div', { class: 'w-ex-id' },
+        h('p', { class: 'eyebrow', text: t('w.position', { n: a.cur + 1, total: a.items.length }) }),
+        h('h2', { text: L(ex.name) }),
+        h('p', { class: 'row-sub', text: ex.primary.map(m => L(MUSCLES[m])).join(', ') }),
+        h('p', { class: 'target' },
+          h('strong', { text: `${item.target.sets} × ${repRange(item.target, ex)}` }),
+          h('span', { text: t('w.rest', { t: clock(item.target.rest) }) }))),
+      hasMove(ex.id) ? moveFigure(ex.id, { name: L(ex.name), small: true }) : null),
     h('p', { class: 'hint', id: 'w-hint' }, icon('info', 16), h('span', { text: item.live || hintText(item, ex) })),
     last ? h('p', { class: 'fine', text: t('ex.last', { when: ago(last.date),
       sets: last.sets.map(x => ex.unit === 'weight' ? `${weight(x.w, false)}×${x.r}` : x.r).join(' · ') }) }) : null,

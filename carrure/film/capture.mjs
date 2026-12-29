@@ -69,10 +69,12 @@ await tap('#tabs [data-tab="plan"]');
 await shot('plan');
 await tap('#tabs [data-tab="library"]');
 await shot('library');
-// La fiche d'un exercice : muscles, étapes, conseil et ta courbe.
-await tap('.ex-row[data-ex="bench_press"]');
+// La fiche d'un exercice : le geste dessiné, muscles, étapes, conseil et ta courbe.
+await tap('.ex-row[data-ex="back_squat"]');
 await page.waitForSelector('#exercise', { timeout: 3000 }).catch(() => problems.push('fiche d\'exercice introuvable'));
 await page.waitForTimeout(700);
+// Animations réduites : le dessin est fixe, au milieu du geste, avec son bouton de lecture.
+await page.waitForFunction(() => document.querySelector('#exercise .mv')?.dataset.frame > 0, null, { timeout: 5000 }).catch(() => problems.push('geste non dessiné'));
 await shot('exercise');
 await tap('#exercise [data-act="close"]');
 await page.waitForTimeout(400);

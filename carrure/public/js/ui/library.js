@@ -9,6 +9,7 @@ import { MUSCLES, MUSCLE_IDS, EQUIPMENT, PATTERNS } from '../data/schema.js';
 import { usable, normalizeProfile, DEFAULT_PROFILE } from '../core/program.js';
 import { exerciseSeries, records, performances } from '../core/progression.js';
 import { bodyMap, musclesClass } from './bodymap.js';
+import { hasMove, moveFigure } from './moves.js';
 import { lineChart } from './charts.js';
 import { weight, dateShort, num, ago } from './format.js';
 
@@ -49,7 +50,8 @@ export function openExercise(exId, opts = {}) {
         state.program ? button(t('ex.add_to_session'), () => pickSession(ex, close), { kind: 'ghost', icon: 'plus', act: 'add-session' }) : null
       ];
       return [
-        h('div', { class: 'ex-top' },
+        hasMove(ex.id) ? moveFigure(ex.id, { name: L(ex.name) }) : null,
+        h('div', { class: `ex-top ${hasMove(ex.id) ? 'with-move' : ''}` },
           bodyMap({ classOf: musclesClass(ex.primary, ex.secondary), class: 'small', label: t('ex.map_label') }),
           h('dl', { class: 'facts' },
             h('dt', { text: t('ex.primary') }), h('dd', { text: ex.primary.map(m => L(MUSCLES[m])).join(', ') }),

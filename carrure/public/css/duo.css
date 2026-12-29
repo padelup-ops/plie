@@ -96,6 +96,9 @@
 :root[data-layout="book"] #workout.empty-workout .w-body { display: flex; grid-column: 1; grid-row: 3; padding-right: 0; }
 :root[data-layout="book"] .w-ex-head { gap: 10px; }
 :root[data-layout="book"] .w-ex-head h2 { font-size: 50px; }
+/* La page de gauche a la place : le geste passe en grand, sous le nom. */
+:root[data-layout="book"] .w-ex-top { flex-direction: column; align-items: stretch; }
+:root[data-layout="book"] .w-ex-top .mv.small { width: 100%; aspect-ratio: 9 / 4; }
 :root[data-layout="book"] .w-ex-head .target strong { font-size: 34px; }
 
 /* L'accueil et les questions : ce qui se regarde à gauche, ce qui se touche à droite. */
@@ -161,8 +164,8 @@
    et ses trois boutons, sous les séries. Le chrono est sur le tableau ; la barre de repos garde ses boutons. */
 :root[data-layout="table"] .w-body, :root[data-layout="low"] .w-body { padding-top: 10px; }
 :root[data-layout="table"] .w-ex-head, :root[data-layout="low"] .w-ex-head { order: 5; }
-:root[data-layout="table"] .w-ex-head > :is(.eyebrow, h2, .row-sub),
-:root[data-layout="low"] .w-ex-head > :is(.eyebrow, h2, .row-sub) { display: none; }
+:root[data-layout="table"] .w-ex-top :is(.eyebrow, h2, .row-sub, .mv),
+:root[data-layout="low"] .w-ex-top :is(.eyebrow, h2, .row-sub, .mv) { display: none; }
 :root[data-layout="table"] .w-title, :root[data-layout="low"] .w-title { display: none; }
 :root[data-layout="table"] .w-top, :root[data-layout="low"] .w-top { display: contents; }
 :root[data-layout="table"] .rest-row > div:first-child, :root[data-layout="low"] .rest-row > div:first-child { display: none; }
@@ -220,7 +223,8 @@
 :root[data-display="outer"][data-layout="one"] .onb-foot { gap: 8px; }
 :root[data-display="outer"][data-layout="one"] body.onboarding #view { padding-bottom: 12px; }
 :root[data-display="outer"][data-layout="one"] .w-ex-head { display: contents; }
-:root[data-display="outer"][data-layout="one"] .w-ex-head > .eyebrow { display: none; }
-:root[data-display="outer"][data-layout="one"] .w-ex-head > :is(.row-sub, .target, .hint, .fine) { margin-top: -6px; }
+:root[data-display="outer"][data-layout="one"] .w-ex-head .eyebrow { display: none; }
+:root[data-display="outer"][data-layout="one"] .w-ex-head > :is(.hint, .fine) { margin-top: -6px; }
+:root[data-display="outer"][data-layout="one"] .mv.small { width: 96px; }
 :root[data-display="outer"][data-layout="one"] .w-ex-head h2 { font-size: 30px; }
 :root[data-display="outer"][data-layout="one"] .w-ex-actions { order: 9; }
