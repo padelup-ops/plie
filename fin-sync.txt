@@ -1,0 +1,16 @@
+
+> carrure@1.2.1 app:build
+> node scripts/build-app.mjs && cap sync ios
+
+app-build prêt
+✔ Copying web assets from app-build to ios/App/App/public in 53.91ms
+✔ Creating capacitor.config.json in ios/App/App in 1.50ms
+✔ copy ios in 66.58ms
+✔ Updating iOS plugins in 1.12ms
+[info] All Capacitor plugins have a Package.swift file and will be included in Package.swift
+[info] Writing Package.swift
+[info] Found 2 Capacitor plugins for ios:
+       @capacitor/haptics@8.0.3
+       @capacitor/splash-screen@8.0.3
+✔ update ios in 29.17ms
+[info] Sync finished in 0.111s

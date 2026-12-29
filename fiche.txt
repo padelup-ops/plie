@@ -1,0 +1,4 @@
+BUNDLE_APP com.padelup.carrure
+ok     identifiant enregistré : com.padelup.carrure
+FICHE  ok 6852574260
+ok     achat déjà là : com.padelup.carrure.pass | NON_CONSUMABLE | état APPROVED

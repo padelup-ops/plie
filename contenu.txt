@@ -1,0 +1,10 @@
+APP App.app
+IDENTIFIANT com.padelup.carrure
+NOM Carrure
+VERSION 1.2.1 (25)
+IOS_MINIMUM 15.0
+AUTORISATIONS_DEMANDEES 0
+CONTENU anim cordova_plugins.js cordova.js css fonts icons index.html js manifest.webmanifest privacy.html 
+LANGUES Base.lproj en.lproj fr.lproj 
+TAILLE  13M
+FRAMEWORKS Capacitor.framework Cordova.framework 
