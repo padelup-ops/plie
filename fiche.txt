@@ -1,0 +1,68 @@
+ok     identifiant déjà là : com.padelup.vicefold
+ok     identifiant déjà là : com.padelup.vicefold.widget
+capacités : ['GAME_CENTER', 'ICLOUD', 'IN_APP_PURCHASE']
+ok     capacité déjà là : GAME_CENTER
+ok     capacité déjà là : ICLOUD
+APP    6838298570 com.padelup.vicefold «Vicefold: 100% Game Tracker» GtaSix
+FICHE  ok 6838298570
+ÉCHEC  testeur interne 1 (409) {
+  "errors" : [ {
+    "id" : "ee06aeeb-81b9-4e8d-b07a-cd10736e76a7",
+    "status" : "409",
+    "code" : "STATE_ERROR",
+    "title" : "The request cannot be fulfilled because of the state of another resource.",
+    "detail" : "Tester(s) cannot be assigned",
+    "meta" : {
+      "associatedErrors" : { }
+    }
+  } ]
+}
+ÉCHEC  testeur interne 2 (409) {
+  "errors" : [ {
+    "id" : "6daeaddd-23b6-42df-b5a9-f70da1cfc26d",
+    "status" : "409",
+    "code" : "STATE_ERROR",
+    "title" : "The request cannot be fulfilled because of the state of another resource.",
+    "detail" : "Tester(s) cannot be assigned",
+    "meta" : {
+      "associatedErrors" : { }
+    }
+  } ]
+}
+ok     testeur interne 3 déjà là
+ÉCHEC  testeur interne 4 (409) {
+  "errors" : [ {
+    "id" : "aa84b863-5b22-4207-91a9-1fbeb87bc6b1",
+    "status" : "409",
+    "code" : "STATE_ERROR",
+    "title" : "The request cannot be fulfilled because of the state of another resource.",
+    "detail" : "Tester(s) cannot be assigned",
+    "meta" : {
+      "associatedErrors" : { }
+    }
+  } ]
+}
+ÉCHEC  testeur interne 5 (409) {
+  "errors" : [ {
+    "id" : "8ce310b9-ba92-4b8e-a7e7-270eaa19ce4c",
+    "status" : "409",
+    "code" : "STATE_ERROR",
+    "title" : "The request cannot be fulfilled because of the state of another resource.",
+    "detail" : "Tester(s) cannot be assigned",
+    "meta" : {
+      "associatedErrors" : { }
+    }
+  } ]
+}
+ÉCHEC  testeur interne 6 (409) {
+  "errors" : [ {
+    "id" : "bd51ec2c-b8dd-4c94-8c42-b9bd823368fc",
+    "status" : "409",
+    "code" : "STATE_ERROR",
+    "title" : "The request cannot be fulfilled because of the state of another resource.",
+    "detail" : "Tester(s) cannot be assigned",
+    "meta" : {
+      "associatedErrors" : { }
+    }
+  } ]
+}

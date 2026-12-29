@@ -1,0 +1,4 @@
+2026-12-29 05:23:25.511 xcodebuild[8489:27379] [MT] IDEDistribution: -[IDEDistributionLogging _createLoggingBundleAtPath:]: Created bundle at path "/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/Vicefold_2026-12-29_05-23-25.507.xcdistributionlogs".
+Exported Vicefold to: /Users/runner/work/_temp/local
+** EXPORT SUCCEEDED **
+
