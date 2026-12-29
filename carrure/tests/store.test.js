@@ -41,7 +41,7 @@ test('iPhone Duo : annoncé sur la fiche seulement quand release.json le dit', (
 
 test('fiche : les outils ne préparent que la version de release.json', () => {
   const plan = JSON.parse(read('../store/release.json'));
-  assert.match(plan.version, /^\d+\.\d+$/);
+  assert.match(plan.version, /^\d+\.\d+(\.[1-9]\d*)?$/);   // 1.2, ou 1.2.1 pour un correctif
   // Le numéro visé est celui que porte l'app : un build d'une autre version ne serait pas choisi.
   const [, built] = read('../ios/App/App.xcodeproj/project.pbxproj').match(/MARKETING_VERSION = ([\d.]+);/);
   assert.equal(plan.version, built, 'release.json et le projet Xcode visent la même version');
@@ -62,7 +62,7 @@ test('fiche : les outils ne préparent que la version de release.json', () => {
   assert.match(create, /elif live and TARGET and version_key\(TARGET\) > max\(/);
   // Chaque mise à jour a son texte « Nouveautés », dans les deux langues.
   const listing = read('../tools/listing.py');
-  if (plan.version !== '1.0') assert.match(listing, new RegExp(`"${plan.version.replace('.', '\\.')}": \\{\\s+"fr-FR": """[^"]+""",\\s+"en-US": """`));
+  if (plan.version !== '1.0') assert.match(listing, new RegExp(`"${plan.version.replaceAll('.', '\\.')}": \\{\\s+"fr-FR": """[^"]+""",\\s+"en-US": """`));
   // Le flux s'assure de la version avant d'y déposer des captures.
   const flow = read('../../.github/workflows/carrure-release.yml');
   assert.ok(flow.indexOf('ENSURE=1 python3 carrure/tools/release.py') < flow.indexOf('python3 carrure/tools/captures.py'));

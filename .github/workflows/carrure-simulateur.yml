@@ -1,0 +1,103 @@
+# CARRURE : la vraie app sur un simulateur iPhone, et deux appuis rapides à plusieurs endroits. Rien ne doit zoomer.
+# Le même essai passe d'abord sur l'ancienne page (commit AVANT), qui a le défaut : c'est la preuve que l'essai le voit.
+# Rapport : branche ci-carrure-simulateur. Aucun compte, aucun secret.
+name: Carrure - simulateur
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "carrure/tests/simulateur/**"
+      - ".github/workflows/carrure-simulateur.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: carrure-simulateur-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gestes:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    env:
+      AVANT: 98a985430dfaa3f8049f73ec3d94c0460da7aad8
+      CI: "1"
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Choisir Xcode 27.1
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
+          sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
+          mkdir -p rapport && xcodebuild -version | tee rapport/essai.txt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: carrure/package-lock.json
+
+      - name: Préparer l'app, l'ancienne page et le projet d'essai
+        run: |
+          (cd carrure && npm ci && npm run app:build) > sync.log 2>&1 || { tail -30 sync.log; exit 1; }
+          git fetch -q --depth 1 origin "$AVANT"
+          git worktree add -q --detach "$RUNNER_TEMP/avant" "$AVANT"
+          node "$RUNNER_TEMP/avant/carrure/scripts/build-app.mjs"
+          command -v xcodegen >/dev/null || brew install xcodegen >/dev/null 2>&1 || true
+          if ! command -v xcodegen >/dev/null; then
+            curl -sSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+            unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xg"
+            export PATH="$RUNNER_TEMP/xg/xcodegen/bin:$PATH"
+          fi
+          cd carrure/tests/simulateur && xcodegen generate
+
+      - name: Démarrer un iPhone
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, re, sys
+          d = json.load(sys.stdin)['devices']
+          c = [(tuple(map(int, re.findall(r'\d+', k.split('iOS')[-1]))), x['name'], x['udid']) for k, v in d.items() if 'iOS' in k for x in v
+               if x['name'].startswith('iPhone') and 'Duo' not in x['name']]
+          print(max(c)[2] if c else '')")
+          test -n "$UDID"
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl list devices booted | tee -a rapport/essai.txt
+
+      - name: Compiler l'app et l'essai
+        run: |
+          set -o pipefail
+          (cd carrure/ios/App && xcodebuild build -project App.xcodeproj -scheme App -configuration Debug \
+            -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/app" CODE_SIGNING_ALLOWED=NO) > app.log 2>&1 || { grep error: app.log | head; exit 1; }
+          (cd carrure/tests/simulateur && xcodebuild build-for-testing -project Simulateur.xcodeproj -scheme Gestes \
+            -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/essai" CODE_SIGNING_ALLOWED=NO) > essai.log 2>&1 || { grep error: essai.log | head; exit 1; }
+          xcrun simctl bootstatus "$UDID" -b
+
+      - name: Deux appuis, avant puis après
+        run: |
+          APRES="$RUNNER_TEMP/app/Build/Products/Debug-iphonesimulator/App.app"
+          cp -R "$APRES" "$RUNNER_TEMP/Avant.app"
+          cp -R "$RUNNER_TEMP/avant/carrure/app-build/." "$RUNNER_TEMP/Avant.app/public/"
+          FAUTE=0
+          for ETAPE in avant apres; do
+            if [ $ETAPE = avant ]; then APP="$RUNNER_TEMP/Avant.app"; else APP="$APRES"; fi
+            echo "== $ETAPE : $(grep -o 'name="viewport"[^>]*' "$APP/public/index.html")" | tee -a rapport/essai.txt
+            xcrun simctl uninstall "$UDID" com.padelup.carrure || true
+            xcrun simctl install "$UDID" "$APP"
+            (cd carrure/tests/simulateur && TEST_RUNNER_ETAPE=$ETAPE xcodebuild test-without-building -project Simulateur.xcodeproj -scheme Gestes \
+              -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/essai" -resultBundlePath "$RUNNER_TEMP/$ETAPE.xcresult") > "$ETAPE.log" 2>&1 || { [ $ETAPE = apres ] && FAUTE=1; }
+            grep -E "^MESURE|error: |TEST EXECUTE (SUCCEEDED|FAILED)|Test Case.*(passed|failed)" "$ETAPE.log" | cut -c1-260 | tee -a rapport/essai.txt || true
+            mkdir -p "rapport/$ETAPE"
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$ETAPE.xcresult" --output-path "rapport/$ETAPE" || true
+          done
+          exit $FAUTE
+
+      - name: Publier le rapport
+        if: always()
+        run: |
+          cd rapport
+          git init -q && git checkout -q -b r && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "Carrure, simulateur : $GITHUB_SHA"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" r:refs/heads/ci-carrure-simulateur

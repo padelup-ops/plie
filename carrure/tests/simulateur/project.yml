@@ -1,0 +1,17 @@
+# Projet minuscule, fabriqué par XcodeGen sur le Mac de test : il pilote l'app Carrure déjà installée sur le simulateur.
+name: Simulateur
+options:
+  deploymentTarget: { iOS: "17.0" }
+targets:
+  Gestes:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [DoubleAppui.swift]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.padelup.carrure.gestes
+      GENERATE_INFOPLIST_FILE: YES
+      SWIFT_VERSION: "5.0"
+schemes:
+  Gestes:
+    build: { targets: { Gestes: [test] } }
+    test: { targets: [Gestes] }

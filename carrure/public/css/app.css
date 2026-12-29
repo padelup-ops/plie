@@ -98,7 +98,12 @@
 .tone-green { --tone: var(--plate-green); --on-tone: var(--on-color); }
 .tone-accent { --tone: var(--accent); --on-tone: var(--accent-ink); }
 
-* { box-sizing: border-box; }
+/* Deux appuis rapides sont deux appuis, jamais un zoom. Posé sur chaque élément : dans WebKit, une zone qui défile
+   ne reprend pas le réglage de son parent. */
+* { box-sizing: border-box; touch-action: manipulation; }
+/* Dans l'app iPhone (scripts/build-app.mjs pose data-app), un double appui ne sélectionne pas un mot non plus. */
+:root[data-app] body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+:root[data-app] :is(input, textarea) { -webkit-user-select: text; user-select: text; }
 html, body { height: 100%; margin: 0; }
 body {
   background: var(--bg);
@@ -475,7 +480,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 32px; }
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--muted); min-width: 0; }
 .field.wide { grid-column: 1 / -1; }
 .field input, textarea { background: var(--surface); border: 1.5px solid var(--edge); border-radius: var(--radius); padding: 0 12px; min-height: 46px; font-size: 16px; color: var(--ink); width: 100%; font-weight: 500; }
-textarea { padding: 10px 12px; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
+textarea { padding: 10px 12px; font: 16px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
 
 /* Exercices */
 .search { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; color: var(--muted); }

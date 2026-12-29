@@ -122,12 +122,20 @@ test('dossier embarqué : repère posé une fois avant le script de l\'app, pas 
   assert.equal(config.webDir, 'app-build');
 });
 
+test('dossier embarqué : l\'app ne se zoome pas, ni d\'un double appui ni en touchant un champ', () => {
+  const html = read('app-build/index.html'), site = read('public/index.html');
+  assert.match(html, /<meta name="viewport" content="[^"]*maximum-scale=1, user-scalable=no"/);
+  assert.match(html, /<html data-app\b/);
+  assert.ok(!/user-scalable|maximum-scale|data-app/.test(site), 'sur le site, le zoom à deux doigts reste possible');
+  assert.match(read('public/css/app.css'), /\n\* \{[^}]*touch-action: manipulation/);
+});
+
 test('version : le projet Xcode, la page des réglages et package.json disent la même', () => {
   const versions = [...read('ios/App/App.xcodeproj/project.pbxproj').matchAll(/MARKETING_VERSION = ([\d.]+);/g)].map(m => m[1]);
   assert.equal(versions.length, 2);
   assert.equal(new Set(versions).size, 1, 'Debug et Release');
-  assert.match(read('public/js/ui/settings.js'), new RegExp(`settings\\.about', \\{ v: '${versions[0].replace('.', '\\.')}' \\}`));
-  assert.ok(JSON.parse(read('package.json')).version.startsWith(versions[0] + '.'));
+  assert.match(read('public/js/ui/settings.js'), new RegExp(`settings\\.about', \\{ v: '${versions[0].replaceAll('.', '\\.')}' \\}`));
+  assert.equal(JSON.parse(read('package.json')).version, versions[0].split('.').length === 3 ? versions[0] : versions[0] + '.0');
 });
 
 test('langues : un dossier par langue de l\'app, embarqué par le projet (c\'est ce que lit l\'App Store)', () => {

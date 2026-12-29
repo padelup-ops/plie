@@ -72,15 +72,36 @@
         <div class="poster-text"><p class="num">02</p><h3 data-en="Every set, guided">Chaque série guidée</h3><p data-en="The load to aim for, based on last time. A rest timer that starts by itself. The plates to put on the bar.">La charge à viser, d'après ta dernière séance. Un chrono de repos qui part tout seul. Les disques à mettre sur la barre.</p></div>
         <div class="phone"><img loading="lazy" src="img/workout.webp" width="720" height="1558" alt="Une séance en cours : développé couché, trois séries validées, chrono de repos" data-en-alt="A workout in progress: bench press, three sets done, rest timer running"></div>
       </article>
+      <article class="poster wide tone-ink">
+        <div class="poster-text"><p class="num">03</p><h3 data-en="Your set, full screen">Ta série, en plein écran</h3><p data-en="Load the bar with one swipe, then put the phone down. The app counts at the pace you choose, or each time you tap, and the colour rises until the last rep. A new record fills the screen.">Charge la barre d'un geste, puis pose le téléphone. L'app compte au rythme que tu choisis, ou à chaque appui, et la couleur monte jusqu'à la dernière répétition. Un record remplit l'écran.</p></div>
+        <div class="phone"><img loading="lazy" src="img/live-load.webp" width="720" height="1558" alt="Le réglage de la charge : 77,5 kilos, avec les disques à mettre sur la barre" data-en-alt="Choosing the load: 77.5 kilos, with the plates to put on the bar"></div>
+        <div class="phone"><img loading="lazy" src="img/live.webp" width="720" height="1558" alt="La série en cours : quatrième répétition, encore deux" data-en-alt="The set in progress: fourth rep, two to go"></div>
+      </article>
       <article class="poster tone-yellow">
-        <div class="poster-text"><p class="num">03</p><h3 data-en="All your progress">Tout ton suivi</h3><p data-en="Your full history with no limit, a chart per exercise, your records, your body weight. Nothing here is locked.">Tout ton historique, sans limite, une courbe par exercice, tes records, ton poids. Rien de tout ça n'est verrouillé.</p></div>
+        <div class="poster-text"><p class="num">04</p><h3 data-en="All your progress">Tout ton suivi</h3><p data-en="Your full history with no limit, a chart per exercise, your records, your body weight. Nothing here is locked.">Tout ton historique, sans limite, une courbe par exercice, tes records, ton poids. Rien de tout ça n'est verrouillé.</p></div>
         <div class="phone"><img loading="lazy" src="img/progress.webp" width="720" height="1558" alt="L'écran Progrès : 32 séances, 8 semaines d'affilée, records par exercice" data-en-alt="The Progress screen: 32 workouts, 8 weeks in a row, records per exercise"></div>
       </article>
       <article class="poster tone-green">
-        <div class="poster-text"><p class="num">04</p><h3 data-en="Your body gets a say">Ton corps a son mot à dire</h3><p data-en="A map of which muscles are ready and which are still recovering. A lighter session on rough days. Your nutrition targets and a week of menus.">La carte des muscles prêts et de ceux qui récupèrent. Une séance allégée les jours sans. Tes besoins en calories et une semaine de menus.</p></div>
+        <div class="poster-text"><p class="num">05</p><h3 data-en="Your body gets a say">Ton corps a son mot à dire</h3><p data-en="A map of which muscles are ready and which are still recovering. A lighter session on rough days. Your nutrition targets and a week of menus.">La carte des muscles prêts et de ceux qui récupèrent. Une séance allégée les jours sans. Tes besoins en calories et une semaine de menus.</p></div>
         <div class="phone"><img loading="lazy" src="img/recovery.webp" width="720" height="1558" alt="La carte de récupération : les muscles prêts en vert, ceux qui récupèrent en jaune et rouge" data-en-alt="The recovery map: ready muscles in green, recovering ones in yellow and red"></div>
       </article>
     </div>
+  </section>
+
+  <!-- Les gestes : les dessins de l'app, joués en direct (site.js). -->
+  <section id="gestes" class="block">
+    <h2 class="title"><span data-en="See the movement">Le geste, sous tes yeux</span></h2>
+    <p class="intro" data-en="All 153 exercises have their drawing, with the working muscles in colour, and it works offline. The ones in your program are animated for free. The optional Pass animates the whole catalogue.">Les 153 exercices ont leur dessin, avec les muscles qui travaillent en couleur, même sans réseau. Ceux de ton programme s'animent gratuitement. Le Pass, facultatif, anime tout le catalogue.</p>
+    <ul class="moves">
+      <li class="on-yellow"><canvas data-move="back_squat" aria-hidden="true"></canvas><span data-en="Back squat">Squat à la barre</span></li>
+      <li class="on-blue"><canvas data-move="bench_press" aria-hidden="true"></canvas><span data-en="Bench press">Développé couché</span></li>
+      <li class="on-paper"><canvas data-move="pull_up" aria-hidden="true"></canvas><span data-en="Pull-ups">Tractions</span></li>
+      <li class="on-red"><canvas data-move="deadlift" aria-hidden="true"></canvas><span data-en="Deadlift">Soulevé de terre</span></li>
+      <li class="on-green"><canvas data-move="push_up" aria-hidden="true"></canvas><span data-en="Push-ups">Pompes</span></li>
+      <li class="on-paper"><canvas data-move="kettlebell_swing" aria-hidden="true"></canvas><span data-en="Kettlebell swing">Swing au kettlebell</span></li>
+      <li class="on-red"><canvas data-move="overhead_press" aria-hidden="true"></canvas><span data-en="Overhead press">Développé militaire</span></li>
+      <li class="on-yellow"><canvas data-move="pistol_squat" aria-hidden="true"></canvas><span data-en="Pistol squat">Pistol squat</span></li>
+    </ul>
   </section>
 
   <!-- Le film. -->

@@ -13,14 +13,15 @@ mkdir -p assets/anim && cp ../public/anim/*.bin assets/anim/
 # Un samedi : les 32 séances de l'historique sont faites.
 [ "${SKIP_CAPTURE:-}" = 1 ] || CLOCK=2026-12-26T10:00 node capture.mjs
 rm -f out/picture.mp4 out/carrure-film.mp4 out/carrure-film-720.mp4 out/poster.jpg
-# Trois tiers en même temps, puis bout à bout.
+# Trois tiers en même temps, puis bout à bout. Un dossier neuf à chaque passage : l'outil n'écrit jamais sur un fichier existant.
+run=$(mktemp -d out/run-XXXXXX)
 parts=()
 for i in 0 1 2; do
-  "$PYTHON" "$CINETIC/canvas_movie.py" index.html --movie "out/picture-$i.mp4" --range $((i * 800)) $((i * 800 + 800)) --samples 3 --threads 1 > "out/picture-$i.log" 2>&1 & parts+=($!)
+  "$PYTHON" "$CINETIC/canvas_movie.py" index.html --movie "$run/picture-$i.mp4" --range $((i * 800)) $((i * 800 + 800)) --samples 3 --threads 1 > "$run/picture-$i.log" 2>&1 & parts+=($!)
 done
 for p in "${parts[@]}"; do wait "$p"; done
-printf "file 'picture-%s.mp4'\n" 0 1 2 > out/picture.txt
-ffmpeg -v error -y -f concat -i out/picture.txt -c copy out/picture.mp4
+printf "file 'picture-%s.mp4'\n" 0 1 2 > "$run/picture.txt"
+ffmpeg -v error -y -f concat -i "$run/picture.txt" -c copy out/picture.mp4
 "$PYTHON" sound.py "$CINETIC" out/picture.mp4 out/carrure-film.mp4
 "$PYTHON" "$CINETIC/review.py" out/carrure-film.mp4 --web --size 1920x1080 --fps 60 --seconds 40 --max-peak -1 --launch --edit edit.json --cues cues.json --out out/review > out/review.txt
 # Une version légère pour le site, et son image d'attente.
