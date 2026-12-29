@@ -48,7 +48,14 @@ struct RootView: View {
         .statusBarHidden(hideStatusBar)
         .tint(Theme.accent)
         .id(ui.lookToken)
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in ui.finishNow() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
+            ui.finishNow()
+            store.flush()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in ui.wake(store) }
+        // Un tag disparu ne doit plus filtrer : sinon toutes les listes seraient vides, sans rien qui l'explique.
+        .onChange(of: store.tags.map(\.id)) { _, known in ui.tagFilter.formIntersection(known) }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in ui.wake(store) }
     }
 
     static func measure(_ geo: GeometryProxy) -> ScreenInfo {
@@ -66,7 +73,8 @@ struct RootView: View {
         info.duo = ScreenInfo.looksLikeDuo(CGSize(width: geo.size.width, height: info.windowHeight))
         info.camera = Duo.camera(geo)
         // iPhone Duo fermé, tenu droit : si le système ne dit rien, l'appareil photo est dans le coin en haut à droite.
-        if info.duo, !info.wide, info.camera == nil, geo.size.height > geo.size.width {
+        // Ouvert et tourné (669 points de large), rien ne mord sur l'écran.
+        if info.duo, info.camera == nil, geo.size.width < 560, info.windowHeight > geo.size.width {
             info.camera = CGRect(x: geo.size.width - 64, y: 28, width: 38, height: 38)
         }
         return info
@@ -105,7 +113,7 @@ struct Pages: View {
             // Le détail ouvert : dans le volet de droite, ou par-dessus la page. C'est la même vue dans les deux cas,
             // pour que plier le téléphone n'efface pas ce que l'on est en train d'écrire.
             if let draft = ui.draft {
-                EditorView(draft: draft, isNew: ui.draftIsNew)
+                EditorView(draft: ui.working ?? draft, isNew: ui.draftIsNew)
                     .id(ui.draftToken)
                     .background(Theme.group.padTarget(tap: {}))
                     .environment(\.padLayer, wide ? 0 : 10)
@@ -127,11 +135,13 @@ struct Aside: View {
     @Environment(\.screen) private var screen
 
     var body: some View {
-        HStack(spacing: 0) {
+        HStack(alignment: .top, spacing: 0) {
             Rectangle().fill(Theme.line).frame(width: 1)
             DetailPane().frame(width: right)
-            Rail().frame(width: screen.railWidth)
+            // Le clavier passe devant la colonne ; elle ne se tasse pas au-dessus de lui.
+            Rail().frame(width: screen.railWidth, height: screen.windowHeight, alignment: .top)
         }
+        .frame(height: screen.size.height, alignment: .top)
         // Si le système tarde à retirer cette partie quand on referme, elle est déjà hors de l'écran.
         .offset(x: screen.wide ? left : 10_000)
     }

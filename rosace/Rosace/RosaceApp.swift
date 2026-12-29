@@ -21,6 +21,10 @@ enum Launch {
     /// Capture d'écran demandée au lancement (`-shot nom`) : exemples chargés, date figée, rien n'est enregistré.
     static let shot: String? = argument("-shot")
 
+    /// Essai automatique (`-essai nom`) : mêmes exemples et même date, mais l'appli se comporte comme en vrai (clavier,
+    /// demandes du système).
+    static let trial: String? = argument("-essai")
+
     /// `-shot intro-2-230` : la présentation arrêtée dans la scène 2, à 2,30 s. `-shot intro-film` : elle se déroule seule.
     static let introPose: (scene: Int, time: Double)? = {
         let parts = (shot ?? "").split(separator: "+").first.map { $0.split(separator: "-") } ?? []
@@ -36,7 +40,7 @@ enum Launch {
     }
 
     static func start() {
-        if let shot {
+        if let shot = shot ?? trial {
             store.persists = false
             Notify.enabled = false
             store.applySettings()
@@ -44,7 +48,7 @@ enum Launch {
             store.loadSamples()
             ui.anchor = Cal.today
             configure(shot)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) { writeAreas(shot) }
+            if trial == nil { DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) { writeAreas(shot) } }
         } else {
             store.load()
             store.onChange = { Notify.sync(store.items) }

@@ -51,6 +51,7 @@ struct PopupLayer: View {
         case .monthPicker: MonthPickerPopup()
         case .datePad: DatePadPopup()
         case .birthdays: BirthdaysPopup()
+        case .unsaved: UnsavedPopup()
         case .day(let day): DayPopup(day: day)
         }
     }
@@ -174,6 +175,7 @@ struct TagManagerPopup: View {
                                     armed = nil
                                 } else {
                                     armed = tag.id
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 4) { if armed == tag.id { armed = nil } }
                                 }
                             }) {
                                 Text(armed == tag.id ? L("Supprimer ?") : L("Supprimer"))
@@ -322,8 +324,7 @@ struct DatePadPopup: View {
                     ui.popup = nil
                     ui.jump(to: target)
                     if screen.wide {
-                        ui.paneDay = target
-                        ui.draft = nil
+                        ui.showDay(target)
                     } else if ui.calMode == .month {
                         ui.popup = .day(target)
                     }
@@ -421,7 +422,7 @@ struct BirthdaysPopup: View {
                                   text: L("Un rendez-vous qui revient chaque année peut être marqué comme anniversaire."))
                     }
                     ForEach(list, id: \.item.id) { entry in
-                        Tap({ ui.open(entry.item) }) {
+                        Tap({ ui.open(entry.item, day: entry.next) }) {
                             HStack(spacing: 10) {
                                 Text(entry.item.emoji.isEmpty ? "🎂" : entry.item.emoji).font(.system(size: 20)).frame(width: 30)
                                 VStack(alignment: .leading, spacing: 1) {
@@ -462,10 +463,42 @@ struct BirthdaysPopup: View {
         item.birthday = true
         item.emoji = "🎂"
         item.reminder = 24 * 60
-        ui.draft = item
-        ui.draftIsNew = true
-        ui.draftToken += 1
-        ui.popup = nil
+        ui.present(item, isNew: true)
+    }
+}
+
+// MARK: - Quitter un détail modifié
+
+struct UnsavedPopup: View {
+    @Environment(UI.self) private var ui
+
+    var body: some View {
+        VStack(spacing: 0) {
+            PopupTitle(text: L("Garder vos changements ?"))
+            VStack(spacing: 8) {
+                Text(L("Ce que vous venez d’écrire n’est pas encore enregistré."))
+                    .font(Theme.font(13.5))
+                    .foregroundStyle(Theme.ink2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.bottom, 6)
+                button(L("Enregistrer"), Color.white, Theme.accent) { ui.saveAndLeave() }
+                button(L("Ne pas garder"), Theme.red, Theme.red.opacity(0.12)) { ui.dropAndLeave() }
+                button(L("Continuer à modifier"), Theme.accent, Theme.accentSoft) { ui.popup = nil }
+            }
+            .padding(.horizontal, 18)
+            .padding(.bottom, 16)
+        }
+    }
+
+    private func button(_ text: String, _ ink: Color, _ fill: Color, _ action: @escaping () -> Void) -> some View {
+        Tap(action) {
+            Text(text)
+                .font(Theme.font(15, .bold))
+                .foregroundStyle(ink)
+                .frame(maxWidth: .infinity)
+                .frame(height: 46)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(fill))
+        }
     }
 }
 

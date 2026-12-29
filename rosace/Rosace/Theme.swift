@@ -107,7 +107,7 @@ struct ScreenInfo: Equatable {
     var headerTop: CGFloat {
         if wide { return duo ? 20 : max(top, 14) }
         if let c = cornerCamera { return max(8, c.midY - 22) }
-        return top + 2
+        return max(top + 2, duo ? 18 : 0)          // sous la petite heure du coin
     }
 
     /// Place à laisser à droite de cette première rangée.
@@ -120,7 +120,7 @@ struct ScreenInfo: Equatable {
 
     /// Le centre du bouton rond : dans le coin du pouce, ou au pied de la colonne de navigation.
     func fabCenter(left: Bool) -> CGPoint {
-        if wide { return CGPoint(x: size.width - railWidth / 2, y: size.height - max(bottom - 8, 18) - 25) }
+        if wide { return CGPoint(x: size.width - railWidth / 2, y: max(size.height, windowHeight) - max(bottom - 8, 18) - 25) }
         return CGPoint(x: left ? 34 : size.width - 34, y: size.height - max(bottom, 16) - 25)
     }
 
@@ -233,7 +233,7 @@ struct Segmented<T: Hashable>: View {
                         .minimumScaleFactor(0.75)
                         .font(Theme.font(13.5, on ? .semibold : .regular))
                         .foregroundStyle(on ? Theme.ink : Theme.ink2)
-                        .padding(.horizontal, 11)
+                        .padding(.horizontal, stretch ? 3 : 11)
                         .frame(maxWidth: stretch ? .infinity : nil)
                         .frame(height: 27)
                         .background {

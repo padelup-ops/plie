@@ -26,7 +26,9 @@ struct InputScreen: View {
                     TextField(L("Dentiste demain 15h… ou un mot à chercher"), text: $text, axis: .vertical)
                         .font(Theme.font(16))
                         .lineLimit(1...4)
+                        .submitLabel(.done)
                         .focused($focused)
+                        .padTarget(tap: { focused = true })
                         .padding(.vertical, 12)
                     if !text.isEmpty {
                         Tap({ text = "" }) {
@@ -80,6 +82,12 @@ struct InputScreen: View {
         }
         .onAppear { if Launch.shot == nil { focused = true } }
         .onChange(of: ui.inputToken) { _, _ in focused = true }
+        .onChange(of: text) { _, new in
+            // La touche « retour » ferme le clavier.
+            guard new.contains(where: \.isNewline) else { return }
+            text = new.split(whereSeparator: \.isNewline).joined(separator: " ")
+            focused = false
+        }
     }
 
     private var examples: some View {
@@ -125,7 +133,7 @@ struct InputScreen: View {
         store.upsert(item)
         Haptic.done()
         text = ""
-        let when = Draft.when(parsed)
+        let when = kind == .memo ? "" : Draft.when(parsed)
         ui.say(kind == nil ? L("Ajouté à la boîte") : (when.isEmpty ? L("Ajouté") : L("Ajouté") + " · " + when))
     }
 }
@@ -134,6 +142,7 @@ struct InputScreen: View {
 struct SearchRow: View {
     let item: Item
     @Environment(UI.self) private var ui
+    @Environment(Store.self) private var store
 
     var body: some View {
         Tap({ ui.open(item) }) {
@@ -146,9 +155,9 @@ struct SearchRow: View {
                     Text(ItemText.title(item))
                         .font(Theme.font(15, .semibold))
                         .foregroundStyle(Theme.ink)
-                        .strikethrough(item.done)
+                        .strikethrough(store.finished(item))
                         .lineLimit(1)
-                    if let start = item.start {
+                    if let start = store.due(item) ?? item.start {
                         Text(item.allDay ? Fmt.day(start) : Fmt.day(start) + " " + Fmt.time(start))
                             .font(Theme.font(12))
                             .foregroundStyle(Theme.ink2)
@@ -232,6 +241,7 @@ struct ScanScreen: View {
     @Environment(Store.self) private var store
     @Environment(\.screen) private var screen
     @State private var picked: PhotosPickerItem?
+    @State private var choosing = false
     @State private var camera = false
     @State private var busy = false
 
@@ -253,7 +263,7 @@ struct ScanScreen: View {
                     }) {
                         tile("doc.viewfinder", L("Scanner un document"), L("Avec l’appareil photo"), filled: true)
                     }
-                    PhotosPicker(selection: $picked, matching: .images) {
+                    Tap({ choosing = true }) {
                         tile("photo.on.rectangle", L("Choisir une image"), L("Capture d’écran, photo d’un billet"), filled: false)
                     }
                     if busy {
@@ -271,6 +281,7 @@ struct ScanScreen: View {
                 .padding(.top, 2)
             }
         }
+        .photosPicker(isPresented: $choosing, selection: $picked, matching: .images)
         .fullScreenCover(isPresented: $camera) {
             DocumentCamera { images in
                 camera = false
@@ -330,9 +341,7 @@ struct ScanScreen: View {
                 Draft.apply(when, kind: parsed.day != nil || parsed.start != nil ? .event : .memo, to: &item)
                 item.note = String(text.prefix(1500))
                 item.images = names
-                ui.draft = item
-                ui.draftIsNew = true
-                ui.draftToken += 1
+                ui.present(item, isNew: true)
             }
         }
     }

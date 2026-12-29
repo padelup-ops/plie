@@ -44,16 +44,22 @@ struct Flow: Layout {
 /// Une heure qu'on avance ou recule de cinq minutes.
 struct MinuteStepper: View {
     let minutes: Int
+    let open: Bool
+    /// Toucher l'heure elle-même : la choisir d'un coup.
+    let touch: () -> Void
     let change: (Int) -> Void
 
     var body: some View {
         HStack(spacing: 4) {
             button("minus", L("Plus tôt")) { change(max(0, minutes - 5)) }
-            Text(Fmt.looseTime(minutes))
-                .font(Theme.font(16, .semibold))
-                .monospacedDigit()
-                .foregroundStyle(Theme.ink)
-                .frame(minWidth: 56)
+            Tap(touch) {
+                Text(Fmt.looseTime(minutes))
+                    .font(Theme.font(16, .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(open ? Theme.accent : Theme.ink)
+                    .frame(minWidth: 56)
+                    .frame(height: 40)
+            }
             button("plus", L("Plus tard")) { change(min(24 * 60 - 5, minutes + 5)) }
         }
     }
@@ -85,6 +91,7 @@ struct EditorView: View {
     @State private var found: [FoundPlace] = []
     @State private var searching = false
     @State private var confirmDelete = false
+    @State private var choosing = false
     @State private var photos: [PhotosPickerItem] = []
     @FocusState private var focus: Field?
 
@@ -92,7 +99,7 @@ struct EditorView: View {
     @Environment(Store.self) private var store
     @Environment(\.screen) private var screen
 
-    enum Panel { case kind, tags, emoji, repeatRule, reminder }
+    enum Panel { case kind, tags, emoji, startDay, startTime, endDay, endTime, repeatRule, until, reminder, depart, arrive }
     enum Field { case title, place, tag, line, link, amount, note }
 
     static let emojis = ["🎂", "🎉", "🎁", "🏥", "💉", "🦷", "🏫", "✏️", "📚", "⚽️", "🏊", "🎹", "🛒", "🍽", "☕️", "✈️",
@@ -106,28 +113,64 @@ struct EditorView: View {
     var body: some View {
         VStack(spacing: 0) {
             bar
-            Scroller(bottom: screen.bottomPad + 28) {
-                VStack(alignment: .leading, spacing: 16) {
-                    mainCard
-                    if let link = item.phone { phoneNote(link) }
-                    if item.kind != .memo { dateSection }
-                    if item.kind == .event { travelSection }
-                    if item.kind == .event || item.kind == .todo { belongingsSection }
-                    if item.kind == .deadline { amountSection }
-                    linkSection
-                    imagesSection
-                    noteSection
-                    if !isNew { actionsSection }
+            ScrollViewReader { proxy in
+                Scroller(bottom: screen.bottomPad + 28) {
+                    VStack(alignment: .leading, spacing: 16) {
+                        mainCard
+                        if let link = item.phone { phoneNote(link) }
+                        if item.kind != .memo { dateSection }
+                        if item.kind == .event { travelSection }
+                        if item.kind == .event || item.kind == .todo { belongingsSection }
+                        if item.kind == .deadline { amountSection }
+                        linkSection
+                        imagesSection
+                        noteSection
+                        if !isNew { actionsSection }
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.top, 14)
                 }
-                .padding(.horizontal, 14)
-                .padding(.top, 14)
+                .scrollDismissesKeyboard(.interactively)
+                // Un calendrier qui se déplie sous le bas de l'écran : on fait défiler juste ce qu'il faut pour le voir.
+                .onChange(of: panel) { _, now in
+                    guard now != nil else { return }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+                        withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(EditorView.panelEnd) }
+                    }
+                }
             }
-            .scrollDismissesKeyboard(.interactively)
         }
         .onAppear {
-            if isNew && Launch.shot == nil { focus = .title }
+            if isNew && Launch.shot == nil && item.title.isEmpty { focus = .title }
         }
         .onChange(of: photos) { _, picked in importPhotos(picked) }
+        .onChange(of: item) { _, new in if ui.draft?.id == new.id { ui.working = new } }
+        .onChange(of: item.title) { _, new in
+            // La touche « retour » ferme le clavier : un titre tient en un paragraphe.
+            guard new.contains(where: \.isNewline) else { return }
+            item.title = new.split(whereSeparator: \.isNewline).joined(separator: " ")
+            focus = nil
+        }
+        .onChange(of: ui.saveToken) { _, _ in if save() { ui.left() } }
+        .photosPicker(isPresented: $choosing, selection: $photos, maxSelectionCount: 6, matching: .images)
+    }
+
+    private static let panelEnd = "bas du volet"
+
+    /// Ce qui se déplie sous une ligne. Son bas porte une marque, un peu plus bas que lui, que l'on amène à l'écran.
+    private func fold<Content: View>(_ content: Content) -> some View {
+        let margin = screen.bottomPad + 6
+        return content
+            .padding(.bottom, 12)
+            .overlay(alignment: .bottom) {
+                Color.clear.frame(width: 1, height: margin).id(EditorView.panelEnd).padding(.bottom, -margin)
+            }
+            .transition(.opacity)
+    }
+
+    /// Un champ : le doigt y met le curseur, le pointeur du pavé virtuel aussi.
+    private func field<Content: View>(_ target: Field, _ content: Content) -> some View {
+        content.focused($focus, equals: target).padTarget(tap: { focus = target })
     }
 
     // MARK: Barre du haut
@@ -138,14 +181,14 @@ struct EditorView: View {
                 .font(Theme.font(16, .bold))
                 .foregroundStyle(Theme.ink)
             HStack {
-                Tap({ cancel() }) {
+                Tap({ focus = nil; ui.leave() }) {
                     Text(L("Annuler"))
                         .font(Theme.font(16))
                         .foregroundStyle(Theme.accent)
                         .frame(height: 44)
                 }
                 Spacer()
-                Tap({ save() }) {
+                Tap({ _ = save() }) {
                     Text(L("Enregistrer"))
                         .font(Theme.font(16, .bold))
                         .foregroundStyle(Theme.accent)
@@ -209,10 +252,10 @@ struct EditorView: View {
         VStack(alignment: .leading, spacing: 0) {
             kindRow
             if panel == .kind { kindChooser }
-            if panel == .tags { tagChooser }
+            if panel == .tags { fold(tagChooser) }
             divider
             titleRow
-            if panel == .emoji { emojiChooser }
+            if panel == .emoji { fold(emojiChooser) }
             if !item.tagIDs.isEmpty {
                 divider
                 tagChips
@@ -264,7 +307,7 @@ struct EditorView: View {
         switch kind {
         case .event:
             if item.start == nil {
-                item.start = Cal.addMinutes(Cal.today, 9 * 60)
+                item.start = Cal.nextHour()
                 item.allDay = false
             }
             if item.end == nil, !item.allDay, let start = item.start { item.end = Cal.addMinutes(start, 60) }
@@ -294,11 +337,10 @@ struct EditorView: View {
                 }
             }
             HStack(spacing: 8) {
-                TextField(L("Nouveau tag"), text: $newTag)
+                field(.tag, TextField(L("Nouveau tag"), text: $newTag)
                     .font(Theme.font(14))
-                    .focused($focus, equals: .tag)
                     .submitLabel(.done)
-                    .onSubmit { addTag() }
+                    .onSubmit { addTag() })
                 Tap({ addTag() }) {
                     Image(systemName: "plus.circle.fill").font(.system(size: 22)).foregroundStyle(Theme.accent)
                 }
@@ -308,7 +350,6 @@ struct EditorView: View {
             .frame(height: 38)
             .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.group))
         }
-        .padding(.bottom, 12)
     }
 
     private func toggleTag(_ id: UUID) {
@@ -337,11 +378,11 @@ struct EditorView: View {
                 .frame(width: 36, height: 36)
             }
             .accessibilityLabel(L("Choisir un emoji"))
-            TextField(L("Titre"), text: $item.title, axis: .vertical)
+            field(.title, TextField(L("Titre"), text: $item.title, axis: .vertical)
                 .font(Theme.font(17, .semibold))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(1...3)
-                .focused($focus, equals: .title)
+                .submitLabel(.done))
         }
         .padding(.vertical, 12)
     }
@@ -364,7 +405,6 @@ struct EditorView: View {
                 }
             }
         }
-        .padding(.bottom, 12)
     }
 
     private var tagChips: some View {
@@ -388,6 +428,7 @@ struct EditorView: View {
 
     private var placeName: Binding<String> {
         Binding(get: { item.place?.name ?? "" }, set: { text in
+            if text != item.place?.name { found = [] }
             if text.isEmpty {
                 item.place = nil
                 item.arrivalAlert = false
@@ -404,12 +445,11 @@ struct EditorView: View {
             Image(systemName: "mappin.circle.fill")
                 .font(.system(size: 20))
                 .foregroundStyle(item.place == nil ? Theme.ink3 : Theme.accent)
-            TextField(L("Lieu"), text: placeName)
+            field(.place, TextField(L("Lieu"), text: placeName)
                 .font(Theme.font(15.5))
                 .foregroundStyle(Theme.ink)
-                .focused($focus, equals: .place)
                 .submitLabel(.search)
-                .onSubmit { searchPlaces() }
+                .onSubmit { searchPlaces() })
             if item.place != nil {
                 Tap({ External.route(item) }) {
                     Image(systemName: "map").font(.system(size: 14)).foregroundStyle(Theme.ink3).frame(width: 30, height: 44)
@@ -502,8 +542,8 @@ struct EditorView: View {
                 }
                 item.arrivalAlert.toggle()
                 if item.arrivalAlert {
-                    Notify.ask()
-                    Notify.askLocation()
+                    askReminders()
+                    if !Notify.askLocation() { ui.say(L("Position refusée : à autoriser dans l’app Réglages")) }
                 }
             }
         }
@@ -512,19 +552,56 @@ struct EditorView: View {
 
     // MARK: Date et heure
 
-    private var startBinding: Binding<Date> {
-        Binding(get: { item.start ?? Cal.today }, set: { new in
-            let old = item.start ?? new
-            item.start = new
-            // La fin suit le début : la durée ne change pas.
-            if let end = item.end { item.end = end.addingTimeInterval(new.timeIntervalSince(old)) }
-        })
+    /// Change le début. La fin suit, et le trajet aussi : les durées ne changent pas.
+    private func setStart(_ new: Date) {
+        let old = item.start ?? new
+        item.start = new
+        if let end = item.end {
+            item.end = item.allDay ? Cal.addDays(Cal.startOfDay(end), Cal.daysBetween(old, new)) : end.addingTimeInterval(new.timeIntervalSince(old))
+        }
+        let shift = Cal.minutes(new) - Cal.minutes(old)
+        if shift != 0, !item.allDay, var travel = item.travel {
+            travel.depart = min(24 * 60 - 1, max(0, travel.depart + shift))
+            travel.arrive = min(24 * 60 - 1, max(0, travel.arrive + shift))
+            item.travel = travel
+        }
+        if let until = item.repeatUntil, until < Cal.startOfDay(new) { item.repeatUntil = nil }
     }
 
-    private var endBinding: Binding<Date> {
-        Binding(get: { item.end ?? item.start ?? Cal.today }, set: { new in
-            item.end = max(new, item.start ?? new)
-        })
+    private func setStartDay(_ day: Date) {
+        setStart(item.allDay ? Cal.startOfDay(day) : Cal.at(day, Cal.minutes(item.start ?? day)))
+        close()
+    }
+
+    private func setStartTime(_ minutes: Int) {
+        setStart(Cal.at(item.start ?? Cal.today, minutes))
+    }
+
+    private var end: Date { item.end ?? item.start ?? Cal.today }
+
+    private func setEndDay(_ day: Date) {
+        let start = item.start ?? day
+        if item.allDay {
+            item.end = max(Cal.startOfDay(day), Cal.startOfDay(start))
+        } else {
+            let new = Cal.at(day, Cal.minutes(end))
+            item.end = new > start ? new : Cal.addMinutes(start, 60)
+        }
+        close()
+    }
+
+    /// Une fin avant le début, c'est le lendemain : de 22 h à 1 h.
+    private func setEndTime(_ minutes: Int) {
+        guard let start = item.start else { return }
+        var day = Cal.startOfDay(end)
+        let first = Cal.startOfDay(start)
+        if day == Cal.addDays(first, 1), Cal.minutes(end) <= Cal.minutes(start) { day = first }
+        let new = Cal.at(day, minutes)
+        item.end = new > start ? new : Cal.at(Cal.addDays(first, 1), minutes)
+    }
+
+    private func close() {
+        withAnimation(.easeOut(duration: 0.15)) { panel = nil }
     }
 
     private var dateSection: some View {
@@ -547,25 +624,31 @@ struct EditorView: View {
     }
 
     @ViewBuilder private var dateRows: some View {
-        let parts: DatePickerComponents = item.allDay ? [.date] : [.date, .hourAndMinute]
-        row(item.kind == .event ? L("Début") : L("Date")) {
-            DatePicker("", selection: startBinding, displayedComponents: parts)
-                .labelsHidden()
-                .environment(\.locale, Lang.current.locale)
-                .environment(\.calendar, Cal.calendar)
-        }
+        let start = item.start ?? Cal.today
+        whenRow(item.kind == .event ? L("Début") : L("Date"), start, day: .startDay, time: .startTime)
+        if panel == .startDay { fold(DayPicker(selected: start) { setStartDay($0) }) }
+        if panel == .startTime { fold(TimePicker(minutes: Cal.minutes(start), pick: { setStartTime($0) }, done: close)) }
         if item.kind == .event {
             divider
-            row(L("Fin")) {
-                DatePicker("", selection: endBinding, in: (item.start ?? Cal.today)..., displayedComponents: parts)
-                    .labelsHidden()
-                    .environment(\.locale, Lang.current.locale)
-                    .environment(\.calendar, Cal.calendar)
-            }
+            whenRow(L("Fin"), end, day: .endDay, time: .endTime)
+            if panel == .endDay { fold(DayPicker(selected: end, from: start) { setEndDay($0) }) }
+            if panel == .endTime { fold(TimePicker(minutes: Cal.minutes(end), pick: { setEndTime($0) }, done: close)) }
         }
         if item.kind != .deadline {
             divider
             row(L("Toute la journée")) { Switch(on: item.allDay) { toggleAllDay() } }
+        }
+    }
+
+    /// « Début    lun. 4 janv. 2027  15:00 » : le jour et l'heure se touchent chacun.
+    private func whenRow(_ label: String, _ date: Date, day: Panel, time: Panel) -> some View {
+        row(label) {
+            HStack(spacing: 6) {
+                WhenPill(text: Fmt.dayShort(date), label: label, open: panel == day) { toggle(day) }
+                if !item.allDay {
+                    WhenPill(text: Fmt.time(date), label: label, open: panel == time) { toggle(time) }.layoutPriority(1)
+                }
+            }
         }
     }
 
@@ -577,6 +660,31 @@ struct EditorView: View {
                 if rule != .yearly { item.birthday = false }
             }
         }
+        if item.repeatRule != .none {
+            divider
+            row(L("Jusqu’au")) {
+                WhenPill(text: item.repeatUntil.map { Fmt.dayShort($0) } ?? L("Sans fin"), label: L("Jusqu’au"), open: panel == .until) {
+                    toggle(.until)
+                }
+            }
+            if panel == .until {
+                fold(VStack(spacing: 6) {
+                    DayPicker(selected: item.repeatUntil, from: item.start) {
+                        item.repeatUntil = Cal.startOfDay($0)
+                        close()
+                    }
+                    if item.repeatUntil != nil {
+                        Tap({
+                            item.repeatUntil = nil
+                            close()
+                        }) {
+                            Text(L("Sans fin")).font(Theme.font(14, .semibold)).foregroundStyle(Theme.accent)
+                                .frame(maxWidth: .infinity).frame(height: 38)
+                        }
+                    }
+                })
+            }
+        }
         if item.repeatRule == .yearly && item.kind == .event {
             divider
             row(L("C’est un anniversaire")) { Switch(on: item.birthday) { item.birthday.toggle() } }
@@ -586,7 +694,7 @@ struct EditorView: View {
         if panel == .reminder {
             options(ItemText.reminders, selected: item.reminder, name: { ItemText.reminderName($0) }) { minutes in
                 item.reminder = minutes
-                if minutes != nil { Notify.ask() }
+                if minutes != nil { askReminders() }
             }
         }
         if item.kind == .event {
@@ -595,7 +703,15 @@ struct EditorView: View {
         }
     }
 
+    /// Demande à iOS le droit d'envoyer des rappels, et dit quand il manque.
+    private func askReminders() {
+        Notify.ask { granted, _ in
+            if !granted { ui.say(L("Rappels refusés : à autoriser dans l’app Réglages")) }
+        }
+    }
+
     private func toggleDate() {
+        panel = nil
         if item.start == nil {
             item.start = Cal.today
             item.allDay = true
@@ -608,17 +724,17 @@ struct EditorView: View {
     }
 
     private func toggleAllDay() {
+        panel = nil
         item.allDay.toggle()
         guard let start = item.start else { return }
         if item.allDay {
             item.start = Cal.startOfDay(start)
             if let end = item.end { item.end = Cal.startOfDay(end) }
         } else {
-            let base = Cal.addMinutes(Cal.startOfDay(start), 9 * 60)
-            item.start = base
+            item.start = Cal.at(start, 9 * 60)
             if item.kind == .event {
                 let days = item.end.map { Cal.daysBetween(start, $0) } ?? 0
-                item.end = Cal.addMinutes(Cal.addDays(Cal.startOfDay(start), max(0, days)), 10 * 60)
+                item.end = Cal.at(Cal.addDays(start, max(0, days)), 10 * 60)
             }
         }
     }
@@ -639,7 +755,7 @@ struct EditorView: View {
 
     private func options<T: Hashable>(_ values: [T], selected: T, name: @escaping (T) -> String,
                                       pick: @escaping (T) -> Void) -> some View {
-        Flow(spacing: 6) {
+        fold(Flow(spacing: 6) {
             ForEach(Array(values.enumerated()), id: \.offset) { _, value in
                 Tap({
                     pick(value)
@@ -649,8 +765,7 @@ struct EditorView: View {
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.bottom, 12)
+        .frame(maxWidth: .infinity, alignment: .leading))
     }
 
     // MARK: Trajet
@@ -662,9 +777,19 @@ struct EditorView: View {
                 row(L("Compter le trajet")) { Switch(on: item.travel != nil) { toggleTravel() } }
                 if let travel = item.travel {
                     divider
-                    row(L("Départ")) { MinuteStepper(minutes: travel.depart) { item.travel?.depart = $0 } }
+                    row(L("Départ")) {
+                        MinuteStepper(minutes: travel.depart, open: panel == .depart, touch: { toggle(.depart) }) { item.travel?.depart = $0 }
+                    }
+                    if panel == .depart {
+                        fold(TimePicker(minutes: travel.depart, pick: { item.travel?.depart = $0 }, done: close))
+                    }
                     divider
-                    row(L("Arrivée")) { MinuteStepper(minutes: travel.arrive) { item.travel?.arrive = $0 } }
+                    row(L("Arrivée")) {
+                        MinuteStepper(minutes: travel.arrive, open: panel == .arrive, touch: { toggle(.arrive) }) { item.travel?.arrive = $0 }
+                    }
+                    if panel == .arrive {
+                        fold(TimePicker(minutes: travel.arrive, pick: { item.travel?.arrive = $0 }, done: close))
+                    }
                     divider
                     Segmented(options: TravelMode.allCases.map { ($0, ItemText.travelName($0)) }, selected: travel.mode,
                               stretch: true) { item.travel?.mode = $0 }
@@ -677,6 +802,7 @@ struct EditorView: View {
     }
 
     private func toggleTravel() {
+        if panel == .depart || panel == .arrive { panel = nil }
         if item.travel != nil {
             item.travel = nil
             return
@@ -712,11 +838,16 @@ struct EditorView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "plus").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.ink3)
                         .frame(width: 30)
-                    TextField(L("Ajouter un objet"), text: $newLine)
+                    field(.line, TextField(L("Ajouter un objet"), text: $newLine)
                         .font(Theme.font(15))
-                        .focused($focus, equals: .line)
                         .submitLabel(.done)
-                        .onSubmit { addLine(keepFocus: true) }
+                        .onSubmit { addLine(keepFocus: true) })
+                    if !newLine.isEmpty {
+                        Tap({ addLine(keepFocus: true) }) {
+                            Image(systemName: "plus.circle.fill").font(.system(size: 22)).foregroundStyle(Theme.accent)
+                        }
+                        .accessibilityLabel(L("Ajouter"))
+                    }
                 }
                 .frame(height: 46)
             }
@@ -743,11 +874,13 @@ struct EditorView: View {
     private var amountSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             sectionLabel(L("Montant ou référence"), icon: "creditcard")
-            TextField(L("29,99 € par mois, contrat n° 1234…"), text: $item.amount)
+            field(.amount, TextField(L("29,99 € par mois, contrat n° 1234…"), text: $item.amount)
                 .font(Theme.font(15))
-                .focused($focus, equals: .amount)
+                .submitLabel(.done))
                 .padding(.horizontal, 14)
                 .frame(minHeight: 50)
+                .contentShape(Rectangle())
+                .onTapGesture { focus = .amount }
                 .card(radius: 18, border: Color.clear)
         }
     }
@@ -756,12 +889,12 @@ struct EditorView: View {
         VStack(alignment: .leading, spacing: 8) {
             sectionLabel(L("Lien"), icon: "link")
             HStack(spacing: 8) {
-                TextField(L("Site de réservation, billet en ligne…"), text: $item.link)
+                field(.link, TextField(L("Site de réservation, billet en ligne…"), text: $item.link)
                     .font(Theme.font(15))
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .focused($focus, equals: .link)
+                    .submitLabel(.done))
                 if !item.link.isEmpty {
                     Tap({ External.link(item.link) }) {
                         Image(systemName: "arrow.up.right.square").font(.system(size: 18)).foregroundStyle(Theme.accent)
@@ -794,7 +927,7 @@ struct EditorView: View {
                         .accessibilityLabel(L("Retirer l’image"))
                     }
                 }
-                PhotosPicker(selection: $photos, maxSelectionCount: 6, matching: .images) {
+                Tap({ focus = nil; choosing = true }) {
                     VStack(spacing: 3) {
                         Image(systemName: "plus").font(.system(size: 17, weight: .semibold))
                         Text(L("Billet, plan…")).font(Theme.font(9.5, .medium)).lineLimit(1).minimumScaleFactor(0.7)
@@ -828,39 +961,69 @@ struct EditorView: View {
     private var noteSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             sectionLabel(item.kind == .memo ? L("Texte") : L("Notes"), icon: "text.alignleft")
-            TextField(L("Code d’accès, numéro de réservation, à ne pas oublier…"), text: $item.note, axis: .vertical)
+            field(.note, TextField(L("Code d’accès, numéro de réservation, à ne pas oublier…"), text: $item.note, axis: .vertical)
                 .font(Theme.font(15))
-                .lineLimit(item.kind == .memo ? 6...30 : 3...14)
-                .focused($focus, equals: .note)
+                .lineLimit(item.kind == .memo ? 6...30 : 3...14))
                 .padding(14)
+                .contentShape(Rectangle())
+                .onTapGesture { focus = .note }
                 .card(radius: 18, border: Color.clear)
         }
     }
 
     // MARK: Fait, masquer, supprimer
 
+    /// Le jour dont on parle, quand l'élément se répète : celui que l'on a touché, sinon le prochain à faire.
+    private var turn: Date? {
+        guard item.repeatRule != .none, let known = store.item(item.id), known.repeatRule != .none else { return nil }
+        return ui.draftDay ?? store.dueDay(known) ?? Planner.next(of: known, from: Cal.today)
+    }
+
+    private var isDone: Bool {
+        guard item.repeatRule != .none else { return item.done }
+        return turn.map { item.doneDays.contains(Cal.key($0)) } ?? false
+    }
+
+    private func toggleDone() {
+        if item.repeatRule == .none {
+            item.done.toggle()
+        } else if let turn {
+            let key = Cal.key(turn)
+            if isDone { item.doneDays.removeAll { $0 == key } } else { item.doneDays.append(key) }
+        }
+        _ = save()
+    }
+
     private var actionsSection: some View {
-        VStack(spacing: 0) {
-            if item.kind == .todo || item.kind == .deadline {
-                actionRow(item.done ? "arrow.uturn.backward.circle" : "checkmark.circle",
-                          item.done ? L("Remettre à faire") : L("Marquer comme fait"), Theme.accent) {
-                    item.done.toggle()
-                    save()
-                }
+        let turn = self.turn
+        let which = turn.map { " · " + Fmt.shortDate($0) } ?? ""
+        return VStack(spacing: 0) {
+            if item.kind == .todo || item.kind == .deadline || isDone, item.repeatRule == .none || turn != nil {
+                actionRow(isDone ? "arrow.uturn.backward.circle" : "checkmark.circle",
+                          (isDone ? L("Remettre à faire") : L("Marquer comme fait")) + which, Theme.accent) { toggleDone() }
                 divider
             }
             actionRow(item.hidden ? "eye" : "eye.slash", item.hidden ? L("Afficher de nouveau") : L("Masquer"), Theme.ink2) {
                 item.hidden.toggle()
-                save()
+                _ = save()
             }
             divider
-            actionRow("trash", confirmDelete ? L("Toucher encore pour supprimer") : L("Supprimer"), Theme.red) {
+            if let turn {
+                actionRow("calendar.badge.minus", L("Retirer seulement ce jour") + which, Theme.ink2) {
+                    guard save() else { return }
+                    store.skip(item.id, turn)
+                    ui.say(L("Retiré ce jour-là"))
+                }
+                divider
+            }
+            actionRow("trash", confirmDelete ? L("Toucher encore pour supprimer") : (turn == nil ? L("Supprimer") : L("Supprimer toute la série")), Theme.red) {
                 if confirmDelete {
-                    store.delete([item.id])
+                    store.delete(Set([item.id]))
                     ui.closeEditor()
                     ui.say(item.phone == nil || item.phone?.gone == true ? L("Supprimé") : L("Retiré de Rosace, gardé dans le calendrier"))
                 } else {
                     confirmDelete = true
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 4) { confirmDelete = false }
                 }
             }
         }
@@ -880,24 +1043,17 @@ struct EditorView: View {
         }
     }
 
-    // MARK: Enregistrer, annuler
+    // MARK: Enregistrer (annuler : UI.leave)
 
-    private func cancel() {
-        // Les images ajoutées puis abandonnées ne restent pas sur le disque.
-        let kept = Set(store.item(item.id)?.images ?? [])
-        for name in item.images where !kept.contains(name) { ImageStore.remove(name) }
-        focus = nil
-        ui.closeEditor()
-    }
-
-    private func save() {
+    /// Vrai si l'élément est enregistré et le détail refermé.
+    private func save() -> Bool {
         addLine(keepFocus: false)
         var copy = item
         copy.title = copy.title.trimmingCharacters(in: .whitespacesAndNewlines)
         if copy.title.isEmpty && copy.note.isEmpty && copy.images.isEmpty {
             ui.say(L("Donnez un titre"))
             focus = .title
-            return
+            return false
         }
         if copy.title.isEmpty, let line = copy.note.split(separator: "\n").first { copy.title = String(line.prefix(60)) }
         if copy.kind == .event, let start = copy.start {
@@ -918,7 +1074,19 @@ struct EditorView: View {
             copy.travel = nil
             copy.tentative = false
         }
-        if copy.repeatRule != .yearly { copy.birthday = false }
+        if copy.repeatRule != .yearly || copy.kind != .event { copy.birthday = false }
+        if copy.place?.lat == nil { copy.arrivalAlert = false }
+        // Passer d'un élément simple à une répétition, ou l'inverse : ce qui était fait le reste.
+        let known = store.item(copy.id)
+        if copy.repeatRule == .none {
+            if let known, known.repeatRule != .none, let start = copy.start { copy.done = known.doneDays.contains(Cal.key(start)) }
+            copy.repeatUntil = nil
+            copy.doneDays = []
+            copy.skipDays = []
+        } else if copy.done {
+            copy.done = false
+            if let start = copy.start { copy.doneDays.append(Cal.key(start)) }
+        }
         copy.inbox = false
         let before = store.item(copy.id)?.images ?? []
         for name in before where !copy.images.contains(name) { ImageStore.remove(name) }
@@ -930,5 +1098,6 @@ struct EditorView: View {
         }
         ui.closeEditor()
         ui.say(isNew ? L("Ajouté") : L("Enregistré"))
+        return true
     }
 }

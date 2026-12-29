@@ -6,13 +6,18 @@
 # fold : les écrans où l'on plie puis déplie l'iPhone Duo pendant que l'appli tourne.
 # film : les langues où l'on filme les écrans de `films`, qui se déroulent seuls (vide : aucun film).
 # intro-2-265 : la présentation arrêtée dans la scène 2 (la première est 0), à 2,65 secondes.
-# Avec un iPhone classique dans devices, les essais de gestes (dossier Gestes) tournent aussi.
-devices=ipad
-langs=fr en ja
-closed=roue mois
-open=roue
+# Avec un iPhone classique dans devices, les essais de gestes (dossier Gestes) tournent aussi (sauf avec gestes=non).
+# parcours : le tour complet de l'appli (Gestes/ParcoursTests.swift) sur duo-ouvert, duo-ferme, iphone, ipad. Vide : aucun.
+# essais : seulement ces essais du tour (testTrajet testSelection…). Vide : tous.
+devices=duo
+langs=fr
+closed=
+open=echeances
 iphone=liste
 ipad=accueil detail mois jour roue liste semaine reglages intro-0-300 intro-2-265 intro-3-600
-fold=accueil
+fold=
 film=
-films=gestes-film
+films=
+gestes=non
+parcours=duo-ouvert
+essais=

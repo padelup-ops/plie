@@ -37,7 +37,8 @@ struct SettingsScreen: View {
     @Environment(Store.self) private var store
     @Environment(\.screen) private var screen
     @State private var importing = false
-    @State private var confirmClear = false
+    /// L'action qui remplace ou efface tout, touchée une première fois.
+    @State private var armed: String?
     private let phone = PhoneCalendar.shared
 
     var body: some View {
@@ -125,8 +126,13 @@ struct SettingsScreen: View {
                     SectionTitle(text: L("Rappels")).padding(.top, 8)
                     block {
                         action("bell", L("Autoriser les notifications")) {
-                            Notify.ask()
-                            ui.say(L("Demande envoyée"))
+                            Notify.ask { granted, before in
+                                ui.say(granted ? L("Rappels autorisés") : L("Rappels refusés : à autoriser dans l’app Réglages"))
+                                // Déjà refusé une fois : iOS ne redemande pas, cela se change dans l'app Réglages.
+                                if !granted, before, let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                                    UIApplication.shared.open(url)
+                                }
+                            }
                         }
                     }
 
@@ -134,20 +140,21 @@ struct SettingsScreen: View {
                     block {
                         action("square.and.arrow.up", L("Exporter une sauvegarde")) { export() }
                         divider
-                        action("square.and.arrow.down", L("Importer une sauvegarde")) { importing = true }
-                        divider
-                        action("sparkles", L("Charger les exemples")) {
-                            store.loadSamples()
-                            ui.say(L("Exemples chargés"))
+                        risky("square.and.arrow.down", L("Importer une sauvegarde"), L("Toucher encore : remplace tout ce qui est ici")) {
+                            importing = true
                         }
                         divider
-                        action("trash", confirmClear ? L("Toucher encore pour tout effacer") : L("Tout effacer"), color: Theme.red) {
-                            if confirmClear {
+                        risky("sparkles", L("Charger les exemples"), L("Toucher encore : remplace tout ce qui est ici")) {
+                            ui.leave {
+                                store.loadSamples()
+                                ui.say(L("Exemples chargés"))
+                            }
+                        }
+                        divider
+                        risky("trash", L("Tout effacer"), L("Toucher encore pour tout effacer"), color: Theme.red) {
+                            ui.leave {
                                 store.clearAll()
-                                confirmClear = false
                                 ui.say(L("Tout est effacé"))
-                            } else {
-                                confirmClear = true
                             }
                         }
                     }
@@ -169,6 +176,8 @@ struct SettingsScreen: View {
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
             if let data = try? Data(contentsOf: url), store.restore(from: data) {
                 Theme.scale = store.settings.bigText ? 1.14 : 1
+                ui.closeEditor()
+                ui.tagFilter = []
                 ui.lookToken += 1
                 ui.say(L("Sauvegarde importée"))
             } else {
@@ -204,7 +213,7 @@ struct SettingsScreen: View {
     }
 
     private func export() {
-        guard let data = store.archiveData() else { return }
+        guard let data = store.archiveData(images: true) else { return }
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("rosace-sauvegarde.json")
         do {
             try data.write(to: url, options: [.atomic])
@@ -228,6 +237,20 @@ struct SettingsScreen: View {
             content()
         }
         .frame(minHeight: 52)
+    }
+
+    /// Ce qui remplace ou efface le carnet demande un second toucher, sauf s'il est encore vide.
+    private func risky(_ icon: String, _ label: String, _ again: String, color: Color = Theme.accent,
+                       _ run: @escaping () -> Void) -> some View {
+        action(icon, armed == label ? again : label, color: armed == label ? Theme.red : color) {
+            if armed == label || store.items.isEmpty {
+                armed = nil
+                run()
+            } else {
+                armed = label
+                DispatchQueue.main.asyncAfter(deadline: .now() + 4) { if armed == label { armed = nil } }
+            }
+        }
     }
 
     private func action(_ icon: String, _ label: String, color: Color = Theme.accent, _ run: @escaping () -> Void) -> some View {

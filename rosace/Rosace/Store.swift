@@ -25,12 +25,37 @@ final class Store {
     // MARK: Lecture et écriture
 
     func load() {
-        if let data = try? Data(contentsOf: Store.fileURL), let archive = try? JSONDecoder().decode(Archive.self, from: data) {
-            items = archive.items
-            tags = archive.tags
-            settings = archive.settings
+        if let data = try? Data(contentsOf: Store.fileURL) {
+            if let archive = try? JSONDecoder().decode(Archive.self, from: data) {
+                items = archive.items
+                tags = archive.tags
+                settings = archive.settings
+                sweepImages()
+            } else {
+                // Illisible : mis de côté, pour que le carnet vide ne l'écrase pas à la première écriture.
+                let aside = Store.documents.appendingPathComponent("rosace-illisible-\(Int(Date().timeIntervalSince1970)).json")
+                try? data.write(to: aside, options: [.atomic])
+            }
         }
         applySettings()
+    }
+
+    /// Efface les images qui ne servent plus à aucun élément (ajoutées puis abandonnées, exemples remplacés…).
+    func sweepImages() {
+        guard persists, let names = try? FileManager.default.contentsOfDirectory(atPath: Store.imagesDir.path) else { return }
+        let used = Set(items.flatMap(\.images))
+        for name in names where !used.contains(name) {
+            try? FileManager.default.removeItem(at: Store.imagesDir.appendingPathComponent(name))
+        }
+    }
+
+    /// L'appareil a changé de fuseau : « toute la journée » reste le même jour, les heures suivent l'endroit où l'on est.
+    func changeZone() {
+        let data = archiveData()
+        applySettings()
+        guard let data, let archive = try? JSONDecoder().decode(Archive.self, from: data) else { return }
+        items = archive.items
+        touch()
     }
 
     func applySettings() {
@@ -39,10 +64,19 @@ final class Store {
         Lang.apply(settings.language)
     }
 
-    func archiveData() -> Data? {
+    /// Le carnet en JSON. `images` : avec les images jointes, pour une sauvegarde que l'on emporte ailleurs.
+    func archiveData(images: Bool = false) -> Data? {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
-        return try? encoder.encode(Archive(version: 1, items: items, tags: tags, settings: settings))
+        var archive = Archive(version: 1, items: items, tags: tags, settings: settings)
+        if images {
+            var files: [String: Data] = [:]
+            for name in Set(items.flatMap(\.images)) {
+                files[name] = try? Data(contentsOf: Store.imagesDir.appendingPathComponent(name))
+            }
+            archive.files = files
+        }
+        return try? encoder.encode(archive)
     }
 
     /// À appeler après tout changement : enregistre un peu plus tard, en une fois.
@@ -56,17 +90,32 @@ final class Store {
     }
 
     func saveNow() {
+        pending?.cancel()
+        pending = nil
         guard persists, let data = archiveData() else { return }
         try? data.write(to: Store.fileURL, options: [.atomic])
+    }
+
+    /// L'appli s'en va : ce qui attendait d'être écrit l'est tout de suite.
+    func flush() {
+        if pending != nil { saveNow() }
     }
 
     /// Remplace tout par une sauvegarde exportée. Faux si le fichier n'est pas lisible.
     func restore(from data: Data) -> Bool {
         guard let archive = try? JSONDecoder().decode(Archive.self, from: data) else { return false }
+        if persists, let files = archive.files, !files.isEmpty {
+            try? FileManager.default.createDirectory(at: Store.imagesDir, withIntermediateDirectories: true)
+            for (name, image) in files where !name.contains("/") {
+                try? image.write(to: Store.imagesDir.appendingPathComponent(name), options: [.atomic])
+            }
+        }
         items = archive.items
         tags = archive.tags
         settings = archive.settings
+        settings.introSeen = true
         applySettings()
+        sweepImages()
         touch()
         return true
     }
@@ -111,21 +160,65 @@ final class Store {
         touch()
     }
 
-    /// Pour un élément sans date (tâche ou note de la liste).
+    /// Depuis une liste sans calendrier (tâches, échéances). S'il se répète : la prochaine fois qui reste à faire, ou la
+    /// dernière cochée.
     func setDone(_ id: UUID, _ done: Bool) {
-        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
-        items[index].done = done
-        items[index].modified = Date()
-        touch()
+        guard let item = item(id) else { return }
+        guard item.repeatRule != .none else { return setDone(Occ(item: item, day: Cal.today, first: true), done) }
+        if done {
+            if let day = dueDay(item) { setDone(Occ(item: item, day: day, first: true), true) }
+        } else if let last = item.doneDays.max() {
+            setDone(Occ(item: item, day: Cal.date(key: last), first: true), false)
+        }
     }
 
-    func setHidden(_ ids: Set<UUID>, _ hidden: Bool) {
+    /// Le jour où il faut s'en occuper : sa date, ou s'il se répète la prochaine fois qui n'est pas cochée.
+    func dueDay(_ item: Item) -> Date? {
+        guard let start = item.start else { return nil }
+        return item.repeatRule == .none ? Cal.startOfDay(start) : Planner.nextOpen(of: item, from: Cal.today)
+    }
+
+    /// Fini pour de bon : coché, ou une répétition dont il ne reste rien à venir.
+    func finished(_ item: Item) -> Bool {
+        item.repeatRule == .none || item.start == nil ? item.done : dueDay(item) == nil
+    }
+
+    // MARK: Sélection multiple (voir Occ.pick)
+
+    func setHidden(_ picks: Set<String>, _ hidden: Bool) {
+        let ids = Set(picks.compactMap { Occ.split($0)?.id })
         for index in items.indices where ids.contains(items[index].id) { items[index].hidden = hidden }
         touch()
     }
 
-    func setDone(_ ids: Set<UUID>, _ done: Bool) {
-        for index in items.indices where ids.contains(items[index].id) { items[index].done = done }
+    func setDone(_ picks: Set<String>, _ done: Bool) {
+        for case let (id, day)? in picks.map({ Occ.split($0) }) {
+            guard let item = item(id) else { continue }
+            setDone(Occ(item: item, day: day.map { Cal.date(key: $0) } ?? Cal.today, first: true), done)
+        }
+    }
+
+    func isDone(_ pick: String) -> Bool {
+        guard let (id, day) = Occ.split(pick), let item = item(id) else { return false }
+        return day.map { item.doneDays.contains($0) } ?? item.done
+    }
+
+    /// Un élément qui se répète ne perd que les jours choisis ; les autres s'en vont.
+    func delete(_ picks: Set<String>) {
+        var whole = Set<UUID>()
+        for case let (id, day)? in picks.map({ Occ.split($0) }) {
+            if let day { skip(id, Cal.date(key: day)) } else { whole.insert(id) }
+        }
+        if !whole.isEmpty { delete(whole) }
+    }
+
+    /// Un élément qui se répète n'a pas lieu ce jour-là.
+    func skip(_ id: UUID, _ day: Date) {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+        let item = items[index]
+        let begin = Planner.starts(of: item, from: Cal.addDays(day, -Planner.span(of: item)), to: day).last ?? day
+        items[index].skipDays.append(Cal.key(begin))
+        items[index].modified = Date()
         touch()
     }
 
@@ -172,7 +265,8 @@ final class Store {
     func awaiting(tags: Set<UUID> = []) -> [Item] {
         let today = Cal.today
         return items
-            .filter { $0.tentative && !$0.hidden && !$0.inbox && !$0.done && ($0.start ?? today) >= today }
+            .filter { $0.tentative && !$0.hidden && !$0.inbox && !finished($0) }
+            .filter { ($0.start ?? today) >= today || ($0.repeatRule != .none && Planner.next(of: $0, from: today) != nil) }
             .filter { tags.isEmpty || !tags.isDisjoint(with: $0.tagIDs) }
             .sorted { ($0.start ?? .distantFuture) < ($1.start ?? .distantFuture) }
     }
@@ -186,48 +280,51 @@ final class Store {
         items
             .filter { $0.kind == .todo && !$0.inbox }
             .filter { tags.isEmpty || !tags.isDisjoint(with: $0.tagIDs) }
-            .filter { item in
+            .map { item in (item: item, done: finished(item), due: due(item)) }
+            .filter { entry in
                 switch status {
-                case .open: return !item.hidden && !item.done
-                case .all: return !item.hidden
-                case .hidden: return item.hidden
+                case .open: return !entry.item.hidden && !entry.done
+                case .all: return !entry.item.hidden
+                case .hidden: return entry.item.hidden
                 }
             }
             .sorted { a, b in
                 if a.done != b.done { return !a.done }
-                switch (a.start, b.start) {
+                switch (a.due, b.due) {
                 case let (x?, y?): return x < y
-                case (nil, nil): return a.created < b.created
+                case (nil, nil): return a.item.created < b.item.created
                 case (nil, _): return false
                 case (_, nil): return true
                 }
             }
+            .map(\.item)
     }
 
-    func memos(tags: Set<UUID> = []) -> [Item] {
+    /// L'instant où il faut s'en occuper : comme `dueDay`, avec l'heure.
+    func due(_ item: Item) -> Date? {
+        guard item.repeatRule != .none, let start = item.start else { return item.start }
+        return dueDay(item).map { item.allDay ? $0 : Cal.at($0, Cal.minutes(start)) }
+    }
+
+    func memos(tags: Set<UUID> = [], hidden: Bool = false) -> [Item] {
         items
-            .filter { $0.kind == .memo && !$0.inbox && !$0.hidden }
+            .filter { $0.kind == .memo && !$0.inbox && $0.hidden == hidden }
             .filter { tags.isEmpty || !tags.isDisjoint(with: $0.tagIDs) }
             .sorted { $0.modified > $1.modified }
     }
 
     /// Les échéances et contrats, avec leur prochaine date, les plus proches d'abord.
     func deadlines() -> [(item: Item, next: Date)] {
-        let today = Cal.today
-        return items
-            .filter { $0.kind == .deadline && !$0.inbox && !$0.hidden && !$0.done }
-            .compactMap { item -> (item: Item, next: Date)? in
-                if let next = Planner.next(of: item, from: today) { return (item, next) }
-                if let start = item.start { return (item, Cal.startOfDay(start)) }
-                return nil
-            }
+        items
+            .filter { $0.kind == .deadline && !$0.inbox && !$0.hidden && !finished($0) }
+            .compactMap { item -> (item: Item, next: Date)? in dueDay(item).map { (item, $0) } }
             .sorted { $0.next < $1.next }
     }
 
     func birthdays() -> [(item: Item, next: Date)] {
         let today = Cal.today
         return items
-            .filter { $0.birthday && !$0.hidden }
+            .filter { $0.birthday && $0.kind == .event && !$0.hidden && !$0.inbox }
             .compactMap { item -> (item: Item, next: Date)? in
                 guard let next = Planner.next(of: item, from: today) else { return nil }
                 return (item, next)
@@ -236,11 +333,15 @@ final class Store {
     }
 
     func search(_ query: String) -> [Item] {
-        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !q.isEmpty else { return [] }
+        // Chaque mot, sans s'occuper des majuscules ni des accents : « reunion lea » trouve « Réunion de Léa ».
+        let words = query.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        guard !words.isEmpty else { return [] }
         return items.filter { item in
-            item.title.localizedCaseInsensitiveContains(q) || item.note.localizedCaseInsensitiveContains(q)
-                || (item.place?.name.localizedCaseInsensitiveContains(q) ?? false)
+            var texts = [item.title, item.note, item.place?.name ?? "", item.amount, item.link]
+            texts += item.belongings.map(\.text) + self.tags(of: item).map(\.name)
+            return words.allSatisfy { word in
+                texts.contains { $0.range(of: word, options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]) != nil }
+            }
         }
         .sorted { ($0.start ?? .distantPast) > ($1.start ?? .distantPast) }
     }
@@ -253,6 +354,7 @@ final class Store {
         tags = sample.tags
         items = sample.items
         settings.welcomed = true
+        sweepImages()
         touch()
     }
 
@@ -260,6 +362,7 @@ final class Store {
         delete(Set(items.map(\.id)))
         tags = []
         forgetPhone()
+        sweepImages()
         touch()
     }
 }

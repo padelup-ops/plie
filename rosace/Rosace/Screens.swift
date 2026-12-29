@@ -2,60 +2,6 @@ import SwiftUI
 
 // La boîte de réception, les tâches et les notes, les échéances et contrats.
 
-/// Prépare un élément à partir d'une phrase lue par la saisie rapide (« dentiste demain 15h »).
-enum Draft {
-    static func apply(_ parsed: Parsed, kind: Kind, to item: inout Item) {
-        item.kind = kind
-        if !parsed.title.isEmpty { item.title = parsed.title }
-        let day = parsed.day ?? Cal.today
-        switch kind {
-        case .event:
-            if let start = parsed.start {
-                item.allDay = false
-                item.start = Cal.addMinutes(day, start)
-                let end = parsed.end ?? 0
-                item.end = Cal.addMinutes(day, end > start ? end : start + 60)
-            } else if parsed.day != nil {
-                item.allDay = true
-                item.start = day
-                item.end = nil
-            } else if item.start == nil {
-                let minutes = min(22 * 60, (Cal.minutes(Clock.now) / 60 + 1) * 60)
-                item.allDay = false
-                item.start = Cal.addMinutes(day, minutes)
-                item.end = Cal.addMinutes(day, minutes + 60)
-            }
-        case .todo:
-            if let start = parsed.start {
-                item.allDay = false
-                item.start = Cal.addMinutes(day, start)
-            } else if parsed.day != nil || item.start == nil {
-                item.allDay = true
-                item.start = day
-            }
-            item.end = nil
-        case .memo:
-            item.start = nil
-            item.end = nil
-        case .deadline:
-            item.allDay = true
-            item.start = parsed.day ?? item.start ?? Cal.addDays(Cal.today, 30)
-            item.end = nil
-            if item.reminder == nil { item.reminder = 24 * 60 }
-        }
-    }
-
-    /// « lun. 4 janvier 2027 · 15:00–16:00 », ou vide si la phrase ne dit pas quand.
-    static func when(_ parsed: Parsed) -> String {
-        var parts: [String] = []
-        if let day = parsed.day { parts.append(Fmt.day(day)) }
-        if let start = parsed.start {
-            parts.append(parsed.end.map { Fmt.time(start) + "–" + Fmt.time($0) } ?? Fmt.time(start))
-        }
-        return parts.joined(separator: " · ")
-    }
-}
-
 // MARK: - Boîte de réception
 
 struct InboxScreen: View {
@@ -63,6 +9,7 @@ struct InboxScreen: View {
     @Environment(Store.self) private var store
     @Environment(\.screen) private var screen
     @State private var text = ""
+    @FocusState private var focused: Bool
 
     var body: some View {
         let list = store.inbox
@@ -80,6 +27,8 @@ struct InboxScreen: View {
                         TextField(L("Noter quelque chose…"), text: $text)
                             .font(Theme.font(15))
                             .submitLabel(.done)
+                            .focused($focused)
+                            .padTarget(tap: { focused = true })
                             .onSubmit { add() }
                         if !text.isEmpty {
                             Tap({ add() }) {
@@ -120,8 +69,9 @@ struct InboxRow: View {
     @Environment(Store.self) private var store
 
     var body: some View {
-        let parsed = Parser.parse(item.title)
-        let when = Draft.when(parsed)
+        // « Demain » se comprend depuis le jour où on l'a noté.
+        let parsed = Parser.parse(item.title, now: item.created)
+        let when = Draft.when(parsed, now: item.created)
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
@@ -168,7 +118,7 @@ struct InboxRow: View {
     private func file(_ icon: String, _ label: String, _ kind: Kind, _ parsed: Parsed) -> some View {
         Tap({
             var copy = item
-            Draft.apply(parsed, kind: kind, to: &copy)
+            Draft.apply(parsed, kind: kind, to: &copy, now: item.created)
             ui.open(copy)
         }) {
             HStack(spacing: 4) {
@@ -205,15 +155,20 @@ struct NotesScreen: View {
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 8)
-            if todo {
-                HStack {
+            HStack {
+                if todo {
                     Segmented(options: [(Status.open, L("À faire")), (Status.all, L("Tout")), (Status.hidden, L("Masqués"))],
                               selected: ui.status) { ui.status = $0 }
-                    Spacer(minLength: 0)
+                } else {
+                    // Une note n'est ni faite ni à faire ; une note masquée doit pouvoir se retrouver.
+                    Segmented(options: [(false, L("Tout")), (true, L("Masqués"))], selected: ui.status == .hidden) {
+                        ui.status = $0 ? .hidden : .open
+                    }
                 }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 6)
+                Spacer(minLength: 0)
             }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 6)
             Scroller(bottom: screen.listBottom) {
                 if todo { TodoList() } else { MemoList() }
             }
@@ -228,12 +183,12 @@ struct TodoList: View {
     var body: some View {
         let all = store.todos(status: ui.status, tags: ui.tagFilter)
         let today = Cal.today
-        let open = all.filter { !$0.done }
-        let late = open.filter { item in item.start.map { Cal.startOfDay($0) < today } ?? false }
-        let now = open.filter { item in item.start.map { Cal.sameDay($0, today) } ?? false }
-        let later = open.filter { item in item.start.map { Cal.startOfDay($0) > today } ?? false }
+        let open = all.filter { !store.finished($0) }
+        let late = open.filter { item in store.dueDay(item).map { $0 < today } ?? false }
+        let now = open.filter { item in store.dueDay(item) == today }
+        let later = open.filter { item in store.dueDay(item).map { $0 > today } ?? false }
         let free = open.filter { $0.start == nil }
-        let done = all.filter { $0.done }
+        let done = all.filter { store.finished($0) }
         VStack(alignment: .leading, spacing: 4) {
             if all.isEmpty {
                 EmptyNote(icon: "checklist", title: L("Rien à faire"),
@@ -268,7 +223,7 @@ struct MemoList: View {
     @Environment(Store.self) private var store
 
     var body: some View {
-        let memos = store.memos(tags: ui.tagFilter)
+        let memos = store.memos(tags: ui.tagFilter, hidden: ui.status == .hidden)
         VStack(alignment: .leading, spacing: 8) {
             if memos.isEmpty {
                 EmptyNote(icon: "note.text", title: L("Aucune note"),
@@ -352,7 +307,7 @@ struct DeadlineRow: View {
         let color = gap <= 7 ? Theme.red : (gap <= 30 ? Theme.orange : Theme.ink2)
         let active = ui.draft?.id == item.id
         HStack(spacing: 8) {
-            Tap({ ui.open(item) }) {
+            Tap({ ui.open(item, day: next) }) {
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: "hourglass")
                         .font(.system(size: 15, weight: .semibold))
@@ -379,17 +334,16 @@ struct DeadlineRow: View {
                 }
             }
             RowActions(item: item)
-            if item.repeatRule == .none {
-                Tap({
-                    ui.toggleDone(item.id.uuidString, done: false) {
-                        store.setDone(item.id, true)
-                        ui.say(L("Marqué comme fait"))
-                    }
-                }) {
-                    CheckCircle(done: ui.finishing[item.id.uuidString] != nil, color: color).frame(width: 36, height: 44)
+            // Si elle se répète, c'est cette fois-ci qui est faite ; la suivante prend sa place.
+            Tap({
+                ui.toggleDone(item.id.uuidString, done: false) {
+                    store.setDone(item.id, true)
+                    ui.say(L("Marqué comme fait"))
                 }
-                .accessibilityLabel(L("Marquer comme fait"))
+            }) {
+                CheckCircle(done: ui.finishing[item.id.uuidString] != nil, color: color).frame(width: 36, height: 44)
             }
+            .accessibilityLabel(L("Marquer comme fait"))
         }
         .padding(12)
         .card(radius: 12, border: active ? Theme.accent : Theme.line)
