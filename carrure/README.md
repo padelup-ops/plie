@@ -178,7 +178,7 @@ avec les vrais chiffres du programme, et la barre d'en-tête se charge d'une pai
 ## Le site
 
 `site/` est la page d'accueil, dans la même identité que l'app : l'ouverture animée (la vraie scène de
-l'app, importée telle quelle), les trois zéros, les écrans, le film, la liste gratuit / payant, les
+l'app, importée telle quelle), les trois zéros, les écrans, huit gestes joués en direct avec les fichiers de l'app, le film, la liste gratuit / payant, les
 questions. Français et anglais.
 
 ```sh

@@ -22,6 +22,7 @@
 .tone-red { --tone: var(--plate-red); --on-tone: var(--on-color); }
 .tone-blue { --tone: var(--plate-blue); --on-tone: var(--on-color); }
 .tone-yellow { --tone: var(--plate-yellow); --on-tone: var(--ink); }
+.tone-ink { --tone: var(--ink); --on-tone: var(--on-color); }
 .tone-green { --tone: var(--plate-green); --on-tone: var(--on-color); }
 
 * { box-sizing: border-box; }
@@ -108,6 +109,26 @@ h1 { font: 900 clamp(38px, 5.4vw, 68px)/0.96 var(--font-display); letter-spacing
 .poster .phone { align-self: start; border-radius: 28px; }
 @media (max-width: 860px) { .posters { grid-template-columns: 1fr; } }
 @media (max-width: 520px) { .poster { grid-template-columns: 1fr; max-height: none; } .poster .phone { max-width: 250px; margin: 0 auto; max-height: 330px; border-bottom: 0; border-radius: 28px 28px 0 0; } }
+
+.poster.wide { grid-column: 1 / -1; grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 0.8fr)); max-height: 580px; }
+.poster.wide .phone { border-color: var(--on-tone); }
+.poster.wide .phone + .phone { margin-top: 34px; }
+@media (max-width: 860px) { .poster.wide { grid-template-columns: minmax(0, 1fr) minmax(0, 0.82fr); } .poster.wide .phone:not(.phone + .phone) { display: none; } .poster.wide .phone + .phone { margin-top: 0; } }
+@media (max-width: 520px) { .poster.wide { grid-template-columns: 1fr; max-height: none; } .poster.wide .phone + .phone { margin: 0 auto; max-height: 440px; } }
+
+/* ——— Les gestes ———
+   Ton sur ton, comme dans le film : seuls les muscles qui travaillent ressortent. */
+.intro { max-width: 62ch; margin: -8px 0 26px; }
+.moves { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.moves li { background: var(--back); color: var(--name); border: var(--edge); border-radius: 10px; overflow: hidden; }
+.moves canvas { display: block; width: 100%; aspect-ratio: 1; }
+.moves span { display: block; padding: 0 14px 14px; font: 800 21px/1 var(--font-display); letter-spacing: 0.03em; text-transform: uppercase; }
+.on-paper { --back: var(--surface); --name: var(--ink); --body: #d8cfbd; --dark: #a49a89; --deep: #5f594f; --side: var(--plate-yellow); --main: var(--plate-red); }
+.on-yellow { --back: var(--plate-yellow); --name: var(--ink); --body: #fbf3dc; --dark: #cfa83f; --deep: #7d5f10; --side: #fbf3dc; --main: var(--plate-red); }
+.on-blue { --back: var(--plate-blue); --name: var(--on-color); --body: #6f93f2; --dark: #3a62d6; --deep: #15358f; --side: #6f93f2; --main: var(--plate-yellow); }
+.on-green { --back: var(--plate-green); --name: var(--on-color); --body: #6cc497; --dark: #2f9561; --deep: #0c5230; --side: #6cc497; --main: var(--plate-yellow); }
+.on-red { --back: var(--plate-red); --name: var(--on-color); --body: #f2a29d; --dark: #dd5f59; --deep: #8f1d1a; --side: #f2a29d; --main: var(--plate-yellow); }
+@media (max-width: 860px) { .moves { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .film { border: var(--edge); border-radius: 10px; overflow: hidden; background: var(--ink); }
 .film video { width: 100%; height: auto; aspect-ratio: 16 / 9; }
