@@ -53,7 +53,10 @@ print("FICHE  ok", cid)
 # Un groupe de testeurs internes qui reçoit tous les builds
 groups = call("GET", f"/v1/apps/{cid}/betaGroups?limit=50").get("data", [])
 for g in groups:
-    print("GROUPE", g["attributes"]["name"], "| interne" if g["attributes"].get("isInternalGroup") else "| externe")
+    seen = call("GET", f"/v1/betaGroups/{g['id']}/betaTesters?limit=200").get("data")      # un nombre, jamais les noms
+    print("GROUPE", g["attributes"]["name"], "| interne" if g["attributes"].get("isInternalGroup") else "| externe",
+          "| reçoit tous les builds" if g["attributes"].get("hasAccessToAllBuilds") else "| builds à ajouter un par un",
+          "| testeurs :", "illisible" if seen is None else len(seen))
 if not any(g["attributes"].get("isInternalGroup") for g in groups):
     r = call("POST", "/v1/betaGroups", {"data": {"type": "betaGroups", "attributes": {"name": "Rosace interne", "isInternalGroup": True,
                                                                                         "hasAccessToAllBuilds": True},

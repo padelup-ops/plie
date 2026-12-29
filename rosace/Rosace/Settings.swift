@@ -118,6 +118,8 @@ struct SettingsScreen: View {
                         }
                         divider
                         action("tag", L("Gérer les tags")) { ui.popup = .tagManager }
+                        divider
+                        action("play.circle", L("Revoir la présentation")) { ui.intro = true }
                     }
 
                     SectionTitle(text: L("Rappels")).padding(.top, 8)

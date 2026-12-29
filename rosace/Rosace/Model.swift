@@ -228,6 +228,8 @@ struct Settings: Codable, Equatable {
     var fabLeft = false
     var bigText = false
     var welcomed = false
+    /// La présentation du premier lancement a été vue.
+    var introSeen = false
     /// Le calendrier de l'iPhone est affiché dans Rosace.
     var phoneOn = false
     /// Les calendriers choisis ou écartés à la main (les autres suivent PhoneCalendarInfo.standard).
@@ -240,7 +242,7 @@ struct Settings: Codable, Equatable {
     init() {}
 
     enum CodingKeys: String, CodingKey {
-        case language, firstWeekday, holidays, fabLeft, bigText, welcomed, phoneOn, phoneChoices, phoneTags, phoneIgnored
+        case language, firstWeekday, holidays, fabLeft, bigText, welcomed, introSeen, phoneOn, phoneChoices, phoneTags, phoneIgnored
     }
 
     init(from decoder: Decoder) throws {
@@ -251,6 +253,7 @@ struct Settings: Codable, Equatable {
         fabLeft = ((try? c.decodeIfPresent(Bool.self, forKey: .fabLeft)) ?? nil) ?? false
         bigText = ((try? c.decodeIfPresent(Bool.self, forKey: .bigText)) ?? nil) ?? false
         welcomed = ((try? c.decodeIfPresent(Bool.self, forKey: .welcomed)) ?? nil) ?? false
+        introSeen = ((try? c.decodeIfPresent(Bool.self, forKey: .introSeen)) ?? nil) ?? false
         phoneOn = ((try? c.decodeIfPresent(Bool.self, forKey: .phoneOn)) ?? nil) ?? false
         phoneChoices = ((try? c.decodeIfPresent([String: Bool].self, forKey: .phoneChoices)) ?? nil) ?? [:]
         phoneTags = ((try? c.decodeIfPresent([String: UUID].self, forKey: .phoneTags)) ?? nil) ?? [:]

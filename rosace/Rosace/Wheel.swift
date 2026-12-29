@@ -75,74 +75,91 @@ struct WheelLayer: View {
                 .contentShape(Rectangle())
                 .onTapGesture { ui.closeWheel() }
                 .transition(.opacity)
-
-            ZStack(alignment: .topLeading) {
-                // Les secteurs
-                ZStack(alignment: .topLeading) {
-                    ForEach(0..<inner.count, id: \.self) { i in
-                        let a = geo.innerAngles(i)
-                        let shape = SectorShape(points: geo.sector(inner: geo.r1, outer: geo.r2, from: a.from, to: a.to, gap: 1.6))
-                        shape
-                            .fill(hot == .inner(i) ? Theme.accentSoft : Theme.wheel)
-                            .contentShape(shape)
-                            .onTapGesture { ui.perform(inner[i].action) }
-                            .accessibilityElement()
-                            .accessibilityLabel(inner[i].label)
-                            .accessibilityAddTraits(.isButton)
-                    }
-                    ForEach(0..<outer.count, id: \.self) { j in
-                        let a = geo.outerAngles(j)
-                        let shape = SectorShape(points: geo.sector(inner: geo.r3, outer: geo.r4, from: a.from, to: a.to, gap: 1.6))
-                        shape
-                            .fill(hot == .outer(j) ? Theme.accentSoft : Theme.wheel)
-                            .contentShape(shape)
-                            .onTapGesture { ui.perform(outer[j].action) }
-                            .accessibilityElement()
-                            .accessibilityLabel(outer[j].label)
-                            .accessibilityAddTraits(.isButton)
-                    }
-                }
-                .compositingGroup()
-                .shadow(color: .black.opacity(0.18), radius: 10, y: 3)
-
-                // Les icônes et les noms
-                ForEach(0..<inner.count, id: \.self) { i in
-                    label(inner[i], width: 62 * geo.scale, on: hot == .inner(i), scale: geo.scale)
-                        .position(geo.innerLabel(i))
-                }
-                ForEach(0..<outer.count, id: \.self) { j in
-                    label(outer[j], width: 58 * geo.scale, on: hot == .outer(j), scale: geo.scale)
-                        .position(geo.outerLabel(j))
-                }
-
-                // Le moyeu : fermer
-                Button { ui.closeWheel() } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 15 * geo.scale, weight: .semibold))
-                        .foregroundStyle(Theme.ink2)
-                        .frame(width: 34 * geo.scale, height: 34 * geo.scale)
-                        .background(Circle().fill(Theme.wheel))
-                        .frame(width: 2 * geo.hub, height: 2 * geo.hub)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(PressStyle())
-                .accessibilityLabel(L("Fermer"))
-                .position(geo.center)
-
-                // Le mot d'aide, au-dessus
-                Text(hint(hot, inner: inner, outer: outer))
-                    .font(Theme.font(13, .semibold))
-                    .foregroundStyle(Theme.ink)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 7)
-                    .background(Capsule().fill(Theme.wheel).shadow(color: .black.opacity(0.15), radius: 6, y: 2))
-                    .position(x: geo.center.x, y: max(24, geo.center.y - geo.r4 - 26))
-                    .allowsHitTesting(false)
-            }
-            .transition(.scale(scale: 0.35, anchor: anchor).combined(with: .opacity))
+            WheelPetals(inner: inner, outer: outer, geo: geo, hot: hot)
+                .transition(.asymmetric(insertion: .opacity, removal: .scale(scale: 0.35, anchor: anchor).combined(with: .opacity)))
           }
         }
         .frame(width: screen.size.width, height: screen.size.height, alignment: .topLeading)
+    }
+}
+
+/// Les secteurs, leurs icônes et le mot d'aide. À l'ouverture, ils éclosent l'un après l'autre depuis le moyeu.
+private struct WheelPetals: View {
+    let inner: [WheelItem]
+    let outer: [WheelItem]
+    let geo: WheelGeometry
+    let hot: WheelHit
+    @Environment(UI.self) private var ui
+    @Environment(\.accessibilityReduceMotion) private var calm
+    @State private var bloomed = false
+
+    /// Le retard de chaque pétale : l'anneau du centre d'abord, puis l'autre, dans le sens de la montre.
+    private func spring(_ rank: Int, inner: Bool) -> Animation? {
+        calm ? nil : .spring(response: 0.38, dampingFraction: 0.74).delay(Double(rank) * 0.014 + (inner ? 0 : 0.05))
+    }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            // Les secteurs
+            ZStack(alignment: .topLeading) {
+                ForEach(inner.indices, id: \.self) { i in petal(inner[i], .inner(i), i, inner: true) }
+                ForEach(outer.indices, id: \.self) { j in petal(outer[j], .outer(j), j, inner: false) }
+            }
+            .compositingGroup()
+            .shadow(color: .black.opacity(0.18), radius: 10, y: 3)
+
+            // Les icônes et les noms
+            ForEach(inner.indices, id: \.self) { i in
+                label(inner[i], width: 62 * geo.scale, on: hot == .inner(i), scale: geo.scale)
+                    .scaleEffect(bloomed ? 1 : 0.5)
+                    .opacity(bloomed ? 1 : 0)
+                    .animation(spring(i + 4, inner: true), value: bloomed)
+                    .position(geo.innerLabel(i))
+            }
+            ForEach(outer.indices, id: \.self) { j in
+                label(outer[j], width: 58 * geo.scale, on: hot == .outer(j), scale: geo.scale)
+                    .scaleEffect(bloomed ? 1 : 0.5)
+                    .opacity(bloomed ? 1 : 0)
+                    .animation(spring(j + 4, inner: false), value: bloomed)
+                    .position(geo.outerLabel(j))
+            }
+
+            // Le moyeu : fermer
+            Button { ui.closeWheel() } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 15 * geo.scale, weight: .semibold))
+                    .foregroundStyle(Theme.ink2)
+                    .frame(width: 34 * geo.scale, height: 34 * geo.scale)
+                    .background(Circle().fill(Theme.wheel))
+                    .frame(width: 2 * geo.hub, height: 2 * geo.hub)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(PressStyle())
+            .accessibilityLabel(L("Fermer"))
+            .position(geo.center)
+
+            // Le mot d'aide, au-dessus
+            Text(hint(hot, inner: inner, outer: outer))
+                .font(Theme.font(13, .semibold))
+                .foregroundStyle(Theme.ink)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 7)
+                .background(Capsule().fill(Theme.wheel).shadow(color: .black.opacity(0.15), radius: 6, y: 2))
+                .position(x: geo.center.x, y: max(24, geo.center.y - geo.r4 - 26))
+                .allowsHitTesting(false)
+        }
+        .onAppear { bloomed = true }
+    }
+
+    private func petal(_ item: WheelItem, _ place: WheelHit, _ rank: Int, inner: Bool) -> some View {
+        let shape = PetalShape(geo: geo, inner: inner, index: rank, bloom: bloomed ? 1 : 0)
+        return shape
+            .fill(hot == place ? Theme.accentSoft : Theme.wheel)
+            .contentShape(PetalShape(geo: geo, inner: inner, index: rank, bloom: 1))
+            .onTapGesture { ui.perform(item.action) }
+            .opacity(bloomed ? 1 : 0)
+            .animation(spring(rank, inner: inner), value: bloomed)
+            .accessibilityHidden(true)
     }
 
     private func hint(_ hot: WheelHit, inner: [WheelItem], outer: [WheelItem]) -> String {
@@ -153,6 +170,7 @@ struct WheelLayer: View {
         }
     }
 
+    /// L'icône et le nom d'un secteur. C'est ce que lit VoiceOver : son cadre tombe toujours au milieu du secteur.
     private func label(_ item: WheelItem, width: CGFloat, on: Bool, scale: CGFloat) -> some View {
         VStack(spacing: 3 * scale) {
             Image(systemName: item.icon)
@@ -167,7 +185,12 @@ struct WheelLayer: View {
         }
         .foregroundStyle(on ? Theme.accent : Theme.ink)
         .frame(width: width)
-        .allowsHitTesting(false)
+        .contentShape(.interaction, Circle())
+        .onTapGesture { ui.perform(item.action) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(item.label)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { ui.perform(item.action) }
     }
 }
 

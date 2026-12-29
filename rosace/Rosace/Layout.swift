@@ -3,6 +3,8 @@ import UIKit
 
 // La mise en page. Écran étroit (iPhone Duo fermé, iPhone) : une page à la fois, le bouton rond dans le coin du
 // pouce. Écran large (iPhone Duo ouvert, iPad) : la page à gauche, le détail à droite, la navigation en colonne.
+// On plie et on déplie pendant que l'appli tourne : c'est donc la même page qui s'élargit ou se resserre (Pages),
+// jamais deux mises en page que l'on échange. Sinon l'ancienne peut rester affichée, et ce que l'on saisissait se perd.
 
 enum Duo {
     /// L'appareil photo qui mord sur l'écran (iPhone Duo fermé), dans les coordonnées de la vue.
@@ -27,14 +29,18 @@ struct RootView: View {
             let info = RootView.measure(geo)
             ZStack(alignment: .topLeading) {
                 Theme.bg
-                if info.wide { WideLayout() } else { CompactLayout() }
+                Pages()
                 if info.duo { DuoClock() }
                 Overlays()
+                if ui.intro {
+                    IntroView().environment(\.padLayer, 40)
+                }
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
             .environment(\.screen, info)
             .onChange(of: info, initial: true) { _, new in
                 hideStatusBar = new.duo
+                ui.keepOnScreen(new.size)
                 Launch.probe(new, safeArea: geo.safeAreaInsets)
             }
         }
@@ -42,6 +48,7 @@ struct RootView: View {
         .statusBarHidden(hideStatusBar)
         .tint(Theme.accent)
         .id(ui.lookToken)
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in ui.finishNow() }
     }
 
     static func measure(_ geo: GeometryProxy) -> ScreenInfo {
@@ -80,38 +87,53 @@ private struct DuoClock: View {
     }
 }
 
-struct CompactLayout: View {
-    @Environment(UI.self) private var ui
-
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            ScreenHost()
-            if let draft = ui.draft {
-                EditorView(draft: draft, isNew: ui.draftIsNew)
-                    .id(ui.draftToken)
-                    .background(Theme.group.padTarget(tap: {}))
-                    .environment(\.padLayer, 10)
-                    .transition(.move(edge: .bottom))
-                    .zIndex(1)
-            }
-        }
-        .animation(.easeOut(duration: 0.22), value: ui.draft != nil)
-    }
-}
-
-struct WideLayout: View {
+/// La page, et selon la largeur ce qui l'entoure.
+struct Pages: View {
     @Environment(UI.self) private var ui
     @Environment(\.screen) private var screen
 
     var body: some View {
+        let wide = screen.wide
         let usable = screen.size.width - screen.railWidth
-        let left = (usable * 0.606).rounded()
-        HStack(spacing: 0) {
+        let left = wide ? (usable * 0.606).rounded() : screen.size.width
+        let right = wide ? max(0, usable - left - 1) : screen.size.width
+        ZStack(alignment: .topLeading) {
             ScreenHost().frame(width: left)
+            if wide {
+                Aside(left: left, right: right).transition(.identity)
+            }
+            // Le détail ouvert : dans le volet de droite, ou par-dessus la page. C'est la même vue dans les deux cas,
+            // pour que plier le téléphone n'efface pas ce que l'on est en train d'écrire.
+            if let draft = ui.draft {
+                EditorView(draft: draft, isNew: ui.draftIsNew)
+                    .id(ui.draftToken)
+                    .background(Theme.group.padTarget(tap: {}))
+                    .environment(\.padLayer, wide ? 0 : 10)
+                    .frame(width: right)
+                    .offset(x: wide ? left + 1 : 0)
+                    .transition(wide ? .identity : .move(edge: .bottom))
+                    .zIndex(1)
+            }
+        }
+        .animation(.easeOut(duration: 0.22), value: ui.draft != nil)
+        .transaction(value: wide) { $0.animation = nil }      // plier n'est pas une animation de l'appli : tout de suite en place
+    }
+}
+
+/// Ce que l'écran large ajoute à droite de la page : un filet, le volet et la navigation.
+struct Aside: View {
+    let left: CGFloat
+    let right: CGFloat
+    @Environment(\.screen) private var screen
+
+    var body: some View {
+        HStack(spacing: 0) {
             Rectangle().fill(Theme.line).frame(width: 1)
-            DetailPane().frame(width: max(0, usable - left - 1))
+            DetailPane().frame(width: right)
             Rail().frame(width: screen.railWidth)
         }
+        // Si le système tarde à retirer cette partie quand on referme, elle est déjà hors de l'écran.
+        .offset(x: screen.wide ? left : 10_000)
     }
 }
 
@@ -142,8 +164,8 @@ struct DetailPane: View {
     var body: some View {
         ZStack {
             Theme.group
-            if let draft = ui.draft {
-                EditorView(draft: draft, isNew: ui.draftIsNew).id(ui.draftToken)
+            if ui.draft != nil {
+                Color.clear                            // le détail est posé par-dessus (Pages)
             } else if let day = ui.paneDay {
                 DayPane(day: day)
             } else {

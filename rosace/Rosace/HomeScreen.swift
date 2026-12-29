@@ -286,17 +286,17 @@ struct TodayCard: View {
     }
 }
 
-/// Au tout premier lancement : commencer avec des exemples, ou vide.
+/// Après la présentation du premier lancement : par quoi commencer.
 struct WelcomeCard: View {
     @Environment(UI.self) private var ui
     @Environment(Store.self) private var store
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(L("Bienvenue dans Rosace"))
+            Text(L("Par où commencer ?"))
                 .font(Theme.font(17, .bold))
                 .foregroundStyle(Theme.ink)
-            Text(L("Rendez-vous, tâches, notes, trajets et billets au même endroit. Le bouton rond ouvre la rosace : un toucher pour créer ou changer d’écran, deux pour le pavé virtuel."))
+            Text(L("Rosace peut afficher les rendez-vous de votre iPhone, ou partir d’une page blanche. Tout se change ensuite dans les réglages."))
                 .font(Theme.font(13.5))
                 .foregroundStyle(Theme.ink2)
                 .fixedSize(horizontal: false, vertical: true)

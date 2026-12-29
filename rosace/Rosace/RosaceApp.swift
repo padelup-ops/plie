@@ -21,6 +21,14 @@ enum Launch {
     /// Capture d'écran demandée au lancement (`-shot nom`) : exemples chargés, date figée, rien n'est enregistré.
     static let shot: String? = argument("-shot")
 
+    /// `-shot intro-2-230` : la présentation arrêtée dans la scène 2, à 2,30 s. `-shot intro-film` : elle se déroule seule.
+    static let introPose: (scene: Int, time: Double)? = {
+        let parts = (shot ?? "").split(separator: "+").first.map { $0.split(separator: "-") } ?? []
+        guard parts.count == 3, parts[0] == "intro", let scene = Int(parts[1]), let time = Double(parts[2]) else { return nil }
+        return (min(IntroView.count - 1, max(0, scene)), time / 100)
+    }()
+    static let introFilm = shot == "intro-film"
+
     static func argument(_ name: String) -> String? {
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: name), i + 1 < args.count else { return nil }
@@ -42,6 +50,7 @@ enum Launch {
             store.onChange = { Notify.sync(store.items) }
             Notify.sync(store.items)
             PhoneCalendar.shared.watch(store)
+            ui.intro = !store.settings.introSeen
         }
         Theme.scale = store.settings.bigText ? 1.14 : 1
         ui.anchor = Cal.today
@@ -60,8 +69,30 @@ enum Launch {
             store.items.first { $0.images.count > 0 } ?? store.items.first { $0.title.contains(needle) }
         }
         ui.screen = .calendar
+        if name.hasPrefix("intro") {          // la présentation, sur une appli encore vide
+            store.items = []
+            store.tags = []
+            store.settings.welcomed = false
+            ui.screen = .home
+            ui.intro = true
+            return
+        }
         switch name {
         case "mois": ui.calMode = .month
+        case "gestes-film":                // les mouvements de l'appli, joués à la suite pour les filmer
+            ui.calMode = .month
+            later(2.0) { ui.shift(1) }
+            later(3.2) { ui.shift(-1) }
+            later(4.6) { ui.openWheel() }
+            later(6.8) { ui.closeWheel() }
+            later(8.0) { ui.calMode = .week }
+            later(9.4) { ui.calMode = .list }
+            later(10.8) { ui.calMode = .month }
+            later(12.2) { ui.go(.notes); ui.notesTab = .todo }
+            later(14.0) {
+                guard let item = store.items.first(where: { $0.title.contains("plombier") }) else { return }
+                ui.toggleDone(item.id.uuidString, done: false) { store.setDone(item.id, true) }
+            }
         case "images": ui.calMode = .month; ui.monthImages = true
         case "liste": ui.calMode = .list
         case "semaine": ui.calMode = .week

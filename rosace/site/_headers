@@ -2,5 +2,9 @@
   Cache-Control: public, max-age=2592000
 /demo/fonts/*
   Cache-Control: public, max-age=31536000, immutable
+/demo/duo.bin
+  Cache-Control: public, max-age=86400
+/demo/duo-*
+  Cache-Control: public, max-age=86400
 /demo/shots/*
   Cache-Control: public, max-age=86400

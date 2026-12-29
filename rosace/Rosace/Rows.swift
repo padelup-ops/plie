@@ -183,6 +183,7 @@ struct ItemRow: View {
         let active = ui.draft?.id == item.id
         let picked = ui.selection.contains(item.id)
         let due = item.kind == .todo || item.kind == .deadline ? ItemText.due(occ.day, done: occ.done) : nil
+        let done = occ.done || ui.finishing[occ.id] != nil
 
         HStack(alignment: .center, spacing: 8) {
             if ui.selecting {
@@ -194,11 +195,8 @@ struct ItemRow: View {
                 }
             }
             if item.kind == .todo {
-                Tap({
-                    Haptic.done()
-                    store.setDone(occ, !occ.done)
-                }) {
-                    CheckCircle(done: occ.done).frame(width: 30, height: 40)
+                Tap({ ui.toggleDone(occ.id, done: occ.done) { store.setDone(occ, !occ.done) } }) {
+                    CheckCircle(done: done).frame(width: 30, height: 40)
                 }
                 .accessibilityLabel(occ.done ? L("Marquer comme à faire") : L("Marquer comme fait"))
             }
@@ -215,12 +213,7 @@ struct ItemRow: View {
                         if item.kind == .deadline {
                             Image(systemName: "hourglass").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.orange)
                         }
-                        Text(ItemText.title(item))
-                            .font(Theme.font(16, .bold))
-                            .foregroundStyle(Theme.ink)
-                            .strikethrough(occ.done)
-                            .lineLimit(2)
-                            .multilineTextAlignment(.leading)
+                        TaskTitle(text: ItemText.title(item), font: Theme.font(16, .bold), done: done)
                     }
                     if !(occ.allDay && item.kind != .event) || !item.amount.isEmpty {
                         Text(occ.allDay && item.kind != .event ? item.amount : ItemText.time(occ))
@@ -258,7 +251,9 @@ struct ItemRow: View {
         .padding(.vertical, 8)
         .padding(.horizontal, 4)
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(active || picked ? Theme.accentSoft : Color.clear))
-        .opacity(occ.done ? 0.6 : 1)
+        .opacity(done ? 0.6 : 1)
+        .animation(.easeOut(duration: 0.3), value: done)
+        .transition(.leavingRow)
     }
 }
 
@@ -332,23 +327,16 @@ struct TodoRow: View {
         let tags = store.tags(of: item)
         let day = item.start.map { Cal.startOfDay($0) }
         let due = day.flatMap { ItemText.due($0, done: item.done) }
+        let done = item.done || ui.finishing[item.id.uuidString] != nil
         let active = ui.draft?.id == item.id
         HStack(alignment: .center, spacing: 6) {
-            Tap({
-                Haptic.done()
-                store.setDone(item.id, !item.done)
-            }) {
-                CheckCircle(done: item.done).frame(width: 34, height: 40)
+            Tap({ ui.toggleDone(item.id.uuidString, done: item.done) { store.setDone(item.id, !item.done) } }) {
+                CheckCircle(done: done).frame(width: 34, height: 40)
             }
             .accessibilityLabel(item.done ? L("Marquer comme à faire") : L("Marquer comme fait"))
             Tap({ ui.open(item) }) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(ItemText.title(item))
-                        .font(Theme.font(15.5, .semibold))
-                        .foregroundStyle(Theme.ink)
-                        .strikethrough(item.done)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
+                    TaskTitle(text: ItemText.title(item), font: Theme.font(15.5, .semibold), done: done)
                     HStack(spacing: 5) {
                         if let start = item.start {
                             Text(item.allDay ? Fmt.shortDate(start) : Fmt.shortDate(start) + " " + Fmt.time(start))
@@ -365,6 +353,8 @@ struct TodoRow: View {
         .padding(.vertical, 6)
         .padding(.horizontal, 6)
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(active ? Theme.accentSoft : Color.clear))
-        .opacity(item.done ? 0.6 : 1)
+        .opacity(done ? 0.6 : 1)
+        .animation(.easeOut(duration: 0.3), value: done)
+        .transition(.leavingRow)
     }
 }
