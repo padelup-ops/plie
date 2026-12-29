@@ -1,0 +1,28 @@
+# QUITTANCE : écrit dans la fiche App Store l'adresse de la politique de confidentialité, seulement si le champ est vide.
+# Ne touche à rien d'autre et ne soumet rien à Apple. Le compte rendu est dans le journal du flux.
+name: Quittance - fiche
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "quittance/tools/links.py"
+      - ".github/workflows/quittance-fiche.yml"
+  workflow_dispatch:
+
+jobs:
+  fiche:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Renseigner la confidentialité
+        run: |
+          python3 -m pip install --quiet pyjwt cryptography
+          python3 quittance/tools/links.py
