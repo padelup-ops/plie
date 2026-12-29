@@ -9,6 +9,7 @@ import { MOVES } from '../data/moves.js';
 import { paintMove, readMove } from '../move-file.js';
 import { reducedMotion } from './motion.js';
 import { t } from '../i18n.js';
+import { subscribe } from '../store.js';
 
 export const hasMove = id => MOVES.has(id);
 
@@ -28,11 +29,16 @@ const born = performance.now();
 
 // Le dessin animé d'un exercice. Il se charge seul, tourne tant qu'il est à l'écran, et s'arrête d'un toucher.
 // opts : name (nom affiché de l'exercice), small (vignette). Si le fichier ne se lit pas, le cadre disparaît.
-export function moveFigure(id, { name, small = false }) {
+// free() dit si le geste peut tourner (core/offer.js). Sinon le dessin est fixe : offer(), s'il existe, est ce que fait
+// un appui sur l'étiquette « Pass » ; sans lui (en pleine séance), c'est une simple image, et on ne vend rien.
+export function moveFigure(id, { name, small = false, free = () => true, offer = null }) {
   const label = t('move.label', { name });
   const canvas = h('canvas', { 'aria-hidden': 'true' });
-  const btn = h('button', { type: 'button', class: `mv ${small ? 'small' : ''}`, 'data-move': id }, canvas, h('span', { class: 'mv-badge' }, icon('play', small ? 14 : 20)));
-  let move = null, playing = !reducedMotion(), shown = -1, lag = 0, stopped = 0, nap = 0;
+  let locked = !free();
+  const badge = h('span', { class: 'mv-badge' }, icon('play', small ? 14 : 20));
+  const btn = h(locked && !offer ? 'div' : 'button', { ...(locked && !offer ? { role: 'img' } : { type: 'button' }), class: `mv ${small ? 'small' : ''}`, 'data-move': id }, canvas,
+    locked && !offer ? null : badge);
+  let move = null, playing = !locked && !reducedMotion(), shown = -1, lag = 0, stopped = 0, nap = 0;
 
   const draw = f => {
     const w = canvas.clientWidth, hh = canvas.clientHeight, dpr = Math.min(3, window.devicePixelRatio || 1);
@@ -62,11 +68,23 @@ export function moveFigure(id, { name, small = false }) {
     stopped = on ? 0 : performance.now();
     playing = on;
     btn.classList.toggle('paused', !on);
-    btn.setAttribute('aria-label', `${label}. ${t(on ? 'move.pause' : 'move.play')}`);
+    btn.classList.toggle('locked', locked);
+    btn.setAttribute('aria-label', locked ? `${t('move.still', { name })}${offer ? `. ${t('move.unlock')}` : ''}` : `${label}. ${t(on ? 'move.pause' : 'move.play')}`);
     if (on) tick();
   };
-  btn.addEventListener('click', () => run(!playing));
+  if (locked && offer) badge.append(h('b', { text: t('pass.tag') }));
+  btn.addEventListener('click', () => { if (!locked) run(!playing); else offer?.(); });
   run(playing);
+  if (locked) {
+    // Le Pass vient d'être acheté, ou l'exercice d'entrer dans le programme : le dessin s'anime sur place.
+    const off = subscribe(() => {
+      if (!btn.isConnected) return off();
+      if (!free()) return;
+      off(); locked = false;
+      badge.querySelector('b')?.remove();
+      run(!reducedMotion());
+    });
+  }
 
   loadMove(id).then(m => {
     if (!btn.isConnected) return;

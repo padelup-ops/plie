@@ -4,7 +4,7 @@
 
 Le prologue n'a pas de musique : des étiquettes qui claquent et des notifications qui sonnent de plus en plus
 vite, une tension qui monte, un silence, puis le zéro tombe. Ensuite, une pulsation à 120 (un temps = 0,5 s)
-sur laquelle tombent les disques, les fonds et les appuis.
+sur laquelle tombent les disques, les fonds, les athlètes, les répétitions et les appuis.
 Les instants sont ceux de PRE, TICKETS et T dans film.js : si l'un bouge, l'autre doit suivre.
 """
 
@@ -16,7 +16,7 @@ from scipy import signal
 
 RATE = 48000
 PRE = 4.0                                              # le prologue, avant que le zéro tombe
-SECONDS = PRE + 29.0
+SECONDS = PRE + 36.0
 N = int(SECONDS * RATE)
 rng = np.random.default_rng(7)
 
@@ -34,14 +34,19 @@ SWAPS = after(3.0, 4.0, 5.0)
 TURN = after(6.0)
 LAND = after(7.0, 7.5, 8.0)
 CLIP, LIFT = after(8.5), after(9.0)
-FIELDS = after(10.0, 13.0, 16.5, 19.5, 23.5)
-START = after(12.5)
-CHECKS = after(14.0, 14.5, 15.0)
-COUNT = after(16.8, 17.5)
-ZERO = after(18.0)
-OPEN, CLOSE = after(20.0), after(21.5)
-BAR, SIGN = after(24.0), after(24.5)
-STORE = after(26.5)                                    # « Disponible sur l'App Store »
+FIELDS = after(10.0, 12.0, 17.0, 27.0, 30.5)
+STEPS = after(12.5, 13.0, 13.5, 14.0)                  # un athlète par temps (le premier arrive avec le fond bleu)
+WALL, FULL, ALL = after(14.5), after(15.6), after(16.0)   # le compteur tombe, les 153 aussi ; « tous animés »
+MORE = after(17.45, 17.70)                             # deux crans de charge
+GO, READY = after(18.0), after(18.5)                   # « C'est parti », puis la première répétition commence
+REPS = after(19.0, 19.5, 20.0, 20.5, 21.0, 21.5)
+RECORD = after(22.0)
+PROGRESS = after(24.0)
+COUNT = after(24.3, 25.0)
+ZERO = after(25.5)
+OPEN, CLOSE = after(27.5), after(29.0)
+BAR, SIGN = after(31.0), after(31.5)
+STORE = after(33.5)                                    # « Disponible sur l'App Store »
 
 bus = np.zeros((N, 2), dtype=np.float64)
 
@@ -271,12 +276,13 @@ for i, at in enumerate(FIELDS):
     place(thud(1.5, 0.7), at, 1.0)
     place(band(noise(0.25), high=180) * np.exp(-t_axis(0.25) / 0.07), at, 0.8)
 
-# ——— Acte 4 : la pulsation complète, de 10 s à 23,5 s ———
+# ——— L'app : la pulsation complète, du premier fond au retour du papier ———
 RIFF = (0, 0, None, 0, 3, None, 5, 3)
 RIFF_B = (0, 0, None, 0, 7, None, 5, 7)
 beat_times = np.arange(FIELDS[0], FIELDS[4] - 0.01, BEAT)
 for n, at in enumerate(beat_times):
-    quiet = FIELDS[3] <= at < CLOSE                     # l'écran d'achat : la musique retient son souffle
+    # Elle retient son souffle deux fois : quand on se place sous la barre, et devant l'écran d'achat.
+    quiet = FIELDS[3] <= at < CLOSE or GO <= at < REPS[0]
     place(kick(), at, 0.85 if not quiet else (0.6 if n % 2 == 0 else 0.0))
     if n % 2 == 1 and not quiet:
         place(clap(), at, 0.5)
@@ -296,11 +302,45 @@ for n, at in enumerate(beat_times):
         place(stab(CMAJ if bar % 4 == 3 else EM7), at + 0.75, 0.2, 0.2)
 
 # Les appuis et ce qu'ils déclenchent.
-place(tick(1500), START, 0.5, 0.4)
-place(whoosh(0.3, True, 500, 4000), START + 0.04, 0.2, 0.4)
-for i, at in enumerate(CHECKS):
-    place(tick(1300 * 2 ** (i * 2 / 12)), at, 0.6, 0.4)
-    place(tick(2600 * 2 ** (i * 2 / 12), 0.09), at + 0.02, 0.25, 0.4)
+for i, at in enumerate(STEPS):                          # un athlète chasse l'autre : le disque tourne d'un cran
+    place(clank(500 + 45 * i, 0.5, 0.8), at, 0.34, 0.3)
+    place(whoosh(0.16, True, 500, 5200), at - 0.14, 0.2, 0.3)
+# Le mur : la plaque tombe, puis 153 petites affiches se posent en pluie, de plus en plus haut.
+place(whoosh(0.3, True, 200, 3000), WALL - 0.3, 0.4)
+place(thud(1.3, 0.6), WALL, 0.95)
+place(clank(430, 1.0), WALL, 0.45)
+for i in range(153):
+    u = i / 152
+    t = t_axis(0.05)
+    pat = band(noise(0.05), 700, 6500) * np.exp(-t / 0.007) + 0.5 * np.sin(2 * np.pi * (520 + 900 * u) * t) * np.exp(-t / 0.012)
+    place(fade_edges(pat, 0.0003, 0.01), WALL + 0.14 + (FULL - WALL - 0.14) * u, 0.13 + 0.07 * rng.random(), rng.uniform(-0.8, 0.8))
+place(thud(1.1, 0.5), ALL, 0.9)
+place(clank(560, 1.0), ALL, 0.4)
+# La série : deux crans, le départ, puis six répétitions qui montent d'une note à chaque fois, sur un souffle qui enfle.
+for i, at in enumerate(MORE):
+    place(tick(1200 + 260 * i), at, 0.5, 0.45)
+    place(clank(620 + 60 * i, 0.35, 0.7), at + 0.02, 0.16, 0.45)
+place(tick(1500), GO, 0.6, 0.45)
+place(whoosh(0.5, True, 200, 2600), GO, 0.28, 0.2)
+place(tick(900), GO + 0.25, 0.25)
+SCALE = (0, 3, 5, 7, 10, 12)
+for i, at in enumerate(REPS):
+    place(thud(0.9 + 0.1 * i, 0.35), at, 0.55 + 0.05 * i)
+    place(stab([semitone(12 + SCALE[i]), semitone(24 + SCALE[i])], 0.42, 2200 + 350 * i), at, 0.42 + 0.03 * i, -0.15)
+    place(tick(1046 * 2 ** (SCALE[i] / 12), 0.1), at, 0.3, 0.4)
+swell_t = t_axis(RECORD - REPS[2] - 0.06)
+k = swell_t / swell_t[-1]
+swell = band(noise(len(swell_t) / RATE + 0.01)[: len(swell_t)], 500, 5200) * k ** 2.4
+swell[-int(0.01 * RATE):] *= np.linspace(1, 0, int(0.01 * RATE))
+place(swell, REPS[2], 0.34)
+# Le record : tout s'ouvre d'un coup.
+place(thud(1.8, 0.9), RECORD, 1.0)
+place(clank(470, 1.8), RECORD, 0.7)
+place(clank(705, 1.6), RECORD + 0.02, 0.4)
+place(pad([semitone(n) for n in (0, 12, 16, 19, 24)], 2.6), RECORD, 0.62)     # majeur, une seule fois dans le film
+for i, n in enumerate((24, 28, 31, 36)):
+    place(tick(semitone(n) * 2, 0.16), RECORD + 0.09 * i, 0.32, -0.4 + 0.27 * i)
+place(whoosh(0.34, True, 400, 3600), PROGRESS - 0.2, 0.3, 0.3)
 for k in range(12):                                     # le compteur qui monte à 32
     u = k / 11
     place(tick(1000 + 500 * u, 0.03), COUNT[0] + (COUNT[1] - COUNT[0]) * (1 - (1 - u) ** 2), 0.16, -0.5)

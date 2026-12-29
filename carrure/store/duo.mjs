@@ -110,7 +110,7 @@ const POSTERS = [
     stage: s => `<div class="duo open"><img src="${s('book-workout')}"></div>` },
   { name: 'progress', tone: [GREEN, LIGHT], fr: ['TOUT TON SUIVI,', 'SANS LIMITE.'], en: ['YOUR PROGRESS,', 'NO LIMIT.'],
     stage: s => `<div class="duo open"><img src="${s('book-progress')}"></div>` },
-  { name: 'exercise', tone: [BLUE, LIGHT], fr: ['153 EXERCICES,', 'TOUS ANIMÉS.'], en: ['153 EXERCISES,', 'ALL ANIMATED.'],
+  { name: 'exercise', tone: [BLUE, LIGHT], fr: ['TON PROGRAMME,', 'EN MOUVEMENT.'], en: ['YOUR PROGRAM,', 'IN MOTION.'],
     stage: s => `<div class="duo open"><img src="${s('book-exercise')}"></div>` },
   { name: 'closed', tone: [PAPER, INK], fr: ['FERMÉ DANS LA POCHE,', 'OUVERT À LA SALLE.'], en: ['CLOSED IN YOUR POCKET,', 'OPEN AT THE GYM.'],
     stage: s => `<div class="pair"><div class="duo open"><img src="${s('book-today')}"></div><div class="duo closed"><img src="${s('closed-today')}"></div></div>` }

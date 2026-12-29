@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { serve } from '../scripts/serve.mjs';
 import { fakeBridge, priceFor, seedHistory } from './seed.mjs';
 import { liveShots } from './live-shots.mjs';
+import { liveFrames } from './live-frames.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const [VW, VH] = (process.env.SIZE || '390x844').split('x').map(Number);
@@ -96,6 +97,9 @@ for (let i = 0; i < 3; i++) {
 await page.waitForTimeout(1100);                      // le chrono de repos a tourné : 1:59
 await page.screenshot({ path: `${out}w4.png` });
 await liveShots(page, name => page.screenshot({ path: `${out}${name}.png` }));
+// Pour le film seulement : la même série, image par image.
+if (/[\\/]film[\\/]/.test(out)) meta.live = await liveFrames(page, out, problems);
+if (/[\\/]film[\\/]/.test(out)) await page.clock.resume();
 await page.evaluate(async () => { const store = await import('/js/store.js'); store.update(s => { s.active = null; }); store.flush(); });
 await page.reload();
 await page.waitForSelector('#tabs');

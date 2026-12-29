@@ -90,6 +90,13 @@ def files_for(locale, sub=""):
     return sorted(glob.glob(os.path.join(STORE, locale[:2].lower(), sub, "*.png")))
 
 
+def remove(ids):
+    for i in ids:
+        r = call("DELETE", f"/v1/appScreenshots/{i}")
+        if "error" in r and r["error"] != 404:
+            print(f"       une ancienne capture n'a pas été effacée (HTTP {r['error']}), nouvel essai plus loin")
+
+
 def send(path, set_id):
     data = open(path, "rb").read()
     name = os.path.basename(path)
@@ -180,19 +187,21 @@ for l in sorted(locs, key=lambda x: x["attributes"]["locale"]):
         if foreign and not REPLACE:
             fail(f"{where} : {len(foreign)} capture(s) déjà sur la fiche ne viennent pas d'ici, elles sont gardées (REPLACE=1 pour les remplacer)")
             continue
-        for old in existing:
-            call("DELETE", f"/v1/appScreenshots/{old['id']}")
+        remove([old["id"] for old in existing])
         sent = sum(1 for f in files if send(f, shot_set["id"]))
         print(f"ok     {sent} capture(s) envoyée(s) pour {where}" + (f", {len(existing)} remplacée(s)" if existing else ""))
-        touched.append((where, shot_set["id"]))
+        touched.append((where, shot_set["id"], wanted, {old["id"] for old in existing}))
 
 # Apple traite chaque image après l'envoi : on attend qu'elles soient acceptées (ou refusées, avec la raison).
-for locale, set_id in touched:
+for locale, set_id, wanted, old_ids in touched:
     states = []
     for _ in range(12):
         shots = call("GET", f"/v1/appScreenshotSets/{set_id}/appScreenshots?limit=20").get("data", [])
-        states = [((x["attributes"].get("assetDeliveryState") or {}).get("state") or "?", x) for x in shots]
-        if all(s in ("COMPLETE", "FAILED") for s, _ in states):
+        # Une ancienne affiche qu'Apple n'aurait pas effacée du premier coup : on la retire encore.
+        left = [x["id"] for x in shots if x["id"] in old_ids]
+        remove(left)
+        states = [((x["attributes"].get("assetDeliveryState") or {}).get("state") or "?", x) for x in shots if x["id"] not in left]
+        if not left and all(s in ("COMPLETE", "FAILED") for s, _ in states):
             break
         time.sleep(10)
     print(f"       {locale} :", ", ".join(s for s, _ in states) or "aucune image")
@@ -200,6 +209,9 @@ for locale, set_id in touched:
         if s != "COMPLETE":
             errors = (x["attributes"].get("assetDeliveryState") or {}).get("errors") or []
             fail(f"{locale} {x['attributes'].get('fileName')} : {s} " + "; ".join(str(e.get("description") or e.get("code")) for e in errors))
+    # Sur la fiche, exactement nos affiches, dans l'ordre : ni une de trop, ni une de moins.
+    if [(x["attributes"].get("sourceFileChecksum") or "") for _, x in states] != wanted:
+        fail(f"{locale} : {len(states)} image(s) sur la fiche, {len(wanted)} attendue(s), ou pas dans l'ordre : à relancer")
 
 print("RÉSULTAT", "à revoir : " + " | ".join(problems) if problems else "captures en place")
 sys.exit(1 if problems else 0)

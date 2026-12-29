@@ -1,13 +1,17 @@
-// Le film de lancement de Carrure : 33 secondes, 1920 × 1080, 60 images par seconde.
+// Le film de Carrure : 40 secondes, 1920 × 1080, 60 images par seconde.
 // Il part du ras-le-bol des abonnements : les étiquettes « par mois » s'empilent, une question les arrête,
 // et le zéro du prix tombe dessus. Une seule règle visuelle : tout tombe comme de la fonte. Le zéro est un
 // disque ; il compte ce qui manque (abonnement, compte, pub), se charge sur la barre, et les couleurs des
-// disques deviennent les fonds des écrans.
+// disques deviennent les fonds des écrans. Puis l'app : les athlètes dessinés, un par temps, et le mur des 153 ;
+// la série en plein écran, dont la couleur déborde du téléphone et remplit l'image ; le Pass, facultatif.
 // Chaque image est une fonction de son numéro : draw(f) ne dépend d'aucune image précédente.
-// Les écrans du téléphone sont des captures de la vraie app (film/capture.mjs).
+// Les écrans du téléphone sont des captures de la vraie app (film/capture.mjs, film/live-frames.mjs), et les
+// athlètes les dessins de l'app (public/anim), peints par le même code qu'elle (public/js/move-file.js).
 //
 // Le même film existe en portrait 4:5 pour les fils X et Reddit, en français et en anglais (film/social.sh) :
 // la page le dit avec <html lang="en" data-format="portrait">. Mêmes instants, même son ; seule la mise en page change.
+
+import { readMove, paintMove } from './assets/move-file.js';
 
 const PORTRAIT = document.documentElement.dataset.format === 'portrait';
 const EN = document.documentElement.lang === 'en';
@@ -17,10 +21,10 @@ const say = (fr, en) => (EN ? en : fr);
 const W = pick(1920, 1080), H = pick(1080, 1350);
 export const FPS = pick(60, 30);
 export const PRE = 4;               // le prologue : les quatre secondes avant que le zéro tombe
-export const DURATION = PRE + 29;
+export const DURATION = PRE + 36;
 export const FRAMES = DURATION * FPS;
 
-const C = { paper: '#f0ebdf', ink: '#141312', red: '#d6302b', blue: '#1f4fd1', yellow: '#f5b914', green: '#17804a', on: '#fbf8f1', muted: '#5b564c', slate: '#3d3a36' };
+const C = { paper: '#f0ebdf', ink: '#141312', red: '#d6302b', blue: '#1f4fd1', yellow: '#f5b914', green: '#17804a', orange: '#e8742c', on: '#fbf8f1', muted: '#5b564c', slate: '#3d3a36' };
 const FACE = '"Big Shoulders Display"';
 
 // ——— Le temps (secondes), compté à partir de la fin du prologue. Pulsation à 120 : un temps = 0,5 s. ———
@@ -31,13 +35,16 @@ export const T = {
   turn: 6,                         // le sol devient la barre
   land: [7, 7.5, 8],               // les trois paires de disques
   clip: 8.5, lift: 9,
-  fields: [10, 13, 16.5, 19.5, 23.5],   // rouge, bleu, jaune, encre, puis retour au papier
-  start: 12.5,                     // appui sur « Commencer »
-  checks: [14, 14.5, 15],          // trois séries validées
-  zero: 18,                        // « 0 € » retombe
-  open: 20, close: 21.5,           // le Pass s'ouvre à la demande, se ferme d'un geste
-  bar: 24, sign: 24.5,             // la barre se pose, la signature
-  store: 26.5                      // la plaque « Disponible sur l'App Store » tombe
+  fields: [10, 12, 17, 27, 30.5],  // rouge, bleu, encre (la série), encre (le Pass), puis retour au papier
+  steps: [12, 12.5, 13, 13.5, 14], // un athlète par temps
+  wall: 14.5, full: 15.6, all: 16, // la plaque du compteur tombe, le mur est complet, « tous animés »
+  live: 17,                        // la série en plein écran : l'instant 0 de film/live-frames.mjs
+  go: 18, reps: [19, 19.5, 20, 20.5, 21, 21.5],
+  record: 22, progress: 24,        // le record inonde l'image ; puis les progrès, sur le même jaune
+  zero: 25.5,                      // « 0 € » retombe
+  open: 27.5, close: 29,           // le Pass s'ouvre à la demande, se ferme d'un geste
+  bar: 31, sign: 31.5,             // la barre se pose, la signature
+  store: 33.5                      // la plaque « Disponible sur l'App Store » tombe
 };
 // Premières images de plans : aucune coupe franche, tout est raccordé par un volet.
 export const CUTS = [];
@@ -62,11 +69,18 @@ const g = canvas.getContext('2d', { alpha: false });
 const SHOTS = say('shots/', 'shots-en/');
 const shots = {};
 let meta = null;
-const NAMES = ['today', 'w0', 'w1', 'w2', 'w3', 'w4', 'progress-long', 'progress', 'pass'];
+const NAMES = ['today', 'progress-long', 'progress', 'pass'];
+let live = null;                    // la série filmée : photos, et couleur qui monte
+const moves = [];                   // les 153 exercices animés, dans l'ordre du mur
 export const ready = (async () => {
   meta = await (await fetch(SHOTS + 'meta.json')).json();
+  live = await (await fetch(SHOTS + 'live/live.json')).json();
+  live.shots = Array.from({ length: live.images }, () => new Image());
+  const ids = await (await fetch('assets/anim/index.json')).json();
   await Promise.all([
     ...NAMES.map(async name => { const img = new Image(); img.src = `${SHOTS}${name}.png`; await img.decode(); shots[name] = img; }),
+    ...live.shots.map((img, i) => new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = `${SHOTS}live/${String(i).padStart(4, '0')}.jpg`; })),
+    ...ids.map(async (id, i) => { moves[i] = Object.assign(readMove(await (await fetch(`assets/anim/${id}.bin`)).arrayBuffer()), { id }); }),
     ...[100, 380, 600, 620, 700, 800, 860, 900].map(w => document.fonts.load(`${w} 100px ${FACE}`, 'CARRURE 0 €$ÉÎÀ'))
   ]);
 })();
@@ -376,24 +390,36 @@ function opening(t) {
   }
 }
 
-// ——— Acte 4 : l'app. Quatre fonds, un téléphone qui reste, une ligne par fond. ———
+// ——— L'app. Cinq fonds ; un téléphone qui vient deux fois ; une idée par fond. ———
 const FIELDS = [
   { color: C.red, text: C.on },
   { color: C.blue, text: C.on },
-  { color: C.yellow, text: C.ink },
+  { color: C.ink, text: C.paper },
   { color: C.ink, text: C.paper },
   { color: C.paper, text: C.ink }
 ];
 const BIG = pick(1500, 1700);                  // rayon du disque qui sert de volet
 const FALL = 0.4;
 
-const K = pick(1.36, 1.55);         // échelle du téléphone
-const PH = { x: pick(1175, (W - 390 * K) / 2), y: pick(64, 456), w: 390 * K, h: 844 * K, r: pick(60, 68), bezel: 12 };
+// Le téléphone : à son arrivée, puis pendant la série (entier : « plein écran » se montre en entier), puis pour la suite.
+const BEZEL = 12;
+const POSE = { first: pick({ x: 1175, y: 64, k: 1.36 }, { x: (W - 390 * 1.55) / 2, y: 456, k: 1.55 }),
+  live: pick({ x: 1236, y: 34, k: 1.2 }, { x: 600, y: 410, k: 1.08 }),
+  last: pick({ x: 1236, y: 34, k: 1.2 }, { x: (W - 390 * 1.4) / 2, y: 440, k: 1.4 }) };
+function phoneAt(t) {
+  const second = t > T.fields[1] + 1;
+  const from = second ? T.fields[2] : T.fields[0], to = second ? T.fields[4] : T.fields[1];
+  const enter = ease.out4(seg(t, from - 0.12, from + 0.42)), leave = ease.in(seg(t, to - 0.46, to - 0.06));
+  const m = ease.inOut(seg(t, T.progress - 0.1, T.progress + 0.36));
+  const [a, b, k] = second ? [POSE.live, POSE.last, m] : [POSE.first, POSE.first, 0];
+  return { shown: enter > 0 && leave < 1, x: lerp(a.x, b.x, k), k: lerp(a.k, b.k, k),
+    y: lerp(a.y, b.y, k) + (H + 40) * (1 - enter) + (H + 200) * leave };
+}
 const LINE_X = pick(120, 60), LINE_W = pick(950, 960);
 
-// Deux lignes centrées en hauteur, au corps qui tient dans la colonne.
-function block(lines, max = pick(164, 160), mid = pick(560, 268)) {
-  const size = Math.min(max, ...lines.map(l => Math.floor(LINE_W / (widthOf(l.fit || l.text, 100) / 100))));
+// Des lignes centrées en hauteur, au corps qui tient dans la colonne.
+function block(lines, max = pick(164, 160), mid = pick(560, 268), wide = LINE_W) {
+  const size = Math.min(max, ...lines.map(l => Math.floor(wide / (widthOf(l.fit || l.text, 100) / 100))));
   const top = mid - (0.8 * size + 0.94 * size * (lines.length - 1)) / 2;
   return { size, bases: lines.map((_, i) => top + 0.8 * size + 0.94 * size * i) };
 }
@@ -405,6 +431,8 @@ function lines(t, at, list, color, { out = 1e9, max, mid } = {}) {
   });
   return b;
 }
+const two = (fr, en) => say(fr, en).map(text => ({ text }));
+const label = (color, alpha = 1) => type('CARRURE', LINE_X, pick(126, 84), { size: pick(46, 42), color, track: 0.1, alpha });
 
 function tap(t, at, x, y, color) {
   const down = seg(t, at - 0.2, at), ring = seg(t, at, at + 0.32);
@@ -416,31 +444,206 @@ function tap(t, at, x, y, color) {
   g.restore();
 }
 
+// ——— Les exercices animés ———
+// Comment un athlète se dessine sur chaque couleur : ton sur ton, seuls les muscles travaillés ressortent.
+const LOOKS = {
+  paper: { back: C.paper, body: '#d8cfbd', dark: '#a49a89', deep: '#5f594f', side: C.yellow, main: C.red },
+  yellow: { back: C.yellow, body: '#fbf3dc', dark: '#cfa83f', deep: '#7d5f10', side: '#fbf3dc', main: C.red },
+  blue: { back: C.blue, body: '#6f93f2', dark: '#3a62d6', deep: '#15358f', side: '#6f93f2', main: C.yellow },
+  green: { back: C.green, body: '#6cc497', dark: '#2f9561', deep: '#0c5230', side: '#6cc497', main: C.yellow },
+  red: { back: C.red, body: '#f2a29d', dark: '#dd5f59', deep: '#8f1d1a', side: '#f2a29d', main: C.yellow },
+  hero: { body: '#e6decd', dark: '#a49a89', deep: '#5f594f', side: C.yellow, main: C.red }
+};
+function athlete(m, look, { x, floor, k, frame, line }) {
+  const [x0, , x1, y1] = m.box;
+  g.save();
+  g.translate(x - ((x0 + x1) / 2) * k, floor - y1 * k); g.scale(k, k);
+  paintMove(g, m, ((Math.floor(frame) % m.frames.length) + m.frames.length) % m.frames.length,
+    layer => (layer === 'ground' ? 'transparent' : layer === 'ink' ? C.ink : look[layer]), line / k);
+  g.restore();
+}
+
+// Un athlète par temps, devant un disque qui tourne d'un cran et change de couleur ; son nom à côté.
+const STEPS = [
+  { id: 'back_squat', name: two(['SQUAT', 'À LA BARRE'], ['BACK', 'SQUAT']), plate: C.yellow, k: 0.86, pose: 14 },
+  { id: 'kettlebell_swing', name: two(['SWING AU', 'KETTLEBELL'], ['KETTLEBELL', 'SWING']), plate: C.paper, k: 0.86, pose: 8 },
+  { id: 'pull_up', name: two(['TRACTIONS'], ['PULL-UPS']), plate: C.green, k: 0.86, pose: 8, up: 24 },
+  { id: 'deadlift', name: two(['SOULEVÉ', 'DE TERRE'], ['DEADLIFT']), plate: C.yellow, k: 0.9, pose: 8 },
+  { id: 'jump_squat', name: two(['SQUAT', 'SAUTÉ'], ['JUMP', 'SQUAT']), plate: C.paper, k: 0.82, pose: 10 }
+];
+const RACK = pick({ x: 1400, y: 640, r: 460, floor: 972, size: 236, wide: 780, mid: 500, count: 972 }, { x: 540, y: 890, r: 440, floor: 1210, size: 176, wide: 960, mid: 262, count: 1300 });
+function cast(t) {
+  let now = 0;
+  T.steps.forEach((at, i) => { if (t >= at) now = i; });
+  const { x, y, r, floor } = RACK;
+  const spin = T.steps.reduce((a, at, i) => a + (i ? 0.72 * ease.out4(seg(t, at, at + 0.4)) : 0), -0.3);
+  const enter = ease.out4(seg(t, T.fields[1] - 0.05, T.fields[1] + 0.3));
+  g.save();
+  g.beginPath(); g.rect(-60, -60, W + 120, floor + 60); g.clip();
+  // Le disque : la nouvelle couleur s'ouvre depuis le centre.
+  const at = T.steps[now], open = now ? ease.out(seg(t, at, at + 0.2)) : 1;
+  const disc = (color, k) => { if (k <= 0) return; g.beginPath(); g.arc(x, y, r * k, 0, 7); g.fillStyle = color; g.fill(); g.lineWidth = 7; g.strokeStyle = C.ink; g.stroke(); };
+  if (open < 1) disc(STEPS[now - 1].plate, 1);
+  disc(STEPS[now].plate, open * enter);
+  g.save(); g.translate(x, y); g.beginPath(); g.arc(0, 0, r * enter, 0, 7); g.clip();
+  const size = r * 0.2, rr = r * 0.8, gap = size * 0.07;
+  g.font = `800 ${size}px ${FACE}`; g.letterSpacing = '0px'; g.fillStyle = C.ink; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  for (const turn of [0, 2.094, 4.189]) {
+    const w = [...'CARRURE'].map(ch => g.measureText(ch).width + gap), all = w.reduce((a, b) => a + b, 0);
+    let px = -all / 2;
+    [...'CARRURE'].forEach((ch, i) => { g.save(); g.rotate(spin + turn + (px + w[i] / 2) / rr); g.fillText(ch, 0, -rr + size * 0.36); g.restore(); px += w[i]; });
+  }
+  g.restore();
+  // Celui d'avant s'enfonce dans le sol, le suivant en sort.
+  STEPS.forEach((a, i) => {
+    const born = T.steps[i], dies = T.steps[i + 1] ?? 99;
+    if (t < born || t > dies + 0.14) return;
+    const m = moves.find(m => m.id === a.id);
+    const k = ease.out4(seg(t, born, born + 0.26)), sink = ease.in(seg(t, dies, dies + 0.14));
+    athlete(m, LOOKS.hero, { x, floor: floor - (a.up || 0) + 900 * (1 - k + sink), k: a.k * pick(1, 0.92), frame: a.pose + (t - born) * m.fps * 1.35, line: 6 });
+  });
+  g.restore();
+  g.strokeStyle = C.ink; g.lineWidth = 8; g.lineCap = 'butt';
+  const half = pick(560, 600) * enter;
+  g.beginPath(); g.moveTo(x - half, floor); g.lineTo(x + half, floor); g.stroke();
+  // Le nom, et le compte des exercices.
+  const b = block(STEPS[now].name, RACK.size, RACK.mid, RACK.wide);
+  STEPS[now].name.forEach((l, i) => rise(l.text, LINE_X, b.bases[i], b.size, ease.out4(seg(t, at + 0.05 * i, at + 0.22 + 0.05 * i)), { color: C.on }));
+  const cs = pick(84, 72);
+  const n = type(String(now + 1), LINE_X, RACK.count, { size: cs, color: C.yellow });
+  type(' / 153', LINE_X + n, RACK.count, { size: cs, weight: 600, color: C.on, alpha: enter });
+  label(C.on, seg(t, T.fields[1] + 0.1, T.fields[1] + 0.4));
+}
+
+// Le mur : les 153 tombent un par un, du bas vers le haut, et ne s'arrêtent plus de bouger.
+const GRID = pick({ cols: 17, rows: 9 }, { cols: 11, rows: 14 });      // 153 pile en paysage ; en portrait, une case de plus
+const TINTS = ['paper', 'blue', 'yellow', 'green', 'red'];
+const drop = (() => {                                                  // l'ordre de chute, dans chaque rangée
+  const order = [];
+  for (let row = GRID.rows - 1; row >= 0; row--) {
+    const cols = Array.from({ length: GRID.cols }, (_, c) => c).sort((a, b) => ((a * 7 + row * 5) % GRID.cols) - ((b * 7 + row * 5) % GRID.cols));
+    for (const c of cols) order.push(row * GRID.cols + c);
+  }
+  const at = [];
+  order.forEach((cell, i) => { at[cell] = T.wall + 0.14 + (T.full - T.wall - 0.14) * (i / (order.length - 1)); });
+  return at;
+})();
+function wall(t) {
+  const cw = W / GRID.cols, ch = H / GRID.rows;
+  let landed = 0;
+  // Un pas en avant, très lent : le mur respire.
+  const zoom = 1 + 0.05 * ease.inOut(seg(t, T.full, T.fields[2] + 0.4));
+  g.save();
+  g.translate(W / 2, H / 2); g.scale(zoom, zoom); g.translate(-W / 2, -H / 2);
+  for (let i = GRID.cols * GRID.rows - 1; i >= 0; i--) {
+    const at = drop[i], col = i % GRID.cols, row = Math.floor(i / GRID.cols);
+    if (t >= at) landed++;
+    const k = ease.in(seg(t, at - 0.2, at));
+    if (k <= 0) continue;
+    const y = row * ch - 620 * (1 - k) - hop(t, at, at + 0.12, 9), x = col * cw;
+    const look = LOOKS[TINTS[(col * 2 + row * 3 + (col * row) % 2) % 5]];
+    g.save();
+    g.beginPath(); g.rect(x, y, cw + 0.6, ch + 0.6); g.clip();
+    g.fillStyle = look.back; g.fillRect(x, y, cw + 1, ch + 1);
+    const m = i < moves.length ? moves[(i * 62) % moves.length] : null;      // les variantes d'un même geste ne se suivent pas
+    if (m) {
+      const [x0, y0, x1, y1] = m.box, s = Math.min((cw - 12) / (x1 - x0), (ch - 14) / (y1 - y0));
+      athlete(m, look, { x: x + cw / 2, floor: y + ch / 2 + (y1 - y0) * s / 2, k: s, frame: (t - T.wall) * m.fps + i * 5, line: 1.7 });
+    } else {                                                           // la case de trop : un disque
+      g.beginPath(); g.arc(x + cw / 2, y + ch / 2, ch * 0.36, 0, 7); g.arc(x + cw / 2, y + ch / 2, ch * 0.13, 0, 7);
+      g.fillStyle = C.ink; g.fill('evenodd');
+    }
+    g.strokeStyle = C.ink; g.lineWidth = 3; g.strokeRect(x, y, cw, ch);
+    g.restore();
+  }
+  g.restore();
+  // La plaque du compteur : elle tombe la première, compte, puis s'agrandit pour la suite.
+  const size = pick(196, 142), grow = ease.back(seg(t, T.all - 0.06, T.all + 0.16));
+  const w = widthOf(say('153 EXERCICES', '153 EXERCISES'), size, 860) + pick(150, 96), h = size * 0.8 + pick(120, 100) + (0.94 * size + pick(84, 72)) * grow;
+  const y = lerp(-300, H / 2, ease.in(seg(t, T.wall - 0.3, T.wall))) - hop(t, T.wall + 0.01, T.wall + 0.22, 26);
+  g.beginPath(); g.roundRect(W / 2 - w / 2, y - h / 2, w, h, 22);
+  g.fillStyle = C.ink; g.fill(); g.lineWidth = 9; g.strokeStyle = C.paper; g.stroke();
+  const n = Math.round(lerp(5, 153, Math.min(1, landed / (GRID.cols * GRID.rows)))), base = y - h / 2 + pick(60, 50) + 0.8 * size;
+  type(`${n} ${say('EXERCICES', 'EXERCISES')}`, W / 2, base, { size, weight: 860, color: C.paper, align: 'center' });
+  if (t >= T.all) type(say('TOUS ANIMÉS.', 'ALL ANIMATED.'), W / 2, base + 0.94 * size, { size, weight: 860, color: C.yellow, align: 'center', alpha: seg(t, T.all, T.all + 0.08) });
+  // Ce qui est gratuit et ce qui ne l'est pas, dit au même endroit.
+  const small = say('GRATUIT DANS TON PROGRAMME. TOUT LE CATALOGUE AVEC LE PASS.', 'FREE IN YOUR PROGRAM. THE WHOLE CATALOGUE WITH THE PASS.');
+  const fit = Math.min(pick(50, 42), 100 * (w - pick(110, 70)) / widthOf(small, 100, 700, 0.03));
+  type(small, W / 2, base + 0.94 * size + pick(82, 70), { size: fit, weight: 700, track: 0.03, color: C.paper, align: 'center', alpha: seg(t, T.all + 0.12, T.all + 0.3) });
+}
+
+// ——— La série en plein écran : la couleur déborde du téléphone ———
+const liveAt = t => live.frames[Math.max(0, Math.min(live.frames.length - 1, Math.floor((t - T.live - live.from) * live.fps + 1e-6)))];
+const INKS = { blue: ['#1f4fd1', '#163a9b', C.on], green: ['#17804a', '#0f5a34', C.on], yellow: ['#f5b914', '#b98a0b', C.ink], orange: ['#e8742c', '#ab5019', C.ink], red: ['#d6302b', '#9c1f1b', C.on] };
+// La même vague que dans l'app (surface(), public/js/ui/scene.js), prolongée de part et d'autre de l'écran.
+function waves(t, words) {
+  const f = liveAt(t), P = phoneAt(t), top = POSE.live.y;
+  const path = (level, seed, lift) => {
+    // Au-dessus de l'écran du téléphone, la couleur finit de remplir l'image.
+    const over = Math.max(0, level - 1) / 0.12;
+    const base = top + 844 * P.k * (1 - Math.min(1, level)) - over * (top + 160);
+    g.beginPath(); g.moveTo(-60, H + 60);
+    for (let x = -60; x <= W + 60; x += 10) {
+      const u = (x - P.x) / P.k, swing = 5 + Math.min(9, Math.abs(f.vel) * 9), d = (u - f.x) / Math.max(60, f.r * 1.15);
+      const wave = Math.sin(u * 0.013 + f.t * 1.25 + seed) * swing + Math.sin(u * 0.027 - f.t * 1.9 + seed * 2) * swing * 0.45 - f.vel * 26 * Math.exp(-d * d);
+      g.lineTo(x, base + (wave - lift) * P.k);
+    }
+    g.lineTo(W + 60, H + 60); g.closePath();
+  };
+  words(C.paper);
+  for (const [color, level, seed] of f.layers) {
+    const [main, dark, on] = INKS[color];
+    for (const [s, lift, ink] of [[seed + 1.1, 9, dark], [seed, 0, main]]) {
+      path(level, s, lift); g.fillStyle = ink; g.fill();
+      g.save(); g.clip(); words(on); g.restore();
+    }
+  }
+}
+// Ce qui s'écrit à gauche : la promesse, le compte géant, le record. Écrit deux fois, au sec et sous la couleur.
+function setWords(t, color) {
+  label(color, seg(t, T.live + 0.1, T.live + 0.4));
+  const promise = two(['TA SÉRIE,', 'EN PLEIN ÉCRAN.'], ['YOUR SET,', 'FULL SCREEN.']);
+  lines(t, T.live, promise, color, { out: pick(T.reps[0] - 0.22, T.record - 0.05), max: pick(164, 146), mid: pick(560, 238) });
+  let n = 0;
+  T.reps.forEach((at, i) => { if (t >= at) n = i + 1; });
+  const out = ease.in(seg(t, T.record - 0.08, T.record + 0.1));
+  if (n && out < 1) {
+    const at = T.reps[n - 1], size = pick(1010, 640), pop = 1 + 0.16 * (1 - ease.out(seg(t, at, at + 0.2)));
+    const x = pick(LINE_X + 400, 306), base = pick(960, 1150);
+    g.save(); g.translate(x, base - 0.4 * size); g.scale(pop * (1 - 0.5 * out), pop * (1 - 0.5 * out));
+    type(String(n), 0, 0.4 * size, { size, weight: 860, color, align: 'center', alpha: 1 - out });
+    g.restore();
+  }
+  if (t > T.record) lines(t, T.record - 0.02, two(['NOUVEAU', 'RECORD.'], ['NEW', 'RECORD.']), color, { out: T.progress - 0.16, max: pick(250, 146), mid: pick(560, 238) });
+}
+// Les progrès, sur le jaune du record : 32 séances, et le zéro du début retombe.
+function progress(t) {
+  const at = T.progress, color = C.ink;
+  const n = t => Math.round(32 * ease.out(seg(t, at + 0.3, at + 1.0)));
+  const b = lines(t, at, [{ text: t => `${n(t)} ${say('SÉANCES.', 'WORKOUTS.')}`, fit: say('32 SÉANCES.', '32 WORKOUTS.') }, { text: '' }], color, { max: pick(190, 156) });
+  const size = b.size, r = 0.4 * size, base = b.bases[1] + 0.1 * size;
+  if (t <= T.zero - 0.34) return;
+  const squash = 0.18 * Math.sin(Math.PI * seg(t, T.zero, T.zero + 0.06));
+  const cy = lerp(-r - 20, base - r, ease.in(seg(t, T.zero - 0.34, T.zero))) - hop(t, T.zero + 0.06, T.zero + 0.4, 70) - hop(t, T.zero + 0.44, T.zero + 0.6, 16);
+  plate(LINE_X + r, cy + r * squash, 2 * r * (1 + 0.55 * squash), 2 * r * (1 - squash), r, C.red, { w: 2 * (r - 0.366 * r), h: 2 * (r - 0.366 * r) * (1 - squash) }, 5);
+  type(say('€.', 'BUCKS.'), LINE_X + 2 * r + 0.12 * size, base - hop(t, T.zero, T.zero + 0.34, 46), { size, color, alpha: seg(t, T.zero, T.zero + 0.08) });
+}
+
 // Ce que montre l'écran, en points de l'app (390 × 844).
 function screen(t) {
-  const b = meta.boxes, mid = r => [r[0] + r[2] / 2, r[1] + r[3] / 2];
-  const full = name => g.drawImage(shots[name], 0, 0, 390, 844);
-  const [f1, f2, f3] = [T.fields[1], T.fields[2], T.fields[3]];
-
-  if (t < f2 - 0.2) {
-    // Aujourd'hui, puis la séance qui monte quand on appuie sur « Commencer », puis les séries validées.
-    const up = ease.out4(seg(t, T.start + 0.04, T.start + 0.4));
-    if (up < 1) { full('today'); tap(t, T.start, ...mid(b['today.start']), C.paper); }
-    if (up > 0) {
-      let name = 'w0';
-      T.checks.forEach((at, i) => { if (t >= at) name = `w${i + 1}`; });
-      if (t >= T.checks[2] + 1) name = 'w4';
-      g.save(); g.translate(0, 844 * (1 - up)); full(name);
-      T.checks.forEach((at, i) => tap(t, at, ...mid(b[`w.check${i}`]), C.ink));
-      g.restore();
-    }
+  const b = meta.boxes, f3 = T.fields[3];
+  if (t < T.fields[1] + 1) { g.drawImage(shots.today, 0, 0, 390, 844); return; }
+  const set = () => g.drawImage(live.shots[liveAt(t).img], 0, 0, 390, 844);
+  const push = ease.out4(seg(t, T.progress - 0.2, T.progress + 0.14));
+  if (push <= 0) {
+    set();
+    tap(t, T.go, 195, 803, C.ink);
     return;
   }
   // Les progrès : la page défile jusqu'aux extras du Pass ; un appui l'ouvre, la croix le ferme.
-  const push = ease.out4(seg(t, f2 - 0.2, f2 + 0.14));
-  const long = meta.long, target = b['long.balance'][1] - 470;
-  const scroll = target * ease.inOut(seg(t, f2 + 1.9, f3 + 0.3));
-  if (push < 1) { g.save(); g.translate(-390 * push, 0); full('w4'); g.restore(); }
+  const long = meta.long, target = Math.min(b['long.balance'][1] - 470, long.height - (844 - long.tabsTop) - long.view);   // sans aller jusqu'aux onglets de la capture
+  const scroll = target * ease.inOut(seg(t, T.progress + 1.7, f3 + 0.3));
+  if (push < 1) { g.save(); g.translate(-390 * push, 0); set(); g.restore(); }
   g.save();
   g.translate(390 * (1 - push), 0);
   g.save(); g.beginPath(); g.rect(0, 0, 390, long.view); g.clip();
@@ -465,20 +668,16 @@ function screen(t) {
 }
 
 function phone(t) {
-  const enter = ease.out4(seg(t, T.fields[0] - 0.12, T.fields[0] + 0.42));
-  const leave = ease.in(seg(t, T.fields[4] - 0.5, T.fields[4] - 0.08));
-  if (enter <= 0 || leave >= 1) return;
-  // Il remonte pour montrer le chrono de repos, puis redescend. En portrait il monte dès la séance ouverte, jusqu'à
-  // ce que son bas soit à l'écran : la phrase passe en dessous.
-  const up = pick(T.checks[0] + 0.05, T.fields[1] - 0.26);
-  const pan = pick(-164, 900 - PH.h - PH.y) * (ease.inOut(seg(t, up, up + 0.4)) - ease.inOut(seg(t, T.fields[2] - 0.25, T.fields[2] + 0.2)));
-  const y = PH.y + pan + (H + 40) * (1 - enter) + (H + 200) * leave;
+  if (t < T.fields[0] - 0.2 || t > T.fields[4]) return;
+  const P = phoneAt(t);
+  if (!P.shown) return;
+  const w = 390 * P.k, h = 844 * P.k, r = 44 * P.k;
   g.fillStyle = C.ink;
-  g.beginPath(); g.roundRect(PH.x - PH.bezel, y - PH.bezel, PH.w + 2 * PH.bezel, PH.h + 2 * PH.bezel, PH.r + PH.bezel); g.fill();
-  if (t > T.fields[3] - FALL) { g.strokeStyle = C.slate; g.lineWidth = 3; g.stroke(); }
+  g.beginPath(); g.roundRect(P.x - BEZEL, P.y - BEZEL, w + 2 * BEZEL, h + 2 * BEZEL, r + BEZEL); g.fill();
+  if (t > T.fields[2] - FALL) { g.strokeStyle = C.slate; g.lineWidth = 3; g.stroke(); }
   g.save();
-  g.beginPath(); g.roundRect(PH.x, y, PH.w, PH.h, PH.r); g.clip();
-  g.translate(PH.x, y); g.scale(K, K);
+  g.beginPath(); g.roundRect(P.x, P.y, w, h, r); g.clip();
+  g.translate(P.x, P.y); g.scale(P.k, P.k);
   g.fillStyle = C.paper; g.fillRect(0, 0, 390, 844);
   screen(t);
   g.restore();
@@ -486,47 +685,23 @@ function phone(t) {
 
 function copy(i, t) {
   const at = T.fields[i], color = FIELDS[i].text;
-  if (!PORTRAIT || i !== 1) type('CARRURE', LINE_X, pick(126, 84), { size: pick(46, 42), color, track: 0.1, alpha: seg(t, at + 0.1, at + 0.4) });
-  if (i === 0) lines(t, at, say([{ text: 'UN PROGRAMME' }, { text: 'À TA MESURE.' }], [{ text: 'A PLAN BUILT' }, { text: 'AROUND YOU.' }]), color);
+  if (i === 0) {
+    label(color, seg(t, at + 0.1, at + 0.4));
+    lines(t, at, two(['UN PROGRAMME', 'À TA MESURE.'], ['A PLAN BUILT', 'AROUND YOU.']), color);
+  }
   if (i === 1) {
-    const said = say([{ text: 'CHAQUE SÉRIE' }, { text: 'GUIDÉE.' }], [{ text: 'EVERY SET' }, { text: 'GUIDED.' }]);
-    const b = lines(t, at, said, color, pick({}, { max: 176, mid: 1131 }));
-    // Les coches de l'écran se posent aussi sous la phrase (à côté, en portrait).
-    const s = pick(84, 116), first = pick(LINE_X, LINE_X + widthOf(said[1].text, b.size) + 40), below = pick(78, -0.4 * b.size - 58);
-    T.checks.forEach((c, k) => {
-      const show = ease.out(seg(t, at + 0.4 + 0.06 * k, at + 0.7 + 0.06 * k));
-      if (show <= 0) return;
-      const x = first + k * (s + 22), y = b.bases[1] + below + 30 * (1 - show);
-      const on = seg(t, c, c + 0.22);
-      g.save();
-      g.translate(x + s / 2, y + s / 2); g.scale(1 + 0.16 * Math.sin(Math.PI * on), 1 + 0.16 * Math.sin(Math.PI * on));
-      g.globalAlpha = show;
-      g.scale(s / 84, s / 84);
-      g.beginPath(); g.roundRect(-42, -42, 84, 84, 12);
-      if (on > 0) { g.fillStyle = color; g.fill(); } else { g.strokeStyle = color; g.lineWidth = 5; g.stroke(); }
-      if (on > 0) {
-        g.strokeStyle = FIELDS[1].color; g.lineWidth = 9; g.lineCap = 'round'; g.lineJoin = 'round';
-        g.beginPath(); g.moveTo(-20, 2); g.lineTo(-6, 16); g.lineTo(21, -15); g.stroke();
-      }
-      g.restore();
-    });
+    if (t < T.wall + 1.2) cast(t);
+    if (t > T.wall - 0.3) wall(t);
   }
   if (i === 2) {
-    const n = t => Math.round(32 * ease.out(seg(t, at + 0.3, at + 1.0)));
-    const b = lines(t, at, [{ text: t => `${n(t)} ${say('SÉANCES.', 'WORKOUTS.')}`, fit: say('32 SÉANCES.', '32 WORKOUTS.') }, { text: '' }], color, { max: pick(190, 156) });
-    // Le zéro du début retombe : 32 séances, 0 €.
-    const size = b.size, r = 0.4 * size, base = b.bases[1] + 0.1 * size;
-    if (t > T.zero - 0.34) {
-      const squash = 0.18 * Math.sin(Math.PI * seg(t, T.zero, T.zero + 0.06));
-      const cy = lerp(-r - 20, base - r, ease.in(seg(t, T.zero - 0.34, T.zero))) - hop(t, T.zero + 0.06, T.zero + 0.4, 70) - hop(t, T.zero + 0.44, T.zero + 0.6, 16);
-      plate(LINE_X + r, cy + r * squash, 2 * r * (1 + 0.55 * squash), 2 * r * (1 - squash), r, C.red, { w: 2 * (r - 0.366 * r), h: 2 * (r - 0.366 * r) * (1 - squash) }, 5);
-      const k = seg(t, T.zero, T.zero + 0.08);
-      type(say('€.', 'BUCKS.'), LINE_X + 2 * r + 0.12 * size, base - hop(t, T.zero, T.zero + 0.34, 46), { size, color, alpha: k });
-    }
+    if (t < T.progress + 0.2) waves(t, ink => setWords(t, ink));
+    else { g.fillStyle = C.yellow; g.fillRect(-60, -60, W + 120, H + 120); label(C.ink); }
+    if (t > T.progress) progress(t);
   }
   if (i === 3) {
-    lines(t, at, say([{ text: 'UN SEUL ACHAT,' }, { text: 'FACULTATIF.' }], [{ text: 'ONE PURCHASE,' }, { text: 'OPTIONAL.' }]), color, { out: T.close - 0.05 });
-    lines(t, T.close + 0.12, say([{ text: 'PAS D\'ABONNEMENT.' }, { text: 'IL NE REVIENT PAS.' }], [{ text: 'NO SUBSCRIPTION.' }, { text: 'NO RENEWAL.' }]), color);
+    label(color, seg(t, at + 0.1, at + 0.4));
+    lines(t, at, two(['UN PASS FACULTATIF.', '0,99 €, UNE FOIS.'], ['ONE OPTIONAL PASS.', '$0.99, ONCE.']), color, { out: T.close - 0.05 });
+    lines(t, T.close + 0.1, two(['PAS D\'ABONNEMENT.', 'IL NE REVIENT PAS.'], ['NO SUBSCRIPTION.', 'NO RENEWAL.']), color);
   }
 }
 
@@ -576,7 +751,7 @@ export function draw(f) {
 
   // Chaque fond qui se pose secoue un peu l'image.
   let shake = 0;
-  [...T.fields, T.store].forEach(at => { if (t >= at) shake += 12 * Math.exp(-14 * (t - at)) * Math.sin(52 * (t - at)); });
+  [...T.fields, T.wall, T.all, T.record, T.store].forEach(at => { if (t >= at) shake += 12 * Math.exp(-14 * (t - at)) * Math.sin(52 * (t - at)); });
   // Les étiquettes du prologue cognent de plus en plus fort ; la chute du zéro secoue tout.
   if (t < T.drop) TICKETS.forEach((k, i) => { const d = t + PRE - k.at; if (d >= 0) shake += (k.ask ? 16 : 3 + 0.5 * i) * Math.exp(-20 * d) * Math.sin(70 * d); });
   if (t >= T.drop && t < T.drop + 1) shake += 20 * Math.exp(-12 * (t - T.drop)) * Math.sin(50 * (t - T.drop));

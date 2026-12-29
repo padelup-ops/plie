@@ -490,6 +490,11 @@ textarea { padding: 10px 12px; font: 12px/1.4 ui-monospace, SFMono-Regular, Menl
 .mv-badge { position: absolute; right: 10px; bottom: 10px; width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid #141312; background: var(--accent); color: var(--accent-ink); display: none; place-items: center; }
 .mv.small .mv-badge { width: 28px; height: 28px; right: 6px; bottom: 6px; }
 .mv.paused .mv-badge { display: grid; }
+/* Geste réservé au Pass : le dessin fixe, et une étiquette qui le dit. */
+.mv.locked .mv-badge { width: auto; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px 0 11px; }
+.mv.locked .mv-badge b { font: 800 17px/1 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
+div.mv { cursor: default; }
+.mv-note { margin-top: -4px; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mv { --mv-ground: #35322d; } }
 :root[data-theme="dark"] .mv { --mv-ground: #35322d; }
 .w-ex-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }

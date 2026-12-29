@@ -95,7 +95,7 @@ La carte des muscles prêts et de ceux qui récupèrent, une séance allégée l
 
 GRATUIT ET PAYANT, EN CLAIR
 Gratuit pour de bon : programme, séances guidées et libres, chrono, charges conseillées, exercices, historique, courbes, records, récupération, forme du jour, nutrition, sauvegarde et export.
-Un seul achat existe, facultatif : le Pass Carrure, payé une fois, pour quatre extras de confort (couleurs de l'app, équilibre musculaire, projection des records, accent sur un muscle). L'écran du Pass ne s'ouvre jamais tout seul et se ferme d'un geste.
+Un seul achat existe, facultatif : le Pass Carrure, payé une fois, pour cinq extras de confort (tout le catalogue animé, couleurs de l'app, équilibre musculaire, projection des records, accent sur un muscle). L'écran du Pass ne s'ouvre jamais tout seul et se ferme d'un geste.
 
 TES DONNÉES RESTENT CHEZ TOI
 Tout est enregistré sur ton iPhone. Tu peux exporter ou effacer tes données quand tu veux.
@@ -134,7 +134,7 @@ A map of which muscles are ready and which are recovering, a lighter session on 
 
 FREE AND PAID, SPELLED OUT
 Free for good: program, guided and free workouts, timer, suggested loads, exercises, history, charts, records, recovery, daily check-in, nutrition, backup and export.
-There is a single optional purchase: the Carrure Pass, paid once, for four comfort extras (app colours, muscle balance, record forecast, focus on one muscle). The Pass screen never opens by itself and closes with one tap.
+There is a single optional purchase: the Carrure Pass, paid once, for five comfort extras (the whole catalogue animated, app colours, muscle balance, record forecast, focus on one muscle). The Pass screen never opens by itself and closes with one tap.
 
 YOUR DATA STAYS WITH YOU
 Everything is stored on your iPhone. You can export or erase your data at any time.
