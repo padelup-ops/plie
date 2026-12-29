@@ -1,0 +1,45 @@
+# TIKTOK : les prix et les chiffres de Foldly, lus dans App Store Connect pour les vidéos. Lecture seule.
+#
+# Le dépôt est public : rien ne s'affiche dans le journal, et le résultat est chiffré (tiktok/outils/chiffres.crt).
+name: TikTok - chiffres
+
+on:
+  push:
+    branches: [claude/dazzling-mccarthy-1w0jf9]
+    paths:
+      - "tiktok/outils/chiffres.*"
+      - ".github/workflows/tiktok-chiffres.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  lire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: tiktok/outils
+          filter: blob:none
+      - name: Lire App Store Connect
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          VENDOR: ${{ secrets.ASC_VENDOR }}
+          OUT: ${{ runner.temp }}/chiffres
+        run: |
+          python3 -m pip install --quiet pyjwt cryptography
+          python3 tiktok/outils/chiffres.py
+      - name: Chiffrer
+        run: |
+          tar czf "$RUNNER_TEMP/c.tgz" -C "$RUNNER_TEMP" chiffres
+          openssl cms -encrypt -binary -aes256 -in "$RUNNER_TEMP/c.tgz" -out chiffres.p7m -outform PEM tiktok/outils/chiffres.crt
+          rm -rf "$RUNNER_TEMP/c.tgz" "$RUNNER_TEMP/chiffres"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chiffres
+          path: chiffres.p7m
+          retention-days: 1
+          if-no-files-found: error
