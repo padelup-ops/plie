@@ -2,10 +2,11 @@ export const VIDEO = { width: 1080, height: 1920, fps: 30 } as const;
 
 /**
  * Zones sûres TikTok. En haut : les onglets et la recherche. En bas : le pseudo, la description et la musique.
- * Le bas est large exprès : une description longue ou dépliée ne doit pas toucher les sous-titres.
+ * Mesuré sur un iPhone Duo en écran partagé, le cas le plus serré : TikTok remplit la largeur et rogne 267 px en
+ * haut et en bas. La barre de recherche descend alors à 396, et le pseudo commence à 1439.
  * À droite : les boutons J'aime, Commenter, Partager. Aucun texte n'en sort ; le décor et la mascotte, oui.
  */
-export const SUR = { haut: 190, bas: 620, gauche: 70, droite: 150 } as const;
+export const SUR = { haut: 395, bas: 540, gauche: 70, droite: 150 } as const;
 export const LARGEUR = VIDEO.width - SUR.gauche - SUR.droite;
 /** Milieu de la zone sûre : c'est là qu'on centre, pas au milieu de l'écran. */
 export const CENTRE_X = SUR.gauche + LARGEUR / 2;

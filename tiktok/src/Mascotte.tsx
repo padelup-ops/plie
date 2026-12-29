@@ -29,11 +29,11 @@ export const Mascotte: React.FC<{ pose: Pose; vedette: boolean; arrivee: "vol" |
   const { fps } = useVideoConfig();
   const im = IMAGES[pose];
   // Même surface à l'écran pour toutes les poses, quelle que soit la forme de l'image.
-  const surface = vedette ? 700 * 565 : 335 * 268;
+  const surface = vedette ? 610 * 490 : 285 * 228;
   const h = Math.sqrt((surface * im.h) / im.l);
   const l = (h * im.l) / im.h;
   const cx = vedette ? CENTRE_X + 25 : 40 + l / 2;
-  const cy = vedette ? 985 - bas : SOUS_TITRES.y - h / 2 + 34;
+  const cy = vedette ? 1082 - bas : SOUS_TITRES.y - h / 2 + 58;
 
   const rebond = spring({ frame: f, fps, config: { damping: 9, stiffness: 130, mass: 0.8 } });
   const sortie = interpolate(f, [duree, duree + 7], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });

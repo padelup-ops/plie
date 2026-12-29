@@ -6,7 +6,7 @@ import type { Visuel } from "./types";
 
 type V<T extends Visuel["type"]> = Extract<Visuel, { type: T }>;
 /** Place disponible pour un visuel, sous le titre. */
-export const HAUTEUR_VISUEL = 480;
+export const HAUTEUR_VISUEL = 430;
 const fixe = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const nombre = (n: number) => Math.round(n).toString().replace(/\B(?=(\d{3})+$)/g, "\u00a0");
 
@@ -45,13 +45,13 @@ const Capture: React.FC<{ v: V<"capture">; duree: number }> = ({ v, duree }) => 
 const Chiffre: React.FC<{ v: V<"chiffre"> }> = ({ v }) => {
   const f = useCurrentFrame();
   const texte = (n: number) => `${v.prefixe ?? ""}${nombre(n)}${v.suffixe ?? ""}`;
-  const taille = Math.min(280, (280 * (LARGEUR - 130)) / largeurTexte(texte(v.valeur), 280));
+  const taille = Math.min(225, (225 * (LARGEUR - 130)) / largeurTexte(texte(v.valeur), 225));
   const n = interpolate(f, [2, 26], [v.valeur * 0.35, v.valeur], { ...fixe, easing: Easing.out(Easing.cubic) });
   const coup = interpolate(f, [24, 28, 36], [1, 1.07, 1], fixe);
   return (
-    <Carte style={{ width: LARGEUR, height: 430, display: "grid", alignContent: "center", justifyItems: "center" }}>
+    <Carte style={{ width: LARGEUR, height: 380, display: "grid", alignContent: "center", justifyItems: "center" }}>
       <div style={{ fontSize: taille, lineHeight: 1.05, color: C.echarpe, fontVariantNumeric: "tabular-nums", transform: `scale(${coup})` }}>{texte(n)}</div>
-      <div style={{ fontSize: 84, lineHeight: 1.1 }}>{v.libelle}</div>
+      <div style={{ fontSize: 76, lineHeight: 1.1 }}>{v.libelle}</div>
     </Carte>
   );
 };
@@ -63,8 +63,8 @@ const Etapes: React.FC<{ v: V<"etapes">; duree: number }> = ({ v, duree }) => {
   const fini = spring({ frame: f - quand(v.etapes.length - 1) - 4, fps, config: { damping: 11 } });
   return (
     <Carte style={{ width: LARGEUR }}>
-      <div style={{ background: C.encre, color: "#fff", padding: "18px 34px 16px", display: "flex", alignItems: "center", gap: 22 }}>
-        <Coche p={fini} taille={66} />
+      <div style={{ background: C.encre, color: "#fff", padding: "14px 34px 12px", display: "flex", alignItems: "center", gap: 22 }}>
+        <Coche p={fini} taille={60} />
         <div>
           <div style={{ fontSize: 48, lineHeight: 1.1 }}>{v.titre}</div>
           {v.sousTitre && <div style={{ fontFamily: MONO, fontSize: 28, lineHeight: 1.35, color: "#b9c9ec" }}>{v.sousTitre}</div>}
@@ -74,9 +74,9 @@ const Etapes: React.FC<{ v: V<"etapes">; duree: number }> = ({ v, duree }) => {
         {v.etapes.map((s, i) => {
           const p = spring({ frame: f - quand(i), fps, config: { damping: 11, stiffness: 180 } });
           return (
-            <div key={i} style={{ display: "flex", alignItems: "center", gap: 20, height: 68, borderBottom: i < v.etapes.length - 1 ? `4px solid ${C.papierOmbre}` : 0 }}>
-              <Coche p={p} taille={46} />
-              <span style={{ fontSize: 38, flex: 1, whiteSpace: "nowrap", opacity: 0.45 + 0.55 * Math.min(1, p) }}>{s.nom}</span>
+            <div key={i} style={{ display: "flex", alignItems: "center", gap: 20, height: 57, borderBottom: i < v.etapes.length - 1 ? `4px solid ${C.papierOmbre}` : 0 }}>
+              <Coche p={p} taille={42} />
+              <span style={{ fontSize: 36, flex: 1, whiteSpace: "nowrap", opacity: 0.45 + 0.55 * Math.min(1, p) }}>{s.nom}</span>
               {s.duree && <span style={{ fontFamily: MONO, fontSize: 27, color: C.encreDouce, whiteSpace: "nowrap", opacity: Math.min(1, p) }}>{s.duree}</span>}
             </div>
           );
@@ -91,7 +91,7 @@ const SansMac: React.FC = () => {
   const barre = (d: number) => interpolate(f, [d, d + 7], [1, 0], { ...fixe, easing: Easing.out(Easing.quad) });
   const secousse = f > 9 && f < 24 ? Math.sin(f * 2.1) * (24 - f) * 0.35 : 0;
   return (
-    <svg width={650} height={479} viewBox="0 0 760 560" style={{ overflow: "visible", transform: `rotate(${secousse}deg)`, filter: "drop-shadow(0 14px 0 rgba(58,92,150,.28))" }}>
+    <svg width={570} height={420} viewBox="0 0 760 560" style={{ overflow: "visible", transform: `rotate(${secousse}deg)`, filter: "drop-shadow(0 14px 0 rgba(58,92,150,.28))" }}>
       <g stroke={C.ardoise} strokeWidth={9} strokeLinejoin="round">
         <rect x={130} y={50} width={500} height={336} rx={30} fill={C.papier} />
         <rect x={160} y={80} width={440} height={276} rx={12} fill="#cfe0f7" stroke="none" />
@@ -127,20 +127,20 @@ const Code: React.FC<{ v: V<"code">; duree: number }> = ({ v, duree }) => {
   const f = useCurrentFrame();
   const total = v.lignes.reduce((n, l) => n + l.length, 0);
   let reste = Math.round(interpolate(f, [2, Math.max(16, Math.min(duree * 0.7, 45))], [total * 0.12, total], fixe));
-  const taille = Math.min(40, (40 * (LARGEUR - 100)) / Math.max(...v.lignes.map((l) => largeurTexte(l, 40, MONO))), (HAUTEUR_VISUEL - 130) / v.lignes.length / 1.45);
+  const taille = Math.min(40, (40 * (LARGEUR - 100)) / Math.max(...v.lignes.map((l) => largeurTexte(l, 40, MONO))), (HAUTEUR_VISUEL - 130) / v.lignes.length / 1.3);
   return (
     <Carte style={{ width: LARGEUR, background: C.encre }}>
       <div style={{ background: "#1a3260", color: "#d7e3fb", fontFamily: MONO, fontSize: 28, padding: "18px 34px", display: "flex", alignItems: "center", gap: 14 }}>
         {[C.echarpe, C.soleil, "#3ecf8e"].map((c) => <span key={c} style={{ width: 20, height: 20, borderRadius: 20, background: c }} />)}
         <span style={{ marginLeft: 12 }}>{v.fichier}</span>
       </div>
-      <div style={{ fontFamily: MONO, fontSize: taille, lineHeight: 1.45, color: "#eef3ff", padding: "24px 38px 34px" }}>
+      <div style={{ fontFamily: MONO, fontSize: taille, lineHeight: 1.3, color: "#eef3ff", padding: "24px 38px 34px" }}>
         {v.lignes.map((l, i) => {
           const visible = l.slice(0, Math.max(0, reste));
           const curseur = reste > 0 && reste <= l.length;
           reste -= l.length;
           return (
-            <div key={i} style={{ whiteSpace: "pre", height: `${taille * 1.45}px` }}>
+            <div key={i} style={{ whiteSpace: "pre", height: `${taille * 1.3}px` }}>
               <Colore t={visible} />
               {curseur && <span style={{ display: "inline-block", width: taille * 0.5, height: taille * 1.05, background: C.soleil, verticalAlign: "text-bottom" }} />}
             </div>

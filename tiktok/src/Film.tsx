@@ -22,7 +22,7 @@ const Titre: React.FC<{ texte: string; vedette: boolean; premier: boolean; accen
   const b = useMemo(() => bouts(texte), [texte]);
   // Plan vedette : la partie forte prend toute la largeur. Sinon : tout le titre sur deux lignes au plus.
   const blocs = useMemo(
-    () => (vedette ? b.map((x) => ajuster([x], LARGEUR - (x.fort ? 40 : 60), x.fort ? 1 : 2, x.fort ? 300 : 120)) : [ajuster(b, LARGEUR - 40, 2, 114)]),
+    () => (vedette ? b.map((x) => ajuster([x], LARGEUR - (x.fort ? 40 : 60), x.fort ? 1 : 2, x.fort ? 270 : 104)) : [ajuster(b, LARGEUR - 40, 2, 104)]),
     [b, vedette],
   );
   const coup = accent === null ? 0 : interpolate(f - accent, [0, 4, 9, 14, 19], [0, 1, -0.25, 0.35, 0], fixe);
@@ -53,7 +53,7 @@ const Vue: React.FC<{ plan: PlanCale; duree: number; premier: boolean; dernier: 
       {plan.visuel && (
         <div
           style={{
-            position: "absolute", left: CENTRE_X - 540, width: 1080, top: vedette ? SOUS_TITRES.y - 10 : SUR.haut + 290, height: vedette ? 180 : HAUTEUR_VISUEL,
+            position: "absolute", left: CENTRE_X - 540, width: 1080, top: vedette ? SOUS_TITRES.y - 10 : SUR.haut + 262, height: vedette ? 180 : HAUTEUR_VISUEL,
             display: "grid", justifyItems: "center", alignItems: plan.visuel.type === "capture" && plan.visuel.cadre === "decoupe" ? "start" : "center",
             transform: `translateX(${(1 - entree) * 240}px) scale(${0.88 + 0.12 * entree}) rotate(${(1 - entree) * 3}deg)`, opacity: Math.min(1, entree * 1.8),
           }}
@@ -71,6 +71,7 @@ const Zones: React.FC = () => (
   <svg width={VIDEO.width} height={VIDEO.height} style={{ position: "absolute" }} fill="rgba(255,0,80,.28)">
     <rect width={VIDEO.width} height={SUR.haut} />
     <rect y={VIDEO.height - SUR.bas} width={VIDEO.width} height={SUR.bas} />
+    <path d={`M0 267H${VIDEO.width}M0 ${VIDEO.height - 267}H${VIDEO.width}`} stroke="#ff0050" strokeWidth={6} strokeDasharray="24 16" />
     <rect x={VIDEO.width - SUR.droite} y={SUR.haut} width={SUR.droite} height={VIDEO.height - SUR.haut - SUR.bas} />
   </svg>
 );
