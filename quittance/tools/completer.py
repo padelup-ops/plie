@@ -1,6 +1,7 @@
 """QUITTANCE : complète la fiche App Store, uniquement là où elle est vide. Ne soumet rien à Apple.
 
-Un champ déjà rempli à la main est gardé tel quel, y compris les captures. Remplit, si c'est vide :
+Un champ déjà rempli à la main est gardé tel quel, y compris les captures. Une seule exception, demandée par le propriétaire :
+le lien vers les conditions d'utilisation, ajouté à la fin de la description s'il n'y est pas. Remplit, si c'est vide :
 l'adresse d'assistance, les notes pour la vérification, les captures d'écran (quittance/store/fr), le nom public du groupe
 d'abonnements, la capture de vérification de chaque abonnement (quittance/store/abonnement.png), la version de l'app à vérifier
 (la dernière reçue par Apple).
@@ -23,6 +24,7 @@ API = "https://api.appstoreconnect.apple.com"
 BUNDLE = "com.padelup.quittance"
 LOCALE = "fr-FR"
 HELP = "https://quittance-app.netlify.app/fr/assistance.html"
+TERMS = "Conditions d'utilisation : https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"
 STORE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "store")
 EDITABLE = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY"}
 # Pour l'équipe d'Apple, en anglais : comment voir l'app et l'abonnement sans rien deviner.
@@ -126,6 +128,20 @@ elif not online(HELP):
 else:
     done("assistance écrite : " + HELP, call("PATCH", "/v1/appStoreVersionLocalizations/" + text["id"], {"data": {
         "type": "appStoreVersionLocalizations", "id": text["id"], "attributes": {"supportUrl": HELP}}}))
+
+# Les conditions d'utilisation, qu'Apple exige dans la description d'une app à abonnement. Le reste du texte ne change pas.
+before = text["attributes"].get("description") or ""
+if not before or "/stdeula" in before:
+    print("gardé  description")
+elif len(before) + len(TERMS) + 2 > 4000:
+    done("conditions d'utilisation", {"error": "longueur", "detail": "la description dépasserait 4000 caractères"})
+else:
+    after = before.rstrip() + "\n\n" + TERMS
+    r = call("PATCH", "/v1/appStoreVersionLocalizations/" + text["id"], {"data": {
+        "type": "appStoreVersionLocalizations", "id": text["id"], "attributes": {"description": after}}})
+    if "error" not in r and one("/v1/appStoreVersionLocalizations/" + text["id"])["attributes"]["description"] != after:
+        r = {"error": "relecture", "detail": "la description relue n'est pas celle attendue"}
+    done("conditions d'utilisation ajoutées à la fin de la description", r)
 
 # Les notes pour la vérification.
 review = one(f"/v1/appStoreVersions/{vid}/appStoreReviewDetail")
