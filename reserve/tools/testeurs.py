@@ -61,5 +61,9 @@ if not any(is_tester(t["attributes"].get("email")) for t in found):
     sys.exit("ÉCHEC  le testeur n'apparaît pas dans le groupe")
 print("ok     le testeur est dans le groupe | nombre de testeurs :", len(found),
       "| reçoit tous les envois :", group["attributes"].get("hasAccessToAllBuilds"))
+for build in rows(f"/v1/builds?filter[app]={APPLE_ID}&sort=-uploadedDate&limit=1"):
+    detail = call("GET", f"/v1/builds/{build['id']}/buildBetaDetail").get("data") or {}
+    print("       dernier envoi :", build["attributes"].get("version"), build["attributes"].get("processingState"),
+          "| pour le groupe interne :", detail.get("attributes", {}).get("internalBuildState"))
 if len(found) != 1:
     sys.exit("RESTE  le groupe contient d'autres personnes : à regarder, rien n'a été retiré")

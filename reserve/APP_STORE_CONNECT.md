@@ -31,7 +31,8 @@ Un seul groupe, « Réserve Pro », avec les deux abonnements au même niveau.
 | Offre de lancement | aucune | essai gratuit de 7 jours, nouveaux abonnés |
 | Description | Encaissements illimités, alertes, rappels et exports. | la même |
 
-- [x] Mensuel créé à 3,99 €.
+- [x] Mensuel créé.
+- [ ] Prix du mensuel en France : 3,99 €.
 - [x] Annuel créé, avec son essai de 7 jours.
 - [ ] Prix de l'annuel en France : 24,99 €.
 - [x] Nom, description et capture pour la vérification : Apple affiche les deux abonnements « Prêt à être soumis ».
