@@ -1,5 +1,6 @@
 # QUITTANCE (dossier quittance) : sur un Mac de GitHub, fait tourner les tests du cœur (calculs, PDF, stockage), produit les
 # PDF d'exemple et vérifie que tout compile pour iPhone. Ne touche ni à la signature ni à App Store Connect.
+# Les écrans, les achats et les notifications sont essayés à part (quittance-ecrans.yml).
 # Les PDF se téléchargent en bas de la page du flux (« quittance-exemples »). Les personnes citées sont inventées.
 name: Quittance - cœur
 
