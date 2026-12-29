@@ -20,12 +20,21 @@ struct QuittanceApp: App {
             #endif
             container = try QuittanceStore.container()
             let pro = ProStore()
-            pro.start()
+            if !Self.isHostingTests { pro.start() }
             _pro = State(initialValue: pro)
         } catch {
             // Continuer sans stockage ferait perdre des quittances sans le dire.
             fatalError("Le stockage de l’app ne s’ouvre pas : \(error)")
         }
+    }
+
+    /// Les essais d'achat ouvrent leur propre boutique : celle de l'app ne doit pas lui répondre à leur place.
+    private static var isHostingTests: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        #else
+        false
+        #endif
     }
 
     var body: some Scene {

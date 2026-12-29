@@ -24,7 +24,8 @@ cd quittance && xcodegen generate && open Quittance.xcodeproj
 | `Shot` | Le bail inventé des captures (`-shot accueil`), absent de la version publiée. |
 
 Le flux **Quittance - écrans** compile l'app, capture chaque écran (clair, sombre, très gros texte, petit
-iPhone) et filme le geste. Il essaie aussi l'app au doigt, du premier lancement à la quittance (`QuittanceUITests`).
+iPhone) et filme le geste (`tools/captures.sh`). Il essaie aussi les achats (`QuittanceTests`), et l'app au doigt, du premier
+lancement à la quittance (`QuittanceUITests`).
 L'icône se redessine avec `tools/icon.mjs`.
 
 ## Gratuit et Pro
