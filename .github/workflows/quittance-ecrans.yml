@@ -12,6 +12,7 @@ on:
       - "!quittance/README.md"
       - "!quittance/site/**"
       - "!quittance/store/**"
+      - "!quittance/QuittanceKit/Tests/**"
       - "!quittance/tools/*.py"
       - ".github/workflows/quittance-ecrans.yml"
   workflow_dispatch:

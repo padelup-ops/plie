@@ -77,14 +77,15 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(reminders.count, 11, "décembre est passé : restent janvier à novembre")
         XCTAssertEqual(reminders.first?.day, day("2027-01-05"))
         XCTAssertEqual(reminders.first?.title, "Loyer de janvier 2027")
-        XCTAssertEqual(reminders.first?.text, "12 rue des Lilas : 680,00 € attendus aujourd’hui.")
+        // L'espace insécable garde le montant et son « € » sur la même ligne.
+        XCTAssertEqual(reminders.first?.text, "12 rue des Lilas : 680,00\u{A0}€ attendus aujourd’hui.")
         XCTAssertEqual(lease.month(ofReminder: try XCTUnwrap(reminders.first?.id)), january)
         XCTAssertNil(try makeLease().month(ofReminder: try XCTUnwrap(reminders.first?.id)), "le rappel d'un autre bail")
         XCTAssertEqual(lease.reminders(from: day("2026-12-05")).first?.day, day("2026-12-05"), "le jour même compte encore")
 
         // Un versement partiel change le texte, un mois soldé se tait.
         try lease.receive(Money(euros: 500), on: day("2027-01-02"), for: january)
-        XCTAssertEqual(lease.reminders(from: day("2027-01-03")).first?.text, "12 rue des Lilas : il reste 180,00 € à recevoir.")
+        XCTAssertEqual(lease.reminders(from: day("2027-01-03")).first?.text, "12 rue des Lilas : il reste 180,00\u{A0}€ à recevoir.")
         try lease.receive(on: day("2027-01-03"), for: january)
         XCTAssertEqual(lease.reminders(from: day("2027-01-03")).first?.day, day("2027-02-05"))
 
