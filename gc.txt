@@ -1,0 +1,16 @@
+capacité Game Center : déjà là
+app 6838298570 Vicefold: 100% Game Tracker
+--- gameCenterDetail
+{"data": {"type": "gameCenterDetails", "id": "b6427ef0-7b91-4940-bfe8-130d7dc4b75f", "attributes": {"arcadeEnabled": false}, "relationships": {"gameCenterAppVersions": {"links": {"self": "https://api.appstoreconnect.apple.com/v1/gameCenterDetails/b6427ef0-7b91-4940-bfe8-130d7dc4b75f/relationships/gameCenterAppVersions", "related": "https://api.appstoreconnect.apple.com/v1/gameCenterDetails/b6427ef0-7b91-4940-bfe8-130d7dc4b75f/gameCenterAppVersions"}}, "gameCenterGroup": {"links": {"self": "https://api.appstoreconnect.apple.com/v1/gameCenterDetails/b6427ef0-7b91-4940-bfe8-130d7dc4b75f/relationships/gameCenterGroup", "related": "https://api.appstoreconnect.apple.com/v1/gameCenterDetails/b6427ef0-7b91-4940-bfe8-130d7dc4b75f/gameCenterGroup"}}, "gameCenterLeaderboards": {"links": {"self": "https://api.appstoreconnect.apple.com/v1/gameCenterDetails/b6427ef0-7b91-4940-bfe8-130d7dc4b75f/relationships/gameCenterLeaderboards", "related": "https://api.appstoreconnect.apple.com/v1/gameCenterDetails/b6427ef0-7b91-4940-bfe8-130d7dc4b75f/gameCenterLeaderboards"}}, "gameCenterLeaderboardsV2": {"links": {"self": "https://api.appstoreconnect.apple.com/v1/gameCenterDetails/b6427ef0-7b91-4940-bfe8-130d7dc4b75f/relationships/gameCenterLeaderboardsV2", "related": "https://api.appstoreconnect.apple.com/v1/gameCenterDetails/b6427ef0-7b91-4940-bfe8-130d7dc4b75f/gameCenterLeaderboardsV2"}}, "gameCenterLeaderboardSets": {"links": {"self": "https://api.appstoreconnect.apple.com/v1/gameCenterDetails/b6427ef0-7b91-4940-bfe8-130d7dc4b75f/relationships/gameCenterLeaderboardSets", "related": "https://api.appstoreconnect.apple.com/v1/gameCenterDetails/b6427ef0-7b91-4940-bfe8-130d7dc4b75f/gameCenterLeaderboardSets"}}, "gameCenterLeaderboardSetsV2": {"links": {"self": "https://api.appstoreconnect.apple.com/v1/gameCenterDetails/b6427ef0-7b91-4940-bfe8-130d7dc4b75f/relationships/gameCenterLeaderboardSetsV2", "related": "https://api.appstoreconnect.apple.com/v1/gameCenterDetails/b6427ef0-7b91-4940-bfe8-130d7dc4b75f/gameCenterLeaderboardSetsV2"}}, "gameCenterAchievements": {"links": {"self": "https://api.appstoreconnect.apple.com/v1/gameCenterDetails/b6427ef0-7b91-4940-bfe8-130d7dc4b75f/relationships/gameCenterAchievements", "related": "https://api.appstoreconnect.apple.com/v1/gameCenterDetails/b6427ef0-7b91-4940-bfe8-130d7dc4b75f/gameCenterAchievements"}}, "gameCenterAchievementsV2": {"links": {"self": "https://api.appstoreconnect.apple.com/v1/gameCenterDetails/b6427ef0-7b91-4940-bfe8-130d7dc4
+
+classements existants : ['vicefold.leonida']
+déjà là : vicefold.leonida
+nom interne : ok
+nom de-DE ok
+nom en-US ok
+nom es-ES ok
+nom fr-FR ok
+nom it ok
+nom pt-BR ok
+
+CLASSEMENTS : 1 / 1
