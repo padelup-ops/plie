@@ -105,8 +105,14 @@ for group in rows("/v1/apps/%s/subscriptionGroups?limit=10" % app):
         print("    prix en France", [p["attributes"].get("customerPrice") for p in prices.get("included", [])])
         offers = rows("/v1/subscriptions/%s/introductoryOffers?limit=200" % s["id"])
         print("    offres de découverte", len(offers), sorted({(o["attributes"].get("offerMode"), o["attributes"].get("duration")) for o in offers}))
+        where = get("/v1/subscriptions/%s/subscriptionAvailability?include=availableTerritories&limit[availableTerritories]=50" % s["id"])
+        listed = get("/v1/subscriptions/%s/prices?limit=1" % s["id"]).get("meta", {}).get("paging", {}).get("total")
+        lands = ((where.get("data") or {}).get("relationships", {}).get("availableTerritories", {}).get("meta") or {}).get("paging", {}).get("total")
+        print("    pays", lands if where.get("data") else "VIDE", "| prix réglés", listed)
+        if not where.get("data"):
+            missing.append("pays de " + sa.get("productId", ""))
         shot = get("/v1/subscriptions/%s/appStoreReviewScreenshot" % s["id"]).get("data")
-        print("    capture pour la vérification", "là" if shot else "VIDE")
+        print("    capture pour la vérification", ((shot["attributes"].get("assetDeliveryState") or {}).get("state") or "là") if shot else "VIDE")
         if not shot:
             missing.append("capture de " + sa.get("productId", ""))
 
