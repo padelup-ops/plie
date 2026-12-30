@@ -1,0 +1,4 @@
+2026-12-30 03:03:45.519 xcodebuild[5911:20872] [MT] IDEDistribution: -[IDEDistributionLogging _createLoggingBundleAtPath:]: Created bundle at path "/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/Helium_2026-12-30_03-03-45.518.xcdistributionlogs".
+Exported Helium to: /Users/runner/work/_temp/local
+** EXPORT SUCCEEDED **
+
