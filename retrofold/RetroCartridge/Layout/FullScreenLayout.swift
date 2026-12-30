@@ -30,8 +30,7 @@ public struct FullScreenLayout: View {
     @AppStorage(GameType.hiddenKey) private var hiddenStored = ""
     /// The cartridges as a grid (standing on their shelves), as a list or as a row of spines, chosen in Settings.
     @AppStorage(GameType.shelfViewKey) private var storedShelfView = GameType.shelfGrid
-    /// « -shotSpines … » (simulator test) shows the row of spines without changing the setting.
-    private var shelfView: String { SpineRack.test == nil ? storedShelfView : GameType.shelfSpines }
+    private var shelfView: String { SpineShelf.view(storedShelfView) }
 
     public init() {}
 
@@ -156,11 +155,11 @@ public struct FullScreenLayout: View {
             let shelf = GameType.shelf.filter { !GameType.hidden(in: hiddenStored).contains($0) }
             if shelfView == GameType.shelfList {
                 VStack(spacing: 14) {
-                    ForEach(shelf) { game in cartridgeRow(game) }
+                    ForEach(shelf) { game in CartridgeRow(game: game) { insert(game) } }
                 }
             } else if shelfView == GameType.shelfSpines {
-                spineShelf(shelf, width: max(1, size.width - Self.libraryPadding * 2),
-                           height: min(300, max(180, size.height * 0.4)))
+                SpineShelf(games: shelf, width: max(1, size.width - Self.libraryPadding * 2),
+                           height: min(300, max(180, size.height * 0.4)), inserting: insertingGame) { insert($0) }
             } else {
                 LazyVGrid(
                     columns: Array(
@@ -177,9 +176,149 @@ public struct FullScreenLayout: View {
         }
     }
 
-    /// A cartridge in the list: the three Paks say what they play, the others their name and what they are.
-    @ViewBuilder
-    private func cartridgeRow(_ game: GameType) -> some View {
+    /// A cartridge standing on its stretch of shelf, with its subtitle.
+    private func cartridgeSlot(_ game: GameType, width: CGFloat) -> some View {
+        let isLocked = !storeManager.isUnlocked(game)
+        let isInserting = insertingGame == game
+
+        return VStack(spacing: 0) {
+            Button {
+                insert(game)
+            } label: {
+                CartridgeView(
+                    game: game,
+                    isSelected: game == appState.selectedGameType,
+                    isLocked: isLocked,
+                    haloed: false,
+                    // PLAY inside the cartridge, as on the outer display (a locked one says under it which pack it
+                    // comes in).
+                    playTitle: isLocked ? nil : String(localized: "PLAY"),
+                    showsBrand: false
+                )
+                // Sliding down into the slot, behind the shelf
+                .offset(y: isInserting ? width * 0.35 : 0)
+                .scaleEffect(isInserting ? 0.92 : 1)
+                .opacity(isInserting ? 0 : 1)
+            }
+            .buttonStyle(CartridgePressStyle())
+            .opacity(insertingGame != nil && !isInserting ? 0.35 : 1)
+            .contextMenu {
+                if !isLocked {
+                    Button("Design Label", systemImage: "pencil.and.scribble") {
+                        designLabel(for: game)
+                    }
+                }
+                Button("Hide Cartridge", systemImage: "eye.slash") {
+                    withAnimation(.easeInOut(duration: 0.25)) {
+                        var set = GameType.hidden(in: hiddenStored)
+                        set.insert(game)
+                        hiddenStored = GameType.storing(set)
+                    }
+                }
+            }
+            .accessibilityLabel(game.rawValue)
+            .accessibilityValue(isLocked ? String(localized: "Locked, part of \(ProductIdentifiers.fallbackDisplayName(for: game.info.requiredProductID ?? ""))") : game.subtitle)
+
+            // Neighboring planks meet across the grid spacing into one shelf
+            ShelfLedge()
+                .frame(width: width + LibraryGridMetrics.spacing, height: 12)
+
+            // Locked cartridges say which pack they come in
+            Group {
+                if isLocked, let productID = game.info.requiredProductID {
+                    Label(ProductIdentifiers.shortName(for: productID), systemImage: "lock.fill")
+                        .foregroundStyle(consoleTheme.textColor)
+                } else {
+                    Text(game.subtitle)
+                        .foregroundStyle(consoleTheme.textColor.opacity(0.9))
+                }
+            }
+            .retroFont(12, weight: .medium)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .padding(.top, 10)
+            .accessibilityHidden(true)
+
+            // The best score and the stars earned: PLAY took their place on the cartridge.
+            let best = appState.highScore(for: game)
+            let earned = AchievementTracker.tally(for: game, progress: appState.progress)
+            if !isLocked, best > 0 || earned.earned > 0 {
+                HStack(spacing: 8) {
+                    if best > 0 { Text(verbatim: "HI \(best)").foregroundStyle(consoleTheme.textColor.opacity(0.9)) }
+                    if earned.earned > 0 {
+                        Text(verbatim: String(repeating: "★", count: earned.earned)
+                             + String(repeating: "☆", count: max(0, earned.total - earned.earned)))
+                            .foregroundStyle(consoleTheme.textColor)
+                            .accessibilityLabel("\(earned.earned) of \(earned.total) achievements")
+                    }
+                }
+                .retroFont(11, weight: .medium)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .padding(.top, 5)
+            }
+        }
+        .frame(width: width)
+    }
+
+    /// Opens the label designer on a cartridge.
+    private func designLabel(for game: GameType) {
+        hapticManager.playHaptic(.buttonPress)
+        appState.designLabel(for: game)
+    }
+
+    private func insert(_ game: GameType) {
+        guard insertingGame == nil else { return }
+        guard storeManager.isUnlocked(game) else {
+            hapticManager.playHaptic(.buttonPress)
+            withAnimation(LibraryOverlays.animation) {
+                appState.openStore(highlighting: game.info.requiredProductID)
+            }
+            return
+        }
+        audioManager.playCartridgeClick()
+
+        guard !reduceMotion else {
+            hapticManager.playHaptic(.cartridgeInsert)
+            appState.startGame(type: game)
+            return
+        }
+
+        // Slide the cartridge into the slot, then power on
+        withAnimation(.easeIn(duration: 0.25)) {
+            insertingGame = game
+        }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(250))
+            hapticManager.playHaptic(.cartridgeInsert)
+            appState.startGame(type: game)
+            insertingGame = nil
+        }
+    }
+}
+
+extension AppState {
+    /// Opens the label designer on a cartridge.
+    @MainActor func designLabel(for game: GameType) {
+        selectedGameType = game
+        withAnimation(LibraryOverlays.animation) {
+            isSkinSelectorVisible = false
+            isScreenSettingsVisible = false
+            isRecordsVisible = false
+            isSettingsVisible = false
+            isLabelDesignerVisible = true
+        }
+    }
+}
+
+/// A cartridge in the list, on either display: the three Paks say what they play, the others their name and what
+/// they are.
+struct CartridgeRow: View {
+    let game: GameType
+    let onOpen: () -> Void
+    @Environment(StoreManager.self) private var storeManager
+
+    var body: some View {
         switch game {
         case .gamePak: ownGamesButton
         case .switchPak: switchGamesButton
@@ -236,7 +375,7 @@ public struct FullScreenLayout: View {
     private func ownGamesButton(_ pak: GameType, title: Text, systems: Text, symbol: String,
                                 ink: Color, accessibility: Text) -> some View {
         Button {
-            insert(pak)
+            onOpen()
         } label: {
             HStack(spacing: 14) {
                 Image(systemName: symbol)
@@ -273,21 +412,45 @@ public struct FullScreenLayout: View {
         .buttonStyle(CartridgePressStyle())
         .accessibilityLabel(accessibility)
     }
+}
 
-    /// The cartridges as a row of spines, the picked one facing; under it, its name and the button that plays it.
-    private func spineShelf(_ shelf: [GameType], width: CGFloat, height: CGFloat) -> some View {
-        let picked = shelf.contains(appState.selectedGameType) ? appState.selectedGameType : shelf.first
+/// The cartridges as a row of spines, the picked one facing; with it, its name and the button that plays it. On
+/// either display.
+struct SpineShelf: View {
+    let games: [GameType]
+    let width: CGFloat
+    let height: CGFloat
+    /// The name beside PLAY rather than above it.
+    var beside = false
+    /// The cartridge on its way into the slot.
+    var inserting: GameType?
+    let onPlay: (GameType) -> Void
+
+    @Environment(AppState.self) private var appState
+    @Environment(StoreManager.self) private var storeManager
+    @Environment(HapticManager.self) private var hapticManager
+    @Environment(\.consoleTheme) private var consoleTheme
+    @AppStorage(GameType.hiddenKey) private var hiddenStored = ""
+
+    /// The main view to show: the one picked in Settings, or the spines for the simulator's « -shotSpines … ».
+    static func view(_ stored: String) -> String { SpineRack.test == nil ? stored : GameType.shelfSpines }
+
+    var body: some View {
+        let picked = games.contains(appState.selectedGameType) ? appState.selectedGameType : games.first
         return VStack(spacing: 0) {
             SpineRack(
-                games: shelf,
+                games: games,
                 width: width,
                 height: height,
                 selection: Binding(get: { appState.selectedGameType }, set: { appState.selectedGameType = $0 }),
-                inserting: insertingGame,
+                inserting: inserting,
                 isLocked: { !storeManager.isUnlocked($0) },
-                onPlay: { insert($0) },
+                onPlay: onPlay,
                 onTick: { hapticManager.playHaptic(.buttonPress) },
-                onDesign: { designLabel(for: $0) },
+                onDesign: { game in
+                    hapticManager.playHaptic(.buttonPress)
+                    appState.designLabel(for: game)
+                },
                 onHide: { game in
                     withAnimation(.easeInOut(duration: 0.25)) {
                         var set = GameType.hidden(in: hiddenStored)
@@ -301,149 +464,54 @@ public struct FullScreenLayout: View {
                 .frame(width: width, height: 12)
 
             if let picked {
-                let isLocked = !storeManager.isUnlocked(picked)
-                let productID = isLocked ? picked.info.requiredProductID : nil
-                VStack(spacing: 10) {
-                    Text(verbatim: picked.rawValue.uppercased())
-                        .retroFont(22, weight: .black, maxScale: 1.3, wraps: false)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        .foregroundStyle(consoleTheme.textColor)
-                    Text(picked.subtitle)
-                        .retroFont(12, weight: .medium)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .foregroundStyle(consoleTheme.textColor.opacity(0.9))
-                    Button {
-                        insert(picked)
-                    } label: {
-                        Group {
-                            if let productID {
-                                Label(ProductIdentifiers.shortName(for: productID), systemImage: "lock.fill")
-                            } else {
-                                Label("PLAY", systemImage: "play.fill")
-                            }
-                        }
-                        .retroFont(15, weight: .black, maxScale: 1.3, wraps: false)
-                        .foregroundStyle(SpineRack.ink(on: picked.cartridgeColorHex))
-                        .padding(.horizontal, 30)
-                        .padding(.vertical, 13)
-                        .background(Capsule().fill(Color(hex: picked.cartridgeColorHex).gradient))
-                        .overlay(Capsule().strokeBorder(.white.opacity(0.3), lineWidth: 1))
+                // Under the shelf: the name over the button, or beside it where the height is short (the outer
+                // display held sideways).
+                let layout = beside ? AnyLayout(HStackLayout(spacing: 16)) : AnyLayout(VStackLayout(spacing: 16))
+                layout {
+                    VStack(alignment: beside ? .leading : .center, spacing: 10) {
+                        Text(verbatim: picked.rawValue.uppercased())
+                            .retroFont(22, weight: .black, maxScale: 1.3, wraps: false)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                            .foregroundStyle(consoleTheme.textColor)
+                        Text(picked.subtitle)
+                            .retroFont(12, weight: .medium)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .foregroundStyle(consoleTheme.textColor.opacity(0.9))
                     }
-                    .buttonStyle(CartridgePressStyle())
-                    .padding(.top, 6)
+                    .frame(maxWidth: beside ? .infinity : nil, alignment: .leading)
+                    playButton(picked)
                 }
-                .padding(.top, 24)
+                .padding(.top, beside ? 18 : 24)
                 .frame(maxWidth: .infinity)
             }
         }
     }
 
-    /// A cartridge standing on its stretch of shelf, with its subtitle.
-    private func cartridgeSlot(_ game: GameType, width: CGFloat) -> some View {
-        let isLocked = !storeManager.isUnlocked(game)
-        let isInserting = insertingGame == game
-
-        return VStack(spacing: 0) {
-            Button {
-                insert(game)
-            } label: {
-                CartridgeView(
-                    game: game,
-                    highScore: appState.highScore(for: game),
-                    isSelected: game == appState.selectedGameType,
-                    isLocked: isLocked,
-                    achievements: AchievementTracker.tally(for: game, progress: appState.progress),
-                    haloed: false
-                )
-                // Sliding down into the slot, behind the shelf
-                .offset(y: isInserting ? width * 0.35 : 0)
-                .scaleEffect(isInserting ? 0.92 : 1)
-                .opacity(isInserting ? 0 : 1)
-            }
-            .buttonStyle(CartridgePressStyle())
-            .opacity(insertingGame != nil && !isInserting ? 0.35 : 1)
-            .contextMenu {
-                if !isLocked {
-                    Button("Design Label", systemImage: "pencil.and.scribble") {
-                        designLabel(for: game)
-                    }
-                }
-                Button("Hide Cartridge", systemImage: "eye.slash") {
-                    withAnimation(.easeInOut(duration: 0.25)) {
-                        var set = GameType.hidden(in: hiddenStored)
-                        set.insert(game)
-                        hiddenStored = GameType.storing(set)
-                    }
-                }
-            }
-            .accessibilityLabel(game.rawValue)
-            .accessibilityValue(isLocked ? String(localized: "Locked, part of \(ProductIdentifiers.fallbackDisplayName(for: game.info.requiredProductID ?? ""))") : game.subtitle)
-
-            // Neighboring planks meet across the grid spacing into one shelf
-            ShelfLedge()
-                .frame(width: width + LibraryGridMetrics.spacing, height: 12)
-
-            // Locked cartridges say which pack they come in
+    private func playButton(_ picked: GameType) -> some View {
+        let productID = storeManager.isUnlocked(picked) ? nil : picked.info.requiredProductID
+        return Button {
+            onPlay(picked)
+        } label: {
             Group {
-                if isLocked, let productID = game.info.requiredProductID {
+                if let productID {
                     Label(ProductIdentifiers.shortName(for: productID), systemImage: "lock.fill")
-                        .foregroundStyle(consoleTheme.textColor)
+                } else if appState.activeGame?.gameType == picked {
+                    Label("CONTINUE", systemImage: "play.fill")
                 } else {
-                    Text(game.subtitle)
-                        .foregroundStyle(consoleTheme.textColor.opacity(0.9))
+                    Label("PLAY", systemImage: "play.fill")
                 }
             }
-            .retroFont(12, weight: .medium)
+            .retroFont(15, weight: .black, maxScale: 1.3, wraps: false)
             .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .padding(.top, 10)
-            .accessibilityHidden(true)
+            .foregroundStyle(SpineRack.ink(on: picked.cartridgeColorHex))
+            .padding(.horizontal, 30)
+            .padding(.vertical, 13)
+            .background(Capsule().fill(Color(hex: picked.cartridgeColorHex).gradient))
+            .overlay(Capsule().strokeBorder(.white.opacity(0.3), lineWidth: 1))
         }
-        .frame(width: width)
-    }
-
-    /// Opens the label designer on a cartridge.
-    private func designLabel(for game: GameType) {
-        hapticManager.playHaptic(.buttonPress)
-        appState.selectedGameType = game
-        withAnimation(LibraryOverlays.animation) {
-            appState.isSkinSelectorVisible = false
-            appState.isScreenSettingsVisible = false
-            appState.isRecordsVisible = false
-            appState.isSettingsVisible = false
-            appState.isLabelDesignerVisible = true
-        }
-    }
-
-    private func insert(_ game: GameType) {
-        guard insertingGame == nil else { return }
-        guard storeManager.isUnlocked(game) else {
-            hapticManager.playHaptic(.buttonPress)
-            withAnimation(LibraryOverlays.animation) {
-                appState.openStore(highlighting: game.info.requiredProductID)
-            }
-            return
-        }
-        audioManager.playCartridgeClick()
-
-        guard !reduceMotion else {
-            hapticManager.playHaptic(.cartridgeInsert)
-            appState.startGame(type: game)
-            return
-        }
-
-        // Slide the cartridge into the slot, then power on
-        withAnimation(.easeIn(duration: 0.25)) {
-            insertingGame = game
-        }
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(250))
-            hapticManager.playHaptic(.cartridgeInsert)
-            appState.startGame(type: game)
-            insertingGame = nil
-        }
+        .buttonStyle(CartridgePressStyle())
     }
 }
 
@@ -1002,8 +1070,16 @@ struct ShelfEditor: View {
                     Text(game.subtitle).font(.caption).foregroundStyle(.secondary)
                 }
             } icon: {
-                Image(systemName: game.symbolName)
-                    .foregroundStyle(Self.symbolColor(game.cartridgeColorHex))
+                if game == .ggPak {
+                    // The Game Gear is black: its controller too, with a light edge to stand out on the dark list.
+                    ZStack {
+                        Image(systemName: "gamecontroller.fill").foregroundStyle(.black)
+                        Image(systemName: "gamecontroller").foregroundStyle(.white.opacity(0.75))
+                    }
+                } else {
+                    Image(systemName: game.symbolName)
+                        .foregroundStyle(Self.symbolColor(game.cartridgeColorHex))
+                }
             }
         }
     }

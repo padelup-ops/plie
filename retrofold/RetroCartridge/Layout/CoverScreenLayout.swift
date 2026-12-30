@@ -18,6 +18,9 @@ public struct CoverScreenLayout: View {
     /// The cover is the case: its text is the skin's print color.
     @Environment(\.consoleTheme) private var consoleTheme
     @State private var blink: Bool = false
+    /// MAIN VIEW, in Settings: the cartridges one at a time (the grid of this display), as a list or as spines.
+    @AppStorage(GameType.shelfViewKey) private var storedShelfView = GameType.shelfGrid
+    private var shelfView: String { SpineShelf.view(storedShelfView) }
     /// Hidden cartridges leave the carousel too.
     @AppStorage(GameType.hiddenKey) private var hiddenStored = ""
     private var shelf: [GameType] { GameType.shelf.filter { !GameType.hidden(in: hiddenStored).contains($0) } }
@@ -29,7 +32,11 @@ public struct CoverScreenLayout: View {
 
     public var body: some View {
         GeometryReader { geo in
-            if geo.size.height > geo.size.width {
+            if shelfView == GameType.shelfList {
+                list
+            } else if shelfView == GameType.shelfSpines {
+                spines(in: geo.size)
+            } else if geo.size.height > geo.size.width {
                 // Upright: the cartridge on top, the details under it.
                 VStack(spacing: 0) {
                     carousel(cartridgeWidth: min(geo.size.width * 0.62, geo.size.height * 0.46 * CartridgeView.aspectRatio))
@@ -79,7 +86,7 @@ public struct CoverScreenLayout: View {
     @ViewBuilder
     private var attractMode: some View {
         // Off in Settings: nothing runs behind the cartridges.
-        if appState.previewsCartridge { attractPreview }
+        if appState.previewsCartridge, shelfView != GameType.shelfList { attractPreview }
     }
 
     private var attractPreview: some View {
@@ -103,6 +110,41 @@ public struct CoverScreenLayout: View {
             .ignoresSafeArea()
     }
     
+    // MARK: - List and spines
+
+    private var list: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(spacing: 10) {
+                    ForEach(shelf) { game in
+                        CartridgeRow(game: game) {
+                            appState.selectedGameType = game
+                            open(game)
+                        }
+                        .id(game)
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 16)
+            }
+            .onAppear { proxy.scrollTo(appState.selectedGameType, anchor: .center) }
+        }
+    }
+
+    private func spines(in size: CGSize) -> some View {
+        let upright = size.height > size.width
+        return SpineShelf(
+            games: shelf,
+            width: max(1, size.width - 56),
+            height: upright ? min(300, size.height * 0.48) : min(300, size.height * 0.58),
+            beside: !upright
+        ) { game in
+            appState.selectedGameType = game
+            open(game)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
     // MARK: - Pieces
 
     private func carousel(cartridgeWidth: CGFloat) -> some View {
@@ -120,7 +162,8 @@ public struct CoverScreenLayout: View {
                     // PLAY is inside the cartridge, under its label (one that can't be played yet says which
                     // pack unlocks it, under the page pill).
                     playTitle: storeManager.isUnlocked(game)
-                        ? (appState.activeGame?.gameType == game ? String(localized: "CONTINUE") : String(localized: "PLAY")) : nil
+                        ? (appState.activeGame?.gameType == game ? String(localized: "CONTINUE") : String(localized: "PLAY")) : nil,
+                    showsBrand: false
                 )
                 .frame(width: cartridgeWidth)
                 .padding(.vertical, 20)
@@ -230,6 +273,7 @@ public struct CoverScreenLayout: View {
 /// pauses, and the pause menu's EJECT goes back to the cartridges.
 struct CoverConsole: View {
     @Environment(AppState.self) private var appState
+    @Environment(StoreManager.self) private var storeManager
     @State private var stateTick = 0
 
     var body: some View {
@@ -277,6 +321,12 @@ struct CoverConsole: View {
                             ControllerView()
                         }
                         .padding(8)
+                    }
+                    // The console's own case, as on the open display: without it the backdrop of the cartridges
+                    // showed through (darker in Dark Mode, and tinted by the cartridge).
+                    .background {
+                        ShellSurface(theme: SkinManager.theme(for: storeManager.effectiveSkin(appState.selectedSkin)))
+                            .ignoresSafeArea()
                     }
                 }
             }

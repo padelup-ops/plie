@@ -11,6 +11,20 @@
 
 import SwiftUI
 
+/// FONTS, in Settings: the app's pixel font, or Apple's own (San Francisco). Observed: every text redraws when it
+/// changes.
+@Observable
+final class AppFont: @unchecked Sendable {
+    static let shared = AppFont()
+    static let key = "app.font"
+
+    var usesSystem: Bool {
+        didSet { UserDefaults.standard.set(usesSystem ? "apple" : "retro", forKey: Self.key) }
+    }
+
+    private init() { usesSystem = UserDefaults.standard.string(forKey: Self.key) == "apple" }
+}
+
 extension View {
     /// Sets the pixel font that grows with Dynamic Type and gets one step
     /// heavier with Bold Text.
@@ -39,7 +53,9 @@ extension Font {
     /// - Parameter bold: Silkscreen Bold, only for glyphs that stay open in
     ///   it (its W, M and N fill in).
     static func pixel(_ size: CGFloat, bold: Bool = false) -> Font {
-        .custom(RetroType.pixelFontName(isBold: bold), fixedSize: size)
+        AppFont.shared.usesSystem
+            ? .system(size: size, weight: bold ? .bold : .semibold)
+            : .custom(RetroType.pixelFontName(isBold: bold), fixedSize: size)
     }
 }
 
@@ -62,7 +78,9 @@ private struct RetroFont: ViewModifier {
 
         content
             .font(design.map { .system(size: scaledSize, weight: scaledWeight, design: $0) }
-                ?? .custom(RetroType.pixelFontName(isBold: isBold), fixedSize: scaledSize))
+                ?? (AppFont.shared.usesSystem
+                    ? .system(size: scaledSize, weight: RetroType.weight(RetroType.systemWeight(weight), isBold: isBold))
+                    : .custom(RetroType.pixelFontName(isBold: isBold), fixedSize: scaledSize)))
             // Closer to the text than the view's own `lineLimit(1)`, so it wins
             .transformEnvironment(\.lineLimit) { limit in
                 if wrapsHere { limit = nil }
@@ -107,6 +125,18 @@ enum RetroType {
     /// and color instead.
     static func pixelFontName(isBold: Bool) -> String {
         isBold ? pixelBold : pixelRegular
+    }
+
+    /// The weight of a text in Apple's font. The weights asked for were chosen when the pixel font showed them all
+    /// alike: a step lighter, so the panels aren't bold from top to bottom.
+    static func systemWeight(_ weight: Font.Weight) -> Font.Weight {
+        switch weight {
+        case .black: return .bold
+        case .heavy, .bold: return .semibold
+        case .semibold: return .medium
+        case .medium: return .regular
+        default: return weight
+        }
     }
 
     // MARK: Bold Text

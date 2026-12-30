@@ -13,6 +13,7 @@
 import AVFoundation
 import Observation
 import os
+import UIKit
 
 // MARK: - Synth Building Blocks
 
@@ -835,6 +836,11 @@ final class AudioManager: @unchecked Sendable {
     /// off the main thread. The engine is only started or stopped on it.
     @ObservationIgnored private let audioQueue = DispatchQueue(label: "RetroCartridge.AudioManager", qos: .userInitiated)
 
+    /// Another sound has the device (Siri, a call…), or the app isn't in front: the engine stays still. Only used
+    /// on `audioQueue`. Coming back in front clears both (the end of an interruption isn't always announced).
+    @ObservationIgnored private var isInterrupted = false
+    @ObservationIgnored private var isInactive = false
+
     var isMuted: Bool {
         get { generator.isMuted }
         set { generator.isMuted = newValue }
@@ -861,6 +867,21 @@ final class AudioManager: @unchecked Sendable {
         engine.attach(node)
         try? engine.connectNode(node, to: engine.mainMixerNode, format: format)
 
+        // Siri, a call or an alarm takes the sound: nothing here starts it again until the app is back in front.
+        // (A sound effect or the music restarted the engine at once, over Siri.)
+        let center = NotificationCenter.default
+        center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil) { [weak self] note in
+            let began = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt)
+                .flatMap(AVAudioSession.InterruptionType.init(rawValue:)) == .began
+            self?.yieldSound(interrupted: began)
+        }
+        center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: nil) { [weak self] _ in
+            self?.yieldSound(inactive: true)
+        }
+        center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: nil) { [weak self] _ in
+            self?.yieldSound(interrupted: false, inactive: false)
+        }
+
         // Activating the session can block for a while, so it and the engine
         // start (which depends on it) run on the audio queue.
         audioQueue.async { [self] in
@@ -880,9 +901,18 @@ final class AudioManager: @unchecked Sendable {
         }
     }
 
+    /// The sound is left to the system (Siri, a call…), or taken back.
+    private func yieldSound(interrupted: Bool? = nil, inactive: Bool? = nil) {
+        audioQueue.async { [self] in
+            if let interrupted { isInterrupted = interrupted }
+            if let inactive { isInactive = inactive }
+            if isInterrupted || isInactive { engine.pause() } else { startEngineIfNeeded() }
+        }
+    }
+
     /// Must be called on `audioQueue`.
     private func startEngineIfNeeded() {
-        guard !engine.isRunning else { return }
+        guard !engine.isRunning, !isInterrupted, !isInactive else { return }
         do {
             try engine.start()
         } catch {

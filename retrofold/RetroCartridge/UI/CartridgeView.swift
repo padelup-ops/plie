@@ -33,6 +33,10 @@ struct CartridgeView: View {
     /// outer display's carousel, where the cartridge itself is the button.
     var playTitle: String? = nil
 
+    /// The app's name embossed under the label. Off where the cartridges carry PLAY there: the ones that can't be
+    /// played yet have nothing in its place.
+    var showsBrand: Bool = true
+
     /// Width / height of the cartridge shell.
     static let aspectRatio: CGFloat = 0.8
 
@@ -123,11 +127,13 @@ struct CartridgeView: View {
                     } else {
                     // Embossed footer
                     VStack(spacing: h * 0.012) {
-                        Text("RETROFOLD")
-                            .font(.pixel(w * 0.05))
-                            .tracking(w * 0.006)
-                            .foregroundStyle(Color.black.opacity(0.45))
-                            .shadow(color: .white.opacity(0.12), radius: 0, y: 0.5)
+                        if showsBrand {
+                            Text("RETROFOLD")
+                                .font(.pixel(w * 0.05))
+                                .tracking(w * 0.006)
+                                .foregroundStyle(Color.black.opacity(0.45))
+                                .shadow(color: .white.opacity(0.12), radius: 0, y: 0.5)
+                        }
 
                         if let highScore, highScore > 0 {
                             Text("HI \(highScore)")

@@ -20,6 +20,12 @@ enum GamePakScale: String, CaseIterable, Sendable {
     /// The whole screen, whatever the shape.
     case stretch
 
+    /// The choices for a console. Not PIXEL PERFECT for the Switch: its 720 lines are more than the display has
+    /// points, no whole multiple fits and nothing changed.
+    static func choices(for system: PakSystem?) -> [GamePakScale] {
+        system == .ns ? [.fit, .stretch] : allCases
+    }
+
     var title: String {
         switch self {
         case .fit: return String(localized: "FIT", comment: "Game Pak picture scaling")

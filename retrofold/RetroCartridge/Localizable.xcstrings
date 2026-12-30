@@ -614,6 +614,17 @@
         }
       }
     },
+    "APPLE": {
+      "comment": "Settings, FONTS: Apple's own font",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "APPLE"
+          }
+        }
+      }
+    },
     "APPLIES THE NEXT TIME THE GAME STARTS": {
       "localizations": {
         "fr": {
@@ -1800,6 +1811,17 @@
         }
       }
     },
+    "FONTS": {
+      "comment": "Settings: the app's lettering",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "POLICE"
+          }
+        }
+      }
+    },
     "FOR YOUR OWN GAMES": {
       "localizations": {
         "fr": {
@@ -2311,6 +2333,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "UTILISÉ"
+          }
+        }
+      }
+    },
+    "INSTALLED": {
+      "comment": "A Switch game's update whose version can't be read",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "INSTALLÉE"
           }
         }
       }
@@ -4936,6 +4969,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "L'App Store n'a renvoyé aucun produit."
+          }
+        }
+      }
+    },
+    "The app's own pixel letters, or Apple's font": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les lettres pixel de l'app, ou la police d'Apple"
           }
         }
       }

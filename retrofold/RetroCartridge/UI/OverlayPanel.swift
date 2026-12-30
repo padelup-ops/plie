@@ -99,6 +99,15 @@ extension AnyTransition {
         .opacity
             .combined(with: .offset(y: 36))
             .combined(with: .scale(scale: 0.97))
+            .combined(with: AnyTransition(ClosedToTaps()))
+    }
+}
+
+/// A panel on its way out takes no more taps: from the moment it closes, a tap where it was changes nothing
+/// (its rows were still there for as long as it took to fade).
+private struct ClosedToTaps: Transition {
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        content.allowsHitTesting(phase != .didDisappear)
     }
 }
 

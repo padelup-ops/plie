@@ -57,6 +57,8 @@ final class SwitchEngine: @unchecked Sendable {
     /// The installed firmware's version, as UTF-8 text in the buffer: its length, or 0 (no firmware, keys that
     /// can't read it, or a game running). Takes the data folder and MoltenVK's path, as a game does.
     let firmwareVersion: (@convention(c) (UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafeMutablePointer<UInt8>, Int32) -> Int32)?
+    /// A game update's version (« 1.2.0 »), the same way: the data folder, MoltenVK's path, then the update's file.
+    let updateVersion: (@convention(c) (UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafeMutablePointer<UInt8>, Int32) -> Int32)?
 
     private init() throws {
         guard let image = dlopen(Self.path, RTLD_NOW | RTLD_LOCAL) else { throw CocoaError(.executableLoad) }
@@ -80,6 +82,7 @@ final class SwitchEngine: @unchecked Sendable {
         inputPlayer = optional("texel_switch_input_player")
         motion = optional("texel_switch_motion")
         firmwareVersion = optional("texel_switch_firmware_version")
+        updateVersion = optional("texel_switch_update_version")
     }
 }
 
@@ -103,6 +106,10 @@ final class SwitchMotion: @unchecked Sendable {
     private var pose = ""
     /// Until then nothing is sent but « at rest »: the engine drops what it had worked out of the old pose.
     private var restUntil = Date.distantPast
+    /// On the iPhone Duo, whose two displays don't face the same way: Core Motion is given the game's window and
+    /// measures along the display in use, turned as it is held (`deviceMotionBody`). Elsewhere it measures along
+    /// the device, and `orientation` turns that to the display.
+    private var followsWindow = false
 
     init(send: @escaping @convention(c) (Int32, Float, Float, Float, Float, Float, Float) -> Void) {
         self.send = send
@@ -119,12 +126,17 @@ final class SwitchMotion: @unchecked Sendable {
         samples = 0
         pose = ""
         restUntil = .distantPast
+        followsWindow = false
+        beginUpdates()
+    }
+
+    private func beginUpdates() {
         manager.deviceMotionUpdateInterval = 1.0 / 100
         manager.startDeviceMotionUpdates(to: queue) { [weak self] motion, _ in
             guard let self, let motion else { return }
             self.lock.lock()
             let on = self.running
-            let held = self.orientation
+            let held = self.followsWindow ? .portrait : self.orientation
             let refresh = self.samples % 20 == 0
             let resting = Date() < self.restUntil
             self.samples &+= 1
@@ -167,16 +179,24 @@ final class SwitchMotion: @unchecked Sendable {
         DispatchQueue.main.async { [weak self] in
             let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
             guard let self, let held = scene?.effectiveGeometry.interfaceOrientation, held != .unknown else { return }
-            let window = scene?.windows.first?.bounds.size ?? .zero
+            let view = scene?.keyWindow ?? scene?.windows.first
+            let window = view?.bounds.size ?? .zero
             let pose = "\(held.rawValue) \(Int(min(window.width, window.height)))x\(Int(max(window.width, window.height)))"
+            let isDuo = DeviceKind.isDuo(display: window)
             self.lock.lock()
             self.orientation = held
-            if pose != self.pose {
-                // Not at the very first look (the game just started).
-                if !self.pose.isEmpty { self.restUntil = Date().addingTimeInterval(0.25) }
-                self.pose = pose
-            }
+            // Not at the very first look (the game just started), except to give Core Motion the Duo's window.
+            let moved = pose != self.pose && (!self.pose.isEmpty || isDuo)
+            if moved { self.restUntil = Date().addingTimeInterval(0.25) }
+            self.pose = pose
+            let restarts = moved && self.running
+            if restarts { self.followsWindow = isDuo }
             self.lock.unlock()
+            guard restarts else { return }
+            // Turned, opened or closed: Core Motion starts again too, along the display now in use.
+            self.manager.stopDeviceMotionUpdates()
+            self.manager.deviceMotionBody = isDuo ? view : nil
+            self.beginUpdates()
         }
     }
 }
@@ -1040,13 +1060,6 @@ enum SwitchAddOns {
             case .dlc: if !info.contents.isEmpty { dlc[info.base, default: []].append((file, info.contents)) }
             }
         }
-        func version(_ u: URL) -> (Int, Date) {
-            let name = u.lastPathComponent
-            let v = name.range(of: "\\[v(\\d+)\\]", options: .regularExpression)
-                .flatMap { Int(name[$0].dropFirst(2).dropLast()) } ?? 0
-            let date = (try? u.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
-            return (v, date)
-        }
         func quoted(_ s: String) -> String {
             "\"" + s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
         }
@@ -1056,7 +1069,7 @@ enum SwitchAddOns {
             try? Data(text.utf8).write(to: dir.appendingPathComponent(name), options: .atomic)
         }
         for (base, list) in updates {
-            let sorted = list.sorted { version($0) < version($1) }
+            let sorted = list.sorted { order($0) < order($1) }
             guard let newest = sorted.last else { continue }
             write("{\"selected\": \(quoted(newest.path)), \"paths\": [\(sorted.map { quoted($0.path) }.joined(separator: ", "))]}", base, "updates.json")
         }
@@ -1069,8 +1082,48 @@ enum SwitchAddOns {
         }
     }
 
-    /// What is installed for a game: its newest update (« v131072 », or the file's name when it doesn't say) and
-    /// how many DLC files.
+    /// Which of a game's updates is the newest: the number in the file's name (« [v131072] »), then its date.
+    private static func order(_ u: URL) -> (Int, Date) {
+        let date = (try? u.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+        return (number(u) ?? 0, date)
+    }
+
+    private static func number(_ u: URL) -> Int? {
+        let name = u.lastPathComponent
+        return name.range(of: "\\[v(\\d+)\\]", options: .regularExpression).flatMap { Int(name[$0].dropFirst(2).dropLast()) }
+    }
+
+    /// An update's version as the console shows it (« 1.2.0 »). The engine reads it in the file; it is remembered
+    /// (by the file's name and size), as no file can be read while a game runs. Else what the file's name says
+    /// of it. nil: neither.
+    static func updateVersion(_ file: URL) -> String? {
+        let size = (try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        let key = "\(file.lastPathComponent)|\(size)"
+        var known = UserDefaults.standard.dictionary(forKey: "switch.updateVersions") as? [String: String] ?? [:]
+        if let version = known[key] { return version }
+        if SwitchSystemFiles.hasKeys, !SwitchSaves.engineBusy, let read = (try? SwitchEngine.shared.get())?.updateVersion {
+            let vulkan = (Bundle.main.privateFrameworksPath ?? "") + "/MoltenVK.framework/MoltenVK"
+            var buffer = [UInt8](repeating: 0, count: 64)
+            let count = buffer.withUnsafeMutableBufferPointer {
+                read(SwitchSystemFiles.dataDirectory.path, vulkan, file.path, $0.baseAddress!, Int32($0.count))
+            }
+            if count > 0, let version = String(bytes: buffer.prefix(Int(count)), encoding: .utf8) {
+                known[key] = version
+                UserDefaults.standard.set(known, forKey: "switch.updateVersions")
+                return version
+            }
+        }
+        return versionInName(file)
+    }
+
+    /// The version a file's name gives: « Game [1.2.0][0100…][v131072].nsp » is 1.2.0; with only the number, v131072.
+    static func versionInName(_ file: URL) -> String? {
+        let name = file.deletingPathExtension().lastPathComponent
+        if let r = name.range(of: "(?<![0-9.])\\d{1,3}(\\.\\d{1,3}){1,3}(?![0-9.])", options: .regularExpression) { return String(name[r]) }
+        return number(file).map { "v\($0)" }
+    }
+
+    /// What is installed for a game: its newest update's version (« 1.2.0 ») and how many DLC files.
     struct Installed: Sendable, Equatable {
         var update: String?
         var dlc = 0
@@ -1081,19 +1134,20 @@ enum SwitchAddOns {
         let files = ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
             .filter { $0.pathExtension.lowercased() == "nsp" }
         var out: [UInt64: Installed] = [:]
-        var newest: [UInt64: Int] = [:]
+        var newest: [UInt64: URL] = [:]
         for file in files {
             guard let info = classify(file) else { continue }
             switch info.kind {
             case .dlc: out[info.base, default: Installed()].dlc += 1
             case .update:
-                let name = file.lastPathComponent
-                let number = name.range(of: "\\[v(\\d+)\\]", options: .regularExpression).flatMap { Int(name[$0].dropFirst(2).dropLast()) }
-                guard out[info.base]?.update == nil || (number ?? -1) > (newest[info.base] ?? -1) else { continue }
-                newest[info.base] = number ?? -1
-                out[info.base, default: Installed()].update = number.map { "v\($0)" }
-                    ?? (name as NSString).deletingPathExtension
+                // The one the engine uses (see writeMetadata).
+                if let other = newest[info.base], order(file) < order(other) { continue }
+                newest[info.base] = file
             }
+        }
+        for (base, file) in newest {
+            out[base, default: Installed()].update = updateVersion(file)
+                ?? String(localized: "INSTALLED", comment: "A Switch game's update whose version can't be read")
         }
         return out
     }

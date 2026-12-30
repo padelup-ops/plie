@@ -1411,6 +1411,25 @@ final class RetroCartridgeTests: XCTestCase {
         XCTAssertEqual(RetroType.pixelFontName(isBold: true), RetroType.pixelBold)
     }
 
+    func testAppleFontStaysLighterThanWhatThePixelFontAskedFor() {
+        XCTAssertEqual(RetroType.systemWeight(.black), .bold)
+        XCTAssertEqual(RetroType.systemWeight(.medium), .regular)
+    }
+
+    // MARK: - Switch
+
+    func testPixelPerfectIsNotOfferedForTheSwitch() {
+        XCTAssertFalse(GamePakScale.choices(for: .ns).contains(.integer))
+        XCTAssertEqual(GamePakScale.choices(for: .gb), GamePakScale.allCases)
+    }
+
+    func testAnUpdateFileNameGivesItsVersion() {
+        func version(_ name: String) -> String? { SwitchAddOns.versionInName(URL(fileURLWithPath: "/tmp/\(name).nsp")) }
+        XCTAssertEqual(version("Some Game [1.2.0][0100000000010800][v131072]"), "1.2.0")
+        XCTAssertEqual(version("Some Game [0100000000010800][v131072]"), "v131072")
+        XCTAssertNil(version("Some Game Update"))
+    }
+
     // MARK: - Language
 
     func testAppShipsInEnglishOnly() {

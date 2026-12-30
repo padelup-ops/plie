@@ -198,6 +198,12 @@ final class GamePakGame: PixelGameProtocol {
         observers.append(nc.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             self?.carryOnFromBackground()
         })
+        // Siri or a call takes the sound while the game stays in front: the game's sound waits for it to end.
+        observers.append(nc.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
+            let type = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt).flatMap(AVAudioSession.InterruptionType.init(rawValue:))
+            guard let self, self.gameState == .playing, !self.heldInBackground else { return }
+            if type == .began { self.audio.pause() } else { self.audio.resume() }
+        })
         GCController.startWirelessControllerDiscovery {}
     }
 
@@ -528,7 +534,10 @@ final class GamePakGame: PixelGameProtocol {
     var optionSections: [PauseMenuSection] {
         var display: [PauseMenuItem] = []
         if !isDS && !usesFullPad { display.append(.layout) }
-        display += [.scale, .size, .smooth]
+        // Only what changes something: the DS and 3DS screens have their own setting (DS SCREENS), and a Switch
+        // game's picture, larger than the display, is always smoothed.
+        if !isDS { display += [.scale, .size] }
+        if current?.system != .ns { display.append(.smooth) }
         if isDS { display.append(.screens) }
         if current?.system == .ns && !DeviceKind.isPad { display.append(.coverPicture) }
         if !fillsDisplay { display.append(.screen) }
@@ -562,6 +571,11 @@ final class GamePakGame: PixelGameProtocol {
         ].filter { !$0.items.isEmpty }
     }
 
+    /// The PICTURE setting as it applies to the running console (PIXEL PERFECT is FIT for a Switch game).
+    private var pictureScale: GamePakScale {
+        GamePakScale.choices(for: current?.system).contains(GamePakSettings.scale) ? GamePakSettings.scale : .fit
+    }
+
     /// Every settings row, in order.
     var optionItems: [PauseMenuItem] { optionSections.flatMap(\.items) + [.back] }
 
@@ -580,7 +594,7 @@ final class GamePakGame: PixelGameProtocol {
             .loadState: "< \(GamePakSlots.label(current, slot)) >",
             .speed: pro ?? "< \(fastForward ? "\(GamePakSettings.fastSpeed)X" : off) >",
             .rewind: pro ?? "< \(GamePakSettings.rewind ? on : off) >",
-            .scale: "< \(GamePakSettings.scale.title) >",
+            .scale: "< \(pictureScale.title) >",
             .size: "< \(GamePakSettings.size)% >",
             .screens: "< \(GamePakSettings.screens.title) >",
             .smooth: "< \(GamePakSettings.smooth ? String(localized: "SMOOTH") : String(localized: "SHARP")) >",
@@ -629,8 +643,8 @@ final class GamePakGame: PixelGameProtocol {
             GamePakSettings.rewind.toggle()
             if !GamePakSettings.rewind { rewindBuffer.removeAll() }
         case .scale:
-            let all = GamePakScale.allCases
-            let i = all.firstIndex(of: GamePakSettings.scale) ?? 0
+            let all = GamePakScale.choices(for: current?.system)
+            let i = all.firstIndex(of: pictureScale) ?? 0
             GamePakSettings.scale = all[(i + (confirm ? 1 : step) + all.count) % all.count]
         case .size:
             let all = [100, 90, 80, 70]
@@ -767,7 +781,7 @@ final class GamePakGame: PixelGameProtocol {
     func pictureRect(in size: CGSize) -> CGRect {
         let aspect = Self.testAspect ?? machine.map { $0.displayAspect > 0 ? $0.displayAspect : 160 / 144 } ?? 160 / 144
         var w = min(size.width, size.height * aspect), h = w / aspect
-        switch GamePakSettings.scale {
+        switch pictureScale {
         case .stretch where gameState != .menu:
             w = size.width
             h = size.height

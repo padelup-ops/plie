@@ -155,7 +155,22 @@ private struct GamePakLibraryGrid: View {
     private var accentInk: Color { light ? ink : accent }
 
     var body: some View {
-        VStack(spacing: 0) {
+        ScrollView {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 220), spacing: 14, alignment: .top)], spacing: 16) {
+                addTile
+                ForEach(game.games) { entry in tile(entry) }
+                ForEach(game.switchGames, id: \.titleId) { g in
+                    Button { SwitchBridge.play(g) } label: {
+                        cover(badge: "NS", title: g.titleName, color: Self.color(.ns), note: String(localized: "SWITCH APP"))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(16)
+        }
+        // The buttons are Liquid Glass: the games slide under them.
+        .safeAreaBar(edge: .top, spacing: 0) {
+          VStack(spacing: 0) {
             header
                 // Box art for the games without a cover (each game looked up once).
                 .task(id: game.games.map(\.id).joined(separator: ",")) {
@@ -195,19 +210,7 @@ private struct GamePakLibraryGrid: View {
                     .padding(.horizontal, 16)
                     .padding(.bottom, 8)
             }
-            ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 220), spacing: 14, alignment: .top)], spacing: 16) {
-                    addTile
-                    ForEach(game.games) { entry in tile(entry) }
-                    ForEach(game.switchGames, id: \.titleId) { g in
-                        Button { SwitchBridge.play(g) } label: {
-                            cover(badge: "NS", title: g.titleName, color: Self.color(.ns), note: String(localized: "SWITCH APP"))
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .padding(16)
-            }
+          }
         }
         .background(page.ignoresSafeArea())
         .confirmationDialog(
@@ -225,12 +228,12 @@ private struct GamePakLibraryGrid: View {
         .sheet(item: $compatFor) { GameCompatSheet(entry: $0) }
     }
 
-    private func bubble(_ symbol: String) -> some View {
-        Image(systemName: symbol)
-            .font(.system(size: 15, weight: .bold))
-            .foregroundStyle(ink.opacity(0.8))
-            .frame(width: 40, height: 40)
-            .background(Circle().fill(ink.opacity(light ? 0.07 : 0.1)))
+    /// The symbol of one of the header's two buttons; the glass around it is the system's.
+    private func symbol(_ name: String) -> some View {
+        Image(systemName: name)
+            .font(.system(size: 17, weight: .semibold))
+            .foregroundStyle(ink)
+            .frame(width: 24, height: 24)
     }
 
     private var header: some View {
@@ -239,8 +242,11 @@ private struct GamePakLibraryGrid: View {
                 // Straight back to the cartridges: the console under the grid never shows.
                 appState.ejectCartridge(showingPowerOff: false)
             } label: {
-                bubble("eject.fill")
+                symbol("eject.fill")
             }
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
+            .controlSize(.large)
             .accessibilityLabel("Eject")
             Spacer()
             Text(game.gameType.rawValue.uppercased())
@@ -248,8 +254,14 @@ private struct GamePakLibraryGrid: View {
                 .foregroundStyle(accentInk)
             Spacer()
             // One "more" button: the order of the games, the list, and the Switch's setup guide.
-            GamePakLibraryMenu(game: game, sort: sort) { bubble("ellipsis") }
+            GamePakLibraryMenu(game: game, sort: sort) { symbol("ellipsis") }
+                .menuStyle(.button)
+                .buttonStyle(.glass)
+                .buttonBorderShape(.circle)
+                .controlSize(.large)
         }
+        // The page follows the system's look; the window itself stays dark.
+        .environment(\.colorScheme, light ? .light : .dark)
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
     }

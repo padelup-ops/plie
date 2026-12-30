@@ -278,6 +278,12 @@ struct AppSettingsView: View {
                         shelfView = shelfView == GameType.shelfGrid ? GameType.shelfList
                                   : shelfView == GameType.shelfList ? GameType.shelfSpines : GameType.shelfGrid
                     }
+                    row(String(localized: "FONTS", comment: "Settings: the app's lettering"),
+                        AppFont.shared.usesSystem ? String(localized: "APPLE", comment: "Settings, FONTS: Apple's own font")
+                                                  : String(localized: "RETRO", comment: "Settings, FONTS: the pixel font"),
+                        note: String(localized: "The app's own pixel letters, or Apple's font")) {
+                        AppFont.shared.usesSystem.toggle()
+                    }
                     row(String(localized: "CARTRIDGES"),
                         hidden == 0 ? String(localized: "ALL SHOWN", comment: "Settings: no cartridge is hidden")
                                     : String(localized: "\(hidden) HIDDEN", comment: "Settings: how many cartridges are hidden"),
@@ -396,6 +402,8 @@ struct AppSettingsView: View {
                 let _ = appIcon
                 let isPicked = choice.iconName == UIApplication.shared.alternateIconName
                 Button {
+                    // The panel is closing: a tap where it was changes nothing.
+                    guard appState.isSettingsVisible else { return }
                     hapticManager.playHaptic(.buttonPress)
                     Task { @MainActor in
                         guard choice.iconName != UIApplication.shared.alternateIconName else { return }
@@ -451,6 +459,8 @@ struct AppSettingsView: View {
     /// A setting: its name, its value; a tap moves to the next value.
     private func row(_ title: String, _ value: String, note: String? = nil, change: @escaping () -> Void) -> some View {
         Button {
+            // The panel is closing: a tap where it was changes nothing.
+            guard appState.isSettingsVisible else { return }
             hapticManager.playHaptic(.buttonPress)
             change()
             tick += 1
@@ -531,6 +541,8 @@ struct AppSettingsView: View {
 
     private func stepButton(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
         Button {
+            // The panel is closing: a tap where it was changes nothing.
+            guard appState.isSettingsVisible else { return }
             hapticManager.playHaptic(.buttonPress)
             action()
             tick += 1

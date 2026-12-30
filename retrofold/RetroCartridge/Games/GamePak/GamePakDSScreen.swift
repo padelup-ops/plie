@@ -38,9 +38,8 @@ struct GamePakDSScreen: View {
         GeometryReader { geo in
             let upright = geo.size.height >= geo.size.width
             // A Switch game's frames per second sit midway between ZL and ZR, a button among the buttons, when
-            // the display is held upright and on the Duo's open display either way (near square: an iPad too).
-            // A display held sideways and long (the outer display, an iPhone) keeps them in its corner.
-            let fpsMid = showsButtons && fpsBetween && (upright || geo.size.width < geo.size.height * 1.6)
+            // the display is held upright. Held sideways, any display has them in its upper left corner.
+            let fpsMid = showsButtons && fpsBetween && upright
             // The menu button and the frames per second are as see-through as the buttons shown.
             let ink = PadInk.fade * (buttonsOverGame(upright: upright) ? PadInk.over : 1)
             ZStack {

@@ -52,6 +52,13 @@ enum DuoDisplay: Equatable {
 
 /// What kind of device this is, from the hardware's model name: it can be asked from any thread.
 enum DeviceKind {
+    /// An iPhone Duo, from the size of whichever display it is using: both of them are near square, no other
+    /// iPhone is.
+    static func isDuo(display size: CGSize) -> Bool {
+        let short = min(size.width, size.height), long = max(size.width, size.height)
+        return !isPad && short > 0 && long / short < 1.75
+    }
+
     static let isPad: Bool = {
         if let simulated = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] {
             return simulated.hasPrefix("iPad")

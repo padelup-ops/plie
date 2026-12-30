@@ -21,7 +21,7 @@ on:
         description: "1 : s'arrête après l'étagère et l'écran extérieur (sans les options, la 3DS Pak ni les mises à jour Switch)"
         required: false
       plie:
-        description: "1 : aussi le vrai écran extérieur (simulateur plié), debout et couché ; seul : seulement lui"
+        description: "1 : aussi le vrai écran extérieur (simulateur plié), debout et couché ; seul : seulement lui ; lot : seulement les prises du dernier lot de retours, sur les deux écrans"
         required: false
       libre:
         description: "1 : aussi les prises sans RetroFold Pro (étagère, boutique, options verrouillées) ; seul : seulement elles"
@@ -136,7 +136,7 @@ jobs:
           DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" open 2>&1 | tail -2 || true
           sleep 3
       - name: Jouer
-        if: inputs.ipad != 'seul' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.libre != 'seul' && inputs.tranches != 'seul' && inputs.tranches != 'lent' && !startsWith(inputs.tranches, 'apercu')
+        if: inputs.ipad != 'seul' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.plie != 'lot' && inputs.libre != 'seul' && inputs.tranches != 'seul' && inputs.tranches != 'lent' && !startsWith(inputs.tranches, 'apercu')
         timeout-minutes: 50
         run: |
           BID=com.padelup.retrofold
@@ -190,7 +190,7 @@ jobs:
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i retro | tee out/crashs.txt || true
           for f in ~/Library/Logs/DiagnosticReports/*Retro*; do [ -f "$f" ] && head -120 "$f" > "out/crash-$(basename "$f").txt"; done 2>/dev/null || true
       - name: Switch Pak (bibliothèque, sans clés ni jeu)
-        if: always() && inputs.ipad != 'seul' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.libre != 'seul' && inputs.tranches != 'seul' && inputs.tranches != 'lent' && !startsWith(inputs.tranches, 'apercu')
+        if: always() && inputs.ipad != 'seul' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.plie != 'lot' && inputs.libre != 'seul' && inputs.tranches != 'seul' && inputs.tranches != 'lent' && !startsWith(inputs.tranches, 'apercu')
         run: |
           set +e
           BID=com.padelup.retrofold
@@ -404,6 +404,24 @@ jobs:
           for O in $SENS; do
             tourne $O
             COUCHE=""; [ "$O" = "landscapeLeft" ] && COUCHE="-shotOrient landscapeLeft"
+            if [ "${{ inputs.plie }}" = "lot" ]; then
+              # Lot 12 : la vue principale en grille, liste et tranches ; la police d'Apple ; les FPS ; la console
+              # derrière le guide et la liste de la Switch Pak (clair et sombre).
+              vue lot-grille 7 -AppleLanguages "(en)" -shot cover -shelf.view grid $COUCHE
+              vue lot-liste 7 -AppleLanguages "(en)" -shot cover -shelf.view list $COUCHE
+              vue lot-tranches 7 -AppleLanguages "(en)" -shot cover -shelf.view spines $COUCHE
+              vue lot-tranches-fr 7 -AppleLanguages "(fr)" -shotFree YES -shot cover -shelf.view spines $COUCHE
+              vue lot-police 7 -AppleLanguages "(en)" -shot cover -app.font apple $COUCHE
+              vue lot-police-reglages 7 -AppleLanguages "(fr)" -shot settings -app.font apple $COUCHE
+              vue lot-console-guide 10 -AppleLanguages "(en)" -coverPlay YES -shot switchpak $COUCHE
+              vue lot-console-liste 10 -AppleLanguages "(en)" -coverPlay YES -shot switchpak -switchPakGuideSeen YES -gamepakListView YES $COUCHE
+              vue lot-console-liste-sombre 10 -AppleLanguages "(en)" -coverPlay YES -shot switchpak -switchPakGuideSeen YES -gamepakListView YES -systemDark YES $COUCHE
+              xcrun simctl spawn "$UDID" defaults delete "$BID" gamePak.libraryList > /dev/null 2>&1
+              vue lot-verre 9 -AppleLanguages "(en)" -coverPlay YES -shot gamepak $COUCHE
+              jeu lot-jeu-switch 11 -gamepakTouchPad YES -gamePak.fps YES -gamepakSwitchLook YES $COUCHE
+              [ "$O" = "landscapeLeft" ] && jeu lot-jeu-switch-inverse 11 -gamepakTouchPad YES -gamePak.fps YES -gamepakSwitchLook YES -coverFlipped YES $COUCHE
+              continue
+            fi
             for L in en fr; do
               [ "$O" = "landscapeLeft" ] && [ "$L" = "en" ] && continue
               vue carrousel-$L 7 -AppleLanguages "($L)" -shot cover $COUCHE
@@ -480,6 +498,26 @@ jobs:
           for O in portrait landscapeLeft; do
             tourne $O
             COUCHE=""; [ "$O" = "landscapeLeft" ] && COUCHE="-shotOrient landscapeLeft"
+            if [ "${{ inputs.plie }}" = "lot" ]; then
+              vue lot-ouvert-grille 7 -AppleLanguages "(en)" -shot library -shelf.view grid $COUCHE
+              vue lot-ouvert-grille-verrou 7 -AppleLanguages "(fr)" -shotFree YES -shot library -shelf.view grid $COUCHE
+              vue lot-ouvert-liste 7 -AppleLanguages "(en)" -shot library -shelf.view list $COUCHE
+              vue lot-ouvert-tranches 7 -AppleLanguages "(en)" -shot library -shelf.view spines $COUCHE
+              vue lot-ouvert-police 7 -AppleLanguages "(en)" -shot library -app.font apple $COUCHE
+              vue lot-ouvert-police-reglages 7 -AppleLanguages "(en)" -shot settings -app.font apple $COUCHE
+              vue lot-ouvert-reglages 7 -AppleLanguages "(en)" -shot settings $COUCHE
+              for A in light dark; do
+                xcrun simctl ui "$UDID" appearance $A
+                vue lot-ouvert-verre-$A 9 -AppleLanguages "(en)" -shot gamepak -gamepakROM "$DATA/Documents/couverture.gb" -gamepakAddOnly YES $COUCHE
+              done
+              xcrun simctl ui "$UDID" appearance light
+              vue lot-ouvert-jeu-switch 11 -AppleLanguages "(en)" -shot gamepak -gamepakType "Game Boy Pak" \
+                -gamepakROM "$DATA/Documents/couverture.gb" -gamepakSticks YES -gamepakTouchPad YES -gamePak.fps YES -gamePak.fullScreen YES -gamepakSwitchLook YES -gamepakAspect 1.7778 $COUCHE
+              vue lot-ouvert-jeu-police 11 -AppleLanguages "(en)" -shot gamepak -gamepakType "Game Boy Pak" \
+                -gamepakROM "$DATA/Documents/couverture.gb" -gamepakSticks YES -gamepakTouchPad YES -gamePak.fps YES -app.font apple $COUCHE
+              [ "$O" = "portrait" ] && vue lot-ouvert-cartouches 10 -AppleLanguages "(en)" -shot settings -shotShelfEditor YES
+              continue
+            fi
             vue ouvert-jeu-fps 11 -AppleLanguages "(en)" -shot gamepak -gamepakType "Game Boy Pak" \
               -gamepakROM "$DATA/Documents/couverture.gb" -gamepakSticks YES -gamepakTouchPad YES -gamePak.fps YES $COUCHE
             vue ouvert-jeu-fps-plein 11 -AppleLanguages "(en)" -shot gamepak -gamepakType "Game Boy Pak" \
@@ -531,7 +569,7 @@ jobs:
           ls out/plie | wc -l | tee -a out/journal.txt
           true
       - name: Options de la Game Pak (emplacements, avance rapide, triche, page GAME OPTIONS)
-        if: always() && inputs.ipad != 'seul' && inputs.court != '1' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.libre != 'seul' && inputs.tranches != 'seul' && inputs.tranches != 'lent' && !startsWith(inputs.tranches, 'apercu')
+        if: always() && inputs.ipad != 'seul' && inputs.court != '1' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.plie != 'lot' && inputs.libre != 'seul' && inputs.tranches != 'seul' && inputs.tranches != 'lent' && !startsWith(inputs.tranches, 'apercu')
         run: |
           set +e
           BID=com.padelup.retrofold
@@ -594,7 +632,7 @@ jobs:
           kill $LP 2>/dev/null
           true
       - name: 3DS Pak (bibliothèque, puis un homebrew libre)
-        if: always() && inputs.ipad != 'seul' && inputs.court != '1' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.libre != 'seul' && inputs.tranches != 'seul' && inputs.tranches != 'lent' && !startsWith(inputs.tranches, 'apercu')
+        if: always() && inputs.ipad != 'seul' && inputs.court != '1' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.plie != 'lot' && inputs.libre != 'seul' && inputs.tranches != 'seul' && inputs.tranches != 'lent' && !startsWith(inputs.tranches, 'apercu')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -643,7 +681,7 @@ jobs:
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i retro >> out/3ds.txt
           true
       - name: Switch Pak (mise à jour et DLC, faux fichiers chiffrés)
-        if: always() && inputs.ipad != 'seul' && inputs.court != '1' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.libre != 'seul' && inputs.tranches != 'seul' && inputs.tranches != 'lent' && !startsWith(inputs.tranches, 'apercu')
+        if: always() && inputs.ipad != 'seul' && inputs.court != '1' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.plie != 'lot' && inputs.libre != 'seul' && inputs.tranches != 'seul' && inputs.tranches != 'lent' && !startsWith(inputs.tranches, 'apercu')
         run: |
           set +e
           BID=com.padelup.retrofold
