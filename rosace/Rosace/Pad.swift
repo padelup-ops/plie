@@ -190,6 +190,7 @@ struct PadPanel: View {
     @State private var lastScroll: CGFloat = 0
     @State private var dragStart: CGSize?
     @State private var sizeStart: CGFloat?
+    @GestureState private var touching = false
 
     private var unit: CGFloat { ui.padSize }
 
@@ -261,6 +262,7 @@ struct PadPanel: View {
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0, coordinateSpace: .global)
+                    .updating($touching) { _, state, _ in state = true }
                     .onChanged { value in
                         if origin == nil {
                             origin = ui.cursor
@@ -289,6 +291,16 @@ struct PadPanel: View {
                         ui.cursorDown = false
                     }
             )
+            .onChange(of: touching) { _, now in
+                // iOS a repris le doigt : ni clic ni appui long, et le prochain geste repart d'où est le pointeur.
+                guard !now else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                    guard origin != nil, !touching else { return }
+                    holdWork?.cancel()
+                    origin = nil
+                    ui.cursorDown = false
+                }
+            }
             .accessibilityLabel(L("Pavé tactile"))
     }
 

@@ -347,12 +347,12 @@ struct DatePadPopup: View {
         return String(padded.prefix(2)) + " / " + String(padded.suffix(2))
     }
 
-    /// Le jour tapé : le prochain à venir (cette année, sinon l'an prochain).
+    /// Le jour tapé : le prochain à venir (cette année, sinon l'an prochain ; le 29 février, à la prochaine année bissextile).
     private var date: Date? {
         guard digits.count == 4, let month = Int(digits.prefix(2)), let day = Int(digits.suffix(2)),
               (1...12).contains(month), (1...31).contains(day) else { return nil }
         let year = Cal.parts(Cal.today).y
-        for candidate in [year, year + 1] {
+        for candidate in year...(year + 8) {
             let found = Cal.date(candidate, month, day)
             if Cal.parts(found).m == month, found >= Cal.today { return found }
         }

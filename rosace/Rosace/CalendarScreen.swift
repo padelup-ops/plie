@@ -97,7 +97,10 @@ struct CalendarHeader: View {
             // À faire, tout, masqués ; puis ce qui dépend de la vue
             HStack(spacing: 8) {
                 Segmented(options: [(Status.open, L("À faire")), (Status.all, L("Tout")), (Status.hidden, L("Masqués"))],
-                          selected: ui.status) { ui.status = $0 }
+                          selected: ui.status) {
+                    ui.status = $0
+                    ui.selection = []          // ce qui était choisi n'est peut-être plus affiché
+                }
                 Spacer(minLength: 4)
                 if ui.calMode == .month {
                     Segmented(options: [(false, L("Titres")), (true, L("Images"))], selected: ui.monthImages) { ui.monthImages = $0 }
