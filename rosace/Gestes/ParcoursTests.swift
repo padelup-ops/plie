@@ -456,7 +456,7 @@ final class ParcoursTests: XCTestCase {
             let add = button(["Ajouter", "Add", "Terminé", "Done"])
             if add.waitForExistence(timeout: 10) { add.tap() } else { XCTFail("le bouton qui valide les photos : \(names([.button]).map(\.label))") }
             XCTAssertTrue(gone(add), "le choix des photos doit se refermer")
-            sleep(3)
+            for _ in 0..<20 where taken.count == before { sleep(1) }      // iOS remet la photo à l'appli quand elle est prête
             XCTAssertEqual(taken.count, before + 1, "la photo choisie doit être dans le rendez-vous")
             picture("systeme-6-photo-ajoutee")
         }
