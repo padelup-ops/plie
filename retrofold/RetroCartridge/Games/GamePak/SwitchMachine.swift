@@ -1109,6 +1109,7 @@ enum SwitchAddOns {
             }
             if count > 0, let version = String(bytes: buffer.prefix(Int(count)), encoding: .utf8) {
                 known[key] = version
+                GamePakLog.write("switch update: \(file.lastPathComponent) is \(version)")
                 UserDefaults.standard.set(known, forKey: "switch.updateVersions")
                 return version
             }

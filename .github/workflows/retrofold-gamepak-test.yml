@@ -498,6 +498,9 @@ jobs:
           for O in portrait landscapeLeft; do
             tourne $O
             COUCHE=""; [ "$O" = "landscapeLeft" ] && COUCHE="-shotOrient landscapeLeft"
+            # Ouvert comme un livre, l'écran intérieur est plus large que haut : c'est l'appareil couché qui le met
+            # debout (669x951). L'app demande donc « portrait ».
+            [ "${{ inputs.plie }}" = "lot" ] && [ "$O" = "landscapeLeft" ] && COUCHE="-shotOrient portrait"
             if [ "${{ inputs.plie }}" = "lot" ]; then
               vue lot-ouvert-grille 7 -AppleLanguages "(en)" -shot library -shelf.view grid $COUCHE
               vue lot-ouvert-grille-verrou 7 -AppleLanguages "(fr)" -shotFree YES -shot library -shelf.view grid $COUCHE
@@ -681,7 +684,7 @@ jobs:
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i retro >> out/3ds.txt
           true
       - name: Switch Pak (mise à jour et DLC, faux fichiers chiffrés)
-        if: always() && inputs.ipad != 'seul' && inputs.court != '1' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.plie != 'lot' && inputs.libre != 'seul' && inputs.tranches != 'seul' && inputs.tranches != 'lent' && !startsWith(inputs.tranches, 'apercu')
+        if: always() && inputs.ipad != 'seul' && inputs.court != '1' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.libre != 'seul' && inputs.tranches != 'seul' && inputs.tranches != 'lent' && !startsWith(inputs.tranches, 'apercu')
         run: |
           set +e
           BID=com.padelup.retrofold

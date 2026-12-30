@@ -484,7 +484,8 @@ struct SpineShelf: View {
                     playButton(picked)
                 }
                 .padding(.top, beside ? 18 : 24)
-                .frame(maxWidth: .infinity)
+                // Side by side, the name and PLAY line up with the two ends of the shelf.
+                .frame(maxWidth: beside ? width : .infinity)
             }
         }
     }
