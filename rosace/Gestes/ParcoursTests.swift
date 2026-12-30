@@ -458,6 +458,36 @@ final class ParcoursTests: XCTestCase {
         picture("pave-dates-2-liste")
     }
 
+    /// Chaque longue page doit suivre le doigt. On essaie deux gestes, pour savoir lequel ne passerait pas.
+    func testDefiler() {
+        for (page, mark) in [("reglages", "Langue"), ("detail", "Date et heure"), ("accueil", "En attente de confirmation")] {
+            open(page)
+            let text = app.staticTexts[mark].firstMatch
+            guard text.waitForExistence(timeout: 5) else { XCTFail("repère absent : " + mark); dump(page); continue }
+            let start = text.frame
+            let list = app.scrollViews.allElementsBoundByIndex.filter {
+                $0.frame.height > 150 && $0.frame.minX - 2 <= start.midX && $0.frame.maxX + 2 >= start.midX
+            }.last
+            guard let list else { XCTFail("aucune liste sur " + page); dump(page); continue }
+            print("NOTE \(kind) \(page) : liste \(list.frame), repère \(Int(start.minY))")
+            list.swipeUp()
+            sleep(1)
+            let first = text.exists ? text.frame.minY : -10_000
+            picture("defiler-" + page)
+            list.swipeDown()
+            sleep(1)
+            let back = text.exists ? text.frame.minY : -10_000
+            let from = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+            from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -200)))
+            sleep(1)
+            let second = text.exists ? text.frame.minY : -10_000
+            print("NOTE \(kind) \(page) : balayage \(Int(start.minY)) -> \(Int(first)), retour \(Int(back)), doigt -> \(Int(second))")
+            XCTAssertLessThan(first, start.minY - 60, page + " doit défiler quand on balaie")
+            XCTAssertLessThan(second, back - 60, page + " doit suivre le doigt")
+            app.terminate()
+        }
+    }
+
     /// Le pavé virtuel : il déplace le pointeur, clique, et se ferme.
     func testPaveVirtuel() {
         open("mois")
