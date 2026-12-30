@@ -5,9 +5,27 @@
 set -u
 conf() { grep "^$1=" rosace/ci.txt 2>/dev/null | head -1 | cut -d= -f2-; }
 POSES=$(conf parcours)
+OUT=/tmp/rosace-gestes
+
+# Range ce qu'un tour a produit dans shots/ : le compte rendu, le journal et les images.
+gather() {
+  local POSE=$1 LOG="$RUNNER_TEMP/tour-$1.log"
+  [ -f "$LOG" ] || return 0
+  grep -E "error:|Test Case .*(passed|failed)|TEST EXECUTE (SUCCEEDED|FAILED)" "$LOG" | sed "s#$PWD/##" | cut -c1-600 > "shots/tour-$POSE.txt" || true
+  grep -E "^ +t =|^Test Case|^NOTE|error:" "$LOG" | cut -c1-600 | head -6000 > "shots/tour-$POSE-journal.txt" || true
+  tail -n 30 "$LOG" | cut -c1-400 > "shots/tour-$POSE-fin.txt"
+  for F in "$OUT"/*.png; do
+    [ -f "$F" ] && sips -s format jpeg -s formatOptions 72 -Z 1500 "$F" --out "shots/$(basename "${F%.png}").jpg" > /dev/null 2>&1
+  done
+}
+# Appelé par l'étape « Publier » : si le tour a été coupé (temps dépassé), on garde quand même ce qu'il a eu le temps de faire.
+if [ "${1:-}" = recueillir ]; then
+  mkdir -p shots
+  for POSE in $POSES; do [ -s "shots/tour-$POSE.txt" ] || gather "$POSE"; done
+  exit 0
+fi
 if [ -z "$POSES" ]; then echo "Pas de tour demandé dans ci.txt"; exit 0; fi
 ONLY=$(conf essais)
-OUT=/tmp/rosace-gestes
 mkdir -p shots
 
 (cd rosace && xcodegen generate --spec gestes.yml > /dev/null) || exit 1
@@ -38,14 +56,9 @@ for POSE in $POSES; do
   rm -rf "$OUT"; mkdir -p "$OUT"
   echo "=== $POSE $(date -u +%H:%M:%S)"
   xcodebuild test-without-building -xctestrun "$RUN" -destination "id=$ID" -parallel-testing-enabled NO \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 480 -maximum-test-execution-time-allowance 600 \
     "${TESTS[@]}" > "$RUNNER_TEMP/tour-$POSE.log" 2>&1 || true
-  grep -E "error:|Test Case .*(passed|failed)|TEST EXECUTE (SUCCEEDED|FAILED)" "$RUNNER_TEMP/tour-$POSE.log" \
-    | sed "s#$PWD/##" | cut -c1-600 > "shots/tour-$POSE.txt" || true
-  grep -E "^ +t =|^Test Case|^NOTE|error:" "$RUNNER_TEMP/tour-$POSE.log" | cut -c1-600 | head -4000 > "shots/tour-$POSE-journal.txt" || true
-  tail -n 30 "$RUNNER_TEMP/tour-$POSE.log" | cut -c1-400 > "shots/tour-$POSE-fin.txt"
-  for F in "$OUT"/*.png; do
-    [ -f "$F" ] && sips -s format jpeg -s formatOptions 72 -Z 1500 "$F" --out "shots/$(basename "${F%.png}").jpg" > /dev/null 2>&1
-  done
+  gather "$POSE"
   # Si l'appli a planté pendant le tour, le rapport dit où.
   REPORT=$(find "$HOME/Library/Logs/DiagnosticReports" -name "Rosace-*.ips" -newer "$RUNNER_TEMP/tour-build.log" 2>/dev/null | head -1)
   [ -n "$REPORT" ] && head -c 40000 "$REPORT" > "shots/tour-$POSE-plantage.txt"

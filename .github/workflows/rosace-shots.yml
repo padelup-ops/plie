@@ -277,6 +277,7 @@ jobs:
         env:
           GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          bash rosace/tools/parcours.sh recueillir || true
           mkdir -p shots && cd shots
           rm -f build.log
           echo "commit ${{ github.sha }} - $(date -u)" > commit.txt
