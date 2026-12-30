@@ -1,0 +1,28 @@
+FICHE   6853422290 | langue principale fr-FR
+VERSION 1.0 PREPARE_FOR_SUBMISSION
+ok     catégorie déjà choisie, gardée : HEALTH_AND_FITNESS
+ok     prix déjà en place : 0.99 EUR (France)
+ok     classification par âge déjà remplie, gardée : FOUR_PLUS
+ok     droits sur le contenu déjà déclarés, gardés : DOES_NOT_USE_THIRD_PARTY_CONTENT
+ok     disponibilité déjà définie
+       langues de la fiche : en-US, fr-FR
+ok     en-US : gardé (sous-titre, description, mots-clés, texte promotionnel) | complété (rien)
+ok     fr-FR : gardé (sous-titre, description, mots-clés, texte promotionnel) | complété (rien)
+ok     copyright déjà saisi, gardé
+ok     sortie dès l'accord d'Apple
+       coordonnées de vérification : déjà sur la fiche
+ok     notes pour la vérification déjà saisies, gardées
+ok     coordonnées pour la vérification
+       captures en-US : 12
+       captures fr-FR : 12
+ok     build 5 choisi pour la version
+TESTFLIGHT build 5 | testeurs internes : IN_BETA_TESTING
+ok     texte « À tester » fr-FR
+ok     texte « À tester » en-US
+ok     captures traitées par Apple
+ok     version ajoutée à la demande
+ok     ENVOI À LA VÉRIFICATION D'APPLE
+       dans la demande : READY_FOR_REVIEW
+ÉTAT   version : WAITING_FOR_REVIEW
+
+ENVOYÉ

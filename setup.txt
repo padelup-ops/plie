@@ -1,0 +1,4 @@
+BUNDLE_APP com.padelup.helium
+ok     identifiant déjà là : com.padelup.helium
+FICHE  ok 6853422290
+GROUPE Helium interne | interne | reçoit tous les builds | testeurs : 1

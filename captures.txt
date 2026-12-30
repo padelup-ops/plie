@@ -1,0 +1,10 @@
+FICHE  ok 6853422290 | langue principale fr-FR
+VERSION 1.0 PREPARE_FOR_SUBMISSION
+LANGUES en-US, fr-FR
+ok     5 capture(s) en-US iPhone 6,7 pouces déjà à jour
+ok     3 capture(s) en-US iPhone Duo déjà à jour
+ok     4 capture(s) en-US iPad 13 pouces déjà à jour
+ok     5 capture(s) fr-FR iPhone 6,7 pouces déjà à jour
+ok     3 capture(s) fr-FR iPhone Duo déjà à jour
+ok     4 capture(s) fr-FR iPad 13 pouces déjà à jour
+RÉSULTAT captures en place
