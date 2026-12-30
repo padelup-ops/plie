@@ -1,0 +1,107 @@
+From: RetroFold
+Subject: [PATCH] RetroFold: an update's version, and motion that starts as the device is held
+
+A game update's version as the console shows it ("1.2.0"), read from the update file (texel_switch_update_version),
+and a motion sensor that starts from the way the device is held: the filter used to start from the identity and took
+seconds to swing round, every time the device was turned, opened or closed.
+---
+--- a/src/Texel.Switch/Core.cs
++++ b/src/Texel.Switch/Core.cs
+@@ -5,6 +5,7 @@
+ using System.Runtime.CompilerServices;
+ using System.Runtime.InteropServices;
+ using System.Threading;
++using LibHac.Common;
+ using LibHac.Tools.FsSystem;
+ using Ryujinx.Audio.Backends.Apple;
+ using Ryujinx.Common.Configuration;
+@@ -20,6 +21,8 @@
+ using Ryujinx.HLE.HOS.Services.Hid;
+ using Ryujinx.HLE.HOS.Services.Hid.Types.SharedMemory.TouchScreen;
+ using Ryujinx.HLE.HOS.SystemState;
++using Ryujinx.HLE.Loaders.Processes.Extensions;
++using Ryujinx.HLE.Utilities;
+ using Silk.NET.Core.Contexts;
+ using Silk.NET.Vulkan;
+ using Silk.NET.Vulkan.Extensions.EXT;
+@@ -547,6 +550,52 @@
+             }
+         }
+ 
++        /// A game update's version as the console shows it ("1.2.0"), read from the update file itself, as UTF-8 in
++        /// `buffer`: the number of bytes written, or 0 when the file isn't an update, the keys can't read it, or a
++        /// game is running. Not for the main thread.
++        [UnmanagedCallersOnly(EntryPoint = "texel_switch_update_version")]
++        public static int UpdateVersion(nint dataPath, nint vulkanPath, nint updatePath, byte* buffer, int capacity)
++        {
++            if (buffer == null || capacity <= 0) return 0;
++            lock (StorageSync)
++            {
++                lock (Sync) { if (_reserved || _active) return 0; }
++                try
++                {
++                    InitializeStorage(Marshal.PtrToStringUTF8(dataPath), Marshal.PtrToStringUTF8(vulkanPath));
++                    string version = ReadUpdateVersion(Marshal.PtrToStringUTF8(updatePath));
++                    if (string.IsNullOrWhiteSpace(version)) return 0;
++                    byte[] bytes = System.Text.Encoding.UTF8.GetBytes(version.Trim());
++                    int count = Math.Min(bytes.Length, capacity);
++                    Marshal.Copy(bytes, 0, (nint)buffer, count);
++                    return count;
++                }
++                catch (Exception ex)
++                {
++                    Logger.Warning?.Print(LogClass.Application, $"Texel: the update's version can't be read: {ex.Message}");
++                    return 0;
++                }
++            }
++        }
++
++        /// The DisplayVersion of the update's control data (control.nacp), the way Ryujinx lists a game's updates.
++        private static string ReadUpdateVersion(string path)
++        {
++            using LibHac.Fs.Fsa.IFileSystem files = PartitionFileSystemUtils.OpenApplicationFileSystem(path, _fs);
++            foreach (ContentMetaData content in files.GetContentData(LibHac.Ncm.ContentMetaType.Patch, _fs, IntegrityCheckLevel.None).Values)
++            {
++                LibHac.Tools.FsSystem.NcaUtils.Nca control = content.GetNcaByType(_fs.KeySet, LibHac.Ncm.ContentType.Control);
++                if (control == null) continue;
++                LibHac.Ns.ApplicationControlProperty data = new();
++                using LibHac.Common.UniqueRef<LibHac.Fs.Fsa.IFile> nacp = new();
++                control.OpenFileSystem(LibHac.Tools.FsSystem.NcaUtils.NcaSectionType.Data, IntegrityCheckLevel.None)
++                    .OpenFile(ref nacp.Ref, "/control.nacp".ToU8Span(), LibHac.Fs.OpenMode.Read).ThrowIfFailure();
++                nacp.Get.Read(out _, 0, LibHac.Common.SpanHelpers.AsByteSpan(ref data), LibHac.Fs.ReadOption.None).ThrowIfFailure();
++                return data.DisplayVersionString.ToString();
++            }
++            return null;
++        }
++
+         /// The device's motion, for player 1's controller: acceleration in g and rotation rate in degrees a second,
+         /// in the axes MeloNX gives its gamepads (its BaseController+Motion). on = 0 puts the sensor back to rest.
+         [UnmanagedCallersOnly(EntryPoint = "texel_switch_motion")]
+@@ -584,9 +633,27 @@
+                     _rotation += gyro * delta;
+                     Filter(accel, gyro * (MathF.PI / 180), delta);
+                 }
++                else
++                {
++                    Settle(accel);
++                }
+                 _time = micros;
+             }
+ 
++            /// The first sample (the sensor just started, or started again because the device was turned, opened or
++            /// closed): the controller is held the way gravity says it is, at once. From the identity, the filter
++            /// would take seconds to swing round to it, and the game's camera or cursor with it.
++            private void Settle(Vector3 accel)
++            {
++                float norm = 1f / accel.Length();
++                if (!float.IsFinite(norm)) return;
++                accel *= norm;
++                // The shortest turn that takes the measured direction to the vertical (Filter's own convention).
++                _quaternion = accel.Z > -0.999f
++                    ? Quaternion.Normalize(new Quaternion(accel.Y, -accel.X, 0f, 1f + accel.Z))
++                    : new Quaternion(1f, 0f, 0f, 0f);
++            }
++
+             private void Filter(Vector3 accel, Vector3 gyro, float period)
+             {
+                 float norm = 1f / accel.Length();
