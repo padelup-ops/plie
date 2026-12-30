@@ -1,0 +1,249 @@
+{
+  "titre": "Jour 1 : 10 000 abonnés, et maintenant ?",
+  "description": "10 000 abonnés, la monétisation commence. 14 jours de test, chiffres réels.",
+  "hashtags": ["#ia", "#appios", "#business", "#buildinpublic", "#tiktok"],
+  "format": "studio",
+  "duree": [70, 90],
+  "avantDePublier": [
+    "le compte @usine.apps.ia affiche au moins 10 000 abonnés, et TikTok a activé la monétisation (il faut aussi 100 000 vues sur 30 jours).",
+    "les chiffres de Foldly sont toujours vrais ce jour-là : 2 700 €, 6 250 téléchargements, plus de 1 000 achats."
+  ],
+  "scenes": [
+    {
+      "dit": "On vient de passer les {10 000|dix mille} abonnés, et TikTok peut enfin me payer pour mes vues.",
+      "plans": [
+        {
+          "surtitre": "Jour 1 sur 14",
+          "texte": "*10 000 abonnés.* Et maintenant, l'argent ?",
+          "visuel": { "type": "compteur", "valeur": 10000, "libelle": "abonnés sur ce compte", "note": "Palier passé", "des": "10 000" },
+          "mascotte": "celebration",
+          "vedette": true,
+          "teinte": "bleu"
+        },
+        {
+          "des": "et TikTok peut",
+          "surtitre": "Ce que ça change",
+          "texte": "TikTok peut *me payer*",
+          "visuel": {
+            "type": "interrupteur",
+            "titre": "Monétisation",
+            "sousTitre": "payé pour mes vues",
+            "lignes": [{ "nom": "10 000 abonnés", "des": "TikTok peut" }, { "nom": "Vidéos de plus d'une minute", "des": "enfin" }],
+            "des": "payer"
+          },
+          "mascotte": "etonnee",
+          "accent": "payer",
+          "teinte": "vert"
+        }
+      ]
+    },
+    {
+      "dit": "Alors je change les règles de ce compte. À partir d'aujourd'hui, je crée des apps et des business avec l'intelligence artificielle, et je montre combien ça rapporte vraiment.",
+      "plans": [
+        {
+          "surtitre": "Dès aujourd'hui",
+          "texte": "Je change *les règles*",
+          "visuel": {
+            "type": "trio",
+            "items": [
+              { "nom": "Des apps", "picto": "app", "des": "apps" },
+              { "nom": "Des business", "picto": "boutique", "des": "business" },
+              { "nom": "Les gains", "picto": "piece", "des": "combien" }
+            ]
+          },
+          "mascotte": "clin",
+          "teinte": "violet"
+        },
+        { "des": "À partir", "surtitre": "Dès aujourd'hui", "texte": "Nouveau *départ*", "suite": true, "mascotte": "celebration" },
+        { "des": "je crée", "surtitre": "Dès aujourd'hui", "texte": "Je crée *avec l'IA*", "suite": true, "mascotte": "salut" },
+        { "des": "et je montre", "surtitre": "Dès aujourd'hui", "texte": "Je montre *combien*", "suite": true, "mascotte": "fiere" }
+      ]
+    },
+    {
+      "dit": "Pas de promesse, pas de capture truquée, que des chiffres réels.",
+      "plans": [
+        {
+          "surtitre": "La règle du compte",
+          "texte": "Que du *vrai*",
+          "visuel": {
+            "type": "regles",
+            "items": [
+              { "texte": "Promesses", "des": "promesse" },
+              { "texte": "Captures truquées", "des": "capture" },
+              { "texte": "Chiffres réels", "vrai": true, "des": "chiffres" }
+            ]
+          },
+          "mascotte": "reflexion",
+          "teinte": "rouge"
+        }
+      ]
+    },
+    {
+      "dit": "Ma première app, Foldly, un simple compteur de pliages pour iPhone, m'a rapporté {2 700|deux mille sept cents} euros, avec {6 250|six mille deux cent cinquante} téléchargements. Plus de {1 000|mille} personnes ont payé pour la version complète.",
+      "plans": [
+        {
+          "surtitre": "Ma première app",
+          "texte": "Elle s'appelle *Foldly*",
+          "visuel": { "type": "capture", "fichier": "foldly-pli.mp4", "cadre": "noir", "vitesse": 1.3, "zoom": { "x": 50, "y": 45, "echelle": 1.06 } },
+          "mascotte": "salut",
+          "teinte": "vert"
+        },
+        {
+          "des": "un simple compteur",
+          "surtitre": "Ma première app",
+          "texte": "Elle compte *les plis*",
+          "visuel": { "type": "capture", "fichier": "foldly-accueil.png", "cadre": "decoupe", "zoom": { "x": 28, "y": 33, "echelle": 1.35 } },
+          "mascotte": "clin"
+        },
+        {
+          "des": "m'a rapporté",
+          "surtitre": "Foldly, en vrai",
+          "texte": "Elle a rapporté *2 700 €*",
+          "visuel": {
+            "type": "bilan",
+            "icone": "foldly-icone.jpg",
+            "nom": "Foldly",
+            "detail": "chiffres réels",
+            "items": [
+              { "valeur": 2700, "suffixe": "€", "libelle": "rapportés", "des": "2 700" },
+              { "valeur": 6250, "libelle": "téléchargements", "des": "6 250" },
+              { "valeur": 1000, "prefixe": "+", "libelle": "personnes ont payé", "des": "1 000" }
+            ]
+          },
+          "mascotte": "etonnee",
+          "accent": "2 700",
+          "teinte": "or"
+        },
+        { "des": "Plus de", "surtitre": "Foldly, en vrai", "texte": "Et *ils ont payé*", "suite": true, "mascotte": "fiere" }
+      ]
+    },
+    {
+      "dit": "Et je n'ai même pas de MacBook : Claude écrit le code, GitHub l'envoie à Apple, et une voix IA fait mes vidéos.",
+      "plans": [
+        {
+          "surtitre": "Le plus fou",
+          "texte": "Et *sans MacBook*",
+          "visuel": { "type": "sansmac" },
+          "mascotte": "etonnee",
+          "teinte": "rouge"
+        },
+        {
+          "des": "Claude écrit",
+          "surtitre": "Mon équipe",
+          "texte": "Claude *écrit le code*",
+          "visuel": {
+            "type": "chaine",
+            "maillons": [
+              { "nom": "Claude", "role": "écrit le code", "picto": "code", "des": "Claude" },
+              { "nom": "GitHub", "role": "l'envoie à Apple", "picto": "branche", "des": "GitHub" },
+              { "nom": "Une voix IA", "role": "fait mes vidéos", "picto": "voix", "des": "une voix" }
+            ]
+          },
+          "mascotte": "clin",
+          "teinte": "bleu"
+        },
+        { "des": "GitHub", "surtitre": "Mon équipe", "texte": "GitHub *l'envoie*", "suite": true, "mascotte": "salut" },
+        { "des": "et une voix", "surtitre": "Mon équipe", "texte": "Une IA *raconte*", "suite": true, "mascotte": "celebration" }
+      ]
+    },
+    {
+      "dit": "Pendant {14|quatorze} jours, je publie une vidéo par jour et je teste quatre formats. Mes chiffres, une app toute bête, mes outils, et une leçon business. À la fin, je garde celui que vous regardez le plus, et je vous montre exactement combien TikTok m'a payé. Même si c'est zéro.",
+      "plans": [
+        {
+          "surtitre": "Le défi",
+          "texte": "14 jours, *14 vidéos*",
+          "visuel": { "type": "calendrier", "jours": 14, "formats": ["Mes chiffres", "L'app bête", "Mes outils", "La leçon"], "couleurs": "quatre" },
+          "mascotte": "fiere",
+          "teinte": "violet"
+        },
+        { "des": "et je teste", "surtitre": "Le défi", "texte": "Je teste *4 formats*", "suite": true, "mascotte": "reflexion" },
+        {
+          "des": "Mes chiffres",
+          "surtitre": "Les 4 formats",
+          "texte": "Lequel *va gagner ?*",
+          "visuel": {
+            "type": "grille",
+            "items": [
+              { "nom": "Mes chiffres", "picto": "courbe", "des": "Mes chiffres" },
+              { "nom": "L'app bête", "picto": "app", "des": "une app" },
+              { "nom": "Mes outils", "picto": "outil", "des": "mes outils" },
+              { "nom": "La leçon", "picto": "ampoule", "des": "une leçon" }
+            ],
+            "choix": "je garde"
+          },
+          "mascotte": "salut"
+        },
+        { "des": "À la fin", "surtitre": "Les 4 formats", "texte": "C'est *vous qui votez*", "suite": true, "mascotte": "clin" },
+        {
+          "des": "et je vous montre",
+          "surtitre": "À la fin du test",
+          "texte": "TikTok m'a payé *combien ?*",
+          "visuel": { "type": "compteur", "valeur": 0, "suffixe": "€", "libelle": "Payé par TikTok", "note": "Le vrai montant, à la fin du test", "mystere": true, "des": "zéro" },
+          "mascotte": "reflexion",
+          "teinte": "or"
+        },
+        { "des": "Même si", "surtitre": "À la fin du test", "texte": "Même *si c'est zéro*", "suite": true, "mascotte": "etonnee" }
+      ]
+    },
+    {
+      "dit": "Mon objectif est simple : que l'usine paie ses propres outils, puis me rapporte un vrai revenu.",
+      "plans": [
+        {
+          "surtitre": "L'usine à apps",
+          "texte": "Mon *objectif*",
+          "visuel": {
+            "type": "tarifs",
+            "items": [
+              { "nom": "D'abord", "prix": "paie ses outils", "des": "paie" },
+              { "nom": "Ensuite", "prix": "un vrai revenu", "des": "un vrai" }
+            ]
+          },
+          "mascotte": "fiere",
+          "teinte": "bleu"
+        }
+      ]
+    },
+    {
+      "dit": "Demain, je vous montre pourquoi une app aussi bête a pu se vendre.",
+      "plans": [
+        {
+          "surtitre": "Prochaine vidéo",
+          "texte": "Demain : *pourquoi*",
+          "visuel": { "type": "capture", "fichier": "foldly-limite.png", "cadre": "decoupe", "zoom": { "x": 30, "y": 25, "echelle": 1.3 } },
+          "mascotte": "salut",
+          "teinte": "vert"
+        },
+        {
+          "des": "une app",
+          "surtitre": "Prochaine vidéo",
+          "texte": "Pourquoi *ça se vend*",
+          "visuel": { "type": "capture", "fichier": "foldly-prix.png", "fond": "#f4f4f8" },
+          "mascotte": "clin"
+        }
+      ]
+    },
+    {
+      "dit": "Dis-moi en commentaire : tu crois que je peux vivre de mes apps et de TikTok, oui ou non ? Abonne-toi pour suivre les chiffres.",
+      "plans": [
+        {
+          "surtitre": "À toi",
+          "texte": "Dis-moi *en commentaire*",
+          "visuel": { "type": "liste", "items": [{ "texte": "Oui", "signe": "plus", "des": "oui" }, { "texte": "Non", "signe": "moins", "des": "non" }] },
+          "mascotte": "reflexion",
+          "teinte": "violet"
+        },
+        { "des": "tu crois", "surtitre": "À toi", "texte": "Vivre de *mes apps ?*", "suite": true, "mascotte": "clin" },
+        { "des": "oui ou non", "surtitre": "À toi", "texte": "*Oui* ou *non ?*", "suite": true, "mascotte": "etonnee" },
+        {
+          "des": "Abonne-toi",
+          "surtitre": "14 jours, chiffres réels",
+          "texte": "Suis *les chiffres*",
+          "visuel": { "type": "abonnement", "bouton": "Abonne-toi" },
+          "mascotte": "celebration",
+          "vedette": true,
+          "teinte": "or"
+        }
+      ]
+    }
+  ]
+}
