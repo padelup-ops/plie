@@ -18,6 +18,6 @@ ipad=accueil detail mois jour roue liste semaine reglages intro-0-300 intro-2-26
 fold=
 film=
 films=
-gestes=non
+gestes=
 parcours=duo-ouvert duo-ferme iphone ipad
 essais=

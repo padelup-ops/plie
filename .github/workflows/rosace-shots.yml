@@ -243,6 +243,7 @@ jobs:
           grep -q "TEST SUCCEEDED" shots/gestes.txt
       - name: Essais de gestes sur l'iPad simulé
         # Tourner l'iPad, ouvrir un rendez-vous à côté de la liste, la rosace, la présentation (rosace/Gestes/IpadTests.swift).
+        if: success() || failure()
         run: |
           if [ ! -s "$RUNNER_TEMP/ipad.id" ]; then echo "Pas d'iPad simulé demandé dans ci.txt : essais non faits"; exit 0; fi
           if grep -q "^gestes=non" rosace/ci.txt; then echo "Essais de gestes laissés de côté (ci.txt)"; exit 0; fi
