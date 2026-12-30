@@ -28,6 +28,13 @@ jobs:
           # CoreMotion, UIKit et WidgetKit : les nouveautés 27.x
           grep -rIn -E "introduced: 27|iOS 27|ios, introduced: 27" --include="*.swiftinterface" CoreMotion.framework UIKit.framework WidgetKit.framework SwiftUI.framework ActivityKit.framework BackgroundTasks.framework 2>/dev/null | head -2000 > "$GITHUB_WORKSPACE/out/nouveautes-27.txt" || true
           grep -rIn -E "API_AVAILABLE\(ios\(27" --include="*.h" CoreMotion.framework UIKit.framework 2>/dev/null | head -1000 > "$GITHUB_WORKSPACE/out/nouveautes-27-headers.txt" || true
+          # Core Motion : le corps ou la vue dont le repère sert aux mouvements (iPhone Duo)
+          { for f in $(grep -rIlE "deviceMotionBody|CMBodyIdentifiable" --include="*.swiftinterface" --include="*.h" . ../../../usr 2>/dev/null); do
+              echo "===== $f"; grep -n -E -B14 -A14 "deviceMotionBody|CMBodyIdentifiable" "$f" | head -300; done
+            echo "===== CMMotionManager.h"; cat CoreMotion.framework/Headers/CMMotionManager.h; } > "$GITHUB_WORKSPACE/out/mouvement.txt" || true
+          # Siri et les boutons du côté : ce qu'une app peut dire au système
+          grep -rInE -i "siri[^u]|side ?button|sideButton|system ?assistant" --include="*.swiftinterface" --include="*.h" UIKit.framework SwiftUI.framework SwiftUICore.framework AVFAudio.framework GameController.framework AVKit.framework AppIntents.framework 2>/dev/null | cut -c1-300 | head -400 > "$GITHUB_WORKSPACE/out/siri.txt" || true
+          grep -nE "glass|safeAreaBar" -r --include="*.swiftinterface" SwiftUI.framework SwiftUICore.framework 2>/dev/null | cut -c1-260 | sort -u | head -200 > "$GITHUB_WORKSPACE/out/verre.txt" || true
           wc -l "$GITHUB_WORKSPACE"/out/*.txt
       - name: Publier
         env:
