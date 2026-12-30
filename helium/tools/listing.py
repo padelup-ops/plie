@@ -23,16 +23,16 @@ LOCALES = {
     "fr-FR": {
         "name": "Hélium – Suivi de traitement",
         "subtitle": "Rappel de pilules et vitamines",
-        "promo": "Votre journée tient dans un sachet : la prochaine prise attend dans la poche, vous appuyez, "
+        "promo": "Votre journée tient dans un sachet : la prochaine prise attend dans la poche, vous la tirez, "
                  "elle sort. Rappels, reports et historique, sans compte ni publicité.",
         "keywords": "médicament,pilulier,santé,comprimé,gélule,complément,ordonnance,dose,prise,stock,magnésium,fer,oméga",
-        "description": """Hélium range les prises de votre journée dans un sachet transparent. La prochaine descend dans la poche du bas. Vous la prenez, vous appuyez dessus : elle sort du sachet et la journée avance.
+        "description": """Hélium range les prises de votre journée dans un sachet transparent. La prochaine descend dans la poche du bas. Vous la tirez vers vous : le film cède, elle sort du sachet et la journée avance.
 
 LE SACHET DU JOUR
 Chaque comprimé, gélule ou capsule a sa forme et sa couleur, celles que vous choisissez. Un regard suffit pour savoir ce qu'il reste à prendre. Vous pouvez même les bousculer du doigt.
 
-APPUYER POUR PRENDRE
-Un appui maintenu sur la poche, et la prise est notée à la bonne heure. Une erreur ? Un toucher l'annule.
+TIRER POUR PRENDRE
+Tirez la pilule de la poche, ou maintenez-la : elle s'envole vers l'anneau du jour et la prise est notée à la bonne heure. Une erreur ? Un toucher l'annule.
 
 PLUS TARD
 30 minutes, 1 heure, 4 heures, ou pas aujourd'hui : la prise change d'heure et le rappel suit.
@@ -60,16 +60,16 @@ Hélium est un aide-mémoire. L'app ne donne pas de conseil médical et ne rempl
     "en-US": {
         "name": "Hélium – Pill Tracker",
         "subtitle": "Medication & vitamin reminder",
-        "promo": "Your day fits in a pouch: the next pill waits in the pocket, you press, it pops out. "
+        "promo": "Your day fits in a pouch: the next pill waits in the pocket, you pull, it pops out. "
                  "Reminders, snooze and history, with no account and no ads.",
         "keywords": "medicine,meds,supplement,pillbox,organizer,dose,schedule,tablet,capsule,refill,magnesium,iron,omega",
-        "description": """Hélium puts the pills of your day in a clear pouch. The next one drops into the pocket at the bottom. Take it, press it: it pops out and your day moves on.
+        "description": """Hélium puts the pills of your day in a clear pouch. The next one drops into the pocket at the bottom. Pull it toward you: the film gives way, it pops out and your day moves on.
 
 TODAY'S POUCH
 Every tablet, capsule or softgel has the shape and colour you choose. One look tells you what is left to take. You can even push them around with a finger.
 
-PRESS TO TAKE
-Press and hold the pocket and the dose is logged at the right time. A mistake? One tap undoes it.
+PULL TO TAKE
+Pull the pill out of the pocket, or press and hold it: it flies to the ring of the day and the dose is logged at the right time. A mistake? One tap undoes it.
 
 LATER
 30 minutes, 1 hour, 4 hours, or not today: the dose moves and the reminder follows.
@@ -98,10 +98,10 @@ Hélium is a memory aid. It gives no medical advice and does not replace your do
 
 # Ce que les testeurs TestFlight lisent sous « À tester ».
 BETA_NOTES = {
-    "fr-FR": "À essayer : « Essayer avec un exemple » au premier lancement ; appui maintenu sur la pilule de la poche "
+    "fr-FR": "À essayer : « Essayer avec un exemple » au premier lancement ; tirer vers soi la pilule de la poche, ou la maintenir "
              "(prise), toucher court (composition), bouton horloge (reporter), flèche (annuler) ; le bouton rond de "
              "gauche (la semaine) ; ajouter un traitement ; les rappels et leurs boutons « Pris » et « Plus tard ».",
-    "en-US": "Please try: \"Try with an example\" on first launch; press and hold the pill in the pocket (take), short tap "
+    "en-US": "Please try: \"Try with an example\" on first launch; pull the pill in the pocket toward you, or press and hold it (take), short tap "
              "(composition), clock button (snooze), arrow (undo); the round button on the left (your week); adding a "
              "treatment; reminders and their \"Taken\" and \"Later\" buttons.",
 }
@@ -111,7 +111,7 @@ REVIEW = """Hélium is a personal pill and supplement reminder. It needs no acco
 
 To see the app with content: on first launch tap "Try with an example" (or Settings > Load the example). This loads six fictional doses for the day; nothing is downloaded.
 
-- Press and hold the pill in the bottom pocket: the dose is logged. The arrow button undoes it.
+- Pull the pill in the bottom pocket toward you, or press and hold it: the dose is logged. The arrow button undoes it.
 - Tap the pill: its composition, as typed by the user.
 - Clock button: move the dose 30 minutes, 1 hour or 4 hours later, or skip it today.
 - Round check button on the left: the day's list and the last seven days.
@@ -123,7 +123,9 @@ Notifications are optional and local. No ads, no analytics, no data collected.""
 # Les versions précédentes de nos descriptions et de nos notes (empreintes). Un champ de la fiche qui contient encore
 # l'une d'elles est mis à jour ; un texte inconnu a été écrit à la main, il est gardé.
 # Avant de changer un de ces textes, ajouter ici l'empreinte de l'ancien : `python3 helium/tools/listing.py --empreintes`.
-OURS = set()
+OURS = {
+    "3c899c40a167ef3a", "cca580afaf584b2e", "f53db7dcefbfaa64", "ea4b5d2b5a80c028", "ecaa25f463d3e1ac",  # « appuyer »
+}
 
 
 def mark(text):
