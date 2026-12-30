@@ -1,0 +1,3 @@
+Test Case '-[RosaceGestes.IpadTests testCoteACote]' passed (55.356 seconds).
+Test Case '-[RosaceGestes.IpadTests testPresentation]' passed (66.594 seconds).
+** TEST SUCCEEDED **

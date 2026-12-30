@@ -1,0 +1,40 @@
+    t =    29.16s     Find the "Période suivante" Button
+    t =    29.31s     Check for interrupting elements affecting "chevron.right" Button
+    t =    29.43s     Synthesize event
+    t =    29.86s     Wait for com.padelup.rosace to idle
+    t =    29.87s Waiting 4.0s for Button (First Match) to exist
+    t =    30.92s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    30.92s         Checking existence of `Button (First Match)`
+    t =    32.01s Tap Button (First Match)
+    t =    32.02s     Wait for com.padelup.rosace to idle
+    t =    32.02s     Find the Button (First Match)
+    t =    32.16s     Check for interrupting elements affecting "mer. 20 janvier 2027, 0 éléments" Button
+    t =    32.27s     Synthesize event
+    t =    32.60s     Wait for com.padelup.rosace to idle
+    t =    32.60s Waiting 4.0s for "Fermer" Button to exist
+    t =    33.64s     Checking `Expect predicate `existsNoRetry == 1` for object "Fermer" Button`
+    t =    33.64s         Checking existence of `"Fermer" Button`
+    t =    34.00s Tear Down
+Test Case '-[RosaceGestes.GestesTests testTournerLesMois]' passed (34.291 seconds).
+Test Suite 'GestesTests' passed at 2026-12-30 05:20:53.124.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 227.072 (227.104) seconds
+Test Suite 'RosaceGestes.xctest' passed at 2026-12-30 05:20:53.124.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 227.072 (227.105) seconds
+Test Suite 'Selected tests' passed at 2026-12-30 05:20:53.125.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 227.072 (227.116) seconds
+2026-12-30 05:20:53.205 xcodebuild[36028:118662] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-30 05:20:53.205 xcodebuild[36028:118662] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-30 05:20:53.206 xcodebuild[36028:118662] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-30 05:20:53.255 xcodebuild[36028:118662] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-30 05:20:53.255 xcodebuild[36028:118662] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-30 05:20:53.256 xcodebuild[36028:118662] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-30 05:20:53.675 xcodebuild[36028:118662] [MT] IDETestOperationsObserverDebug: 281.190 elapsed -- Testing started completed.
+2026-12-30 05:20:53.675 xcodebuild[36028:118662] [MT] IDETestOperationsObserverDebug: 0.001 sec, +0.001 sec -- start
+2026-12-30 05:20:53.675 xcodebuild[36028:118662] [MT] IDETestOperationsObserverDebug: 281.190 sec, +281.190 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/plie/plie/build/Logs/Test/Test-Gestes-2026.12.30_05-12-51-+0000.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started

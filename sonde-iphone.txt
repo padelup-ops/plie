@@ -1,0 +1,36 @@
+taille 440 x 956 ; fenêtre 956
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 62.0 gauche 0.0 bas 34.0 droite 0.0
+appareil photo : aucun
+duo false ; large false ; langue fr
+---
+taille 440 x 956 ; fenêtre 956
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 62.0 gauche 0.0 bas 34.0 droite 0.0
+appareil photo : (0.0, 0.0, 440.0, 54.0)
+duo false ; large false ; langue fr
+---
+taille 440 x 956 ; fenêtre 956
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 62.0 gauche 0.0 bas 34.0 droite 0.0
+appareil photo : aucun
+duo false ; large false ; langue fr
+---
+taille 440 x 956 ; fenêtre 956
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 62.0 gauche 0.0 bas 34.0 droite 0.0
+appareil photo : (0.0, 0.0, 440.0, 54.0)
+duo false ; large false ; langue fr
+---
+taille 440 x 956 ; fenêtre 956
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 62.0 gauche 0.0 bas 34.0 droite 0.0
+appareil photo : aucun
+duo false ; large false ; langue fr
+---
+taille 440 x 956 ; fenêtre 956
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 62.0 gauche 0.0 bas 34.0 droite 0.0
+appareil photo : (0.0, 0.0, 440.0, 54.0)
+duo false ; large false ; langue fr
+---

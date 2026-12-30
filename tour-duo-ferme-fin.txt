@@ -1,0 +1,30 @@
+
+Test session results, code coverage, and logs:
+	/Users/runner/Library/Developer/Xcode/DerivedData/Rosace-ayjhmmqjgyvwwgahkzgqckxivhbz/Logs/Test/Test-Gestes-2026.12.30_06-42-20-+0000.xcresult
+
+Failing tests:
+	ParcoursTests.testDefiler()
+	ParcoursTests.testFenetresDuSysteme()
+	ParcoursTests.testPaveDeDates()
+	ParcoursTests.testRendezVousComplet()
+	ParcoursTests.testRendezVousComplet()
+	ParcoursTests.testRendezVousComplet()
+	ParcoursTests.testRendezVousComplet()
+	ParcoursTests.testRendezVousComplet()
+	ParcoursTests.testRendezVousComplet()
+	ParcoursTests.testRendezVousComplet()
+	ParcoursTests.testRendezVousComplet()
+	ParcoursTests.testRendezVousComplet()
+	ParcoursTests.testRendezVousComplet()
+	ParcoursTests.testRendezVousComplet()
+	ParcoursTests.testRendezVousComplet()
+	ParcoursTests.testRendezVousComplet()
+	ParcoursTests.testRendezVousComplet()
+	ParcoursTests.testRendezVousComplet()
+	ParcoursTests.testRendezVousComplet()
+	ParcoursTests.testSelection()
+	ParcoursTests.testToutesLesFenetres()
+
+** TEST EXECUTE FAILED **
+
+Testing started

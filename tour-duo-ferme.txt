@@ -1,0 +1,34 @@
+Test Case '-[RosaceGestes.ParcoursTests testChangementsNonEnregistres]' passed (197.877 seconds).
+Test Case '-[RosaceGestes.ParcoursTests testDateDUneEcheance]' passed (68.002 seconds).
+rosace/Gestes/ParcoursTests.swift:24: error: -[RosaceGestes.ParcoursTests testDefiler] : Failed to get matching snapshots: Timed out while evaluating UI query.
+Test Case '-[RosaceGestes.ParcoursTests testDefiler]' failed (384.283 seconds).
+rosace/Gestes/ParcoursTests.swift:380: error: -[RosaceGestes.ParcoursTests testFenetresDuSysteme] : XCTAssertTrue failed - le choix du fichier doit rester ouvert
+Test Case '-[RosaceGestes.ParcoursTests testFenetresDuSysteme]' failed (478.072 seconds).
+rosace/Gestes/ParcoursTests.swift:480: error: -[RosaceGestes.ParcoursTests testPaveDeDates] : XCTAssertTrue failed - la liste doit aller au 12 janvier
+Test Case '-[RosaceGestes.ParcoursTests testPaveDeDates]' failed (96.382 seconds).
+Test Case '-[RosaceGestes.ParcoursTests testPaveVirtuel]' passed (49.569 seconds).
+Test Case '-[RosaceGestes.ParcoursTests testPremierLancementEtMemoire]' passed (70.671 seconds).
+rosace/Gestes/ParcoursTests.swift:188: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : failed - hors d'atteinte : le jour du début
+rosace/Gestes/ParcoursTests.swift:191: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : failed - introuvable : le mois suivant
+rosace/Gestes/ParcoursTests.swift:193: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : failed - introuvable : le 8 janvier
+rosace/Gestes/ParcoursTests.swift:195: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : failed - hors d'atteinte : l'heure du début
+rosace/Gestes/ParcoursTests.swift:197: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : failed - introuvable : 21 h
+rosace/Gestes/ParcoursTests.swift:198: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : failed - introuvable : 30 min
+rosace/Gestes/ParcoursTests.swift:201: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : failed - introuvable : OK
+rosace/Gestes/ParcoursTests.swift:203: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : XCTAssertTrue failed - le début à 21:30
+rosace/Gestes/ParcoursTests.swift:204: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : XCTAssertTrue failed - la fin suit d'une heure
+rosace/Gestes/ParcoursTests.swift:205: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : failed - introuvable : l'heure de fin
+rosace/Gestes/ParcoursTests.swift:207: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : failed - introuvable : 0 h
+rosace/Gestes/ParcoursTests.swift:208: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : failed - introuvable : OK
+rosace/Gestes/ParcoursTests.swift:210: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : XCTAssertTrue failed - la fin à 0:30
+rosace/Gestes/ParcoursTests.swift:211: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : XCTAssertTrue failed - le lendemain
+rosace/Gestes/ParcoursTests.swift:224: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : failed - introuvable : le 26 février
+Test Case '-[RosaceGestes.ParcoursTests testSaisieEtRecherche]' passed (30.264 seconds).
+rosace/Gestes/ParcoursTests.swift:88: error: -[RosaceGestes.ParcoursTests testSelection] : Failed to tap "Supprimer ?" Button: No matches found for Elements matching predicate '"Supprimer ?" IN identifiers' from input {(
+Test Case '-[RosaceGestes.ParcoursTests testSelection]' failed (37.835 seconds).
+Test Case '-[RosaceGestes.ParcoursTests testTexteAgrandiPendantLaSaisie]' passed (13.629 seconds).
+Test Case '-[RosaceGestes.ParcoursTests testTourner]' passed (12.244 seconds).
+Test Case '-[RosaceGestes.ParcoursTests testTousLesEcrans]' passed (285.374 seconds).
+Test Case '-[RosaceGestes.ParcoursTests testTousLesSecteurs]' passed (122.773 seconds).
+Test Case '-[RosaceGestes.ParcoursTests testTrajet]' passed (107.471 seconds).
+** TEST EXECUTE FAILED **

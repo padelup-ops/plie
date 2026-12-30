@@ -1,0 +1,48 @@
+taille 466 x 678 ; fenêtre 678
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 0.0 gauche 0.0 bas 34.0 droite 84.0
+appareil photo : (402.0, 28.0, 38.0, 38.0)
+duo true ; large false ; langue fr
+---
+taille 466 x 678 ; fenêtre 678
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 0.0 gauche 0.0 bas 34.0 droite 84.0
+appareil photo : (399.6666666666667, 29.333333333333332, 37.0, 37.0)
+duo true ; large false ; langue fr
+---
+taille 466 x 678 ; fenêtre 678
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 0.0 gauche 0.0 bas 34.0 droite 84.0
+appareil photo : (402.0, 28.0, 38.0, 38.0)
+duo true ; large false ; langue fr
+---
+taille 466 x 678 ; fenêtre 678
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 0.0 gauche 0.0 bas 34.0 droite 84.0
+appareil photo : (399.6666666666667, 29.333333333333332, 37.0, 37.0)
+duo true ; large false ; langue fr
+---
+taille 466 x 678 ; fenêtre 678
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 82.0 gauche 0.0 bas 34.0 droite 0.0
+appareil photo : (399.6666666666667, 29.333333333333332, 37.0, 37.0)
+duo true ; large false ; langue fr
+---
+taille 951 x 669 ; fenêtre 669
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 0.0 gauche 0.0 bas 34.0 droite 0.0
+appareil photo : (399.6666666666667, 29.333333333333332, 37.0, 37.0)
+duo true ; large true ; langue fr
+---
+taille 951 x 669 ; fenêtre 669
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 0.0 gauche 0.0 bas 34.0 droite 0.0
+appareil photo : (884.6666666666666, 399.6666666666667, 37.0, 37.0)
+duo true ; large true ; langue fr
+---
+taille 951 x 669 ; fenêtre 669
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 0.0 gauche 0.0 bas 34.0 droite 0.0
+appareil photo : aucun
+duo true ; large true ; langue fr
+---

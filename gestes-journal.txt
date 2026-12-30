@@ -1,0 +1,240 @@
+    t =      nans Interface orientation changed to Portrait
+Test Case '-[RosaceGestes.GestesTests testCocherUneTache]' started.
+    t =     0.03s Start Test at 2026-12-30 05:17:06.050
+    t =     0.89s Set Up
+    t =     0.89s Open com.padelup.rosace
+    t =     0.90s     Launch com.padelup.rosace
+    t =     9.14s         Setting up automation session
+    t =    17.69s         Wait for com.padelup.rosace to idle
+    t =    20.80s Waiting 20.0s for "Marquer comme fait" Button to exist
+    t =    21.81s     Checking `Expect predicate `existsNoRetry == 1` for object "Marquer comme fait" Button`
+    t =    21.81s         Checking existence of `"Marquer comme fait" Button`
+    t =    22.25s Get number of matches for: Elements matching predicate '"Marquer comme fait" IN identifiers'
+    t =    22.39s Tap "Marquer comme fait" Button
+    t =    22.39s     Wait for com.padelup.rosace to idle
+    t =    22.40s     Find the "Marquer comme fait" Button
+    t =    23.46s     Check for interrupting elements affecting "Marquer comme fait" Button
+    t =    23.81s     Synthesize event
+    t =    24.58s     Wait for com.padelup.rosace to idle
+    t =    26.85s Get number of matches for: Elements matching predicate '"Marquer comme fait" IN identifiers'
+    t =    27.24s Tear Down
+Test Case '-[RosaceGestes.GestesTests testCocherUneTache]' passed (27.628 seconds).
+Test Case '-[RosaceGestes.GestesTests testLaPresentation]' started.
+    t =     0.00s Start Test at 2026-12-30 05:17:33.677
+    t =     0.05s Set Up
+    t =     0.06s Open com.padelup.rosace
+    t =     0.06s     Launch com.padelup.rosace
+    t =     0.06s         Terminate com.padelup.rosace:40062
+    t =     1.92s         Setting up automation session
+    t =     7.83s         Wait for com.padelup.rosace to idle
+    t =    10.06s Waiting 20.0s for "Continuer" Button to exist
+    t =    11.11s     Checking `Expect predicate `existsNoRetry == 1` for object "Continuer" Button`
+    t =    11.11s         Checking existence of `"Continuer" Button`
+    t =    23.33s Tap "Continuer" Button
+    t =    23.33s     Wait for com.padelup.rosace to idle
+    t =    23.39s     Find the "Continuer" Button
+    t =    50.59s     Check for interrupting elements affecting "Continuer" Button
+    t =    59.08s     Synthesize event
+    t =    62.37s     Wait for com.padelup.rosace to idle
+    t =    62.84s Tap "Continuer" Button
+    t =    62.84s     Wait for com.padelup.rosace to idle
+    t =    63.16s     Find the "Continuer" Button
+    t =    74.54s     Check for interrupting elements affecting "Continuer" Button
+    t =    86.03s     Synthesize event
+    t =    86.98s     Wait for com.padelup.rosace to idle
+    t =    87.02s Tap "Continuer" Button
+    t =    87.02s     Wait for com.padelup.rosace to idle
+    t =    87.09s     Find the "Continuer" Button
+    t =    96.14s     Check for interrupting elements affecting "Continuer" Button
+    t =   101.31s     Synthesize event
+    t =   102.33s     Wait for com.padelup.rosace to idle
+    t =   102.37s Waiting 4.0s for "C’est parti" Button to exist
+    t =   103.42s     Checking `Expect predicate `existsNoRetry == 1` for object "C’est parti" Button`
+    t =   103.42s         Checking existence of `"C’est parti" Button`
+    t =   105.92s Tap "C’est parti" Button
+    t =   105.92s     Wait for com.padelup.rosace to idle
+    t =   105.94s     Find the "C’est parti" Button
+    t =   106.56s     Check for interrupting elements affecting "C’est parti" Button
+    t =   107.24s     Synthesize event
+    t =   107.76s     Wait for com.padelup.rosace to idle
+    t =   107.77s Waiting 4.0s for "Commencer vide" Button to exist
+    t =   108.82s     Checking `Expect predicate `existsNoRetry == 1` for object "Commencer vide" Button`
+    t =   108.83s         Checking existence of `"Commencer vide" Button`
+    t =   109.92s Checking existence of `"C’est parti" Button`
+    t =   109.99s Tap "Commencer vide" Button
+    t =   109.99s     Wait for com.padelup.rosace to idle
+    t =   110.00s     Find the "Commencer vide" Button
+    t =   110.17s     Check for interrupting elements affecting "Commencer vide" Button
+    t =   110.33s     Synthesize event
+    t =   110.67s     Wait for com.padelup.rosace to idle
+    t =   111.68s Checking existence of `"Commencer vide" Button`
+    t =   111.97s Tear Down
+Test Case '-[RosaceGestes.GestesTests testLaPresentation]' passed (114.687 seconds).
+Test Case '-[RosaceGestes.GestesTests testLaRosace]' started.
+    t =     0.00s Start Test at 2026-12-30 05:19:28.366
+    t =     0.05s Set Up
+    t =     0.05s Open com.padelup.rosace
+    t =     0.06s     Launch com.padelup.rosace
+    t =     0.06s         Terminate com.padelup.rosace:40439
+    t =     1.32s         Setting up automation session
+    t =     7.13s         Wait for com.padelup.rosace to idle
+    t =     9.36s Waiting 20.0s for "Ouvrir la rosace" Button to exist
+    t =    10.40s     Checking `Expect predicate `existsNoRetry == 1` for object "Ouvrir la rosace" Button`
+    t =    10.40s         Checking existence of `"Ouvrir la rosace" Button`
+    t =    10.75s Find the "Ouvrir la rosace" Button
+    t =    10.99s Tap "Ouvrir la rosace" Button
+    t =    10.99s     Wait for com.padelup.rosace to idle
+    t =    11.00s     Find the "Ouvrir la rosace" Button
+    t =    11.17s     Check for interrupting elements affecting "Ouvrir la rosace" Button
+    t =    11.30s     Synthesize event
+    t =    11.80s     Wait for com.padelup.rosace to idle
+    t =    11.81s Waiting 4.0s for "Semaine" Button to exist
+    t =    12.87s     Checking `Expect predicate `existsNoRetry == 1` for object "Semaine" Button`
+    t =    12.87s         Checking existence of `"Semaine" Button`
+    t =    14.40s Tap Target Application 'com.padelup.rosace'[0.00, 0.00] -> (322.0, 661.0)
+    t =    14.40s     Wait for com.padelup.rosace to idle
+    t =    14.40s     Find the Target Application 'com.padelup.rosace'
+    t =    14.54s     Check for interrupting elements affecting "Rosace" Application
+    t =    14.67s     Synthesize event
+    t =    14.67s         Find the Target Application 'com.padelup.rosace'
+    t =    14.83s         Find the Target Application 'com.padelup.rosace'
+    t =    14.94s         Find the Target Application 'com.padelup.rosace'
+    t =    15.39s     Wait for com.padelup.rosace to idle
+    t =    16.41s Checking existence of `"Semaine" Button`
+    t =    16.73s Find the "Sem." Button
+    t =    16.82s Tap "Ouvrir la rosace" Button
+    t =    16.82s     Wait for com.padelup.rosace to idle
+    t =    16.83s     Find the "Ouvrir la rosace" Button
+    t =    16.92s     Check for interrupting elements affecting "Ouvrir la rosace" Button
+    t =    17.01s     Synthesize event
+    t =    17.32s     Wait for com.padelup.rosace to idle
+    t =    17.33s Waiting 4.0s for "Mois" Button to exist
+    t =    18.37s     Checking `Expect predicate `existsNoRetry == 1` for object "Mois" Button`
+    t =    18.37s         Checking existence of `"Mois" Button`
+    t =    19.48s Get all elements bound by index for: Elements matching predicate '"Liste" IN identifiers'
+    t =    19.61s Find the "Liste" Button
+    t =    19.75s Find the "Liste" Button
+NOTE bouton rond (375.0, 866.0, 62.0, 62.0) ; « Liste » [(19.0, 161.0, 99.0, 27.0), (348.1666666666667, 684.6666666666666, 37.66666666666663, 37.66666666666674)]
+    t =    20.13s Tap "Liste" Button
+    t =    20.13s     Wait for com.padelup.rosace to idle
+    t =    20.14s     Find the "Liste" Button
+    t =    20.32s     Check for interrupting elements affecting "Liste" Button
+    t =    20.48s     Synthesize event
+    t =    20.85s     Wait for com.padelup.rosace to idle
+    t =    22.56s Find the "Liste" Button
+    t =    22.75s Press "Ouvrir la rosace" Button[0.50, 0.50] for 0.1 seconds, then drag to "Ouvrir la rosace" Button[0.50, 0.50] -> (-149.0, -180.0) with velocity of 250.00 pixels per second, and then hold for 0.4 seconds 
+    t =    22.75s     Wait for com.padelup.rosace to idle
+    t =    22.76s     Find the "Ouvrir la rosace" Button
+    t =    23.30s     Check for interrupting elements affecting "Ouvrir la rosace" Button
+    t =    23.57s     Synthesize event
+    t =    23.58s         Find the "Ouvrir la rosace" Button
+    t =    24.17s         Find the "Ouvrir la rosace" Button
+    t =    24.69s         Find the "Ouvrir la rosace" Button
+    t =    25.29s         Find the "Ouvrir la rosace" Button
+    t =    25.73s         Find the "Ouvrir la rosace" Button
+    t =    27.69s     Wait for com.padelup.rosace to idle
+    t =    28.28s Waiting 4.0s for "Enregistrer" Button to exist
+    t =    29.28s     Checking `Expect predicate `existsNoRetry == 1` for object "Enregistrer" Button`
+    t =    29.29s         Checking existence of `"Enregistrer" Button`
+    t =    30.07s Tear Down
+Test Case '-[RosaceGestes.GestesTests testLaRosace]' passed (30.900 seconds).
+Test Case '-[RosaceGestes.GestesTests testPasserLaPresentation]' started.
+    t =     0.00s Start Test at 2026-12-30 05:19:59.266
+    t =     0.04s Set Up
+    t =     0.05s Open com.padelup.rosace
+    t =     0.05s     Launch com.padelup.rosace
+    t =     0.05s         Terminate com.padelup.rosace:41314
+    t =     2.69s         Setting up automation session
+    t =     9.08s         Wait for com.padelup.rosace to idle
+    t =    11.15s Waiting 20.0s for "Passer" Button to exist
+    t =    12.21s     Checking `Expect predicate `existsNoRetry == 1` for object "Passer" Button`
+    t =    12.21s         Checking existence of `"Passer" Button`
+    t =    13.16s Tap "Passer" Button
+    t =    13.16s     Wait for com.padelup.rosace to idle
+    t =    13.24s     Find the "Passer" Button
+    t =    14.60s     Check for interrupting elements affecting "Passer" Button
+    t =    14.97s     Synthesize event
+    t =    15.52s     Wait for com.padelup.rosace to idle
+    t =    16.55s Waiting 4.0s for "Commencer vide" Button to exist
+    t =    17.61s     Checking `Expect predicate `existsNoRetry == 1` for object "Commencer vide" Button`
+    t =    17.61s         Checking existence of `"Commencer vide" Button`
+    t =    18.66s Checking existence of `"Passer" Button`
+    t =    18.70s Tear Down
+Test Case '-[RosaceGestes.GestesTests testPasserLaPresentation]' passed (19.566 seconds).
+Test Case '-[RosaceGestes.GestesTests testTournerLesMois]' started.
+    t =     0.00s Start Test at 2026-12-30 05:20:18.832
+    t =     0.03s Set Up
+    t =     0.03s Open com.padelup.rosace
+    t =     0.04s     Launch com.padelup.rosace
+    t =     0.04s         Terminate com.padelup.rosace:42136
+    t =     2.60s         Setting up automation session
+    t =     7.09s         Wait for com.padelup.rosace to idle
+    t =     9.20s Waiting 20.0s for Button (First Match) to exist
+    t =    10.22s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    10.22s         Checking existence of `Button (First Match)`
+    t =    10.57s Checking existence of `Button (First Match)`
+    t =    11.47s Press Button (First Match)[0.50, 0.50] for 0.1 seconds, then drag to Button (First Match)[0.50, 0.50] -> (-250.0, 0.0) with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =    11.47s     Wait for com.padelup.rosace to idle
+    t =    11.49s     Find the Button (First Match)
+    t =    12.09s     Check for interrupting elements affecting "sam. 19 décembre 2026, 1 éléments" Button
+    t =    12.31s     Synthesize event
+    t =    12.31s         Find the "sam. 19 décembre 2026, 1 éléments" Button
+    t =    12.76s         Find the "sam. 19 décembre 2026, 1 éléments" Button
+    t =    13.18s         Find the "sam. 19 décembre 2026, 1 éléments" Button
+    t =    13.50s         Find the "sam. 19 décembre 2026, 1 éléments" Button
+    t =    13.92s         Find the "sam. 19 décembre 2026, 1 éléments" Button
+    t =    15.19s     Wait for com.padelup.rosace to idle
+    t =    15.20s Waiting 4.0s for Button (First Match) to exist
+    t =    16.24s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    16.24s         Checking existence of `Button (First Match)`
+    t =    17.61s Checking existence of `Button (First Match)`
+    t =    18.38s Checking existence of `"Fermer" Button`
+    t =    18.85s Press Button (First Match)[0.50, 0.50] for 0.1 seconds, then drag to Button (First Match)[0.50, 0.50] -> (250.0, 0.0) with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =    18.85s     Wait for com.padelup.rosace to idle
+    t =    18.86s     Find the Button (First Match)
+    t =    19.29s     Check for interrupting elements affecting "mar. 12 janvier 2027, 0 éléments" Button
+    t =    19.52s     Synthesize event
+    t =    19.52s         Find the "mar. 12 janvier 2027, 0 éléments" Button
+    t =    20.12s         Find the "mar. 12 janvier 2027, 0 éléments" Button
+    t =    20.48s         Find the "mar. 12 janvier 2027, 0 éléments" Button
+    t =    21.30s         Find the "mar. 12 janvier 2027, 0 éléments" Button
+    t =    21.75s         Find the "mar. 12 janvier 2027, 0 éléments" Button
+    t =    22.99s     Wait for com.padelup.rosace to idle
+    t =    23.02s Waiting 4.0s for Button (First Match) to exist
+    t =    24.02s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    24.02s         Checking existence of `Button (First Match)`
+    t =    25.13s Checking existence of `Button (First Match)`
+    t =    25.53s Press Button (First Match)[0.50, 0.50] for 0.1 seconds, then drag to Button (First Match)[0.50, 0.50] -> (-60.0, 0.0) with velocity of 250.00 pixels per second, and then hold for 0.4 seconds 
+    t =    25.53s     Wait for com.padelup.rosace to idle
+    t =    25.54s     Find the Button (First Match)
+    t =    25.64s     Check for interrupting elements affecting "ven. 18 décembre 2026, 1 éléments" Button
+    t =    25.74s     Synthesize event
+    t =    25.74s         Find the "ven. 18 décembre 2026, 1 éléments" Button
+    t =    25.87s         Find the "ven. 18 décembre 2026, 1 éléments" Button
+    t =    26.00s         Find the "ven. 18 décembre 2026, 1 éléments" Button
+    t =    26.08s         Find the "ven. 18 décembre 2026, 1 éléments" Button
+    t =    26.21s         Find the "ven. 18 décembre 2026, 1 éléments" Button
+    t =    27.28s     Wait for com.padelup.rosace to idle
+    t =    28.29s Checking existence of `Button (First Match)`
+    t =    28.39s Checking existence of `Button (First Match)`
+    t =    28.77s Checking existence of `"Fermer" Button`
+    t =    29.15s Tap "Période suivante" Button
+    t =    29.15s     Wait for com.padelup.rosace to idle
+    t =    29.16s     Find the "Période suivante" Button
+    t =    29.31s     Check for interrupting elements affecting "chevron.right" Button
+    t =    29.43s     Synthesize event
+    t =    29.86s     Wait for com.padelup.rosace to idle
+    t =    29.87s Waiting 4.0s for Button (First Match) to exist
+    t =    30.92s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    30.92s         Checking existence of `Button (First Match)`
+    t =    32.01s Tap Button (First Match)
+    t =    32.02s     Wait for com.padelup.rosace to idle
+    t =    32.02s     Find the Button (First Match)
+    t =    32.16s     Check for interrupting elements affecting "mer. 20 janvier 2027, 0 éléments" Button
+    t =    32.27s     Synthesize event
+    t =    32.60s     Wait for com.padelup.rosace to idle
+    t =    32.60s Waiting 4.0s for "Fermer" Button to exist
+    t =    33.64s     Checking `Expect predicate `existsNoRetry == 1` for object "Fermer" Button`
+    t =    33.64s         Checking existence of `"Fermer" Button`
+    t =    34.00s Tear Down
+Test Case '-[RosaceGestes.GestesTests testTournerLesMois]' passed (34.291 seconds).

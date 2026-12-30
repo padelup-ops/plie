@@ -1,0 +1,6 @@
+Test Case '-[RosaceGestes.GestesTests testCocherUneTache]' passed (27.628 seconds).
+Test Case '-[RosaceGestes.GestesTests testLaPresentation]' passed (114.687 seconds).
+Test Case '-[RosaceGestes.GestesTests testLaRosace]' passed (30.900 seconds).
+Test Case '-[RosaceGestes.GestesTests testPasserLaPresentation]' passed (19.566 seconds).
+Test Case '-[RosaceGestes.GestesTests testTournerLesMois]' passed (34.291 seconds).
+** TEST SUCCEEDED **

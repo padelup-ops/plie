@@ -1,0 +1,7 @@
+accueil : 1.0 % du processeur au repos
+mois : 19.1 % du processeur au repos
+semaine : 25.7 % du processeur au repos
+liste : 0.0 % du processeur au repos
+tags : 2.8 % du processeur au repos
+roue : 0.1 % du processeur au repos
+taches : 5.9 % du processeur au repos

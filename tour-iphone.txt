@@ -1,0 +1,37 @@
+Test Case '-[RosaceGestes.ParcoursTests testChangementsNonEnregistres]' passed (75.409 seconds).
+Test Case '-[RosaceGestes.ParcoursTests testDateDUneEcheance]' passed (77.013 seconds).
+Test Case '-[RosaceGestes.ParcoursTests testDefiler]' passed (79.402 seconds).
+rosace/Gestes/ParcoursTests.swift:380: error: -[RosaceGestes.ParcoursTests testFenetresDuSysteme] : XCTAssertTrue failed - le choix du fichier doit rester ouvert
+Test Case '-[RosaceGestes.ParcoursTests testFenetresDuSysteme]' failed (169.024 seconds).
+rosace/Gestes/ParcoursTests.swift:480: error: -[RosaceGestes.ParcoursTests testPaveDeDates] : XCTAssertTrue failed - la liste doit aller au 12 janvier
+Test Case '-[RosaceGestes.ParcoursTests testPaveDeDates]' failed (31.502 seconds).
+Test Case '-[RosaceGestes.ParcoursTests testPaveVirtuel]' passed (32.548 seconds).
+Test Case '-[RosaceGestes.ParcoursTests testPremierLancementEtMemoire]' passed (49.657 seconds).
+rosace/Gestes/ParcoursTests.swift:188: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : failed - hors d'atteinte : le jour du début
+rosace/Gestes/ParcoursTests.swift:191: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : failed - introuvable : le mois suivant
+rosace/Gestes/ParcoursTests.swift:193: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : failed - introuvable : le 8 janvier
+rosace/Gestes/ParcoursTests.swift:195: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : failed - hors d'atteinte : l'heure du début
+rosace/Gestes/ParcoursTests.swift:197: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : failed - introuvable : 21 h
+rosace/Gestes/ParcoursTests.swift:198: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : failed - introuvable : 30 min
+rosace/Gestes/ParcoursTests.swift:201: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : failed - introuvable : OK
+rosace/Gestes/ParcoursTests.swift:203: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : XCTAssertTrue failed - le début à 21:30
+rosace/Gestes/ParcoursTests.swift:204: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : XCTAssertTrue failed - la fin suit d'une heure
+rosace/Gestes/ParcoursTests.swift:205: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : failed - introuvable : l'heure de fin
+rosace/Gestes/ParcoursTests.swift:207: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : failed - introuvable : 0 h
+rosace/Gestes/ParcoursTests.swift:208: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : failed - introuvable : OK
+rosace/Gestes/ParcoursTests.swift:210: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : XCTAssertTrue failed - la fin à 0:30
+rosace/Gestes/ParcoursTests.swift:211: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : XCTAssertTrue failed - le lendemain
+rosace/Gestes/ParcoursTests.swift:224: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : failed - introuvable : le 26 février
+rosace/Gestes/ParcoursTests.swift:235: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : failed - hors d'atteinte : les emojis
+rosace/Gestes/ParcoursTests.swift:238: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : failed - introuvable : un emoji
+rosace/Gestes/ParcoursTests.swift:248: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : failed - hors d'atteinte : le lien
+rosace/Gestes/ParcoursTests.swift:260: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : failed - introuvable : le deuxième concert
+Test Case '-[RosaceGestes.ParcoursTests testRendezVousComplet]' failed (368.463 seconds).
+Test Case '-[RosaceGestes.ParcoursTests testSaisieEtRecherche]' passed (29.136 seconds).
+rosace/Gestes/ParcoursTests.swift:551: error: -[RosaceGestes.ParcoursTests testSelection] : failed - hors d'atteinte : Supprimer ?
+rosace/Gestes/ParcoursTests.swift:553: error: -[RosaceGestes.ParcoursTests testSelection] : XCTAssertFalse failed - la ligne doit être partie
+Test Case '-[RosaceGestes.ParcoursTests testSelection]' failed (39.498 seconds).
+Test Case '-[RosaceGestes.ParcoursTests testTexteAgrandiPendantLaSaisie]' passed (10.281 seconds).
+Test Case '-[RosaceGestes.ParcoursTests testTourner]' passed (10.241 seconds).
+Test Case '-[RosaceGestes.ParcoursTests testTousLesEcrans]' passed (235.982 seconds).
+Test Case '-[RosaceGestes.ParcoursTests testTousLesSecteurs]' passed (74.024 seconds).

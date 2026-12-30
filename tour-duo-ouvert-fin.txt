@@ -1,0 +1,30 @@
+2026-12-30 06:36:29.331 xcodebuild[53227:171569] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2026-12-30 06:36:29.331 xcodebuild[53227:171569] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-30 06:36:29.331 xcodebuild[53227:171569] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2026-12-30 06:36:29.349 xcodebuild[53227:171569] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-30 06:36:29.350 xcodebuild[53227:171569] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2026-12-30 06:36:29.776 xcodebuild[53227:171569] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-30 06:36:29.776 xcodebuild[53227:171569] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2026-12-30 06:36:29.777 xcodebuild[53227:171569] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-30 06:36:29.777 xcodebuild[53227:171569] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2026-12-30 06:36:30.220 xcodebuild[53227:171569] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-30 06:36:30.221 xcodebuild[53227:171569] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2026-12-30 06:38:12.108 xcodebuild[53227:171569] [MT] IDETestOperationsObserverDebug: 3903.399 elapsed -- Testing started completed.
+2026-12-30 06:38:12.109 xcodebuild[53227:171569] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-30 06:38:12.109 xcodebuild[53227:171569] [MT] IDETestOperationsObserverDebug: 3903.399 sec, +3903.399 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/Library/Developer/Xcode/DerivedData/Rosace-bvnymgdipdrmizfrofudgajsvpvm/Logs/Test/Test-Gestes-2026.12.30_05-33-07-+0000.xcresult
+
+Failing tests:
+	ParcoursTests.testFenetresDuSysteme()
+	ParcoursTests.testPaveVirtuel()
+	ParcoursTests.testRendezVousComplet()
+	ParcoursTests.testRendezVousComplet()
+	ParcoursTests.testSelection()
+	ParcoursTests.testSelection()
+	ParcoursTests.testToutesLesFenetres()
+
+** TEST EXECUTE FAILED **
+
+Testing started

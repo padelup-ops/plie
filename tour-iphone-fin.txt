@@ -1,0 +1,30 @@
+    t =    39.49s Find the Any (Descendant with identity binding to AX element pid: 91609, elementOrHash.elementID: 4387053376.12)
+    t =    39.54s Find the "Afficher mes rendez-vous" Switch
+    t =    39.57s Find the Any (Descendant with identity binding to AX element pid: 91609, elementOrHash.elementID: 4387053376.12)
+    t =    39.61s Find the "Afficher mes rendez-vous" Switch
+NOTE audit iphone reglages : Text clipped — Afficher mes rendez-vous (360.0, 407.0, 50.0, 30.0)
+    t =    39.65s Find the Any (Descendant with identity binding to AX element pid: 91609, elementOrHash.elementID: 4387060416.13)
+    t =    39.69s Find the "Bouton rond à gauche" Switch
+    t =    39.73s Find the Any (Descendant with identity binding to AX element pid: 91609, elementOrHash.elementID: 4387060416.13)
+    t =    39.76s Find the "Bouton rond à gauche" Switch
+NOTE audit iphone reglages : Text clipped — Bouton rond à gauche (360.0, 536.0, 50.0, 30.0)
+    t =    39.80s Find the Any (Descendant with identity binding to AX element pid: 91609, elementOrHash.elementID: 4387051616.14)
+    t =    39.84s Find the "Dimanche" Button
+    t =    39.88s Find the Any (Descendant with identity binding to AX element pid: 91609, elementOrHash.elementID: 4387051616.14)
+    t =    39.92s Find the "Dimanche" Button
+NOTE audit iphone reglages : Text clipped — Dimanche (351.6666666666667, 237.66666666666666, 55.33333333333326, 26.99999999999997)
+    t =    39.96s Find the Any (Descendant with identity binding to AX element pid: 91609, elementOrHash.elementID: 4387060896.15)
+    t =    39.99s Find the "Texte plus grand" Switch
+    t =    40.03s Find the Any (Descendant with identity binding to AX element pid: 91609, elementOrHash.elementID: 4387060896.15)
+    t =    40.07s Find the "Texte plus grand" Switch
+NOTE audit iphone reglages : Text clipped — Texte plus grand (360.0, 589.0, 50.0, 30.0)
+    t =    40.11s Open com.padelup.rosace
+    t =    40.11s     Launch com.padelup.rosace
+    t =    40.11s         Terminate com.padelup.rosace:91609
+2026-12-30 07:59:31.539 xcodebuild[31504:628255] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-30 07:59:31.540 xcodebuild[31504:628255] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-30 07:59:31.542 xcodebuild[31504:628255] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-30 07:59:32.577 xcodebuild[31504:628255] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-30 07:59:32.577 xcodebuild[31504:628255] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-12-30 07:59:32.608 xcodebuild[31504:628255] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =    41.39s         Setting up automation session

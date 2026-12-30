@@ -1,0 +1,12 @@
+appareils=duo iphone ipad ; langues=fr
+duo : runtime=com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4 device=com.apple.CoreSimulator.SimDeviceType.iPhone-Duo
+0.0
+    • nativeSize: (2007.0, 2853.0)
+    • active: false
+Main display orientation: portrait, non-flat orientation: portrait, orientation not locked
+180.0
+    • nativeSize: (2007.0, 2853.0)
+    • active: true
+Main display orientation: portrait, non-flat orientation: portrait, orientation not locked
+iphone : runtime=com.apple.CoreSimulator.SimRuntime.iOS-27-2 device=com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro-Max
+ipad : runtime=com.apple.CoreSimulator.SimRuntime.iOS-27-2 device=com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M4-16GB

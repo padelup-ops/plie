@@ -1,0 +1,44 @@
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/essai-calendrier-duo.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 710EB554-DE9C-46CF-BBF7-B82CBEA73D15 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/essai-calendrier-iphone.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 710EB554-DE9C-46CF-BBF7-B82CBEA73D15 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-01-liste.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 7CF5B046-B953-4F5F-B4E0-CE2E0ED88F7E (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/essai-calendrier-ipad.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 7CF5B046-B953-4F5F-B4E0-CE2E0ED88F7E (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-fr-01-accueil.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 7CF5B046-B953-4F5F-B4E0-CE2E0ED88F7E (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-fr-02-detail.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 7CF5B046-B953-4F5F-B4E0-CE2E0ED88F7E (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-fr-03-mois.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 7CF5B046-B953-4F5F-B4E0-CE2E0ED88F7E (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-fr-04-jour.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 7CF5B046-B953-4F5F-B4E0-CE2E0ED88F7E (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-fr-05-roue.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 7CF5B046-B953-4F5F-B4E0-CE2E0ED88F7E (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-fr-06-liste.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 7CF5B046-B953-4F5F-B4E0-CE2E0ED88F7E (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-fr-07-semaine.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 7CF5B046-B953-4F5F-B4E0-CE2E0ED88F7E (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-fr-08-reglages.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 7CF5B046-B953-4F5F-B4E0-CE2E0ED88F7E (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-fr-09-intro-0-300.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 7CF5B046-B953-4F5F-B4E0-CE2E0ED88F7E (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-fr-10-intro-2-265.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 7CF5B046-B953-4F5F-B4E0-CE2E0ED88F7E (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-fr-11-intro-3-600.png

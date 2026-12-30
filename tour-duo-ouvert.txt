@@ -1,0 +1,20 @@
+Test Case '-[RosaceGestes.ParcoursTests testChangementsNonEnregistres]' passed (171.994 seconds).
+Test Case '-[RosaceGestes.ParcoursTests testDateDUneEcheance]' passed (92.411 seconds).
+Test Case '-[RosaceGestes.ParcoursTests testDefiler]' passed (164.493 seconds).
+rosace/Gestes/ParcoursTests.swift:380: error: -[RosaceGestes.ParcoursTests testFenetresDuSysteme] : XCTAssertTrue failed - le choix du fichier doit rester ouvert
+Test Case '-[RosaceGestes.ParcoursTests testFenetresDuSysteme]' failed (359.651 seconds).
+Test Case '-[RosaceGestes.ParcoursTests testPaveDeDates]' passed (56.320 seconds).
+rosace/Gestes/ParcoursTests.swift:522: error: -[RosaceGestes.ParcoursTests testPaveVirtuel] : Failed to get matching snapshots: Timed out while evaluating UI query.
+Test Case '-[RosaceGestes.ParcoursTests testPaveVirtuel]' failed (293.760 seconds).
+Test Case '-[RosaceGestes.ParcoursTests testPremierLancementEtMemoire]' passed (105.914 seconds).
+rosace/Gestes/ParcoursTests.swift:248: error: -[RosaceGestes.ParcoursTests testRendezVousComplet] : failed - hors d'atteinte : le lien
+Test Case '-[RosaceGestes.ParcoursTests testSaisieEtRecherche]' passed (60.046 seconds).
+rosace/Gestes/ParcoursTests.swift:551: error: -[RosaceGestes.ParcoursTests testSelection] : failed - introuvable : Supprimer ?
+rosace/Gestes/ParcoursTests.swift:553: error: -[RosaceGestes.ParcoursTests testSelection] : XCTAssertFalse failed - la ligne doit être partie
+Test Case '-[RosaceGestes.ParcoursTests testSelection]' failed (250.194 seconds).
+Test Case '-[RosaceGestes.ParcoursTests testTexteAgrandiPendantLaSaisie]' passed (70.536 seconds).
+Test Case '-[RosaceGestes.ParcoursTests testTourner]' passed (76.116 seconds).
+Test Case '-[RosaceGestes.ParcoursTests testTousLesEcrans]' passed (265.867 seconds).
+Test Case '-[RosaceGestes.ParcoursTests testTousLesSecteurs]' passed (89.430 seconds).
+Test Case '-[RosaceGestes.ParcoursTests testTrajet]' passed (153.021 seconds).
+** TEST EXECUTE FAILED **
