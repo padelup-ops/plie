@@ -214,6 +214,7 @@ final class ParcoursTests: XCTestCase {
         sleep(1)
         app.typeText("Concert\n")
         sleep(1)
+        if !wide { XCTAssertFalse(app.buttons["Choisir le mois"].exists, "la page couverte par le détail ne doit plus être lue") }
         touch(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Début, ")).element(boundBy: 0), "le jour du début")
         sleep(1)
         picture("rdv-1-jour")
@@ -513,6 +514,7 @@ final class ParcoursTests: XCTestCase {
         sleep(1)
         touch(app.buttons["Dates"].firstMatch, "Dates")
         sleep(1)
+        XCTAssertFalse(app.buttons["Choisir le mois"].exists, "la page derrière une fenêtre ne doit plus être lue")
         for key in ["0", "1", "1", "2"] { app.buttons[key].firstMatch.tap() }
         picture("pave-dates-1")
         touch(app.buttons["Voir ce jour"], "Voir ce jour")

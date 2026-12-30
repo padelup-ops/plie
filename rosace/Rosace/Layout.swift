@@ -106,7 +106,8 @@ struct Pages: View {
         let left = wide ? (usable * 0.606).rounded() : screen.size.width
         let right = wide ? max(0, usable - left - 1) : screen.size.width
         ZStack(alignment: .topLeading) {
-            ScreenHost().frame(width: left)
+            // Écran étroit : le détail couvre la page. VoiceOver ne doit plus rien y trouver.
+            ScreenHost().frame(width: left).accessibilityHidden(!wide && ui.draft != nil)
             if wide {
                 Aside(left: left, right: right).transition(.identity)
             }
@@ -125,6 +126,8 @@ struct Pages: View {
         }
         .animation(.easeOut(duration: 0.22), value: ui.draft != nil)
         .transaction(value: wide) { $0.animation = nil }      // plier n'est pas une animation de l'appli : tout de suite en place
+        // De même pour tout ce qui est derrière une fenêtre, une image en grand ou la rosace.
+        .accessibilityHidden(ui.popup != nil || ui.viewer != nil || ui.wheel)
     }
 }
 
@@ -258,7 +261,7 @@ struct Overlays: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            PopupLayer()
+            PopupLayer().accessibilityHidden(ui.viewer != nil)
             if let viewer = ui.viewer {
                 ImageViewer(viewer: viewer)
                     .environment(\.padLayer, 26)

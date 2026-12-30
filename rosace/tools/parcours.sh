@@ -138,7 +138,10 @@ for POSE in $POSES; do
   watch_stuck "$POSE" & STUCK=$!
   FOLLOW=""
   if [ -n "${GH_PUSH_TOKEN:-}" ]; then follow "$POSE" & FOLLOW=$!; fi
+  # Un essai raté est refait une fois : sur un Mac surchargé, l'outil d'Apple qui lit l'écran se bloque parfois alors que l'appli
+  # attend (relevé dans tour-*-fige-*.txt). Un vrai défaut échoue deux fois ; les deux résultats restent dans le compte rendu.
   xcodebuild test-without-building -xctestrun "$RUN" -destination "id=$ID" -parallel-testing-enabled NO \
+    -retry-tests-on-failure -test-iterations 2 \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 900 \
     "${TESTS[@]}" > "$RUNNER_TEMP/tour-$POSE.log" 2>&1 || true
   [ -n "$FOLLOW" ] && kill "$FOLLOW" 2>/dev/null
