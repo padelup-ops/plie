@@ -118,20 +118,23 @@ struct ActionPill: View {
     let icon: String
     let text: String
     var color: Color = Theme.purple
+    /// L'icône seule, quand le nom ne tient pas.
+    var bare = false
     let action: () -> Void
 
     var body: some View {
         Tap(action) {
             HStack(spacing: 5) {
                 Image(systemName: icon).font(.system(size: 12, weight: .semibold))
-                Text(text).font(Theme.font(12, .semibold)).lineLimit(1)
+                if !bare { Text(text).font(Theme.font(12, .semibold)).lineLimit(1) }
             }
             .foregroundStyle(color)
-            .padding(.horizontal, 10)
-            .frame(height: 29)
+            .padding(.horizontal, bare ? 0 : 10)
+            .frame(width: bare ? 38 : nil, height: 29)
             .background(Capsule().fill(color.opacity(0.13)))
             .overlay(Capsule().strokeBorder(color.opacity(0.28), lineWidth: 1))
         }
+        .accessibilityLabel(text)
     }
 }
 
@@ -143,15 +146,10 @@ struct RowActions: View {
     var body: some View {
         HStack(spacing: 8) {
             if item.place != nil || !item.link.isEmpty {
-                VStack(alignment: .trailing, spacing: 5) {
-                    if item.place != nil {
-                        ActionPill(icon: ItemText.travelIcon(item.travel?.mode ?? .transit), text: L("Itinéraire")) {
-                            External.route(item)
-                        }
-                    }
-                    if !item.link.isEmpty {
-                        ActionPill(icon: "link", text: L("Lien"), color: Theme.ink2) { External.link(item.link) }
-                    }
+                // Dans une colonne étroite (la journée du grand écran), les icônes seules plutôt que des noms coupés.
+                ViewThatFits(in: .horizontal) {
+                    pills(bare: false)
+                    pills(bare: true)
                 }
             }
             if let first = item.images.first {
@@ -159,6 +157,19 @@ struct RowActions: View {
                     Thumb(name: first, count: item.images.count)
                 }
                 .accessibilityLabel(L("Voir les images"))
+            }
+        }
+    }
+
+    private func pills(bare: Bool) -> some View {
+        VStack(alignment: .trailing, spacing: 5) {
+            if item.place != nil {
+                ActionPill(icon: ItemText.travelIcon(item.travel?.mode ?? .transit), text: L("Itinéraire"), bare: bare) {
+                    External.route(item)
+                }
+            }
+            if !item.link.isEmpty {
+                ActionPill(icon: "link", text: L("Lien"), color: Theme.ink2, bare: bare) { External.link(item.link) }
             }
         }
     }
@@ -170,7 +181,12 @@ struct TravelLine: View {
     var body: some View {
         HStack(spacing: 5) {
             Image(systemName: ItemText.travelIcon(travel.mode)).font(.system(size: 12, weight: .semibold))
-            Text(ItemText.travel(travel)).font(Theme.font(13)).lineLimit(1).minimumScaleFactor(0.8)
+            ViewThatFits(in: .horizontal) {
+                Text(ItemText.travel(travel)).lineLimit(1)
+                Text(Fmt.looseTime(travel.depart) + " → " + Fmt.looseTime(travel.arrive)).lineLimit(1).minimumScaleFactor(0.8)
+                    .accessibilityLabel(ItemText.travel(travel))
+            }
+            .font(Theme.font(13))
         }
         .foregroundStyle(Theme.purple)
     }
