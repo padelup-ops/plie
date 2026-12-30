@@ -169,8 +169,8 @@ struct EditorView: View {
     }
 
     /// Un champ : le doigt y met le curseur, le pointeur du pavé virtuel aussi.
-    private func field<Content: View>(_ target: Field, _ content: Content) -> some View {
-        content.focused($focus, equals: target).padTarget(tap: { focus = target })
+    private func field<Content: View>(_ target: Field, _ label: String, _ content: Content) -> some View {
+        content.focused($focus, equals: target).accessibilityLabel(label).padTarget(tap: { focus = target })
     }
 
     // MARK: Barre du haut
@@ -337,7 +337,7 @@ struct EditorView: View {
                 }
             }
             HStack(spacing: 8) {
-                field(.tag, TextField(L("Nouveau tag"), text: $newTag)
+                field(.tag, L("Nouveau tag"), TextField(L("Nouveau tag"), text: $newTag)
                     .font(Theme.font(14))
                     .submitLabel(.done)
                     .onSubmit { addTag() })
@@ -378,7 +378,7 @@ struct EditorView: View {
                 .frame(width: 36, height: 36)
             }
             .accessibilityLabel(L("Choisir un emoji"))
-            field(.title, TextField(L("Titre"), text: $item.title, axis: .vertical)
+            field(.title, L("Titre"), TextField(L("Titre"), text: $item.title, axis: .vertical)
                 .font(Theme.font(17, .semibold))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(1...3)
@@ -445,7 +445,7 @@ struct EditorView: View {
             Image(systemName: "mappin.circle.fill")
                 .font(.system(size: 20))
                 .foregroundStyle(item.place == nil ? Theme.ink3 : Theme.accent)
-            field(.place, TextField(L("Lieu"), text: placeName)
+            field(.place, L("Lieu"), TextField(L("Lieu"), text: placeName)
                 .font(Theme.font(15.5))
                 .foregroundStyle(Theme.ink)
                 .submitLabel(.search)
@@ -838,7 +838,7 @@ struct EditorView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "plus").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.ink3)
                         .frame(width: 30)
-                    field(.line, TextField(L("Ajouter un objet"), text: $newLine)
+                    field(.line, L("Ajouter un objet"), TextField(L("Ajouter un objet"), text: $newLine)
                         .font(Theme.font(15))
                         .submitLabel(.done)
                         .onSubmit { addLine(keepFocus: true) })
@@ -874,7 +874,7 @@ struct EditorView: View {
     private var amountSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             sectionLabel(L("Montant ou référence"), icon: "creditcard")
-            field(.amount, TextField(L("29,99 € par mois, contrat n° 1234…"), text: $item.amount)
+            field(.amount, L("Montant ou référence"), TextField(L("29,99 € par mois, contrat n° 1234…"), text: $item.amount)
                 .font(Theme.font(15))
                 .submitLabel(.done))
                 .padding(.horizontal, 14)
@@ -889,7 +889,7 @@ struct EditorView: View {
         VStack(alignment: .leading, spacing: 8) {
             sectionLabel(L("Lien"), icon: "link")
             HStack(spacing: 8) {
-                field(.link, TextField(L("Site de réservation, billet en ligne…"), text: $item.link)
+                field(.link, L("Lien"), TextField(L("Site de réservation, billet en ligne…"), text: $item.link)
                     .font(Theme.font(15))
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
@@ -961,7 +961,7 @@ struct EditorView: View {
     private var noteSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             sectionLabel(item.kind == .memo ? L("Texte") : L("Notes"), icon: "text.alignleft")
-            field(.note, TextField(L("Code d’accès, numéro de réservation, à ne pas oublier…"), text: $item.note, axis: .vertical)
+            field(.note, item.kind == .memo ? L("Texte") : L("Notes"), TextField(L("Code d’accès, numéro de réservation, à ne pas oublier…"), text: $item.note, axis: .vertical)
                 .font(Theme.font(15))
                 .lineLimit(item.kind == .memo ? 6...30 : 3...14))
                 .padding(14)

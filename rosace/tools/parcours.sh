@@ -19,6 +19,24 @@ gather() {
   done
 }
 
+# Prend les images que les essais demandent (un fichier .want par image). Le Duo a deux écrans : on photographie celui qui est allumé.
+photograph() {
+  local ID=$1 D=$2 O=$3 W N
+  while :; do
+    for W in "$OUT"/*.want; do
+      [ -f "$W" ] || continue
+      N="$OUT/$(basename "$W" .want).png"
+      if [ -z "$D" ]; then xcrun simctl io "$ID" screenshot "$N" > /dev/null 2>&1
+      else
+        xcrun simctl io "$ID" screenshot --display="$D" --mask=black "$N" > /dev/null 2>&1
+        if [ ! -f "$N" ] || [ "$(wc -c < "$N")" -lt 30000 ]; then xcrun simctl io "$ID" screenshot --display="$O" --mask=black "$N" > /dev/null 2>&1; fi
+      fi
+      rm -f "$W"
+    done
+    sleep 0.2
+  done
+}
+
 # Pendant le tour : publie toutes les deux minutes ce qui est déjà fait (branche ci-rosace-shots), pour suivre de loin.
 follow() {
   local POSE=$1 BOX="$RUNNER_TEMP/direct"
@@ -64,19 +82,23 @@ for POSE in $POSES; do
   ID=$(cat "$RUNNER_TEMP/$KIND.id")
   xcrun simctl boot "$ID" 2>/dev/null || true
   xcrun simctl bootstatus "$ID" -b > /dev/null || true
+  D=""; O=""
   if [ "$KIND" = duo ]; then
-    WANT=open; [ "$POSE" = duo-ferme ] && WANT=close
+    WANT=open; D=primary-1; O=primary
+    [ "$POSE" = duo-ferme ] && { WANT=close; D=primary; O=primary-1; }
     DUO_HINGE_DEVICE=$ID "$RUNNER_TEMP/hinge/scripts/duo-hinge" "$WANT" 2>&1 | tail -3
     sleep 5
   fi
   rm -rf "$OUT"; mkdir -p "$OUT"
   echo "=== $POSE $(date -u +%H:%M:%S)"
+  photograph "$ID" "$D" "$O" & PHOTO=$!
   FOLLOW=""
   if [ -n "${GH_PUSH_TOKEN:-}" ]; then follow "$POSE" & FOLLOW=$!; fi
   xcodebuild test-without-building -xctestrun "$RUN" -destination "id=$ID" -parallel-testing-enabled NO \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 420 \
     "${TESTS[@]}" > "$RUNNER_TEMP/tour-$POSE.log" 2>&1 || true
   [ -n "$FOLLOW" ] && kill "$FOLLOW" 2>/dev/null
+  kill "$PHOTO" 2>/dev/null
   gather "$POSE"
   # Si l'appli a planté pendant le tour, le rapport dit où.
   REPORT=$(find "$HOME/Library/Logs/DiagnosticReports" -name "Rosace-*.ips" -newer "$RUNNER_TEMP/tour-build.log" 2>/dev/null | head -1)

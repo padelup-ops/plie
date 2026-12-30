@@ -35,10 +35,30 @@ final class ParcoursTests: XCTestCase {
         else { kind = "iphone" }
     }
 
+    /// L'image est prise de l'extérieur par tools/parcours.sh (l'écran intérieur du Duo sort noir depuis un essai) : on dépose
+    /// une demande, et l'on attend qu'elle soit servie.
     private func picture(_ name: String) {
         let folder = URL(fileURLWithPath: "/tmp/rosace-gestes")
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try? app.screenshot().pngRepresentation.write(to: folder.appendingPathComponent("tour-" + kind + "-" + name + ".png"))
+        let wish = folder.appendingPathComponent("tour-" + kind + "-" + name + ".want")
+        try? Data().write(to: wish)
+        for _ in 0..<80 {
+            if !FileManager.default.fileExists(atPath: wish.path) { return }
+            usleep(100_000)
+        }
+        try? FileManager.default.removeItem(at: wish)
+    }
+
+    /// Un champ de texte, par son nom.
+    private func field(_ name: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "(elementType == %lu OR elementType == %lu) AND (label BEGINSWITH %@ OR placeholderValue BEGINSWITH %@)",
+                                                             XCUIElement.ElementType.textView.rawValue, XCUIElement.ElementType.textField.rawValue, name, name)).firstMatch
+    }
+
+    /// Ce que l'écran contient, dans le journal : pour comprendre un élément introuvable.
+    private func dump(_ what: String) {
+        let lines = app.debugDescription.split(separator: "\n").filter { $0.contains("label:") || $0.contains("value:") || $0.contains("Text") }
+        for line in lines.prefix(90) { print("NOTE \(kind) \(what) | " + line.trimmingCharacters(in: .whitespaces).prefix(170)) }
     }
 
     /// Un bouton dont le nom commence par ce texte.
@@ -56,6 +76,7 @@ final class ParcoursTests: XCTestCase {
         guard element.waitForExistence(timeout: 4) else {
             XCTFail("introuvable : " + what, line: line)
             picture("absent-" + String(line))
+            dump(what)
             return false
         }
         reveal(element)
@@ -68,17 +89,16 @@ final class ParcoursTests: XCTestCase {
         return true
     }
 
-    /// Le volet du détail (à droite sur un écran large) défile jusqu'à montrer l'élément.
+    /// Fait défiler jusqu'à montrer l'élément : le volet de droite s'il s'y trouve (écran large), sinon la page.
     private func reveal(_ element: XCUIElement) {
         let window = app.windows.firstMatch.frame
         for _ in 0..<7 {
-            let frame = element.frame
-            let low = window.maxY - (keyboard ? keyboardHeight : 0) - 40
-            if element.isHittable, frame.maxY < low, frame.minY > window.minY + 40 { return }
-            let up = frame.midY > window.midY
-            let x = frame.midX > 4 ? min(window.maxX - 110, max(12, frame.midX)) : window.midX
-            let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: wide ? window.width * 0.75 : x, dy: window.height * (up ? 0.6 : 0.35)))
-            from.press(forDuration: 0.02, thenDragTo: from.withOffset(CGVector(dx: 0, dy: window.height * (up ? -0.25 : 0.25))))
+            let frame = element.frame, low = window.maxY - keyboardHeight - 40
+            if element.isHittable, frame.maxY < low { return }
+            let up = frame.midY > low * 0.5
+            let x = !wide ? window.midX : window.width * (frame.midX > window.width * 0.56 ? 0.74 : 0.3)
+            let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: low * (up ? 0.75 : 0.4)))
+            from.press(forDuration: 0.02, thenDragTo: from.withOffset(CGVector(dx: 0, dy: low * (up ? -0.35 : 0.35))))
             usleep(400_000)
         }
     }
@@ -119,7 +139,7 @@ final class ParcoursTests: XCTestCase {
     func testDateDUneEcheance() {
         open("echeances")
         guard touch(app.buttons["Nouvelle échéance"], "le + des échéances") else { return }
-        let title = app.textViews["Titre"].exists ? app.textViews["Titre"] : app.textFields["Titre"]
+        let title = field("Titre")
         XCTAssertTrue(title.waitForExistence(timeout: 4), "le détail doit s'ouvrir")
         sleep(1)
         picture("echeance-1-clavier")
@@ -210,14 +230,14 @@ final class ParcoursTests: XCTestCase {
         picture("rdv-8-emojis")
         touch(app.buttons["🎬"], "un emoji")
         sleep(1)
-        let line = app.textFields["Ajouter un objet"]
+        let line = field("Ajouter un objet")
         if touch(line, "Ajouter un objet") {
             app.typeText("Billets\nJumelles\n")
             sleep(1)
             XCTAssertTrue(has("Jumelles").exists)
             picture("rdv-9-a-emporter")
         }
-        let link = app.textFields.matching(NSPredicate(format: "placeholderValue BEGINSWITH %@", "Site de")).firstMatch
+        let link = field("Lien")
         if touch(link, "le lien") { app.typeText("exemple.fr/billet\n") }
         sleep(1)
         picture("rdv-10-lien")
@@ -257,14 +277,13 @@ final class ParcoursTests: XCTestCase {
         for mode in ["Voiture", "À pied", "Vélo", "Transports"] { touch(app.buttons[mode], mode) }
         sleep(1)
         picture("detail-3-trajet")
-        let note = app.textViews.matching(NSPredicate(format: "placeholderValue BEGINSWITH %@", "Code d")).firstMatch
-        let field = note.exists ? note : app.textFields.matching(NSPredicate(format: "placeholderValue BEGINSWITH %@", "Code d")).firstMatch
-        if field.exists, touch(field, "les notes") {
+        let note = field("Notes")
+        if touch(note, "les notes") {
             app.typeText("Entrée B")
             sleep(1)
             picture("detail-4-note-clavier")
             XCTAssertTrue(keyboard, "le clavier doit être là")
-            XCTAssertLessThan(field.frame.maxY, app.windows.firstMatch.frame.maxY - keyboardHeight + 4, "le champ doit rester au-dessus du clavier")
+            XCTAssertLessThan(note.frame.maxY, app.windows.firstMatch.frame.maxY - keyboardHeight + 4, "le champ doit rester au-dessus du clavier")
         }
     }
 
@@ -275,7 +294,7 @@ final class ParcoursTests: XCTestCase {
         guard touch(first, "un rendez-vous") else { return }
         XCTAssertTrue(app.buttons["Enregistrer"].waitForExistence(timeout: 4))
         sleep(1)
-        let title = app.textViews["Titre"].exists ? app.textViews["Titre"] : app.textFields["Titre"]
+        let title = field("Titre")
         guard touch(title, "le titre") else { return }
         app.typeText(" et goûter\n")
         sleep(1)
@@ -313,12 +332,12 @@ final class ParcoursTests: XCTestCase {
         guard wide else { return }
         touch(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Aquarium")).firstMatch, "un rendez-vous")
         sleep(1)
-        let title = app.textViews["Titre"].exists ? app.textViews["Titre"] : app.textFields["Titre"]
+        let title = field("Titre")
         guard touch(title, "le titre") else { return }
         app.typeText(" bis\n")
         app.buttons["Taille du texte"].tap()
         sleep(2)
-        let again = app.textViews["Titre"].exists ? app.textViews["Titre"] : app.textFields["Titre"]
+        let again = field("Titre")
         XCTAssertTrue("\(again.value ?? "")".contains("bis"), "la saisie doit survivre")
         picture("grand-texte")
         audit("grand texte")
@@ -496,7 +515,7 @@ final class ParcoursTests: XCTestCase {
         guard wide else { return }
         touch(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Aquarium")).firstMatch, "un rendez-vous")
         sleep(1)
-        let title = app.textViews["Titre"].exists ? app.textViews["Titre"] : app.textFields["Titre"]
+        let title = field("Titre")
         guard touch(title, "le titre") else { return }
         app.typeText(" ter\n")
         let before = XCUIDevice.shared.orientation
@@ -505,7 +524,7 @@ final class ParcoursTests: XCTestCase {
             sleep(3)
             measure()
             picture("tourne-" + name)
-            let again = app.textViews["Titre"].exists ? app.textViews["Titre"] : app.textFields["Titre"]
+            let again = field("Titre")
             XCTAssertTrue("\(again.value ?? "")".contains("ter"), "\(name) : la saisie doit survivre")
         }
         for name in ["accueil", "mois", "reglages"] {
