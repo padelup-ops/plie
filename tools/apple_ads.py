@@ -243,6 +243,27 @@ elif MODE == "kwtrim":
         if not changes:
             print("  aucun mot-clé à baisser")
 
+elif MODE == "kwadd":
+    # Ajoute des mots-clés exacts au groupe actif d'UNE campagne déjà active : BUDGETS="Campagne=mot 1,mot 2". L'enchère est celle du groupe.
+    # Ne touche ni au budget, ni aux dates, ni à l'état d'aucune campagne (le mode duo, lui, réactiverait aussi Foldly – Duo).
+    name, _, words = os.environ.get("BUDGETS", "").partition("=")
+    c = by_name.get(name.strip())
+    if not c or c.get("status") != "ENABLED":
+        raise SystemExit(f"ÉCHEC campagne introuvable ou en pause : {name}")
+    live = [g for g in call("GET", f"/campaigns/{c['id']}/adgroups?limit=100").get("data", []) if not g.get("deleted") and g.get("status") == "ENABLED"]
+    if len(live) != 1:
+        raise SystemExit(f"ÉCHEC il faut un seul groupe actif, il y en a {len(live)}")
+    g = live[0]; base = f"/campaigns/{c['id']}/adgroups/{g['id']}/targetingkeywords"
+    have = {k.get("text") for k in call("GET", base + "?limit=1000").get("data", []) if not k.get("deleted")}
+    todo = [w for w in dict.fromkeys(x.strip().lower() for x in words.split(",")) if w and w not in have]
+    if todo:
+        r = call("POST", base + "/bulk", [{"text": w, "matchType": "EXACT", "bidAmount": g["defaultBidAmount"]} for w in todo])
+        if isinstance(r, dict) and r.get("error"):
+            raise SystemExit("ÉCHEC ajout " + str(r)[:500])
+    for k in call("GET", base + "?limit=1000").get("data", []):
+        if not k.get("deleted"):
+            print("MOT-CLÉ", "(nouveau)" if k.get("text") in todo else "", repr(k.get("text")), k.get("matchType"), k.get("status"), (k.get("bidAmount") or {}).get("amount"))
+
 elif MODE == "kwreport":
     # Lecture seule : ce que chaque mot-clé a coûté et rapporté sur les DAYS derniers jours (BUDGETS="Campagne A;Campagne B").
     days = int(os.environ.get("DAYS", "7"))
@@ -330,7 +351,8 @@ elif MODE in ("noel", "etat", "duo"):
             # 27 déc. au soir : l'app ne s'adresse pas qu'au Duo, on ajoute les recherches de jeux rétro (même enchère, même budget).
             "keywords": ["retrofold", "retro fold", "iphone duo games", "duo games", "foldable games", "fold games",
                          "retro games", "retro console", "retro arcade", "pocket console", "handheld console", "8 bit games",
-                         "classic games", "arcade games", "snake game", "brick breaker", "retro spiele"]}]
+                         "classic games", "arcade games", "snake game", "brick breaker", "retro spiele",
+                         "switch", "nintendo switch"]}]
     if MODE == "duo":
         START, END = "2026-12-27T02:00:00.000", "2027-01-03T02:00:00.000"   # UTC
     ok = True
