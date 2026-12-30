@@ -132,8 +132,15 @@ for POSE in $POSES; do
     DUO_HINGE_DEVICE=$ID "$RUNNER_TEMP/hinge/scripts/duo-hinge" "$WANT" 2>&1 | tail -3
     sleep 5
   fi
+  # Le simulateur qui vient de démarrer déborde le Mac pendant plusieurs minutes, et l'outil d'Apple s'y bloque : on attend
+  # que ça se calme, sept minutes au plus.
+  for _ in $(seq 1 28); do
+    CHARGE=$(sysctl -n vm.loadavg | awk '{print int($2)}')
+    [ "${CHARGE:-0}" -lt 60 ] && break
+    sleep 15
+  done
   rm -rf "$OUT"; mkdir -p "$OUT"
-  echo "=== $POSE $(date -u +%H:%M:%S)"
+  echo "=== $POSE $(date -u +%H:%M:%S) (charge $CHARGE)"
   photograph "$ID" "$D" "$O" & PHOTO=$!
   watch_stuck "$POSE" & STUCK=$!
   FOLLOW=""
