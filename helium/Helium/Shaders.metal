@@ -169,7 +169,8 @@ static float4 flatPill(float2 q, float3 o, float kind) {
 // ---------------------------------------------------------------- le sachet
 // B : cadre du corps (x, y, largeur, hauteur) ; pocket : la poche du bas (0 à 1) ; cols, gap : les petits sachets.
 
-static float bag(float2 p, float4 B, float pocket, float cols, float gap, float r) {
+// pull : de combien le doigt étire la poche.
+static float bag(float2 p, float4 B, float pocket, float cols, float gap, float r, float2 pull) {
     float d;
     if (cols < 1.5) {
         d = box2(p - B.xy - B.zw * 0.5, B.zw * 0.5, r);
@@ -187,7 +188,12 @@ static float bag(float2 p, float4 B, float pocket, float cols, float gap, float 
     if (pocket > 0.001) {
         float R = B.z * 0.240 * (0.3 + 0.7 * pocket);
         float2 c = float2(B.x + B.z * 0.5, B.y + B.w - R + R * 1.07 * pocket);
-        d = smin2(d, length(p - c) - R, 44.0 * pocket + 1.0);
+        c.y += min(pull.y, 0.0) * 0.6;
+        // Tirée, elle s'allonge et s'affine un peu.
+        float2 v = p - c;
+        float m = dot(pull, pull);
+        float along = m > 0.01 ? clamp(dot(v, pull) / m, 0.0, 1.0) : 0.0;
+        d = smin2(d, length(v - pull * along) - R * (1.0 - 0.0011 * sqrt(m) * along), 44.0 * pocket + 1.0);
     }
     return d;
 }
@@ -208,22 +214,22 @@ static float2 studio(float2 s) {
 }
 
 // Tout le sachet. mode 0 : plastique et pilules ; 1 : seulement les reflets, à poser par-dessus les billes.
-// tear : l'ouverture (0 à 1) au point T ; press : l'appui du doigt.
-static float4 pouchColor(float2 p, float px, float4 B, float4 shape, float4 T, float mode, float seal, float time DATA TEX) {
+// T : le trou du film (x, y, ouverture de 0 à 1, rayon) ; pull : l'étirement de la poche (x, y) et la secousse quand le film cède.
+static float4 pouchColor(float2 p, float px, float4 B, float4 shape, float4 T, float4 pull, float mode, float seal, float time DATA TEX) {
     float pocket = shape.x;
     float cols = shape.y;
     float gap = shape.z;
     float corner = shape.w;
-    float d = bag(p, B, pocket, cols, gap, corner);
+    float d = bag(p, B, pocket, cols, gap, corner, pull.xy);
     float e = 0.75;
-    float2 g = float2(bag(p + float2(e, 0.0), B, pocket, cols, gap, corner) - bag(p - float2(e, 0.0), B, pocket, cols, gap, corner),
-                      bag(p + float2(0.0, e), B, pocket, cols, gap, corner) - bag(p - float2(0.0, e), B, pocket, cols, gap, corner)) / (2.0 * e);
+    float2 g = float2(bag(p + float2(e, 0.0), B, pocket, cols, gap, corner, pull.xy) - bag(p - float2(e, 0.0), B, pocket, cols, gap, corner, pull.xy),
+                      bag(p + float2(0.0, e), B, pocket, cols, gap, corner, pull.xy) - bag(p - float2(0.0, e), B, pocket, cols, gap, corner, pull.xy)) / (2.0 * e);
     float small = mix(0.62, 1.0, seal);
 
     // Ombre portée du sachet sur la page.
     if (d > 0.0) {
         float2 off = p - float2(0.0, 9.0 * small);
-        float ds = bag(off, B, pocket, cols, gap, corner);
+        float ds = bag(off, B, pocket, cols, gap, corner, pull.xy);
         float sh = 0.075 * exp(-max(ds, 0.0) / (11.0 * small)) * S(-2.0, 3.0, d + 1.0);
         float edge = S(px, 0.0, d) * 0.10;
         float a = max(sh, edge);
@@ -244,6 +250,7 @@ static float4 pouchColor(float2 p, float px, float4 B, float4 shape, float4 T, f
     float shadow = 0.0;
     float tight = 0.0;
     float2 push = float2(0.0, 0.0);
+    float2 pucker = float2(0.0, 0.0);
     float total = 0.0;
     float top = -1.0;
     int n = count / 16;
@@ -274,6 +281,14 @@ static float4 pouchColor(float2 p, float px, float4 B, float4 shape, float4 T, f
         push += og * steep * wrap * weight;
         total += weight;
         tight = max(tight, wrap * S(30.0, 2.0, o.x));
+        // Sous le doigt, le film se tend : des plis serrés, en rayons autour de la pilule.
+        float tense = D[k + 15];
+        if (tense > 0.002) {
+            float2 foot = q - o.yz * o.x;
+            float ridge = (noise2(foot / 5.2 + float2(31.0, 11.0)) - 0.5) * 1.7 + (noise2(foot / 2.7 + float2(7.0, 23.0)) - 0.5) * 0.8;
+            float near = o.x < 0.0 ? S(-R * 0.34, -R * 0.04, o.x) : exp(-o.x / (R * 0.30));
+            pucker += float2(-og.y, og.x) * ridge * near * tense * 2.3;
+        }
         // Ombre de contact et reflet coloré sur le fond.
         float3 osh = outline(q - float2(3.0 * ca + 5.0 * sa, -3.0 * sa + 5.0 * ca) * 0.8, kind, L, R);
         shadow = max(shadow, 0.20 * exp(-max(osh.x, 0.0) / 7.0));
@@ -326,6 +341,16 @@ static float4 pouchColor(float2 p, float px, float4 B, float4 shape, float4 T, f
     // Tendu entre deux pilules, il fait quelques plis fins.
     slope += (fi.xy - 0.5) * 0.34 * tight * S(0.0, 5.0, inner);
 
+    slope += pucker * S(0.0, 5.0, inner);
+    // Quand il cède, des rayons partent du trou.
+    if (pull.z > 0.002) {
+        float2 v = p - T.xy;
+        float l = max(length(v), 0.001);
+        float2 u = v / l;
+        float ray = noise2(u * 13.0 + float2(40.0, 40.0)) - 0.5;
+        slope += float2(-u.y, u.x) * ray * 2.6 * pull.z * S(T.w * 0.7, T.w * 1.05, l) * S(T.w * 3.6, T.w * 1.1, l) * S(0.0, 5.0, inner);
+    }
+
     // La fermeture à glissière : deux nervures en haut.
     float zip = seal * S(0.0, 14.0, inner);
     float y1 = p.y - (B.y + 41.0);
@@ -369,18 +394,26 @@ static float4 pouchColor(float2 p, float px, float4 B, float4 shape, float4 T, f
     col = mix(col, float3(0.83, 0.83, 0.835), S(1.0, 0.1, abs(D0 - rim)) * 0.62);
     col = mix(col, float3(1.0, 1.0, 1.0), S(1.0, 0.2, abs(D0 - rim + 1.4)) * 0.75);
 
-    // La déchirure : un trou en étoile, au bord blanc.
+    // La déchirure : un trou en étoile, aux lambeaux blancs.
     float hole = 0.0;
     if (T.z > 0.001) {
         float2 v = p - T.xy;
+        float l = max(length(v), 0.001);
         float an = atan2(v.y, v.x);
-        float teeth = abs(fract(an * 13.0 / 6.2831853) - 0.5) * 2.0;
-        float jag = 1.0 + 0.17 * (teeth - 0.5) + 0.16 * (noise2(float2(an * 3.0 + 9.0, 2.0)) - 0.5);
-        float r = length(v) / (T.w * T.z * jag);
-        hole = S(1.0, 0.985, r);
-        float lipW = S(0.10, 0.0, abs(r - 1.02)) * S(0.0, 0.10, T.z);
-        col = mix(col, float3(1.0, 1.0, 1.0), lipW * 0.95);
-        if (mode < 0.5) col = mix(col, mix(under * (cover > 0.5 ? 1.0 : 0.965), under, cover), hole);
+        float2 u = v / l;
+        float teeth = abs(fract(an * 15.0 / 6.2831853 + 0.7 * noise2(u * 2.2 + float2(5.0, 9.0))) - 0.5) * 2.0;
+        teeth = teeth * teeth * (3.0 - 2.0 * teeth);
+        float jag = 1.0 + 0.22 * (teeth - 0.5) * (0.45 + 1.1 * noise2(u * 5.0 + float2(3.0, 1.0))) + 0.20 * (noise2(u * 2.6 + float2(9.0, 2.0)) - 0.5);
+        float r = l / (T.w * T.z * jag);
+        float thin = 1.0 / max(T.w * T.z, 4.0);
+        hole = S(1.0 + 0.6 * thin, 1.0 - 0.6 * thin, r);
+        float show = S(0.0, 0.10, T.z);
+        // Le bord du film : une ombre fine, puis un liseré clair.
+        col = mix(col, float3(1.0, 1.0, 1.0), S(6.5 * thin, 1.0 * thin, abs(r - 1.0 - 3.2 * thin)) * 0.72 * show);
+        if (mode < 0.5) col = mix(col, mix(float3(0.988, 0.988, 0.989), under, cover), hole);
+        col = mix(col, float3(0.70, 0.70, 0.71), S(1.7 * thin, 0.3 * thin, abs(r - 1.0)) * 0.55 * show * (mode < 0.5 ? 1.0 : 0.0));
+        // Le contour de la poche reste, à peine visible.
+        col = mix(col, float3(0.80, 0.80, 0.805), S(1.1, 0.2, abs(D0 - 0.5)) * 0.35 * hole);
     }
 
     float alpha = S(0.0, -px, d);
@@ -498,9 +531,9 @@ static float4 pillColor(float2 p, float px, float3 X, float3 Y, float3 Z, float4
 }
 //CORE-END
 
-[[ stitchable ]] half4 pouch(float2 position, half4 color, float px, float4 frame, float4 shape, float4 tear, float mode, float seal,
+[[ stitchable ]] half4 pouch(float2 position, half4 color, float px, float4 frame, float4 shape, float4 tear, float4 pull, float mode, float seal,
                              device const float *D, int count, texture2d<half> folds) {
-    return half4(pouchColor(position, px, frame, shape, tear, mode, seal, 0.0, D, count, folds));
+    return half4(pouchColor(position, px, frame, shape, tear, pull, mode, seal, 0.0, D, count, folds));
 }
 
 [[ stitchable ]] half4 pill(float2 position, half4 color, float2 center, float px, float3 X, float3 Y, float3 Z, float4 shape, float3 c1, float3 c2) {

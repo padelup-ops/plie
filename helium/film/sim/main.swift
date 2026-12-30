@@ -86,13 +86,13 @@ while Double(n) / FPS <= END {
     }
     var f: [String: Any] = [
         "f": [r(p.frame.minX), r(p.frame.minY), r(p.frame.width), r(p.frame.height)], "k": [r(p.pocket, 1000), p.columns, r(p.gap), r(p.corner)],
-        "e": r(p.seal, 1000), "o": r(p.open, 1000), "t": [r(p.tear.x), r(p.tear.y), r(p.tearAmount, 1000), r(p.tearRadius)],
+        "e": r(p.seal, 1000), "o": r(p.open, 1000), "t": [r(p.tear.x), r(p.tear.y), r(p.tearAmount, 1000), r(p.tearRadius)], "q": [r(p.pull.x), r(p.pull.y), r(p.shock, 1000), 0],
         "p": p.pills.map { r(Double($0), 1000) },
-        "s": p.sprites.map { s -> [String: Any] in
+        "s": (p.sprites + stage.front.sprites).map { s -> [String: Any] in
             ["id": s.id, "k": s.shape.kind, "h": r(s.radius * s.shape.half / s.shape.radius), "r": r(s.radius), "x": r(s.pos.x), "y": r(s.pos.y),
              "c": [s.c1.rgb.0, s.c1.rgb.1, s.c1.rgb.2, s.c2.rgb.0, s.c2.rgb.1, s.c2.rgb.2], "X": list(s.axes.x), "Y": list(s.axes.y), "Z": list(s.axes.z), "o": r(s.open, 1000), "a": r(s.alpha, 1000)]
         }]
-    if let b = stage.badge { f["b"] = [b.tint.rgb.0, b.tint.rgb.1, b.tint.rgb.2, r(b.scale, 1000), r(b.alpha, 1000), r(b.text, 1000)] }
+    if let b = stage.landing?.coin { f["b"] = [b.tint.rgb.0, b.tint.rgb.1, b.tint.rgb.2, r(b.scale, 1000), r(b.alpha, 1000), r(b.text, 1000)] }
     if stage.detail != nil {
         f["g"] = stage.beads.beads.flatMap { b -> [Double] in b.state == 1 || b.state == 2 ? [Double(b.column), r(b.pos.x, 10), r(b.pos.y, 10)] : [] }
         f["n"] = stage.beads.columns.indices.map { r(stage.beads.percent($0), 1) }

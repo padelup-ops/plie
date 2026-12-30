@@ -1,15 +1,15 @@
 # Ce que fait le flux « Helium - captures » à chaque envoi sur une branche claude/**.
 # devices : iphone, duo, ipad (séparés par un espace), ou aucun pour ne faire que compiler (le plus rapide).
 # langs : les langues des captures. iphone : les écrans capturés (voir pose() dans HeliumApp.swift) ; +en à la fin d'un
-# écran : capturé seulement en anglais. vol@48 : l'image figée 0,48 s après le geste. closed / open : les écrans capturés
+# écran : capturé seulement en anglais. vol@48 : l'image figée 0,48 s après la prise ; tirer@70 : 0,70 s après le début du geste. closed / open : les écrans capturés
 # iPhone Duo fermé, puis ouvert ; ipad : sur l'iPad 13 pouces ; fold : ceux où l'on plie puis déplie le Duo.
 # film : les langues où l'on filme les écrans de `films`, qui se déroulent seuls (vide : aucun film).
 devices=ipad duo iphone
 langs=fr
-closed=detail-gelule ouverture@95 ouverture@95+en
-open=report
-ipad=accueil ouverture@95 ouverture@95+en detail
-iphone=detail ouverture@160 ouverture@95
-fold=detail-gelule
+closed=tirer@70 vol@150
+open=accueil
+ipad=tirer@70 vol@48 vol@48+en
+iphone=tirer@70 rompre@95 vol@15 vol@48 vol@48+en vol@148 vol@200
+fold=
 film=
 films=film

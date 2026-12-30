@@ -57,3 +57,65 @@ extension PillView {
         self.init(shape: t.shape, tint: t.tint, tint2: t.tint2, radius: r, axes: axes ?? Axes(0, 0, t.shape == .drop ? 0.25 : long ? -0.42 : 0.42))
     }
 }
+
+/// Une pilule hors du sachet, avec la lueur qu'elle laisse sur la page.
+struct FloatingPill: View {
+    var sprite: Sprite
+
+    var body: some View {
+        let p = sprite
+        PillView(shape: p.shape, tint: p.c1, tint2: p.c2, radius: p.radius, axes: p.axes, open: p.open)
+            .background {
+                Circle()
+                    .fill(RadialGradient(colors: [p.c1.color.opacity(0.20), p.c1.color.opacity(0)], center: .center, startRadius: 0, endRadius: p.radius * 1.7))
+                    .frame(width: p.radius * 3.4, height: p.radius * 3.4)
+                    .offset(y: p.radius * 0.34)
+            }
+            .opacity(p.alpha)
+            .position(p.pos)
+    }
+}
+
+/// Les miettes de pilule et les bouts de film. `centered` : les positions partent du milieu de la vue.
+struct Splinters: View {
+    var bits: [Bit]
+    var centered: Bool
+
+    var body: some View {
+        Canvas { context, size in
+            if centered { context.translateBy(x: size.width / 2, y: size.height / 2) }
+            for b in bits {
+                var c = context
+                c.opacity = b.alpha
+                c.translateBy(x: b.x, y: b.y)
+                c.rotate(by: .radians(b.angle))
+                let shape = Self.outline(b)
+                if b.film {
+                    c.fill(shape, with: .color(.white.opacity(0.92)))
+                    c.stroke(shape, with: .color(Color(white: 0.72).opacity(0.7)), lineWidth: 0.6)
+                } else {
+                    c.fill(shape, with: .color(b.tint.color))
+                    // Le dessous est dans l'ombre, comme sur la pilule.
+                    c.rotate(by: .radians(-b.angle))
+                    c.fill(shape.applying(CGAffineTransform(rotationAngle: b.angle)),
+                           with: .linearGradient(Gradient(colors: [.white.opacity(0.22), .clear, .black.opacity(0.20)]), startPoint: CGPoint(x: 0, y: -b.size), endPoint: CGPoint(x: 0, y: b.size)))
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    /// Un caillou irrégulier ; un bout de film est plus long que large.
+    private static func outline(_ b: Bit) -> Path {
+        let n = b.film ? 5 : 7
+        var path = Path()
+        for i in 0..<n {
+            let a = 2 * .pi * Double(i) / Double(n), r = b.size * (0.68 + 0.5 * Bit.chance(b.seed, 20 + i))
+            let q = CGPoint(x: cos(a) * r * (b.film ? 1.5 : 1), y: sin(a) * r * (b.film ? 0.55 : 0.86))
+            if i == 0 { path.move(to: q) } else { path.addLine(to: q) }
+        }
+        path.closeSubpath()
+        return path
+    }
+}

@@ -114,6 +114,13 @@ enum Launch {
         later(2) { stage.budget = hundredths / 100; action() }
     }
 
+    /// Un doigt qui tire la pilule de la poche de `far` points en trois quarts de seconde.
+    private static func pull(_ far: Double) {
+        let c = stage.world.pocket, start = CGPoint(x: c.x, y: c.y)
+        stage.touchChanged(start, start: start)
+        for i in 1...45 { later(Double(i) / 60) { stage.touchChanged(CGPoint(x: c.x + 8 * Double(i) / 45, y: c.y + far * Double(i) / 45), start: start) } }
+    }
+
     /// Les écrans des captures. `vol@45` : la pilule prise, figée 0,45 s plus tard.
     private static func pose(_ name: String) {
         let parts = name.split(separator: "@").map(String.init)
@@ -123,6 +130,8 @@ enum Launch {
         case "accueil-neuf": store.update { $0.tookOnce = false }
         case "detail": later(1.5) { open(0) }
         case "percer": freeze(at) { let c = stage.world.pocket; stage.touchChanged(CGPoint(x: c.x, y: c.y), start: CGPoint(x: c.x, y: c.y)) }
+        case "tirer", "rompre": freeze(at) { pull(66) }
+        case "retenir": freeze(at) { pull(40) }
         case "vol": freeze(at) { if let d = stage.next { stage.pop(d.id) } }
         case "ouverture": freeze(at) { open(0) }
         case "sachets": takeFirst(6); freeze(at) { stage.go(to: Day.add(Day.today, 1)) }

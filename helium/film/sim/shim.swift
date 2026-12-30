@@ -23,6 +23,8 @@ enum Feel {
     static var log: [(String, Double)] = []
     static func press(_ s: Double) { log.append(("press", time)) }
     static func pop() { log.append(("pop", time)) }
+    static func strain(_ s: Double) { log.append(("craque", time)) }
+    static func shatter() { log.append(("casse", time)) }
     static func land() { log.append(("land", time)) }
     static func pour() { log.append(("pour", time)) }
 }

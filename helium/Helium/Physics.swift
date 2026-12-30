@@ -81,6 +81,8 @@ final class PillWorld {
     var left = 0.0, top = 0.0, right = 0.0, bottom = 0.0
     /// Le centre de la poche.
     var pocket = Vec.zero
+    /// De combien le doigt étire la poche.
+    var pull = Vec.zero
     var gravity = Vec(0, 1500)
     /// Le doigt qui pousse, ou rien.
     var finger: Vec?
@@ -117,9 +119,9 @@ final class PillWorld {
             bodies[i].old = bodies[i].pos
             bodies[i].oldAngle = bodies[i].angle
             if bodies[i].pocket {
-                // Tirée vers la poche par un ressort.
-                let to = pocket - bodies[i].pos
-                bodies[i].vel += (to * 260 - bodies[i].vel * 26) * h
+                // Tirée vers la poche par un ressort, bien plus raide quand on tire dessus.
+                let to = pocket + pull - bodies[i].pos, held = pull.length > 0.5
+                bodies[i].vel += (to * (held ? 1900 : 260) - bodies[i].vel * (held ? 78 : 26)) * h
                 var goal = bodies[i].shape.pocketAngle * .pi / 180
                 let turn = bodies[i].shape.half > 0 || bodies[i].shape == .round ? Double.pi : 2 * Double.pi
                 goal += ((bodies[i].angle - goal) / turn).rounded() * turn
@@ -140,6 +142,8 @@ final class PillWorld {
             var v = (bodies[i].pos - bodies[i].old) * (1 / h) * k
             let s = v.length
             if s > 2200 { v = v * (2200 / s) }
+            // Écartée par celle qui descend dans la poche, une pilule fait un petit saut, sans traverser le sachet.
+            if !bodies[i].pocket { v = Vec(clamp(v.x, -700, 700), max(v.y, -330)) }
             // Presque immobile : on l'arrête, sinon la pile grelotte.
             if !bodies[i].pocket && s < 14 { v = v * 0.90 }
             bodies[i].vel = v

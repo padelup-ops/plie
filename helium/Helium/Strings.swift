@@ -42,7 +42,7 @@ let ENGLISH: [String: String] = [
     // Accueil
     "Tout est pris": "All taken", "%d à prendre": "%d left today", "Dès %@": "From %@", "Rien ce jour-là": "Nothing planned", "Rien aujourd’hui": "Nothing today",
     "%@ demain, %@": "%@ tomorrow, %@", "%@ %@, %@": "%@ on %@, %@", "Aucune autre prise prévue": "Nothing else planned", "Demain": "Tomorrow",
-    "Maintenez la pilule pour la prendre": "Press and hold the pill to take it", "Prendre": "Take now",
+    "Tirez la pilule vers vous pour la prendre": "Pull the pill toward you to take it", "Prendre": "Take now",
     "Pas aujourd’hui": "Skip today", "4 heures plus tard": "4 hours later", "1 heure plus tard": "1 hour later", "30 minutes plus tard": "30 minutes later",
     "Reporter": "Later", "Annuler": "Undo", "Fermer": "Close", "La journée et la semaine": "Day and week", "Voir la composition": "See what’s inside",
     "Glissez vers le haut pour voir demain": "Swipe up to see tomorrow", "Un sachet par jour": "One pouch a day",
