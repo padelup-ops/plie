@@ -47,7 +47,7 @@ enum Parser {
             if half.hasPrefix("p"), hour < 12 { hour += 12 }
             if half.hasPrefix("a"), hour == 12 { hour = 0 }
         }
-        guard hour >= 0, hour <= 24, minute >= 0, minute < 60 else { return nil }
+        guard hour >= 0, minute >= 0, minute < 60, hour * 60 + minute <= 24 * 60 else { return nil }
         return hour * 60 + minute
     }
 
@@ -184,5 +184,71 @@ enum Parser {
         title = title.trimmingCharacters(in: CharacterSet(charactersIn: " ,;-–—、。"))
         out.title = title
         return out
+    }
+}
+
+/// Prépare un élément à partir d'une phrase lue par la saisie rapide (« dentiste demain 15h »).
+enum Draft {
+    /// Le jour dont parle la phrase. Une heure seule (« 9h ») : aujourd'hui, ou demain si elle est déjà passée.
+    static func day(_ parsed: Parsed, now: Date = Clock.now) -> Date {
+        if let day = parsed.day { return day }
+        let today = Cal.startOfDay(now)
+        guard let start = parsed.start, start <= Cal.minutes(now) else { return today }
+        return Cal.addDays(today, 1)
+    }
+
+    static func apply(_ parsed: Parsed, kind: Kind, to item: inout Item, now: Date = Clock.now) {
+        item.kind = kind
+        // Une note n'a pas de date : elle garde toute la phrase, « demain 15h » compris.
+        if kind != .memo, !parsed.title.isEmpty { item.title = parsed.title }
+        let day = Draft.day(parsed, now: now)
+        switch kind {
+        case .event:
+            if let start = parsed.start {
+                item.allDay = false
+                item.start = Cal.at(day, start)
+                let end = parsed.end ?? 0
+                item.end = Cal.at(day, end > start ? end : start + 60)
+            } else if parsed.day != nil {
+                item.allDay = true
+                item.start = day
+                item.end = nil
+            } else if item.start == nil {
+                let start = Cal.nextHour()
+                item.allDay = false
+                item.start = start
+                item.end = Cal.addMinutes(start, 60)
+            }
+        case .todo:
+            if let start = parsed.start {
+                item.allDay = false
+                item.start = Cal.at(day, start)
+            } else if parsed.day != nil {
+                item.allDay = true
+                item.start = day
+            } else if item.start == nil {
+                item.allDay = true
+                item.start = Cal.today
+            }
+            item.end = nil
+        case .memo:
+            item.start = nil
+            item.end = nil
+        case .deadline:
+            item.allDay = true
+            item.start = parsed.day ?? item.start ?? Cal.addDays(Cal.today, 30)
+            item.end = nil
+            if item.reminder == nil { item.reminder = 24 * 60 }
+        }
+    }
+
+    /// « lun. 4 janvier 2027 · 15:00–16:00 », ou vide si la phrase ne dit pas quand.
+    static func when(_ parsed: Parsed, now: Date = Clock.now) -> String {
+        guard parsed.day != nil || parsed.start != nil else { return "" }
+        var parts = [Fmt.day(Draft.day(parsed, now: now))]
+        if let start = parsed.start {
+            parts.append(parsed.end.map { Fmt.time(start) + "–" + Fmt.time($0) } ?? Fmt.time(start))
+        }
+        return parts.joined(separator: " · ")
     }
 }

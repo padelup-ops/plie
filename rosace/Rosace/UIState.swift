@@ -12,7 +12,7 @@ enum CalMode: String, CaseIterable {
 }
 
 enum Popup: Equatable {
-    case tagFilter, tagManager, monthPicker, datePad, birthdays
+    case tagFilter, tagManager, monthPicker, datePad, birthdays, unsaved
     case day(Date)
 }
 
@@ -32,7 +32,8 @@ final class UI {
     /// Dans la vue du mois : montrer les images plutôt que les titres.
     var monthImages = false
     var selecting = false
-    var selection: Set<UUID> = []
+    /// Les lignes choisies (Occ.pick).
+    var selection: Set<String> = []
     /// L'onglet de la page des tâches et des notes.
     var notesTab: Kind = .todo
 
@@ -41,6 +42,14 @@ final class UI {
     var draftIsNew = false
     /// Change à chaque ouverture, pour repartir d'un détail tout neuf.
     var draftToken = 0
+    /// Le jour touché, pour un élément qui se répète.
+    var draftDay: Date?
+    /// Le détail tel qu'on l'a modifié jusqu'ici. Il survit à un changement de langue ou de taille du texte.
+    @ObservationIgnored var working: Item?
+    /// Ce que l'on allait faire quand le détail avait des changements non enregistrés.
+    @ObservationIgnored private var afterLeaving: (() -> Void)?
+    /// Change pour demander au détail de s'enregistrer.
+    var saveToken = 0
     /// Écran large : le jour montré dans le volet de droite.
     var paneDay: Date?
 
@@ -70,14 +79,27 @@ final class UI {
     var inputToken = 0
     /// Change quand la langue ou la taille du texte change : tout est redessiné.
     var lookToken = 0
+    /// Change quand l'appli revient au premier plan : ce qui dépend de l'heure est recalculé.
+    var wakeToken = 0
+    @ObservationIgnored private var lastDay = Cal.today
 
     // MARK: Ouvrir, créer
 
-    func open(_ item: Item) {
-        draft = item
-        draftIsNew = false
-        draftToken += 1
-        popup = nil
+    /// `day` : le jour touché, pour un élément qui se répète.
+    func open(_ item: Item, day: Date? = nil) {
+        if draft == item, unsaved { popup = nil; return }          // déjà ouvert, et en train d'être modifié
+        present(item, day: day)
+    }
+
+    /// Montre le détail d'un élément, à la place de celui qui est ouvert.
+    func present(_ item: Item, isNew: Bool = false, day: Date? = nil) {
+        leave { [self] in
+            draft = item
+            draftIsNew = isNew
+            draftDay = day
+            draftToken += 1
+            popup = nil
+        }
     }
 
     func create(_ kind: Kind, day: Date? = nil) {
@@ -85,10 +107,9 @@ final class UI {
         let base = Cal.startOfDay(day ?? Cal.today)
         switch kind {
         case .event:
-            var minutes = 9 * 60
-            if Cal.sameDay(base, Clock.now) { minutes = min(22 * 60, (Cal.minutes(Clock.now) / 60 + 1) * 60) }
-            item.start = Cal.addMinutes(base, minutes)
-            item.end = Cal.addMinutes(base, minutes + 60)
+            let start = Cal.sameDay(base, Clock.now) ? Cal.nextHour() : Cal.at(base, 9 * 60)
+            item.start = start
+            item.end = Cal.addMinutes(start, 60)
         case .todo:
             item.start = base
             item.allDay = true
@@ -100,14 +121,84 @@ final class UI {
             item.reminder = 24 * 60
         }
         if tagFilter.count == 1, let only = tagFilter.first { item.tagIDs = [only] }
-        draft = item
-        draftIsNew = true
-        draftToken += 1
+        present(item, isNew: true)
+    }
+
+    // MARK: Quitter le détail
+
+    /// Le détail ouvert contient-il quelque chose que l'on perdrait en le quittant ?
+    var unsaved: Bool {
+        guard let draft else { return false }
+        let now = working ?? draft
+        if draftIsNew {
+            return !(now.title.isEmpty && now.note.isEmpty && now.images.isEmpty && now.link.isEmpty && now.amount.isEmpty
+                     && now.place == nil && now.belongings.isEmpty)
+        }
+        return now != draft
+    }
+
+    /// Ferme le détail, puis continue. S'il a des changements non enregistrés, on demande d'abord quoi en faire.
+    func leave(_ then: @escaping () -> Void = {}) {
+        if unsaved {
+            afterLeaving = then
+            Keyboard.hide()
+            popup = .unsaved
+        } else {
+            closeEditor()
+            then()
+        }
+    }
+
+    /// Réponse à la question : on garde les changements. Le détail s'enregistre, puis appelle `left`.
+    func saveAndLeave() {
         popup = nil
+        saveToken += 1
+    }
+
+    /// Réponse à la question : on les abandonne. Les images ajoutées entre-temps ne restent pas sur le disque.
+    func dropAndLeave() {
+        let kept = draftIsNew ? [] : Set(draft?.images ?? [])
+        for name in (working ?? draft)?.images ?? [] where !kept.contains(name) { ImageStore.remove(name) }
+        popup = nil
+        closeEditor()
+        left()
+    }
+
+    func left() {
+        let then = afterLeaving
+        afterLeaving = nil
+        then?()
     }
 
     func closeEditor() {
         draft = nil
+        draftDay = nil
+        working = nil
+    }
+
+    /// Écran large : montre une journée dans le volet de droite.
+    func showDay(_ day: Date) {
+        leave { [self] in paneDay = day }
+    }
+
+    // MARK: Le temps qui passe
+
+    /// L'appli revient au premier plan, minuit est passé, ou l'on a changé de fuseau.
+    func wake(_ store: Store) {
+        guard Clock.fixed == nil else { return }
+        NSTimeZone.resetSystemTimeZone()
+        let moved = Cal.calendar.timeZone.identifier != TimeZone.current.identifier
+        let wasToday = Cal.sameDay(anchor, lastDay)
+        if moved { store.changeZone() }
+        guard moved || Cal.today != lastDay else {
+            wakeToken += 1
+            return
+        }
+        if wasToday { anchor = Cal.today }
+        if moved || paneDay == lastDay { paneDay = nil }
+        lastDay = Cal.today
+        lookToken += 1
+        store.onChange?()
     }
 
     // MARK: Aller quelque part
@@ -145,8 +236,8 @@ final class UI {
         todayToken += 1
     }
 
-    func toggleSelection(_ id: UUID) {
-        if selection.contains(id) { selection.remove(id) } else { selection.insert(id) }
+    func toggleSelection(_ pick: String) {
+        if selection.contains(pick) { selection.remove(pick) } else { selection.insert(pick) }
     }
 
     func say(_ text: String) {
@@ -187,6 +278,7 @@ final class UI {
     // MARK: Rosace et pavé
 
     func openWheel() {
+        Keyboard.hide()          // la rosace a besoin de la place
         Haptic.tap()
         withAnimation(.spring(response: 0.3, dampingFraction: 0.82)) { wheel = true }
     }

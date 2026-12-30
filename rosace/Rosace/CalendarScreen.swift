@@ -65,7 +65,9 @@ struct CalendarHeader: View {
                 }
                 .accessibilityLabel(L("Période suivante"))
                 HeaderButton(icon: "plus", label: L("Nouveau rendez-vous"), filled: true) {
-                    ui.create(.event, day: Cal.sameMonth(ui.anchor, Cal.today) ? nil : ui.anchor)
+                    // Le jour montré à droite, sinon la semaine ou le mois que l'on regarde.
+                    let here = ui.calMode == .week ? Cal.startOfWeek(ui.anchor) == Cal.startOfWeek(Cal.today) : Cal.sameMonth(ui.anchor, Cal.today)
+                    ui.create(.event, day: (screen.wide ? ui.paneDay : nil) ?? (here ? nil : ui.anchor))
                 }
             }
             .frame(height: 44)
@@ -95,7 +97,10 @@ struct CalendarHeader: View {
             // À faire, tout, masqués ; puis ce qui dépend de la vue
             HStack(spacing: 8) {
                 Segmented(options: [(Status.open, L("À faire")), (Status.all, L("Tout")), (Status.hidden, L("Masqués"))],
-                          selected: ui.status) { ui.status = $0 }
+                          selected: ui.status) {
+                    ui.status = $0
+                    ui.selection = []          // ce qui était choisi n'est peut-être plus affiché
+                }
                 Spacer(minLength: 4)
                 if ui.calMode == .month {
                     Segmented(options: [(false, L("Titres")), (true, L("Images"))], selected: ui.monthImages) { ui.monthImages = $0 }
@@ -341,8 +346,7 @@ struct DayCell: View {
         Tap({
             if MonthView.sliding { return }          // le doigt tournait la page
             if screen.wide {
-                ui.paneDay = day
-                ui.draft = nil
+                ui.showDay(day)
             } else {
                 ui.popup = .day(day)
             }
@@ -467,6 +471,7 @@ struct WeekView: View {
             .padding(.horizontal, 16)
             .padding(.top, 2)
         }
+        .id(first)          // une autre semaine se lit depuis son premier jour
     }
 }
 
@@ -484,8 +489,7 @@ struct WeekRow: View {
         HStack(alignment: .top, spacing: 10) {
             Tap({
                 if screen.wide {
-                    ui.paneDay = day
-                    ui.draft = nil
+                    ui.showDay(day)
                 } else {
                     ui.popup = .day(day)
                 }
@@ -510,7 +514,7 @@ struct WeekRow: View {
                     Text("–").font(Theme.font(13)).foregroundStyle(Theme.ink3).frame(height: 30)
                 }
                 ForEach(occs) { occ in
-                    Tap({ ui.open(occ.item) }) {
+                    Tap({ ui.open(occ.item, day: occ.day) }) {
                         HStack(spacing: 7) {
                             RoundedRectangle(cornerRadius: 2).fill(tint(occ.item)).frame(width: 4, height: 30)
                             VStack(alignment: .leading, spacing: 1) {
@@ -557,9 +561,10 @@ struct AgendaList: View {
         let last = Cal.addDays(Cal.addMonths(first, 1), -1)
         let agenda = store.agenda(from: first, to: last, status: ui.status, tags: ui.tagFilter)
         let keys = agenda.keys.sorted()
-        let todayKey = Cal.key(Clock.now)
-        // Dans le mois en cours, la liste s'ouvre sur aujourd'hui (ou le premier jour qui suit).
-        let focus = keys.first { $0 >= todayKey }
+        // Dans le mois en cours, la liste s'ouvre sur aujourd'hui (ou le premier jour qui suit) ; ailleurs, sur le jour
+        // demandé, sinon en haut du mois.
+        let wanted = Cal.key(Cal.sameMonth(first, Clock.now) && ui.anchor == first ? Cal.today : ui.anchor)
+        let focus = keys.first { $0 >= wanted } ?? keys.last
 
         VStack(spacing: 0) {
             ScrollViewReader { proxy in
@@ -589,7 +594,7 @@ struct AgendaList: View {
     }
 
     private func jump(_ proxy: ScrollViewProxy, _ key: Int?) {
-        guard let key, Cal.sameMonth(ui.anchor, Clock.now) else { return }
+        guard let key else { return }
         DispatchQueue.main.async { proxy.scrollTo(key, anchor: .top) }
     }
 }
@@ -629,32 +634,43 @@ struct SelectionBar: View {
     @Environment(UI.self) private var ui
     @Environment(Store.self) private var store
     @Environment(\.screen) private var screen
+    @State private var armed = false
 
     var body: some View {
         let count = ui.selection.count
+        // Tout ce qui est choisi est déjà fait : le bouton remet à faire.
+        let undo = count > 0 && ui.selection.allSatisfy { store.isDone($0) }
+        let leading = !screen.wide && store.settings.fabLeft
         HStack(spacing: 6) {
             Text(LF("%d sélectionné(s)", count))
                 .font(Theme.font(13, .semibold))
                 .foregroundStyle(Theme.ink2)
             Spacer(minLength: 4)
-            action("checkmark.circle", L("Fait")) {
-                store.setDone(ui.selection, true)
-                finish(L("Marqué comme fait"))
+            action(undo ? "arrow.uturn.backward.circle" : "checkmark.circle", undo ? L("À faire") : L("Fait")) {
+                store.setDone(ui.selection, !undo)
+                finish(undo ? L("Remis à faire") : L("Marqué comme fait"))
             }
             action(ui.status == .hidden ? "eye" : "eye.slash", ui.status == .hidden ? L("Afficher") : L("Masquer")) {
                 store.setHidden(ui.selection, ui.status != .hidden)
                 finish(ui.status == .hidden ? L("De nouveau visible") : L("Masqué"))
             }
-            action("trash", L("Supprimer"), color: Theme.red) {
-                store.delete(ui.selection)
-                finish(L("Supprimé"))
+            // Deux touchers : une sélection peut être longue, et rien ne la ramène.
+            action(armed ? "trash.fill" : "trash", armed ? L("Supprimer ?") : L("Supprimer"), color: Theme.red) {
+                if armed {
+                    store.delete(ui.selection)
+                    finish(L("Supprimé"))
+                } else {
+                    armed = true
+                    DispatchQueue.main.asyncAfter(deadline: .now() + Launch.patience) { armed = false }
+                }
             }
         }
+        .onChange(of: ui.selection) { _, _ in armed = false }
         .opacity(count == 0 ? 0.45 : 1)
         .padding(.horizontal, 16)
         .padding(.top, 8)
         .padding(.bottom, screen.wide ? max(screen.bottom, 10) : max(screen.bottom, 10))
-        .padding(.trailing, screen.wide ? 0 : 64)
+        .padding(leading ? .leading : .trailing, screen.wide ? 0 : 64)
         .background(Theme.card.shadow(color: .black.opacity(0.08), radius: 6, y: -2))
     }
 

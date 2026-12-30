@@ -7,6 +7,59 @@ enum Planner {
 
     /// Les jours (à minuit) où l'élément tombe, entre `from` et `to` compris.
     static func days(of item: Item, from: Date, to: Date) -> [Date] {
+        falls(of: item, from: from, to: to).map(\.day)
+    }
+
+    /// Les mêmes jours, avec leur rang quand l'élément se répète et dure plusieurs jours.
+    static func falls(of item: Item, from: Date, to: Date) -> [(day: Date, step: Int)] {
+        if item.repeatRule == .none { return stretch(of: item, from: from, to: to).map { ($0, 0) } }
+        let extra = span(of: item)
+        let begins = starts(of: item, from: extra > 0 ? Cal.addDays(from, -extra) : from, to: to)
+        if extra == 0 { return begins.map { ($0, 0) } }
+        let lower = Cal.startOfDay(from), upper = Cal.startOfDay(to)
+        return begins.flatMap { begin in (0...extra).map { (Cal.addDays(begin, $0), $0) } }.filter { $0.0 >= lower && $0.0 <= upper }
+    }
+
+    /// Combien de jours dure en plus du premier un élément qui se répète (moins que l'écart entre deux fois).
+    static func span(of item: Item) -> Int {
+        guard item.repeatRule != .none, let start = item.start, let end = item.end, end > start else { return 0 }
+        let days = Cal.daysBetween(start, lastInstant(of: item))
+        switch item.repeatRule {
+        case .none, .daily: return 0
+        case .weekly: return min(days, 6)
+        case .biweekly: return min(days, 13)
+        case .monthly: return min(days, 27)
+        case .yearly: return min(days, 364)
+        }
+    }
+
+    /// Tous les jours d'un élément qui ne se répète pas.
+    private static func stretch(of item: Item, from: Date, to: Date) -> [Date] {
+        guard let start = item.start else { return [] }
+        let first = Cal.startOfDay(start)
+        let last = max(first, Cal.startOfDay(lastInstant(of: item)))
+        var out: [Date] = []
+        var day = max(first, Cal.startOfDay(from))
+        let stop = min(last, Cal.startOfDay(to))
+        while day <= stop {
+            out.append(day)
+            day = Cal.addDays(day, 1)
+        }
+        return out
+    }
+
+    /// Le jour où commence la fois qui passe par `day` : un concert de 21 h 30 à 0 h 30, touché au lendemain, est celui de la veille.
+    static func begin(of item: Item, at day: Date) -> Date {
+        starts(of: item, from: Cal.addDays(day, -span(of: item)), to: day).last ?? day
+    }
+
+    /// Les jours où l'élément commence, entre `from` et `to` compris.
+    static func starts(of item: Item, from: Date, to: Date) -> [Date] {
+        let days = begins(of: item, from: from, to: to)
+        return item.skipDays.isEmpty || item.repeatRule == .none ? days : days.filter { !item.skipDays.contains(Cal.key($0)) }
+    }
+
+    private static func begins(of item: Item, from: Date, to: Date) -> [Date] {
         guard let start = item.start else { return [] }
         let first = Cal.startOfDay(start)
         let lower = Cal.startOfDay(from), upper = Cal.startOfDay(to)
@@ -16,15 +69,7 @@ enum Planner {
 
         switch item.repeatRule {
         case .none:
-            let last = max(first, Cal.startOfDay(lastInstant(of: item)))
-            var out: [Date] = []
-            var day = max(first, lower)
-            let stop = min(last, upper)
-            while day <= stop {
-                out.append(day)
-                day = Cal.addDays(day, 1)
-            }
-            return out
+            return first >= lower && first <= upper ? [first] : []
         case .daily, .weekly, .biweekly:
             let step = item.repeatRule == .daily ? 1 : (item.repeatRule == .weekly ? 7 : 14)
             if limit < first { return [] }
@@ -47,9 +92,9 @@ enum Planner {
             var y = Cal.parts(lower).y, m = Cal.parts(lower).m
             // Au plus les mois de l'intervalle, plus un de marge.
             for _ in 0..<(Cal.daysBetween(lower, limit) / 28 + 2) {
-                let day = Cal.date(y, m, p.d)
-                // Un 31 dans un mois de 30 jours : le mois est sauté.
-                if Cal.parts(day).m == m, day >= first, day >= lower, day <= limit { out.append(day) }
+                // Le 31 d'un mois de 30 jours : le dernier jour du mois.
+                let day = Cal.date(y, m, min(p.d, lastDay(y, m)))
+                if day >= first, day >= lower, day <= limit { out.append(day) }
                 m += 1
                 if m > 12 { m = 1; y += 1 }
             }
@@ -58,14 +103,19 @@ enum Planner {
             let p = Cal.parts(first)
             var out: [Date] = []
             for y in Cal.parts(lower).y...max(Cal.parts(lower).y, Cal.parts(limit).y) {
-                let day = Cal.date(y, p.m, p.d)
-                if Cal.parts(day).m == p.m, day >= first, day >= lower, day <= limit { out.append(day) }
+                // Un 29 février se fête le 28 les autres années.
+                let day = Cal.date(y, p.m, min(p.d, lastDay(y, p.m)))
+                if day >= first, day >= lower, day <= limit { out.append(day) }
             }
             return out
         }
     }
 
-    /// Le dernier instant d'un élément qui ne se répète pas. Une fin à minuit pile compte pour la veille.
+    private static func lastDay(_ year: Int, _ month: Int) -> Int {
+        Cal.parts(Cal.addDays(month == 12 ? Cal.date(year + 1, 1, 1) : Cal.date(year, month + 1, 1), -1)).d
+    }
+
+    /// Le dernier instant d'un élément. Une fin à minuit pile compte pour la veille.
     static func lastInstant(of item: Item) -> Date {
         guard let start = item.start else { return Date(timeIntervalSince1970: 0) }
         guard let end = item.end, end > start else { return start }
@@ -95,8 +145,8 @@ enum Planner {
             if item.repeatRule == .none, let start = item.start,
                start >= after || max(item.end ?? start, start) < before { continue }
             let first = Cal.startOfDay(item.start ?? from)
-            for day in days(of: item, from: from, to: to) {
-                let occ = Occ(item: item, day: day, first: item.repeatRule != .none || day == first)
+            for (day, step) in falls(of: item, from: from, to: to) {
+                let occ = Occ(item: item, day: day, first: item.repeatRule != .none ? step == 0 : day == first, step: step)
                 if passes(occ, status: status, tags: tags) { out[Cal.key(day), default: []].append(occ) }
             }
         }
@@ -112,5 +162,10 @@ enum Planner {
     /// Le prochain jour où l'élément tombe, à partir de `from` (dans les deux ans).
     static func next(of item: Item, from: Date) -> Date? {
         days(of: item, from: from, to: Cal.addDays(from, 740)).first
+    }
+
+    /// Pour un élément qui se répète : le prochain jour qui n'est pas encore coché.
+    static func nextOpen(of item: Item, from: Date) -> Date? {
+        days(of: item, from: from, to: Cal.addDays(from, 740)).first { !item.doneDays.contains(Cal.key($0)) }
     }
 }

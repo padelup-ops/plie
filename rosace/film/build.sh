@@ -5,7 +5,7 @@
 # out/rosace-film-en.mp4 et out/rosace-film-ja.mp4, avec la même bande-son.
 # Il faut : Python avec NumPy, SciPy, OpenCV et Playwright (même version que le Chromium installé), FFmpeg,
 # et les polices Inter, Inter Display et Noto Sans JP installées sur la machine (licence OFL).
-# Les captures de film/shots viennent du flux « Rosace - captures » (branche ci-rosace-shots), passées par
+# Les captures de film/shots viennent du flux « Rosace - captures » (branche ci-rosace-tour), passées par
 # film/prepare.py : écrans de l'app sur le simulateur de l'iPhone Duo, avec les données d'exemple.
 set -euo pipefail
 cd "$(dirname "$0")"

@@ -190,30 +190,31 @@ struct PadPanel: View {
     @State private var lastScroll: CGFloat = 0
     @State private var dragStart: CGSize?
     @State private var sizeStart: CGFloat?
+    @GestureState private var touching = false
 
     private var unit: CGFloat { ui.padSize }
 
     var body: some View {
         let width = min(260 * unit, screen.size.width - 16)
         VStack(spacing: 8) {
-            ZStack {
+            // La croix est posée à côté de la poignée, pas dedans : fermer ne dépend pas du geste qui déplace le pavé.
+            ZStack(alignment: .trailing) {
                 Capsule().fill(Theme.ink3).frame(width: 36, height: 5)
-                HStack {
-                    Spacer()
-                    Button { ui.closePad() } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(.white)
-                            .frame(width: 24, height: 24)
-                            .background(Circle().fill(Theme.ink3))
-                    }
-                    .buttonStyle(PressStyle())
-                    .accessibilityLabel(L("Fermer le pavé"))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                    .gesture(moveGesture)
+                Button { ui.closePad() } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 24, height: 24)
+                        .background(Circle().fill(Theme.ink3))
+                        .contentShape(Rectangle().inset(by: -9))
                 }
+                .buttonStyle(PressStyle())
+                .accessibilityLabel(L("Fermer le pavé"))
             }
             .frame(height: 26)
-            .contentShape(Rectangle())
-            .gesture(moveGesture)
 
             HStack(spacing: 8) {
                 touchArea
@@ -261,6 +262,7 @@ struct PadPanel: View {
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0, coordinateSpace: .global)
+                    .updating($touching) { _, state, _ in state = true }
                     .onChanged { value in
                         if origin == nil {
                             origin = ui.cursor
@@ -289,6 +291,16 @@ struct PadPanel: View {
                         ui.cursorDown = false
                     }
             )
+            .onChange(of: touching) { _, now in
+                // iOS a repris le doigt : ni clic ni appui long, et le prochain geste repart d'où est le pointeur.
+                guard !now else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                    guard origin != nil, !touching else { return }
+                    holdWork?.cancel()
+                    origin = nil
+                    ui.cursorDown = false
+                }
+            }
             .accessibilityLabel(L("Pavé tactile"))
     }
 

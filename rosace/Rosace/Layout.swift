@@ -48,25 +48,33 @@ struct RootView: View {
         .statusBarHidden(hideStatusBar)
         .tint(Theme.accent)
         .id(ui.lookToken)
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in ui.finishNow() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
+            ui.finishNow()
+            store.flush()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in ui.wake(store) }
+        // Un tag disparu ne doit plus filtrer : sinon toutes les listes seraient vides, sans rien qui l'explique.
+        .onChange(of: store.tags.map(\.id)) { _, known in ui.tagFilter.formIntersection(known) }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in ui.wake(store) }
     }
 
     static func measure(_ geo: GeometryProxy) -> ScreenInfo {
         var info = ScreenInfo()
         info.size = geo.size
         let window = PadScroll.window
-        info.windowHeight = max(geo.size.height, window?.bounds.height ?? 0)
-        var top = geo.safeAreaInsets.top, bottom = geo.safeAreaInsets.bottom
-        if top == 0, bottom == 0, let insets = window?.safeAreaInsets {
-            top = insets.top
-            bottom = insets.bottom
-        }
-        info.top = top
-        info.bottom = bottom
+        info.windowHeight = Launch.size?.height ?? max(geo.size.height, window?.bounds.height ?? 0)
+        let seen = geo.safeAreaInsets, insets = window?.safeAreaInsets ?? .zero
+        info.top = max(seen.top, insets.top)
+        // Clavier sorti, la page s'arrête déjà au-dessus de lui : la marge que le système annonce alors est la hauteur du
+        // clavier, et il n'y a rien à ajouter sous la page.
+        info.keyboard = seen.bottom > 100
+        info.foot = max(info.keyboard ? 0 : seen.bottom, insets.bottom)
+        info.bottom = info.keyboard ? 0 : info.foot
         info.duo = ScreenInfo.looksLikeDuo(CGSize(width: geo.size.width, height: info.windowHeight))
         info.camera = Duo.camera(geo)
         // iPhone Duo fermé, tenu droit : si le système ne dit rien, l'appareil photo est dans le coin en haut à droite.
-        if info.duo, !info.wide, info.camera == nil, geo.size.height > geo.size.width {
+        // Ouvert et tourné (669 points de large), rien ne mord sur l'écran.
+        if info.duo, info.camera == nil, geo.size.width < 560, info.windowHeight > geo.size.width {
             info.camera = CGRect(x: geo.size.width - 64, y: 28, width: 38, height: 38)
         }
         return info
@@ -97,20 +105,25 @@ struct Pages: View {
         let usable = screen.size.width - screen.railWidth
         let left = wide ? (usable * 0.606).rounded() : screen.size.width
         let right = wide ? max(0, usable - left - 1) : screen.size.width
+        // VoiceOver ne doit plus rien trouver derrière une fenêtre, une image en grand ou la rosace. La consigne est donnée
+        // une seule fois à chaque partie : un « pas caché » posé à l'intérieur l'emporterait sur un « caché » posé autour.
+        let covered = ui.popup != nil || ui.viewer != nil || ui.wheel
         ZStack(alignment: .topLeading) {
-            ScreenHost().frame(width: left)
+            // Écran étroit : le détail couvre la page.
+            ScreenHost().frame(width: left).accessibilityHidden(covered || (!wide && ui.draft != nil))
             if wide {
-                Aside(left: left, right: right).transition(.identity)
+                Aside(left: left, right: right).accessibilityHidden(covered).transition(.identity)
             }
             // Le détail ouvert : dans le volet de droite, ou par-dessus la page. C'est la même vue dans les deux cas,
             // pour que plier le téléphone n'efface pas ce que l'on est en train d'écrire.
             if let draft = ui.draft {
-                EditorView(draft: draft, isNew: ui.draftIsNew)
+                EditorView(draft: ui.working ?? draft, isNew: ui.draftIsNew)
                     .id(ui.draftToken)
                     .background(Theme.group.padTarget(tap: {}))
                     .environment(\.padLayer, wide ? 0 : 10)
                     .frame(width: right)
                     .offset(x: wide ? left + 1 : 0)
+                    .accessibilityHidden(covered)
                     .transition(wide ? .identity : .move(edge: .bottom))
                     .zIndex(1)
             }
@@ -127,11 +140,13 @@ struct Aside: View {
     @Environment(\.screen) private var screen
 
     var body: some View {
-        HStack(spacing: 0) {
+        HStack(alignment: .top, spacing: 0) {
             Rectangle().fill(Theme.line).frame(width: 1)
             DetailPane().frame(width: right)
-            Rail().frame(width: screen.railWidth)
+            // Le clavier passe devant la colonne ; elle ne se tasse pas au-dessus de lui.
+            Rail().frame(width: screen.railWidth, height: screen.windowHeight, alignment: .top)
         }
+        .frame(height: screen.size.height, alignment: .top)
         // Si le système tarde à retirer cette partie quand on referme, elle est déjà hors de l'écran.
         .offset(x: screen.wide ? left : 10_000)
     }
@@ -200,7 +215,7 @@ struct Rail: View {
             Spacer(minLength: 0)
             item("gearshape", L("Réglages"), on: ui.screen == .settings) { ui.go(.settings) }
             item("magnifyingglass", L("Saisie"), on: ui.screen == .input) { ui.go(.input) }
-            Color.clear.frame(height: max(screen.bottom - 8, 18) + 58)
+            Color.clear.frame(height: max(screen.foot - 8, 18) + 58)
         }
         .padding(.top, screen.duo ? 48 : max(screen.top, 16) + 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -248,7 +263,7 @@ struct Overlays: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            PopupLayer()
+            PopupLayer().accessibilityHidden(ui.viewer != nil)
             if let viewer = ui.viewer {
                 ImageViewer(viewer: viewer)
                     .environment(\.padLayer, 26)

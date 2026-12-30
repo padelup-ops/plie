@@ -1,0 +1,756 @@
+import XCTest
+
+// Le tour complet de l'appli, le même sur l'iPhone Duo ouvert, fermé, l'iPhone et l'iPad : chaque écran, chaque champ du
+// détail, chaque fenêtre, et ce que le système ouvre par-dessus (photos, partage, fichiers, autorisations).
+// Une vérification qui échoue n'arrête pas les autres. Les images vont dans /tmp/rosace-gestes, avec le nom de l'écran.
+// `-essai nom` : les exemples et la date du 28 décembre 2026, mais une appli qui se comporte comme en vrai.
+
+final class ParcoursTests: XCTestCase {
+    private var app: XCUIApplication!
+    private var kind = "ecran"
+    private var wide = false
+    private var count = 0
+
+    override func setUp() {
+        continueAfterFailure = true
+    }
+
+    // MARK: Outils
+
+    private func open(_ name: String?, _ extra: [String] = []) {
+        app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(fr)"] + (name.map { ["-essai", $0] } ?? []) + extra
+        app.launch()
+        XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 25), "l'appli doit s'ouvrir")
+        measure()
+    }
+
+    private func measure() {
+        let size = app.windows.firstMatch.frame.size
+        wide = size.width >= 700
+        let long = max(size.width, size.height), short = min(size.width, size.height)
+        if UIDevice.current.userInterfaceIdiom == .pad { kind = "ipad" }
+        else if short >= 600 { kind = size.width > size.height ? "duo-ouvert" : "duo-ouvert-droit" }
+        else if short >= 430 && long / short < 1.75 { kind = "duo-ferme" }
+        else { kind = "iphone" }
+    }
+
+    /// L'image est prise de l'extérieur par tools/parcours.sh (l'écran intérieur du Duo sort noir depuis un essai) : on dépose
+    /// une demande, et l'on attend qu'elle soit servie.
+    private func picture(_ name: String) {
+        let folder = URL(fileURLWithPath: "/tmp/rosace-gestes")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let wish = folder.appendingPathComponent("tour-" + kind + "-" + name + ".want")
+        try? Data().write(to: wish)
+        for _ in 0..<250 {
+            if !FileManager.default.fileExists(atPath: wish.path) { return }
+            usleep(100_000)
+        }
+        try? FileManager.default.removeItem(at: wish)
+    }
+
+    /// Les noms de tout ce qui est à l'écran, en une seule lecture (les demander un par un prend une seconde chacun).
+    private func names(_ types: Set<XCUIElement.ElementType>) -> [(label: String, frame: CGRect)] {
+        guard let root = try? app.snapshot() else { return [] }
+        var found: [(label: String, frame: CGRect)] = []
+        func walk(_ node: XCUIElementSnapshot) {
+            if types.contains(node.elementType) { found.append((node.label, node.frame)) }
+            node.children.forEach(walk)
+        }
+        walk(root)
+        return found
+    }
+
+    private func button(_ labels: [String]) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label IN %@ OR identifier IN %@", labels, labels)).firstMatch
+    }
+
+    private func gone(_ element: XCUIElement, _ seconds: Int = 15) -> Bool {
+        for _ in 0..<seconds {
+            if !element.exists { return true }
+            sleep(1)
+        }
+        return !element.exists
+    }
+
+    /// Un champ de texte, par son nom.
+    private func field(_ name: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "(elementType == %lu OR elementType == %lu) AND (label BEGINSWITH %@ OR placeholderValue BEGINSWITH %@)",
+                                                             XCUIElement.ElementType.textView.rawValue, XCUIElement.ElementType.textField.rawValue, name, name)).firstMatch
+    }
+
+    /// Ce que l'écran contient, dans le journal : pour comprendre un élément introuvable.
+    private func dump(_ what: String) {
+        let lines = app.debugDescription.split(separator: "\n").filter { $0.contains("label:") || $0.contains("value:") || $0.contains("Text") }
+        for line in lines.prefix(90) { print("NOTE \(kind) \(what) | " + line.trimmingCharacters(in: .whitespaces).prefix(170)) }
+    }
+
+    /// Un bouton dont le nom commence par ce texte.
+    private func starts(_ text: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch
+    }
+
+    private func has(_ text: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    /// Amène l'élément à l'écran en faisant défiler le détail, puis le touche.
+    @discardableResult
+    private func touch(_ element: XCUIElement, _ what: String, line: UInt = #line) -> Bool {
+        guard element.waitForExistence(timeout: 4) else {
+            XCTFail("introuvable : " + what, line: line)
+            picture("absent-" + String(line))
+            dump(what)
+            return false
+        }
+        reveal(element)
+        guard element.isHittable else {
+            // L'outil d'Apple croit parfois qu'une page cachée derrière couvre encore l'élément. S'il est bien à l'écran, on touche
+            // à sa place, comme un doigt : la suite de l'essai échoue s'il ne répond pas.
+            guard inSight(element) else {
+                XCTFail("hors d'atteinte : " + what, line: line)
+                picture("cache-" + String(line))
+                return false
+            }
+            let frame = element.frame
+            print("NOTE \(kind) touché à sa place : \(what) \(frame)")
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
+            return true
+        }
+        element.tap()
+        return true
+    }
+
+    /// L'élément est-il à l'écran, sous l'en-tête et au-dessus du clavier ?
+    private func inSight(_ element: XCUIElement) -> Bool {
+        let window = app.windows.firstMatch.frame, frame = element.frame
+        // Le haut utile : le bord de la liste où il se trouve. Les boutons de l'en-tête, eux, sont au-dessus.
+        let list = app.scrollViews.allElementsBoundByIndex.map(\.frame)
+            .last { $0.height > 150 && $0.minX - 2 <= frame.midX && $0.maxX + 2 >= frame.midX }
+        let top = ["Enregistrer", "Annuler"].contains(element.label) ? window.minY : (list?.minY ?? window.minY)
+        return frame.height > 0 && frame.minX >= window.minX && frame.maxX <= window.maxX
+            && frame.minY >= top && frame.maxY <= window.maxY - keyboardHeight - 20
+    }
+
+    /// Fait défiler jusqu'à montrer l'élément : le volet de droite s'il s'y trouve (écran large), sinon la page.
+    private func reveal(_ element: XCUIElement) {
+        let window = app.windows.firstMatch.frame
+        for turn in 0..<8 {
+            let keys = keyboardHeight
+            let frame = element.frame, low = window.maxY - keys - 40
+            if element.isHittable, frame.maxY < low + 36 { return }
+            if turn == 0, keys > 0 { hideKeyboard(); continue }
+            if turn > 1, inSight(element) { return }
+            let up = frame.midY > low * 0.5
+            let lists = app.scrollViews.allElementsBoundByIndex.filter {
+                $0.frame.height > 150 && $0.frame.minX - 2 <= frame.midX && $0.frame.maxX + 2 >= frame.midX
+            }
+            if turn % 2 == 0, keys == 0, let list = lists.last {
+                if up { list.swipeUp(velocity: .slow) } else { list.swipeDown(velocity: .slow) }
+            } else if let list = lists.last {
+                // Le doigt se pose toujours sur la partie visible de la liste, jamais sur le clavier.
+                let height = min(list.frame.maxY, window.maxY - keys) - list.frame.minY
+                let from = list.coordinate(withNormalizedOffset: .zero)
+                    .withOffset(CGVector(dx: list.frame.width / 2, dy: height * (up ? 0.75 : 0.25)))
+                from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: height * (up ? -0.5 : 0.5))))
+            }
+            usleep(500_000)
+            if turn < 2 { print("NOTE \(kind) défilement \(turn) (\(lists.count) listes) : \(Int(frame.minY)) -> \(Int(element.frame.minY))") }
+        }
+    }
+
+    private var keyboard: Bool { app.keyboards.firstMatch.exists }
+    private var keyboardHeight: CGFloat { app.keyboards.firstMatch.exists ? app.keyboards.firstMatch.frame.height : 0 }
+
+    private func hideKeyboard() {
+        guard keyboard else { return }
+        let done = app.keyboards.buttons.matching(NSPredicate(format: "label IN %@", ["Terminé", "Done", "OK", "Return", "Retour", "return", "retour", "done", "terminé"])).firstMatch
+        if done.exists { done.tap() }
+        usleep(500_000)
+    }
+
+    /// Les textes coupés et les cibles trop petites que le système repère : notés, sans faire échouer l'essai.
+    private func audit(_ name: String) {
+        guard #available(iOS 17.0, *) else { return }
+        try? app.performAccessibilityAudit(for: [.textClipped]) { issue in
+            print("NOTE audit \(self.kind) \(name) : \(issue.compactDescription) — \(issue.element?.label ?? "?") \(issue.element.map { "\($0.frame)" } ?? "")")
+            return true
+        }
+    }
+
+    /// La question du système (rappels, position, calendrier) : on accepte.
+    private func accept() {
+        let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let yes = board.buttons.matching(NSPredicate(format: "label IN %@", ["Autoriser", "Allow", "Allow While Using App", "Autoriser lorsque l’app est active", "OK"])).firstMatch
+        if yes.waitForExistence(timeout: 5) {
+            picture("question-du-systeme")
+            yes.tap()
+            sleep(1)
+        }
+    }
+
+    // MARK: Les essais
+
+    /// Le défaut signalé : toucher la date d'une échéance, sur l'écran ouvert.
+    func testDateDUneEcheance() {
+        open("echeances")
+        guard touch(app.buttons["Nouvelle échéance"], "le + des échéances") else { return }
+        let title = field("Titre")
+        XCTAssertTrue(title.waitForExistence(timeout: 4), "le détail doit s'ouvrir")
+        sleep(1)
+        picture("echeance-1-clavier")
+        app.typeText("Assurance auto\n")
+        sleep(1)
+        XCTAssertFalse(keyboard, "« retour » doit fermer le clavier")
+        guard touch(starts("Date, "), "la date") else { return }
+        sleep(2)
+        let next = app.buttons["Mois suivant"]
+        XCTAssertTrue(next.exists && inSight(next), "le calendrier doit rester ouvert")
+        picture("echeance-2-calendrier")
+        touch(next, "le mois suivant")
+        sleep(1)
+        touch(app.buttons["15 février 2027"], "le 15 février")
+        sleep(1)
+        XCTAssertFalse(next.exists, "choisir un jour doit refermer le calendrier")
+        XCTAssertTrue(starts("Date, ").label.contains("15 févr. 2027"), "la date choisie doit s'afficher : \(starts("Date, ").label)")
+        picture("echeance-3-choisie")
+        touch(app.buttons["Enregistrer"], "Enregistrer")
+        sleep(1)
+        XCTAssertTrue(starts("Assurance auto").exists, "l'échéance doit être dans la liste")
+        XCTAssertTrue(has("15 février 2027").exists, "avec sa date")
+        picture("echeance-4-liste")
+        let boxes = app.buttons.matching(identifier: "Marquer comme fait")
+        let before = boxes.count
+        boxes.element(boundBy: before - 1).tap()
+        sleep(3)
+        XCTAssertLessThan(boxes.count, before + 1)
+        picture("echeance-5-cochee")
+    }
+
+    /// Un rendez-vous du début à la fin : tous les champs, puis on le rouvre.
+    func testRendezVousComplet() {
+        open("mois")
+        guard touch(app.buttons["Nouveau rendez-vous"].firstMatch, "le + du calendrier") else { return }
+        sleep(1)
+        app.typeText("Concert\n")
+        sleep(1)
+        touch(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Début, ")).element(boundBy: 0), "le jour du début")
+        sleep(1)
+        picture("rdv-1-jour")
+        touch(app.buttons["Mois suivant"], "le mois suivant")
+        sleep(1)
+        touch(app.buttons["8 janvier 2027"], "le 8 janvier")
+        sleep(1)
+        touch(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Début, ")).element(boundBy: 1), "l'heure du début")
+        sleep(1)
+        touch(app.buttons["21 h"], "21 h")
+        touch(app.buttons["30 min"], "30 min")
+        sleep(1)
+        picture("rdv-2-heure")
+        touch(app.buttons["OK"], "OK")
+        sleep(1)
+        XCTAssertTrue(app.buttons["Début, 21:30"].exists, "le début à 21:30")
+        XCTAssertTrue(app.buttons["Fin, 22:30"].exists, "la fin suit d'une heure")
+        touch(app.buttons["Fin, 22:30"], "l'heure de fin")
+        sleep(1)
+        touch(app.buttons["0 h"], "0 h")
+        touch(app.buttons["OK"], "OK")
+        sleep(1)
+        XCTAssertTrue(app.buttons["Fin, 00:30"].exists, "la fin à 0:30")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "Fin, ", "9 janv.")).firstMatch.exists, "le lendemain")
+        picture("rdv-3-nuit")
+
+        touch(starts("Répéter"), "Répéter")
+        sleep(1)
+        picture("rdv-4-repeter")
+        touch(app.buttons["Chaque semaine"], "Chaque semaine")
+        sleep(1)
+        touch(app.buttons["Jusqu’au, Sans fin"], "Jusqu'au")
+        sleep(1)
+        picture("rdv-5-jusquau")
+        touch(app.buttons["Mois suivant"], "le mois suivant")
+        sleep(1)
+        touch(app.buttons["26 février 2027"], "le 26 février")
+        sleep(1)
+        touch(starts("Rappel"), "Rappel")
+        sleep(1)
+        touch(app.buttons["10 minutes avant"], "10 minutes avant")
+        accept()
+        picture("rdv-6-rappel")
+
+        touch(app.buttons["# Ajouter un tag"], "les tags")
+        sleep(1)
+        picture("rdv-7-tags")
+        touch(app.buttons["Choisir un emoji"], "les emojis")
+        sleep(1)
+        picture("rdv-8-emojis")
+        touch(app.buttons["🎬"], "un emoji")
+        sleep(1)
+        let line = field("Ajouter un objet")
+        if touch(line, "Ajouter un objet") {
+            app.typeText("Billets\nJumelles\n")
+            sleep(1)
+            XCTAssertTrue(has("Jumelles").exists)
+            picture("rdv-9-a-emporter")
+        }
+        let link = field("Lien")
+        if touch(link, "le lien") { app.typeText("exemple.fr/billet\n") }
+        sleep(1)
+        picture("rdv-10-lien")
+        touch(app.buttons["Enregistrer"], "Enregistrer")
+        sleep(1)
+        XCTAssertTrue(has("janvier 2027").exists, "le calendrier doit aller au mois du rendez-vous")
+        picture("rdv-11-mois")
+
+        // Le rouvrir : par la liste, au jour du 15 janvier.
+        app.buttons["Liste"].firstMatch.tap()
+        sleep(1)
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Concert")).element(boundBy: 1)
+        if touch(row, "le deuxième concert") {
+            sleep(1)
+            picture("rdv-12-rouvert")
+            XCTAssertTrue(app.buttons["Début, 21:30"].exists, "l'heure est gardée")
+            touch(starts("Retirer seulement ce jour"), "retirer un seul jour")
+            sleep(1)
+            picture("rdv-13-un-jour-en-moins")
+        }
+    }
+
+    /// Le trajet, le lieu, l'heure de départ.
+    func testTrajet() {
+        open("detail")
+        XCTAssertTrue(app.buttons["Enregistrer"].waitForExistence(timeout: 6))
+        sleep(1)
+        picture("detail-1")
+        audit("detail")
+        let depart = app.buttons["8:40"].firstMatch
+        if touch(depart, "l'heure de départ") {
+            sleep(1)
+            picture("detail-2-depart")
+            touch(app.buttons["7 h"], "7 h")
+            touch(app.buttons["OK"], "OK")
+        }
+        for mode in ["Voiture", "À pied", "Vélo", "Transports"] { touch(app.buttons[mode], mode) }
+        sleep(1)
+        picture("detail-3-trajet")
+        let note = field("Notes")
+        if touch(note, "les notes") {
+            app.typeText("Entrée B\nPorte 2\nCode à demander")
+            sleep(1)
+            picture("detail-4-note-clavier")
+            XCTAssertTrue(keyboard, "le clavier doit être là")
+            caretVisible(note, "la note du rendez-vous")
+        }
+    }
+
+    /// Une longue note : la ligne que l'on écrit reste visible, même quand le texte dépasse la place au-dessus du clavier.
+    func testLongueNote() {
+        let lines = (1...12).map { "Ligne \($0)" }.joined(separator: "\n")
+        open("nouvelle-note")
+        let text = field("Texte")
+        if touch(text, "le texte de la note") {
+            app.typeText(lines)
+            sleep(1)
+            picture("note-1-longue")
+            caretVisible(text, "une longue note")
+            app.typeText("\nEncore une ligne qui passe toute seule à la suivante quand elle est assez longue pour cela")
+            sleep(1)
+            picture("note-2-suite")
+            caretVisible(text, "la suite de la note")
+        }
+        app.terminate()
+
+        open("detail")
+        let note = field("Notes")
+        if touch(note, "les notes") {
+            app.typeText("\n" + lines)
+            sleep(1)
+            picture("note-3-rendez-vous")
+            caretVisible(note, "les notes d'un rendez-vous")
+        }
+    }
+
+    /// Le texte vient d'être écrit à la fin d'un champ : sa dernière ligne doit être au-dessus du clavier. La hauteur que
+    /// l'outil donne au clavier ne compte pas sa barre de suggestions : on retire 40 points de plus.
+    private func caretVisible(_ element: XCUIElement, _ what: String, line: UInt = #line) {
+        XCTAssertTrue(keyboard, "le clavier doit être là", line: line)
+        let frame = element.frame, low = app.windows.firstMatch.frame.maxY - keyboardHeight - 40
+        print("NOTE \(kind) \(what) : champ \(frame.integral), bas utile \(low)")
+        XCTAssertLessThan(frame.maxY, low, what + " : la dernière ligne doit rester au-dessus du clavier", line: line)
+        XCTAssertGreaterThan(frame.maxY, 90, what + " : la dernière ligne ne doit pas être sous l'en-tête", line: line)
+    }
+
+    /// Quitter un détail modifié ne perd rien sans le dire.
+    func testChangementsNonEnregistres() {
+        open("liste")
+        let first = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Aquarium")).firstMatch
+        guard touch(first, "un rendez-vous") else { return }
+        XCTAssertTrue(app.buttons["Enregistrer"].waitForExistence(timeout: 4))
+        sleep(1)
+        let title = field("Titre")
+        // Toucher à droite du titre met le curseur à la fin, comme partout sur l'iPhone.
+        guard title.waitForExistence(timeout: 4) else { XCTFail("le titre"); return }
+        title.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.5)).tap()
+        sleep(1)
+        app.typeText(" et goûter\n")
+        sleep(1)
+        XCTAssertEqual("\(title.value ?? "")", "Aquarium en famille et goûter", "le texte s'ajoute à la fin")
+        if wide {
+            let other = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "Courses en famille", "Figurine")).firstMatch
+            if other.waitForExistence(timeout: 3) { other.tap() }
+        } else {
+            app.buttons["Annuler"].tap()
+        }
+        sleep(1)
+        picture("question-1")
+        XCTAssertTrue(app.buttons["Ne pas garder"].exists, "l'appli doit demander quoi faire des changements")
+        touch(app.buttons["Continuer à modifier"], "Continuer à modifier")
+        sleep(1)
+        XCTAssertTrue("\(title.value ?? "")".contains("goûter"), "le texte doit être toujours là")
+        app.buttons["Annuler"].tap()
+        sleep(1)
+        // Deux boutons portent ce nom : celui de la question, et celui du détail resté derrière. On veut celui de la question.
+        let saves = app.buttons.matching(identifier: "Enregistrer").allElementsBoundByIndex
+        touch(saves.max { $0.frame.width < $1.frame.width } ?? app.buttons["Enregistrer"], "Enregistrer")
+        sleep(1)
+        XCTAssertFalse(app.buttons["Annuler"].exists, "le détail doit être refermé")
+        XCTAssertTrue(has("goûter").exists, "et le changement gardé")
+        picture("question-2-garde")
+        // Sans changement, « Annuler » ne demande rien.
+        touch(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "goûter")).firstMatch, "le même")
+        sleep(1)
+        app.buttons["Annuler"].tap()
+        sleep(1)
+        XCTAssertFalse(app.buttons["Ne pas garder"].exists)
+        XCTAssertFalse(app.buttons["Annuler"].exists)
+    }
+
+    /// Changer la taille du texte pendant une saisie ne l'efface pas (écran large : les deux sont visibles).
+    func testTexteAgrandiPendantLaSaisie() {
+        open("accueil")
+        guard wide else { return }
+        touch(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Aquarium")).firstMatch, "un rendez-vous")
+        sleep(1)
+        let title = field("Titre")
+        guard touch(title, "le titre") else { return }
+        app.typeText(" bis\n")
+        app.buttons["Taille du texte"].tap()
+        sleep(2)
+        let again = field("Titre")
+        XCTAssertTrue("\(again.value ?? "")".contains("bis"), "la saisie doit survivre")
+        picture("grand-texte")
+        audit("grand texte")
+    }
+
+    /// Ce que le système ouvre par-dessus l'appli doit rester ouvert, et se refermer proprement.
+    func testFenetresDuSysteme() {
+        open("reglages")
+        if touch(app.buttons["Exporter une sauvegarde"], "Exporter") {
+            // La croix n'existe que sur un grand écran ; ailleurs on touche à côté de la feuille.
+            let sheet = has("rosace-sauvegarde"), close = button(["header.closeButton", "Close"])
+            XCTAssertTrue(sheet.waitForExistence(timeout: 40), "la feuille de partage doit s'ouvrir")
+            sleep(3)
+            picture("systeme-1-partage")
+            XCTAssertTrue(sheet.exists, "la feuille de partage doit rester ouverte")
+            if close.exists { close.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.12)).tap() }
+            XCTAssertTrue(gone(sheet), "la feuille de partage doit se refermer")
+            picture("systeme-2-apres")
+        }
+        app.terminate()
+
+        open("reglages")
+        if touch(app.buttons["Importer une sauvegarde"], "Importer") {
+            let again = starts("Toucher encore")
+            XCTAssertTrue(again.waitForExistence(timeout: 10), "remplacer le carnet doit demander confirmation")
+            again.tap()
+            let files = app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", ["Récents", "Recents", "Explorer", "Browse", "Parcourir"])).firstMatch
+            XCTAssertTrue(files.waitForExistence(timeout: 40), "le choix du fichier doit s'ouvrir")
+            sleep(6)
+            picture("systeme-3-fichiers")
+            XCTAssertTrue(files.exists, "le choix du fichier doit rester ouvert")
+            print("NOTE \(kind) fichiers : \(names([.button]).map(\.label))")
+        }
+        app.terminate()
+
+        open("detail")
+        let taken = app.buttons.matching(NSPredicate(format: "label == %@", "Retirer l’image"))
+        let before = taken.count
+        if touch(starts("Billet, plan"), "ajouter une image") {
+            let photo = app.images.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "Photo", ",")).firstMatch
+            let ready = photo.waitForExistence(timeout: 40)
+            sleep(2)
+            picture("systeme-4-photos")
+            if ready { photo.tap() } else {
+                // Les noms des photos changent d'une version d'iOS à l'autre : à défaut, la première vignette carrée.
+                let all = names([.image, .cell])
+                print("NOTE \(kind) photos : \(all.map { "\($0.label) \($0.frame.integral)" }.prefix(60))")
+                if let tile = all.first(where: { $0.frame.width > 80 && abs($0.frame.width - $0.frame.height) < 12 && $0.frame.minY > 150 })?.frame {
+                    app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: tile.midX, dy: tile.midY)).tap()
+                } else { XCTFail("aucune photo à choisir") }
+            }
+            sleep(2)
+            picture("systeme-5-photo-choisie")
+            let add = button(["Ajouter", "Add", "Terminé", "Done"])
+            if add.waitForExistence(timeout: 10) { add.tap() } else { XCTFail("le bouton qui valide les photos : \(names([.button]).map(\.label))") }
+            XCTAssertTrue(gone(add), "le choix des photos doit se refermer")
+            for _ in 0..<20 where taken.count == before { sleep(1) }      // iOS remet la photo à l'appli quand elle est prête
+            XCTAssertEqual(taken.count, before + 1, "la photo choisie doit être dans le rendez-vous")
+            picture("systeme-6-photo-ajoutee")
+        }
+        app.terminate()
+
+        open("scan")
+        picture("systeme-7-scan")
+        if touch(starts("Choisir une image"), "choisir une image") {
+            sleep(8)
+            picture("systeme-8-scan-photos")
+            XCTAssertEqual(app.state, .runningForeground)
+        }
+    }
+
+    /// Chaque écran et chaque fenêtre, avec les textes coupés que le système repère.
+    func testTousLesEcrans() {
+        look(["accueil", "boite", "mois", "images", "semaine", "liste", "tags", "taches", "notes", "echeances", "scan"])
+    }
+
+    func testToutesLesFenetres() {
+        look(["saisie", "reglages", "calendriers", "filtre", "choix-mois", "pave-dates", "anniversaires", "jour", "image",
+              "nouvelle-tache", "nouvelle-note", "vide"])
+    }
+
+    private func look(_ names: [String]) {
+        for name in names {
+            open(name)
+            sleep(2)
+            picture("ecran-" + name)
+            audit(name)
+            XCTAssertEqual(app.state, .runningForeground, name)
+        }
+    }
+
+    /// Le Duo ouvert tenu droit (669 x 951) : son simulateur ne se tourne pas, on dessine donc l'appli à cette taille sur l'iPad.
+    func testDuoOuvertTenuDroit() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
+        for name in ["accueil", "mois", "liste", "detail", "echeances", "reglages", "saisie", "jour", "roue"] {
+            open(name, ["-taille", "669x951"])
+            sleep(2)
+            picture("duo-droit-" + name)
+            XCTAssertEqual(app.state, .runningForeground, name)
+        }
+    }
+
+    /// Chaque secteur de la rosace mène là où il le dit.
+    func testTousLesSecteurs() {
+        open("accueil")
+        let places: [(String, String)] = [("Liste", "Choisir le mois"), ("Semaine", "Choisir le mois"), ("Mois", "Choisir le mois"),
+                                          ("Par tag", "Choisir le mois"), ("Boîte", "Saisie rapide"), ("Tâches et notes", "Nouvelle tâche"),
+                                          ("Échéances", "Nouvelle échéance"), ("Accueil", "Taille du texte"), ("Scan", "Scanner un document"),
+                                          ("Dates", "Voir ce jour")]
+        for (sector, proof) in places {
+            guard touch(app.buttons["Ouvrir la rosace"], "le bouton rond") else { return }
+            sleep(1)
+            // La colonne du grand écran porte des noms semblables : on prend celui qui est dans la rosace, autour de son moyeu.
+            let hub = app.buttons["Fermer"].firstMatch.frame
+            let found = app.buttons.matching(identifier: sector).allElementsBoundByIndex
+                .map { ($0, hypot($0.frame.midX - hub.midX, $0.frame.midY - hub.midY)) }
+                .filter { $0.1 < 175 }
+                .min { $0.1 < $1.1 }?.0
+            guard let found else { XCTFail("secteur absent : " + sector); picture("secteur-absent"); app.buttons["Fermer"].firstMatch.tap(); continue }
+            found.tap()
+            sleep(1)
+            XCTAssertTrue(starts(proof).exists, "« \(sector) » doit mener à son écran (\(proof))")
+            if !starts(proof).exists { picture("secteur-" + sector) }
+        }
+        let close = app.buttons["Fermer"].firstMatch
+        if close.exists { close.tap() }
+    }
+
+    /// Le pavé de dates mène au jour tapé, dans la liste comme dans le mois.
+    func testPaveDeDates() {
+        open("liste")
+        XCTAssertTrue(has("Courses en famille").waitForExistence(timeout: 5), "la liste doit montrer ses lignes")
+        guard touch(app.buttons["Ouvrir la rosace"], "le bouton rond") else { return }
+        sleep(1)
+        touch(app.buttons["Dates"].firstMatch, "Dates")
+        sleep(1)
+        // L'outil d'Apple liste encore des éléments déclarés cachés à VoiceOver : c'est noté, sans faire échouer l'essai.
+        print("NOTE \(kind) derrière le pavé de dates : ligne \(has("Courses en famille").exists), en-tête \(app.buttons["Choisir le mois"].exists)")
+        for key in ["0", "1", "1", "2"] { app.buttons[key].firstMatch.tap() }
+        picture("pave-dates-1")
+        touch(app.buttons["Voir ce jour"], "Voir ce jour")
+        sleep(1)
+        XCTAssertTrue(has("12 janvier 2027").exists, "la liste doit aller au 12 janvier")
+        picture("pave-dates-2-liste")
+    }
+
+    /// Chaque longue page doit suivre le doigt. On essaie deux gestes, pour savoir lequel ne passerait pas.
+    func testDefiler() {
+        for (page, mark, last) in [("reglages", "Langue", "Rosace 1"), ("detail", "Date et heure", "Supprimer"),
+                                   ("accueil", "En attente de confirmation", "Renouveler la carte")] {
+            open(page)
+            let text = app.staticTexts[mark].firstMatch
+            guard text.waitForExistence(timeout: 5) else { XCTFail("repère absent : " + mark); dump(page); continue }
+            let start = text.frame
+            let list = app.scrollViews.allElementsBoundByIndex.filter {
+                $0.frame.height > 150 && $0.frame.minX - 2 <= start.midX && $0.frame.maxX + 2 >= start.midX
+            }.last
+            guard let list else { XCTFail("aucune liste sur " + page); dump(page); continue }
+            print("NOTE \(kind) \(page) : liste \(list.frame), repère \(Int(start.minY))")
+            // Sur un grand iPad, la page tient parfois en entier : rien à faire défiler, la fin doit seulement être visible.
+            if let end = names([.staticText, .button]).filter({ $0.label.contains(last) }).map({ $0.frame.maxY }).max(), end < list.frame.maxY {
+                print("NOTE \(kind) \(page) : tient en entier, fin \(Int(end))")
+                picture("defiler-" + page)
+                app.terminate()
+                continue
+            }
+            list.swipeUp()
+            sleep(1)
+            let first = text.exists ? text.frame.minY : -10_000
+            picture("defiler-" + page)
+            list.swipeDown()
+            sleep(1)
+            let back = text.exists ? text.frame.minY : -10_000
+            let from = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+            from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -200)))
+            sleep(1)
+            let second = text.exists ? text.frame.minY : -10_000
+            print("NOTE \(kind) \(page) : balayage \(Int(start.minY)) -> \(Int(first)), retour \(Int(back)), doigt -> \(Int(second))")
+            XCTAssertLessThan(first, start.minY - 60, page + " doit défiler quand on balaie")
+            XCTAssertLessThan(second, back - 60, page + " doit suivre le doigt")
+            app.terminate()
+        }
+    }
+
+    /// Le pavé virtuel : il déplace le pointeur, clique, et se ferme.
+    func testPaveVirtuel() {
+        open("mois")
+        guard touch(app.buttons["Ouvrir la rosace"], "le bouton rond") else { return }
+        sleep(1)
+        app.buttons["Pavé virtuel"].tap()
+        sleep(1)
+        let pad = app.descendants(matching: .any)["Pavé tactile"].firstMatch
+        picture("pave-1")
+        guard pad.waitForExistence(timeout: 10) else { XCTFail("le second appui doit ouvrir le pavé"); return }
+        let middle = pad.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        middle.press(forDuration: 0.02, thenDragTo: middle.withOffset(CGVector(dx: -20, dy: 20)))
+        sleep(1)
+        middle.tap()
+        sleep(1)
+        picture("pave-2-clic")
+        app.buttons["Fermer le pavé"].tap()
+        sleep(2)
+        picture("pave-3-ferme")
+        XCTAssertTrue(gone(pad, 5), "le pavé doit se fermer")
+    }
+
+    /// Une appli qui se figerait une fois sur dix ne se voit pas en l'ouvrant une fois : on ouvre dix fois un rendez-vous et le pavé.
+    func testOuvrirSouvent() {
+        for turn in 0..<10 {
+            let pad = turn % 2 == 1
+            open(pad ? "pave" : "detail")
+            let proof = pad ? app.buttons["Fermer le pavé"] : app.buttons["Enregistrer"]
+            let start = Date()
+            XCTAssertTrue(proof.waitForExistence(timeout: 40), "ouverture \(turn)")
+            _ = names([.button]).count
+            let slow = Date().timeIntervalSince(start)
+            print("NOTE \(kind) ouverture \(turn) \(pad ? "pavé" : "rendez-vous") : \(Int(slow)) s")
+            XCTAssertLessThan(slow, 60, "l'appli doit répondre")
+            app.terminate()
+        }
+    }
+
+    /// Choisir plusieurs lignes, les marquer, en supprimer.
+    func testSelection() {
+        open("liste")
+        guard touch(app.buttons["Sélection"], "Sélection") else { return }
+        sleep(1)
+        let rows = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Aquarium"))
+        rows.firstMatch.tap()
+        sleep(1)
+        picture("selection-1")
+        audit("selection")
+        XCTAssertTrue(has("1 sélectionné(s)").exists)
+        touch(app.buttons["Supprimer"], "Supprimer")
+        sleep(1)
+        XCTAssertTrue(has("1 sélectionné(s)").exists, "supprimer demande un second toucher")
+        touch(app.buttons["Supprimer ?"], "Supprimer ?")
+        sleep(1)
+        XCTAssertTrue(gone(rows.firstMatch, 5), "la ligne doit être partie")
+        picture("selection-2")
+    }
+
+    /// La saisie rapide, puis la recherche sans accent.
+    func testSaisieEtRecherche() {
+        open("saisie")
+        sleep(1)
+        picture("saisie-1")
+        XCTAssertTrue(keyboard, "le curseur doit être dans le champ")
+        app.typeText("Réunion demain 15h")
+        sleep(1)
+        picture("saisie-2")
+        touch(app.buttons["RDV"].firstMatch, "RDV")
+        sleep(1)
+        app.typeText("reunion")
+        sleep(1)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Réunion")).firstMatch.exists, "trouvée sans l'accent")
+        picture("saisie-3-recherche")
+    }
+
+    /// Tourner l'appareil pendant qu'on écrit (Duo ouvert et iPad ; un iPhone reste droit).
+    func testTourner() {
+        open("accueil")
+        guard wide else { return }
+        touch(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Aquarium")).firstMatch, "un rendez-vous")
+        sleep(1)
+        let title = field("Titre")
+        guard touch(title, "le titre") else { return }
+        app.typeText(" ter\n")
+        let before = XCUIDevice.shared.orientation, size = app.windows.firstMatch.frame.size
+        var turned = false
+        for (name, side) in [("droit", UIDeviceOrientation.portrait), ("gauche", .landscapeLeft), ("droite", .landscapeRight)] {
+            XCUIDevice.shared.orientation = side
+            sleep(3)
+            measure()
+            turned = turned || app.windows.firstMatch.frame.size != size
+            picture("tourne-" + name)
+            let again = field("Titre")
+            XCTAssertTrue("\(again.value ?? "")".contains("ter"), "\(name) : la saisie doit survivre")
+        }
+        print("NOTE \(kind) tourné pour de vrai : \(turned)")
+        for name in turned ? ["accueil", "mois", "reglages"] : [] {
+            XCUIDevice.shared.orientation = .portrait
+            open(name)
+            sleep(2)
+            measure()
+            picture("droit-" + name)
+        }
+        XCUIDevice.shared.orientation = before == .unknown ? .portrait : before
+    }
+
+    /// Un vrai premier lancement : présentation, carnet vide, un rendez-vous, puis l'appli quittée et rouverte.
+    func testPremierLancementEtMemoire() {
+        open(nil)
+        let skip = app.buttons["Passer"]
+        if skip.waitForExistence(timeout: 6) { skip.tap() }
+        sleep(2)
+        let empty = app.buttons["Commencer vide"]
+        if empty.exists { empty.tap() }
+        sleep(1)
+        picture("vrai-1-accueil")
+        guard touch(app.buttons["Ouvrir la rosace"], "le bouton rond") else { return }
+        sleep(1)
+        touch(app.buttons["Tâche"].firstMatch, "Tâche")
+        sleep(1)
+        XCTAssertTrue(keyboard, "le clavier doit s'ouvrir sur le titre")
+        app.typeText("Tâche d'essai\n")
+        touch(app.buttons["Enregistrer"], "Enregistrer")
+        XCUIDevice.shared.press(.home)               // tout de suite : ce qui vient d'être noté ne doit pas se perdre
+        sleep(2)
+        app.terminate()
+        open(nil)
+        sleep(2)
+        XCTAssertFalse(app.buttons["Passer"].exists, "la présentation ne revient pas")
+        XCTAssertTrue(has("Tâche d'essai").exists || has("Tâche d’essai").exists, "la tâche doit être encore là")
+        picture("vrai-2-rouvert")
+    }
+}

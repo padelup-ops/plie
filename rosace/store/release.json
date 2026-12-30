@@ -1,7 +1,7 @@
 {
   "price": "4.99",
-  "build": "",
+  "build": "4",
   "submit": false,
   "withdraw": false,
-  "release": "manual"
+  "release": "auto"
 }

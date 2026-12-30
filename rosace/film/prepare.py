@@ -1,4 +1,4 @@
-"""Prépare les captures du film de Rosace à partir de celles du flux « Rosace - captures » (branche ci-rosace-shots).
+"""Prépare les captures du film de Rosace à partir de celles du flux « Rosace - captures » (branche ci-rosace-tour).
 
     python film/prepare.py <dossier des captures>        → film/shots/<langue>/*.png et film/shots/geo.js
 

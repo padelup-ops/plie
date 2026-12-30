@@ -1,8 +1,10 @@
 // Les affiches de la fiche App Store de Rosace, faites à partir de captures de la vraie app sur le simulateur
-// (flux « Rosace - captures », branche ci-rosace-shots), avec les données d'exemple.
+// (flux « Rosace - captures », branche ci-rosace-tour), avec les données d'exemple.
 //   node rosace/store/make.mjs <dossier des captures>
 //     → store/<langue>/NN-nom.png        iPhone 6,7 pouces, 1290 × 2796 (cinq affiches)
 //     → store/<langue>/duo/NN-nom.png    iPhone Duo, 2007 × 2853 (quatre affiches)
+//     → store/<langue>/ipad/NN-nom.png   iPad 13 pouces, 2064 × 2752 (quatre affiches)
+//   STORE_SET=ipad (ou phone, duo) ne refait que ces affiches : les captures des autres appareils peuvent manquer.
 // Il faut Node avec Playwright, et les polices Inter Display et Noto Sans JP installées (licence OFL).
 // L'affiche « depuis la liste » agrandit la rangée d'un rendez-vous : sa place dans la capture est celle
 // mesurée par film/prepare.py (film/shots/geo.js), à lancer d'abord sur le même dossier de captures.
@@ -18,6 +20,7 @@ const here = p => fileURLToPath(new URL(p, import.meta.url));
 const source = process.argv[2];
 if (!source) { console.error('Indique le dossier des captures.'); process.exit(1); }
 const LANGS = (process.env.STORE_LANG || 'fr,en,ja').split(',');
+const SETS = (process.env.STORE_SET || 'phone,duo,ipad').split(',');
 
 const INK = '#17204a', SUB = '#5c6480', BLUE = '#3661e3';
 const GROUND = `radial-gradient(60% 34% at 12% 6%, #ffffff 0%, rgba(255,255,255,0) 100%),
@@ -67,6 +70,24 @@ const DUO = [
     en: [['Route, link, ticket:', 'one tap from the list.'], 'Every event keeps what you need within reach.'],
     ja: [['経路もチケットも、', '一覧からワンタップ。'], '必要なものは、いつも指の届くところに。'] }
 ];
+const IPAD = [
+  { name: 'detail', shot: 'detail',
+    fr: [['La journée à gauche,', 'le détail à droite.'], 'Touchez un rendez-vous, il s’ouvre à côté.'],
+    en: [['Your day on the left,', 'details on the right.'], 'Tap an event, it opens alongside.'],
+    ja: [['左に一日、', '右に詳細。'], '予定をタップすると、となりに開きます。'] },
+  { name: 'mois', shot: 'jour',
+    fr: [['Le mois entier,', 'bien lisible.'], 'Touchez un jour pour voir tout ce qu’il contient.'],
+    en: [['The whole month,', 'easy to read.'], 'Tap a day to see everything in it.'],
+    ja: [['ひと月まるごと、', '見やすく。'], '日付をタップすると、その日の予定がすべて見えます。'] },
+  { name: 'rosace', shot: 'roue',
+    fr: [['Tout part', 'du bouton rond.'], 'Créer, changer d’écran : tout est dans la rosace.'],
+    en: [['It all starts', 'with the round button.'], 'Create and switch screens from one wheel.'],
+    ja: [['すべては', '丸ボタンから。'], '作成も画面の切り替えも、ホイールひとつで。'] },
+  { name: 'liste', shot: 'liste',
+    fr: [['Itinéraire, lien, billet :', 'un seul geste.'], 'Sans ouvrir le rendez-vous.'],
+    en: [['Route, link, ticket:', 'one tap.'], 'Without opening the event.'],
+    ja: [['経路もチケットも、', 'ワンタップ。'], '予定を開かずに。'] }
+];
 
 const files = await readdir(source);
 async function shot(kind, lang, route) {
@@ -98,10 +119,11 @@ const browser = await chromium.launch();
 for (const lang of LANGS) {
   const dir = here(`./${lang}/`);
   await mkdir(`${dir}duo/`, { recursive: true });
+  await mkdir(`${dir}ipad/`, { recursive: true });
 
   // ——— iPhone 6,7 pouces ———
   let page = await browser.newPage({ viewport: { width: 1290, height: 2796 }, deviceScaleFactor: 1 });
-  for (const [i, p] of PHONE.entries()) {
+  for (const [i, p] of (SETS.includes('phone') ? PHONE : []).entries()) {
     const [lines, sub] = p[lang];
     const w = 900, h = Math.round(w * 2868 / 1320), bezel = 24;
     await page.setContent(`<!DOCTYPE html><style>${base(1290, 2796, lang)}
@@ -126,7 +148,7 @@ for (const lang of LANGS) {
   const open = (name, w, x, y) => `<div class="dev" style="left:${x - 26}px;top:${y - 26}px;padding:26px;border-radius:${w * 0.04 + 26}px">
     <div class="scr" style="width:${w}px;height:${Math.round(w * 669 / 951)}px;border-radius:${w * 0.034}px"><img src="${name}"><i class="fold"></i></div></div>`;
   const G = GEO[lang];
-  for (const [i, p] of DUO.entries()) {
+  for (const [i, p] of (SETS.includes('duo') ? DUO : []).entries()) {
     const [lines, sub] = p[lang];
     let stage = '';
     if (p.name === 'ferme') {
@@ -166,7 +188,26 @@ for (const lang of LANGS) {
     await page.screenshot({ path: `${dir}duo/0${i + 1}-${p.name}.png` });
   }
   await page.close();
-  console.log(`affiches dans store/${lang}/ et store/${lang}/duo/`);
+
+  // ——— iPad 13 pouces ———
+  page = await browser.newPage({ viewport: { width: 2064, height: 2752 }, deviceScaleFactor: 1 });
+  for (const [i, p] of (SETS.includes('ipad') ? IPAD : []).entries()) {
+    const [lines, sub] = p[lang];
+    const w = 1500, h = Math.round(w * 2752 / 2064), bezel = 38;
+    await page.setContent(`<!DOCTYPE html><style>${base(2064, 2752, lang)}
+      h1 { top: ${lang === 'ja' ? 88 : 118}px; left: 244px; font-size: ${lang === 'ja' ? 136 : 148}px; }
+      .sub { left: 248px; font-size: 58px; }
+      .dev { left: ${(2064 - w) / 2 - bezel}px; top: ${2752 - h - bezel * 2 - 70}px; padding: ${bezel}px; border-radius: 82px; }
+      .dev .scr { width: ${w}px; height: ${h}px; border-radius: 44px; }
+    </style><h1>${lines.map(l => `<span>${l}</span>`).join('')}</h1><p class="sub">${sub}</p>
+    <div class="dev"><div class="scr"><img src="${await shot('ipad', lang, p.shot)}"></div></div>`);
+    await page.evaluate(() => document.fonts.ready);
+    await settle(page, lang === 'ja' ? 136 : 148, 2064 - 244 - 200, 26);
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: `${dir}ipad/0${i + 1}-${p.name}.png` });
+  }
+  await page.close();
+  console.log(`affiches dans store/${lang}/ (${SETS.join(', ')})`);
 }
 await browser.close();
 
@@ -177,7 +218,7 @@ const squeeze = `
 import glob, sys
 from PIL import Image
 for lang in sys.argv[2].split(','):
-    for f in glob.glob(f"{sys.argv[1]}/{lang}/*.png") + glob.glob(f"{sys.argv[1]}/{lang}/duo/*.png"):
+    for f in glob.glob(f"{sys.argv[1]}/{lang}/*.png") + glob.glob(f"{sys.argv[1]}/{lang}/duo/*.png") + glob.glob(f"{sys.argv[1]}/{lang}/ipad/*.png"):
         im = Image.open(f); im.load(); im.convert('RGB').save(f, 'PNG', optimize=True)
 `;
 const done = spawnSync('python3', ['-c', squeeze, here('.').replace(/\/$/, ''), LANGS.join(',')], { encoding: 'utf8' });

@@ -51,6 +51,7 @@ struct PopupLayer: View {
         case .monthPicker: MonthPickerPopup()
         case .datePad: DatePadPopup()
         case .birthdays: BirthdaysPopup()
+        case .unsaved: UnsavedPopup()
         case .day(let day): DayPopup(day: day)
         }
     }
@@ -174,6 +175,7 @@ struct TagManagerPopup: View {
                                     armed = nil
                                 } else {
                                     armed = tag.id
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + Launch.patience) { if armed == tag.id { armed = nil } }
                                 }
                             }) {
                                 Text(armed == tag.id ? L("Supprimer ?") : L("Supprimer"))
@@ -289,6 +291,7 @@ struct MonthPickerPopup: View {
 /// On tape le mois et le jour (« 0105 » : le 5 janvier) : le calendrier s'y rend, ou un rendez-vous s'y crée.
 struct DatePadPopup: View {
     @Environment(UI.self) private var ui
+    @Environment(Store.self) private var store
     @Environment(\.screen) private var screen
     @State private var digits = ""
 
@@ -322,9 +325,9 @@ struct DatePadPopup: View {
                     ui.popup = nil
                     ui.jump(to: target)
                     if screen.wide {
-                        ui.paneDay = target
-                        ui.draft = nil
-                    } else if ui.calMode == .month {
+                        ui.showDay(target)
+                    } else if ui.calMode == .month || (ui.calMode != .week && store.day(target, status: ui.status, tags: ui.tagFilter).isEmpty) {
+                        // Un jour sans rien n'est pas dans la liste : on montre sa journée, sinon on ne saurait pas où l'on est arrivé.
                         ui.popup = .day(target)
                     }
                 }
@@ -346,12 +349,12 @@ struct DatePadPopup: View {
         return String(padded.prefix(2)) + " / " + String(padded.suffix(2))
     }
 
-    /// Le jour tapé : le prochain à venir (cette année, sinon l'an prochain).
+    /// Le jour tapé : le prochain à venir (cette année, sinon l'an prochain ; le 29 février, à la prochaine année bissextile).
     private var date: Date? {
         guard digits.count == 4, let month = Int(digits.prefix(2)), let day = Int(digits.suffix(2)),
               (1...12).contains(month), (1...31).contains(day) else { return nil }
         let year = Cal.parts(Cal.today).y
-        for candidate in [year, year + 1] {
+        for candidate in year...(year + 8) {
             let found = Cal.date(candidate, month, day)
             if Cal.parts(found).m == month, found >= Cal.today { return found }
         }
@@ -421,7 +424,7 @@ struct BirthdaysPopup: View {
                                   text: L("Un rendez-vous qui revient chaque année peut être marqué comme anniversaire."))
                     }
                     ForEach(list, id: \.item.id) { entry in
-                        Tap({ ui.open(entry.item) }) {
+                        Tap({ ui.open(entry.item, day: entry.next) }) {
                             HStack(spacing: 10) {
                                 Text(entry.item.emoji.isEmpty ? "🎂" : entry.item.emoji).font(.system(size: 20)).frame(width: 30)
                                 VStack(alignment: .leading, spacing: 1) {
@@ -462,10 +465,42 @@ struct BirthdaysPopup: View {
         item.birthday = true
         item.emoji = "🎂"
         item.reminder = 24 * 60
-        ui.draft = item
-        ui.draftIsNew = true
-        ui.draftToken += 1
-        ui.popup = nil
+        ui.present(item, isNew: true)
+    }
+}
+
+// MARK: - Quitter un détail modifié
+
+struct UnsavedPopup: View {
+    @Environment(UI.self) private var ui
+
+    var body: some View {
+        VStack(spacing: 0) {
+            PopupTitle(text: L("Garder vos changements ?"))
+            VStack(spacing: 8) {
+                Text(L("Ce que vous venez d’écrire n’est pas encore enregistré."))
+                    .font(Theme.font(13.5))
+                    .foregroundStyle(Theme.ink2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.bottom, 6)
+                button(L("Enregistrer"), Color.white, Theme.accent) { ui.saveAndLeave() }
+                button(L("Ne pas garder"), Theme.red, Theme.red.opacity(0.12)) { ui.dropAndLeave() }
+                button(L("Continuer à modifier"), Theme.accent, Theme.accentSoft) { ui.popup = nil }
+            }
+            .padding(.horizontal, 18)
+            .padding(.bottom, 16)
+        }
+    }
+
+    private func button(_ text: String, _ ink: Color, _ fill: Color, _ action: @escaping () -> Void) -> some View {
+        Tap(action) {
+            Text(text)
+                .font(Theme.font(15, .bold))
+                .foregroundStyle(ink)
+                .frame(maxWidth: .infinity)
+                .frame(height: 46)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(fill))
+        }
     }
 }
 
@@ -481,7 +516,7 @@ struct DayContent: View {
         let occs = store.day(day, status: ui.status, tags: ui.tagFilter)
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                add("calendar.badge.plus", L("Rendez-vous")) { ui.create(.event, day: day) }
+                add("calendar.badge.plus", L("Rendez-vous"), short: L("RDV")) { ui.create(.event, day: day) }
                 add("checklist", L("Tâche")) { ui.create(.todo, day: day) }
                 add("hourglass", L("Échéance")) { ui.create(.deadline, day: day) }
             }
@@ -500,11 +535,16 @@ struct DayContent: View {
         .padding(.horizontal, 16)
     }
 
-    private func add(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {
+    /// Trois boutons de même taille : quand le nom entier ne tient pas, on écrit le court plutôt que de le couper.
+    private func add(_ icon: String, _ label: String, short: String? = nil, _ action: @escaping () -> Void) -> some View {
         Tap(action) {
             HStack(spacing: 5) {
                 Image(systemName: icon).font(.system(size: 12, weight: .semibold))
-                Text(label).font(Theme.font(12.5, .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                ViewThatFits(in: .horizontal) {
+                    Text(label).lineLimit(1)
+                    Text(short ?? label).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                .font(Theme.font(12.5, .semibold))
             }
             .foregroundStyle(Theme.accent)
             .padding(.horizontal, 10)
@@ -512,6 +552,7 @@ struct DayContent: View {
             .frame(height: 34)
             .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.accentSoft))
         }
+        .accessibilityLabel(label)
     }
 }
 

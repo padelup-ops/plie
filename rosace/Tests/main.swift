@@ -57,10 +57,10 @@ var two = weekly; two.repeatUntil = nil; two.repeatRule = .biweekly
 eq(keys(two, Cal.date(2026, 12, 2), Cal.date(2027, 1, 12)), [20261215, 20261229, 20270112], "une semaine sur deux")
 var monthly = Item(kind: .deadline, title: "Loyer", start: Cal.date(2026, 10, 31), allDay: true)
 monthly.repeatRule = .monthly
-eq(keys(monthly, Cal.date(2026, 10, 1), Cal.date(2027, 3, 31)), [20261031, 20261231, 20270131, 20270331], "le 31 saute les mois courts")
+eq(keys(monthly, Cal.date(2026, 10, 1), Cal.date(2027, 3, 31)), [20261031, 20261130, 20261231, 20270131, 20270228, 20270331], "le 31 tombe le dernier jour des mois courts")
 var yearly = Item(kind: .event, title: "Anniversaire", start: Cal.date(2020, 2, 29), allDay: true)
 yearly.repeatRule = .yearly
-eq(keys(yearly, Cal.date(2026, 1, 1), Cal.date(2028, 12, 31)), [20280229], "le 29 février ne tombe que les années bissextiles")
+eq(keys(yearly, Cal.date(2026, 1, 1), Cal.date(2028, 12, 31)), [20260228, 20270228, 20280229], "né un 29 février : le 28 les autres années")
 var daily = Item(kind: .todo, title: "Arroser", start: Cal.date(2026, 12, 27), allDay: true)
 daily.repeatRule = .daily
 eq(keys(daily, Cal.date(2026, 12, 26), Cal.date(2026, 12, 29)), [20261227, 20261228, 20261229], "chaque jour")
@@ -73,6 +73,113 @@ check(middle.allDay, "jour intermédiaire : toute la journée")
 let lastDay = Occ(item: long, day: Cal.date(2027, 1, 2), first: false)
 eq(lastDay.startMinutes ?? -1, 0, "dernier jour : commence à minuit")
 eq(lastDay.endMinutes ?? -1, 18 * 60, "dernier jour : finit à 18 h")
+
+// Plusieurs jours, et cela se répète : chaque jour y est.
+var weekend = Item(kind: .event, title: "Garde", start: Cal.date(2026, 12, 4, 18, 0), end: Cal.date(2026, 12, 6, 17, 0))
+weekend.repeatRule = .biweekly
+eq(keys(weekend, Cal.date(2026, 12, 1), Cal.date(2026, 12, 31)), [20261204, 20261205, 20261206, 20261218, 20261219, 20261220], "un week-end sur deux, les trois jours")
+eq(keys(weekend, Cal.date(2026, 12, 20), Cal.date(2026, 12, 20)), [20261220], "le dernier jour seul")
+do {
+    let grid = Planner.agenda([weekend], from: Cal.date(2026, 12, 18), to: Cal.date(2026, 12, 20), status: .open, tags: [])
+    let days = [20261218, 20261219, 20261220].map { grid[$0]![0] }
+    eq(days.map(\.startMinutes), [18 * 60, nil, 0], "début, journée entière, fin")
+    eq(days.map(\.endMinutes), [24 * 60, nil, 17 * 60], "jusqu'à minuit, puis jusqu'à 17 h")
+}
+var late = Item(kind: .event, title: "Garde de nuit", start: Cal.date(2026, 12, 1, 22, 0), end: Cal.date(2026, 12, 2, 2, 0))
+late.repeatRule = .daily
+eq(keys(late, Cal.date(2026, 12, 10), Cal.date(2026, 12, 11)), [20261210, 20261211], "chaque nuit : une fois par jour")
+
+// Le jour où l'on change d'heure (28 mars 2027 en France), 9 h reste 9 h.
+Cal.zone = TimeZone(identifier: "Europe/Paris"); Cal.reset()
+eq(Cal.minutes(Cal.at(Cal.date(2027, 3, 28), 9 * 60)), 9 * 60, "9 h le jour du passage à l'heure d'été")
+eq(Cal.minutes(Cal.at(Cal.date(2027, 10, 31), 9 * 60)), 9 * 60, "9 h le jour du passage à l'heure d'hiver")
+eq(Cal.key(Cal.at(Cal.date(2026, 12, 31), 24 * 60)), 20270101, "minuit : le lendemain")
+
+// « Toute la journée » reste le même jour quand on voyage ; une heure suit l'endroit où l'on est.
+do {
+    let trip = Store(); trip.persists = false
+    var feast = Item(kind: .event, title: "Anniversaire", start: Cal.date(2027, 5, 10), allDay: true); feast.repeatRule = .yearly
+    var stay = Item(kind: .event, title: "Congés", start: Cal.date(2027, 5, 10), end: Cal.date(2027, 5, 12), allDay: true)
+    stay.repeatUntil = Cal.date(2027, 6, 1)
+    trip.items = [feast, stay, Item(kind: .event, title: "Appel", start: Cal.date(2027, 5, 10, 15, 0), end: Cal.date(2027, 5, 10, 16, 0))]
+    // Comme quand l'appareil change de fuseau : le carnet a encore l'ancien.
+    let data = trip.archiveData()!
+    Cal.zone = TimeZone(identifier: "America/New_York")
+    trip.changeZone()
+    eq(trip.items.map { Cal.key($0.start!) }, [20270510, 20270510, 20270510], "à New York, toujours le 10 mai")
+    eq(Cal.key(trip.items[1].end!), 20270512, "et jusqu'au 12")
+    eq(Cal.key(trip.items[1].repeatUntil!), 20270601, "l'arrêt de la répétition aussi")
+    eq(Cal.minutes(trip.items[2].start!), 9 * 60, "15 h à Paris : 9 h à New York")
+    let other = Store(); other.persists = false
+    check(other.restore(from: data), "sauvegarde relue à New York")
+    eq(Cal.key(other.items[0].start!), 20270510, "la sauvegarde de Paris donne le même jour")
+}
+Cal.zone = nil; Lang.apply("fr")
+
+// --- Une tâche qui se répète : cochée jour par jour ---
+do {
+    let store = Store(); store.persists = false
+    var plants = Item(kind: .todo, title: "Arroser", start: Cal.date(2026, 12, 20), allDay: true); plants.repeatRule = .daily
+    var bins = Item(kind: .todo, title: "Poubelles", start: Cal.date(2026, 12, 1), allDay: true); bins.repeatRule = .weekly
+    let once = Item(kind: .todo, title: "Vieille tâche", start: Cal.date(2026, 12, 20), allDay: true)
+    store.items = [plants, bins, once]
+    eq(store.todos(status: .open).map(\.title), ["Vieille tâche", "Arroser", "Poubelles"], "dans l'ordre où il faut s'en occuper")
+    eq(store.dueDay(plants).map { Cal.key($0) }, 20261228, "commencée il y a une semaine : pour aujourd'hui, pas en retard")
+    eq(store.dueDay(bins).map { Cal.key($0) }, 20261229, "chaque mardi : demain")
+    store.setDone(plants.id, true)
+    eq(store.item(plants.id)?.done, false, "cochée pour un jour seulement")
+    eq(store.dueDay(store.item(plants.id)!).map { Cal.key($0) }, 20261229, "la prochaine fois : demain")
+    check(store.day(now).allSatisfy { $0.item.id != plants.id }, "elle n'est plus à faire aujourd'hui")
+    check(store.day(Cal.date(2026, 12, 29)).contains { $0.item.id == plants.id }, "elle l'est demain")
+    store.setDone(plants.id, false)
+    eq(store.dueDay(store.item(plants.id)!).map { Cal.key($0) }, 20261228, "décochée")
+    var ended = plants; ended.repeatUntil = Cal.date(2026, 12, 28); store.upsert(ended)
+    store.setDone(plants.id, true)
+    check(store.finished(store.item(plants.id)!), "la dernière fois cochée : la tâche est finie")
+    eq(store.todos(status: .open).count, 2, "et quitte la liste")
+    eq(store.todos(status: .all).count, 3, "« Tout » la montre encore")
+    store.setDone(once.id, true)
+    eq(store.item(once.id)?.done, true, "une tâche simple se coche pour de bon")
+
+    // Une échéance annuelle payée : la suivante est dans un an.
+    var car = Item(kind: .deadline, title: "Assurance", start: Cal.date(2026, 1, 15), allDay: true); car.repeatRule = .yearly
+    store.items = [car]
+    eq(store.deadlines().map { Cal.key($0.next) }, [20270115], "prochaine échéance")
+    store.setDone(car.id, true)
+    eq(store.deadlines().map { Cal.key($0.next) }, [20280115], "payée : la suivante")
+
+    // Sélection multiple : un seul jour d'une répétition, un élément entier sinon.
+    store.items = [bins, once]
+    let picked = Set(store.agenda(from: Cal.date(2026, 12, 20), to: Cal.date(2026, 12, 22)).values.joined().map(\.pick))
+    eq(picked.count, 2, "deux lignes choisies")
+    store.setDone(picked, true)
+    eq(store.item(bins.id)?.doneDays, [20261222], "fait ce jour-là")
+    eq(store.item(once.id)?.done, true, "fait")
+    check(picked.allSatisfy { store.isDone($0) }, "tout ce qui est choisi est fait")
+    store.setDone(picked, false)
+    check(store.item(bins.id)!.doneDays.isEmpty && !store.item(once.id)!.done, "remis à faire")
+    store.delete(picked)
+    eq(store.items.map(\.title), ["Poubelles"], "l'élément simple est supprimé, la répétition reste")
+    eq(keys(store.items[0], Cal.date(2026, 12, 14), Cal.date(2026, 12, 31)), [20261215, 20261229], "sans le jour retiré")
+    store.items = [weekend]
+    eq(Cal.key(Planner.begin(of: weekend, at: Cal.date(2026, 12, 20))), 20261218, "le dimanche appartient au week-end commencé le vendredi")
+    eq(Cal.key(Planner.begin(of: weekend, at: Cal.date(2026, 12, 18))), 20261218, "le premier jour est le sien")
+    store.skip(weekend.id, Cal.date(2026, 12, 19))
+    eq(keys(store.items[0], Cal.date(2026, 12, 1), Cal.date(2026, 12, 31)), [20261204, 20261205, 20261206], "retirer un jour d'un week-end retire ce week-end")
+}
+
+// --- Rechercher ---
+do {
+    let store = Store(); store.persists = false
+    let tag = store.addTag("École")
+    var meeting = Item(kind: .event, title: "Réunion de Léa", start: now); meeting.tagIDs = [tag.id]
+    var rent = Item(kind: .deadline, title: "Loyer", start: now, allDay: true); rent.amount = "850 €"
+    store.items = [meeting, rent]
+    eq(store.search("reunion lea").map(\.title), ["Réunion de Léa"], "sans accents ni majuscules")
+    eq(store.search("ecole").map(\.title), ["Réunion de Léa"], "par tag")
+    eq(store.search("850").map(\.title), ["Loyer"], "par montant")
+    check(store.search("reunion loyer").isEmpty && store.search("  ").isEmpty, "tous les mots doivent y être")
+}
 
 // --- Agenda et filtres ---
 var done = Item(kind: .todo, title: "Fait", start: Cal.date(2026, 12, 28), allDay: true); done.done = true
@@ -104,6 +211,20 @@ r = p("12 heures de route")
 eq(r.title, "12 heures de route", "« 12 heures » n'est pas une heure"); check(r.start == nil && r.day == nil, "rien trouvé")
 r = p("Acheter du pain")
 eq(r.title, "Acheter du pain", "pas de date"); check(r.day == nil, "pas de jour")
+// Ce que la phrase devient, selon ce qu'on en fait.
+func made(_ text: String, _ kind: Kind) -> Item {
+    var item = Item(kind: kind, title: text)
+    Draft.apply(Parser.parse(text, now: now), kind: kind, to: &item, now: now)
+    return item
+}
+var m = made("Dentiste demain 15h", .event)
+eq(m.title, "Dentiste", "rendez-vous : le titre seul"); eq(m.start, Cal.date(2026, 12, 29, 15, 0), "demain 15 h"); eq(m.end, Cal.date(2026, 12, 29, 16, 0), "une heure")
+eq(made("Dentiste demain 15h", .memo).title, "Dentiste demain 15h", "une note garde toute la phrase")
+eq(made("Appeler 8h30", .todo).start, Cal.date(2026, 12, 29, 8, 30), "8 h 30 est déjà passé : demain")
+eq(made("Appeler 18h", .todo).start, Cal.date(2026, 12, 28, 18, 0), "18 h : ce soir")
+eq(Draft.when(p("Appeler 18h"), now: now), "lun. 28 décembre 2026 · 18:00", "le jour est annoncé")
+eq(Draft.when(p("Acheter du pain"), now: now), "", "rien à annoncer")
+eq(p("Film 24h30").start, nil, "24 h 30 n'existe pas")
 Lang.apply("ja")
 r = p("12月31日 9:30〜12:30 家族で水族館")
 eq(r.title, "家族で水族館", "titre japonais"); eq(Cal.key(r.day ?? now), 20261231, "12月31日"); eq(r.start ?? -1, 570, "9:30"); eq(r.end ?? -1, 750, "12:30")
@@ -243,6 +364,7 @@ do {
     check(find("a|20261230") != nil, "ce qui a été complété reste, même si son calendrier est écarté")
 
     // Sauvegarde et relecture.
+    store.settings.introSeen = true
     let data = store.archiveData()!
     let copy = Store()
     copy.persists = false

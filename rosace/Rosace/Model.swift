@@ -86,6 +86,8 @@ struct Item: Identifiable, Codable, Hashable {
     var done = false
     /// Pour un élément qui se répète : les jours faits (aaaammjj).
     var doneDays: [Int] = []
+    /// Pour un élément qui se répète : les jours où il n'a pas lieu (aaaammjj).
+    var skipDays: [Int] = []
     var hidden = false
     /// Capté à la volée (saisie, scan), pas encore classé.
     var inbox = false
@@ -98,8 +100,8 @@ struct Item: Identifiable, Codable, Hashable {
     var birthday = false
     /// Nil : créé dans Rosace. Sinon, repris du calendrier de l'iPhone.
     var phone: PhoneLink?
-    var created = Date()
-    var modified = Date()
+    var created = Clock.now
+    var modified = Clock.now
 
     init() {}
 
@@ -114,8 +116,49 @@ struct Item: Identifiable, Codable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case id, kind, title, emoji, tagIDs, start, end, allDay, place, arrivalAlert, travel, link, images, note
-        case belongings, tentative, done, doneDays, hidden, inbox, repeatRule, repeatUntil, reminder, amount
+        case belongings, tentative, done, doneDays, skipDays, hidden, inbox, repeatRule, repeatUntil, reminder, amount
         case birthday, phone, created, modified
+        case startDay, endDay, untilDay
+    }
+
+    // « Toute la journée » veut dire le même jour partout : ces jours sont aussi écrits en aaaammjj. Sinon, noté à minuit
+    // à Paris, un anniversaire tomberait la veille une fois à New York.
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(kind, forKey: .kind)
+        try c.encode(title, forKey: .title)
+        try c.encode(emoji, forKey: .emoji)
+        try c.encode(tagIDs, forKey: .tagIDs)
+        try c.encodeIfPresent(start, forKey: .start)
+        try c.encodeIfPresent(end, forKey: .end)
+        try c.encode(allDay, forKey: .allDay)
+        try c.encodeIfPresent(place, forKey: .place)
+        try c.encode(arrivalAlert, forKey: .arrivalAlert)
+        try c.encodeIfPresent(travel, forKey: .travel)
+        try c.encode(link, forKey: .link)
+        try c.encode(images, forKey: .images)
+        try c.encode(note, forKey: .note)
+        try c.encode(belongings, forKey: .belongings)
+        try c.encode(tentative, forKey: .tentative)
+        try c.encode(done, forKey: .done)
+        try c.encode(doneDays, forKey: .doneDays)
+        try c.encode(skipDays, forKey: .skipDays)
+        try c.encode(hidden, forKey: .hidden)
+        try c.encode(inbox, forKey: .inbox)
+        try c.encode(repeatRule, forKey: .repeatRule)
+        try c.encodeIfPresent(repeatUntil, forKey: .repeatUntil)
+        try c.encodeIfPresent(reminder, forKey: .reminder)
+        try c.encode(amount, forKey: .amount)
+        try c.encode(birthday, forKey: .birthday)
+        try c.encodeIfPresent(phone, forKey: .phone)
+        try c.encode(created, forKey: .created)
+        try c.encode(modified, forKey: .modified)
+        if allDay {
+            try c.encodeIfPresent(start.map { Cal.key($0) }, forKey: .startDay)
+            try c.encodeIfPresent(end.map { Cal.key($0) }, forKey: .endDay)
+        }
+        try c.encodeIfPresent(repeatUntil.map { Cal.key($0) }, forKey: .untilDay)
     }
 
     // Lecture tolérante : un champ absent (sauvegarde plus ancienne) prend sa valeur par défaut.
@@ -145,6 +188,7 @@ struct Item: Identifiable, Codable, Hashable {
         tentative = v(.tentative, false)
         done = v(.done, false)
         doneDays = v(.doneDays, [Int]())
+        skipDays = v(.skipDays, [Int]())
         hidden = v(.hidden, false)
         inbox = v(.inbox, false)
         repeatRule = v(.repeatRule, Repeat.none)
@@ -153,8 +197,13 @@ struct Item: Identifiable, Codable, Hashable {
         amount = v(.amount, "")
         birthday = v(.birthday, false)
         phone = o(.phone)
-        created = v(.created, Date())
-        modified = v(.modified, Date())
+        created = v(.created, Clock.now)
+        modified = v(.modified, Clock.now)
+        if allDay {
+            if start != nil, let day: Int = o(.startDay) { start = Cal.date(key: day) }
+            if end != nil, let day: Int = o(.endDay) { end = Cal.date(key: day) }
+        }
+        if repeatUntil != nil, let day: Int = o(.untilDay) { repeatUntil = Cal.date(key: day) }
     }
 }
 
@@ -165,8 +214,19 @@ struct Occ: Identifiable, Hashable {
     let day: Date
     /// Vrai si ce jour est le premier de l'élément (un rendez-vous de plusieurs jours n'a qu'un premier jour).
     let first: Bool
+    /// Pour un rendez-vous de plusieurs jours qui se répète : le rang de ce jour (0 : le premier).
+    var step = 0
 
     var id: String { item.id.uuidString + "-" + String(Cal.key(day)) }
+
+    /// Ce que l'on coche dans une sélection : l'élément entier, ou ce seul jour s'il se répète.
+    var pick: String { item.repeatRule == .none ? item.id.uuidString : id }
+
+    /// Les deux moitiés d'un `pick` : l'élément, et le jour (nil : tous).
+    static func split(_ pick: String) -> (id: UUID, day: Int?)? {
+        guard let id = UUID(uuidString: String(pick.prefix(36))) else { return nil }
+        return (id, Int(pick.dropFirst(37)))
+    }
 
     var done: Bool {
         item.repeatRule == .none ? item.done : item.doneDays.contains(Cal.key(day))
@@ -175,7 +235,7 @@ struct Occ: Identifiable, Hashable {
     /// Toute la journée ce jour-là : marqué ainsi, sans heure, ou jour intermédiaire d'un long rendez-vous.
     var allDay: Bool {
         if item.allDay || item.start == nil { return true }
-        if item.repeatRule != .none { return false }
+        if item.repeatRule != .none { return step > 0 && step < Planner.span(of: item) }
         guard let s = item.start else { return true }
         let e = item.end ?? s
         return Cal.startOfDay(s) < day && Cal.startOfDay(e) > day
@@ -184,20 +244,18 @@ struct Occ: Identifiable, Hashable {
     /// Minutes depuis minuit du début ce jour-là (nil : toute la journée).
     var startMinutes: Int? {
         guard !allDay, let s = item.start else { return nil }
-        if item.repeatRule == .none && Cal.startOfDay(s) < day { return 0 }
+        if item.repeatRule == .none ? Cal.startOfDay(s) < day : step > 0 { return 0 }
         return Cal.minutes(s)
     }
 
     var endMinutes: Int? {
         guard !allDay, let s = item.start, let e = item.end, e > s else { return nil }
-        if item.repeatRule == .none && Cal.startOfDay(e) > day { return 24 * 60 }
+        if item.repeatRule == .none ? Cal.startOfDay(e) > day : step < Planner.span(of: item) { return 24 * 60 }
         return Cal.minutes(e)
     }
 
     /// L'instant du début ce jour-là.
-    var startDate: Date {
-        Cal.calendar.date(byAdding: .minute, value: startMinutes ?? 0, to: day) ?? day
-    }
+    var startDate: Date { Cal.at(day, startMinutes ?? 0) }
 
     /// L'ordre dans une journée : toute la journée d'abord, puis par heure ; à heure égale les rendez-vous avant les tâches.
     var sortKey: Int {
@@ -267,4 +325,6 @@ struct Archive: Codable {
     var items: [Item] = []
     var tags: [Tag] = []
     var settings = Settings()
+    /// Les images jointes, par nom de fichier : seulement dans une sauvegarde exportée.
+    var files: [String: Data]?
 }

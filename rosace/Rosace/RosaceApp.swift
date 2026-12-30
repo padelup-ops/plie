@@ -21,6 +21,21 @@ enum Launch {
     /// Capture d'écran demandée au lancement (`-shot nom`) : exemples chargés, date figée, rien n'est enregistré.
     static let shot: String? = argument("-shot")
 
+    /// Essai automatique (`-essai nom`) : mêmes exemples et même date, mais l'appli se comporte comme en vrai (clavier,
+    /// demandes du système).
+    static let trial: String? = argument("-essai")
+
+    /// Le temps laissé pour le second toucher qui confirme un effacement. Un essai automatique met parfois dix secondes
+    /// entre deux touchers : il a plus de temps.
+    static let patience: Double = trial == nil ? 4 : 60
+
+    /// Pour les essais seulement (`-essai … -taille 669x951`) : l'appli dessinée à la taille d'un autre écran, dans le coin
+    /// d'un iPad. Le simulateur du Duo ouvert ne sait pas se tourner ; c'est ainsi que l'on voit cette position.
+    static let size: CGSize? = {
+        guard trial != nil, let parts = argument("-taille")?.split(separator: "x").compactMap({ Double($0) }), parts.count == 2 else { return nil }
+        return CGSize(width: parts[0], height: parts[1])
+    }()
+
     /// `-shot intro-2-230` : la présentation arrêtée dans la scène 2, à 2,30 s. `-shot intro-film` : elle se déroule seule.
     static let introPose: (scene: Int, time: Double)? = {
         let parts = (shot ?? "").split(separator: "+").first.map { $0.split(separator: "-") } ?? []
@@ -36,7 +51,7 @@ enum Launch {
     }
 
     static func start() {
-        if let shot {
+        if let shot = shot ?? trial {
             store.persists = false
             Notify.enabled = false
             store.applySettings()
@@ -44,7 +59,7 @@ enum Launch {
             store.loadSamples()
             ui.anchor = Cal.today
             configure(shot)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) { writeAreas(shot) }
+            if trial == nil { DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) { writeAreas(shot) } }
         } else {
             store.load()
             store.onChange = { Notify.sync(store.items) }
@@ -180,9 +195,19 @@ struct RosaceApp: App {
         Launch.start()
     }
 
+    @ViewBuilder private var page: some View {
+        if let size = Launch.size {
+            Color.black
+                .overlay(alignment: .topLeading) { RootView().frame(width: size.width, height: size.height) }
+                .ignoresSafeArea()
+        } else {
+            RootView()
+        }
+    }
+
     var body: some Scene {
         WindowGroup {
-            RootView()
+            page
                 .environment(Launch.store)
                 .environment(Launch.ui)
         }

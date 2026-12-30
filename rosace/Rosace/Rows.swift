@@ -99,10 +99,17 @@ enum External {
     }
 
     static func link(_ text: String) {
-        var address = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if address.isEmpty { return }
-        if !address.contains("://") { address = "https://" + address }
-        if let url = URL(string: address) { UIApplication.shared.open(url) }
+        if let url = address(text) { UIApplication.shared.open(url) }
+    }
+
+    /// « sncf.com/billet », « moi@exemple.fr », « tel:0102030405 » : l'adresse à ouvrir.
+    static func address(_ text: String) -> URL? {
+        let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if clean.isEmpty { return nil }
+        let known = ["mailto:", "tel:", "sms:", "facetime:"].contains { clean.lowercased().hasPrefix($0) }
+        if known || clean.contains("://") { return URL(string: clean) }
+        if clean.contains("@"), !clean.contains("/"), !clean.contains(" ") { return URL(string: "mailto:" + clean) }
+        return URL(string: "https://" + clean)
     }
 }
 
@@ -111,20 +118,23 @@ struct ActionPill: View {
     let icon: String
     let text: String
     var color: Color = Theme.purple
+    /// L'icône seule, quand le nom ne tient pas.
+    var bare = false
     let action: () -> Void
 
     var body: some View {
         Tap(action) {
             HStack(spacing: 5) {
                 Image(systemName: icon).font(.system(size: 12, weight: .semibold))
-                Text(text).font(Theme.font(12, .semibold)).lineLimit(1)
+                if !bare { Text(text).font(Theme.font(12, .semibold)).lineLimit(1) }
             }
             .foregroundStyle(color)
-            .padding(.horizontal, 10)
-            .frame(height: 29)
+            .padding(.horizontal, bare ? 0 : 10)
+            .frame(width: bare ? 38 : nil, height: 29)
             .background(Capsule().fill(color.opacity(0.13)))
             .overlay(Capsule().strokeBorder(color.opacity(0.28), lineWidth: 1))
         }
+        .accessibilityLabel(text)
     }
 }
 
@@ -136,15 +146,10 @@ struct RowActions: View {
     var body: some View {
         HStack(spacing: 8) {
             if item.place != nil || !item.link.isEmpty {
-                VStack(alignment: .trailing, spacing: 5) {
-                    if item.place != nil {
-                        ActionPill(icon: ItemText.travelIcon(item.travel?.mode ?? .transit), text: L("Itinéraire")) {
-                            External.route(item)
-                        }
-                    }
-                    if !item.link.isEmpty {
-                        ActionPill(icon: "link", text: L("Lien"), color: Theme.ink2) { External.link(item.link) }
-                    }
+                // Dans une colonne étroite (la journée du grand écran), les icônes seules plutôt que des noms coupés.
+                ViewThatFits(in: .horizontal) {
+                    pills(bare: false)
+                    pills(bare: true)
                 }
             }
             if let first = item.images.first {
@@ -152,6 +157,19 @@ struct RowActions: View {
                     Thumb(name: first, count: item.images.count)
                 }
                 .accessibilityLabel(L("Voir les images"))
+            }
+        }
+    }
+
+    private func pills(bare: Bool) -> some View {
+        VStack(alignment: .trailing, spacing: 5) {
+            if item.place != nil {
+                ActionPill(icon: ItemText.travelIcon(item.travel?.mode ?? .transit), text: L("Itinéraire"), bare: bare) {
+                    External.route(item)
+                }
+            }
+            if !item.link.isEmpty {
+                ActionPill(icon: "link", text: L("Lien"), color: Theme.ink2, bare: bare) { External.link(item.link) }
             }
         }
     }
@@ -163,7 +181,12 @@ struct TravelLine: View {
     var body: some View {
         HStack(spacing: 5) {
             Image(systemName: ItemText.travelIcon(travel.mode)).font(.system(size: 12, weight: .semibold))
-            Text(ItemText.travel(travel)).font(Theme.font(13)).lineLimit(1).minimumScaleFactor(0.8)
+            ViewThatFits(in: .horizontal) {
+                Text(ItemText.travel(travel)).lineLimit(1)
+                Text(Fmt.looseTime(travel.depart) + " → " + Fmt.looseTime(travel.arrive)).lineLimit(1).minimumScaleFactor(0.8)
+                    .accessibilityLabel(ItemText.travel(travel))
+            }
+            .font(Theme.font(13))
         }
         .foregroundStyle(Theme.purple)
     }
@@ -181,13 +204,13 @@ struct ItemRow: View {
         let tags = store.tags(of: item)
         let tint = tags.first.map { Theme.tagColor($0.color) } ?? Theme.kindColor(item.kind)
         let active = ui.draft?.id == item.id
-        let picked = ui.selection.contains(item.id)
+        let picked = ui.selection.contains(occ.pick)
         let due = item.kind == .todo || item.kind == .deadline ? ItemText.due(occ.day, done: occ.done) : nil
         let done = occ.done || ui.finishing[occ.id] != nil
 
         HStack(alignment: .center, spacing: 8) {
             if ui.selecting {
-                Tap({ ui.toggleSelection(item.id) }) {
+                Tap({ ui.toggleSelection(occ.pick) }) {
                     Image(systemName: picked ? "checkmark.circle.fill" : "circle")
                         .font(.system(size: 21))
                         .foregroundStyle(picked ? Theme.accent : Theme.ink3)
@@ -200,7 +223,7 @@ struct ItemRow: View {
                 }
                 .accessibilityLabel(occ.done ? L("Marquer comme à faire") : L("Marquer comme fait"))
             }
-            Tap({ if ui.selecting { ui.toggleSelection(item.id) } else { ui.open(item) } }) {
+            Tap({ if ui.selecting { ui.toggleSelection(occ.pick) } else { ui.open(item, day: occ.day) } }) {
                 VStack(alignment: .leading, spacing: 3) {
                     if showsDay {
                         Text(Fmt.day(occ.day)).font(Theme.font(11.5, .medium)).foregroundStyle(Theme.ink3)
@@ -268,7 +291,7 @@ struct TimelineRow: View {
         let tags = store.tags(of: item)
         let active = ui.draft?.id == item.id
         HStack(alignment: .center, spacing: 8) {
-            Tap({ ui.open(item) }) {
+            Tap({ ui.open(item, day: occ.day) }) {
                 HStack(alignment: .top, spacing: 10) {
                     VStack(alignment: .leading, spacing: 1) {
                         if let start = occ.startMinutes {
@@ -325,23 +348,27 @@ struct TodoRow: View {
 
     var body: some View {
         let tags = store.tags(of: item)
-        let day = item.start.map { Cal.startOfDay($0) }
-        let due = day.flatMap { ItemText.due($0, done: item.done) }
-        let done = item.done || ui.finishing[item.id.uuidString] != nil
+        let finished = store.finished(item)
+        let when = store.due(item) ?? item.start
+        let due = when.flatMap { ItemText.due(Cal.startOfDay($0), done: finished) }
+        let done = finished || ui.finishing[item.id.uuidString] != nil
         let active = ui.draft?.id == item.id
         HStack(alignment: .center, spacing: 6) {
-            Tap({ ui.toggleDone(item.id.uuidString, done: item.done) { store.setDone(item.id, !item.done) } }) {
+            Tap({ ui.toggleDone(item.id.uuidString, done: finished) { store.setDone(item.id, !finished) } }) {
                 CheckCircle(done: done).frame(width: 34, height: 40)
             }
-            .accessibilityLabel(item.done ? L("Marquer comme à faire") : L("Marquer comme fait"))
-            Tap({ ui.open(item) }) {
+            .accessibilityLabel(finished ? L("Marquer comme à faire") : L("Marquer comme fait"))
+            Tap({ ui.open(item, day: when.map { Cal.startOfDay($0) }) }) {
                 VStack(alignment: .leading, spacing: 3) {
                     TaskTitle(text: ItemText.title(item), font: Theme.font(15.5, .semibold), done: done)
                     HStack(spacing: 5) {
-                        if let start = item.start {
-                            Text(item.allDay ? Fmt.shortDate(start) : Fmt.shortDate(start) + " " + Fmt.time(start))
+                        if let when {
+                            Text(item.allDay ? Fmt.shortDate(when) : Fmt.shortDate(when) + " " + Fmt.time(when))
                                 .font(Theme.font(12.5))
                                 .foregroundStyle(Theme.ink2)
+                        }
+                        if item.repeatRule != .none {
+                            Image(systemName: "repeat").font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.ink3)
                         }
                         if let due { Pill(text: due.text, color: due.color, size: 11) }
                         ForEach(tags) { TagPill(tag: $0) }

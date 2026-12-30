@@ -128,16 +128,22 @@ Rosaceでできること
 
 # Ce que les testeurs TestFlight lisent sous « À tester ».
 BETA_NOTES = {
-    "fr-FR": "À essayer : le bouton rond (un appui : la rosace ; deux appuis : le pavé virtuel) ; sur iPhone Duo, "
+    "fr-FR": "Nouveau : la mise en page suit quand on ferme ou ouvre l'iPhone Duo ; une présentation animée "
+             "(Réglages › Revoir la présentation) ; les mois glissent sous le doigt.\n\n"
+             "À essayer : le bouton rond (un appui : la rosace ; deux appuis : le pavé virtuel) ; sur iPhone Duo, "
              "le calendrier fermé puis ouvert (liste et détail) ; depuis la liste, « Itinéraire », « Lien » et "
              "l'image du billet ; la saisie rapide (« dentiste demain 15h ») ; le scan d'un document ; "
              "Réglages › Calendrier de l'iPhone. "
              "Réglages › Charger les exemples remplit l'appli d'une semaine de famille.",
-    "en-US": "Please try: the round button (one press: the wheel; two presses: the virtual trackpad); on iPhone Duo, "
+    "en-US": "New: the layout follows when you close or open iPhone Duo; an animated tour (Settings > Watch the introduction again); "
+             "months slide under your finger.\n\n"
+             "Please try: the round button (one press: the wheel; two presses: the virtual trackpad); on iPhone Duo, "
              "the calendar closed then open (list and details); from the list, Route, Link and the ticket image; "
              "quick input (\"dentist tomorrow 3pm\"); scanning a document; Settings > iPhone calendar. Settings > Load samples fills the app "
              "with a family week.",
-    "ja": "お試しください：丸いボタン（1回押すとホイール、2回押すと仮想パッド）、iPhone Duoを閉じた状態と開いた状態の"
+    "ja": "新機能：iPhone Duoを閉じたり開いたりすると画面がすぐに合います。アニメーションの紹介（設定 › はじめの紹介をもう一度見る）。"
+          "月は指でなめらかに動きます。\n\n"
+          "お試しください：丸いボタン（1回押すとホイール、2回押すと仮想パッド）、iPhone Duoを閉じた状態と開いた状態の"
           "カレンダー（一覧と詳細）、一覧からの「経路確認」「リンク」とチケット画像、クイック入力（「明日15時 歯医者」）、"
           "書類のスキャン、設定 › iPhoneのカレンダー。設定 › サンプルを読み込む で、家族の一週間が入ります。",
 }

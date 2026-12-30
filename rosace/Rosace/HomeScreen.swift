@@ -9,12 +9,13 @@ struct HomeScreen: View {
 
     var body: some View {
         let today = Cal.today
+        let _ = ui.wakeToken                    // l'heure a passé depuis la dernière fois
         let occs = store.day(today, status: .all, tags: ui.tagFilter)
         let events = occs.filter { $0.item.kind == .event }
         let chores = occs.filter { $0.item.kind != .event }
         let late = store.todos(status: .open, tags: ui.tagFilter).filter { item in
-            guard let start = item.start else { return false }
-            return Cal.startOfDay(start) < today
+            guard let day = store.dueDay(item) else { return false }
+            return day < today
         }
         let awaiting = store.awaiting(tags: ui.tagFilter)
         let done = HomeScreen.doneCount(occs)
@@ -55,7 +56,9 @@ struct HomeScreen: View {
         return occs.filter { occ in
             if occ.item.kind != .event { return occ.done }
             if occ.allDay { return false }
-            return (occ.endMinutes ?? occ.startMinutes ?? 24 * 60) <= now
+            guard let start = occ.startMinutes else { return false }
+            guard let end = occ.endMinutes else { return start <= now }
+            return end > start && end <= now          // finit après minuit : pas encore terminé
         }.count
     }
 

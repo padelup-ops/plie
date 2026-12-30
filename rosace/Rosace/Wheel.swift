@@ -200,6 +200,7 @@ struct FloatingButton: View {
     @Environment(Store.self) private var store
     @Environment(\.screen) private var screen
     @State private var pressed = false
+    @GestureState private var touching = false
 
     var body: some View {
         let center = screen.fabCenter(left: store.settings.fabLeft)
@@ -217,6 +218,7 @@ struct FloatingButton: View {
             .contentShape(Circle().inset(by: -6))
             .gesture(
                 DragGesture(minimumDistance: 0, coordinateSpace: .global)
+                    .updating($touching) { _, state, _ in state = true }
                     .onChanged { value in
                         pressed = true
                         let dx = value.translation.width, dy = value.translation.height
@@ -236,6 +238,15 @@ struct FloatingButton: View {
                         }
                     }
             )
+            .onChange(of: touching) { _, now in
+                // iOS a repris le doigt (retour à l'écran d'accueil) : le bouton se relâche sans rien lancer.
+                guard !now else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                    guard pressed else { return }
+                    pressed = false
+                    ui.wheelDrag = nil
+                }
+            }
             .accessibilityElement()
             .accessibilityLabel(ui.wheel ? L("Pavé virtuel") : L("Ouvrir la rosace"))
             .accessibilityAddTraits(.isButton)

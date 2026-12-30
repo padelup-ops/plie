@@ -88,6 +88,9 @@ struct ScreenInfo: Equatable {
     var size = CGSize(width: 393, height: 852)
     var top: CGFloat = 0
     var bottom: CGFloat = 0
+    /// La marge au pied de l'écran lui-même ; `bottom` est celle de la page, nulle quand le clavier est sorti.
+    var foot: CGFloat = 0
+    var keyboard = false
     var camera: CGRect?
     var duo = false
     /// La hauteur de la fenêtre entière (celle de `size` diminue quand le clavier est sorti).
@@ -107,7 +110,7 @@ struct ScreenInfo: Equatable {
     var headerTop: CGFloat {
         if wide { return duo ? 20 : max(top, 14) }
         if let c = cornerCamera { return max(8, c.midY - 22) }
-        return top + 2
+        return max(top + 2, duo ? 18 : 0)          // sous la petite heure du coin
     }
 
     /// Place à laisser à droite de cette première rangée.
@@ -120,7 +123,7 @@ struct ScreenInfo: Equatable {
 
     /// Le centre du bouton rond : dans le coin du pouce, ou au pied de la colonne de navigation.
     func fabCenter(left: Bool) -> CGPoint {
-        if wide { return CGPoint(x: size.width - railWidth / 2, y: size.height - max(bottom - 8, 18) - 25) }
+        if wide { return CGPoint(x: size.width - railWidth / 2, y: max(size.height, windowHeight) - max(foot - 8, 18) - 25) }
         return CGPoint(x: left ? 34 : size.width - 34, y: size.height - max(bottom, 16) - 25)
     }
 
@@ -233,7 +236,7 @@ struct Segmented<T: Hashable>: View {
                         .minimumScaleFactor(0.75)
                         .font(Theme.font(13.5, on ? .semibold : .regular))
                         .foregroundStyle(on ? Theme.ink : Theme.ink2)
-                        .padding(.horizontal, 11)
+                        .padding(.horizontal, stretch ? 3 : 11)
                         .frame(maxWidth: stretch ? .infinity : nil)
                         .frame(height: 27)
                         .background {
@@ -257,8 +260,16 @@ struct Segmented<T: Hashable>: View {
 
 /// Un interrupteur dessiné ici, pour que le pointeur du pavé puisse le basculer.
 struct Switch: View {
+    /// Ce que VoiceOver lit.
+    let label: String
     let on: Bool
     let toggle: () -> Void
+
+    init(_ label: String, on: Bool, toggle: @escaping () -> Void) {
+        self.label = label
+        self.on = on
+        self.toggle = toggle
+    }
 
     var body: some View {
         Tap({ Haptic.tick(); toggle() }) {
@@ -271,7 +282,52 @@ struct Switch: View {
                 }
                 .animation(.easeOut(duration: 0.16), value: on)
         }
+        .accessibilityRepresentation { Toggle(label, isOn: Binding(get: { on }, set: { _ in toggle() })) }
     }
+}
+
+enum Keyboard {
+    static func hide() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
+
+    /// On vient d'entrer dans un champ déjà rempli : si le curseur s'est posé tout au début, il va à la fin, là où l'on
+    /// veut écrire. Posé ailleurs par le doigt, il ne bouge pas.
+    static func caretToEnd() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
+            guard let field = UIResponder.active as? (UIResponder & UITextInput), field.hasText,
+                  let caret = field.selectedTextRange, caret.isEmpty,
+                  field.compare(caret.start, to: field.beginningOfDocument) == .orderedSame else { return }
+            field.selectedTextRange = field.textRange(from: field.endOfDocument, to: field.endOfDocument)
+        }
+    }
+
+    /// Garde la ligne que l'on écrit au-dessus du clavier. iOS amène un champ à l'écran quand on y entre, mais la page ne
+    /// suit plus quand le texte passe à la ligne : au bout de quelques lignes, on écrirait sans voir.
+    static func showCaret(after delay: TimeInterval = 0.05) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            guard let field = UIResponder.active as? (UIView & UITextInput), let caret = field.selectedTextRange?.end else { return }
+            var parent = field.superview
+            while let view = parent, !(view is UIScrollView) { parent = view.superview }
+            guard let page = parent as? UIScrollView else { return }
+            let line = field.caretRect(for: caret)
+            guard !line.isNull, !line.isInfinite, line.height > 0 else { return }
+            page.scrollRectToVisible(field.convert(line, to: page).insetBy(dx: 0, dy: -18), animated: true)
+        }
+    }
+}
+
+extension UIResponder {
+    private static weak var answered: UIResponder?
+
+    /// Ce qui reçoit les touches du clavier en ce moment.
+    static var active: UIResponder? {
+        answered = nil
+        UIApplication.shared.sendAction(#selector(UIResponder.rosaceAnswer), to: nil, from: nil, for: nil)
+        return answered
+    }
+
+    @objc private func rosaceAnswer() { UIResponder.answered = self }
 }
 
 /// Le rond à cocher d'une tâche.

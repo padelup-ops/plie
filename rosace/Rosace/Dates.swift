@@ -42,12 +42,15 @@ enum Cal {
     /// 0 : selon la langue ; 1 : dimanche ; 2 : lundi.
     static var firstWeekdaySetting = 0
 
+    /// Un fuseau imposé (essais). Nil : celui de l'appareil.
+    static var zone: TimeZone?
+
     private(set) static var calendar: Calendar = make()
 
     private static func make() -> Calendar {
         var c = Calendar(identifier: .gregorian)
         c.locale = Lang.current.locale
-        c.timeZone = TimeZone.current
+        c.timeZone = zone ?? TimeZone.current
         switch firstWeekdaySetting {
         case 1: c.firstWeekday = 1
         case 2: c.firstWeekday = 2
@@ -70,6 +73,13 @@ enum Cal {
 
     static func addMinutes(_ d: Date, _ n: Int) -> Date {
         calendar.date(byAdding: .minute, value: n, to: d) ?? d.addingTimeInterval(Double(n) * 60)
+    }
+
+    /// Un jour, à telle heure de l'horloge, en minutes depuis minuit (1440 : minuit, le lendemain). Ajouter des minutes
+    /// à minuit se tromperait d'une heure les jours où l'on change d'heure.
+    static func at(_ day: Date, _ minutes: Int) -> Date {
+        let p = parts(addDays(startOfDay(day), minutes / 1440))
+        return date(p.y, p.m, p.d, minutes % 1440 / 60, minutes % 60)
     }
 
     /// Le jour sous forme d'entier aaaammjj.
@@ -128,6 +138,12 @@ enum Cal {
     static var weekdayOrder: [Int] { (0..<7).map { (calendar.firstWeekday - 1 + $0) % 7 + 1 } }
 
     static var today: Date { startOfDay(Clock.now) }
+
+    /// L'heure ronde qui vient, pour un nouveau rendez-vous. Après 23 h : demain, 9 h.
+    static func nextHour(_ now: Date = Clock.now) -> Date {
+        let hour = minutes(now) / 60 + 1
+        return hour < 24 ? at(now, hour * 60) : at(addDays(startOfDay(now), 1), 9 * 60)
+    }
 }
 
 enum Fmt {
@@ -165,6 +181,9 @@ enum Fmt {
         let symbols: [String] = formatter("MMM").shortStandaloneMonthSymbols
         return month >= 1 && month <= symbols.count ? symbols[month - 1] : String(month)
     }
+
+    /// « lun. 28 déc. 2026 », « 2026年12月28日(月) ».
+    static func dayShort(_ d: Date) -> String { formatter("yMMMdEEE").string(from: d) }
 
     /// « 28 décembre 2026 », « 2026年12月28日 ».
     static func date(_ d: Date) -> String { formatter("yMMMMd").string(from: d) }
