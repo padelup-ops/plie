@@ -525,7 +525,8 @@ final class ParcoursTests: XCTestCase {
 
     /// Chaque longue page doit suivre le doigt. On essaie deux gestes, pour savoir lequel ne passerait pas.
     func testDefiler() {
-        for (page, mark) in [("reglages", "Langue"), ("detail", "Date et heure"), ("accueil", "En attente de confirmation")] {
+        for (page, mark, last) in [("reglages", "Langue", "Rosace 1"), ("detail", "Date et heure", "Supprimer"),
+                                   ("accueil", "En attente de confirmation", "Renouveler la carte")] {
             open(page)
             let text = app.staticTexts[mark].firstMatch
             guard text.waitForExistence(timeout: 5) else { XCTFail("repère absent : " + mark); dump(page); continue }
@@ -535,6 +536,13 @@ final class ParcoursTests: XCTestCase {
             }.last
             guard let list else { XCTFail("aucune liste sur " + page); dump(page); continue }
             print("NOTE \(kind) \(page) : liste \(list.frame), repère \(Int(start.minY))")
+            // Sur un grand iPad, la page tient parfois en entier : rien à faire défiler, la fin doit seulement être visible.
+            if let end = names([.staticText, .button]).filter({ $0.label.contains(last) }).map({ $0.frame.maxY }).max(), end < list.frame.maxY {
+                print("NOTE \(kind) \(page) : tient en entier, fin \(Int(end))")
+                picture("defiler-" + page)
+                app.terminate()
+                continue
+            }
             list.swipeUp()
             sleep(1)
             let first = text.exists ? text.frame.minY : -10_000
