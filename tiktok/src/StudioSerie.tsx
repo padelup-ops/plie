@@ -96,7 +96,7 @@ export const Compteur: React.FC<{ v: V<"compteur">; r: number[] }> = ({ v, r }) 
           )}
         </div>
         {v.note && (
-          <div style={{ marginTop: 6, height: 62, padding: "0 30px", borderRadius: 62, display: "flex", alignItems: "center", gap: 16, background: S.creux, boxShadow: `inset 0 0 0 3px ${S.bord}`, fontFamily: TEXTE, fontSize: 34, whiteSpace: "nowrap", color: S.texte }}>
+          <div style={{ opacity: v.mystere ? 1 : 0.25 + 0.75 * Math.min(1, choc), marginTop: 6, height: 62, padding: "0 30px", borderRadius: 62, display: "flex", alignItems: "center", gap: 16, background: S.creux, boxShadow: `inset 0 0 0 3px ${S.bord}`, fontFamily: TEXTE, fontSize: 34, whiteSpace: "nowrap", color: S.texte }}>
             {!v.mystere && <Etat p={choc} taille={38} />}
             {v.note}
           </div>

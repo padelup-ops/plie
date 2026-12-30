@@ -77,7 +77,7 @@ const TitreGrand: React.FC<{ b: Bout[]; surtitre?: string; premier: boolean }> =
       <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 6, paddingTop: 16, fontFamily: GRAS, lineHeight: 1.06, letterSpacing: "-0.02em" }}>
         {b.map((x, i) => {
           const taille = tient(x.t, x.fort ? 160 : 98, LARGEUR - (x.fort ? 80 : 20));
-          return <div key={i} style={{ fontSize: taille, color: S.texte, whiteSpace: "nowrap", marginLeft: x.fort ? taille * 0.15 : 0 }}>{x.fort ? <Ruban t={x.t} taille={taille} p={premier ? 1 : deroule(f, 4)} angle={-1.6} /> : x.t}</div>;
+          return <div key={i} style={{ fontSize: taille, color: S.texte, whiteSpace: "nowrap", marginLeft: x.fort ? taille * 0.15 : 0, marginTop: b[i - 1]?.fort ? 22 : 0 }}>{x.fort ? <Ruban t={x.t} taille={taille} p={premier ? 1 : deroule(f, 4)} angle={-1.6} /> : x.t}</div>;
         })}
       </div>
     </div>
