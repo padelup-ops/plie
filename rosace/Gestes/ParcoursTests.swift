@@ -370,17 +370,13 @@ final class ParcoursTests: XCTestCase {
         }
     }
 
-    /// Le texte vient d'être écrit à la fin d'un champ : sa dernière ligne doit être au-dessus du clavier. La page s'arrête
-    /// juste au-dessus de lui (barre de suggestions comprise), donc son bord bas dit où il commence.
+    /// Le texte vient d'être écrit à la fin d'un champ : sa dernière ligne doit être au-dessus du clavier. La hauteur que
+    /// l'outil donne au clavier ne compte pas sa barre de suggestions : on retire 40 points de plus.
     private func caretVisible(_ element: XCUIElement, _ what: String, line: UInt = #line) {
         XCTAssertTrue(keyboard, "le clavier doit être là", line: line)
-        let frame = element.frame
-        let pages = app.scrollViews.allElementsBoundByIndex.map(\.frame).filter {
-            $0.height > 60 && $0.minX - 2 <= frame.midX && $0.maxX + 2 >= frame.midX
-        }
-        let low = pages.map(\.maxY).min() ?? app.windows.firstMatch.frame.maxY - keyboardHeight
-        print("NOTE \(kind) \(what) : champ \(frame.integral), bas de la page \(low), clavier \(keyboardHeight)")
-        XCTAssertLessThan(frame.maxY, low + 2, what + " : la dernière ligne doit rester au-dessus du clavier", line: line)
+        let frame = element.frame, low = app.windows.firstMatch.frame.maxY - keyboardHeight - 40
+        print("NOTE \(kind) \(what) : champ \(frame.integral), bas utile \(low)")
+        XCTAssertLessThan(frame.maxY, low, what + " : la dernière ligne doit rester au-dessus du clavier", line: line)
         XCTAssertGreaterThan(frame.maxY, 90, what + " : la dernière ligne ne doit pas être sous l'en-tête", line: line)
     }
 
