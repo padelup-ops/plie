@@ -18,8 +18,9 @@ on:
         description: "Nom de la vidéo, sans .json (exemple : 01-la-preuve)"
         required: true
 
+# Écriture : seulement pour ranger une voix neuve sur la branche.
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: tiktok-${{ github.ref }}
@@ -104,6 +105,19 @@ jobs:
         with:
           path: tiktok/public/voix
           key: voix-${{ hashFiles('tiktok/videos/*.json', 'tiktok/voix.config.json') }}
+
+      # Rangée tout de suite : même si le rendu échoue, elle ne sera pas repayée.
+      - name: Ranger la voix
+        if: steps.quoi.outputs.noms != ''
+        env:
+          NOMS: ${{ steps.quoi.outputs.noms }}
+        run: |
+          mapfile -t noms <<< "$NOMS"
+          for n in "${noms[@]}"; do git add "public/voix/$n.mp3" "public/voix/$n.json"; done
+          git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "TikTok : voix de ${noms[*]} [skip ci]"
+          git push origin "HEAD:$GITHUB_REF_NAME" || echo "::warning::La branche a bougé : la voix reste dans le cache."
 
       - name: Rendre le MP4
         if: steps.quoi.outputs.noms != ''

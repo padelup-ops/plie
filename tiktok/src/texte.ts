@@ -96,6 +96,14 @@ export const declencheurs = (v?: Visuel): (string | undefined)[] => {
     case "profil": return [v.ecrit, v.clic];
     case "examen": return [...v.lignes.map((x) => x.des), v.coup];
     case "achat": return [v.des, v.clic, v.fin];
+    case "trio":
+    case "regles":
+    case "bilan": return v.items.map((x) => x.des);
+    case "compteur": return [v.des];
+    case "interrupteur": return [...v.lignes.map((x) => x.des), v.des];
+    case "chaine": return v.maillons.map((x) => x.des);
+    case "calendrier": return [v.couleurs];
+    case "grille": return [...v.items.map((x) => x.des), v.choix];
     default: return [];
   }
 };

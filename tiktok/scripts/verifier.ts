@@ -1,7 +1,7 @@
 /** Relit les JSON avant de dépenser des crédits ou du temps de rendu. npm run verifier [-- 01-la-preuve] */
 import { existsSync } from "node:fs";
 import { aerer, calerPlans, chercher, declencheurs, lireTexte } from "../src/texte";
-import type { Mot, Video } from "../src/types";
+import { STUDIO_SEULEMENT, type Mot, type Video } from "../src/types";
 import { chemin, lireVideo, lireVoix, videosDemandees } from "./commun";
 
 /** Au-delà, l'image paraît figée. */
@@ -15,8 +15,10 @@ export const controlerVideo = (v: Video, voix: Mot[][] | null, existe = (f: stri
   if (!v.titre || !v.description) e.push("il faut un titre et une description.");
   if (!v.hashtags || v.hashtags.length < 3 || v.hashtags.length > 5) e.push("il faut 3 à 5 hashtags.");
   if (!v.scenes?.length) return { e: [...e, "aucune scène."], a };
-  if (v.scenes.some((s) => s.plans?.some((p) => ["examen", "trio", "achat"].includes(p.visuel?.type ?? "") && v.format !== "studio")))
-    e.push("les visuels examen, trio et achat demandent \"format\": \"studio\".");
+  if (v.format !== "studio" && v.scenes.some((s) => s.plans?.some((p) => p.visuel && STUDIO_SEULEMENT.includes(p.visuel.type))))
+    e.push(`les visuels ${STUDIO_SEULEMENT.join(", ")} demandent "format": "studio".`);
+  // Un [CROCHET] attend un vrai chiffre de Hamza : tant qu'il est là, ni voix ni rendu.
+  for (const c of new Set(JSON.stringify([v.titre, v.description, v.scenes]).match(/\[[^\[\]{}"]*\p{Lu}{3}[^\[\]{}"]*\]/gu) ?? [])) e.push(`${c} : à remplacer par le vrai chiffre, ou à supprimer.`);
   v.scenes.forEach((s, i) => {
     const ou = `scène ${i + 1}`;
     if (!s.dit) return void e.push(`${ou} : il manque le texte dit.`);
@@ -28,7 +30,7 @@ export const controlerVideo = (v: Video, voix: Mot[][] | null, existe = (f: stri
       if (p.des && chercher(mots, p.des) < 0) e.push(`${ou}, plan ${k + 1} : « ${p.des} » n'est pas dans le texte dit.`);
       if (p.accent && chercher(mots, p.accent) < 0) e.push(`${ou}, plan ${k + 1} : « ${p.accent} » n'est pas dans le texte dit.`);
       if (p.eclair && chercher(mots, p.eclair) < 0) e.push(`${ou}, plan ${k + 1} : « ${p.eclair} » n'est pas dans le texte dit.`);
-      const fichiers = p.visuel?.type === "capture" ? [p.visuel.fichier] : p.visuel?.type === "ecrans" ? p.visuel.fichiers : p.visuel?.type === "achat" ? [p.visuel.icone] : [];
+      const fichiers = p.visuel?.type === "capture" ? [p.visuel.fichier] : p.visuel?.type === "ecrans" ? p.visuel.fichiers : p.visuel?.type === "achat" || p.visuel?.type === "bilan" ? [p.visuel.icone] : [];
       if (p.suite && (p.visuel || !s.plans[k - 1])) e.push(`${ou}, plan ${k + 1} : « suite » garde le visuel du plan d'avant, dans la même scène.`);
       for (const f of fichiers) if (!existe(f)) e.push(`${ou}, plan ${k + 1} : public/captures/${f} n'existe pas.`);
       for (const des of declencheurs(p.visuel)) if (des && chercher(mots, des) < 0) e.push(`${ou}, plan ${k + 1} : « ${des} » n'est pas dans le texte dit.`);
@@ -51,7 +53,8 @@ export const controlerVideo = (v: Video, voix: Mot[][] | null, existe = (f: stri
       const fixe = Math.max(...[...temps, p.fin].map((t, i) => t - (i ? temps[i - 1] : p.debut)));
       if (fixe > LONG) a.push(`scène ${p.scene + 1} : ${fixe.toFixed(1)} s sans changement d'image (« ${p.texte ?? "…"} »).`);
     }
-    if (duree < 30 || duree > 45) a.push(`durée ${duree.toFixed(1)} s, hors des 30 à 45 s visées.`);
+    const [mini, maxi] = v.duree ?? [30, 45];
+    if (duree < mini || duree > maxi) (v.duree ? e : a).push(`durée ${duree.toFixed(1)} s, hors des ${mini} à ${maxi} s visées.`);
   }
   return { e, a };
 };

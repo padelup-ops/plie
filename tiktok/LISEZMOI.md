@@ -39,6 +39,10 @@ Une seule fois : ajoute ta clé ElevenLabs dans Settings > Secrets and variables
   - `surtitre` : la petite ligne au-dessus du titre. `etape` : le numéro de l'étape, avec la barre de progression.
   - `suite: true` : garde le visuel du plan d'avant, qui continue de s'animer pendant que le titre change.
   - Trois visuels en plus : `examen` (une app contrôlée, puis tamponnée), `trio` (trois tuiles), `achat` (un achat intégré).
+  - `teinte` : l'éclairage à partir de ce plan : `bleu`, `vert`, `or`, `rouge`, `violet`.
+- `"duree": [70, 90]` (à côté du titre) : hors de ces bornes, la vidéo n'est pas rendue. TikTok ne paie rien sous 60 secondes.
+- `"avantDePublier": ["…"]` (à côté du titre) : ce qu'il faut vérifier avant de publier. C'est écrit dans le fichier de description.
+- Un `[CROCHET EN MAJUSCULES]` oublié dans le texte bloque la voix et le rendu : il attend un vrai chiffre.
 - `"format": "vol"` (à côté du titre) : un seul plan-séquence en 3D, la caméra suit l'avion d'un panneau à l'autre. Sans ce réglage, les plans restent séparés, comme dans les vidéos 1 à 3. Avec ce format :
   - `ciel` sur un plan : `jour`, `orage`, `eclaircie`, `couchant`, `nuit`, `aube`. Il reste jusqu'au plan qui en demande un autre.
   - `eclair` sur un plan : le mot prononcé où la foudre tombe.
@@ -60,11 +64,20 @@ Une seule fois : ajoute ta clé ElevenLabs dans Settings > Secrets and variables
 | `decalage` | ce qui est annoncé, puis la réalité | `dit` et `vrai` (`titre`, `texte`, `des`) |
 | `formulaire` | des champs, dont un qui manque | `titre`, `champs` (`nom`, `manque`, `des`) |
 | `profil` | ta bio TikTok | `compte`, `adresse`, `ecrit` et `clic` (les mots où l'adresse s'écrit, puis devient un lien) |
+| `compteur` (studio) | un compteur à rouleaux qui s'arrête sur un mot | `valeur`, `prefixe`, `suffixe`, `libelle`, `note`, `des`, `mystere` (illisible jusqu'au mot) |
+| `bilan` (studio) | les vrais chiffres d'une app, un grand et deux petits | `icone`, `nom`, `detail`, `items` (`valeur`, `prefixe`, `suffixe`, `libelle`, `des`) |
+| `interrupteur` (studio) | un réglage qui s'allume | `titre`, `sousTitre`, `lignes` (`nom`, `des`), `des` |
+| `regles` (studio) | des lignes barrées, puis la bonne | `items` (`texte`, `vrai`, `des`) |
+| `chaine` (studio) | trois maillons reliés | `maillons` (`nom`, `role`, `picto`, `des`) |
+| `calendrier` (studio) | les jours du défi, puis leurs formats | `jours`, `formats` (quatre), `couleurs` (le mot où ils se colorent) |
+| `grille` (studio) | quatre tuiles, une par format | `items` (`nom`, `picto`, `des`), `choix` (le mot où la lumière tourne) |
 | `abonnement` | le bouton (les sous-titres s'effacent pendant ce plan) | `bouton` |
 
 ## La voix
 
 `voix.config.json` : toujours la même voix pour toutes les vidéos. La voix d'une vidéo n'est refaite que si son texte ou ce fichier change ; sinon, aucun crédit n'est dépensé.
+
+Sur GitHub, une voix neuve est rangée toute seule dans `public/voix`, sur la branche : elle est gratuite pour les rendus suivants.
 
 ## Sur un ordinateur (facultatif)
 
@@ -74,6 +87,7 @@ npm run verifier                                   relit tous les JSON
 npm run voix -- 01-la-preuve                       la voix (--refaire : une autre prise)
 npm run rendre -- 01-la-preuve                     sortie/01-la-preuve.mp4
 npm run rendre -- 01-la-preuve --images 0,60 --zones   des images seules, avec les zones cachées par TikTok
+CHROME=/usr/bin/google-chrome npm run rendre -- …      si Remotion ne peut pas télécharger son navigateur
 ```
 
-Inspiré de [script-reels](https://github.com/jackynote/script-reels) (MIT). Polices : Paytone One et B612 Mono (OFL).
+Inspiré de [script-reels](https://github.com/jackynote/script-reels) (MIT). Le compteur à rouleaux et les tuiles s'inspirent de [Remocn](https://github.com/Remocn/remocn) (MIT), le rythme de [tiktok-video-skills](https://github.com/iart-ai/tiktok-video-skills) (MIT) ; rien n'en est copié. Polices : Paytone One et B612 Mono (OFL).

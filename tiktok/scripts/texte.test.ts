@@ -113,3 +113,17 @@ test("le format « studio » : un visuel réservé est refusé ailleurs, et « s
   assert.equal(controlerVideo(film(undefined, false), null).e.length, 1);
   assert.equal(controlerVideo(film("studio", true), null).e.length, 1);
 });
+
+test("un [CROCHET] pas encore remplacé bloque la vidéo, où qu'il soit", () => {
+  const film = (dit: string, description = "d"): Video => ({ titre: "t", description, hashtags: ["#a", "#b", "#c"], scenes: [{ dit, plans: [{ texte: "x" }] }] });
+  assert.equal(controlerVideo(film("On est [NOMBRE] abonnés, abonne-toi."), null).e.length, 1);
+  assert.equal(controlerVideo(film("TikTok m'a payé [MONTANT RÉEL]. Abonne-toi.", "[IDÉE 1]"), null).e.length, 2);
+  assert.equal(controlerVideo(film("On est {14|quatorze}, abonne-toi."), null).e.length, 0);
+});
+
+test("« duree » bloque une vidéo trop courte pour être payée ; sans ce réglage, c'est une simple remarque", () => {
+  const film = (duree?: [number, number]): Video => ({ titre: "t", description: "d", hashtags: ["#a", "#b", "#c"], duree, scenes: [{ dit: "Abonne-toi.", plans: [{ texte: "x" }] }] });
+  const mots = [[{ texte: "Abonne-toi.", debut: 0, fin: 50 }]];
+  assert.equal(controlerVideo(film([70, 90]), mots).e.length, 1);
+  assert.equal(controlerVideo(film(), mots).e.length, 0);
+});

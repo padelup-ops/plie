@@ -8,10 +8,11 @@ import { Confettis, Pieces } from "./Ciel";
 import { Figure, IMAGES } from "./Mascotte";
 import type { Montage } from "./montage";
 import { type Bout, bouts, GRAS, largeurTexte, MONO } from "./police";
-import { Hauteur, S, tient, VisuelStudio } from "./StudioVisuels";
+import { Hauteur, S, tient } from "./StudioBase";
+import { VisuelStudio } from "./StudioVisuels";
 import { declencheurs, type Ligne } from "./texte";
 import { CENTRE_X, LARGEUR, SUR, VIDEO } from "./theme";
-import type { Pose, Visuel } from "./types";
+import type { Pose, Teinte, Visuel } from "./types";
 
 const fixe = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 /** De haut en bas : la progression, le titre, le panneau, les sous-titres, puis la piste. */
@@ -114,6 +115,27 @@ const Progression: React.FC<{ etapes: { n: number; de: number; a: number }[]; to
 };
 
 const POUSSIERES = Array.from({ length: 34 }, (_, i) => ({ x: random(`sx${i}`) * 1080, y: random(`sy${i}`) * 1500, r: 1.5 + random(`sr${i}`) * 3.5, v: 0.25 + random(`sv${i}`) * 0.7, o: 0.12 + random(`so${i}`) * 0.4 }));
+
+/** Une lumière dans le ciel et sur l'horizon : elle change d'une partie à l'autre, le décor ne reste jamais le même 70 secondes. */
+const TEINTES: Record<Teinte, [ciel: string, horizon: string]> = {
+  bleu: ["#2f5dff", "#7fb2ff"],
+  vert: ["#0fa97a", "#5ff0b8"],
+  or: ["#b77a08", "#ffd878"],
+  rouge: ["#c22a3c", "#ff8f86"],
+  violet: ["#6a3df0", "#b79bff"],
+};
+const Lumiere: React.FC<{ teinte: Teinte; o: number }> = ({ teinte, o }) => {
+  const f = useCurrentFrame();
+  const [ciel, horizon] = TEINTES[teinte];
+  const x = (v: number, d: number) => Math.sin(f / v + d) * 70;
+  return (
+    <AbsoluteFill style={{ opacity: o }}>
+      <div style={{ position: "absolute", left: -260 + x(70, 0), top: -330, width: 1100, height: 760, background: `radial-gradient(closest-side, ${ciel}, transparent)`, opacity: 0.5, transform: "rotate(-16deg)" }} />
+      <div style={{ position: "absolute", left: 420 + x(90, 2), top: -250, width: 940, height: 640, background: `radial-gradient(closest-side, ${horizon}, transparent)`, opacity: 0.2, transform: "rotate(12deg)" }} />
+      <div style={{ position: "absolute", left: CENTRE_X - 800, top: HORIZON - 190, width: 1600, height: 380, background: `radial-gradient(closest-side, ${horizon}, transparent)`, opacity: 0.3 }} />
+    </AbsoluteFill>
+  );
+};
 
 /** Une piste de décollage la nuit. z : la distance parcourue ; elle file à chaque changement de plan. */
 const Piste: React.FC<{ z: number }> = ({ z }) => {
@@ -218,6 +240,11 @@ export const Studio: React.FC<{ montage: Montage }> = ({ montage }) => {
   const { fps } = useVideoConfig();
   const { cales } = montage;
 
+  // Les éclairages demandés, chacun jusqu'au suivant.
+  const lumieres = useMemo(() => cales.filter((c) => c.p.teinte).map((c, i, l) => ({ teinte: c.p.teinte!, de: i ? c.de : -30, a: l[i + 1]?.de ?? 1e6 })), [cales]);
+  // Un petit coup de caméra à chaque montant prononcé.
+  const zoom = cales.reduce((s, c) => (c.accent === null ? s : s + interpolate(f - c.de - c.accent, [-2, 3, 20], [0, 0.028, 0], fixe)), 1);
+
   const { blocs, cadres, etapes, total } = useMemo(() => {
     const blocs: { v: Visuel; de: number; duree: number; reperes: number[]; vedette: boolean }[] = [];
     // Le panneau reste en place d'un plan ordinaire à l'autre.
@@ -247,23 +274,29 @@ export const Studio: React.FC<{ montage: Montage }> = ({ montage }) => {
   return (
     <AbsoluteFill>
       <Piste z={f * 0.035 + elan} />
+      {lumieres.map((l) => {
+        const o = interpolate(f, [l.de - 4, l.de + 14, l.a - 4, l.a + 14], [0, 1, 1, 0], fixe);
+        return o > 0 && <Lumiere key={l.de} teinte={l.teinte} o={o} />;
+      })}
       {cales.filter((c) => c.accent !== null).map((c) => <Sequence key={c.de} from={c.de + c.accent! - 3} name="pièces"><AbsoluteFill style={{ opacity: 0.85 }}><Pieces /></AbsoluteFill></Sequence>)}
       {fete.map((c) => <Sequence key={c.de} from={c.de} durationInFrames={c.duree} name="confettis"><AbsoluteFill style={{ opacity: 0.8 }}><Confettis /></AbsoluteFill></Sequence>)}
-      {cadres.map((c) => {
-        const o = interpolate(f, [c.de - 1, c.de + 7, c.a - 1, c.a + 5], [0, 1, 1, 0], fixe);
-        return o > 0 && <div key={c.de} style={{ position: "absolute", left: SUR.gauche, top: PANNEAU.haut, width: LARGEUR, height: PANNEAU.bas - PANNEAU.haut, borderRadius: 44, background: "radial-gradient(620px 460px at 50% 40%, #1b2543, #0e1424)", boxShadow: `inset 0 0 0 3px ${S.bord}`, opacity: o, transform: `scale(${0.97 + 0.03 * o})` }} />;
-      })}
-      {blocs.map((b, i) => (
-        <Sequence key={b.de} from={b.de} durationInFrames={b.duree + SORTIE} name={b.v.type}>
-          <Bloc {...b} premier={i === 0} dernier={i === blocs.length - 1} />
-        </Sequence>
-      ))}
-      {total > 0 && <Progression etapes={etapes} total={total} />}
-      {cales.map((c, i) => c.p.texte && (
-        <Sequence key={c.de} from={c.de} durationInFrames={c.duree} name={c.p.texte}>
-          {c.p.vedette ? <TitreGrand b={bouts(c.p.texte)} surtitre={c.p.surtitre} premier={i === 0} /> : <TitreLigne b={bouts(c.p.texte)} surtitre={c.p.surtitre} decale={c.p.etape ? 146 : 0} />}
-        </Sequence>
-      ))}
+      <AbsoluteFill style={{ transform: `scale(${zoom})`, transformOrigin: `${CENTRE_X}px 800px` }}>
+        {cadres.map((c) => {
+          const o = interpolate(f, [c.de - 1, c.de + 7, c.a - 1, c.a + 5], [0, 1, 1, 0], fixe);
+          return o > 0 && <div key={c.de} style={{ position: "absolute", left: SUR.gauche, top: PANNEAU.haut, width: LARGEUR, height: PANNEAU.bas - PANNEAU.haut, borderRadius: 44, background: "radial-gradient(620px 460px at 50% 40%, #1b2543, #0e1424)", boxShadow: `inset 0 0 0 3px ${S.bord}`, opacity: o, transform: `scale(${0.97 + 0.03 * o})` }} />;
+        })}
+        {blocs.map((b, i) => (
+          <Sequence key={b.de} from={b.de} durationInFrames={b.duree + SORTIE} name={b.v.type}>
+            <Bloc {...b} premier={i === 0} dernier={i === blocs.length - 1} />
+          </Sequence>
+        ))}
+        {total > 0 && <Progression etapes={etapes} total={total} />}
+        {cales.map((c, i) => c.p.texte && (
+          <Sequence key={c.de} from={c.de} durationInFrames={c.duree} name={c.p.texte}>
+            {c.p.vedette ? <TitreGrand b={bouts(c.p.texte)} surtitre={c.p.surtitre} premier={i === 0} /> : <TitreLigne b={bouts(c.p.texte)} surtitre={c.p.surtitre} decale={c.p.etape ? 146 : 0} />}
+          </Sequence>
+        ))}
+      </AbsoluteFill>
       <Avion cales={cales} />
       <Paroles lignes={montage.lignes} />
       <Bruitages cales={cales} blocs={blocs} fps={fps} fete={fete.map((c) => c.de)} />
@@ -280,11 +313,13 @@ const Bruitages: React.FC<{ cales: Cale[]; blocs: { v: Visuel; de: number; reper
     b.reperes.forEach((r, k) => {
       if (!des[k]) return;
       const v = b.v;
-      const lourd = (v.type === "examen" && k === b.reperes.length - 1) || v.type === "decalage" || (v.type === "formulaire" && !!v.champs[k].manque);
+      if (v.type === "compteur") return void sons.push({ de: b.de + Math.round(r * fps), nom: v.mystere ? "tampon" : "ding", volume: v.mystere ? 0.3 : 0.16 });
+      const lourd = (v.type === "regles" && !v.items[k].vrai) || (v.type === "examen" && k === b.reperes.length - 1) || v.type === "decalage" || (v.type === "formulaire" && !!v.champs[k].manque);
       sons.push({ de: b.de + Math.round(r * fps), nom: lourd ? "tampon" : "clic", volume: lourd ? 0.42 : 0.2 });
     });
     if (b.v.type === "abonnement") sons.push({ de: b.de + 21, nom: "clic", volume: 0.25 });
   }
-  fete.forEach((de) => sons.push({ de, nom: "ding", volume: 0.14 }));
+  cales.forEach((c) => c.accent !== null && c.p.visuel?.type !== "compteur" && sons.push({ de: c.de + c.accent, nom: "ding", volume: 0.12 }));
+  fete.filter((de) => de > 0).forEach((de) => sons.push({ de, nom: "ding", volume: 0.14 }));
   return <>{sons.map((s, i) => <Sequence key={i} from={s.de} name={s.nom}><Audio src={staticFile(`sons/${s.nom}.mp3`)} volume={s.volume} /></Sequence>)}</>;
 };

@@ -2,15 +2,20 @@ export type Pose = "salut" | "etonnee" | "clin" | "fiere" | "reflexion" | "celeb
 
 export type Icone = "code" | "branche" | "mac" | "nuage" | "telephone";
 
-export type Picto = "bouclier" | "mail" | "fiche" | "scan" | "panier" | "promesse" | "image";
+export type Picto =
+  | "bouclier" | "mail" | "fiche" | "scan" | "panier" | "promesse" | "image"
+  | "app" | "piece" | "courbe" | "code" | "branche" | "voix" | "outil" | "ampoule" | "boutique";
+
+/** L'éclairage du format « studio ». */
+export type Teinte = "bleu" | "vert" | "or" | "rouge" | "violet";
 
 export type Visuel =
   /** Une image ou une petite vidéo rangée dans public/captures. */
   | {
       type: "capture";
       fichier: string;
-      /** "decoupe" : l'image est déjà détourée. "carte" (par défaut) : cadre blanc aux coins ronds. */
-      cadre?: "carte" | "decoupe";
+      /** "decoupe" : l'image est déjà détourée. "carte" (par défaut) : cadre blanc aux coins ronds. "noir" (studio) : tout le panneau, pour une vidéo sur fond noir. */
+      cadre?: "carte" | "decoupe" | "noir";
       /** Couleur derrière une image plus petite que le cadre. */
       fond?: string;
       /** Zoom lent vers un point : x et y en % de l'image, echelle à l'arrivée. */
@@ -53,10 +58,30 @@ export type Visuel =
   | { type: "abonnement"; bouton: string }
   /** Format « studio » seulement. Une app en examen : ses points se cochent, puis le tampon tombe sur le mot « coup ». */
   | { type: "examen"; nom: string; lignes: { nom: string; des?: string; faux?: boolean }[]; tampon: string; coup: string }
-  /** Format « studio » seulement. Trois tuiles numérotées au plus. */
-  | { type: "trio"; items: { nom: string; picto: Picto }[] }
+  /** Format « studio » seulement. Trois tuiles numérotées au plus. Avec « des », la tuile se retourne quand on la dit. */
+  | { type: "trio"; items: { nom: string; picto: Picto; des?: string }[] }
   /** Format « studio » seulement. Un achat intégré : le prix claque sur « des », le bouton s'enfonce sur « clic », le résultat s'affiche sur « fin ». */
-  | { type: "achat"; icone: string; nom: string; detail: string; prix: string; resultat: string; des: string; clic: string; fin: string };
+  | { type: "achat"; icone: string; nom: string; detail: string; prix: string; resultat: string; des: string; clic: string; fin: string }
+  /**
+   * Format « studio » seulement. Un compteur à rouleaux qui s'arrête sur « valeur » au mot « des ».
+   * mystere : il tourne sans qu'on puisse lire, jusqu'au mot « des ». note : la petite ligne du bas.
+   */
+  | { type: "compteur"; valeur: number; prefixe?: string; suffixe?: string; libelle: string; note?: string; des?: string; mystere?: boolean }
+  /** Format « studio » seulement. Un interrupteur qui bascule sur « des », sous des conditions qui se cochent. */
+  | { type: "interrupteur"; titre: string; sousTitre?: string; lignes: { nom: string; des?: string }[]; des: string }
+  /** Format « studio » seulement. Des lignes barrées une à une, puis la seule qui reste (« vrai »). */
+  | { type: "regles"; items: { texte: string; vrai?: boolean; des: string }[] }
+  /** Format « studio » seulement. Les vrais chiffres d'une app : le premier en grand, les autres dessous. Chacun monte quand on le dit. */
+  | { type: "bilan"; icone: string; nom: string; detail: string; items: { valeur: number; prefixe?: string; suffixe?: string; libelle: string; des: string }[] }
+  /** Format « studio » seulement. Des maillons reliés, trois au plus, qui s'allument quand on les dit. */
+  | { type: "chaine"; maillons: { nom: string; role: string; picto: Picto; des: string }[] }
+  /** Format « studio » seulement. Les jours du défi se remplissent, puis prennent la couleur de leur format sur « couleurs ». */
+  | { type: "calendrier"; jours: number; formats: string[]; couleurs?: string }
+  /** Format « studio » seulement. Quatre tuiles aux couleurs des formats. choix : le mot où la lumière passe de l'une à l'autre. */
+  | { type: "grille"; items: { nom: string; picto: Picto; des?: string }[]; choix?: string };
+
+/** Les visuels dessinés seulement pour le format « studio ». */
+export const STUDIO_SEULEMENT: Visuel["type"][] = ["examen", "trio", "achat", "compteur", "interrupteur", "regles", "bilan", "chaine", "calendrier", "grille"];
 
 /** L'ambiance du ciel, pour le format « vol ». */
 export type Ambiance = "jour" | "orage" | "eclaircie" | "couchant" | "nuit" | "aube";
@@ -78,6 +103,8 @@ export interface Plan {
   etape?: number;
   /** Format « studio » : garde à l'écran le visuel du plan d'avant, qui continue de s'animer. */
   suite?: boolean;
+  /** Format « studio » : l'éclairage à partir de ce plan. Sans ce réglage, il ne change pas. */
+  teinte?: Teinte;
   /** Format « vol » : le ciel à partir de ce plan. Sans ce réglage, il ne change pas. */
   ciel?: Ambiance;
   /** Format « vol » : le mot prononcé où l'éclair tombe. */
@@ -100,6 +127,10 @@ export interface Video {
    * Sans ce réglage : plans séparés sur fond bleu ciel.
    */
   format?: "studio" | "vol";
+  /** Durée visée, en secondes : [mini, maxi]. Hors de ces bornes, pas de rendu. Sans ce réglage : 30 à 45 s, à titre indicatif. */
+  duree?: [number, number];
+  /** Ce qu'il faut vérifier avant de publier. Écrit en tête du fichier de description. */
+  avantDePublier?: string[];
   scenes: Scene[];
 }
 

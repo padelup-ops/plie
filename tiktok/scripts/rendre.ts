@@ -16,6 +16,8 @@ const i = args.indexOf("--images");
 const images = i >= 0 ? args.splice(i, 2)[1].split(",").map(Number) : null;
 const zones = args.includes("--zones");
 mkdirSync(chemin("sortie"), { recursive: true });
+// En ligne, Remotion télécharge son navigateur. Sans accès au téléchargement : CHROME=/usr/bin/google-chrome.
+const chrome = process.env.CHROME ? ({ browserExecutable: process.env.CHROME, chromeMode: "chrome-for-testing" } as const) : {};
 
 const noms = videosDemandees(args);
 const { erreurs } = controler(noms, true);
@@ -25,20 +27,22 @@ const serveUrl = await bundle({ entryPoint: chemin("src/index.tsx"), publicDir: 
 for (const nom of noms) {
   const video = lireVideo(nom);
   const inputProps = { nom, video, voix: lireVoix(nom), zones };
-  const composition = await selectComposition({ serveUrl, id: "Film", inputProps });
+  const composition = await selectComposition({ serveUrl, id: "Film", inputProps, ...chrome });
   if (images) {
-    await Promise.all(
-      images.map((frame) =>
-        renderStill({ serveUrl, composition, inputProps, frame, output: chemin("sortie", `${nom}-${String(frame).padStart(4, "0")}.jpg`), imageFormat: "jpeg" }),
-      ),
-    );
+    // Quatre à la fois : au-delà, chaque image ouvre son navigateur et la mémoire déborde.
+    for (let k = 0; k < images.length; k += 4)
+      await Promise.all(
+        images.slice(k, k + 4).map((frame) =>
+          renderStill({ ...chrome, serveUrl, composition, inputProps, frame, output: chemin("sortie", `${nom}-${String(frame).padStart(4, "0")}.jpg`), imageFormat: "jpeg" }),
+        ),
+      );
     continue;
   }
   const brut = chemin("sortie", `${nom}.brut.mp4`);
   const final = chemin("sortie", `${nom}.mp4`);
   let palier = 0;
   await renderMedia({
-    serveUrl, composition, inputProps, codec: "h264", crf: 17, imageFormat: "jpeg", jpegQuality: 92, audioBitrate: "192k", outputLocation: brut,
+    ...chrome, serveUrl, composition, inputProps, codec: "h264", crf: 17, imageFormat: "jpeg", jpegQuality: 92, audioBitrate: "192k", outputLocation: brut,
     concurrency: cpus().length,
     onProgress: ({ progress }) => {
       if (progress * 100 >= palier) {
@@ -56,7 +60,7 @@ for (const nom of noms) {
   }
   writeFileSync(
     chemin("sortie", `${nom}.txt`),
-    `${video.description}\n${video.hashtags.join(" ")}\n\n---\nÀ la publication : cocher « Contenu généré par IA » (Plus d'options).\n`,
+    `${video.description}\n${video.hashtags.join(" ")}\n\n---\n${(video.avantDePublier ?? []).map((l) => `AVANT DE PUBLIER : ${l}\n`).join("")}À la publication : cocher « Contenu généré par IA » (Plus d'options).\n`,
   );
   console.log(`${nom} : ${final} (${(composition.durationInFrames / composition.fps).toFixed(1)} s)`);
 }
