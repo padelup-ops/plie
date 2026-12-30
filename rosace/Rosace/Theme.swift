@@ -88,6 +88,9 @@ struct ScreenInfo: Equatable {
     var size = CGSize(width: 393, height: 852)
     var top: CGFloat = 0
     var bottom: CGFloat = 0
+    /// La marge au pied de l'écran lui-même ; `bottom` est celle de la page, nulle quand le clavier est sorti.
+    var foot: CGFloat = 0
+    var keyboard = false
     var camera: CGRect?
     var duo = false
     /// La hauteur de la fenêtre entière (celle de `size` diminue quand le clavier est sorti).
@@ -120,7 +123,7 @@ struct ScreenInfo: Equatable {
 
     /// Le centre du bouton rond : dans le coin du pouce, ou au pied de la colonne de navigation.
     func fabCenter(left: Bool) -> CGPoint {
-        if wide { return CGPoint(x: size.width - railWidth / 2, y: max(size.height, windowHeight) - max(bottom - 8, 18) - 25) }
+        if wide { return CGPoint(x: size.width - railWidth / 2, y: max(size.height, windowHeight) - max(foot - 8, 18) - 25) }
         return CGPoint(x: left ? 34 : size.width - 34, y: size.height - max(bottom, 16) - 25)
     }
 
@@ -257,8 +260,16 @@ struct Segmented<T: Hashable>: View {
 
 /// Un interrupteur dessiné ici, pour que le pointeur du pavé puisse le basculer.
 struct Switch: View {
+    /// Ce que VoiceOver lit.
+    let label: String
     let on: Bool
     let toggle: () -> Void
+
+    init(_ label: String, on: Bool, toggle: @escaping () -> Void) {
+        self.label = label
+        self.on = on
+        self.toggle = toggle
+    }
 
     var body: some View {
         Tap({ Haptic.tick(); toggle() }) {
@@ -271,6 +282,13 @@ struct Switch: View {
                 }
                 .animation(.easeOut(duration: 0.16), value: on)
         }
+        .accessibilityRepresentation { Toggle(label, isOn: Binding(get: { on }, set: { _ in toggle() })) }
+    }
+}
+
+enum Keyboard {
+    static func hide() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 }
 

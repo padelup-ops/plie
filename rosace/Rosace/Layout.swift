@@ -63,13 +63,13 @@ struct RootView: View {
         info.size = geo.size
         let window = PadScroll.window
         info.windowHeight = max(geo.size.height, window?.bounds.height ?? 0)
-        var top = geo.safeAreaInsets.top, bottom = geo.safeAreaInsets.bottom
-        if top == 0, bottom == 0, let insets = window?.safeAreaInsets {
-            top = insets.top
-            bottom = insets.bottom
-        }
-        info.top = top
-        info.bottom = bottom
+        let seen = geo.safeAreaInsets, insets = window?.safeAreaInsets ?? .zero
+        info.top = max(seen.top, insets.top)
+        // Clavier sorti, la page s'arrête déjà au-dessus de lui : la marge que le système annonce alors est la hauteur du
+        // clavier, et il n'y a rien à ajouter sous la page.
+        info.keyboard = seen.bottom > 100
+        info.foot = max(info.keyboard ? 0 : seen.bottom, insets.bottom)
+        info.bottom = info.keyboard ? 0 : info.foot
         info.duo = ScreenInfo.looksLikeDuo(CGSize(width: geo.size.width, height: info.windowHeight))
         info.camera = Duo.camera(geo)
         // iPhone Duo fermé, tenu droit : si le système ne dit rien, l'appareil photo est dans le coin en haut à droite.
@@ -210,7 +210,7 @@ struct Rail: View {
             Spacer(minLength: 0)
             item("gearshape", L("Réglages"), on: ui.screen == .settings) { ui.go(.settings) }
             item("magnifyingglass", L("Saisie"), on: ui.screen == .input) { ui.go(.input) }
-            Color.clear.frame(height: max(screen.bottom - 8, 18) + 58)
+            Color.clear.frame(height: max(screen.foot - 8, 18) + 58)
         }
         .padding(.top, screen.duo ? 48 : max(screen.top, 16) + 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

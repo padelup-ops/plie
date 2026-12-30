@@ -141,6 +141,7 @@ final class UI {
     func leave(_ then: @escaping () -> Void = {}) {
         if unsaved {
             afterLeaving = then
+            Keyboard.hide()
             popup = .unsaved
         } else {
             closeEditor()
@@ -277,6 +278,7 @@ final class UI {
     // MARK: Rosace et pavé
 
     func openWheel() {
+        Keyboard.hide()          // la rosace a besoin de la place
         Haptic.tap()
         withAnimation(.spring(response: 0.3, dampingFraction: 0.82)) { wheel = true }
     }

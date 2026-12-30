@@ -535,7 +535,7 @@ struct EditorView: View {
             Image(systemName: "location.fill").font(.system(size: 14)).foregroundStyle(Theme.ink)
             Text(L("Prévenir à l’arrivée")).font(Theme.font(15)).foregroundStyle(Theme.ink)
             Spacer(minLength: 4)
-            Switch(on: item.arrivalAlert) {
+            Switch(L("Prévenir à l’arrivée"), on: item.arrivalAlert) {
                 if item.place?.lat == nil {
                     ui.say(L("Cherchez d’abord le lieu avec la loupe"))
                     return
@@ -609,7 +609,7 @@ struct EditorView: View {
             sectionLabel(L("Date et heure"))
             VStack(spacing: 0) {
                 if item.kind == .todo {
-                    row(L("Avec une date")) { Switch(on: item.start != nil) { toggleDate() } }
+                    row(L("Avec une date")) { Switch(L("Avec une date"), on: item.start != nil) { toggleDate() } }
                 }
                 if item.start != nil {
                     if item.kind == .todo { divider }
@@ -636,7 +636,7 @@ struct EditorView: View {
         }
         if item.kind != .deadline {
             divider
-            row(L("Toute la journée")) { Switch(on: item.allDay) { toggleAllDay() } }
+            row(L("Toute la journée")) { Switch(L("Toute la journée"), on: item.allDay) { toggleAllDay() } }
         }
     }
 
@@ -687,7 +687,7 @@ struct EditorView: View {
         }
         if item.repeatRule == .yearly && item.kind == .event {
             divider
-            row(L("C’est un anniversaire")) { Switch(on: item.birthday) { item.birthday.toggle() } }
+            row(L("C’est un anniversaire")) { Switch(L("C’est un anniversaire"), on: item.birthday) { item.birthday.toggle() } }
         }
         divider
         choiceRow(L("Rappel"), ItemText.reminderName(item.reminder), .reminder)
@@ -699,7 +699,7 @@ struct EditorView: View {
         }
         if item.kind == .event {
             divider
-            row(L("Provisoire, à confirmer")) { Switch(on: item.tentative) { item.tentative.toggle() } }
+            row(L("Provisoire, à confirmer")) { Switch(L("Provisoire, à confirmer"), on: item.tentative) { item.tentative.toggle() } }
         }
     }
 
@@ -774,7 +774,7 @@ struct EditorView: View {
         VStack(alignment: .leading, spacing: 8) {
             sectionLabel(L("Trajet"), icon: "tram.fill", color: Theme.purple)
             VStack(spacing: 0) {
-                row(L("Compter le trajet")) { Switch(on: item.travel != nil) { toggleTravel() } }
+                row(L("Compter le trajet")) { Switch(L("Compter le trajet"), on: item.travel != nil) { toggleTravel() } }
                 if let travel = item.travel {
                     divider
                     row(L("Départ")) {

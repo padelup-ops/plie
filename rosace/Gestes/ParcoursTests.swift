@@ -92,14 +92,22 @@ final class ParcoursTests: XCTestCase {
     /// Fait défiler jusqu'à montrer l'élément : le volet de droite s'il s'y trouve (écran large), sinon la page.
     private func reveal(_ element: XCUIElement) {
         let window = app.windows.firstMatch.frame
-        for _ in 0..<7 {
+        for turn in 0..<8 {
             let frame = element.frame, low = window.maxY - keyboardHeight - 40
             if element.isHittable, frame.maxY < low { return }
             let up = frame.midY > low * 0.5
-            let x = !wide ? window.midX : window.width * (frame.midX > window.width * 0.56 ? 0.74 : 0.3)
-            let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: low * (up ? 0.75 : 0.4)))
-            from.press(forDuration: 0.02, thenDragTo: from.withOffset(CGVector(dx: 0, dy: low * (up ? -0.35 : 0.35))))
-            usleep(400_000)
+            let lists = app.scrollViews.allElementsBoundByIndex.filter {
+                $0.frame.height > 150 && $0.frame.minX - 2 <= frame.midX && $0.frame.maxX + 2 >= frame.midX
+            }
+            if turn % 2 == 0, let list = lists.last {
+                if up { list.swipeUp(velocity: .slow) } else { list.swipeDown(velocity: .slow) }
+            } else {
+                let x = !wide ? window.midX : window.width * (frame.midX > window.width * 0.56 ? 0.74 : 0.3)
+                let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: low * (up ? 0.75 : 0.4)))
+                from.press(forDuration: 0.02, thenDragTo: from.withOffset(CGVector(dx: 0, dy: low * (up ? -0.35 : 0.35))))
+            }
+            usleep(500_000)
+            if turn < 2 { print("NOTE \(kind) défilement \(turn) (\(lists.count) listes) : \(Int(frame.minY)) -> \(Int(element.frame.minY))") }
         }
     }
 
@@ -299,7 +307,7 @@ final class ParcoursTests: XCTestCase {
         app.typeText(" et goûter\n")
         sleep(1)
         if wide {
-            let other = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "Piano", "Dîner")).firstMatch
+            let other = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "Courses en famille", "Figurine")).firstMatch
             if other.waitForExistence(timeout: 3) { other.tap() }
         } else {
             app.buttons["Annuler"].tap()

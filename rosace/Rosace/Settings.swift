@@ -80,7 +80,7 @@ struct SettingsScreen: View {
                     SectionTitle(text: L("Calendrier de l’iPhone")).padding(.top, 8)
                     block {
                         line(L("Afficher mes rendez-vous")) {
-                            Switch(on: store.settings.phoneOn) {
+                            Switch(L("Afficher mes rendez-vous"), on: store.settings.phoneOn) {
                                 if store.settings.phoneOn { phone.turnOff() } else { PhoneAsk.run(ui) }
                             }
                         }
@@ -104,14 +104,14 @@ struct SettingsScreen: View {
                     SectionTitle(text: L("Affichage")).padding(.top, 8)
                     block {
                         line(L("Bouton rond à gauche")) {
-                            Switch(on: store.settings.fabLeft) {
+                            Switch(L("Bouton rond à gauche"), on: store.settings.fabLeft) {
                                 store.settings.fabLeft.toggle()
                                 store.touch()
                             }
                         }
                         divider
                         line(L("Texte plus grand")) {
-                            Switch(on: store.settings.bigText) {
+                            Switch(L("Texte plus grand"), on: store.settings.bigText) {
                                 store.settings.bigText.toggle()
                                 Theme.scale = store.settings.bigText ? 1.14 : 1
                                 refresh()
@@ -196,7 +196,7 @@ struct SettingsScreen: View {
                 }
             }
             Spacer(minLength: 4)
-            Switch(on: store.showsPhone(calendar)) { phone.choose(calendar, !store.showsPhone(calendar)) }
+            Switch(calendar.title, on: store.showsPhone(calendar)) { phone.choose(calendar, !store.showsPhone(calendar)) }
         }
         .frame(minHeight: 52)
     }
