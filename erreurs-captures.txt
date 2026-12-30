@@ -1,0 +1,34 @@
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 4F2B59C9-0224-410E-881C-690DD5B3609A (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-fr-01-tirer_70.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 4F2B59C9-0224-410E-881C-690DD5B3609A (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-fr-02-vol_48.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 4F2B59C9-0224-410E-881C-690DD5B3609A (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-en-03-vol_48.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ferme-fr-01-tirer_70.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ferme-fr-02-vol_150.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: C13412D2-B56B-4C9A-9D1A-58E347152B0F (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-01-tirer_70.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: C13412D2-B56B-4C9A-9D1A-58E347152B0F (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-02-rompre_95.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: C13412D2-B56B-4C9A-9D1A-58E347152B0F (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-03-vol_15.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: C13412D2-B56B-4C9A-9D1A-58E347152B0F (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-04-vol_48.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: C13412D2-B56B-4C9A-9D1A-58E347152B0F (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-en-05-vol_48.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: C13412D2-B56B-4C9A-9D1A-58E347152B0F (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-06-vol_148.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: C13412D2-B56B-4C9A-9D1A-58E347152B0F (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-07-vol_200.png

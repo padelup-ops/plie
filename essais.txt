@@ -1,0 +1,5 @@
+sachet 1 : repos en 65 images, 0.00 ms par image, chevauchement 0.0, débord 0.0
+sachet 6 : repos en 117 images, 0.02 ms par image, chevauchement 0.0, débord 0.0
+sachet 12 : repos en 592 images, 0.09 ms par image, chevauchement 0.0, débord 0.0
+billes 268 : repos en 166 images, 0.12 ms par image, 60 % à 96 sur 158
+ESSAIS OK

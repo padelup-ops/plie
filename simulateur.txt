@@ -1,0 +1,21 @@
+appareils=ipad duo iphone ; langues=fr
+ipad : runtime=com.apple.CoreSimulator.SimRuntime.iOS-27-2 device=com.apple.CoreSimulator.SimDeviceType.iPad-Pro-12-9-inch-6th-generation-16GB
+02:31:15 ipad démarré
+02:35:59 ipad terminé
+duo : runtime=com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4 device=com.apple.CoreSimulator.SimDeviceType.iPhone-Duo
+02:37:23 duo démarré
+0.0
+02:44:01 pli : close
+/Users/runner/work/_temp/c0fa7aef-d081-4e60-8abb-486f0e60fb2c.sh: line 8: 10167 Alarm clock: 14         perl -e 'alarm shift; exec @ARGV' "$@"
+Child process terminated with signal 13: Broken pipe
+02:46:35 pli : status
+180.0
+02:47:58 pli : open
+/Users/runner/work/_temp/c0fa7aef-d081-4e60-8abb-486f0e60fb2c.sh: line 8: 12534 Alarm clock: 14         perl -e 'alarm shift; exec @ARGV' "$@"
+Child process terminated with signal 13: Broken pipe
+02:49:16 pli : status
+02:49:17 duo ouvert : arrêté à accueil, trop long
+02:49:35 duo terminé
+iphone : runtime=com.apple.CoreSimulator.SimRuntime.iOS-27-2 device=com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro-Max
+02:51:40 iphone démarré
+02:57:49 iphone terminé

@@ -1,0 +1,8 @@
+accueil : images 32, écran 0, éveillée false, sachet 380×626, ouverture 0.00, fissure 0.00, billes []/[], dessinées 0
+tirer@70 : images 218, écran 0, éveillée true, sachet 380×626, ouverture 0.00, fissure 0.00, billes []/[], dessinées 0
+rompre@95 : images 220, écran 0, éveillée true, sachet 380×626, ouverture 0.00, fissure 0.00, billes []/[], dessinées 0
+vol@15 : images 122, écran 0, éveillée true, sachet 380×626, ouverture 0.00, fissure 0.00, billes []/[], dessinées 0
+vol@48 : images 184, écran 0, éveillée true, sachet 380×626, ouverture 0.00, fissure 0.00, billes []/[], dessinées 0
+vol@48 : images 171, écran 0, éveillée true, sachet 380×626, ouverture 0.00, fissure 0.00, billes []/[], dessinées 0
+vol@148 : images 127, écran 0, éveillée true, sachet 380×626, ouverture 0.00, fissure 0.00, billes []/[], dessinées 0
+vol@200 : images 121, écran 0, éveillée true, sachet 380×626, ouverture 0.00, fissure 0.00, billes []/[], dessinées 0

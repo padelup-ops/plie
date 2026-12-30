@@ -1,0 +1,3 @@
+accueil : images 63, écran 1, éveillée false, sachet 315×412, ouverture 0.00, fissure 0.00, billes []/[], dessinées 0
+tirer@70 : images 105, écran 1, éveillée true, sachet 315×412, ouverture 0.00, fissure 0.00, billes []/[], dessinées 0
+vol@150 : images 99, écran 1, éveillée true, sachet 315×412, ouverture 0.00, fissure 0.00, billes []/[], dessinées 0

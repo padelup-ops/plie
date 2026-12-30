@@ -1,0 +1,4 @@
+accueil : images 165, écran 0, éveillée true, sachet 470×808, ouverture 0.00, fissure 0.00, billes []/[], dessinées 0
+tirer@70 : images 138, écran 0, éveillée true, sachet 470×808, ouverture 0.00, fissure 0.00, billes []/[], dessinées 0
+vol@48 : images 80, écran 0, éveillée true, sachet 470×808, ouverture 0.00, fissure 0.00, billes []/[], dessinées 0
+vol@48 : images 67, écran 0, éveillée true, sachet 470×808, ouverture 0.00, fissure 0.00, billes []/[], dessinées 0
