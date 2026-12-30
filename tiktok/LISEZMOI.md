@@ -77,6 +77,8 @@ Une seule fois : ajoute ta clé ElevenLabs dans Settings > Secrets and variables
 
 `voix.config.json` : toujours la même voix pour toutes les vidéos. La voix d'une vidéo n'est refaite que si son texte ou ce fichier change ; sinon, aucun crédit n'est dépensé.
 
+Sans clé sur GitHub : fais la même voix ailleurs (Will, Eleven v4), puis `npm run importer-voix -- <video> mots.json <adresse du son>`. GitHub prend le son à cette adresse au rendu suivant.
+
 Sur GitHub, une voix neuve est rangée toute seule dans `public/voix`, sur la branche : elle est gratuite pour les rendus suivants.
 
 ## Sur un ordinateur (facultatif)

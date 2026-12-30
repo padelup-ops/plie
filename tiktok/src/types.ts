@@ -145,5 +145,7 @@ export interface Voix {
   /** Empreinte du texte et des réglages : si elle ne change pas, la voix n'est pas refaite. */
   empreinte: string;
   duree: number;
+  /** D'où vient le son quand il n'a pas été fait ici : le script de voix le télécharge s'il manque. */
+  source?: string;
   scenes: Mot[][];
 }

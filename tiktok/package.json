@@ -7,6 +7,7 @@
   "scripts": {
     "verifier": "tsx scripts/verifier.ts",
     "voix": "tsx scripts/voix.ts",
+    "importer-voix": "tsx scripts/importer-voix.ts",
     "rendre": "tsx scripts/rendre.ts",
     "test": "tsx --test scripts/*.test.ts",
     "types": "tsc --noEmit"

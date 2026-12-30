@@ -198,9 +198,11 @@
               { "nom": "Ensuite", "prix": "un vrai revenu", "des": "un vrai" }
             ]
           },
-          "mascotte": "fiere",
+          "mascotte": "reflexion",
           "teinte": "bleu"
-        }
+        },
+        { "des": "que l'usine", "surtitre": "Mon objectif", "texte": "Payer *mes outils*", "suite": true, "mascotte": "clin" },
+        { "des": "puis me", "surtitre": "Mon objectif", "texte": "Puis *un vrai revenu*", "suite": true, "mascotte": "fiere" }
       ]
     },
     {

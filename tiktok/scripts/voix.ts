@@ -9,11 +9,10 @@
  * La clé vient de ELEVENLABS_API_KEY : secret GitHub en ligne, fichier .env en local. Jamais dans le code.
  */
 import { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
-import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { caler, narration } from "../src/texte";
 import type { Voix } from "../src/types";
-import { chemin, fichierVoix, lireVideo, lireVoix, videosDemandees } from "./commun";
+import { chemin, empreinteVoix, fichierVoix, lireVideo, lireVoix, videosDemandees } from "./commun";
 
 for (const env of [chemin(".env"), chemin("../.env")]) if (existsSync(env)) process.loadEnvFile(env);
 
@@ -22,7 +21,15 @@ const reglages = JSON.parse(readFileSync(chemin("voix.config.json"), "utf8"));
 
 for (const nom of videosDemandees(args)) {
   const { texte, scenes } = narration(lireVideo(nom));
-  const empreinte = createHash("sha256").update(JSON.stringify([texte, reglages])).digest("hex").slice(0, 16);
+  const empreinte = empreinteVoix(texte, reglages);
+  // Une voix faite ailleurs (npm run importer-voix) : seul le son reste à prendre.
+  const rangee = existsSync(fichierVoix(nom).mots) ? (JSON.parse(readFileSync(fichierVoix(nom).mots, "utf8")) as Voix) : null;
+  if (rangee?.source && rangee.empreinte === empreinte && !existsSync(fichierVoix(nom).son)) {
+    const r = await fetch(rangee.source);
+    if (!r.ok) throw new Error(`${nom} : le son n'est plus à son adresse (${r.status}).`);
+    writeFileSync(fichierVoix(nom).son, Buffer.from(await r.arrayBuffer()));
+    console.log(`${nom} : son récupéré.`);
+  }
   if (!args.includes("--refaire") && lireVoix(nom)?.empreinte === empreinte) {
     console.log(`${nom} : voix déjà prête, rien à refaire.`);
     continue;

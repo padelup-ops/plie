@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -28,3 +29,6 @@ export const lireVoix = (nom: string): Voix | null => {
   const f = fichierVoix(nom);
   return existsSync(f.son) && existsSync(f.mots) ? json<Voix>(f.mots) : null;
 };
+
+/** Le texte et les réglages d'une voix, en une empreinte : si elle ne change pas, la voix est bonne. */
+export const empreinteVoix = (texte: string, reglages: unknown) => createHash("sha256").update(JSON.stringify([texte, reglages])).digest("hex").slice(0, 16);
