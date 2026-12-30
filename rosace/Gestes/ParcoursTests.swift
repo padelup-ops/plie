@@ -107,7 +107,11 @@ final class ParcoursTests: XCTestCase {
         guard element.isHittable else {
             XCTFail("hors d'atteinte : " + what, line: line)
             picture("cache-" + String(line))
-            return false
+            // Le système dit qu'autre chose le couvre. On touche quand même à sa place, comme un doigt : la suite dira s'il répond.
+            let frame = element.frame, window = app.windows.firstMatch.frame
+            guard window.contains(CGPoint(x: frame.midX, y: frame.midY)) else { return false }
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
+            return true
         }
         element.tap()
         return true

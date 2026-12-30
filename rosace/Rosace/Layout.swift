@@ -105,14 +105,13 @@ struct Pages: View {
         let usable = screen.size.width - screen.railWidth
         let left = wide ? (usable * 0.606).rounded() : screen.size.width
         let right = wide ? max(0, usable - left - 1) : screen.size.width
-        // VoiceOver ne doit plus rien trouver derrière une fenêtre, une image en grand ou la rosace. La consigne est donnée
-        // une seule fois à chaque partie : un « pas caché » posé à l'intérieur l'emporterait sur un « caché » posé autour.
+        // VoiceOver ne doit plus rien trouver derrière une fenêtre, une image en grand ou la rosace.
         let covered = ui.popup != nil || ui.viewer != nil || ui.wheel
         ZStack(alignment: .topLeading) {
             // Écran étroit : le détail couvre la page.
-            ScreenHost().frame(width: left).accessibilityHidden(covered || (!wide && ui.draft != nil))
+            ScreenHost().frame(width: left).spoken(!covered && (wide || ui.draft == nil))
             if wide {
-                Aside(left: left, right: right).accessibilityHidden(covered).transition(.identity)
+                Aside(left: left, right: right).spoken(!covered).transition(.identity)
             }
             // Le détail ouvert : dans le volet de droite, ou par-dessus la page. C'est la même vue dans les deux cas,
             // pour que plier le téléphone n'efface pas ce que l'on est en train d'écrire.
@@ -123,13 +122,22 @@ struct Pages: View {
                     .environment(\.padLayer, wide ? 0 : 10)
                     .frame(width: right)
                     .offset(x: wide ? left + 1 : 0)
-                    .accessibilityHidden(covered)
+                    .spoken(!covered)
                     .transition(wide ? .identity : .move(edge: .bottom))
                     .zIndex(1)
             }
         }
         .animation(.easeOut(duration: 0.22), value: ui.draft != nil)
         .transaction(value: wide) { $0.animation = nil }      // plier n'est pas une animation de l'appli : tout de suite en place
+    }
+}
+
+private extension View {
+    /// Une partie de l'écran pour VoiceOver : lue d'un bloc (la page, puis le volet, puis la colonne) tant qu'elle est visible,
+    /// remplacée par un seul élément caché quand autre chose la couvre. Sans ce groupe, ce qui est dessous restait mêlé à ce
+    /// qui est dessus.
+    func spoken(_ on: Bool) -> some View {
+        accessibilityElement(children: on ? .contain : .ignore).accessibilityHidden(!on)
     }
 }
 
