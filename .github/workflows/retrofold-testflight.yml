@@ -166,15 +166,25 @@ jobs:
           </dict>
           </plist>
           EOF
-          xcodebuild -exportArchive \
-            -archivePath "$RUNNER_TEMP/RetroFold.xcarchive" \
-            -exportOptionsPlist "$RUNNER_TEMP/ExportUpload.plist" \
-            -exportPath "$RUNNER_TEMP/upload" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$ASC_KEY_PATH" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee export.log
-          grep -q -E "EXPORT SUCCEEDED|Upload succeeded|Uploaded" export.log
+          # Trois essais : il arrive que le service d'Apple réponde de travers (« isn't in the correct format »). Si un
+          # essai précédent est arrivé malgré l'erreur, Apple dit que le numéro est déjà pris : c'est bon aussi.
+          ENVOYE=""
+          for ESSAI in 1 2 3; do
+            [ "$ESSAI" = 1 ] || sleep 45
+            rm -rf "$RUNNER_TEMP/upload"
+            xcodebuild -exportArchive \
+              -archivePath "$RUNNER_TEMP/RetroFold.xcarchive" \
+              -exportOptionsPlist "$RUNNER_TEMP/ExportUpload.plist" \
+              -exportPath "$RUNNER_TEMP/upload" \
+              -allowProvisioningUpdates \
+              -authenticationKeyPath "$ASC_KEY_PATH" \
+              -authenticationKeyID "$ASC_KEY_ID" \
+              -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee export.log || true
+            if grep -q -E "EXPORT SUCCEEDED|Upload succeeded|Uploaded" export.log; then ENVOYE=1; break; fi
+            if [ "$ESSAI" != 1 ] && grep -q -i "already been used\|must be higher than the previously uploaded" export.log; then ENVOYE=1; break; fi
+            echo "::warning::Envoi, essai $ESSAI raté"
+          done
+          [ -n "$ENVOYE" ]
           echo "::notice::RetroFold build $BUILD_NUMBER envoyé. Il apparaît dans TestFlight après 15 à 30 minutes de traitement."
 
       - name: Afficher les erreurs de signature ou d'envoi
