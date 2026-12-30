@@ -37,4 +37,4 @@ en ligne, mettre `live: true` dans `page.js` pour ne plus dépendre de cette que
 
 Dans `rosace/ci.txt`, `devices=duo`, et dans `closed` comme dans `open` : `mois liste semaine tags accueil boite taches notes
 echeances reglages roue roue-liste pave pave-dates image detail jour saisie scan nouveau nouvelle-tache nouvelle-note`. Puis, avec le
-contenu de la branche `ci-rosace-shots` : `python rosace/tools/demo.py <dossier>` (`--zones` pour ne refaire que les zones touchables).
+contenu de la branche `ci-rosace-tour` : `python rosace/tools/demo.py <dossier>` (`--zones` pour ne refaire que les zones touchables).

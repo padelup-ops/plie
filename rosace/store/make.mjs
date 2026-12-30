@@ -1,5 +1,5 @@
 // Les affiches de la fiche App Store de Rosace, faites à partir de captures de la vraie app sur le simulateur
-// (flux « Rosace - captures », branche ci-rosace-shots), avec les données d'exemple.
+// (flux « Rosace - captures », branche ci-rosace-tour), avec les données d'exemple.
 //   node rosace/store/make.mjs <dossier des captures>
 //     → store/<langue>/NN-nom.png        iPhone 6,7 pouces, 1290 × 2796 (cinq affiches)
 //     → store/<langue>/duo/NN-nom.png    iPhone Duo, 2007 × 2853 (quatre affiches)

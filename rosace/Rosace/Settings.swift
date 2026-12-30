@@ -248,7 +248,7 @@ struct SettingsScreen: View {
                 run()
             } else {
                 armed = label
-                DispatchQueue.main.asyncAfter(deadline: .now() + 4) { if armed == label { armed = nil } }
+                DispatchQueue.main.asyncAfter(deadline: .now() + Launch.patience) { if armed == label { armed = nil } }
             }
         }
     }

@@ -162,6 +162,8 @@ do {
     eq(store.items.map(\.title), ["Poubelles"], "l'élément simple est supprimé, la répétition reste")
     eq(keys(store.items[0], Cal.date(2026, 12, 14), Cal.date(2026, 12, 31)), [20261215, 20261229], "sans le jour retiré")
     store.items = [weekend]
+    eq(Cal.key(Planner.begin(of: weekend, at: Cal.date(2026, 12, 20))), 20261218, "le dimanche appartient au week-end commencé le vendredi")
+    eq(Cal.key(Planner.begin(of: weekend, at: Cal.date(2026, 12, 18))), 20261218, "le premier jour est le sien")
     store.skip(weekend.id, Cal.date(2026, 12, 19))
     eq(keys(store.items[0], Cal.date(2026, 12, 1), Cal.date(2026, 12, 31)), [20261204, 20261205, 20261206], "retirer un jour d'un week-end retire ce week-end")
 }

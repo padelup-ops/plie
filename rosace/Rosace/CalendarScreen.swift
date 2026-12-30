@@ -661,7 +661,7 @@ struct SelectionBar: View {
                     finish(L("Supprimé"))
                 } else {
                     armed = true
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 4) { armed = false }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + Launch.patience) { armed = false }
                 }
             }
         }

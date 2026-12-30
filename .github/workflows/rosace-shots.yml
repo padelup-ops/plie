@@ -1,8 +1,9 @@
 # ROSACE (dossier rosace) : compile l'appli pour le simulateur, fait tourner les essais du cœur (dates, répétitions,
 # saisie rapide, géométrie de la rosace) et capture les écrans sur iPhone Duo fermé, iPhone Duo ouvert et iPhone
-# (branche ci-rosace-shots). Ne touche ni à la signature ni à App Store Connect. Se lance à chaque envoi sur une
+# (branche ci-rosace-tour, un dossier par écran). Ne touche ni à la signature ni à App Store Connect. Se lance à chaque envoi sur une
 # branche claude/** qui modifie l'appli : c'est la vérification de compilation des sessions de travail.
-# Les appareils, les langues et les écrans viennent de rosace/ci.txt.
+# Les appareils, les langues et les écrans viennent de rosace/ci.txt. Quand un tour complet est demandé (ligne `parcours`),
+# chaque écran a sa propre machine et ne fait que ses captures et ses essais : tout avance en même temps.
 name: Rosace - captures
 
 on:
@@ -19,13 +20,31 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: rosace-shots-${{ github.ref }}
+  group: rosace-tour-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      ecrans: ${{ steps.lire.outputs.ecrans }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: lire
+        run: |
+          LISTE=$(grep "^parcours=" rosace/ci.txt | head -1 | cut -d= -f2-)
+          python3 -c "import json, sys; print('ecrans=' + json.dumps(sys.argv[1:] or ['aucun']))" $LISTE | tee -a "$GITHUB_OUTPUT"
   shots:
+    needs: plan
+    name: ${{ matrix.ecran }}
     runs-on: xcode-27
-    timeout-minutes: 240
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        ecran: ${{ fromJSON(needs.plan.outputs.ecrans) }}
+    env:
+      TOUR: ${{ matrix.ecran }}
     permissions:
       contents: write
     steps:
@@ -72,6 +91,12 @@ jobs:
           APP=$(find build -name "Rosace.app" -path "*iphonesimulator*" | head -1)
           conf() { grep "^$1=" rosace/ci.txt 2>/dev/null | head -1 | cut -d= -f2-; }
           DEVICES="$(conf devices)"
+          CLOSED="$(conf closed)"; OPEN="$(conf open)"; FOLD="$(conf fold)"; FILMS_CLOSED="$(conf films)"; FILMS_OPEN="$FILMS_CLOSED"
+          case "$TOUR" in
+            duo-ouvert) DEVICES=duo; CLOSED=""; FILMS_CLOSED="" ;;
+            duo-ferme) DEVICES=duo; OPEN=""; FOLD=""; FILMS_OPEN="" ;;
+            iphone|ipad) DEVICES=$TOUR ;;
+          esac
           LANGS="$(conf langs)"; [ -z "$LANGS" ] && LANGS=fr
           echo "appareils=$DEVICES ; langues=$LANGS" | tee shots/simulateur.txt
           for KIND in $DEVICES; do
@@ -167,14 +192,14 @@ jobs:
               hinge() { DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" "$1" 2>&1 | tail -3 >> shots/simulateur.txt || true; sleep 4; }
               hinge close
               hinge status
-              run ferme $(conf closed)
-              film ferme $(conf films)
+              run ferme $CLOSED
+              film ferme $FILMS_CLOSED
               hinge open
               hinge status
-              run ouvert $(conf open)
-              film ouvert $(conf films)
+              run ouvert $OPEN
+              film ouvert $FILMS_OPEN
               # Plier et déplier pendant que l'appli tourne : la page doit se remettre en place toute seule.
-              for R in $(conf fold); do
+              for R in $FOLD; do
                 xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
                 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -shot "$R" > /dev/null 2>&1 || true
                 sleep 6
@@ -198,7 +223,8 @@ jobs:
             xcrun simctl shutdown "$UDID" || true
           done
       - name: Vérifier que l'appli compile aussi pour un vrai appareil
-        # Sans signature ni envoi : seulement la preuve que la version destinée aux iPhone et aux iPad se construit.
+        # Sans signature ni envoi : seulement la preuve que la version destinée aux iPhone et aux iPad se construit. Une machine suffit.
+        if: matrix.ecran == 'iphone' || matrix.ecran == 'aucun'
         run: |
           set -o pipefail
           xcodebuild build -project rosace/Rosace.xcodeproj -scheme Rosace -configuration Release \
@@ -284,8 +310,4 @@ jobs:
           mkdir -p shots && cd shots
           rm -f build.log
           echo "commit ${{ github.sha }} - $(date -u)" > commit.txt
-          git init -q -b ci-rosace-shots
-          git config user.name "github-actions"
-          git config user.email "github-actions@users.noreply.github.com"
-          git add -A && git commit -qm "Captures Rosace"
-          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-rosace-shots
+          cd .. && bash rosace/tools/parcours.sh publier shots

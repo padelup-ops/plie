@@ -42,11 +42,35 @@ final class ParcoursTests: XCTestCase {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let wish = folder.appendingPathComponent("tour-" + kind + "-" + name + ".want")
         try? Data().write(to: wish)
-        for _ in 0..<80 {
+        for _ in 0..<250 {
             if !FileManager.default.fileExists(atPath: wish.path) { return }
             usleep(100_000)
         }
         try? FileManager.default.removeItem(at: wish)
+    }
+
+    /// Les noms de tout ce qui est à l'écran, en une seule lecture (les demander un par un prend une seconde chacun).
+    private func names(_ types: Set<XCUIElement.ElementType>) -> [(label: String, frame: CGRect)] {
+        guard let root = try? app.snapshot() else { return [] }
+        var found: [(label: String, frame: CGRect)] = []
+        func walk(_ node: XCUIElementSnapshot) {
+            if types.contains(node.elementType) { found.append((node.label, node.frame)) }
+            node.children.forEach(walk)
+        }
+        walk(root)
+        return found
+    }
+
+    private func button(_ labels: [String]) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label IN %@ OR identifier IN %@", labels, labels)).firstMatch
+    }
+
+    private func gone(_ element: XCUIElement, _ seconds: Int = 15) -> Bool {
+        for _ in 0..<seconds {
+            if !element.exists { return true }
+            sleep(1)
+        }
+        return !element.exists
     }
 
     /// Un champ de texte, par son nom.
@@ -93,17 +117,22 @@ final class ParcoursTests: XCTestCase {
     private func reveal(_ element: XCUIElement) {
         let window = app.windows.firstMatch.frame
         for turn in 0..<8 {
-            let frame = element.frame, low = window.maxY - keyboardHeight - 40
+            let keys = keyboardHeight
+            let frame = element.frame, low = window.maxY - keys - 40
             if element.isHittable, frame.maxY < low + 36 { return }
+            if turn == 0, keys > 0 { hideKeyboard(); continue }
             let up = frame.midY > low * 0.5
             let lists = app.scrollViews.allElementsBoundByIndex.filter {
                 $0.frame.height > 150 && $0.frame.minX - 2 <= frame.midX && $0.frame.maxX + 2 >= frame.midX
             }
-            if turn % 2 == 0, let list = lists.last {
+            if turn % 2 == 0, keys == 0, let list = lists.last {
                 if up { list.swipeUp(velocity: .slow) } else { list.swipeDown(velocity: .slow) }
             } else if let list = lists.last {
-                let from = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.6 : 0.3))
-                from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: up ? -180 : 180)))
+                // Le doigt se pose toujours sur la partie visible de la liste, jamais sur le clavier.
+                let height = min(list.frame.maxY, window.maxY - keys) - list.frame.minY
+                let from = list.coordinate(withNormalizedOffset: .zero)
+                    .withOffset(CGVector(dx: list.frame.width / 2, dy: height * (up ? 0.75 : 0.25)))
+                from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: height * (up ? -0.5 : 0.5))))
             }
             usleep(500_000)
             if turn < 2 { print("NOTE \(kind) défilement \(turn) (\(lists.count) listes) : \(Int(frame.minY)) -> \(Int(element.frame.minY))") }
@@ -358,13 +387,13 @@ final class ParcoursTests: XCTestCase {
     func testFenetresDuSysteme() {
         open("reglages")
         if touch(app.buttons["Exporter une sauvegarde"], "Exporter") {
+            let close = button(["header.closeButton", "Fermer", "Close"])
+            XCTAssertTrue(close.waitForExistence(timeout: 40), "la feuille de partage doit s'ouvrir")
             sleep(3)
             picture("systeme-1-partage")
-            let sheet = app.otherElements["ActivityListView"].firstMatch
-            XCTAssertTrue(sheet.exists || app.collectionViews.firstMatch.exists, "la feuille de partage doit rester ouverte")
-            let close = app.buttons.matching(NSPredicate(format: "label IN %@", ["Fermer", "Close", "close"])).firstMatch
-            if close.exists { close.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.05)).tap() }
-            sleep(2)
+            XCTAssertTrue(close.exists, "la feuille de partage doit rester ouverte")
+            if close.exists { close.tap() }
+            XCTAssertTrue(gone(close), "la feuille de partage doit se refermer")
             picture("systeme-2-apres")
         }
         app.terminate()
@@ -372,40 +401,50 @@ final class ParcoursTests: XCTestCase {
         open("reglages")
         if touch(app.buttons["Importer une sauvegarde"], "Importer") {
             let again = starts("Toucher encore")
-            XCTAssertTrue(again.waitForExistence(timeout: 2), "remplacer le carnet doit demander confirmation")
+            XCTAssertTrue(again.waitForExistence(timeout: 10), "remplacer le carnet doit demander confirmation")
             again.tap()
-            sleep(4)
+            let files = app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", ["Récents", "Recents", "Explorer", "Browse", "Parcourir"])).firstMatch
+            XCTAssertTrue(files.waitForExistence(timeout: 40), "le choix du fichier doit s'ouvrir")
+            sleep(6)
             picture("systeme-3-fichiers")
-            let cancel = app.buttons.matching(NSPredicate(format: "label IN %@", ["Annuler", "Cancel"])).firstMatch
-            XCTAssertTrue(cancel.exists, "le choix du fichier doit rester ouvert")
-            if cancel.exists { cancel.tap() }
-            sleep(1)
+            XCTAssertTrue(files.exists, "le choix du fichier doit rester ouvert")
+            print("NOTE \(kind) fichiers : \(names([.button]).map(\.label))")
         }
         app.terminate()
 
         open("detail")
+        let taken = app.buttons.matching(NSPredicate(format: "label == %@", "Retirer l’image"))
+        let before = taken.count
         if touch(starts("Billet, plan"), "ajouter une image") {
-            sleep(4)
+            let photo = app.images.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "Photo", ",")).firstMatch
+            let ready = photo.waitForExistence(timeout: 40)
+            sleep(2)
             picture("systeme-4-photos")
-            let photo = app.images.matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "Photo", "photo")).firstMatch
-            print("NOTE photos : \(photo.exists), boutons \(app.buttons.allElementsBoundByIndex.prefix(60).map(\.label))")
-            let cancel = app.buttons.matching(NSPredicate(format: "label IN %@", ["Annuler", "Cancel", "Fermer", "Close"])).allElementsBoundByIndex.last
-            if photo.exists {
-                photo.tap()
-                sleep(1)
-                let add = app.buttons.matching(NSPredicate(format: "label IN %@", ["Ajouter", "Add", "Terminé", "Done"])).allElementsBoundByIndex.last
-                add?.tap()
-                sleep(3)
-                picture("systeme-5-photo-ajoutee")
-            } else { cancel?.tap() }
+            if ready { photo.tap() } else {
+                // Les noms des photos changent d'une version d'iOS à l'autre : à défaut, la première vignette carrée.
+                let all = names([.image, .cell])
+                print("NOTE \(kind) photos : \(all.map { "\($0.label) \($0.frame.integral)" }.prefix(60))")
+                if let tile = all.first(where: { $0.frame.width > 80 && abs($0.frame.width - $0.frame.height) < 12 && $0.frame.minY > 150 })?.frame {
+                    app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: tile.midX, dy: tile.midY)).tap()
+                } else { XCTFail("aucune photo à choisir") }
+            }
+            sleep(2)
+            picture("systeme-5-photo-choisie")
+            let add = button(["Ajouter", "Add", "Terminé", "Done"])
+            if add.waitForExistence(timeout: 10) { add.tap() } else { XCTFail("le bouton qui valide les photos : \(names([.button]).map(\.label))") }
+            XCTAssertTrue(gone(add), "le choix des photos doit se refermer")
+            sleep(3)
+            XCTAssertEqual(taken.count, before + 1, "la photo choisie doit être dans le rendez-vous")
+            picture("systeme-6-photo-ajoutee")
         }
         app.terminate()
 
         open("scan")
-        picture("systeme-6-scan")
+        picture("systeme-7-scan")
         if touch(starts("Choisir une image"), "choisir une image") {
-            sleep(4)
-            picture("systeme-7-scan-photos")
+            sleep(8)
+            picture("systeme-8-scan-photos")
+            XCTAssertEqual(app.state, .runningForeground)
         }
     }
 
@@ -519,9 +558,8 @@ final class ParcoursTests: XCTestCase {
         app.buttons["Pavé virtuel"].tap()
         sleep(1)
         let pad = app.descendants(matching: .any)["Pavé tactile"].firstMatch
-        XCTAssertTrue(pad.waitForExistence(timeout: 3), "le second appui doit ouvrir le pavé")
         picture("pave-1")
-        guard pad.exists else { return }
+        guard pad.waitForExistence(timeout: 10) else { XCTFail("le second appui doit ouvrir le pavé"); return }
         let middle = pad.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         middle.press(forDuration: 0.02, thenDragTo: middle.withOffset(CGVector(dx: -20, dy: 20)))
         sleep(1)
@@ -531,7 +569,7 @@ final class ParcoursTests: XCTestCase {
         app.buttons["Fermer le pavé"].tap()
         sleep(2)
         picture("pave-3-ferme")
-        XCTAssertFalse(pad.exists, "le pavé doit se fermer")
+        XCTAssertTrue(gone(pad, 5), "le pavé doit se fermer")
     }
 
     /// Choisir plusieurs lignes, les marquer, en supprimer.
@@ -550,7 +588,7 @@ final class ParcoursTests: XCTestCase {
         XCTAssertTrue(has("1 sélectionné(s)").exists, "supprimer demande un second toucher")
         touch(app.buttons["Supprimer ?"], "Supprimer ?")
         sleep(1)
-        XCTAssertFalse(rows.firstMatch.exists, "la ligne doit être partie")
+        XCTAssertTrue(gone(rows.firstMatch, 5), "la ligne doit être partie")
         picture("selection-2")
     }
 

@@ -48,6 +48,11 @@ enum Planner {
         return out
     }
 
+    /// Le jour où commence la fois qui passe par `day` : un concert de 21 h 30 à 0 h 30, touché au lendemain, est celui de la veille.
+    static func begin(of item: Item, at day: Date) -> Date {
+        starts(of: item, from: Cal.addDays(day, -span(of: item)), to: day).last ?? day
+    }
+
     /// Les jours où l'élément commence, entre `from` et `to` compris.
     static func starts(of item: Item, from: Date, to: Date) -> [Date] {
         let days = begins(of: item, from: from, to: to)

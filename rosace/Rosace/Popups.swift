@@ -175,7 +175,7 @@ struct TagManagerPopup: View {
                                     armed = nil
                                 } else {
                                     armed = tag.id
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 4) { if armed == tag.id { armed = nil } }
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + Launch.patience) { if armed == tag.id { armed = nil } }
                                 }
                             }) {
                                 Text(armed == tag.id ? L("Supprimer ?") : L("Supprimer"))

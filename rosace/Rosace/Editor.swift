@@ -1010,7 +1010,9 @@ struct EditorView: View {
             }
             divider
             if let turn {
-                actionRow("calendar.badge.minus", L("Retirer seulement ce jour") + which, Theme.ink2) {
+                // Un rendez-vous qui passe minuit se retire en entier : on nomme le jour où il commence.
+                let first = store.item(item.id).map { Planner.begin(of: $0, at: turn) } ?? turn
+                actionRow("calendar.badge.minus", L("Retirer seulement ce jour") + " · " + Fmt.shortDate(first), Theme.ink2) {
                     guard save() else { return }
                     store.skip(item.id, turn)
                     ui.say(L("Retiré ce jour-là"))
@@ -1024,7 +1026,7 @@ struct EditorView: View {
                     ui.say(item.phone == nil || item.phone?.gone == true ? L("Supprimé") : L("Retiré de Rosace, gardé dans le calendrier"))
                 } else {
                     confirmDelete = true
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 4) { confirmDelete = false }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + Launch.patience) { confirmDelete = false }
                 }
             }
         }

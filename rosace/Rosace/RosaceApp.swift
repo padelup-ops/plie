@@ -25,6 +25,10 @@ enum Launch {
     /// demandes du système).
     static let trial: String? = argument("-essai")
 
+    /// Le temps laissé pour le second toucher qui confirme un effacement. Un essai automatique met parfois dix secondes
+    /// entre deux touchers : il a plus de temps.
+    static let patience: Double = trial == nil ? 4 : 60
+
     /// Pour les essais seulement (`-essai … -taille 669x951`) : l'appli dessinée à la taille d'un autre écran, dans le coin
     /// d'un iPad. Le simulateur du Duo ouvert ne sait pas se tourner ; c'est ainsi que l'on voit cette position.
     static let size: CGSize? = {

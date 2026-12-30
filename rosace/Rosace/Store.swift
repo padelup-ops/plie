@@ -215,9 +215,7 @@ final class Store {
     /// Un élément qui se répète n'a pas lieu ce jour-là.
     func skip(_ id: UUID, _ day: Date) {
         guard let index = items.firstIndex(where: { $0.id == id }) else { return }
-        let item = items[index]
-        let begin = Planner.starts(of: item, from: Cal.addDays(day, -Planner.span(of: item)), to: day).last ?? day
-        items[index].skipDays.append(Cal.key(begin))
+        items[index].skipDays.append(Cal.key(Planner.begin(of: items[index], at: day)))
         items[index].modified = Date()
         touch()
     }

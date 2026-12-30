@@ -56,7 +56,7 @@ inventée) : `mois`, `liste`, `roue`, `pave`, `accueil`, `detail`, `jour`, `imag
 
 | Flux | Quand | Ce qu'il fait |
 |---|---|---|
-| **Rosace - captures** (`rosace-shots.yml`) | envoi sur `claude/**` | essais du cœur, compilation simulateur, captures iPhone Duo fermé et ouvert et iPhone (liste dans `ci.txt`), compilation pour un vrai appareil ; résultats sur la branche `ci-rosace-shots` |
+| **Rosace - captures** (`rosace-shots.yml`) | envoi sur `claude/**` | essais du cœur, compilation simulateur, captures iPhone Duo fermé et ouvert et iPhone (liste dans `ci.txt`), compilation pour un vrai appareil ; résultats sur la branche `ci-rosace-tour`, un dossier par écran |
 | **Rosace - fiche** (`rosace-fiche.yml`) | envoi sur `claude/**` des outils ou des affiches | enregistre l'identifiant, puis complète la fiche App Store quand elle existe ; compte rendu sur `ci-rosace-fiche` |
 | **Rosace - TestFlight** (`rosace-testflight.yml`) | envoi sur `main` | compile, signe et envoie sur TestFlight, une fois la fiche créée |
 

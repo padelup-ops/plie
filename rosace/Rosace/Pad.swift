@@ -197,26 +197,24 @@ struct PadPanel: View {
     var body: some View {
         let width = min(260 * unit, screen.size.width - 16)
         VStack(spacing: 8) {
-            Capsule().fill(Theme.ink3).frame(width: 36, height: 5)
-                .frame(maxWidth: .infinity)
-                .frame(height: 26)
-                .contentShape(Rectangle())
-                .gesture(moveGesture)
-                // Posé par-dessus la poignée, pas dedans : fermer ne dépend pas du geste qui déplace le pavé.
-                .overlay(alignment: .trailing) {
-                    Button { ui.closePad() } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(.white)
-                            .frame(width: 24, height: 24)
-                            .background(Circle().fill(Theme.ink3))
-                            .padding(8)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(PressStyle())
-                    .accessibilityLabel(L("Fermer le pavé"))
-                    .padding(-8)
+            // La croix est posée à côté de la poignée, pas dedans : fermer ne dépend pas du geste qui déplace le pavé.
+            ZStack(alignment: .trailing) {
+                Capsule().fill(Theme.ink3).frame(width: 36, height: 5)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                    .gesture(moveGesture)
+                Button { ui.closePad() } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 24, height: 24)
+                        .background(Circle().fill(Theme.ink3))
+                        .contentShape(Rectangle().inset(by: -9))
                 }
+                .buttonStyle(PressStyle())
+                .accessibilityLabel(L("Fermer le pavé"))
+            }
+            .frame(height: 26)
 
             HStack(spacing: 8) {
                 touchArea
