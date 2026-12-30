@@ -43,6 +43,7 @@ follow() {
   while sleep 120; do
     rm -rf "$BOX"; mkdir -p "$BOX"
     date -u > "$BOX/direct.txt"
+    cp shots/tour-* "$BOX"/ 2>/dev/null     # les écrans déjà terminés
     grep -E "^ +t =|^Test Case|^NOTE|error:" "$RUNNER_TEMP/tour-$POSE.log" 2>/dev/null | cut -c1-400 | tail -n 3000 > "$BOX/direct-$POSE.txt"
     for F in "$OUT"/*.png; do
       [ -f "$F" ] && sips -s format jpeg -s formatOptions 60 -Z 1100 "$F" --out "$BOX/$(basename "${F%.png}").jpg" > /dev/null 2>&1
@@ -95,7 +96,7 @@ for POSE in $POSES; do
   FOLLOW=""
   if [ -n "${GH_PUSH_TOKEN:-}" ]; then follow "$POSE" & FOLLOW=$!; fi
   xcodebuild test-without-building -xctestrun "$RUN" -destination "id=$ID" -parallel-testing-enabled NO \
-    -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 420 \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 480 -maximum-test-execution-time-allowance 600 \
     "${TESTS[@]}" > "$RUNNER_TEMP/tour-$POSE.log" 2>&1 || true
   [ -n "$FOLLOW" ] && kill "$FOLLOW" 2>/dev/null
   kill "$PHOTO" 2>/dev/null

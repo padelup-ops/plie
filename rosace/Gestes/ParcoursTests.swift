@@ -94,17 +94,16 @@ final class ParcoursTests: XCTestCase {
         let window = app.windows.firstMatch.frame
         for turn in 0..<8 {
             let frame = element.frame, low = window.maxY - keyboardHeight - 40
-            if element.isHittable, frame.maxY < low { return }
+            if element.isHittable, frame.maxY < low + 36 { return }
             let up = frame.midY > low * 0.5
             let lists = app.scrollViews.allElementsBoundByIndex.filter {
                 $0.frame.height > 150 && $0.frame.minX - 2 <= frame.midX && $0.frame.maxX + 2 >= frame.midX
             }
             if turn % 2 == 0, let list = lists.last {
                 if up { list.swipeUp(velocity: .slow) } else { list.swipeDown(velocity: .slow) }
-            } else {
-                let x = !wide ? window.midX : window.width * (frame.midX > window.width * 0.56 ? 0.74 : 0.3)
-                let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: low * (up ? 0.75 : 0.4)))
-                from.press(forDuration: 0.02, thenDragTo: from.withOffset(CGVector(dx: 0, dy: low * (up ? -0.35 : 0.35))))
+            } else if let list = lists.last {
+                let from = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.6 : 0.3))
+                from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: up ? -180 : 180)))
             }
             usleep(500_000)
             if turn < 2 { print("NOTE \(kind) défilement \(turn) (\(lists.count) listes) : \(Int(frame.minY)) -> \(Int(element.frame.minY))") }
@@ -303,9 +302,13 @@ final class ParcoursTests: XCTestCase {
         XCTAssertTrue(app.buttons["Enregistrer"].waitForExistence(timeout: 4))
         sleep(1)
         let title = field("Titre")
-        guard touch(title, "le titre") else { return }
+        // Toucher à droite du titre met le curseur à la fin, comme partout sur l'iPhone.
+        guard title.waitForExistence(timeout: 4) else { XCTFail("le titre"); return }
+        title.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.5)).tap()
+        sleep(1)
         app.typeText(" et goûter\n")
         sleep(1)
+        XCTAssertEqual("\(title.value ?? "")", "Aquarium en famille et goûter", "le texte s'ajoute à la fin")
         if wide {
             let other = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "Courses en famille", "Figurine")).firstMatch
             if other.waitForExistence(timeout: 3) { other.tap() }
@@ -506,8 +509,9 @@ final class ParcoursTests: XCTestCase {
         sleep(1)
         picture("pave-2-clic")
         app.buttons["Fermer le pavé"].tap()
-        sleep(1)
-        XCTAssertFalse(pad.exists)
+        sleep(2)
+        picture("pave-3-ferme")
+        XCTAssertFalse(pad.exists, "le pavé doit se fermer")
     }
 
     /// Choisir plusieurs lignes, les marquer, en supprimer.

@@ -514,7 +514,7 @@ struct DayContent: View {
         let occs = store.day(day, status: ui.status, tags: ui.tagFilter)
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                add("calendar.badge.plus", L("Rendez-vous")) { ui.create(.event, day: day) }
+                add("calendar.badge.plus", L("Rendez-vous"), short: L("RDV")) { ui.create(.event, day: day) }
                 add("checklist", L("Tâche")) { ui.create(.todo, day: day) }
                 add("hourglass", L("Échéance")) { ui.create(.deadline, day: day) }
             }
@@ -533,11 +533,16 @@ struct DayContent: View {
         .padding(.horizontal, 16)
     }
 
-    private func add(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {
+    /// Trois boutons de même taille : quand le nom entier ne tient pas, on écrit le court plutôt que de le couper.
+    private func add(_ icon: String, _ label: String, short: String? = nil, _ action: @escaping () -> Void) -> some View {
         Tap(action) {
             HStack(spacing: 5) {
                 Image(systemName: icon).font(.system(size: 12, weight: .semibold))
-                Text(label).font(Theme.font(12.5, .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                ViewThatFits(in: .horizontal) {
+                    Text(label).lineLimit(1)
+                    Text(short ?? label).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                .font(Theme.font(12.5, .semibold))
             }
             .foregroundStyle(Theme.accent)
             .padding(.horizontal, 10)
@@ -545,6 +550,7 @@ struct DayContent: View {
             .frame(height: 34)
             .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.accentSoft))
         }
+        .accessibilityLabel(label)
     }
 }
 
