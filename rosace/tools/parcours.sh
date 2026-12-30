@@ -18,6 +18,22 @@ gather() {
     [ -f "$F" ] && sips -s format jpeg -s formatOptions 72 -Z 1500 "$F" --out "shots/$(basename "${F%.png}").jpg" > /dev/null 2>&1
   done
 }
+
+# Pendant le tour : publie toutes les deux minutes ce qui est déjà fait (branche ci-rosace-shots), pour suivre de loin.
+follow() {
+  local POSE=$1 BOX="$RUNNER_TEMP/direct"
+  while sleep 120; do
+    rm -rf "$BOX"; mkdir -p "$BOX"
+    date -u > "$BOX/direct.txt"
+    grep -E "^ +t =|^Test Case|^NOTE|error:" "$RUNNER_TEMP/tour-$POSE.log" 2>/dev/null | cut -c1-400 | tail -n 3000 > "$BOX/direct-$POSE.txt"
+    for F in "$OUT"/*.png; do
+      [ -f "$F" ] && sips -s format jpeg -s formatOptions 60 -Z 1100 "$F" --out "$BOX/$(basename "${F%.png}").jpg" > /dev/null 2>&1
+    done
+    (cd "$BOX" && git init -q -b ci-rosace-shots && git config user.name github-actions \
+      && git config user.email github-actions@users.noreply.github.com && git add -A && git commit -qm "Tour en cours" \
+      && git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-rosace-shots) > /dev/null 2>&1 || true
+  done
+}
 # Appelé par l'étape « Publier » : si le tour a été coupé (temps dépassé), on garde quand même ce qu'il a eu le temps de faire.
 if [ "${1:-}" = recueillir ]; then
   mkdir -p shots
@@ -55,9 +71,12 @@ for POSE in $POSES; do
   fi
   rm -rf "$OUT"; mkdir -p "$OUT"
   echo "=== $POSE $(date -u +%H:%M:%S)"
+  FOLLOW=""
+  if [ -n "${GH_PUSH_TOKEN:-}" ]; then follow "$POSE" & FOLLOW=$!; fi
   xcodebuild test-without-building -xctestrun "$RUN" -destination "id=$ID" -parallel-testing-enabled NO \
-    -test-timeouts-enabled YES -default-test-execution-time-allowance 480 -maximum-test-execution-time-allowance 600 \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 420 \
     "${TESTS[@]}" > "$RUNNER_TEMP/tour-$POSE.log" 2>&1 || true
+  [ -n "$FOLLOW" ] && kill "$FOLLOW" 2>/dev/null
   gather "$POSE"
   # Si l'appli a planté pendant le tour, le rapport dit où.
   REPORT=$(find "$HOME/Library/Logs/DiagnosticReports" -name "Rosace-*.ips" -newer "$RUNNER_TEMP/tour-build.log" 2>/dev/null | head -1)

@@ -12,7 +12,7 @@
 devices=duo
 langs=fr
 closed=
-open=echeances
+open=
 iphone=liste
 ipad=accueil detail mois jour roue liste semaine reglages intro-0-300 intro-2-265 intro-3-600
 fold=

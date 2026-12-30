@@ -261,6 +261,8 @@ jobs:
         # Chaque écran, chaque champ, chaque fenêtre, touchés du doigt (rosace/Gestes/ParcoursTests.swift), sur les
         # appareils de la ligne `parcours` de ci.txt : duo-ouvert, duo-ferme, iphone, ipad.
         if: success() || failure()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash rosace/tools/parcours.sh
       - name: Vérifier la reprise du calendrier de l'iPhone
         if: always()
