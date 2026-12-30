@@ -79,7 +79,7 @@ export const ready = (async () => {
     const u = {};
     return { p, u: n => (n in u ? u[n] : (u[n] = gl.getUniformLocation(p, n))) };
   };
-  P.pouch = make('uniform vec4 frame, shape, tear; uniform float mode, seal; void main() { o = pouchColor(here(), 1.0 / cam.x, frame, shape, tear, mode, seal, 0.0); }');
+  P.pouch = make('uniform vec4 frame, shape, tear, pull; uniform float mode, seal; void main() { o = pouchColor(here(), 1.0 / cam.x, frame, shape, tear, pull, mode, seal, 0.0); }');
   P.pill = make('uniform vec2 center; uniform vec3 X, Y, Z, c1, c2; uniform vec4 shape; void main() { o = pillColor(here() - center, 1.0 / cam.x, X, Y, Z, shape, c1, c2); }');
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -132,7 +132,7 @@ function pouch(cam, f, mode) {
   if (!box(cam, x - 34, y - 26, x + w + 34, y + h + w * 0.26 + 40)) return;
   const { u } = P.pouch;
   start(P.pouch, cam);
-  gl.uniform4f(u('frame'), x, y, w, h); gl.uniform4f(u('shape'), ...f.k); gl.uniform4f(u('tear'), ...f.t);
+  gl.uniform4f(u('frame'), x, y, w, h); gl.uniform4f(u('shape'), ...f.k); gl.uniform4f(u('tear'), ...f.t); gl.uniform4f(u('pull'), ...(f.q || [0, 0, 0, 0]));
   gl.uniform1f(u('mode'), mode); gl.uniform1f(u('seal'), f.e);
   gl.uniform1fv(u('D'), new Float32Array(f.p.length ? f.p : [0])); gl.uniform1i(u('count'), f.p.length);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

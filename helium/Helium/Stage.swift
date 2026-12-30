@@ -117,11 +117,45 @@ struct Sprite: Identifiable {
     var alpha = 1.0
 }
 
+/// Le disque « +1 » de l'anneau. `tint2` : la seconde moitié, pour une gélule de deux couleurs.
 struct Badge {
     var tint: PillTint
+    var tint2: PillTint?
     var scale: Double
     var alpha: Double
     var text: Double
+    var check: Double
+}
+
+/// Un éclat : une miette de pilule, ou un bout du film qui a cédé.
+struct Bit: Equatable {
+    var x: Double
+    var y: Double
+    var size: Double
+    var angle: Double
+    var alpha: Double
+    var tint: PillTint
+    var film = false
+    var seed: Int
+
+    /// Un nombre entre 0 et 1, toujours le même pour le même éclat.
+    static func chance(_ seed: Int, _ k: Int) -> Double {
+        let v = sin(Double(seed) * 12.9898 + Double(k) * 78.233) * 43758.5453
+        return v - v.rounded(.down)
+    }
+}
+
+/// Ce qui passe devant tout le reste : les pilules en vol et les bouts de film.
+struct Front {
+    var sprites: [Sprite] = []
+    var bits: [Bit] = []
+}
+
+/// L'arrivée sur l'anneau : la pilule se brise, le « +1 » en sort. Compté depuis le centre de l'anneau.
+struct Landing {
+    var sprite: Sprite?
+    var bits: [Bit] = []
+    var coin: Badge?
 }
 
 /// Tout ce qu'il y a à dessiner pour une image.
@@ -135,6 +169,9 @@ struct Picture {
     var tear = CGPoint.zero
     var tearAmount = 0.0
     var tearRadius = 60.0
+    /// De combien la poche est étirée, et la secousse du film quand il cède (1 à 0).
+    var pull = CGPoint.zero
+    var shock = 0.0
     var pills: [Float] = []
     var slide = 0.0
     var open = 0.0
@@ -186,7 +223,13 @@ final class Stage {
     @ObservationIgnored private var tear = Tear()
     @ObservationIgnored private var flights: [Flight] = []
     @ObservationIgnored private var incoming: Set<String> = []
-    @ObservationIgnored private var landed: (tint: PillTint, age: Double)?
+    @ObservationIgnored private var burst: Burst?
+    @ObservationIgnored private var scraps: Scraps?
+    /// La poche qu'on étire : son écart au repos, la tension du film (0 à 1) et sa secousse quand il cède.
+    @ObservationIgnored private var pullX = Spring(0, stiffness: 900, damping: 56)
+    @ObservationIgnored private var pullY = Spring(0, stiffness: 900, damping: 56)
+    @ObservationIgnored private var strain = 0.0
+    @ObservationIgnored private var shock = 0.0
     @ObservationIgnored private var hero: Body?
     @ObservationIgnored private var takeAfter = false
     @ObservationIgnored private var poured = false
@@ -194,8 +237,16 @@ final class Stage {
     @ObservationIgnored private var touch: Touch?
     @ObservationIgnored private var tilt = 0.0
 
-    private struct Hold { var id: String; var age = 0.0; var fired = false }
-    private struct Tear { var at = Vec.zero; var value = 0.0; var target = 0.0; var radius = 60.0 }
+    /// Le doigt sur la pilule de la poche : il appuie, ou il la tire de `reach`.
+    private struct Hold { var id: String; var age = 0.0; var fired = false; var reach: Vec?; var strain = 0.0 }
+    /// Le trou laissé dans le film ; il se referme tout seul. Sa place se compte depuis la poche au repos.
+    private struct Tear {
+        var at = Vec.zero
+        var radius = 60.0
+        var age = 9.0
+        var value: Double { 1 - smooth(0.13, 0.42, age) }
+    }
+    /// Une pilule en l'air : lancée vers le haut, elle retombe sur l'anneau. `back` : le même chemin à l'envers.
     private struct Flight {
         var id: String
         var shape: PillShape
@@ -207,10 +258,15 @@ final class Stage {
         var r1: Double
         var a0: Double
         var a1: Double
-        var age = 0.0
+        var swell = 1.4
+        var top = 0.0
+        var up = 0.0
         var time = 1.0
+        var age = 0.0
         var back = false
     }
+    private struct Burst { var id: String; var shape: PillShape; var c1: PillTint; var c2: PillTint; var r: Double; var age = 0.0 }
+    private struct Scraps { var at: Vec; var radius: Double; var age = 0.0 }
     private struct Touch { var start: CGPoint; var began: Date; var body: String?; var pushing = false; var sliding = false; var moved = false }
 
     // MARK: Mise en place
@@ -273,11 +329,19 @@ final class Stage {
                 made += 1
             }
         }
-        let first = left.first?.id
-        for i in world.bodies.indices { world.bodies[i].pocket = world.bodies[i].id == first }
+        seat()
         world.wake()
         wake()
     }
+
+    /// La prochaine pilule prend place dans la poche, une fois le trou de la précédente refermé.
+    private func seat() {
+        let first = next?.id
+        for i in world.bodies.indices {
+            world.bodies[i].pocket = world.bodies[i].id == first && (world.bodies[i].pocket || tear.age > Self.mended)
+        }
+    }
+    private static let mended = 0.36
 
     /// Tout est posé tout de suite : premier affichage et captures.
     func settleNow() {
@@ -290,34 +354,79 @@ final class Stage {
 
     var next: Dose? { doses.first { $0.status == .pending } }
 
-    private func launch(_ d: Dose, from: Vec, radius: Double, angle: Double) {
-        let t = d.treatment
-        flights.append(Flight(id: d.id, shape: t.shape, c1: t.tint, c2: t.tint2, from: from, to: Vec(geo.check.x, geo.check.y),
-                              r0: radius, r1: t.shape.half > 0 ? 9 : 13, a0: angle, a1: angle + 2 * .pi, time: calm ? 0.35 : 1.05))
+    /// La taille du sachet par rapport à celui de l'iPhone.
+    private var size: Double { Double(geo.pouch.width) / 360 }
+    private var pull: Vec { Vec(pullX.value, pullY.value) }
+    /// La pesanteur des pilules en l'air, en points par seconde carrée.
+    private static let fall = 1670.0
+
+    /// Le chemin d'une pilule entre `from` et l'anneau : une vraie chute, le sommet dans le haut du sachet.
+    private func flight(_ d: Dose, from: Vec, radius: Double, angle: Double, swell: Double) -> Flight {
+        let t = d.treatment, to = Vec(geo.check.x, geo.check.y)
+        // Elle arrive à plat, un peu plus petite que l'anneau.
+        let turn = t.shape == .drop ? 2 * Double.pi : Double.pi
+        var f = Flight(id: d.id, shape: t.shape, c1: t.tint, c2: t.tint2, from: from, to: to, r0: radius,
+                       r1: 29 / (1 + 0.86 * t.shape.half / t.shape.radius) * (t.shape == .drop ? 0.8 : 1),
+                       a0: angle, a1: ((angle - turn) / turn).rounded() * turn, swell: swell)
+        let g = Self.fall * size
+        f.top = min(Double(geo.pouch.minY + geo.pouch.height * 0.38), from.y - 34 * size, to.y - 60)
+        f.up = (2 * (from.y - f.top) / g).squareRoot()
+        f.time = calm ? 0.35 : f.up + (2 * (to.y - f.top) / g).squareRoot()
+        return f
     }
 
-    /// La pilule sort du sachet et rejoint l'anneau.
+    /// La pilule crève le film, s'envole et retombe sur l'anneau.
     func pop(_ id: String) {
         guard let d = doses.first(where: { $0.id == id }), let b = world.bodies.first(where: { $0.id == id }) else { onTake(id); return }
-        launch(d, from: b.pos, radius: b.R, angle: b.angle)
+        flights.append(flight(d, from: b.pos, radius: b.R * (1 + Self.bulge * strain), angle: b.angle, swell: 1.36))
+        tear = Tear(at: b.pos - pull, radius: b.R * 1.12 + b.L * 0.40, age: 0)
+        if !calm {
+            scraps = Scraps(at: b.pos, radius: b.R)
+            shock = 1
+            // La rupture secoue les autres.
+            for i in world.bodies.indices where world.bodies[i].id != id {
+                let away = world.bodies[i].pos - b.pos, l = max(away.length, 1)
+                world.bodies[i].vel += away * (150 * smooth(260, 60, l) / l)
+            }
+        }
+        letGo()
+        strain = 0
         world.bodies.removeAll { $0.id == id }
+        world.wake()
         flying.insert(id)
-        tear.target = 0
         Feel.pop()
         onTake(id)
         wake()
+    }
+    private static let bulge = 0.11
+
+    /// Le doigt lâche : la poche revient en tremblant.
+    private func letGo() {
+        hold = nil
+        pullX.target = 0; pullX.stiffness = 340; pullX.damping = 15
+        pullY.target = 0; pullY.stiffness = 340; pullY.damping = 15
+    }
+
+    /// Le film résiste : plus on tire, moins il suit.
+    private func stretch(_ d: Vec) -> Vec {
+        let v = Vec(d.x * 0.6, d.y < 0 ? d.y * 0.2 : d.y), l = v.length, most = 112 * size
+        return l < 0.01 ? .zero : v * (most * (1 - exp(-l / most)) / l)
     }
 
     /// Une prise annulée : la pilule fait le chemin inverse. À appeler avant de remettre la prise dans la liste.
     func bringBack(_ d: Dose) {
         guard d.day == day, detail == nil else { return }
         incoming.insert(d.id)
-        let t = d.treatment
-        let size = Double(geo.pouch.width) / 360
-        let pocketR = t.shape.radius * t.shape.pocketScale * size
-        flights.append(Flight(id: d.id, shape: t.shape, c1: t.tint, c2: t.tint2, from: Vec(geo.check.x, geo.check.y), to: world.pocket,
-                              r0: 11, r1: pocketR, a0: 0, a1: t.shape.pocketAngle * .pi / 180 + 2 * .pi, time: calm ? 0.35 : 0.95, back: true))
-        landed = nil
+        let shape = d.treatment.shape
+        var f = flight(d, from: world.pocket, radius: shape.radius * shape.pocketScale * size, angle: shape.pocketAngle * .pi / 180, swell: 1.36)
+        f.back = true
+        // Rappelée en plein vol, elle fait demi-tour où elle est.
+        if let now = flights.first(where: { $0.id == d.id && !$0.back }) { f.age = max(0, f.time - now.age) }
+        flights.removeAll { $0.id == d.id }
+        if let old = burst?.id { flying.remove(old) }
+        flying.remove(d.id)
+        burst = nil
+        flights.append(f)
         wake()
     }
 
@@ -338,8 +447,7 @@ final class Stage {
 
     func openDetail(_ id: String, _ c: Composition) {
         guard detail == nil, let d = doses.first(where: { $0.id == id }), let b = world.bodies.first(where: { $0.id == id }) else { return }
-        hold = nil
-        tear.target = 0
+        letGo()
         menu = false
         composition = c
         hero = b
@@ -373,7 +481,8 @@ final class Stage {
         DispatchQueue.main.async {
             if taking {
                 self.flying.insert(d.id)
-                self.launch(d, from: Vec(self.geo.hero.x, self.geo.hero.y), radius: self.geo.heroR * self.heroScale(d.treatment.shape), angle: self.heroAngle(d.treatment.shape))
+                self.flights.append(self.flight(d, from: Vec(self.geo.hero.x, self.geo.hero.y), radius: self.geo.heroR * self.heroScale(d.treatment.shape),
+                                                angle: self.heroAngle(d.treatment.shape), swell: 1.08))
                 self.world.bodies.removeAll { $0.id == d.id }
                 self.hero = nil
                 Feel.pop()
@@ -400,18 +509,26 @@ final class Stage {
             touch = Touch(start: start, began: Date(), body: hit?.id)
             if let hit, hit.pocket, day == Day.today {
                 hold = Hold(id: hit.id)
-                tear.at = hit.pos
-                tear.radius = hit.R * 0.98
                 Feel.press(0.5)
             }
             wake()
         }
         guard var t = touch else { return }
         let dx = p.x - t.start.x, dy = p.y - t.start.y
+        // La pilule de la poche se tire vers soi ; poussée vers le haut, elle échappe au doigt.
+        if hold?.fired == false, hold?.reach != nil || dx * dx + dy * dy > 25 {
+            if dy < -24 && abs(dy) > abs(dx) { letGo(); t.pushing = true; t.moved = true } else {
+                hold?.reach = Vec(dx, dy)
+                let to = stretch(Vec(dx, dy))
+                pullX.target = to.x; pullX.stiffness = 900; pullX.damping = 56
+                pullY.target = to.y; pullY.stiffness = 900; pullY.damping = 56
+            }
+        }
         if !t.moved && dx * dx + dy * dy > 100 {
             t.moved = true
-            if hold?.fired != true { hold = nil; tear.target = 0 }
-            if detail != nil {
+            if hold != nil {
+                // Le doigt tient la pilule : il ne bouscule pas les autres.
+            } else if detail != nil {
                 t.pushing = true
             } else {
                 // Parti d'un endroit vide, un geste vertical change de sachet ; sinon le doigt bouscule les pilules.
@@ -436,7 +553,15 @@ final class Stage {
         defer { touch = nil; world.finger = nil; beads.finger = nil; world.wake(); wake() }
         guard let t = touch else { return nil }
         let fired = hold?.fired == true
-        if !fired { hold = nil; tear.target = 0 }
+        if !fired, let h = hold {
+            // Un coup sec vers soi suffit.
+            if let d = h.reach, d.y > 26 * size, velocity > 700 {
+                hold?.fired = true
+                DispatchQueue.main.async { self.pop(h.id) }
+                return nil
+            }
+            letGo()
+        }
         if t.sliding {
             let far = slide.value < -70 || velocity < -500
             let down = slide.value > 26 || velocity > 700
@@ -489,46 +614,68 @@ final class Stage {
             DispatchQueue.main.async { self.day = new; self.onDay(new) }
         }
 
-        // L'appui maintenu perce le film.
+        // Le film se tend sous le doigt, craque, puis cède.
         if var h = hold, !h.fired {
-            let before = h.age
             h.age += dt
-            let whole = calm ? 0.35 : 0.52
-            tear.target = smooth(0.18, whole, h.age)
-            for k in [0.22, 0.34, 0.44] where before < k && h.age >= k { Feel.press(0.4 + k) }
-            if h.age >= whole {
+            let before = h.strain
+            // Maintenue sans bouger, elle cède avec le temps ; tirée, selon la distance. À moitié tirée et retenue, elle finit par céder aussi.
+            let far = h.reach.map { Vec($0.x * 0.6, max($0.y, 0)).length / (66 * size) } ?? 0
+            let still = smooth(0.10, calm ? 0.45 : 0.80, h.age) * (1 - smooth(0.14, 0.30, far))
+            h.strain = clamp(max(still, far + 0.6 * smooth(0.9, 2.1, h.age) * smooth(0.2, 0.5, far)), 0, 1)
+            for k in [0.14, 0.30, 0.45, 0.59, 0.72, 0.84, 0.94] where before < k && h.strain >= k { Feel.strain(k) }
+            if h.strain >= 1 {
                 h.fired = true
                 let id = h.id
-                DispatchQueue.main.async { self.hold = nil; self.pop(id) }
+                DispatchQueue.main.async { self.pop(id) }
             }
             hold = h
         }
-        tear.value += (tear.target - tear.value) * min(1, dt * (tear.target > tear.value ? 26 : 9))
-        if tear.target == 0 && tear.value < 0.012 { tear.value = 0 }
+        let tense = hold?.strain ?? 0
+        strain += (tense - strain) * min(1, dt * (tense > strain ? 34 : 12))
+        if tense == 0 && strain < 0.004 { strain = 0 }
+        pullX.step(dt)
+        pullY.step(dt)
+        if world.pull != pull { world.pull = pull; world.wake() }
+        shock = max(0, shock - dt / 0.26)
+        if tear.age < 1 {
+            let before = tear.age
+            tear.age += dt
+            if before <= Self.mended && tear.age > Self.mended { seat(); world.wake() }
+        }
+        if let c = scraps { scraps = c.age + dt > 0.7 ? nil : Scraps(at: c.at, radius: c.radius, age: c.age + dt) }
 
         for i in flights.indices { flights[i].age += dt }
         for f in flights where f.age >= f.time {
+            let id = f.id
             if f.back {
-                incoming.remove(f.id)
-                if let d = doses.first(where: { $0.id == f.id }) {
-                    var b = Body(id: f.id, shape: f.shape, c1: f.c1, c2: f.c2, pos: f.to, angle: f.a1 - 2 * .pi)
-                    b.scale.jump(f.r1 / f.shape.radius)
-                    b.pocket = doses.first { $0.status == .pending }?.id == d.id
+                incoming.remove(id)
+                if doses.contains(where: { $0.id == id }) {
+                    var b = Body(id: id, shape: f.shape, c1: f.c1, c2: f.c2, pos: f.from, angle: f.a0)
+                    b.scale.jump(f.r0 / f.shape.radius)
+                    b.pocket = next?.id == id
                     world.bodies.append(b)
                     world.wake()
-                    tear.at = f.to
-                    tear.radius = f.r1
-                    tear.value = 0.96
-                    tear.target = 0
+                    // Le film se referme sur elle.
+                    tear = Tear(at: f.from, radius: f.r0 * 1.08, age: 0.10)
+                    if !calm { strain = 0.9; shock = 0.6 }
                 }
+                DispatchQueue.main.async { self.flying.remove(id); Feel.land() }
             } else {
-                landed = (f.c1, 0)
+                if let old = burst?.id { DispatchQueue.main.async { self.flying.remove(old) } }
+                burst = Burst(id: id, shape: f.shape, c1: f.c1, c2: f.c2, r: f.r1, age: calm ? 0.30 : 0)
+                if !calm { DispatchQueue.main.async { Feel.shatter() } }
             }
-            let id = f.id
-            DispatchQueue.main.async { self.flying.remove(id); Feel.land() }
         }
         flights.removeAll { $0.age >= $0.time }
-        if let b = landed { landed = b.age + dt > 1.15 ? nil : (b.tint, b.age + dt) }
+        if var b = burst {
+            let before = b.age
+            b.age += dt
+            if before < 0.34 && b.age >= 0.34 { DispatchQueue.main.async { Feel.land() } }
+            // Le « +1 » couvre l'anneau : sa part se colore dessous.
+            let id = b.id
+            if before < 0.52 && b.age >= 0.52 { DispatchQueue.main.async { self.flying.remove(id) } }
+            burst = b.age > 1.5 ? nil : b
+        }
 
         // La composition.
         if detail != nil && !closing && !poured && open.value > 0.93 {
@@ -552,7 +699,8 @@ final class Stage {
     /// Quelque chose bouge encore. Composition ouverte, les pilules du sachet sont rangées et ne comptent pas.
     private var busy: Bool {
         if (open.target == 0 && !world.asleep) || !open.settled || !crack.settled || !slide.settled { return true }
-        if hold != nil || touch != nil || tear.value > 0 || !flights.isEmpty || landed != nil || closing || pendingDay != nil { return true }
+        if hold != nil || touch != nil || tear.age < 1 || !flights.isEmpty || burst != nil || scraps != nil || closing || pendingDay != nil { return true }
+        if strain > 0 || shock > 0 || !pullX.settled || !pullY.settled { return true }
         return detail != nil && (!beads.asleep || !poured)
     }
 
@@ -578,12 +726,66 @@ final class Stage {
 
     var lineY: Double { sachets.minY + sachets.height * 0.30 }
 
-    /// Le disque « +1 » quand une pilule arrive sur l'anneau.
-    var badge: Badge? {
-        guard let b = landed else { return nil }
-        let up = smooth(0, 0.16, b.age), down = smooth(0.82, 1.12, b.age)
-        return Badge(tint: b.tint, scale: mix(0.35, 1, up) * (1 + 0.10 * sin(.pi * clamp(b.age / 0.34, 0, 1))) * mix(1, 0.55, down),
-                     alpha: 1 - smooth(0.96, 1.15, b.age), text: smooth(0.10, 0.2, b.age) * (1 - smooth(0.8, 0.92, b.age)))
+    /// L'anneau après une prise : la pilule se casse en deux dans un nuage de miettes, tout se rassemble, le « +1 » en sort.
+    var landing: Landing? {
+        guard let b = burst else { return nil }
+        let a = b.age
+        var l = Landing()
+        let gather = smooth(0.24, 0.38, a)
+        if a < 0.46 && !calm {
+            let split = 1 - pow(1 - clamp(a / 0.10, 0, 1), 3)
+            if a < 0.40 {
+                l.sprite = Sprite(id: "brisée", shape: b.shape, c1: b.c1, c2: b.c2, pos: .zero, radius: b.r, axes: Axes(0, 0, 0),
+                                  open: 1.7 * split * (1 - gather), alpha: 1 - smooth(0.31, 0.39, a))
+            }
+            let n = 12
+            for i in 0..<n {
+                let way = 2 * .pi * (Double(i) + 0.8 * Bit.chance(i, 1)) / Double(n), far = 30 + 27 * Bit.chance(i, 2)
+                let out = far * (0.45 + 0.55 * (1 - pow(1 - clamp(a / 0.24, 0, 1), 2.4))) * (1 - 0.72 * gather)
+                l.bits.append(Bit(x: cos(way) * out * 1.06, y: sin(way) * out + 26 * a * a, size: 1.7 + 5.2 * pow(Bit.chance(i, 3), 2.2),
+                                  angle: way + a * 7 * (Bit.chance(i, 4) - 0.5), alpha: 1 - smooth(0.36, 0.45, a),
+                                  tint: b.shape == .capsule && cos(way) > 0 ? b.c2 : b.c1, seed: i))
+            }
+        }
+        if a > 0.27 {
+            let up = smooth(0.28, 0.46, a), down = smooth(1.0, 1.18, a)
+            l.coin = Badge(tint: b.c1, tint2: b.shape == .capsule ? b.c2 : nil,
+                           scale: mix(0.56, 1, up) * (1 + 0.07 * sin(.pi * clamp((a - 0.38) / 0.26, 0, 1))) * mix(1, 0.60, down),
+                           alpha: smooth(0.27, 0.33, a) * (1 - smooth(1.28, 1.5, a)), text: smooth(0.30, 0.38, a) * (1 - smooth(1.02, 1.12, a)),
+                           check: smooth(1.08, 1.18, a))
+        }
+        return l
+    }
+
+    /// Les pilules en l'air, et les bouts de film arrachés.
+    var front: Front {
+        var s = Front()
+        for f in flights { s.sprites.append(sprite(f)) }
+        if let c = scraps {
+            let t = c.age
+            for i in 0..<9 {
+                let way = -.pi * (0.08 + 0.84 * (Double(i) + Bit.chance(i, 5)) / 9)
+                let speed = (150 + 300 * Bit.chance(i, 6)) * size
+                s.bits.append(Bit(x: c.at.x + cos(way) * (c.radius * 0.95 + speed * t), y: c.at.y + sin(way) * (c.radius * 0.95 + speed * t) + 560 * size * t * t,
+                                  size: (2.6 + 5 * Bit.chance(i, 7)) * size, angle: way + t * 14 * (Bit.chance(i, 8) - 0.5), alpha: 1 - smooth(0.30, 0.68, t),
+                                  tint: .white, film: true, seed: 40 + i))
+            }
+        }
+        return s
+    }
+
+    private func sprite(_ f: Flight) -> Sprite {
+        let t = f.back ? f.time - f.age : f.age, e = clamp(t / f.time, 0, 1)
+        var pos = CGPoint(x: mix(f.from.x, f.to.x, e), y: mix(f.from.y, f.to.y, e)), r = mix(f.r0, f.r1, e), axes = Axes(0, 0, f.a0)
+        if !calm {
+            // Elle monte, ralentit, retombe ; elle grossit en venant vers nous et fait un tour sur elle-même.
+            let late = clamp(t, 0, f.time) - f.up
+            pos.y = f.top + Self.fall * size / 2 * late * late
+            let big = f.r0 * f.swell
+            r = late < 0 ? mix(f.r0, big, sin(.pi / 2 * (1 + late / max(f.up, 0.01)))) : mix(big, f.r1, smooth(0, f.time - f.up, late))
+            axes = Axes(2 * .pi * e, 0.42 * sin(2 * .pi * e), mix(f.a0, f.a1, e))
+        }
+        return Sprite(id: "vol-" + f.id, shape: f.shape, c1: f.c1, c2: f.c2, pos: pos, radius: r, axes: axes)
     }
 
     private func picture() -> Picture {
@@ -599,18 +801,19 @@ final class Stage {
         s.gap = mix(-60, gap, smooth(0.40, 1, o))
         s.corner = mix(28, 18, o)
         s.seal = 1 - clamp(o, 0, 1)
-        s.tear = CGPoint(x: tear.at.x, y: tear.at.y + slide.value)
+        s.tear = CGPoint(x: tear.at.x + pullX.value, y: tear.at.y + pullY.value + slide.value)
         s.tearAmount = tear.value
         s.tearRadius = tear.radius
+        s.pull = CGPoint(x: pullX.value, y: pullY.value)
+        s.shock = shock
 
         if o <= 0.004 {
             s.pills.reserveCapacity(world.bodies.count * 16)
             for b in world.bodies {
-                var scale = b.scale.value
-                if let h = hold, h.id == b.id { scale *= 1 + 0.045 * smooth(0, 0.5, h.age) }
+                let tight = b.pocket ? strain : 0, scale = b.scale.value * (1 + Self.bulge * tight)
                 let c = b.c1.rgb, c2 = b.c2.rgb
                 let row: [Double] = [b.pos.x, b.pos.y + slide.value, cos(b.angle), sin(b.angle), scale, b.shape.kind, b.shape.half, b.shape.radius,
-                                     c.0, c.1, c.2, c2.0, c2.1, c2.2, b.wrap, 0]
+                                     c.0, c.1, c.2, c2.0, c2.1, c2.2, b.wrap, tight]
                 s.pills += row.map { Float($0) }
             }
         } else {
@@ -639,21 +842,6 @@ final class Stage {
             s.percents = beads.columns.indices.map { beads.percent($0) }
         }
 
-        for f in flights {
-            let t = clamp(f.age / f.time, 0, 1)
-            let e = t < 0.5 ? 0.5 * pow(2 * t, 0.86) : 1 - 0.5 * pow(2 * (1 - t), 1.12)
-            let high = Double(p.minY) + p.height * 0.30
-            let a = Vec(mix(f.from.x, p.minX + p.width * 0.42, 0.7), high - p.height * 0.20)
-            let b = Vec(p.minX + p.width * 0.02, high - p.height * 0.06)
-            let (c1, c2) = f.back ? (b, a) : (a, b)
-            let u = 1 - e
-            let pos = f.from * (u * u * u) + c1 * (3 * u * u * e) + c2 * (3 * u * e * e) + f.to * (e * e * e)
-            let swell = sin(.pi * clamp(f.back ? (1 - t) * 1.25 : t * 1.25, 0, 1)) * 0.55
-            let r = mix(f.r0, f.r1, smooth(f.back ? 0.0 : 0.38, f.back ? 0.6 : 1, t)) * (1 + (calm ? 0 : swell))
-            let spin = calm ? 0 : 1.0
-            s.sprites.append(Sprite(id: "vol-" + f.id, shape: f.shape, c1: f.c1, c2: f.c2, pos: CGPoint(x: pos.x, y: pos.y), radius: r,
-                                    axes: Axes(spin * 2 * .pi * e, spin * .pi * 2 * smooth(0.25, 1, e), mix(f.a0, f.a1, e))))
-        }
         return s
     }
 }

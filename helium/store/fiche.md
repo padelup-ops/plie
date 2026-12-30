@@ -27,6 +27,8 @@ appstoreconnect.apple.com → **Apps** → **+** → **Nouvelle app**
 | Confidentialité de l'app | « Non, nous ne collectons pas de données », puis **Publier** |
 | Classification par âge | « Thèmes de santé ou de bien-être » : Oui. Tout le reste : Non / Aucun |
 | Dispositif médical réglementé (si demandé) | Non, l'app n'est pas un dispositif médical |
+| Conformité de l'app, « Security Assessment » (Chine continentale) | Non : ni contenu généré par IA, ni messagerie |
+| Conformité de l'app, « AI-Generated Content » (Chine continentale) | Non : aucune IA générative dans l'app |
 
 ## 4. Ce que les outils remplissent
 
@@ -48,19 +50,19 @@ Rien ne part chez Apple tant que `"submit"` est à `false`.
 | --- | --- |
 | Nom (28/30) | `Hélium – Suivi de traitement` |
 | Sous-titre (30/30) | `Rappel de pilules et vitamines` |
-| Texte promotionnel (160/170) | `Votre journée tient dans un sachet : la prochaine prise attend dans la poche, vous appuyez, elle sort. Rappels, reports et historique, sans compte ni publicité.` |
+| Texte promotionnel (161/170) | `Votre journée tient dans un sachet : la prochaine prise attend dans la poche, vous la tirez, elle sort. Rappels, reports et historique, sans compte ni publicité.` |
 | Mots-clés (100/100) | `médicament,pilulier,santé,comprimé,gélule,complément,ordonnance,dose,prise,stock,magnésium,fer,oméga` |
 
-Description (1695/4000) :
+Description (1746/4000) :
 
 ```
-Hélium range les prises de votre journée dans un sachet transparent. La prochaine descend dans la poche du bas. Vous la prenez, vous appuyez dessus : elle sort du sachet et la journée avance.
+Hélium range les prises de votre journée dans un sachet transparent. La prochaine descend dans la poche du bas. Vous la tirez vers vous : le film cède, elle sort du sachet et la journée avance.
 
 LE SACHET DU JOUR
 Chaque comprimé, gélule ou capsule a sa forme et sa couleur, celles que vous choisissez. Un regard suffit pour savoir ce qu'il reste à prendre. Vous pouvez même les bousculer du doigt.
 
-APPUYER POUR PRENDRE
-Un appui maintenu sur la poche, et la prise est notée à la bonne heure. Une erreur ? Un toucher l'annule.
+TIRER POUR PRENDRE
+Tirez la pilule de la poche, ou maintenez-la : elle s'envole vers l'anneau du jour et la prise est notée à la bonne heure. Une erreur ? Un toucher l'annule.
 
 PLUS TARD
 30 minutes, 1 heure, 4 heures, ou pas aujourd'hui : la prise change d'heure et le rappel suit.
@@ -92,19 +94,19 @@ Hélium est un aide-mémoire. L'app ne donne pas de conseil médical et ne rempl
 | --- | --- |
 | Nom (21/30) | `Hélium – Pill Tracker` |
 | Sous-titre (29/30) | `Medication & vitamin reminder` |
-| Texte promotionnel (143/170) | `Your day fits in a pouch: the next pill waits in the pocket, you press, it pops out. Reminders, snooze and history, with no account and no ads.` |
+| Texte promotionnel (142/170) | `Your day fits in a pouch: the next pill waits in the pocket, you pull, it pops out. Reminders, snooze and history, with no account and no ads.` |
 | Mots-clés (99/100) | `medicine,meds,supplement,pillbox,organizer,dose,schedule,tablet,capsule,refill,magnesium,iron,omega` |
 
-Description (1468/4000) :
+Description (1549/4000) :
 
 ```
-Hélium puts the pills of your day in a clear pouch. The next one drops into the pocket at the bottom. Take it, press it: it pops out and your day moves on.
+Hélium puts the pills of your day in a clear pouch. The next one drops into the pocket at the bottom. Pull it toward you: the film gives way, it pops out and your day moves on.
 
 TODAY'S POUCH
 Every tablet, capsule or softgel has the shape and colour you choose. One look tells you what is left to take. You can even push them around with a finger.
 
-PRESS TO TAKE
-Press and hold the pocket and the dose is logged at the right time. A mistake? One tap undoes it.
+PULL TO TAKE
+Pull the pill out of the pocket, or press and hold it: it flies to the ring of the day and the dose is logged at the right time. A mistake? One tap undoes it.
 
 LATER
 30 minutes, 1 hour, 4 hours, or not today: the dose moves and the reminder follows.

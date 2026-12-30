@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Les trois petits sons d'Hélium, calculés : la capsule qui cède, la prise notée, les billes qui tombent.
+"""Les petits sons d'Hélium, calculés : le film qui craque et cède, la pilule qui se brise, la prise notée, les billes.
    python3 helium/tools/sons.py"""
 import math, pathlib, random, struct, wave
 
@@ -55,4 +55,25 @@ for k in range(150):
     f, a = random.uniform(2_300, 4_900), random.uniform(0.15, 1.0) * (1 - 0.55 * k / 150)
     add(beads, max(0, at), 0.03, lambda t, f=f, a=a: a * math.sin(2 * math.pi * f * t) * math.exp(-t * 210))
 save("billes", beads)
+# Le film se tend : trois petits craquements différents.
+for v in range(3):
+    c = blank(0.16)
+    at = 0.0
+    for k in range(5 + v):
+        crackle(c, at, 0.005 + random.random() * 0.010, random.uniform(0.35, 1.0))
+        f = random.uniform(1_500, 2_900)
+        add(c, at, 0.02, lambda t, f=f: 0.35 * math.sin(2 * math.pi * f * t) * math.exp(-t * 320))
+        at += random.uniform(0.008, 0.030)
+    save(f"craque{v + 1}", c)
+
+# La pilule se brise : un choc sec, puis les miettes qui retombent.
+casse = blank(0.42)
+crackle(casse, 0.0, 0.030, 1.0)
+crackle(casse, 0.012, 0.055, 0.7)
+add(casse, 0.0, 0.09, lambda t: 1.1 * math.sin(2 * math.pi * 330 * t) * math.exp(-t * 75))
+add(casse, 0.004, 0.06, lambda t: 0.6 * math.sin(2 * math.pi * 1_120 * t) * math.exp(-t * 130))
+for k in range(22):
+    at, f, a = 0.03 + 0.30 * random.random() ** 1.6, random.uniform(2_400, 5_600), random.uniform(0.08, 0.34)
+    add(casse, at, 0.02, lambda t, f=f, a=a: a * math.sin(2 * math.pi * f * t) * math.exp(-t * 300))
+save("casse", casse)
 print("sons :", ", ".join(p.name for p in sorted(out.glob("*.wav"))))

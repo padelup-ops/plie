@@ -1,6 +1,6 @@
 import SwiftUI
 
-// L'accueil : le sachet du jour. La prochaine pilule est dans la poche ; on la maintient pour la prendre.
+// L'accueil : le sachet du jour. La prochaine pilule est dans la poche ; on la tire vers soi (ou on la maintient) pour la prendre.
 
 struct HomeView: View {
     @Environment(Store.self) private var store
@@ -33,6 +33,7 @@ struct HomeView: View {
                 .accessibilityAddTraits(.isImage)
                 .accessibilityActions { actions(doses) }
             if store.treatments.isEmpty && doses.isEmpty { welcome(geo) } else { controls(geo, doses) }
+            above
             if stage.menu, let d = next {
                 Color.black.opacity(0.001).onTapGesture { close() }.accessibilityHidden(true)
                 LaterMenu(dose: d) { delay in later(d, delay) }
@@ -95,21 +96,26 @@ struct HomeView: View {
                     lines(s, parts)
                     rows(geo, s, parts)
                 }
-                ForEach(s.sprites) { p in
-                    PillView(shape: p.shape, tint: p.c1, tint2: p.c2, radius: p.radius, axes: p.axes, open: p.open)
-                        .background {
-                            Circle()
-                                .fill(RadialGradient(colors: [p.c1.color.opacity(0.20), p.c1.color.opacity(0)], center: .center, startRadius: 0, endRadius: p.radius * 1.7))
-                                .frame(width: p.radius * 3.4, height: p.radius * 3.4)
-                                .offset(y: p.radius * 0.34)
-                        }
-                        .opacity(p.alpha)
-                        .position(p.pos)
-                }
+                ForEach(s.sprites) { FloatingPill(sprite: $0) }
             }
             .frame(width: size.width, height: size.height, alignment: .topLeading)
         }
         .id(stage.screen)
+    }
+
+    /// Devant les boutons : les pilules en vol et les bouts de film arrachés.
+    private var above: some View {
+        TimelineView(.animation(minimumInterval: nil, paused: !stage.awake)) { _ in
+            let f = stage.front
+            ZStack(alignment: .topLeading) {
+                Splinters(bits: f.bits, centered: false)
+                ForEach(f.sprites) { FloatingPill(sprite: $0) }
+            }
+            .frame(width: size.width, height: size.height, alignment: .topLeading)
+        }
+        .id(stage.screen)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     private func pouch(_ s: Picture, gloss: Bool) -> some View {
@@ -121,6 +127,7 @@ struct HomeView: View {
                 .float4(s.frame.minX, s.frame.minY, s.frame.width, s.frame.height),
                 .float4(s.pocket, s.columns, s.gap, s.corner),
                 .float4(s.tear.x, s.tear.y, s.tearAmount, s.tearRadius),
+                .float4(s.pull.x, s.pull.y, s.shock, 0),
                 .float(gloss ? 1 : 0),
                 .float(s.seal),
                 .floatArray(s.pills.isEmpty ? [0] : s.pills),
@@ -228,7 +235,7 @@ struct HomeView: View {
                     .transition(.opacity)
                     .position(x: name.x, y: opened ? geo.captionY : geo.name.y + 32)
                 if !store.settings.tookOnce && next != nil && today {
-                    Text(L("Maintenez la pilule pour la prendre"))
+                    Text(L("Tirez la pilule vers vous pour la prendre"))
                         .font(.system(size: 13)).foregroundStyle(Color(white: 0.62))
                         .frame(width: geo.nameWidth)
                         .position(x: geo.name.x, y: geo.name.y + 57)
@@ -252,7 +259,7 @@ struct HomeView: View {
                     Circle().fill(Look.button)
                     DayRing(store.doses(Day.today), hidden: stage.flying, size: 64, line: 4.2)
                     Image(systemName: "checkmark").font(.system(size: 18, weight: .medium)).foregroundStyle(Look.ink)
-                    plusOne
+                    arrival
                 }
                 .frame(width: 64, height: 64)
                 .contentShape(Circle())
@@ -303,25 +310,39 @@ struct HomeView: View {
         .transition(.opacity)
     }
 
-    private var plusOne: some View {
+    /// La pilule se brise sur l'anneau, puis le « +1 » en sort et rend sa place à la coche.
+    private var arrival: some View {
         TimelineView(.animation(minimumInterval: nil, paused: !stage.awake)) { _ in
-            if let b = stage.badge {
+            if let l = stage.landing {
                 ZStack {
-                    Circle().fill(b.tint.color.shadow(.inner(color: .black.opacity(0.14), radius: 5, y: -3)).shadow(.inner(color: .white.opacity(0.75), radius: 3, y: 2)))
-                    Text("+1").font(.system(size: 34, weight: .bold, design: .rounded)).foregroundStyle(b.tint.dark ? .white : Color(white: 0.12))
-                        .opacity(b.text)
+                    if let p = l.sprite {
+                        PillView(shape: p.shape, tint: p.c1, tint2: p.c2, radius: p.radius, axes: p.axes, open: p.open).opacity(p.alpha)
+                    }
+                    Splinters(bits: l.bits, centered: true).frame(width: 170, height: 170)
+                    if let b = l.coin { coin(b) }
                 }
-                .frame(width: 98, height: 98)
-                .shadow(color: .black.opacity(0.10), radius: 8, y: 4)
-                .scaleEffect(b.scale)
-                .opacity(b.alpha)
-                .offset(y: -12 * b.text)
             }
         }
         .id(stage.screen)
         .frame(width: 64, height: 64)
         .accessibilityHidden(true)
         .allowsHitTesting(false)
+    }
+
+    private func coin(_ b: Badge) -> some View {
+        let half = (b.tint2 ?? b.tint).color, ink = b.tint.dark && b.tint2 == nil ? Color.white : Color(white: 0.12)
+        return ZStack {
+            Circle()
+                .fill(LinearGradient(stops: [.init(color: b.tint.color, location: 0.5), .init(color: half, location: 0.5)], startPoint: .leading, endPoint: .trailing)
+                    .shadow(.inner(color: .black.opacity(0.14), radius: 5, y: -3)).shadow(.inner(color: .white.opacity(0.75), radius: 3, y: 2)))
+            Text("+1").font(.system(size: 34, weight: .bold, design: .rounded)).foregroundStyle(ink).opacity(b.text)
+            Image(systemName: "checkmark").font(.system(size: 30, weight: .medium)).foregroundStyle(ink).opacity(b.check)
+        }
+        .frame(width: 98, height: 98)
+        .shadow(color: .black.opacity(0.10), radius: 8, y: 4)
+        .scaleEffect(b.scale)
+        .opacity(b.alpha)
+        .offset(y: -6 * b.text)
     }
 
     // MARK: Premier lancement

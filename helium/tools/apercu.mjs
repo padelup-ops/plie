@@ -28,8 +28,8 @@ float ssany(float a, float b, float x) { float k = clamp((x - a) / (b - a), 0.0,
 ${core}
 uniform vec2 view; uniform float dpr; out vec4 o;
 `;
-const pouch = head + `uniform vec4 frame, shape, tear; uniform float mode, seal;
-void main() { vec2 p = vec2(gl_FragCoord.x, view.y * dpr - gl_FragCoord.y) / dpr; o = pouchColor(p, 1.0 / dpr, frame, shape, tear, mode, seal, 0.0); }`;
+const pouch = head + `uniform vec4 frame, shape, tear, pull; uniform float mode, seal;
+void main() { vec2 p = vec2(gl_FragCoord.x, view.y * dpr - gl_FragCoord.y) / dpr; o = pouchColor(p, 1.0 / dpr, frame, shape, tear, pull, mode, seal, 0.0); }`;
 const pill = head + `uniform vec2 center; uniform vec3 X, Y, Z, c1, c2; uniform vec4 shape;
 void main() { vec2 p = vec2(gl_FragCoord.x, view.y * dpr - gl_FragCoord.y) / dpr; o = pillColor(p - center, 1.0 / dpr, X, Y, Z, shape, c1, c2); }`;
 const scene = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
@@ -67,7 +67,7 @@ await page.evaluate(async ({ scene, folds, pouch, pill }) => {
     const u = n => gl.getUniformLocation(p, n);
     gl.uniform2f(u('view'), scene.w, scene.h); gl.uniform1f(u('dpr'), s);
     const set = (n, v) => { const q = u(n); if (q === null || v === undefined) return; Array.isArray(v) ? gl['uniform' + v.length + 'f'](q, ...v) : gl.uniform1f(q, v); };
-    for (const n of ['frame', 'shape', 'tear', 'mode', 'seal', 'center', 'X', 'Y', 'Z', 'c1', 'c2']) set(n, l[n]);
+    for (const n of ['frame', 'shape', 'tear', 'pull', 'mode', 'seal', 'center', 'X', 'Y', 'Z', 'c1', 'c2']) set(n, l[n]);
     if (l.pills) { const d = l.pills.flat(); gl.uniform1fv(u('D'), new Float32Array(d)); gl.uniform1i(u('count'), d.length); }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.finish();
   }

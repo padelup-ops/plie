@@ -2,7 +2,7 @@
 
 Le suivi des traitements, un sachet par jour. App iPhone, iPhone Duo et iPad (iOS 17), en français et en anglais. Sans compte ni serveur.
 
-- La prochaine prise est dans la poche du sachet : on la maintient, elle sort, l'anneau du jour avance.
+- La prochaine prise est dans la poche du sachet : on la tire vers soi (ou on la maintient), le film cède, elle s'envole et se brise sur l'anneau du jour, qui avance.
 - Un appui court ouvre la pilule : ses composants remplissent leurs sachets (part des apports de référence des étiquettes).
 - L'horloge reporte ou saute ; la flèche annule ; l'anneau ouvre la journée et la semaine ; un glissement vers le haut montre demain.
 
