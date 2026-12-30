@@ -301,6 +301,20 @@ enum Keyboard {
             field.selectedTextRange = field.textRange(from: field.endOfDocument, to: field.endOfDocument)
         }
     }
+
+    /// Garde la ligne que l'on écrit au-dessus du clavier. iOS amène un champ à l'écran quand on y entre, mais la page ne
+    /// suit plus quand le texte passe à la ligne : au bout de quelques lignes, on écrirait sans voir.
+    static func showCaret(after delay: TimeInterval = 0.05) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            guard let field = UIResponder.active as? (UIView & UITextInput), let caret = field.selectedTextRange?.end else { return }
+            var parent = field.superview
+            while let view = parent, !(view is UIScrollView) { parent = view.superview }
+            guard let page = parent as? UIScrollView else { return }
+            let line = field.caretRect(for: caret)
+            guard !line.isNull, !line.isInfinite, line.height > 0 else { return }
+            page.scrollRectToVisible(field.convert(line, to: page).insetBy(dx: 0, dy: -18), animated: true)
+        }
+    }
 }
 
 extension UIResponder {

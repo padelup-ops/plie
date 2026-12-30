@@ -143,7 +143,16 @@ struct EditorView: View {
         .onAppear {
             if isNew && Launch.shot == nil && item.title.isEmpty { focus = .title }
         }
-        .onChange(of: focus) { _, now in if now != nil { Keyboard.caretToEnd() } }
+        .onChange(of: focus) { _, now in
+            guard now != nil else { return }
+            Keyboard.caretToEnd()
+            Keyboard.showCaret(after: 0.5)      // d'un champ à l'autre, le clavier est déjà là
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+            if focus != nil { Keyboard.showCaret() }
+        }
+        .onChange(of: [item.title, item.note]) { _, _ in if focus != nil { Keyboard.showCaret() } }
+        .onChange(of: item.belongings.count) { _, _ in if focus == .line { Keyboard.showCaret(after: 0.15) } }
         .onChange(of: photos) { _, picked in importPhotos(picked) }
         .onChange(of: item) { _, new in if ui.draft?.id == new.id { ui.working = new } }
         .onChange(of: item.title) { _, new in

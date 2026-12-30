@@ -335,12 +335,53 @@ final class ParcoursTests: XCTestCase {
         picture("detail-3-trajet")
         let note = field("Notes")
         if touch(note, "les notes") {
-            app.typeText("Entrée B")
+            app.typeText("Entrée B\nPorte 2\nCode à demander")
             sleep(1)
             picture("detail-4-note-clavier")
             XCTAssertTrue(keyboard, "le clavier doit être là")
-            XCTAssertLessThan(note.frame.maxY, app.windows.firstMatch.frame.maxY - keyboardHeight + 4, "le champ doit rester au-dessus du clavier")
+            caretVisible(note, "la note du rendez-vous")
         }
+    }
+
+    /// Une longue note : la ligne que l'on écrit reste visible, même quand le texte dépasse la place au-dessus du clavier.
+    func testLongueNote() {
+        let lines = (1...12).map { "Ligne \($0)" }.joined(separator: "\n")
+        open("nouvelle-note")
+        let text = field("Texte")
+        if touch(text, "le texte de la note") {
+            app.typeText(lines)
+            sleep(1)
+            picture("note-1-longue")
+            caretVisible(text, "une longue note")
+            app.typeText("\nEncore une ligne qui passe toute seule à la suivante quand elle est assez longue pour cela")
+            sleep(1)
+            picture("note-2-suite")
+            caretVisible(text, "la suite de la note")
+        }
+        app.terminate()
+
+        open("detail")
+        let note = field("Notes")
+        if touch(note, "les notes") {
+            app.typeText("\n" + lines)
+            sleep(1)
+            picture("note-3-rendez-vous")
+            caretVisible(note, "les notes d'un rendez-vous")
+        }
+    }
+
+    /// Le texte vient d'être écrit à la fin d'un champ : sa dernière ligne doit être au-dessus du clavier. La page s'arrête
+    /// juste au-dessus de lui (barre de suggestions comprise), donc son bord bas dit où il commence.
+    private func caretVisible(_ element: XCUIElement, _ what: String, line: UInt = #line) {
+        XCTAssertTrue(keyboard, "le clavier doit être là", line: line)
+        let frame = element.frame
+        let pages = app.scrollViews.allElementsBoundByIndex.map(\.frame).filter {
+            $0.height > 60 && $0.minX - 2 <= frame.midX && $0.maxX + 2 >= frame.midX
+        }
+        let low = pages.map(\.maxY).min() ?? app.windows.firstMatch.frame.maxY - keyboardHeight
+        print("NOTE \(kind) \(what) : champ \(frame.integral), bas de la page \(low), clavier \(keyboardHeight)")
+        XCTAssertLessThan(frame.maxY, low + 2, what + " : la dernière ligne doit rester au-dessus du clavier", line: line)
+        XCTAssertGreaterThan(frame.maxY, 90, what + " : la dernière ligne ne doit pas être sous l'en-tête", line: line)
     }
 
     /// Quitter un détail modifié ne perd rien sans le dire.
