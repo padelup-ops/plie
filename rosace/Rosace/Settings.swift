@@ -58,13 +58,15 @@ struct SettingsScreen: View {
 
                     SectionTitle(text: L("Calendrier")).padding(.top, 8)
                     block {
-                        line(L("La semaine commence")) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(L("La semaine commence")).font(Theme.font(15)).foregroundStyle(Theme.ink)
                             Segmented(options: [(0, L("Auto")), (2, L("Lundi")), (1, L("Dimanche"))],
-                                      selected: store.settings.firstWeekday) { value in
+                                      selected: store.settings.firstWeekday, stretch: true) { value in
                                 store.settings.firstWeekday = value
                                 refresh()
                             }
                         }
+                        .padding(.vertical, 10)
                         divider
                         VStack(alignment: .leading, spacing: 8) {
                             Text(L("Jours fériés")).font(Theme.font(15)).foregroundStyle(Theme.ink)

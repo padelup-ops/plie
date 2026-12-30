@@ -387,13 +387,14 @@ final class ParcoursTests: XCTestCase {
     func testFenetresDuSysteme() {
         open("reglages")
         if touch(app.buttons["Exporter une sauvegarde"], "Exporter") {
-            let close = button(["header.closeButton", "Fermer", "Close"])
-            XCTAssertTrue(close.waitForExistence(timeout: 40), "la feuille de partage doit s'ouvrir")
+            // La croix n'existe que sur un grand écran ; ailleurs on touche à côté de la feuille.
+            let sheet = has("rosace-sauvegarde"), close = button(["header.closeButton", "Close"])
+            XCTAssertTrue(sheet.waitForExistence(timeout: 40), "la feuille de partage doit s'ouvrir")
             sleep(3)
             picture("systeme-1-partage")
-            XCTAssertTrue(close.exists, "la feuille de partage doit rester ouverte")
-            if close.exists { close.tap() }
-            XCTAssertTrue(gone(close), "la feuille de partage doit se refermer")
+            XCTAssertTrue(sheet.exists, "la feuille de partage doit rester ouverte")
+            if close.exists { close.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.12)).tap() }
+            XCTAssertTrue(gone(sheet), "la feuille de partage doit se refermer")
             picture("systeme-2-apres")
         }
         app.terminate()
@@ -570,6 +571,22 @@ final class ParcoursTests: XCTestCase {
         sleep(2)
         picture("pave-3-ferme")
         XCTAssertTrue(gone(pad, 5), "le pavé doit se fermer")
+    }
+
+    /// Une appli qui se figerait une fois sur dix ne se voit pas en l'ouvrant une fois : on ouvre dix fois un rendez-vous et le pavé.
+    func testOuvrirSouvent() {
+        for turn in 0..<10 {
+            let pad = turn % 2 == 1
+            open(pad ? "pave" : "detail")
+            let proof = pad ? app.buttons["Fermer le pavé"] : app.buttons["Enregistrer"]
+            let start = Date()
+            XCTAssertTrue(proof.waitForExistence(timeout: 40), "ouverture \(turn)")
+            _ = names([.button]).count
+            let slow = Date().timeIntervalSince(start)
+            print("NOTE \(kind) ouverture \(turn) \(pad ? "pavé" : "rendez-vous") : \(Int(slow)) s")
+            XCTAssertLessThan(slow, 60, "l'appli doit répondre")
+            app.terminate()
+        }
     }
 
     /// Choisir plusieurs lignes, les marquer, en supprimer.

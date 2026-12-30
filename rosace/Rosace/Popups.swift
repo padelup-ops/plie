@@ -291,6 +291,7 @@ struct MonthPickerPopup: View {
 /// On tape le mois et le jour (« 0105 » : le 5 janvier) : le calendrier s'y rend, ou un rendez-vous s'y crée.
 struct DatePadPopup: View {
     @Environment(UI.self) private var ui
+    @Environment(Store.self) private var store
     @Environment(\.screen) private var screen
     @State private var digits = ""
 
@@ -325,7 +326,8 @@ struct DatePadPopup: View {
                     ui.jump(to: target)
                     if screen.wide {
                         ui.showDay(target)
-                    } else if ui.calMode == .month {
+                    } else if ui.calMode == .month || (ui.calMode != .week && store.day(target, status: ui.status, tags: ui.tagFilter).isEmpty) {
+                        // Un jour sans rien n'est pas dans la liste : on montre sa journée, sinon on ne saurait pas où l'on est arrivé.
                         ui.popup = .day(target)
                     }
                 }
