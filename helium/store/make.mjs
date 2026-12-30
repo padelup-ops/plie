@@ -15,6 +15,7 @@ const here = p => fileURLToPath(new URL(p, import.meta.url));
 const source = process.argv[2];
 if (!source) { console.error('Indique le dossier des captures.'); process.exit(1); }
 const LANGS = (process.env.STORE_LANG || 'fr,en').split(',');
+const ONLY = process.env.STORE_ONLY;   // STORE_ONLY=prise : ne refait que cette affiche
 
 const POSTERS = [
   { name: 'sachet', shot: 'accueil', tint: ['#ffe27a', '#ffc93a'],
@@ -92,6 +93,7 @@ for (const f of FORMATS) {
   for (const lang of LANGS) {
     await mkdir(here(`./${lang}/${f.dir}`), { recursive: true });
     for (const [i, p] of f.list.entries()) {
+      if (ONLY && p.name !== ONLY) continue;
       await tab.setContent(page(lang, f, p, await f.stage(lang, p)));
       await tab.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map(x => x.decode())]));
       const wide = await tab.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('h1')); return r.getBoundingClientRect().width; });
