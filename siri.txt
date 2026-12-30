@@ -1,0 +1,30 @@
+SwiftUI.framework/Modules/SwiftUI.swiftmodule/arm64e-apple-ios.swiftinterface:1203:  public static func sideBySideButtons(title: SwiftUICore.Text, message: SwiftUICore.Text? = nil, primaryButton: SwiftUI.Alert.Button, secondaryButton: SwiftUI.Alert.Button) -> SwiftUI.Alert
+SwiftUI.framework/Modules/SwiftUI.swiftmodule/arm64e-apple-ios.swiftinterface:1224:  public static func sideBySideButtons(title: SwiftUICore.Text, message: SwiftUICore.Text? = nil, primaryButton: SwiftUI.Alert.Button, secondaryButton: SwiftUI.Alert.Button) -> SwiftUI.Alert
+AVFAudio.framework/Headers/AVAudioSession.h:458:/// prompts they issue in response to other audio activity on the system, such as Siri and phone
+AVFAudio.framework/Headers/AVAudioSessionTypes.h:814:         prompt they play in response to other audio activity on the system, such as Siri or phone calls.
+AVFAudio.framework/Headers/AVAudioSessionTypes.h:820:         by having prompts play at that time. For example if Siri is recognizing speech, having navigation or
+AVFAudio.framework/Headers/AVAudioSessionTypes.h:824:         Indicates one of three states: Siri is active but not recording, voicemail playback is active, or
+GameController.framework/Headers/GCInputNames.h:92:GAMECONTROLLER_EXPORT GCInputButtonName GCInputLeftSideButton API_AVAILABLE(macos(26.4), ios(26.4), tvos(26.4), visionos(26.4));
+GameController.framework/Headers/GCInputNames.h:93:GAMECONTROLLER_EXPORT GCInputButtonName GCInputRightSideButton API_AVAILABLE(macos(26.4), ios(26.4), tvos(26.4), visionos(26.4));
+GameController.framework/Headers/GCInputNames.h:176: *  The stylus side button nearest the tip.
+GameController.framework/Headers/GCInputNames.h:184: *  The stylus side button above the primary button.
+GameController.framework/Headers/GCDirectionalGamepad.h:17: @note For the 2021 2nd generation Siri Remote, this represents touching anywhere on the entire touch surface - including the inner and outer rings.
+GameController.framework/Headers/GCDirectionalGamepad.h:26: @note For the 2021 2nd generation Siri Remote, this represents pressing anywhere the entire touch surface - including the inner and outer rings.
+GameController.framework/Headers/GCDirectionalGamepad.h:33: @note For the 2021 2nd generation Siri Remote, this represents pressing on the outer ring of the touch surface.
+GameController.framework/Headers/GCDirectionalGamepad.h:40: @note For the 2021 2nd generation Siri Remote, this represents pressing anywhere on the inner ring of the touch surface.
+GameController.framework/Headers/GCDirectionalGamepad.h:66: @note This profile represents the 2021 2nd generation Siri Remote. Make sure you set GCSupportsMultipleMicroGamepads to YES to properly support the remote.
+GameController.framework/Headers/GCProductCategories.h:38:/// The Siri Remote (1st generation), or Apple TV Remote (1st generation), was first introduced in 2015. It features a Touch surface for touch navigation, and supports device motion.
+GameController.framework/Headers/GCProductCategories.h:39:GAMECONTROLLER_EXPORT NSString *const GCProductCategorySiriRemote1stGen API_AVAILABLE(macos(12.0), ios(15.0), tvos(15.0));
+GameController.framework/Headers/GCProductCategories.h:41:/// The Siri Remote (2nd generation), or Apple TV Remote (2nd generation), was first introduced in 2021. It features a touch-enabled clickpad for navigation.
+GameController.framework/Headers/GCProductCategories.h:42:GAMECONTROLLER_EXPORT NSString *const GCProductCategorySiriRemote2ndGen API_AVAILABLE(macos(12.0), ios(15.0), tvos(15.0));
+GameController.framework/Headers/GCMotion.h:116: Some controllers, such as the Siri Remote, automatically activate and deactivate motion sensors. In such a case, this property
+GameController.framework/Headers/GCMicroGamepad.h:20: @note For the 1st generation and 2nd generation Siri Remotes, this represents touching anywhere on the entire touch surface.
+GameController.framework/Headers/GCMicroGamepad.h:27: @note For the 1st generation and 2nd generation Siri Remotes, this represents pressing anywhere on the touch surface.
+GameController.framework/Headers/GCMicroGamepad.h:36: @note For the 1st and 2nd generation Siri Remotes, this represents pressing the play/pause button.
+GameController.framework/Headers/GCMicroGamepad.h:45: @note For the 1st generation Siri Remote, this represents pressing the play/pause button. For the 2nd generation Siri Remote, this represents pressing the back button.
+GameController.framework/Modules/GameController.swiftmodule/arm64e-apple-ios.swiftinterface:693:  public static let leftSideButton: GameController::GCButtonElementName
+GameController.framework/Modules/GameController.swiftmodule/arm64e-apple-ios.swiftinterface:695:  public static let rightSideButton: GameController::GCButtonElementName
+AppIntents.framework/Modules/AppIntents.swiftmodule/arm64e-apple-ios.swiftinterface:2870:  public static var systemAssistant: AppIntents::_ModelDelegationFeatures {
+AppIntents.framework/Modules/AppIntents.swiftmodule/arm64e-apple-ios.swiftinterface:2934:  case systemAssistant(AppIntents::_ModelDelegationConfiguration.AppIntents::SystemAssistant)
+AppIntents.framework/Modules/AppIntents.swiftmodule/arm64e-apple-ios.swiftinterface:2939:  public struct SystemAssistant : Swift::Sendable {
+AppIntents.framework/Modules/AppIntents.swiftmodule/arm64e-apple-ios.swiftinterface:3345:    public static let siri: AppIntents::AppIntentError

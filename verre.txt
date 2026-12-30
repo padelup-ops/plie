@@ -1,0 +1,11 @@
+SwiftUI.framework/Modules/SwiftUI.swiftmodule/arm64e-apple-ios.swiftinterface:1440:  @export(implementation) nonisolated public static var glass: SwiftUI.GlassButtonStyle {
+SwiftUI.framework/Modules/SwiftUI.swiftmodule/arm64e-apple-ios.swiftinterface:1443:  nonisolated public static func glass(_ glass: SwiftUICore.Glass) -> Self
+SwiftUI.framework/Modules/SwiftUI.swiftmodule/arm64e-apple-ios.swiftinterface:1451:  nonisolated public init(_ glass: SwiftUICore.Glass)
+SwiftUI.framework/Modules/SwiftUI.swiftmodule/arm64e-apple-ios.swiftinterface:1464:  nonisolated public init(_ glass: SwiftUICore.Glass)
+SwiftUI.framework/Modules/SwiftUI.swiftmodule/arm64e-apple-ios.swiftinterface:22332:  nonisolated public func safeAreaBar(edge: SwiftUICore.VerticalEdge, alignment: SwiftUICore.HorizontalAlignment = .center, spacing: CoreFoundation.CGFloat? = nil, @SwiftUICore
+SwiftUI.framework/Modules/SwiftUI.swiftmodule/arm64e-apple-ios.swiftinterface:22335:  nonisolated public func safeAreaBar(edge: SwiftUICore.HorizontalEdge, alignment: SwiftUICore.VerticalAlignment = .center, spacing: CoreFoundation.CGFloat? = nil, @SwiftUICore
+SwiftUI.framework/Modules/SwiftUI.swiftmodule/arm64e-apple-ios.swiftinterface:4335:  @export(implementation) @_Concurrency.MainActor @preconcurrency public static var glassProminent: SwiftUI.GlassProminentButtonStyle {
+SwiftUICore.framework/Modules/SwiftUICore.swiftmodule/arm64e-apple-ios.swiftinterface:12779:  @_Concurrency::MainActor @preconcurrency public func glassEffectUnion(id: (some (Hashable & Sendable))?, namespace: SwiftUICore::Namespace.SwiftUICore::ID) -> some Sw
+SwiftUICore.framework/Modules/SwiftUICore.swiftmodule/arm64e-apple-ios.swiftinterface:22665:  nonisolated public func glassEffectID(_ id: (some (Hashable & Sendable))?, in namespace: SwiftUICore::Namespace.SwiftUICore::ID) -> some SwiftUICore::View
+SwiftUICore.framework/Modules/SwiftUICore.swiftmodule/arm64e-apple-ios.swiftinterface:3084:  nonisolated public func glassEffect(_ glass: SwiftUICore::Glass = .regular, in shape: some Shape = DefaultGlassEffectShape()) -> some SwiftUICore::View
+SwiftUICore.framework/Modules/SwiftUICore.swiftmodule/arm64e-apple-ios.swiftinterface:3532:  @_Concurrency::MainActor @preconcurrency public func glassEffectTransition(_ transition: SwiftUICore::GlassEffectTransition) -> some SwiftUICore::View
