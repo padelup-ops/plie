@@ -62,7 +62,7 @@ struct RootView: View {
         var info = ScreenInfo()
         info.size = geo.size
         let window = PadScroll.window
-        info.windowHeight = max(geo.size.height, window?.bounds.height ?? 0)
+        info.windowHeight = Launch.size?.height ?? max(geo.size.height, window?.bounds.height ?? 0)
         let seen = geo.safeAreaInsets, insets = window?.safeAreaInsets ?? .zero
         info.top = max(seen.top, insets.top)
         // Clavier sorti, la page s'arrête déjà au-dessus de lui : la marge que le système annonce alors est la hauteur du

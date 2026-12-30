@@ -143,6 +143,7 @@ struct EditorView: View {
         .onAppear {
             if isNew && Launch.shot == nil && item.title.isEmpty { focus = .title }
         }
+        .onChange(of: focus) { _, now in if now != nil { Keyboard.caretToEnd() } }
         .onChange(of: photos) { _, picked in importPhotos(picked) }
         .onChange(of: item) { _, new in if ui.draft?.id == new.id { ui.working = new } }
         .onChange(of: item.title) { _, new in

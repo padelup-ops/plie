@@ -290,6 +290,30 @@ enum Keyboard {
     static func hide() {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
+
+    /// On vient d'entrer dans un champ déjà rempli : si le curseur s'est posé tout au début, il va à la fin, là où l'on
+    /// veut écrire. Posé ailleurs par le doigt, il ne bouge pas.
+    static func caretToEnd() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
+            guard let field = UIResponder.active as? (UIResponder & UITextInput), field.hasText,
+                  let caret = field.selectedTextRange, caret.isEmpty,
+                  field.compare(caret.start, to: field.beginningOfDocument) == .orderedSame else { return }
+            field.selectedTextRange = field.textRange(from: field.endOfDocument, to: field.endOfDocument)
+        }
+    }
+}
+
+extension UIResponder {
+    private static weak var answered: UIResponder?
+
+    /// Ce qui reçoit les touches du clavier en ce moment.
+    static var active: UIResponder? {
+        answered = nil
+        UIApplication.shared.sendAction(#selector(UIResponder.rosaceAnswer), to: nil, from: nil, for: nil)
+        return answered
+    }
+
+    @objc private func rosaceAnswer() { UIResponder.answered = self }
 }
 
 /// Le rond à cocher d'une tâche.

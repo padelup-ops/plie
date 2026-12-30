@@ -25,6 +25,13 @@ enum Launch {
     /// demandes du système).
     static let trial: String? = argument("-essai")
 
+    /// Pour les essais seulement (`-essai … -taille 669x951`) : l'appli dessinée à la taille d'un autre écran, dans le coin
+    /// d'un iPad. Le simulateur du Duo ouvert ne sait pas se tourner ; c'est ainsi que l'on voit cette position.
+    static let size: CGSize? = {
+        guard trial != nil, let parts = argument("-taille")?.split(separator: "x").compactMap({ Double($0) }), parts.count == 2 else { return nil }
+        return CGSize(width: parts[0], height: parts[1])
+    }()
+
     /// `-shot intro-2-230` : la présentation arrêtée dans la scène 2, à 2,30 s. `-shot intro-film` : elle se déroule seule.
     static let introPose: (scene: Int, time: Double)? = {
         let parts = (shot ?? "").split(separator: "+").first.map { $0.split(separator: "-") } ?? []
@@ -184,9 +191,19 @@ struct RosaceApp: App {
         Launch.start()
     }
 
+    @ViewBuilder private var page: some View {
+        if let size = Launch.size {
+            Color.black
+                .overlay(alignment: .topLeading) { RootView().frame(width: size.width, height: size.height) }
+                .ignoresSafeArea()
+        } else {
+            RootView()
+        }
+    }
+
     var body: some Scene {
         WindowGroup {
-            RootView()
+            page
                 .environment(Launch.store)
                 .environment(Launch.ui)
         }

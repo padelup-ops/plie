@@ -411,13 +411,31 @@ final class ParcoursTests: XCTestCase {
 
     /// Chaque écran et chaque fenêtre, avec les textes coupés que le système repère.
     func testTousLesEcrans() {
-        for name in ["accueil", "boite", "mois", "images", "semaine", "liste", "tags", "taches", "notes", "echeances", "scan",
-                     "saisie", "reglages", "calendriers", "filtre", "choix-mois", "pave-dates", "anniversaires", "jour", "image",
-                     "nouvelle-tache", "nouvelle-note", "vide"] {
+        look(["accueil", "boite", "mois", "images", "semaine", "liste", "tags", "taches", "notes", "echeances", "scan"])
+    }
+
+    func testToutesLesFenetres() {
+        look(["saisie", "reglages", "calendriers", "filtre", "choix-mois", "pave-dates", "anniversaires", "jour", "image",
+              "nouvelle-tache", "nouvelle-note", "vide"])
+    }
+
+    private func look(_ names: [String]) {
+        for name in names {
             open(name)
             sleep(2)
             picture("ecran-" + name)
             audit(name)
+            XCTAssertEqual(app.state, .runningForeground, name)
+        }
+    }
+
+    /// Le Duo ouvert tenu droit (669 x 951) : son simulateur ne se tourne pas, on dessine donc l'appli à cette taille sur l'iPad.
+    func testDuoOuvertTenuDroit() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
+        for name in ["accueil", "mois", "liste", "detail", "echeances", "reglages", "saisie", "jour", "roue"] {
+            open(name, ["-taille", "669x951"])
+            sleep(2)
+            picture("duo-droit-" + name)
             XCTAssertEqual(app.state, .runningForeground, name)
         }
     }
@@ -432,10 +450,12 @@ final class ParcoursTests: XCTestCase {
         for (sector, proof) in places {
             guard touch(app.buttons["Ouvrir la rosace"], "le bouton rond") else { return }
             sleep(1)
-            let fab = app.buttons["Pavé virtuel"].frame
+            // La colonne du grand écran porte des noms semblables : on prend celui qui est dans la rosace, autour de son moyeu.
+            let hub = app.buttons["Fermer"].firstMatch.frame
             let found = app.buttons.matching(identifier: sector).allElementsBoundByIndex
-                .filter { abs($0.frame.midX - fab.midX) < 330 && abs($0.frame.midY - fab.midY) < 330 }
-                .min { hypot($0.frame.midX - fab.midX, $0.frame.midY - fab.midY) < hypot($1.frame.midX - fab.midX, $1.frame.midY - fab.midY) }
+                .map { ($0, hypot($0.frame.midX - hub.midX, $0.frame.midY - hub.midY)) }
+                .filter { $0.1 < 175 }
+                .min { $0.1 < $1.1 }?.0
             guard let found else { XCTFail("secteur absent : " + sector); picture("secteur-absent"); app.buttons["Fermer"].firstMatch.tap(); continue }
             found.tap()
             sleep(1)
@@ -560,16 +580,19 @@ final class ParcoursTests: XCTestCase {
         let title = field("Titre")
         guard touch(title, "le titre") else { return }
         app.typeText(" ter\n")
-        let before = XCUIDevice.shared.orientation
+        let before = XCUIDevice.shared.orientation, size = app.windows.firstMatch.frame.size
+        var turned = false
         for (name, side) in [("droit", UIDeviceOrientation.portrait), ("gauche", .landscapeLeft), ("droite", .landscapeRight)] {
             XCUIDevice.shared.orientation = side
             sleep(3)
             measure()
+            turned = turned || app.windows.firstMatch.frame.size != size
             picture("tourne-" + name)
             let again = field("Titre")
             XCTAssertTrue("\(again.value ?? "")".contains("ter"), "\(name) : la saisie doit survivre")
         }
-        for name in ["accueil", "mois", "reglages"] {
+        print("NOTE \(kind) tourné pour de vrai : \(turned)")
+        for name in turned ? ["accueil", "mois", "reglages"] : [] {
             XCUIDevice.shared.orientation = .portrait
             open(name)
             sleep(2)
