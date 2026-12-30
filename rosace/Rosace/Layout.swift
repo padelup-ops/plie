@@ -105,11 +105,14 @@ struct Pages: View {
         let usable = screen.size.width - screen.railWidth
         let left = wide ? (usable * 0.606).rounded() : screen.size.width
         let right = wide ? max(0, usable - left - 1) : screen.size.width
+        // VoiceOver ne doit plus rien trouver derrière une fenêtre, une image en grand ou la rosace. La consigne est donnée
+        // une seule fois à chaque partie : un « pas caché » posé à l'intérieur l'emporterait sur un « caché » posé autour.
+        let covered = ui.popup != nil || ui.viewer != nil || ui.wheel
         ZStack(alignment: .topLeading) {
-            // Écran étroit : le détail couvre la page. VoiceOver ne doit plus rien y trouver.
-            ScreenHost().frame(width: left).accessibilityHidden(!wide && ui.draft != nil)
+            // Écran étroit : le détail couvre la page.
+            ScreenHost().frame(width: left).accessibilityHidden(covered || (!wide && ui.draft != nil))
             if wide {
-                Aside(left: left, right: right).transition(.identity)
+                Aside(left: left, right: right).accessibilityHidden(covered).transition(.identity)
             }
             // Le détail ouvert : dans le volet de droite, ou par-dessus la page. C'est la même vue dans les deux cas,
             // pour que plier le téléphone n'efface pas ce que l'on est en train d'écrire.
@@ -120,14 +123,13 @@ struct Pages: View {
                     .environment(\.padLayer, wide ? 0 : 10)
                     .frame(width: right)
                     .offset(x: wide ? left + 1 : 0)
+                    .accessibilityHidden(covered)
                     .transition(wide ? .identity : .move(edge: .bottom))
                     .zIndex(1)
             }
         }
         .animation(.easeOut(duration: 0.22), value: ui.draft != nil)
         .transaction(value: wide) { $0.animation = nil }      // plier n'est pas une animation de l'appli : tout de suite en place
-        // De même pour tout ce qui est derrière une fenêtre, une image en grand ou la rosace.
-        .accessibilityHidden(ui.popup != nil || ui.viewer != nil || ui.wheel)
     }
 }
 
