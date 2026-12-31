@@ -1,4 +1,6 @@
-"""Lit dans App Store Connect les prix et les chiffres de Foldly, pour les vidéos. Lecture seule : que des GET.
+"""Lit dans App Store Connect les prix, les chiffres et les fiches, pour les vidéos. Lecture seule : que des GET.
+
+PARTIES choisit quoi lire : « prix analyses ventes » pour Foldly, « fiches » pour les apps qui ont un abonnement.
 
 Le dépôt et ses journaux sont publics : ce script n'affiche aucun chiffre, seulement les codes de réponse. Les résultats
 vont dans le dossier OUT, que le workflow chiffre (tiktok/outils/chiffres.crt) avant de le garder un jour.
@@ -85,7 +87,23 @@ def prix(app):
         i = s["id"]
         r["prix"][i] = {"prices": tout(f"/v1/subscriptions/{i}/prices?include=subscriptionPricePoint,territory"
                                        f"&filter[territory]={PAYS}&limit=200", "prix abonnement")}
-    ecrire("prix.json", r)
+    return r
+
+
+def fiches():
+    """Les apps avec un abonnement : nom, prix, et ce qui est écrit sur la fiche."""
+    def un(a):
+        i = a["id"]
+        r = prix(i)
+        if not r["abonnements"]["included"]:
+            return {"app": a["attributes"]}
+        r["app"] = a["attributes"]
+        r["noms"] = [tout(f"/v1/appInfos/{x['id']}/appInfoLocalizations?limit=50", "noms")
+                     for x in tout(f"/v1/apps/{i}/appInfos", "noms")["data"]]
+        r["versions"] = tout(f"/v1/apps/{i}/appStoreVersions?include=appStoreVersionLocalizations,build&limit=5", "versions")
+        return r
+    with concurrent.futures.ThreadPoolExecutor(4) as ex:
+        ecrire("fiches.json", list(ex.map(un, tout("/v1/apps?limit=200&fields[apps]=name,bundleId,primaryLocale", "apps")["data"])))
 
 
 def analyses(app):
@@ -123,8 +141,13 @@ def ventes():
             open(os.path.join(OUT, nom), "wb").write(gzip.decompress(corps) if code == 200 else corps)
 
 
-app = tout("/v1/apps?filter[bundleId]=com.padelup.clapet", "app")["data"][0]["id"]
-for nom, partie in (("prix", lambda: prix(app)), ("analyses", lambda: analyses(app)), ("ventes", ventes)):
+def foldly():
+    return tout("/v1/apps?filter[bundleId]=com.padelup.clapet", "app")["data"][0]["id"]
+
+
+PARTIES = {"prix": lambda: ecrire("prix.json", prix(foldly())), "analyses": lambda: analyses(foldly()), "ventes": ventes, "fiches": fiches}
+for nom in (os.environ.get("PARTIES") or "prix analyses ventes").split():
+    partie = PARTIES[nom]
     try:
         partie()
     except Exception as e:  # une partie en panne n'empêche pas les autres ; le message reste hors du journal

@@ -1,4 +1,4 @@
-# TIKTOK : les prix et les chiffres de Foldly, lus dans App Store Connect pour les vidéos. Lecture seule.
+# TIKTOK : les prix, les chiffres et les fiches, lus dans App Store Connect pour les vidéos. Lecture seule.
 #
 # Le dépôt est public : rien ne s'affiche dans le journal, et le résultat est chiffré (tiktok/outils/chiffres.crt).
 name: TikTok - chiffres
@@ -28,6 +28,7 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
           VENDOR: ${{ secrets.ASC_VENDOR }}
+          PARTIES: fiches
           OUT: ${{ runner.temp }}/chiffres
         run: |
           python3 -m pip install --quiet pyjwt cryptography
