@@ -206,6 +206,23 @@ def send():
         ok(f"ENVOYÉ ({n} élément(s))", call("PATCH", f"/v1/reviewSubmissions/{sub['id']}", {"data": {"type": "reviewSubmissions", "id": sub["id"], "attributes": {"submitted": True}}}))
 
 
-{"test": test, "event": event, "aso": aso, "send": send}[sys.argv[1]]()
+def auto():
+    """La version en attente sort toute seule dès l'accord d'Apple."""
+    for v in call("GET", f"/v1/apps/{APP}/appStoreVersions?limit=2").get("data", []):
+        if v["attributes"]["appStoreState"] != "READY_FOR_SALE":
+            d = ok("sortie automatique " + v["attributes"]["versionString"], call("PATCH", f"/v1/appStoreVersions/{v['id']}", {"data": {
+                "type": "appStoreVersions", "id": v["id"], "attributes": {"releaseType": "AFTER_APPROVAL"}}}))
+            print("état   " + str(d and (d["attributes"].get("appStoreState"), d["attributes"].get("releaseType"))))
+
+
+def start():
+    """Démarre le test de captures une fois approuvé par Apple."""
+    for x in call("GET", f"/v1/apps/{APP}/appStoreVersionExperimentsV2?limit=50").get("data", []):
+        print("test   " + x["attributes"]["name"] + " " + x["attributes"]["state"])
+        if x["attributes"]["state"] in ("ACCEPTED", "APPROVED"):
+            ok("test démarré", call("PATCH", f"/v2/appStoreVersionExperiments/{x['id']}", {"data": {"type": "appStoreVersionExperiments", "id": x["id"], "attributes": {"started": True}}}))
+
+
+{"test": test, "event": event, "aso": aso, "send": send, "auto": auto, "start": start}[sys.argv[1]]()
 print("échecs :", failed or "aucun")
 sys.exit(1 if failed else 0)
