@@ -61,5 +61,14 @@ same(ct.plate, "AB-123-CD", "contrôle : plaque")
 same(ct.vin, "VF15RABCD12345678", "contrôle : numéro de série")
 same(ct.major || ct.critical, false, "contrôle : pas de défaillance grave")
 
-print(failures == 0 ? "OK : lecture des 4 images" : "ÉCHEC : \(failures) erreurs de lecture")
+// L'argent : un RIB, puis une conversation qui propose un autre compte
+let rib = PaymentReader.read(try lines("rib"))
+same(rib.accounts, [Account(start: "FR76", end: "0189")], "RIB : compte")
+same(rib.holder.map(Reader.fold), "m. paul modele", "RIB : titulaire")
+same(rib.asks.count, 0, "RIB : rien d'inhabituel")
+let chat = PaymentReader.read(try lines("message"))
+same(chat.accounts, [Account(start: "LT12", end: "1000")], "message : compte")
+same(Set(chat.asks.map(\.ask)), [.newAccount, .fees], "message : demandes")
+
+print(failures == 0 ? "OK : lecture des 6 images" : "ÉCHEC : \(failures) erreurs de lecture")
 exit(failures == 0 ? 0 : 1)

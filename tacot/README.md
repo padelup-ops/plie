@@ -16,9 +16,25 @@ SwiftUI, iOS 17, iPhone et iPhone Duo (fermé, ouvert, plié en route), françai
 | `Tacot/Law.swift`, `LegalTexts.swift` | Règles de droit affichées et pages légales. Sources et dates : `docs/juridique.md` |
 | `Tacot/Road.swift`, `Brush.swift`, `IntroView.swift` | Le décor : une route dessinée par du code, pour la présentation, l'accueil et l'attente. `tools/apercu` l'écrit en SVG, sans iPhone |
 | `Tacot/HomeView.swift`, `Desk.swift` | La liste et la fiche : une page à la fois, ou de chaque côté du pli sur l'iPhone Duo ouvert |
+| `Tacot/Payment.swift`, `PaymentCard.swift` | Avant de payer : IBAN, titulaire, compte qui change, moyens de paiement risqués. Gratuit |
+| `Tacot/Follow.swift` | La même annonce dans le temps, et la même voiture sous deux annonces |
+| `Tacot/Archive.swift`, `Dossier.swift`, `DossierPDF.swift` | Sauvegarde relisible par toutes les versions, dossier PDF sans nom ni plaque |
 | `Tests/` | Essais du cœur (aussi sous Linux) et lecture de vraies images (Mac) |
 | `tools/` | Données, icône, images d'essai, site, App Store Connect |
 | `site/` | Assistance et pages légales, écrites par `tools/site/main.swift`. Pas publié |
+
+## Ce que les avis reprochent aux autres applis
+
+Lus sur l'App Store français et sur Trustpilot en décembre 2026.
+
+| Reproche | Réponse de Tacot |
+| --- | --- |
+| Limite de recherches par jour, compte obligatoire | Ni limite, ni compte |
+| Historique effacé par une mise à jour | Relecture de toutes les anciennes versions, fichier abîmé mis de côté, sauvegarde en un fichier |
+| Anciennes plaques et voitures étrangères non gérées | Ancien format lu sur les documents, papiers d'importation demandés |
+| Rapport payé mais vide, crédits qui expirent | Achat unique, et une voiture entière gratuite pour juger avant |
+| Rapport « propre », accident découvert après | « Ce que Tacot ne peut pas voir » est écrit dans chaque dossier |
+| Note d'IA à 0/100 sans explication | Pas de note : une phrase de l'annonce citée pour chaque remarque |
 
 ## Idées de mouvement
 
@@ -27,7 +43,7 @@ open-swiftui-animations (Amos Gyamfi). Aucun code ni image n'en est repris, il n
 
 ## Prix
 
-Gratuit : vérifier autant d'annonces qu'on veut, le message au vendeur, la recherche du garage, et une voiture analysée en entier.
+Gratuit : vérifier autant d'annonces qu'on veut, contrôler un RIB, suivre un prix, le message au vendeur, la recherche du garage, le dossier PDF, et une voiture analysée en entier.
 La protection contre les arnaques n'est jamais payante. Le Pass, 2,99 € une seule fois, ouvre l'analyse complète de toutes les voitures et la comparaison.
 
 ## Avant la mise en vente

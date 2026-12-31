@@ -19,7 +19,7 @@ struct PassView: View {
                     }
                     Card {
                         Text("Toujours gratuit").font(.headline).foregroundStyle(Theme.ink)
-                        Text("Vérifier autant d'annonces que vous voulez, le message au vendeur, la recherche du garage, et une voiture analysée en entier.").font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
+                        Text("Vérifier autant d'annonces que vous voulez, contrôler un RIB avant de payer, suivre le prix, le message au vendeur, la recherche du garage, le dossier PDF, et une voiture analysée en entier.").font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
                     }
                     if !pass.owned {
                         Button { Task { await pass.buy() } } label: {

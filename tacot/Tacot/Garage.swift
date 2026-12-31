@@ -34,12 +34,10 @@ final class Garage {
             ads = Launch.screen == "vide" ? [] : Samples.listings()
         } else if FileManager.default.fileExists(atPath: file.path) {
             guard let stored = try? Data(contentsOf: file) else { return }
-            if let list = try? JSONDecoder().decode([Listing].self, from: stored) {
-                ads += list
-            } else {
-                // Un fichier abîmé est mis de côté, jamais écrasé.
-                try? FileManager.default.moveItem(at: file, to: folder.appendingPathComponent("annonces-\(Int(Date().timeIntervalSince1970)).json"))
-            }
+            let read = Archive.ads(from: stored)
+            ads += read?.ads ?? []
+            // Un fichier abîmé, même en partie, est mis de côté : jamais écrasé.
+            if read.map({ $0.lost > 0 }) ?? true { try? FileManager.default.copyItem(at: file, to: folder.appendingPathComponent("annonces-\(Int(Date().timeIntervalSince1970)).json")) }
         }
         loaded = true
     }
@@ -103,9 +101,43 @@ final class Garage {
         update(id) { $0 = new }
     }
 
-    private func read(_ images: [Data], into old: Listing?) async throws -> Listing {
+    /// Reprend une annonce déjà suivie avec sa capture du jour : ce qui a changé est noté.
+    func refresh(_ id: UUID, images: [Data]) async throws {
+        guard let old = ad(id) else { return }
+        var new = try Follow.refresh(old, with: Reader.read(try await lines(images)))
+        new.images += images.compactMap(keep)
+        update(id) { $0 = new }
+    }
+
+    private func lines(_ images: [Data]) async throws -> [String] {
         let lines = try await Task.detached(priority: .userInitiated) { try images.flatMap { try TextReading.lines(in: $0) } }.value
         guard lines.joined().count > 12 else { throw TextReading.Failure.unreadable }
+        return lines
+    }
+
+    // MARK: Sauvegarder
+
+    /// Vrai s'il y a autre chose que des exemples à sauvegarder.
+    var canBackUp: Bool { ads.contains { !$0.sample } }
+
+    func backup() throws -> Data {
+        var images: [String: Data] = [:]
+        for name in ads.filter({ !$0.sample }).flatMap(\.images) { images[name] = try? Data(contentsOf: imageURL(name)) }
+        return try Archive.pack(ads, images: images)
+    }
+
+    /// Remet les annonces d'une sauvegarde. Celles qui sont déjà là ne sont pas touchées.
+    func restore(_ data: Data) throws -> (added: Int, known: Int, lost: Int) {
+        let read = try Archive.unpack(data)
+        let fresh = read.ads.filter { ad($0.id) == nil }
+        for ad in fresh { for name in ad.images { if let image = read.images[name] { try image.write(to: imageURL(name), options: [.atomic, .completeFileProtection]) } } }
+        ads = (ads + fresh).sorted { $0.added > $1.added }
+        save()
+        return (fresh.count, read.ads.count - fresh.count, read.lost)
+    }
+
+    private func read(_ images: [Data], into old: Listing?) async throws -> Listing {
+        let lines = try await lines(images)
         var ad = Reader.read((old?.text.components(separatedBy: "\n") ?? []) + lines)
         if let old { ad.keep(from: old) }
         ad.images = (old?.images ?? []) + images.compactMap(keep)
@@ -127,26 +159,5 @@ final class Garage {
         guard freeCar == nil else { return }
         freeCar = id
         UserDefaults.standard.set(id.uuidString, forKey: "freeCar")
-    }
-}
-
-extension Listing {
-    /// Reprend d'une version précédente tout ce que l'utilisateur a fait lui-même.
-    mutating func keep(from old: Listing) {
-        id = old.id
-        added = old.added
-        fixedYear = old.fixedYear
-        fixedKm = old.fixedKm
-        fixedPrice = old.fixedPrice
-        fixedFuel = old.fixedFuel
-        fixedGearbox = old.fixedGearbox
-        comparables = old.comparables
-        proofs = old.proofs
-        visit = old.visit
-        sample = old.sample
-        make = make ?? old.make
-        model = model ?? old.model
-        if sellerKind == .inconnu { sellerKind = old.sellerKind }
-        siren = siren ?? old.siren
     }
 }

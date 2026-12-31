@@ -53,6 +53,7 @@ struct HomeView: View {
         }
         .overlay { if reading { ReadingOverlay() } }
         .onAppear(perform: openForCapture)
+        .onChange(of: desk.incoming, initial: true) { _, files in if !files.isEmpty { receive(files) } }
         .onChange(of: across, initial: true) { _, now in
             // Deux pages : celle de droite montre tout de suite une voiture.
             if now == .regular, desk.page == nil, let ad = garage.ads.first { desk.page = .car(ad.id) }
@@ -202,6 +203,23 @@ struct HomeView: View {
         if groups.count == 1, let last { desk.show(.car(last)) }
     }
 
+    /// Des captures partagées depuis Photos ou une autre appli.
+    private func receive(_ files: [URL]) {
+        desk.incoming = []
+        sheet = nil
+        let images = files.compactMap { file -> Data? in
+            let open = file.startAccessingSecurityScopedResource()
+            defer { if open { file.stopAccessingSecurityScopedResource() } }
+            let data = try? Data(contentsOf: file)
+            // iOS dépose une copie dans la boîte de réception de l'appli : elle ne sert plus.
+            if file.pathComponents.contains("Inbox") { try? FileManager.default.removeItem(at: file) }
+            return data
+        }
+        guard !images.isEmpty else { problem = "Cette image n'a pas pu être ouverte."; return }
+        waiting += images
+        if waiting.count == 1 { let all = waiting; Task { await read([all]) } } else { askGrouping = true }
+    }
+
     private func openForCapture() {
         guard let screen = Launch.screen, !opened else { return }
         opened = true
@@ -210,6 +228,12 @@ struct HomeView: View {
         case "comparer": Task { try? await Task.sleep(for: .seconds(1)); desk.show(.compare) }
         case "pass": sheet = .pass
         case "reglages": sheet = .settings
+        case "paiement":
+            if let id = ids.first { garage.update(id) { $0.payment = Samples.payment }; desk.show(.car(id)) }
+        case "suivi":
+            if let id = ids.dropFirst().first { garage.update(id) { $0 = Samples.watched($0) }; desk.show(.car(id)) }
+        case "dossier":
+            if let ad = garage.ads.first { try? DossierPDF.data(Dossier.blocks(garage.report(ad), full: true), title: ad.carName).write(to: URL.documentsDirectory.appendingPathComponent("dossier.pdf")) }
         case "annonce", "annonce-bas", "fiabilite", "preuves", "visite": if let id = ids.first { desk.show(.car(id)) }
         case "annonce-ok", "fiabilite-ok": if let id = ids.last { desk.show(.car(id)) }
         default: break

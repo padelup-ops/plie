@@ -24,6 +24,20 @@ enum Samples {
         }
     }
 
+    /// Des messages inventés, avec deux RIB différents. Les IBAN sont des exemples publics, sans compte derrière.
+    static let payment: PaymentFacts = {
+        var p = PaymentReader.read(["Titulaire du compte : M. PAUL MODELE", "IBAN FR76 3000 6000 0112 3456 7890 189"])
+        p.add(PaymentReader.read(["Mon compte est bloqué, prenez cet autre RIB", "IBAN LT12 1000 0111 0100 1000"]))
+        return p
+    }()
+
+    /// La même annonce, reprise 34 jours plus tard et 700 € moins cher.
+    static func watched(_ ad: Listing, today: Date = Date()) -> Listing {
+        var old = ad
+        old.added = today.addingTimeInterval(-34 * 86_400)
+        return (try? Follow.refresh(old, with: Reader.read(["Peugeot 208 1.2 PureTech 82 ch", "8 790 €", "71 300 km"], today: today), today: today)) ?? ad
+    }
+
     /// Un contrôle technique inventé, qui affiche plus de kilomètres que l'annonce du Captur.
     static let inspection = ["PROCÈS-VERBAL DE CONTRÔLE TECHNIQUE", "Date du contrôle : 14/02/2026", "Immatriculation : AB-123-CD", "Kilométrage relevé : 131 450 km",
                              "Défaillances majeures : néant", "Défaillances critiques : néant"]

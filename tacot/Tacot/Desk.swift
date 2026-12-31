@@ -21,6 +21,9 @@ final class Desk {
     /// Les verdicts déjà vus : leur panneau ne tombe qu'une fois.
     var stamped: Set<UUID> = []
 
+    /// Les images reçues d'une autre appli (Partager, puis Tacot), en attente de lecture.
+    var incoming: [URL] = []
+
     func show(_ page: Page) {
         self.page = page
         deeper = []

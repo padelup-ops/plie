@@ -1,4 +1,3 @@
-import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -22,6 +21,8 @@ struct ProofsTab: View {
             }
             SectionTitle("Vérifier le garage")
             CompanyCard(ad: ad)
+            SectionTitle("Avant de payer").id("paiement")
+            PaymentCard(report: report)
             SectionTitle("Preuves reçues : \(report.received) sur \(report.proofs.count)")
             if !open {
                 Card {
@@ -41,9 +42,6 @@ struct ProofCard: View {
     let item: ProofItem
     let open: Bool
     @Environment(Garage.self) private var garage
-    @State private var picked: [PhotosPickerItem] = []
-    @State private var busy = false
-    @State private var problem = false
 
     var body: some View {
         let record = ad.proofs[item.id]
@@ -66,27 +64,12 @@ struct ProofCard: View {
             Text(item.look).font(.footnote).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
             if let facts = record?.facts { FactsView(facts: facts) }
             if open, item.readable {
-                PhotosPicker(selection: $picked, maxSelectionCount: 5, matching: .images) { Label(record?.facts == nil ? "Lire la photo du document" : "Lire une autre photo", systemImage: "doc.text.viewfinder") }.buttonStyle(SoftButton())
+                DocumentButtons(photo: record?.facts == nil ? "Lire la photo" : "Autre photo") { lines in
+                    let facts = DocumentReader.read(lines)
+                    garage.update(ad.id) { $0.proofs[item.id] = ProofRecord(state: .received, facts: facts) }
+                }
             }
-            if busy { ProgressView("Lecture…") }
-            if problem { Text("Aucun texte lisible. Demandez une photo plus nette.").font(.footnote).foregroundStyle(Theme.red) }
         }
-        .onChange(of: picked) { _, items in
-            guard !items.isEmpty else { return }
-            picked = []
-            Task { await read(items) }
-        }
-    }
-
-    private func read(_ items: [PhotosPickerItem]) async {
-        busy = true
-        problem = false
-        defer { busy = false }
-        let images = await Images.load(items)
-        let lines = await Task.detached { images.flatMap { (try? TextReading.lines(in: $0)) ?? [] } }.value
-        guard lines.joined().count > 12 else { problem = true; return }
-        let facts = DocumentReader.read(lines)
-        garage.update(ad.id) { $0.proofs[item.id] = ProofRecord(state: .received, facts: facts) }
     }
 
     private func set(_ state: ProofState) { garage.update(ad.id) { $0.proofs[item.id] = ProofRecord(state: state, facts: $0.proofs[item.id]?.facts) } }

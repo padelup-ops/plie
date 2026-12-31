@@ -37,6 +37,10 @@ struct CarView: View {
                     switch Launch.screen {
                     case "fiabilite", "fiabilite-ok": desk.tabs[id] = .reliability
                     case "preuves": desk.tabs[id] = .proofs
+                    case "paiement":
+                        desk.tabs[id] = .proofs
+                        Task { try? await Task.sleep(for: .seconds(1)); reader.scrollTo("paiement", anchor: .top) }
+                    case "suivi": Task { try? await Task.sleep(for: .seconds(1)); reader.scrollTo("suivi", anchor: .center) }
                     case "visite": desk.tabs[id] = .visit
                     case "annonce-bas": Task { try? await Task.sleep(for: .seconds(1)); reader.scrollTo("bas", anchor: .bottom) }
                     default: break
@@ -48,6 +52,9 @@ struct CarView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
+                        ShareLink(item: DossierFile(name: "Tacot, \(ad.carName)", blocks: Dossier.blocks(report, full: garage.isOpen(ad))), preview: SharePreview("Dossier : \(ad.carName)")) {
+                            Label("Partager le dossier (PDF)", systemImage: "square.and.arrow.up")
+                        }
                         Button("Corriger les informations", systemImage: "pencil") { editing = true }
                         Button("Supprimer l'annonce", systemImage: "trash", role: .destructive) { deleting = true }
                     } label: { Label("Actions", systemImage: "ellipsis.circle") }
@@ -102,6 +109,7 @@ struct AdTab: View {
     @Environment(Garage.self) private var garage
     @State private var picked: [PhotosPickerItem] = []
     @State private var pricePick: [PhotosPickerItem] = []
+    @State private var again: [PhotosPickerItem] = []
     @State private var typed = ""
     @State private var busy = false
     @State private var problem: String?
@@ -141,13 +149,21 @@ struct AdTab: View {
                 PhotosPicker(selection: $pricePick, maxSelectionCount: 4, matching: .images) { Label("Lire une capture de résultats", systemImage: "photo") }.buttonStyle(SoftButton())
                 if !ad.comparables.isEmpty { Button("Effacer les prix relevés", role: .destructive) { garage.update(ad.id) { $0.comparables = [] } }.font(.footnote).frame(minHeight: 32) }
             }
+            SectionTitle("Suivre l'annonce").id("suivi")
+            Card {
+                Text(ad.history.isEmpty ? "Reprenez une capture dans quelques jours. Tacot vous dira si le prix ou le kilométrage a changé." : "Ce que l'annonce affichait :")
+                    .font(.subheadline).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
+                ForEach(Array(ad.history.enumerated()), id: \.offset) { _, s in Row(s.day.text, [s.price.map(Say.euros), s.km.map(Say.km)].compactMap { $0 }.joined(separator: " · ")) }
+                PhotosPicker(selection: $again, maxSelectionCount: 4, matching: .images) { Label("Refaire le point", systemImage: "arrow.triangle.2.circlepath") }.buttonStyle(SoftButton())
+            }
             SectionTitle("L'annonce")
             Card {
                 Text(ad.text).font(.footnote).foregroundStyle(Theme.soft).textSelection(.enabled)
-                PhotosPicker(selection: $picked, maxSelectionCount: 4, matching: .images) { Label("Ajouter une capture de cette annonce", systemImage: "photo.badge.plus") }.buttonStyle(SoftButton())
+                PhotosPicker(selection: $picked, maxSelectionCount: 4, matching: .images) { Label("Ajouter une page de cette annonce", systemImage: "photo.badge.plus") }.buttonStyle(SoftButton())
             }
         }
         .onChange(of: picked) { _, items in run(items) { try await garage.extend(ad.id, images: $0) }; picked = [] }
+        .onChange(of: again) { _, items in run(items) { try await garage.refresh(ad.id, images: $0) }; again = [] }
         .onChange(of: pricePick) { _, items in
             run(items) { images in
                 let found = try await Task.detached { try images.flatMap { PriceReader.read(try TextReading.lines(in: $0)) } }.value
@@ -157,7 +173,7 @@ struct AdTab: View {
             pricePick = []
         }
         .overlay { if busy { ProgressView().controlSize(.large).padding(24).background(Theme.card, in: RoundedRectangle(cornerRadius: 16)) } }
-        .alert("Rien trouvé", isPresented: .init(get: { problem != nil }, set: { if !$0 { problem = nil } })) { Button("D'accord", role: .cancel) {} } message: { Text(problem ?? "") }
+        .alert("Capture non ajoutée", isPresented: .init(get: { problem != nil }, set: { if !$0 { problem = nil } })) { Button("D'accord", role: .cancel) {} } message: { Text(problem ?? "") }
     }
 
     private func run(_ items: [PhotosPickerItem], _ work: @escaping ([Data]) async throws -> Void) {
@@ -165,7 +181,9 @@ struct AdTab: View {
         Task {
             busy = true
             defer { busy = false }
-            do { try await work(await Images.load(items)) } catch { problem = "Tacot n'a rien pu lire sur cette image. Essayez une capture plus nette." }
+            do { try await work(await Images.load(items)) } catch Follow.Failure.otherCar(let name) {
+                problem = "Cette capture montre une autre voiture (\(name)). Ajoutez-la depuis la liste."
+            } catch { problem = "Tacot n'a rien pu lire sur cette image. Essayez une capture plus nette." }
         }
     }
 }

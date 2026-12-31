@@ -63,7 +63,8 @@ enum Rules {
     static func report(_ ad: Listing, others: [Listing] = [], knowledge: Knowledge, today: Date = Date()) -> Report {
         let faults = knowledge.faults(ad), rows = knowledge.reliability(ad)
         let proofs = Proofs.needed(ad, faults: faults, today: today)
-        var found = contradictions(ad) + money(ad) + seller(ad, others) + car(ad, faults) + papers(ad, today) + documents(ad, today)
+        var found = contradictions(ad) + money(ad) + seller(ad, others) + car(ad, faults) + papers(ad, today) + documents(ad, today) + payment(ad)
+            + Follow.findings(ad, today: Day(today)) + Follow.twins(ad, others)
         let missing = proofs.filter { ad.proofs[$0.id]?.state == .refused }
         if !missing.isEmpty {
             found.append(Finding(id: "refus", level: missing.count > 1 ? .alert : .caution,
@@ -237,10 +238,57 @@ enum Rules {
         if ad.sellerKind == .pro, let w = ad.warranties.map(\.value).min() {
             out.append(Finding(id: "garantie", level: .info, title: "Garantie du garage : \(w) mois", detail: Law.warranty, link: Law.warrantyLink, linkName: Law.official))
         }
+        if let quote = ad.quote(.imported) {
+            out.append(Finding(id: "import", level: .caution, title: "Voiture importée", detail: Law.imported, action: "Demandez les contrôles techniques et les factures du pays d'origine.", quotes: [quote], link: Law.importedLink, linkName: Law.official))
+        }
         if let quote = ad.quote(.invoices) {
             out.append(Finding(id: "factures", level: .good, title: "Un entretien suivi est annoncé", detail: "C'est un bon point, s'il est prouvé.", action: "Demandez les photos des factures.", quotes: [quote]))
         }
         return out
+    }
+
+    // MARK: Avant de payer
+
+    static func payment(_ ad: Listing) -> [Finding] {
+        guard let p = ad.payment else { return [] }
+        var out: [Finding] = []
+        if p.accounts.count > 1 {
+            out.append(Finding(id: "paie-change", level: .alert, title: "Le compte à payer a changé", detail: "Vous avez reçu " + Say.list(p.accounts.map(\.text)) + ".",
+                               action: "Ne payez pas. Appelez le vendeur au numéro que vous avez trouvé vous-même, pas à celui du message."))
+        }
+        if p.broken {
+            out.append(Finding(id: "paie-cle", level: .caution, title: "Cet IBAN ne passe pas le contrôle", detail: "Sa clé de contrôle ne correspond pas. Il est mal recopié, ou la photo a été mal lue.",
+                               action: "Reprenez une photo nette du RIB. Si le résultat est le même, demandez un nouveau document."))
+        }
+        if let away = p.accounts.first(where: { $0.country != "FR" && $0.country != "MC" }) {
+            out.append(Finding(id: "paie-pays", level: .caution, title: "Le compte n'est pas en France", detail: "Pays du compte : \(PaymentReader.countries[away.country] ?? away.country). C'est permis, et parfois normal. Mais un virement parti à l'étranger est plus difficile à récupérer.",
+                               action: "Demandez pourquoi, et payez seulement avec les papiers et les clés en main."))
+        }
+        if let holder = p.holder, let seller = ad.seller, PaymentReader.sameName(holder, seller) == false {
+            out.append(Finding(id: "paie-nom", level: .caution, title: "Le compte porte un autre nom que le vendeur", detail: "Annonce : \(seller). Compte : \(holder). Le nom d'un compte de réseau social peut différer, mais il faut une explication.",
+                               action: "Le nom du compte doit être celui de la carte grise, ou celui de l'entreprise vérifiée."))
+        }
+        for hit in p.asks {
+            let (level, title, detail, action) = words(hit.ask)
+            out.append(Finding(id: "paie-" + hit.ask.rawValue, level: level, title: title, detail: detail, action: action, quotes: [hit.quote]))
+        }
+        if !p.accounts.isEmpty, out.isEmpty {
+            out.append(Finding(id: "paie-ok", level: .info, title: "L'IBAN est bien formé", detail: "Cela ne dit pas à qui il appartient. " + Law.payee,
+                               action: "Tapez le nom exact du vendeur. Si votre banque signale une différence, ne validez pas.", link: Law.payeeLink, linkName: "Lire l'explication de l'Institut national de la consommation"))
+        }
+        return out
+    }
+
+    private static func words(_ ask: MoneyAsk) -> (Level, String, String, String) {
+        switch ask {
+        case .coupon: return (.alert, "Paiement par coupon ou carte prépayée", "Le code d'un coupon s'utilise tout de suite, sans nom et sans retour possible.", "Refusez. Une voiture ne se paie pas ainsi.")
+        case .cash: return (.alert, "Paiement par mandat ou transfert d'espèces", "L'argent se retire en quelques minutes, et ne se rappelle presque jamais.", "Refusez ce moyen de paiement.")
+        case .crypto: return (.alert, "Paiement en cryptomonnaie", "Un envoi ne s'annule pas, et aucune banque ne peut le rappeler.", "Refusez ce moyen de paiement.")
+        case .friends: return (.caution, "Paiement « entre proches »", "Ce type d'envoi est fait pour la famille et les amis : l'achat n'est pas protégé.", "Refusez, et payez au moment de prendre la voiture.")
+        case .newAccount: return (.alert, "On vous annonce un autre compte", "Un changement de compte en cours de route est un piège courant.", "Ne payez pas avant d'avoir appelé le vendeur à un numéro trouvé par vous-même.")
+        case .fees: return (.caution, "Des frais sont demandés", "Dans les fausses ventes, des frais de livraison ou de dossier arrivent avant la voiture.", "Ne payez aucun frais avant d'avoir vu la voiture et ses papiers.")
+        case .link: return (.caution, "On vous envoie un lien pour payer", "Un faux lien de paiement copie une vraie page pour prendre vos codes.", "N'ouvrez pas ce lien. Passez par l'appli ou le site que vous connaissez.")
+        }
     }
 
     // MARK: Les documents reçus

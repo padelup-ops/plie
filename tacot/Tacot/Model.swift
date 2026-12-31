@@ -41,7 +41,7 @@ struct Mention<Value: Codable & Equatable>: Codable, Equatable {
 
 /// Ce que l'annonce dit sans chiffre : une tournure repérée, avec sa phrase.
 enum Clue: String, Codable, CaseIterable {
-    case installments, onlyMessages, urgency, inspection, noInspection, asIs, paperwork, export, invoices, engineReplaced
+    case installments, onlyMessages, urgency, inspection, noInspection, asIs, paperwork, export, invoices, engineReplaced, imported
 }
 
 struct ClueHit: Codable, Equatable {
@@ -88,6 +88,10 @@ struct Listing: Codable, Identifiable, Equatable {
     /// Prix demandés pour des voitures comparables, relevés par l'utilisateur.
     var comparables: [Int] = []
     var proofs: [String: ProofRecord] = [:]
+    /// Ce qui a été lu sur un RIB ou dans des messages qui parlent d'argent.
+    var payment: PaymentFacts?
+    /// Ce que l'annonce affichait à chaque capture, de la plus ancienne à la plus récente. Vide tant qu'elle n'a pas été reprise.
+    var history: [Snapshot] = []
     var visit: [String: VisitAnswer] = [:]
     /// Les captures d'écran gardées avec l'annonce (noms de fichiers).
     var images: [String] = []

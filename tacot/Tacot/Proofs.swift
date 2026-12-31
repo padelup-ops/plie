@@ -25,6 +25,11 @@ enum Proofs {
         }
         out.append(ProofItem(id: "histovec", title: "Le rapport HistoVec", ask: "le lien du rapport HistoVec (gratuit, sur histovec.interieur.gouv.fr)",
                              why: "Ce rapport de l'État vient des fichiers d'immatriculation. Seul le propriétaire peut le créer.", look: Law.histovec))
+        if ad.hasClue(.imported) {
+            out.append(ProofItem(id: "import", title: "Les papiers d'importation", ask: "la carte grise française ou, à défaut, le quitus fiscal, et les contrôles techniques du pays d'origine",
+                                 why: "Une voiture importée a une première vie que les fichiers français ne racontent pas toujours.",
+                                 look: "Le kilométrage du dernier contrôle étranger doit être inférieur à celui de l'annonce."))
+        }
         if old {
             out.append(ProofItem(id: "ct", title: "Le contrôle technique complet", ask: "la photo de toutes les pages du dernier contrôle technique",
                                  why: "Il donne le kilométrage à une date sûre et la liste des défauts.",

@@ -34,6 +34,13 @@ targets:
         # Tournant sur l'iPhone Duo seulement : un iPhone classique reste droit (AppDelegate).
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         ITSAppUsesNonExemptEncryption: false
+        # Depuis Photos : Partager, puis Tacot. iOS remet une copie de l'image à l'appli.
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Image
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.image]
+        LSSupportsOpeningDocumentsInPlace: false
         LSApplicationCategoryType: public.app-category.utilities
     settings:
       base:

@@ -1,6 +1,6 @@
 import Foundation
 
-// Essais du cœur de Tacot, sans écran : swiftc Tacot/{Model,Catalog,Reader,Documents,Reliability,Rules,Law,Proofs,Compare,Company,Samples}.swift Tests/main.swift
+// Essais du cœur de Tacot, sans écran : swiftc Tacot/{Model,Catalog,Reader,Documents,Reliability,Rules,Law,Proofs,Compare,Company,Samples,Payment,Follow,Archive,Dossier}.swift Tests/main.swift
 // Dernière ligne : « OK : n essais » ou « ÉCHEC ». Toutes les annonces sont inventées.
 
 var count = 0, failures = 0
@@ -238,8 +238,93 @@ same(CompanySearch.url("garage & cie")?.absoluteString.contains("%26"), true, "a
 let saved = try JSONDecoder().decode([Listing].self, from: JSONEncoder().encode([proved] + samples))
 same(saved.first, proved, "une annonce se relit à l'identique")
 
+// MARK: Avant de payer
+let rib = PaymentReader.read(["RELEVÉ D'IDENTITÉ BANCAIRE", "Titulaire du compte : M. JEAN MARTIN", "IBAN FR76 3000 6000 0112 3456 7890 189", "BIC AGRIFRPP"])
+same(rib.accounts, [Account(start: "FR76", end: "0189")], "un RIB français")
+same(rib.holder, "M. JEAN MARTIN", "le titulaire")
+check(!rib.broken && rib.asks.isEmpty, "un RIB normal ne déclenche rien")
+same(PaymentReader.read(["IBAN : FR76 3OOO 6OOO O112 3456 789O 189"]).accounts.count, 1, "des O lus pour des 0")
+same(PaymentReader.read(["FR76 3000 6000 0112", "3456 7890 189"]).accounts.count, 1, "un IBAN sur deux lignes")
+same(PaymentReader.read(["voici mon iban DE89370400440532013000 merci"]).accounts.first?.country, "DE", "un IBAN allemand au milieu d'un message")
+same(PaymentReader.read(["LT12 1000 0111 0100 1000"]).accounts.first?.country, "LT", "un IBAN lituanien")
+check(PaymentReader.read(["IBAN FR76 3000 6000 0112 3456 7890 188"]).broken, "une clé fausse se voit")
+check(PaymentReader.read(["Fiat 500X de 2015, 98 000 km, 130 ch", "Le prix est de 12 500 €", "au 06 12 34 56 78"]).isEmpty, "une annonce n'est pas un RIB")
+same(PaymentReader.read(["Titulaire", "SARL DUPONT AUTO", "IBAN"]).holder, "SARL DUPONT AUTO", "le titulaire sur la ligne suivante")
+same(PaymentReader.sameName("M. JEAN MARTIN", "Martin Automobiles"), true, "un nom en commun")
+same(PaymentReader.sameName("KOFFI PAUL", "AUTO EXEMPLE 75"), false, "deux noms différents")
+same(PaymentReader.sameName("KOFFI PAUL", "Garage Auto"), nil, "un nom de vendeur trop vague ne se compare pas")
+for (line, ask) in [("Vous pouvez payer par PCS ou Transcash", MoneyAsk.coupon), ("envoyez par Western Union", .cash), ("je prends le bitcoin", .crypto), ("PayPal entre proches svp", .friends),
+                    ("Voici le RIB de ma femme", .newAccount), ("mon compte est bloqué, prenez cet autre RIB", .newAccount), ("il faut payer les frais de livraison", .fees), ("cliquez sur ce lien pour recevoir", .link)] {
+    check(PaymentReader.read([line]).asks.contains { $0.ask == ask }, "message « \(line) »")
+}
+check(PaymentReader.read(["Bonjour, la voiture est disponible demain à 14 h", "Je vous attends avec la carte grise et les deux clés"]).isEmpty, "un message normal ne déclenche rien")
+var paying = read("AUTO EXEMPLE 75 · Il y a 2 j", "Renault Captur 2018", "5 200 €", "82 000 km")
+paying.payment = rib
+check(report(paying).finding("paie-nom") != nil && report(paying).finding("paie-ok") == nil, "le compte n'est pas au nom du vendeur")
+paying.payment?.holder = nil
+check(report(paying).finding("paie-ok") != nil, "un IBAN bien formé renvoie à la vérification de la banque")
+paying.payment?.add(PaymentReader.read(["IBAN DE89 3704 0044 0532 0130 00"]))
+check(report(paying).finding("paie-change")?.level == .alert && report(paying).finding("paie-pays") != nil, "le compte a changé, et il est à l'étranger")
+check(!String(data: try JSONEncoder().encode(paying), encoding: .utf8)!.contains("30006000"), "l'IBAN entier n'est jamais gardé")
+
+// MARK: L'annonce suivie dans le temps
+let later = Calendar(identifier: .gregorian).date(byAdding: .day, value: 40, to: today)!
+var watched = read("Peugeot 208 1.2 PureTech 82 ch", "9 490 €", "Mise en circulation 03/2018", "71 300 km", "Essence", "Acompte 300 €")
+watched.added = today
+watched.fixedPrice = 9_400
+watched.proofs["ct"] = ProofRecord(state: .received)
+let cheaper = try Follow.refresh(watched, with: read("Peugeot 208", "8 900 €", "71 300 km"), today: later)
+same(cheaper.price, 8_900, "le nouveau prix remplace la correction")
+same(cheaper.year, 2018, "l'année non recapturée est gardée")
+check(cheaper.id == watched.id && cheaper.proofs["ct"] != nil && !cheaper.deposits.isEmpty, "le travail déjà fait est gardé")
+same(cheaper.history.map(\.price), [9_490, 8_900], "les deux prix sont notés")
+let followed = report(cheaper)
+check(followed.finding("suivi-prix")?.title.contains("baissé") == true && followed.finding("suivi-duree") != nil && followed.finding("suivi-km") == nil, "prix en baisse, en ligne depuis plus d'un mois")
+let rolled = try Follow.refresh(cheaper, with: read("Peugeot 208", "8 900 €", "58 000 km"), today: later)
+check(report(rolled).finding("suivi-km")?.level == .alert, "le kilométrage de l'annonce a baissé")
+do { _ = try Follow.refresh(watched, with: read("Renault Clio 2018", "7 000 €")); check(false, "une autre voiture est refusée") } catch { check(true, "") }
+check(samples.allSatisfy { report($0, samples).findings.allSatisfy { !$0.id.hasPrefix("suivi") && $0.id != "jumelle" } }, "une annonce jamais reprise n'a pas de suivi")
+let copy = read("Peugeot 208 2018", "8 200 €", "71 300 km")
+check(report(copy, [watched]).finding("jumelle") != nil && report(copy, [samples[0]]).finding("jumelle") == nil, "la même voiture sous deux annonces")
+
+// MARK: Importée, ancienne plaque
+let abroad = read("Volkswagen Golf 2017", "Véhicule importé d'Allemagne", "12 500 €", "98 000 km")
+check(report(abroad).finding("import") != nil && report(abroad).proofs.contains { $0.id == "import" }, "une voiture importée")
+for line in ["Peu importe l'heure", "Point important : pneus neufs", "Jantes d'origine"] { check(!read("Renault Clio", line).hasClue(.imported), "« \(line) » n'est pas une importation") }
+same(Reader.plate(Reader.fold("Immatriculation : 1234 AB 75")), "1234 AB 75", "l'ancien format de plaque")
+same(Reader.plate(Reader.fold("Plaque 456 CDE 2A")), "456 CDE 2A", "l'ancien format, en Corse")
+same(Reader.plate(Reader.fold("Moteur 130 ch 75")), nil, "une puissance n'est pas une plaque")
+same(Reader.plate(Reader.fold("Immatriculation AB-123-CD")), "AB-123-CD", "le format actuel")
+
+// MARK: Ne rien perdre
+let old = "[{\"id\":\"\(UUID().uuidString)\",\"text\":\"vieille version\",\"make\":\"Renault\"},{\"n'importe\":1}]".data(using: .utf8)!
+let reread = Archive.ads(from: old)
+check(reread?.ads.first?.make == "Renault" && reread?.ads.count == 1 && reread?.lost == 1, "une ancienne version se relit, une ligne abîmée n'emporte pas le reste")
+check(Archive.ads(from: Data("abc".utf8)) == nil, "un fichier illisible est reconnu")
+let photo = "\(UUID().uuidString).img"
+var kept = cheaper
+kept.images = [photo, "../../annonces.json"]
+kept.payment = rib
+let packed = try Archive.pack([kept] + samples, images: [photo: Data([1, 2, 3]), "../../annonces.json": Data([9])], now: today)
+let back = try Archive.unpack(packed)
+check(back.ads.count == 1 && back.lost == 0 && back.images[photo] == Data([1, 2, 3]), "la sauvegarde se relit, sans les exemples")
+check(back.images.count == 1 && back.ads[0].images == [photo], "un nom de fichier piégé est refusé")
+var expected = kept
+expected.images = [photo]
+same(back.ads.first, expected, "l'annonce sauvegardée revient à l'identique")
+check((try? Archive.unpack(Data("{\"app\":\"Autre\"}".utf8))) == nil, "un autre fichier est refusé")
+
+// MARK: Le dossier
+paying.plate = "AB-123-CD"
+paying.payment?.holder = "KOFFI PAUL"
+let pages = Dossier.blocks(report(paying), full: true, today: today).map(\.text).joined(separator: "\n")
+check(!["EXEMPLE 75", "KOFFI", "AB-123-CD", "FR76", "DE89"].contains(where: pages.contains), "ni vendeur, ni plaque, ni compte dans le dossier")
+check(pages.contains(Dossier.blind) && pages.contains("ni une expertise"), "le dossier dit ses limites")
+check(!Dossier.blocks(captur, full: false, today: today).contains { $0.text == "Fiabilité du modèle" }, "sans analyse ouverte, pas de fiabilité dans le dossier")
+
 // MARK: Le ton : jamais d'accusation, jamais de texte provisoire
-for r in samples.map({ report($0, samples) }) + [checked] {
+let everyAsk = { () -> Listing in var ad = paying; ad.payment?.asks = MoneyAsk.allCases.map { MoneyHit(ask: $0, quote: "phrase") }; ad.payment?.broken = true; return ad }()
+for r in samples.map({ report($0, samples) }) + [checked, followed, report(rolled), report(copy, [watched]), report(abroad), report(everyAsk)] {
     for f in r.findings {
         let all = Reader.fold([f.title, f.detail, f.action ?? ""].joined(separator: " "))
         check(!Reader.has("arnaqueu|escroc|voleu|malhonnete|trafique|n'existe pas|todo", all), "mot interdit dans « \(f.title) »")

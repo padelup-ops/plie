@@ -26,7 +26,7 @@ Tout ce qu'il faut saisir sur App Store Connect. `python3 tacot/store/verifier.p
 | --- | --- |
 | Sous-titre | `Vérifiez avant de payer` |
 | Texte promotionnel | Une annonce de voiture vous tente ? Faites une capture d'écran : Tacot vous dit ce qui cloche et quoi demander au vendeur, avant de verser un euro. |
-| Mots-clés | `voiture,occasion,arnaque,vendeur,fiabilité,panne,comparer,kilométrage,acompte,garage,achat,véhicule` |
+| Mots-clés | `voiture,occasion,arnaque,vendeur,fiabilité,panne,comparer,kilométrage,acompte,garage,RIB,véhicule` |
 
 Description :
 
@@ -42,11 +42,23 @@ Acompte demandé avant la visite, prix trop bas, garage sans numéro SIRET : cha
 LE MESSAGE AU VENDEUR
 Il est prêt : contrôle technique, factures, carte grise, démarrage à froid en vidéo. Il ne reste qu'à l'envoyer.
 
+AVANT LE VIREMENT, GRATUIT
+Ajoutez le RIB ou les messages du vendeur. Tacot contrôle l'IBAN, compare le nom, et voit si le compte a changé en cours de route.
+
+LE PRIX DANS LE TEMPS
+Reprenez une capture plus tard : Tacot note la baisse, la hausse, ou un kilométrage qui a changé.
+
 LA FIABILITÉ, AVEC SES SOURCES
 Les points faibles de plus de 140 modèles, tirés de plus de 22 millions de contrôles techniques britanniques, et les pannes connues de moteurs et de boîtes. Quand Tacot ne sait pas, il le dit.
 
 LES DOCUMENTS
-Photographiez le contrôle technique ou une facture : Tacot compare les kilométrages, les dates et la plaque à l'annonce.
+Photo ou PDF du contrôle technique, du rapport HistoVec ou d'une facture : Tacot compare les kilométrages, les dates et la plaque à l'annonce. Les anciennes plaques sont lues aussi.
+
+UN DOSSIER À PARTAGER
+Un PDF clair pour un proche ou un garagiste, sans le nom du vendeur ni la plaque.
+
+RIEN À PERDRE
+Pas de compte à créer, pas de limite par jour. Une sauvegarde en un fichier, à ranger où vous voulez.
 
 LA VISITE
 Une liste de contrôle adaptée au modèle, à cocher devant la voiture.
@@ -58,7 +70,7 @@ PENSÉ POUR L'IPHONE DUO
 Fermé, une page à la fois. Ouvert, la liste d'un côté et la voiture de l'autre, ou vos voitures côte à côte.
 
 GRATUIT, ET UN SEUL ACHAT SI VOUS VOULEZ TOUT
-Vérifier vos annonces est gratuit et sans limite, avec le message au vendeur, la recherche du garage et une voiture analysée en entier. Le Pass, un achat unique sans abonnement, ouvre l'analyse complète de toutes vos voitures et la comparaison.
+Vérifier vos annonces est gratuit et sans limite, avec le contrôle du RIB, le suivi du prix, le message au vendeur, la recherche du garage, le dossier PDF et une voiture analysée en entier. Le Pass, un achat unique sans abonnement, ouvre l'analyse complète de toutes vos voitures et la comparaison.
 
 Pas de compte, pas de publicité. Vos captures sont lues sur votre iPhone. Elles ne nous sont jamais envoyées.
 

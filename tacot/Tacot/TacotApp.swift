@@ -37,6 +37,7 @@ struct TacotApp: App {
             .environment(desk)
             .tint(Theme.blue)
             .task { pass.start() }
+            .onOpenURL { if $0.isFileURL { desk.incoming.append($0) } }
             .onChange(of: phase) { _, now in if now == .active { garage.load() } }
         }
     }

@@ -1,7 +1,7 @@
 import Foundation
 
 // Écrit les pages du site à partir des textes de l'appli (Tacot/LegalTexts.swift), pour qu'ils ne divergent jamais.
-// Usage, depuis le dossier tacot : swiftc -o /tmp/site Tacot/LegalTexts.swift tools/site/main.swift && /tmp/site site
+// Usage, depuis le dossier tacot : swiftc -o /tmp/site Tacot/LegalTexts.swift Tacot/Law.swift tools/site/main.swift && /tmp/site site
 
 let folder = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "site")
 let names: [LegalPage: String] = [.privacy: "confidentialite", .terms: "conditions", .notice: "mentions", .sources: "sources", .help: "aide"]

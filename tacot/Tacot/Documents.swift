@@ -78,9 +78,7 @@ enum DocumentReader {
             if !Reader.has("km", f), let m = Reader.matches("(?:kilometrage|compteur)[^\\d\\n]{0,20}" + Reader.amount, f).first, let n = Reader.number(m[1]), n >= 500 {
                 note(&out, Reading(day: here.first, km: n))
             }
-            if out.plate == nil, let m = Reader.matches("(?<![a-z0-9])([a-hj-np-tv-z]{2})[- ]?(\\d{3})[- ]?([a-hj-np-tv-z]{2})(?![a-z0-9])", f).first {
-                out.plate = "\(m[1])-\(m[2])-\(m[3])".uppercased()
-            }
+            if out.plate == nil { out.plate = Reader.plate(f) }
             if out.vin == nil, let m = Reader.matches("(?<![a-z0-9])([a-hj-npr-z0-9]{17})(?![a-z0-9])", f).first, m[1].contains(where: \.isLetter), m[1].contains(where: \.isASCIIDigit) {
                 out.vin = m[1].uppercased()
             }

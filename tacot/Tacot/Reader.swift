@@ -132,9 +132,7 @@ enum Reader {
                 ad.clues.append(ClueHit(clue: clue, quote: line))
             }
             if ad.siren == nil, let m = matches("(?:siret|siren|rcs)[^\\d]{0,20}(\\d{3} ?\\d{3} ?\\d{3})", f).first { ad.siren = m[1].filter(\.isASCIIDigit) }
-            if ad.plate == nil, let m = matches("(?<![a-z0-9])([a-hj-np-tv-z]{2})[- ]?(\\d{3})[- ]?([a-hj-np-tv-z]{2})(?![a-z0-9])", f).first {
-                ad.plate = "\(m[1])-\(m[2])-\(m[3])".uppercased()
-            }
+            if ad.plate == nil { ad.plate = plate(f) }
         }
         // Sans « année : », une année isolée compte seulement si l'annonce n'en donne qu'une.
         if ad.years.isEmpty, Set(loneYears.map(\.value)).count == 1 { ad.years = [loneYears[0]] }
@@ -145,6 +143,15 @@ enum Reader {
         ad.seller = seller(shown, folded)
         ad.sellerKind = sellerKind(whole, ad)
         return ad
+    }
+
+    /// Une plaque française : AB-123-CD, ou l'ancien format « 1234 AB 75 » s'il suit le mot « immatriculation » ou « plaque ».
+    static func plate(_ f: String) -> String? {
+        if let m = matches("(?<![a-z0-9])([a-hj-np-tv-z]{2})[- ]?(\\d{3})[- ]?([a-hj-np-tv-z]{2})(?![a-z0-9])", f).first { return "\(m[1])-\(m[2])-\(m[3])".uppercased() }
+        if has("immat|plaque", f), let m = matches("(?<![a-z0-9])(\\d{1,4})[- ]?([a-hj-np-tv-z]{2,3})[- ]?(0[1-9]|[1-8]\\d|9[0-5]|2[ab]|97[1-6])(?![a-z0-9])", f).first {
+            return "\(m[1]) \(m[2]) \(m[3])".uppercased()
+        }
+        return nil
     }
 
     private static func add<V>(_ list: inout [Mention<V>], _ value: V, _ quote: String) {
@@ -160,6 +167,7 @@ enum Reader {
         (.asIs, "vendue? en l'?etat|dans l'etat|pour pieces|non roulant|moteur (?:hs|casse|a refaire)|boite (?:hs|a refaire)|sans garantie"),
         (.paperwork, "sans carte grise|carte grise (?:etrangere|en cours|perdue|bloquee)|certificat de vente seul|plaques? (?:ww|w garage)|procedure ve[ir]|veh?icule gage"),
         (.export, "vendue? (?:a l'|pour l')?export|marchand (?:ou|et) export|export uniquement"),
+        (.imported, "(?<![a-z])(?<!peu |qu'|n')import(?:ee?s?|ation)?(?![a-z])|quitus|certificat de conformite|(?:provenance|origine|vient) (?:d'|de |du |des )?(?:allemagne|allemande|belgique|belge|espagne|italie|luxembourg|pays[- ]bas|hollande|suisse|pologne)"),
         (.invoices, "factures?|carnet (?:d'entretien|a jour|complet)|entretien (?:a jour|suivi|complet|regulier|constructeur)|historique (?:complet|limpide|clair)"),
         (.engineReplaced, "(?:moteur|boite|distribution|embrayage|courroie|chaine)[^\\n]{0,24}(?:neuf|neuve|refaite?|changee?|remplacee?|fait(?:e)?)\\b"),
     ]

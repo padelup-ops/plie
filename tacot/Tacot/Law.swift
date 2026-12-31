@@ -18,5 +18,9 @@ enum Law {
     static let depositPrivate = "Entre particuliers, rien ne vous protège si « arrhes » ou « acompte » n'est pas écrit noir sur blanc."
     static let depositLink = site + "vosdroits/F31187"
     static let asIs = "Une voiture qui ne roule pas ne peut pas être vendue à un particulier. Et chez un professionnel, « en l'état » ne supprime pas la garantie légale."
+    static let payee = "Depuis le 9 octobre 2025, votre banque compare le nom que vous tapez à celui du compte, à chaque virement en euros."
+    static let payeeLink = "https://www.inc-conso.fr/content/virements-bancaires-du-nouveau-le-9-octobre"
+    static let imported = "HistoVec vient des fichiers français : ce qui s'est passé à l'étranger peut y manquer. Pour une voiture venue d'un pays de l'Union européenne et pas encore immatriculée en France, la carte grise demande un quitus fiscal."
+    static let importedLink = site + "vosdroits/F1050"
     static let histovec = "Il montre les propriétaires, un gage, une opposition ou un vol, et les kilométrages des contrôles techniques. « Aucun sinistre » ne veut pas dire « jamais accidentée »."
 }

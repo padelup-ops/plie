@@ -182,6 +182,21 @@ Ce document informe ; il ne remplace pas l'avis d'un avocat, surtout pour les se
 
 ---
 
+## 8 bis. Virement : nom et IBAN comparés par la banque
+
+**Réponse courte.** Depuis le **9 octobre 2025**, la banque compare le nom saisi et l'IBAN avant chaque virement SEPA, classique ou instantané, dans la zone euro. Le client voit le résultat et peut corriger, confirmer ou annuler. Un IBAN bien formé ne dit donc rien du titulaire : c'est la banque qui le dit.
+
+- Un compte étranger n'est pas interdit. L'appli le signale comme un fait, jamais comme une faute.
+- L'appli ne garde que 4 + 4 caractères de l'IBAN (minimisation).
+
+**Source** : Institut national de la consommation, lu le 31 décembre 2026 : https://www.inc-conso.fr/content/virements-bancaires-du-nouveau-le-9-octobre (règlement (UE) 2024/886)
+
+## 8 ter. Voiture importée
+
+**Réponse courte.** Pour immatriculer en France une voiture d'occasion venue d'un pays de l'Union européenne, il faut un **quitus fiscal**, sauf mention de dispense. HistoVec repose sur les fichiers français : l'appli dit que l'historique étranger « peut manquer », sans l'affirmer.
+
+**Source** : F1050, vérifié le 6 février 2026 : https://www.service-public.gouv.fr/particuliers/vosdroits/F1050
+
 # PARTIE B — Ce que l'éditeur doit faire
 
 ## 9. RGPD : traitement sur l'appareil
