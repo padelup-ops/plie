@@ -51,23 +51,23 @@ enum SisypheArt {
     // MARK: Toute la scène
 
     /// `hint` : une ligne d'explication, en bas de la feuille.
-    static func draw(_ context: GraphicsContext, size: CGSize, game: SisypheGame, hint: String? = nil) {
+    static func draw(_ context: GraphicsContext, size: CGSize, picture: SisypheGame.Picture, hint: String? = nil) {
         // Pas encore de place à l'écran : rien à dessiner.
         guard size.width > 1, size.height > 1 else { return }
         let layout = Layout(size: size)
-        let e = game.engine
+        let e = picture.engine
         drawPage(context, layout)
         var ctx = context
-        if game.shake > 0 {
-            ctx.translateBy(x: 0, y: CGFloat(game.shake * sin(e.time * 70)) * layout.h * 0.01)
+        if picture.shake > 0 {
+            ctx.translateBy(x: 0, y: CGFloat(picture.shake * sin(e.time * 70)) * layout.h * 0.01)
         }
         let pose = heroPose(layout, e)
         drawShadows(ctx, layout, e, pose)
-        drawPuffs(ctx, layout, game, sweat: false)
+        drawPuffs(ctx, layout, picture.puffs, sweat: false)
         drawRock(ctx, layout, e)
         drawFigure(ctx, pose)
         drawStars(ctx, layout, e, pose)
-        drawPuffs(ctx, layout, game, sweat: true)
+        drawPuffs(ctx, layout, picture.puffs, sweat: true)
         if let hint {
             let text = Text(verbatim: hint)
                 .font(.system(size: min(19, layout.h * 0.046), weight: .semibold, design: .rounded))
@@ -75,8 +75,8 @@ enum SisypheArt {
             fitted(context, text, at: CGPoint(x: layout.w / 2, y: layout.h * 0.87), maxWidth: layout.w * 0.8)
         }
         // Il est arrivé au bout : la feuille redevient blanche, et tout recommence.
-        if game.fade > 0 {
-            context.fill(Path(CGRect(x: -30, y: -30, width: layout.w + 60, height: layout.h + 60)), with: .color(page.opacity(game.fade)))
+        if picture.fade > 0 {
+            context.fill(Path(CGRect(x: -30, y: -30, width: layout.w + 60, height: layout.h + 60)), with: .color(page.opacity(picture.fade)))
         }
     }
 
@@ -405,8 +405,8 @@ enum SisypheArt {
         }
     }
 
-    private static func drawPuffs(_ ctx: GraphicsContext, _ l: Layout, _ game: SisypheGame, sweat drops: Bool) {
-        for p in game.puffs where p.sweat == drops {
+    private static func drawPuffs(_ ctx: GraphicsContext, _ l: Layout, _ puffs: [SisypheGame.Puff], sweat drops: Bool) {
+        for p in puffs where p.sweat == drops {
             let k = CGFloat(min(1, p.age / max(0.01, p.life)))
             let r = CGFloat(p.size) * l.h * (drops ? 1 : 1 + k)
             let center = CGPoint(x: l.x(p.x), y: l.ground - CGFloat(p.y) * l.h - (drops ? 0 : r * 0.6))

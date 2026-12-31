@@ -109,8 +109,10 @@ struct SisypheHill: View {
     }
 
     private func scene(_ hint: String?) -> some View {
-        Canvas { context, size in
-            SisypheArt.draw(context, size: size, game: game, hint: hint)
+        // L'image du moment, copiée ici : c'est parce qu'elle change que SwiftUI redessine la feuille.
+        let picture = game.picture
+        return Canvas { context, size in
+            SisypheArt.draw(context, size: size, picture: picture, hint: hint)
         }
     }
 }

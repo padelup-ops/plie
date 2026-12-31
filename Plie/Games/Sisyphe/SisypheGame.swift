@@ -67,6 +67,18 @@ final class SisypheGame {
     /// Vrai si l'écran doit dessiner lui-même la feuille qui se relève (pas de vraie charnière).
     var drawsFold: Bool { !hasHinge || simulatedHinge }
 
+    /// L'image du moment : tout ce que lit le dessin, copié.
+    /// SwiftUI ne redessine la feuille que s'il voit une valeur changer. Quand le dessin lisait
+    /// le jeu « en direct », rien ne changeait à ses yeux et l'écran restait figé.
+    struct Picture {
+        let engine: SisypheEngine
+        let puffs: [Puff]
+        let shake: Double
+        let fade: Double
+    }
+
+    var picture: Picture { Picture(engine: engine, puffs: puffs, shake: shake, fade: fade) }
+
     // MARK: Mise en page
 
     func configure(size: CGSize, leading: CGFloat, trailing: CGFloat) {
