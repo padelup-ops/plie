@@ -2,32 +2,32 @@
  "locales": {
   "en-US": {
    "name": "Foldly: Fold Counter",
-   "subtitle": "Keep your folds under control",
-   "keywords": "fold,hinge,counter,foldable,folding,widget,limit,habit,screen time,tracker,stats,phone addiction",
+   "subtitle": "Hinge tracker & daily limit",
+   "keywords": "crease,foldable,folding,habit,widget,screen time,durability,health,stats,detox,streak,certificate",
    "promo": "How many times a day do you open your phone? Set a daily limit, climb the free leaderboards and keep an eye on your folds.",
    "description": "Every time you unfold your phone, you glance at it. Foldly counts your folds so you can see the habit and keep it under control.\n\nMade for iPhone Duo, Foldly reads the hinge itself.\n\n• Folds today, this week and since day one\n• Your own daily limit, with a color ring\n• Outer screen, widgets, Lock Screen and Apple Watch\n• Today hour by hour, weekly and monthly recaps\n• Free public leaderboards and a monthly contest\n\nFoldly is free. Foldly+ unlocks your full history, trends and more with one purchase, no subscription. No ads, no account: your numbers stay on your iPhone.",
    "whatsNew": "Bug fixes and improvements."
   },
   "en-GB": {
    "name": "Foldly: Fold Counter",
-   "subtitle": "Keep your folds under control",
-   "keywords": "fold,hinge,counter,foldable,folding,widget,limit,habit,screen time,tracker,stats,phone addiction",
+   "subtitle": "Hinge tracker & daily limit",
+   "keywords": "crease,foldable,folding,habit,widget,screen time,durability,health,stats,detox,streak,certificate",
    "promo": "How many times a day do you open your phone? Set a daily limit, climb the free leaderboards and keep an eye on your folds.",
    "description": "Every time you unfold your phone, you glance at it. Foldly counts your folds so you can see the habit and keep it under control.\n\nMade for iPhone Duo, Foldly reads the hinge itself.\n\n• Folds today, this week and since day one\n• Your own daily limit, with a color ring\n• Outer screen, widgets, Lock Screen and Apple Watch\n• Today hour by hour, weekly and monthly recaps\n• Free public leaderboards and a monthly contest\n\nFoldly is free. Foldly+ unlocks your full history, trends and more with one purchase, no subscription. No ads, no account: your numbers stay on your iPhone.",
    "whatsNew": "Bug fixes and improvements."
   },
   "en-AU": {
    "name": "Foldly: Fold Counter",
-   "subtitle": "Keep your folds under control",
-   "keywords": "iphone duo,fold counter,flip,hinge,habit tracker,digital detox,screen time,widgets,focus,wellbeing",
+   "subtitle": "Hinge tracker & daily limit",
+   "keywords": "crease,foldable,folding,habit,widget,screen time,durability,health,stats,detox,streak,certificate",
    "promo": "How many times a day do you open your phone? Set a daily limit, climb the free leaderboards and keep an eye on your folds.",
    "description": "Every time you unfold your phone, you glance at it. Foldly counts your folds so you can see the habit and keep it under control.\n\nMade for iPhone Duo, Foldly reads the hinge itself.\n\n• Folds today, this week and since day one\n• Your own daily limit, with a color ring\n• Outer screen, widgets, Lock Screen and Apple Watch\n• Today hour by hour, weekly and monthly recaps\n• Free public leaderboards and a monthly contest\n\nFoldly is free. Foldly+ unlocks your full history, trends and more with one purchase, no subscription. No ads, no account: your numbers stay on your iPhone.",
    "whatsNew": "Bug fixes and improvements."
   },
   "en-CA": {
    "name": "Foldly: Fold Counter",
-   "subtitle": "Keep your folds under control",
-   "keywords": "iphone duo,unfold,hinge counter,phone habit,detox,limit,streak,leaderboard,apple watch,widget",
+   "subtitle": "Hinge tracker & daily limit",
+   "keywords": "crease,foldable,folding,habit,widget,screen time,durability,health,stats,detox,streak,certificate",
    "promo": "How many times a day do you open your phone? Set a daily limit, climb the free leaderboards and keep an eye on your folds.",
    "description": "Every time you unfold your phone, you glance at it. Foldly counts your folds so you can see the habit and keep it under control.\n\nMade for iPhone Duo, Foldly reads the hinge itself.\n\n• Folds today, this week and since day one\n• Your own daily limit, with a color ring\n• Outer screen, widgets, Lock Screen and Apple Watch\n• Today hour by hour, weekly and monthly recaps\n• Free public leaderboards and a monthly contest\n\nFoldly is free. Foldly+ unlocks your full history, trends and more with one purchase, no subscription. No ads, no account: your numbers stay on your iPhone.",
    "whatsNew": "Bug fixes and improvements."
@@ -35,7 +35,7 @@
   "fr-FR": {
    "name": "Foldly : compteur de plis",
    "subtitle": "Garde tes plis sous contrôle",
-   "keywords": "pli,charnière,compteur,pliable,pliant,widget,limite,habitude,temps d'écran,suivi,statistiques",
+   "keywords": "charnière,pliage,pliable,pliant,widget,limite,habitude,temps d'écran,usure,suivi,santé,téléphone",
    "promo": "Combien de fois par jour ouvres-tu ton téléphone ? Fixe une limite, grimpe dans les classements gratuits et garde un œil sur tes plis.",
    "description": "Chaque fois que tu déplies ton téléphone, tu y jettes un œil. Foldly compte tes plis pour que tu voies cette habitude et que tu la gardes sous contrôle.\n\nConçu pour l'iPhone Duo, Foldly lit lui-même la charnière.\n\n• Tes plis du jour, de la semaine et depuis le début\n• Ta propre limite par jour, avec un anneau de couleur\n• Écran extérieur, widgets, écran verrouillé et Apple Watch\n• Aujourd'hui heure par heure, bilans de la semaine et du mois\n• Classements publics gratuits et concours du mois\n\nFoldly est gratuit. Foldly+ débloque tout l'historique, les tendances et plus encore en un seul achat, sans abonnement. Sans pub, sans compte : tes chiffres restent sur ton iPhone.",
    "whatsNew": "Corrections et améliorations."
@@ -51,7 +51,7 @@
   "es-ES": {
    "name": "Foldly: contador de pliegues",
    "subtitle": "Controla cada vez que lo abres",
-   "keywords": "pliegue,bisagra,contador,plegable,widget,límite,hábito,tiempo de pantalla,estadísticas,adicción",
+   "keywords": "bisagra,plegable,plegar,widget,límite,hábito,tiempo de pantalla,estadísticas,desgaste,móvil",
    "promo": "¿Cuántas veces al día abres el móvil? Fija un límite diario, sube en las clasificaciones gratuitas y vigila tus pliegues.",
    "description": "Cada vez que despliegas el móvil, le echas un vistazo. Foldly cuenta tus pliegues para que veas ese hábito y lo mantengas bajo control.\n\nDiseñado para el iPhone Duo, Foldly lee la bisagra por sí mismo.\n\n• Pliegues de hoy, de la semana y desde el primer día\n• Tu propio límite diario, con un anillo de color\n• Pantalla exterior, widgets, pantalla bloqueada y Apple Watch\n• Hoy hora a hora, resúmenes semanales y mensuales\n• Clasificaciones públicas gratuitas y un concurso cada mes\n\nFoldly es gratis. Foldly+ desbloquea todo el historial, las tendencias y más con una sola compra, sin suscripción. Sin anuncios ni cuenta: tus datos se quedan en tu iPhone.",
    "whatsNew": "Correcciones y mejoras."

@@ -1,6 +1,7 @@
 """Prépare, en brouillon, le test de captures et l'événement App Store de Foldly.
 
   asc_growth.py test    variante « citation de BGR » sur la première capture (store/ab), 50 % des visiteurs
+  asc_growth.py aso     mots-clés, sous-titre anglais et citation en tête de description, sur la version modifiable (nom inchangé)
   asc_growth.py event   le concours du mois (images dans store/event)
 
 Rien n'est envoyé en vérification : l'envoi se fait à part, après accord. Relançable : ce qui existe déjà est gardé.
@@ -159,6 +160,32 @@ def event():
     print("état   " + str(a))
 
 
-{"test": test, "event": event}[sys.argv[1]]()
+def aso():
+    sys.path.insert(0, HERE)
+    from listing import KEYWORDS, PROMO, SUBTITLE
+    kw = {**KEYWORDS, **{x: KEYWORDS["en-US"] for x in ("en-GB", "en-AU", "en-CA")}}
+    sub = {x: SUBTITLE["en-US"] for x in ("en-US", "en-GB", "en-AU", "en-CA")}
+    ver = next(iter(call("GET", f"/v1/apps/{APP}/appStoreVersions?filter[appStoreState]=PREPARE_FOR_SUBMISSION&limit=1").get("data", [])), None)
+    info = next((x for x in call("GET", f"/v1/apps/{APP}/appInfos").get("data", []) if x["attributes"].get("state") == "PREPARE_FOR_SUBMISSION"), None)
+    if not ver or not info:
+        failed.append("pas de version modifiable")
+        return
+    print("version " + ver["attributes"]["versionString"])
+    for x in call("GET", f"/v1/appStoreVersions/{ver['id']}/appStoreVersionLocalizations?limit=50").get("data", []):
+        loc, cur = x["attributes"]["locale"], x["attributes"]
+        if loc not in kw:
+            continue
+        attrs = {"keywords": kw[loc]}
+        q = PROMO.get(loc)
+        if q and q not in (cur.get("description") or "") and len(q) + 2 + len(cur["description"]) <= 4000:
+            attrs["description"] = q + "\n\n" + cur["description"]
+        ok(f"{loc} : {', '.join(attrs)}", call("PATCH", f"/v1/appStoreVersionLocalizations/{x['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": x["id"], "attributes": attrs}}))
+    for x in call("GET", f"/v1/appInfos/{info['id']}/appInfoLocalizations?limit=50").get("data", []):
+        loc = x["attributes"]["locale"]
+        if loc in sub:
+            ok(f"{loc} : sous-titre", call("PATCH", f"/v1/appInfoLocalizations/{x['id']}", {"data": {"type": "appInfoLocalizations", "id": x["id"], "attributes": {"subtitle": sub[loc]}}}))
+
+
+{"test": test, "event": event, "aso": aso}[sys.argv[1]]()
 print("échecs :", failed or "aucun")
 sys.exit(1 if failed else 0)
