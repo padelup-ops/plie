@@ -23,6 +23,13 @@ L'App Store ne permet pas de réserver une app au seul iPhone Duo.
 | `tools` | `apercu` (images SVG de la scène, sans iPhone), `sons.py` (fabrique les sons), `icon.py` (l'icône), et les outils de la fiche App Store. |
 | `store` | La fiche App Store : textes, captures, réglages de sortie. |
 
+Les affiches de la fiche (`store/<langue>/*.png` pour l'iPhone, `store/<langue>/duo/*.png` pour l'iPhone Duo) sont
+fabriquées par `tools/affiches.py` à partir des captures du flux : une phrase, et la vraie capture du jeu, à plat ou
+posée sur un iPhone Duo plié.
+
+    git fetch origin ci-sisyfold-shots && git worktree add /tmp/shots FETCH_HEAD
+    python3 sisyfold/tools/affiches.py /tmp/shots
+
 Le projet Xcode est généré par XcodeGen : `xcodegen generate` dans ce dossier.
 
 ## Les flux
