@@ -1,0 +1,2943 @@
+[
+ {
+  "id": "puretech-12",
+  "nom": "1.2 PureTech (EB2)",
+  "type": "moteur",
+  "gravite": "elevee",
+  "resume": "La courroie de distribution, qui baigne dans l'huile, peut s'user trop tôt et abîmer le moteur ; une surconsommation d'huile est aussi possible.",
+  "probleme": "La courroie peut se désagréger : ses débris bouchent le circuit d'huile et peuvent réduire l'assistance au freinage. Une consommation d'huile excessive, qui peut aller jusqu'au remplacement du moteur, est aussi documentée sur les versions turbo produites d'avril 2014 à février 2023.",
+  "a_demander": [
+   "Les trois dernières factures d'entretien, faites à temps : elles sont exigées pour la prise en charge.",
+   "La facture de remplacement de la courroie si l'échéance est passée : 10 ans ou 175 000 km pour une voiture produite jusqu'en mars 2017, 6 ans ou 100 000 km si elle a été produite à partir d'avril 2017.",
+   "La date de début de la garantie constructeur et la confirmation, par un concessionnaire de la marque, que tous les rappels ont été faits."
+  ],
+  "a_verifier_sur_place": [
+   "Au démarrage, vérifier que le témoin de pression d'huile et le voyant moteur s'éteignent.",
+   "Contrôler le niveau d'huile à la jauge, moteur froid et voiture à plat.",
+   "Pendant l'essai, vérifier que la pédale de frein ne durcit pas et que le moteur ne manque pas de puissance."
+  ],
+  "prise_en_charge": "Garantie étendue Stellantis, généralisée en mai 2025 : 100 % des coûts jusqu'à 10 ans ou 180 000 km, au premier des deux termes, comptés depuis le début de la garantie constructeur. Elle couvre l'usure prématurée de la courroie et la surconsommation d'huile de tous les 1.0 et 1.2 PureTech à courroie, sans distinction de date de production. Conditions : entretien fait à temps (tolérance de 3 mois ou 3 000 km) par n'importe quel professionnel, trois dernières factures d'entretien, diagnostic et réparation dans le réseau de la marque. Le remplacement de la courroie à son échéance normale reste à la charge du propriétaire.",
+  "applications": [
+   {
+    "marque": "Peugeot",
+    "modeles": [
+     "208",
+     "2008",
+     "308"
+    ],
+    "annees": [
+     2013,
+     2022
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 puretech",
+     "puretech 82",
+     "puretech 100",
+     "puretech 110",
+     "puretech 130",
+     "1.2 vti",
+     "1.2 thp",
+     "1.2 e-thp"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Peugeot",
+    "modeles": [
+     "3008"
+    ],
+    "annees": [
+     2015,
+     2022
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 puretech",
+     "puretech 82",
+     "puretech 100",
+     "puretech 110",
+     "puretech 130",
+     "1.2 vti",
+     "1.2 thp",
+     "1.2 e-thp"
+    ],
+    "note": "En 2017, un 3008 essence automatique (EAT6) est soit un 1.2 PureTech 130, concerné par cette fiche, soit un 1.6 THP 165. Le 1.2 Hybrid 136 de 2023-2024 a une chaîne et n'est pas concerné."
+   },
+   {
+    "marque": "Peugeot",
+    "modeles": [
+     "5008"
+    ],
+    "annees": [
+     2015,
+     2022
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 puretech",
+     "puretech 82",
+     "puretech 100",
+     "puretech 110",
+     "puretech 130",
+     "1.2 vti",
+     "1.2 thp",
+     "1.2 e-thp"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Peugeot",
+    "modeles": [
+     "Partner"
+    ],
+    "annees": [
+     2016,
+     2022
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 puretech",
+     "puretech 82",
+     "puretech 100",
+     "puretech 110",
+     "puretech 130",
+     "1.2 vti",
+     "1.2 thp",
+     "1.2 e-thp"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Peugeot",
+    "modeles": [
+     "Rifter"
+    ],
+    "annees": [
+     2018,
+     2022
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 puretech",
+     "puretech 82",
+     "puretech 100",
+     "puretech 110",
+     "puretech 130",
+     "1.2 vti",
+     "1.2 thp",
+     "1.2 e-thp"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Citroën",
+    "modeles": [
+     "C3"
+    ],
+    "annees": [
+     2013,
+     2022
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 puretech",
+     "puretech 82",
+     "puretech 100",
+     "puretech 110",
+     "puretech 130",
+     "1.2 vti",
+     "1.2 thp",
+     "1.2 e-thp"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Citroën",
+    "modeles": [
+     "C4"
+    ],
+    "annees": [
+     2014,
+     2022
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 puretech",
+     "puretech 82",
+     "puretech 100",
+     "puretech 110",
+     "puretech 130",
+     "1.2 vti",
+     "1.2 thp",
+     "1.2 e-thp"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Citroën",
+    "modeles": [
+     "C4 Cactus"
+    ],
+    "annees": [
+     2014,
+     2020
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 puretech",
+     "puretech 82",
+     "puretech 100",
+     "puretech 110",
+     "puretech 130",
+     "1.2 vti",
+     "1.2 thp",
+     "1.2 e-thp"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Citroën",
+    "modeles": [
+     "C3 Picasso"
+    ],
+    "annees": [
+     2015,
+     2017
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 puretech",
+     "puretech 82",
+     "puretech 100",
+     "puretech 110",
+     "puretech 130",
+     "1.2 vti",
+     "1.2 thp",
+     "1.2 e-thp"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Citroën",
+    "modeles": [
+     "C4 Picasso"
+    ],
+    "annees": [
+     2015,
+     2021
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 puretech",
+     "puretech 82",
+     "puretech 100",
+     "puretech 110",
+     "puretech 130",
+     "1.2 vti",
+     "1.2 thp",
+     "1.2 e-thp"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Citroën",
+    "modeles": [
+     "C3 Aircross"
+    ],
+    "annees": [
+     2017,
+     2022
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 puretech",
+     "puretech 82",
+     "puretech 100",
+     "puretech 110",
+     "puretech 130",
+     "1.2 vti",
+     "1.2 thp",
+     "1.2 e-thp"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Citroën",
+    "modeles": [
+     "C5 Aircross"
+    ],
+    "annees": [
+     2018,
+     2022
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 puretech",
+     "puretech 82",
+     "puretech 100",
+     "puretech 110",
+     "puretech 130",
+     "1.2 vti",
+     "1.2 thp",
+     "1.2 e-thp"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Citroën",
+    "modeles": [
+     "Berlingo"
+    ],
+    "annees": [
+     2016,
+     2022
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 puretech",
+     "puretech 82",
+     "puretech 100",
+     "puretech 110",
+     "puretech 130",
+     "1.2 vti",
+     "1.2 thp",
+     "1.2 e-thp"
+    ],
+    "note": null
+   },
+   {
+    "marque": "DS",
+    "modeles": [
+     "DS 3"
+    ],
+    "annees": [
+     2014,
+     2022
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 puretech",
+     "puretech 82",
+     "puretech 100",
+     "puretech 110",
+     "puretech 130",
+     "1.2 vti",
+     "1.2 thp",
+     "1.2 e-thp"
+    ],
+    "note": "DS 3 et DS 3 Crossback."
+   },
+   {
+    "marque": "DS",
+    "modeles": [
+     "DS 4"
+    ],
+    "annees": [
+     2014,
+     2022
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 puretech",
+     "puretech 82",
+     "puretech 100",
+     "puretech 110",
+     "puretech 130",
+     "1.2 vti",
+     "1.2 thp",
+     "1.2 e-thp"
+    ],
+    "note": null
+   },
+   {
+    "marque": "DS",
+    "modeles": [
+     "DS 7"
+    ],
+    "annees": [
+     2018,
+     2022
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 puretech",
+     "puretech 82",
+     "puretech 100",
+     "puretech 110",
+     "puretech 130",
+     "1.2 vti",
+     "1.2 thp",
+     "1.2 e-thp"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Opel",
+    "modeles": [
+     "Crossland",
+     "Grandland"
+    ],
+    "annees": [
+     2017,
+     2022
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 turbo",
+     "1.2 puretech",
+     "puretech"
+    ],
+    "note": "Dans les annonces Opel, ce moteur s'appelle souvent « 1.2 Turbo »."
+   },
+   {
+    "marque": "Opel",
+    "modeles": [
+     "Corsa"
+    ],
+    "annees": [
+     2019,
+     2022
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 turbo",
+     "1.2 puretech",
+     "puretech"
+    ],
+    "note": "Dans les annonces Opel, ce moteur s'appelle souvent « 1.2 Turbo »."
+   },
+   {
+    "marque": "Opel",
+    "modeles": [
+     "Mokka"
+    ],
+    "annees": [
+     2021,
+     2022
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 turbo",
+     "1.2 puretech",
+     "puretech"
+    ],
+    "note": "Dans les annonces Opel, ce moteur s'appelle souvent « 1.2 Turbo »."
+   }
+  ],
+  "sources": [
+   {
+    "titre": "L'argus – Moteur PureTech : Stellantis généralise sa garantie de 10 ans ou 180 000 km",
+    "url": "https://www.largus.fr/actualite-automobile/moteur-puretech-stellantis-generalise-sa-garantie-de-10-ans-ou-180-000-km-30040520.html",
+    "date": "2025-05"
+   },
+   {
+    "titre": "L'argus – Stellantis 1.2 PureTech : extension de garantie pour le problème de la courroie",
+    "url": "https://www.largus.fr/actualite-automobile/stellantis-1-2-puretech-une-extension-de-garantie-etendue-pour-le-probleme-de-la-courroie-30032881.html",
+    "date": "2024-03"
+   },
+   {
+    "titre": "L'argus – 1.2 PureTech : nouvelle prise en charge pour la consommation d'huile",
+    "url": "https://www.largus.fr/actualite-automobile/citroen-ds-opel-peugeot-1-2-puretech-nouvelle-prise-en-charge-pour-la-consommation-d-huile-30033017.html",
+    "date": "2024-03"
+   },
+   {
+    "titre": "L'argus – Moteur 1.2 PureTech : la liste des Citroën, DS, Opel et Peugeot concernés",
+    "url": "https://www.largus.fr/actualite-automobile/moteur-1-2-puretech-la-liste-des-citroen-ds-opel-et-peugeot-concernes-par-le-probleme-de-courroie-30035006.html",
+    "date": "2024-07"
+   },
+   {
+    "titre": "Que Choisir – Moteurs PureTech : un problème d'ampleur pour Stellantis",
+    "url": "https://www.quechoisir.org/actualite-moteurs-puretech-un-probleme-d-ampleur-pour-stellantis-n109962/",
+    "date": "2023-08"
+   },
+   {
+    "titre": "Caradisiac – Le moteur PureTech profite d'une extension de garantie",
+    "url": "https://www.caradisiac.com/le-moteur-puretech-profite-d-une-extension-de-garantie-208069.htm",
+    "date": "2024-04"
+   },
+   {
+    "titre": "L'argus – Peugeot 3008 II : avis et fiabilité en occasion",
+    "url": "https://www.largus.fr/guide-achat-occasion/peugeot/3008/avis-fiabilite-peugeot-3008-ii-30039638.html",
+    "date": null
+   }
+  ]
+ },
+ {
+  "id": "tce-12-digt",
+  "nom": "1.2 TCe / 1.2 DIG-T (H5Ft)",
+  "type": "moteur",
+  "gravite": "elevee",
+  "resume": "Ce moteur peut brûler beaucoup d'huile, jusqu'à la casse. Les exemplaires fabriqués entre fin 2012 et mi-2016 sont visés.",
+  "probleme": "Un défaut d'étanchéité autour des pistons laisse brûler l'huile : la consommation peut dépasser 1 litre aux 1 000 km et mener à la casse, avec une facture d'environ 6 000 à 10 000 €. L'argus situe la correction en usine au 11 mai 2016 ; Que Choisir vise les moteurs fabriqués jusqu'au 20 juillet 2016.",
+  "a_demander": [
+   "Les factures d'entretien, avec les éventuels appoints d'huile entre deux vidanges.",
+   "La preuve de la reprogrammation du moteur, ou du remplacement des segments ou du moteur, si l'intervention a été faite.",
+   "Le compte rendu de mesure de consommation d'huile, si un garage en a réalisé une."
+  ],
+  "a_verifier_sur_place": [
+   "Contrôler le niveau d'huile à la jauge, moteur froid et voiture à plat.",
+   "Faire démarrer le moteur à froid et regarder s'il y a de la fumée à l'échappement.",
+   "Écouter le moteur au ralenti : un bruit de chaîne ou un voyant moteur allumé doit alerter."
+  ],
+  "prise_en_charge": null,
+  "applications": [
+   {
+    "marque": "Nissan",
+    "modeles": [
+     "Qashqai"
+    ],
+    "annees": [
+     2014,
+     2016
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 dig-t",
+     "dig-t 115"
+    ],
+    "note": "Ce moteur a été vendu jusqu'en 2018, aussi en automatique Xtronic : les Qashqai de 2017-2018 sortent de la plage de fabrication visée. Le 1.3 DIG-T (140 et 160 ch) l'a remplacé à l'automne 2018."
+   },
+   {
+    "marque": "Nissan",
+    "modeles": [
+     "Juke",
+     "Pulsar"
+    ],
+    "annees": [
+     2014,
+     2016
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 dig-t",
+     "dig-t 115"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Renault",
+    "modeles": [
+     "Clio",
+     "Captur"
+    ],
+    "annees": [
+     2013,
+     2016
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 tce",
+     "tce 120"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Renault",
+    "modeles": [
+     "Kadjar"
+    ],
+    "annees": [
+     2015,
+     2016
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 tce",
+     "tce 130"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Renault",
+    "modeles": [
+     "Mégane",
+     "Scénic"
+    ],
+    "annees": [
+     2012,
+     2016
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 tce",
+     "tce 115"
+    ],
+    "note": "Ne pas confondre avec le 1.4 TCe 130, un autre moteur."
+   },
+   {
+    "marque": "Renault",
+    "modeles": [
+     "Kangoo"
+    ],
+    "annees": [
+     2013,
+     2016
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 tce",
+     "tce 115"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Dacia",
+    "modeles": [
+     "Duster"
+    ],
+    "annees": [
+     2013,
+     2016
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 tce",
+     "tce 125"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Dacia",
+    "modeles": [
+     "Lodgy"
+    ],
+    "annees": [
+     2012,
+     2016
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 tce",
+     "tce 115"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Dacia",
+    "modeles": [
+     "Dokker"
+    ],
+    "annees": [
+     2013,
+     2016
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 tce",
+     "tce 115"
+    ],
+    "note": null
+   }
+  ],
+  "sources": [
+   {
+    "titre": "Que Choisir – Moteur 1.2 Renault : 400 000 voitures en danger",
+    "url": "https://www.quechoisir.org/actualite-moteur-1-2-renault-400-000-voitures-en-danger-n67215/",
+    "date": "2019-05"
+   },
+   {
+    "titre": "L'argus – Casse moteur Renault 1.2 TCe : 107 000 Renault concernées",
+    "url": "https://www.largus.fr/actualite-automobile/consommation-dhuile-nissanrenault-12-tce-creation-dun-collectif-9704390.html",
+    "date": "2019-03"
+   },
+   {
+    "titre": "L'argus – Renault 1.2 TCe et Nissan 1.2 DIG-T : des moteurs gourmands en huile",
+    "url": "https://www.largus.fr/actualite-automobile/renault-12-tce-et-nissan-12-dig-t-des-moteurs-gourmands-en-huile-8196384.html",
+    "date": "2016-10"
+   },
+   {
+    "titre": "Caradisiac – Fiabilité du Nissan Qashqai 2 : la maxi-fiche occasion",
+    "url": "https://www.caradisiac.com/fiabilite-du-nissan-qashqai-2-la-maxi-fiche-occasion-de-caradisiac-165021.htm",
+    "date": "2017-12"
+   },
+   {
+    "titre": "Journal de l'Automobile – Nouveaux blocs essence pour le Qashqai",
+    "url": "https://journalauto.com/constructeurs/nouveaux-blocs-essence-pour-le-qashqai/",
+    "date": "2018-10"
+   },
+   {
+    "titre": "L'argus – Fiches techniques Nissan Qashqai 2018",
+    "url": "https://www.largus.fr/fiche-technique/Nissan/Qashqai/2018.html",
+    "date": null
+   }
+  ]
+ },
+ {
+  "id": "cvt-xtronic",
+  "nom": "Boîte automatique CVT Xtronic (Nissan)",
+  "type": "boite",
+  "gravite": "elevee",
+  "resume": "Cette boîte automatique à variation continue peut brouter, patiner et s'user tôt. En cas de casse, elle est souvent remplacée en entier.",
+  "probleme": "Des à-coups, des broutements, des pertes de puissance et un compte-tours qui oscille sont signalés ; Nissan a reprogrammé des Qashqai et X-Trail de 2013-2014, mais des propriétaires ont gardé des soucis. Le remplacement complet de la boîte coûte environ 3 000 à 4 500 €.",
+  "a_demander": [
+   "Les factures d'entretien ou de remplacement de la boîte automatique.",
+   "La preuve de la mise à jour du logiciel de la boîte pour un Qashqai ou un X-Trail 1.6 dCi 130 produit jusqu'à fin 2014."
+  ],
+  "a_verifier_sur_place": [
+   "Rouler au moins vingt minutes, en ville puis sur route, pour essayer la boîte à froid et à chaud.",
+   "Accélérer franchement une fois : le régime ne doit pas s'envoler sans que la voiture accélère.",
+   "À vitesse stable, regarder si l'aiguille du compte-tours oscille ou si la voiture broute."
+  ],
+  "prise_en_charge": "Pas de garantie étendue, mais deux campagnes d'atelier Nissan (reprogrammation) sur les 1.6 dCi 130 CVT : X-Trail produits du 4 novembre 2013 au 27 novembre 2014 (campagne de décembre 2014) et Qashqai produits du 20 juillet 2013 au 12 décembre 2014 (campagne de janvier 2015).",
+  "applications": [
+   {
+    "marque": "Nissan",
+    "modeles": [
+     "Qashqai"
+    ],
+    "annees": [
+     2014,
+     2018
+    ],
+    "carburant": "diesel",
+    "boite": "automatique",
+    "motifs": [
+     "xtronic",
+     "x-tronic",
+     "cvt"
+    ],
+    "note": "Moteur 1.6 dCi 130."
+   },
+   {
+    "marque": "Nissan",
+    "modeles": [
+     "Qashqai"
+    ],
+    "annees": [
+     2014,
+     2018
+    ],
+    "carburant": "essence",
+    "boite": "automatique",
+    "motifs": [
+     "xtronic",
+     "x-tronic",
+     "cvt"
+    ],
+    "note": "Moteur 1.2 DIG-T 115. Le 1.3 DIG-T 160 automatique, arrivé fin 2018, a une autre boîte, à double embrayage (DCT)."
+   },
+   {
+    "marque": "Nissan",
+    "modeles": [
+     "X-Trail"
+    ],
+    "annees": [
+     2014,
+     2018
+    ],
+    "carburant": "diesel",
+    "boite": "automatique",
+    "motifs": [
+     "xtronic",
+     "x-tronic",
+     "cvt"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Nissan",
+    "modeles": [
+     "Juke"
+    ],
+    "annees": [
+     2010,
+     2019
+    ],
+    "carburant": "essence",
+    "boite": "automatique",
+    "motifs": [
+     "xtronic",
+     "x-tronic",
+     "cvt"
+    ],
+    "note": "Moteurs 1.6 essence. Le magazine britannique What Car? signale une boîte rarement réparable, le plus souvent remplacée en entier."
+   }
+  ],
+  "sources": [
+   {
+    "titre": "L'argus – Nissan Qashqai et X-Trail (2014) : soucis sur la boîte automatique",
+    "url": "https://www.largus.fr/actualite-automobile/nissan-qashqai-et-x-trail-2014-soucis-sur-la-boite-automatique-6349384.html",
+    "date": "2015-06"
+   },
+   {
+    "titre": "Caradisiac – Fiabilité du Nissan Qashqai 2 : la maxi-fiche occasion",
+    "url": "https://www.caradisiac.com/fiabilite-du-nissan-qashqai-2-la-maxi-fiche-occasion-de-caradisiac-165021.htm",
+    "date": "2017-12"
+   },
+   {
+    "titre": "What Car? – Used Nissan Juke 2010-2019 reliability",
+    "url": "https://www.whatcar.com/nissan/juke/hatchback/used-review/n785/reliability",
+    "date": null
+   },
+   {
+    "titre": "Fiches-auto – Fiabilité de la boîte X-Tronic (Nissan / Renault)",
+    "url": "https://www.fiches-auto.fr/articles-auto/fiabilite/s-3884-fiabilite-catastrophique-de-la-boite-x-tronic-nissan-renault.php",
+    "date": "2025-11"
+   }
+  ]
+ },
+ {
+  "id": "multiair-14",
+  "nom": "1.4 MultiAir turbo",
+  "type": "moteur",
+  "gravite": "moyenne",
+  "resume": "Le module MultiAir, qui commande les soupapes avec de l'huile sous pression, et le turbo peuvent tomber en panne.",
+  "probleme": "Un module MultiAir défaillant fait tourner le moteur irrégulièrement, allume le voyant moteur et réduit la puissance ; des pannes de turbo sont aussi signalées sur les versions de 140 ch. Un propriétaire de Jeep Renegade cite un module remplacé à 63 000 km pour environ 2 300 €.",
+  "a_demander": [
+   "Les factures de vidange, avec les dates, les kilométrages et la référence de l'huile : ce système dépend de la qualité de l'huile.",
+   "La facture de remplacement du module MultiAir ou du turbo, si l'un des deux a été changé."
+  ],
+  "a_verifier_sur_place": [
+   "Faire démarrer le moteur à froid : il doit tourner rond, sans ratés ni voyant moteur.",
+   "Contrôler le niveau et la couleur de l'huile à la jauge, moteur froid et voiture à plat.",
+   "Pendant l'essai, vérifier que la reprise est franche, sans perte de puissance."
+  ],
+  "prise_en_charge": null,
+  "applications": [
+   {
+    "marque": "Fiat",
+    "modeles": [
+     "500X"
+    ],
+    "annees": [
+     2015,
+     2018
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.4 multiair",
+     "multiair",
+     "1.4 turbo multiair"
+    ],
+    "note": "500X automatiques vendues en France en 2015-2017. Essence : 1.4 MultiAir 140 (double embrayage DCT) et 1.4 MultiAir 170 4x4 (9 rapports). Diesel : 2.0 Multijet 140 4x4 (9 rapports) et, dès 2016, 1.6 Multijet 120 (DCT). Le 1.6 E-torQ essence et le 1.3 Multijet diesel étaient manuels."
+   },
+   {
+    "marque": "Jeep",
+    "modeles": [
+     "Renegade"
+    ],
+    "annees": [
+     2014,
+     2018
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.4 multiair",
+     "multiair"
+    ],
+    "note": null
+   }
+  ],
+  "sources": [
+   {
+    "titre": "Fiches-auto – Tous les problèmes sur Fiat 500X",
+    "url": "https://www.fiches-auto.fr/fiabilite-fiat/fiabilite-509-pannes-fiat-500x.php",
+    "date": null
+   },
+   {
+    "titre": "Fiches-auto – Tous les problèmes sur Jeep Renegade",
+    "url": "https://www.fiches-auto.fr/fiabilite-jeep/fiabilite-506-pannes-jeep-renegade.php",
+    "date": null
+   },
+   {
+    "titre": "Caradisiac – Trop jolie pour être honnête, l'Alfa Giulietta MultiAir ?",
+    "url": "https://www.caradisiac.com/trop-jolie-pour-etre-honnete-l-alfa-giulietta-multiair-213999.htm",
+    "date": "2025-02"
+   },
+   {
+    "titre": "L'argus – Fiches techniques Fiat 500X 2016",
+    "url": "https://www.largus.fr/fiche-technique/Fiat/500x/2016.html",
+    "date": null
+   }
+  ]
+ },
+ {
+  "id": "ddct-c635",
+  "nom": "Boîte double embrayage DCT / DDCT (Fiat, Jeep)",
+  "type": "boite",
+  "gravite": "moyenne",
+  "resume": "Boîte à deux embrayages à sec : des tremblements au démarrage ou une voiture qui n'avance plus peuvent venir de l'embrayage.",
+  "probleme": "Une revue technique spécialisée attribue les vibrations ou l'absence d'entraînement de cette boîte à un disque d'embrayage fissuré par la chaleur ou à une butée détruite. Des propriétaires de Fiat 500X et de Jeep Renegade signalent aussi des à-coups et des pannes de boîte automatique.",
+  "a_demander": [
+   "Les factures concernant la boîte : embrayages, mise à jour du logiciel, remplacement.",
+   "La désignation exacte de la version, pour savoir si la boîte est une DCT à 6 rapports ou une automatique à 9 rapports."
+  ],
+  "a_verifier_sur_place": [
+   "Démarrer doucement plusieurs fois, à plat puis en légère montée : la voiture ne doit ni trembler ni hésiter.",
+   "Faire quelques manœuvres en marche avant et en marche arrière, moteur chaud.",
+   "Vérifier qu'aucun message de boîte de vitesses ne s'affiche au tableau de bord."
+  ],
+  "prise_en_charge": null,
+  "applications": [
+   {
+    "marque": "Fiat",
+    "modeles": [
+     "500X"
+    ],
+    "annees": [
+     2015,
+     2018
+    ],
+    "carburant": "essence",
+    "boite": "automatique",
+    "motifs": [
+     "dct",
+     "ddct",
+     "double embrayage"
+    ],
+    "note": "En France, en 2015-2017 : 1.4 MultiAir 140 DCT. Le 1.4 MultiAir 170 4x4 a une autre boîte, automatique à 9 rapports."
+   },
+   {
+    "marque": "Fiat",
+    "modeles": [
+     "500X"
+    ],
+    "annees": [
+     2016,
+     2018
+    ],
+    "carburant": "diesel",
+    "boite": "automatique",
+    "motifs": [
+     "dct",
+     "ddct",
+     "double embrayage"
+    ],
+    "note": "En France, en 2016-2017 : 1.6 Multijet 120 DCT, absent du catalogue 2015. Le 2.0 Multijet 140 4x4 a une autre boîte, automatique à 9 rapports."
+   },
+   {
+    "marque": "Jeep",
+    "modeles": [
+     "Renegade"
+    ],
+    "annees": [
+     2014,
+     2018
+    ],
+    "carburant": "essence",
+    "boite": "automatique",
+    "motifs": [
+     "bvrd6",
+     "ddct",
+     "double embrayage"
+    ],
+    "note": "1.4 MultiAir 140. Le 1.4 MultiAir 170 4x4 a une boîte à 9 rapports."
+   },
+   {
+    "marque": "Jeep",
+    "modeles": [
+     "Renegade"
+    ],
+    "annees": [
+     2017,
+     2018
+    ],
+    "carburant": "diesel",
+    "boite": "automatique",
+    "motifs": [
+     "bvrd6",
+     "ddct",
+     "double embrayage"
+    ],
+    "note": "1.6 MultiJet 120. Les 2.0 MultiJet 4x4 automatiques ont une boîte à 9 rapports."
+   }
+  ],
+  "sources": [
+   {
+    "titre": "Gears Magazine – The Flat 500 L DDCT C635",
+    "url": "https://gearsmagazine.com/magazine/the-flat-500-l-ddct-c635/",
+    "date": "2019-05"
+   },
+   {
+    "titre": "Fiches-auto – Tous les problèmes sur Fiat 500X",
+    "url": "https://www.fiches-auto.fr/fiabilite-fiat/fiabilite-509-pannes-fiat-500x.php",
+    "date": null
+   },
+   {
+    "titre": "Fiches-auto – Tous les problèmes sur Jeep Renegade",
+    "url": "https://www.fiches-auto.fr/fiabilite-jeep/fiabilite-506-pannes-jeep-renegade.php",
+    "date": null
+   },
+   {
+    "titre": "L'argus – Fiches techniques Fiat 500X 2016",
+    "url": "https://www.largus.fr/fiche-technique/Fiat/500x/2016.html",
+    "date": null
+   },
+   {
+    "titre": "L'argus – Fiches techniques Jeep Renegade 2017",
+    "url": "https://www.largus.fr/fiche-technique/Jeep/Renegade/2017.html",
+    "date": null
+   }
+  ]
+ },
+ {
+  "id": "thp-16",
+  "nom": "1.6 THP / 1.6 VTi (EP6)",
+  "type": "moteur",
+  "gravite": "elevee",
+  "resume": "La chaîne de distribution peut s'allonger et faire casser le moteur, surtout sur les voitures produites avant 2014.",
+  "probleme": "Un tendeur défaillant laisse la chaîne de distribution s'allonger : elle devient bruyante et le moteur peut casser. Ces moteurs peuvent aussi consommer trop d'huile ; selon L'argus, les mauvaises surprises se font plus rares depuis début 2014.",
+  "a_demander": [
+   "La facture de remplacement de la chaîne et de son tendeur, avec le kilométrage.",
+   "Les factures de vidange, avec les dates et les kilométrages."
+  ],
+  "a_verifier_sur_place": [
+   "Faire démarrer le moteur vraiment à froid et écouter : un bruit de chaîne pendant les premières secondes doit alerter.",
+   "Contrôler le niveau d'huile à la jauge, moteur froid et voiture à plat.",
+   "Vérifier que le voyant moteur s'éteint après le démarrage."
+  ],
+  "prise_en_charge": null,
+  "applications": [
+   {
+    "marque": "Peugeot",
+    "modeles": [
+     "207"
+    ],
+    "annees": [
+     2006,
+     2012
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.6 thp",
+     "thp 150",
+     "thp 155",
+     "thp 156",
+     "1.6 vti",
+     "vti 120"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Peugeot",
+    "modeles": [
+     "308"
+    ],
+    "annees": [
+     2007,
+     2013
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.6 thp",
+     "thp 150",
+     "thp 155",
+     "thp 156",
+     "1.6 vti",
+     "vti 120"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Peugeot",
+    "modeles": [
+     "3008",
+     "5008"
+    ],
+    "annees": [
+     2009,
+     2013
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.6 thp",
+     "thp 150",
+     "thp 155",
+     "thp 156",
+     "1.6 vti",
+     "vti 120"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Peugeot",
+    "modeles": [
+     "RCZ"
+    ],
+    "annees": [
+     2010,
+     2013
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.6 thp",
+     "thp 150",
+     "thp 155",
+     "thp 156",
+     "1.6 vti",
+     "vti 120",
+     "thp 200"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Peugeot",
+    "modeles": [
+     "508"
+    ],
+    "annees": [
+     2011,
+     2013
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.6 thp",
+     "thp 150",
+     "thp 155",
+     "thp 156",
+     "1.6 vti",
+     "vti 120"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Peugeot",
+    "modeles": [
+     "3008"
+    ],
+    "annees": [
+     2016,
+     2018
+    ],
+    "carburant": "essence",
+    "boite": "automatique",
+    "motifs": [
+     "1.6 thp",
+     "thp 165"
+    ],
+    "note": "Version 165 ch EAT6, produite d'octobre 2016 à août 2018. L'argus y relève surtout des démarrages difficiles sur les moteurs produits du 1er août 2016 au 27 avril 2018, pas la chaîne."
+   },
+   {
+    "marque": "Citroën",
+    "modeles": [
+     "C4",
+     "C4 Picasso"
+    ],
+    "annees": [
+     2008,
+     2013
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.6 thp",
+     "thp 150",
+     "thp 155",
+     "thp 156",
+     "1.6 vti",
+     "vti 120"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Citroën",
+    "modeles": [
+     "C5"
+    ],
+    "annees": [
+     2009,
+     2013
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.6 thp",
+     "thp 150",
+     "thp 155",
+     "thp 156",
+     "1.6 vti",
+     "vti 120"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Citroën",
+    "modeles": [
+     "C3"
+    ],
+    "annees": [
+     2010,
+     2013
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.6 vti",
+     "vti 120"
+    ],
+    "note": null
+   }
+  ],
+  "sources": [
+   {
+    "titre": "L'argus – Tous les défauts des moteurs VTi et THP",
+    "url": "https://www.largus.fr/actualite-automobile/fiabilite-peugeotcitroends-tous-les-defauts-des-moteurs-vti-et-thp-6677384.html",
+    "date": "2015-11"
+   },
+   {
+    "titre": "L'argus – Citroën, DS, Peugeot, Renault : les moteurs essence sont-ils fiables ?",
+    "url": "https://www.largus.fr/actualite-automobile/dacia-psa-renault-les-moteurs-essence-sont-ils-fiables-9467395_p_3.html",
+    "date": "2018-11"
+   },
+   {
+    "titre": "Fiches-auto – Distribution : les moteurs à problèmes",
+    "url": "https://www.fiches-auto.fr/articles-auto/distribution/s-2521-distribution-les-moteurs-a-problemes.php",
+    "date": "2025-04"
+   },
+   {
+    "titre": "L'argus – Surconsommation d'huile : les moteurs à risque",
+    "url": "https://www.largus.fr/actualite-automobile/enquete-fiabilite-surconsommation-dhuile-les-moteurs-a-risque-7671384.html",
+    "date": "2016-03"
+   },
+   {
+    "titre": "L'argus – Peugeot 3008 II : avis et fiabilité en occasion",
+    "url": "https://www.largus.fr/guide-achat-occasion/peugeot/3008/avis-fiabilite-peugeot-3008-ii-30039638.html",
+    "date": null
+   }
+  ]
+ },
+ {
+  "id": "bmw-n47",
+  "nom": "BMW 2.0 diesel (N47)",
+  "type": "moteur",
+  "gravite": "elevee",
+  "resume": "La chaîne de distribution de ce diesel peut s'user trop tôt et casser, ce qui peut détruire le moteur.",
+  "probleme": "La chaîne s'use prématurément et peut sauter ou rompre : les voitures de 2007 à début 2009 sont les plus touchées, mais L'argus cite des cas sur des modèles produits jusqu'au 1er octobre 2013. Que Choisir parle d'une réparation pouvant dépasser environ 3 000 €.",
+  "a_demander": [
+   "La facture de remplacement de la chaîne et du tendeur, avec le kilométrage.",
+   "L'historique complet des vidanges : la chaîne a besoin d'une bonne lubrification.",
+   "Pour une voiture produite en 2007 ou 2008, la preuve que l'action technique BMW de 2015 a été faite."
+  ],
+  "a_verifier_sur_place": [
+   "Faire démarrer le moteur à froid et écouter pendant qu'il chauffe : une vibration ou un raclement doit alerter.",
+   "Faire tenir le moteur entre 1 500 et 2 000 tr/min et guetter un grésillement ou un bruit de cigale.",
+   "Pendant l'essai, vérifier que le moteur ne manque pas de puissance."
+  ],
+  "prise_en_charge": "Action technique BMW lancée en janvier 2015 : remplacement du tendeur et, si nécessaire, de la chaîne, sur les Série 1, Série 3, Série 5 et X3 produites du 1er février 2007 au 1er décembre 2008. Pour les autres, BMW parlait d'aides au cas par cas si l'entretien a été respecté (informations de 2013 à 2015, à faire confirmer).",
+  "applications": [
+   {
+    "marque": "BMW",
+    "modeles": [
+     "Série 1"
+    ],
+    "annees": [
+     2007,
+     2013
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "116d",
+     "118d",
+     "120d",
+     "123d"
+    ],
+    "note": null
+   },
+   {
+    "marque": "BMW",
+    "modeles": [
+     "Série 3"
+    ],
+    "annees": [
+     2007,
+     2013
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "316d",
+     "318d",
+     "320d"
+    ],
+    "note": null
+   },
+   {
+    "marque": "BMW",
+    "modeles": [
+     "Série 5"
+    ],
+    "annees": [
+     2007,
+     2013
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "520d"
+    ],
+    "note": null
+   },
+   {
+    "marque": "BMW",
+    "modeles": [
+     "X1"
+    ],
+    "annees": [
+     2009,
+     2013
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "18d",
+     "20d",
+     "23d"
+    ],
+    "note": null
+   },
+   {
+    "marque": "BMW",
+    "modeles": [
+     "X3"
+    ],
+    "annees": [
+     2007,
+     2013
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "2.0d",
+     "18d",
+     "20d"
+    ],
+    "note": null
+   }
+  ],
+  "sources": [
+   {
+    "titre": "L'argus – BMW/Mini 2.0d (N47) : le point sur les soucis de distribution",
+    "url": "https://www.largus.fr/actualite-automobile/bmwmini-20d-n47-le-point-sur-les-soucis-de-distribution-9330391.html",
+    "date": "2018-08"
+   },
+   {
+    "titre": "L'argus – BMW : problèmes de chaîne de distribution sur le 2.0 diesel",
+    "url": "https://www.largus.fr/actualite-automobile/fiabilite-bmw-problemes-de-chaine-de-distribution-sur-le-20-diesel-6313385.html",
+    "date": "2015-06"
+   },
+   {
+    "titre": "Que Choisir – Moteur diesel BMW : chaîne de distribution fragile",
+    "url": "https://www.quechoisir.org/actualite-moteur-diesel-bmw-chaine-de-distribution-fragile-n11281/",
+    "date": "2013-12"
+   },
+   {
+    "titre": "Que Choisir – Moteurs diesel BMW : toujours aussi fragiles",
+    "url": "https://www.quechoisir.org/actualite-moteurs-diesel-bmw-toujours-aussi-fragiles-n7927/",
+    "date": "2015-04"
+   }
+  ]
+ },
+ {
+  "id": "tsi-ea111",
+  "nom": "1.2 / 1.4 TSI et TFSI à chaîne (EA111)",
+  "type": "moteur",
+  "gravite": "elevee",
+  "resume": "La chaîne de distribution de ces petits moteurs essence peut se détendre. Des claquements au démarrage sont le signe d'alerte.",
+  "probleme": "La chaîne et son tendeur peuvent prendre du jeu et perturber le moteur : claquements au démarrage ou au ralenti, moteur instable, voyant allumé. Les 1.4 TSI de 2008 à 2012 peuvent aussi consommer trop d'huile ; à partir de 2013, ce moteur est passé à une courroie.",
+  "a_demander": [
+   "La facture de remplacement de la chaîne et du tendeur, avec le kilométrage.",
+   "Les factures de vidange, avec les éventuels appoints d'huile."
+  ],
+  "a_verifier_sur_place": [
+   "Faire démarrer le moteur vraiment à froid et écouter les premières secondes : des claquements métalliques doivent alerter.",
+   "Écouter le ralenti moteur chaud et vérifier que le voyant moteur est éteint.",
+   "Contrôler le niveau d'huile à la jauge, moteur froid et voiture à plat."
+  ],
+  "prise_en_charge": null,
+  "applications": [
+   {
+    "marque": "Volkswagen",
+    "modeles": [
+     "Golf"
+    ],
+    "annees": [
+     2008,
+     2012
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 tsi",
+     "1.4 tsi"
+    ],
+    "note": "La Golf VII, lancée en novembre 2012, a une nouvelle génération de moteurs TSI."
+   },
+   {
+    "marque": "Volkswagen",
+    "modeles": [
+     "Tiguan"
+    ],
+    "annees": [
+     2008,
+     2012
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.4 tsi"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Volkswagen",
+    "modeles": [
+     "Polo"
+    ],
+    "annees": [
+     2010,
+     2012
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 tsi",
+     "1.4 tsi"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Volkswagen",
+    "modeles": [
+     "Passat",
+     "Scirocco"
+    ],
+    "annees": [
+     2010,
+     2012
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.4 tsi"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Audi",
+    "modeles": [
+     "A3"
+    ],
+    "annees": [
+     2008,
+     2012
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 tfsi",
+     "1.4 tfsi"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Audi",
+    "modeles": [
+     "A1"
+    ],
+    "annees": [
+     2010,
+     2012
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 tfsi",
+     "1.4 tfsi"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Skoda",
+    "modeles": [
+     "Fabia",
+     "Yeti",
+     "Octavia"
+    ],
+    "annees": [
+     2010,
+     2012
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 tsi",
+     "1.4 tsi"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Seat",
+    "modeles": [
+     "Ibiza",
+     "Leon",
+     "Altea"
+    ],
+    "annees": [
+     2010,
+     2012
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.2 tsi",
+     "1.4 tsi"
+    ],
+    "note": null
+   }
+  ],
+  "sources": [
+   {
+    "titre": "L'argus – Volkswagen : tous les problèmes des moteurs à essence TSI",
+    "url": "https://www.largus.fr/actualite-automobile/fiabilite-volkswagen-tous-les-problemes-des-moteurs-a-essence-tsi-6352385.html",
+    "date": "2015-06"
+   },
+   {
+    "titre": "Fiches-auto – Fiabilité des 1.4 TSI / TFSI",
+    "url": "https://www.fiches-auto.fr/articles-auto/chiffres-fiabilite-essence/s-2305-fiabilite-des-14-tsi-tfsi.php",
+    "date": "2024-04"
+   },
+   {
+    "titre": "Fiches-auto – Distribution : les moteurs à problèmes",
+    "url": "https://www.fiches-auto.fr/articles-auto/distribution/s-2521-distribution-les-moteurs-a-problemes.php",
+    "date": "2025-04"
+   },
+   {
+    "titre": "L'argus – Enquête fiabilité Volkswagen : une réputation mise à mal",
+    "url": "https://www.largus.fr/actualite-automobile/enquete-fiabilite-volkswagen-une-reputation-mise-a-mal-6412385.html",
+    "date": "2015-08"
+   }
+  ]
+ },
+ {
+  "id": "tfsi-ea888",
+  "nom": "1.8 / 2.0 TSI et TFSI (EA888)",
+  "type": "moteur",
+  "gravite": "elevee",
+  "resume": "Ces moteurs essence peuvent consommer beaucoup d'huile, surtout sur les voitures de 2008 à 2012.",
+  "probleme": "Une consommation supérieure à 0,5 litre aux 1 000 km est jugée anormale ; un expert a mesuré 1,18 litre sur une Audi TT 1.8 TFSI de 65 000 km. Que Choisir cite des devis d'environ 3 200 à 4 900 €, et la chaîne de distribution peut aussi se détendre.",
+  "a_demander": [
+   "Les factures de vidange et les appoints d'huile faits entre deux révisions.",
+   "Le compte rendu d'une mesure de consommation d'huile, si elle a été faite en atelier.",
+   "La facture de remplacement des pistons, des segments ou de la chaîne, si elle existe."
+  ],
+  "a_verifier_sur_place": [
+   "Vérifier le niveau d'huile, à la jauge ou sur l'écran de bord, et l'absence de voyant d'huile.",
+   "Regarder dans le coffre et sous le capot si un bidon d'huile accompagne la voiture.",
+   "Faire démarrer le moteur à froid : des claquements dans les premières secondes doivent alerter."
+  ],
+  "prise_en_charge": null,
+  "applications": [
+   {
+    "marque": "Audi",
+    "modeles": [
+     "A3",
+     "A4",
+     "A5",
+     "A6",
+     "TT",
+     "Q5"
+    ],
+    "annees": [
+     2008,
+     2012
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.8 tfsi",
+     "2.0 tfsi"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Audi",
+    "modeles": [
+     "Q3"
+    ],
+    "annees": [
+     2011,
+     2012
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "2.0 tfsi"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Volkswagen",
+    "modeles": [
+     "Golf",
+     "Scirocco",
+     "Passat",
+     "Jetta",
+     "Tiguan",
+     "Sharan"
+    ],
+    "annees": [
+     2008,
+     2012
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.8 tsi",
+     "2.0 tsi"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Skoda",
+    "modeles": [
+     "Octavia",
+     "Superb",
+     "Yeti"
+    ],
+    "annees": [
+     2008,
+     2012
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.8 tsi",
+     "2.0 tsi"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Seat",
+    "modeles": [
+     "Leon",
+     "Altea"
+    ],
+    "annees": [
+     2008,
+     2012
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.8 tsi",
+     "2.0 tsi"
+    ],
+    "note": null
+   }
+  ],
+  "sources": [
+   {
+    "titre": "Que Choisir – Moteur Volkswagen : et maintenant la surconsommation d'huile",
+    "url": "https://www.quechoisir.org/actualite-moteur-volkswagen-et-maintenant-la-surconsommation-d-huile-n22475/",
+    "date": "2016-09"
+   },
+   {
+    "titre": "L'argus – Volkswagen : tous les problèmes des moteurs à essence TSI",
+    "url": "https://www.largus.fr/actualite-automobile/fiabilite-volkswagen-tous-les-problemes-des-moteurs-a-essence-tsi-6352385.html",
+    "date": "2015-06"
+   },
+   {
+    "titre": "L'argus – Surconsommation d'huile : les moteurs à risque",
+    "url": "https://www.largus.fr/actualite-automobile/enquete-fiabilite-surconsommation-dhuile-les-moteurs-a-risque-7671384.html",
+    "date": "2016-03"
+   },
+   {
+    "titre": "Fiches-auto – Distribution : les moteurs à problèmes",
+    "url": "https://www.fiches-auto.fr/articles-auto/distribution/s-2521-distribution-les-moteurs-a-problemes.php",
+    "date": "2025-04"
+   }
+  ]
+ },
+ {
+  "id": "dsg7-dq200",
+  "nom": "Boîte DSG7 / S tronic 7 à sec (DQ200)",
+  "type": "boite",
+  "gravite": "elevee",
+  "resume": "Cette boîte à double embrayage à sec peut brouter et s'user vite en ville ; son boîtier de commande peut aussi lâcher.",
+  "probleme": "Les embrayages, qui ne baignent pas dans l'huile, s'usent vite en ville ou en montagne, et le boîtier de commande (mécatronique) peut tomber en panne. Les signes sont des à-coups, des broutements au démarrage, un témoin de boîte qui clignote, voire une voiture qui n'avance plus.",
+  "a_demander": [
+   "Les factures de remplacement des embrayages ou du boîtier mécatronique, avec le kilométrage.",
+   "La preuve des mises à jour du logiciel de boîte faites dans le réseau de la marque."
+  ],
+  "a_verifier_sur_place": [
+   "Démarrer doucement plusieurs fois, moteur chaud : la voiture ne doit ni trembler ni brouter.",
+   "Rouler à basse vitesse et sentir les passages de première en deuxième, puis de deuxième en troisième.",
+   "Vérifier qu'aucun témoin de boîte ne clignote sur le tableau de bord."
+  ],
+  "prise_en_charge": null,
+  "applications": [
+   {
+    "marque": "Volkswagen",
+    "modeles": [
+     "Golf"
+    ],
+    "annees": [
+     2008,
+     2014
+    ],
+    "carburant": "essence",
+    "boite": "automatique",
+    "motifs": [
+     "dsg7",
+     "dsg 7"
+    ],
+    "note": "La boîte à embrayages à sec équipe les petits moteurs ; les moteurs plus puissants ont une autre boîte."
+   },
+   {
+    "marque": "Volkswagen",
+    "modeles": [
+     "Golf"
+    ],
+    "annees": [
+     2008,
+     2014
+    ],
+    "carburant": "diesel",
+    "boite": "automatique",
+    "motifs": [
+     "dsg7",
+     "dsg 7"
+    ],
+    "note": "La boîte à embrayages à sec équipe les petits moteurs ; les moteurs plus puissants ont une autre boîte."
+   },
+   {
+    "marque": "Volkswagen",
+    "modeles": [
+     "Polo"
+    ],
+    "annees": [
+     2010,
+     2014
+    ],
+    "carburant": "essence",
+    "boite": "automatique",
+    "motifs": [
+     "dsg7",
+     "dsg 7"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Volkswagen",
+    "modeles": [
+     "Polo"
+    ],
+    "annees": [
+     2010,
+     2014
+    ],
+    "carburant": "diesel",
+    "boite": "automatique",
+    "motifs": [
+     "dsg7",
+     "dsg 7"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Audi",
+    "modeles": [
+     "A3"
+    ],
+    "annees": [
+     2008,
+     2014
+    ],
+    "carburant": "essence",
+    "boite": "automatique",
+    "motifs": [
+     "s tronic 7",
+     "s-tronic 7",
+     "stronic 7",
+     "s tronic"
+    ],
+    "note": "Demander si la boîte a 7 rapports : les S tronic à 6 rapports sont un autre modèle de boîte."
+   },
+   {
+    "marque": "Audi",
+    "modeles": [
+     "A3"
+    ],
+    "annees": [
+     2009,
+     2014
+    ],
+    "carburant": "diesel",
+    "boite": "automatique",
+    "motifs": [
+     "s tronic 7",
+     "s-tronic 7",
+     "stronic 7"
+    ],
+    "note": "Demander si la boîte a 7 rapports : les S tronic à 6 rapports sont un autre modèle de boîte."
+   },
+   {
+    "marque": "Audi",
+    "modeles": [
+     "A1"
+    ],
+    "annees": [
+     2010,
+     2014
+    ],
+    "carburant": "essence",
+    "boite": "automatique",
+    "motifs": [
+     "s tronic 7",
+     "s-tronic 7",
+     "stronic 7",
+     "s tronic"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Audi",
+    "modeles": [
+     "A1"
+    ],
+    "annees": [
+     2012,
+     2014
+    ],
+    "carburant": "diesel",
+    "boite": "automatique",
+    "motifs": [
+     "s tronic 7",
+     "s-tronic 7",
+     "stronic 7",
+     "s tronic"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Skoda",
+    "modeles": [
+     "Octavia"
+    ],
+    "annees": [
+     2013,
+     2014
+    ],
+    "carburant": "essence",
+    "boite": "automatique",
+    "motifs": [
+     "dsg7",
+     "dsg 7"
+    ],
+    "note": "La boîte à embrayages à sec équipe les petits moteurs ; les moteurs plus puissants ont une autre boîte."
+   },
+   {
+    "marque": "Skoda",
+    "modeles": [
+     "Octavia"
+    ],
+    "annees": [
+     2013,
+     2014
+    ],
+    "carburant": "diesel",
+    "boite": "automatique",
+    "motifs": [
+     "dsg7",
+     "dsg 7"
+    ],
+    "note": "La boîte à embrayages à sec équipe les petits moteurs ; les moteurs plus puissants ont une autre boîte."
+   }
+  ],
+  "sources": [
+   {
+    "titre": "L'argus – Volkswagen : tous les problèmes de la boîte DSG",
+    "url": "https://www.largus.fr/actualite-automobile/fiabilite-volkswagen-tous-les-problemes-de-la-boite-dsg-6348384.html",
+    "date": "2015-06"
+   },
+   {
+    "titre": "L'argus – La transmission double embrayage de Volkswagen a 20 ans",
+    "url": "https://www.largus.fr/actualite-automobile/boite-dsg-la-transmission-double-embrayage-de-volkswagen-a-20-ans-10875396.html",
+    "date": "2022-03"
+   },
+   {
+    "titre": "Fiches-auto – Les boîtes DSG / S-Tronic sont-elles fiables ?",
+    "url": "https://www.fiches-auto.fr/articles-auto/boites-automatiques/s-1233-les-boites-dsg-s-tronic-sont-elles-fiables-.php",
+    "date": "2024-11"
+   },
+   {
+    "titre": "L'argus – Les nouveautés 2011/2012 sont-elles fiables ?",
+    "url": "https://www.largus.fr/actualite-automobile/les-nouveautes-20112012-sont-elles-fiables-4119383_p_3.html",
+    "date": "2014-05"
+   }
+  ]
+ },
+ {
+  "id": "ecoboost-10",
+  "nom": "1.0 EcoBoost",
+  "type": "moteur",
+  "gravite": "elevee",
+  "resume": "La courroie de distribution baigne dans l'huile et peut se désagréger ; les premières voitures peuvent aussi surchauffer.",
+  "probleme": "Des débris de courroie peuvent boucher le circuit d'huile et casser le moteur : la presse cite des réparations d'environ 9 000 et 11 000 €, tandis que Ford France conteste toute faiblesse particulière. Sur les voitures de 2011 à 2013, une durite fragile peut causer une fuite de liquide de refroidissement et une surchauffe.",
+  "a_demander": [
+   "Les factures de vidange, avec les dates, les kilométrages et la référence de l'huile.",
+   "La facture de remplacement de la courroie, que Ford prévoit tous les 10 ans ou 240 000 km.",
+   "La preuve que les rappels ont été faits, à confirmer avec le numéro de série en concession Ford."
+  ],
+  "a_verifier_sur_place": [
+   "Regarder le niveau du liquide de refroidissement, moteur froid, sans ouvrir le bouchon à chaud.",
+   "Contrôler le niveau d'huile à la jauge et vérifier que le témoin de pression d'huile s'éteint au démarrage.",
+   "Après l'essai, regarder l'indicateur de température et chercher des traces de liquide sous la voiture."
+  ],
+  "prise_en_charge": "Rappel Ford annoncé en juin 2015 : pose d'un flexible de refroidissement modifié sur 5 012 Focus 1.0 EcoBoost fabriquées du 5 octobre 2011 au 12 octobre 2013. Ce rappel ne concerne pas la courroie.",
+  "applications": [
+   {
+    "marque": "Ford",
+    "modeles": [
+     "Focus",
+     "C-Max"
+    ],
+    "annees": [
+     2012,
+     2019
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.0 ecoboost",
+     "1.0 scti",
+     "ecoboost 100",
+     "ecoboost 125"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Ford",
+    "modeles": [
+     "B-Max"
+    ],
+    "annees": [
+     2012,
+     2017
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.0 ecoboost",
+     "1.0 scti",
+     "ecoboost 100",
+     "ecoboost 125"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Ford",
+    "modeles": [
+     "Fiesta"
+    ],
+    "annees": [
+     2013,
+     2019
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.0 ecoboost",
+     "1.0 scti",
+     "ecoboost 100",
+     "ecoboost 125"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Ford",
+    "modeles": [
+     "EcoSport"
+    ],
+    "annees": [
+     2014,
+     2019
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.0 ecoboost",
+     "1.0 scti",
+     "ecoboost 100",
+     "ecoboost 125"
+    ],
+    "note": "La courroie de distribution a été remplacée par une chaîne vers 2019-2020 : demander quelle version équipe la voiture."
+   },
+   {
+    "marque": "Ford",
+    "modeles": [
+     "Mondeo"
+    ],
+    "annees": [
+     2015,
+     2019
+    ],
+    "carburant": "essence",
+    "boite": null,
+    "motifs": [
+     "1.0 ecoboost",
+     "1.0 scti",
+     "ecoboost 100",
+     "ecoboost 125"
+    ],
+    "note": null
+   }
+  ],
+  "sources": [
+   {
+    "titre": "L'argus – Rappel Ford Focus 1.0 EcoBoost : risque de surchauffe",
+    "url": "https://www.largus.fr/actualite-automobile/rappel-ford-focus-10-ecoboost-risque-de-surchauffe-6286395.html",
+    "date": "2015-06"
+   },
+   {
+    "titre": "Journal du Net – Après le PureTech, un nouveau moteur subit des problèmes similaires",
+    "url": "https://www.journaldunet.com/story/1547269-cd1-nouveau-moteur-problemes-puretech/",
+    "date": "2026-05"
+   },
+   {
+    "titre": "Presse-citron – Le moteur EcoBoost de Ford, nouveau scandale de casse ?",
+    "url": "https://www.presse-citron.net/10-936-euros-reparations-moteur-ecoboost-ford-nouveau-scandale-casse-puretech/",
+    "date": "2025-05"
+   },
+   {
+    "titre": "Fiches-auto – Fiabilité du 1.0 EcoBoost",
+    "url": "https://www.fiches-auto.fr/articles-auto/chiffres-fiabilite-essence/s-2306-fiabilite-du-10-ecoboost.php",
+    "date": "2024-04"
+   }
+  ]
+ },
+ {
+  "id": "bluehdi-adblue",
+  "nom": "Diesel BlueHDi : réservoir d'AdBlue",
+  "type": "moteur",
+  "gravite": "moyenne",
+  "resume": "Le réservoir d'AdBlue, l'additif antipollution des diesels, peut tomber en panne et finir par empêcher la voiture de démarrer.",
+  "probleme": "La pompe ou le chauffage du réservoir peuvent lâcher : un message annonce alors que le démarrage sera interdit après un certain nombre de kilomètres. L'UFC-Que Choisir relève un reste à charge moyen d'environ 1 000 €, avec des cas à plus de 3 000 €.",
+  "a_demander": [
+   "La facture de remplacement du réservoir d'AdBlue, si elle existe, avec la date et le kilométrage.",
+   "La date de première mise en circulation, pour savoir si la voiture a moins de 8 ans."
+  ],
+  "a_verifier_sur_place": [
+   "Mettre le contact et vérifier qu'aucun message d'antipollution ou d'AdBlue ne s'affiche.",
+   "Refaire cette vérification après l'essai, moteur arrêté puis redémarré."
+  ],
+  "prise_en_charge": "Prise en charge Stellantis pour les diesels produits de janvier 2014 à août 2020 (conditions publiées en décembre 2024) : prix du réservoir remboursé à 100 % si la voiture a moins de 5 ans et moins de 150 000 km, puis de 90 % à 30 % entre 5 et 8 ans, selon l'âge et le kilométrage, jusqu'à 210 000 km. La main-d'œuvre reste à la charge du client, sauf un forfait de 30 €, et le diagnostic doit être fait dans le réseau. Au-delà de 8 ans, il n'y a plus de prise en charge.",
+  "applications": [
+   {
+    "marque": "Peugeot",
+    "modeles": [
+     "208",
+     "2008",
+     "308",
+     "3008",
+     "5008",
+     "508",
+     "Partner",
+     "Rifter"
+    ],
+    "annees": [
+     2014,
+     2020
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "bluehdi",
+     "blue hdi"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Citroën",
+    "modeles": [
+     "C3",
+     "C4",
+     "C4 Cactus",
+     "C4 Picasso",
+     "C5",
+     "C5 Aircross",
+     "Berlingo"
+    ],
+    "annees": [
+     2014,
+     2020
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "bluehdi",
+     "blue hdi"
+    ],
+    "note": null
+   },
+   {
+    "marque": "DS",
+    "modeles": [
+     "DS 3",
+     "DS 4",
+     "DS 5",
+     "DS 7"
+    ],
+    "annees": [
+     2014,
+     2020
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "bluehdi",
+     "blue hdi"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Opel",
+    "modeles": [
+     "Grandland",
+     "Crossland"
+    ],
+    "annees": [
+     2018,
+     2020
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "1.5 d"
+    ],
+    "note": "Dans les annonces Opel, ce moteur s'appelle souvent « 1.5 D »."
+   }
+  ],
+  "sources": [
+   {
+    "titre": "L'argus – Réservoir AdBlue Stellantis : quels changements pour les clients français ?",
+    "url": "https://www.largus.fr/actualite-automobile/reservoir-adblue-stellantis-quels-changements-dans-l-indemnisation-des-clients-francais-30037900.html",
+    "date": "2024-12"
+   },
+   {
+    "titre": "Commission européenne – Engagement de Stellantis d'indemniser les problèmes de réservoirs AdBlue",
+    "url": "https://france.representation.ec.europa.eu/informations-et-evenements/informations/la-commission-salue-lengagement-pris-par-stellantis-dindemniser-les-consommateurs-pour-les-problemes-2024-12-20_fr",
+    "date": "2024-12"
+   },
+   {
+    "titre": "Que Choisir – Additif AdBlue : vers une indemnisation",
+    "url": "https://www.quechoisir.org/actualite-additif-adblue-vers-une-indemnisation-n148198/",
+    "date": "2025-01"
+   },
+   {
+    "titre": "UFC-Que Choisir – AdBlue : élargissement des engagements de Stellantis",
+    "url": "https://www.quechoisir.org/billet-de-la-presidente-ad-blue-l-ufc-que-choisir-obtient-l-elargissement-des-engagements-de-stellantis-n148074/",
+    "date": "2024-12"
+   },
+   {
+    "titre": "Testachats – Indemnisation AdBlue de Stellantis : beaucoup de problèmes",
+    "url": "https://www.test-achats.be/mobilite/autos/news/adblue",
+    "date": "2025-08"
+   }
+  ]
+ },
+ {
+  "id": "bluehdi-15",
+  "nom": "1.5 BlueHDi (DV5)",
+  "type": "moteur",
+  "gravite": "elevee",
+  "resume": "La petite chaîne qui relie les arbres à cames peut se détendre puis casser, avec de gros dégâts dans le moteur.",
+  "probleme": "Cette chaîne de 7 mm, trop fine, a été remplacée par une chaîne de 8 mm sur les moteurs produits depuis février 2023 ; un claquement ou un bruit de cigale annonce l'usure. Un propriétaire cité par Que Choisir a reçu un devis d'environ 10 000 € après une casse à 56 000 km.",
+  "a_demander": [
+   "Les factures d'entretien, faites à temps, avec la référence de l'huile : 5W-30 à la norme FPW9.55535/03 demandée depuis 2024 sur ces moteurs.",
+   "La preuve du contrôle ou du remplacement de la chaîne dans le réseau de la marque.",
+   "La date de début de la garantie constructeur et le kilométrage exact, pour vérifier la couverture."
+  ],
+  "a_verifier_sur_place": [
+   "Faire démarrer le moteur à froid, capot ouvert, et écouter : claquement, bruit de ferraille ou de cigale doivent alerter.",
+   "Contrôler le niveau d'huile à la jauge, moteur froid et voiture à plat.",
+   "Pendant l'essai, vérifier que le moteur ne vibre pas et ne manque pas de puissance."
+  ],
+  "prise_en_charge": "Couverture spéciale Stellantis annoncée le 3 juillet 2025 : 100 % des pièces et de la main-d'œuvre jusqu'à 10 ans ou 240 000 km, au premier des deux termes, pour les 1.5 BlueHDi produits d'octobre 2017 à janvier 2023, si l'entretien a suivi les préconisations du constructeur. Les réparations déjà payées entre le 1er janvier 2023 et le 30 juin 2025 peuvent être remboursées, si elles ont été faites dans le réseau agréé.",
+  "applications": [
+   {
+    "marque": "Peugeot",
+    "modeles": [
+     "208",
+     "2008",
+     "308",
+     "3008",
+     "5008",
+     "508",
+     "Partner",
+     "Rifter"
+    ],
+    "annees": [
+     2017,
+     2023
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "1.5 bluehdi",
+     "bluehdi 130"
+    ],
+    "note": "En 2017-2018, le 1.6 BlueHDi était encore vendu : vérifier que le moteur est bien le 1.5."
+   },
+   {
+    "marque": "Citroën",
+    "modeles": [
+     "C3",
+     "C3 Aircross",
+     "C4",
+     "C4 Cactus",
+     "C4 Picasso",
+     "C5 Aircross",
+     "Berlingo",
+     "Jumpy"
+    ],
+    "annees": [
+     2017,
+     2023
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "1.5 bluehdi",
+     "bluehdi 130"
+    ],
+    "note": "Les annonces Citroën écrivent souvent « BlueHDi 100 » sans la cylindrée : demander si le moteur est le 1.5."
+   },
+   {
+    "marque": "DS",
+    "modeles": [
+     "DS 3"
+    ],
+    "annees": [
+     2019,
+     2023
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "1.5 bluehdi",
+     "bluehdi 130"
+    ],
+    "note": "Il s'agit du DS 3 Crossback."
+   },
+   {
+    "marque": "DS",
+    "modeles": [
+     "DS 4",
+     "DS 7"
+    ],
+    "annees": [
+     2017,
+     2023
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "1.5 bluehdi",
+     "bluehdi 130"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Opel",
+    "modeles": [
+     "Corsa",
+     "Mokka",
+     "Crossland",
+     "Grandland",
+     "Combo"
+    ],
+    "annees": [
+     2017,
+     2023
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "1.5 d",
+     "1.5 diesel",
+     "1.5 bluehdi"
+    ],
+    "note": "Dans les annonces Opel, ce moteur s'appelle souvent « 1.5 D »."
+   },
+   {
+    "marque": "Fiat",
+    "modeles": [
+     "Scudo"
+    ],
+    "annees": [
+     2017,
+     2023
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "1.5 bluehdi"
+    ],
+    "note": null
+   }
+  ],
+  "sources": [
+   {
+    "titre": "Journal de l'Automobile – Moteurs BlueHDi : Stellantis rappelle 930 000 véhicules",
+    "url": "https://journalauto.com/constructeurs/moteurs-bluehdi-stellantis-rappelle-636-000-vehicules/",
+    "date": "2025-07"
+   },
+   {
+    "titre": "Que Choisir – Moteur diesel 1.5 BlueHDi de Stellantis : la grogne monte",
+    "url": "https://www.quechoisir.org/actualite-moteur-diesel-1-5-bluehdi-de-stellantis-la-grogne-monte-n132914/",
+    "date": "2025-01"
+   },
+   {
+    "titre": "L'argus – Casse chaîne 1.5 BlueHDi",
+    "url": "https://www.largus.fr/actualite-automobile/casse-chaine-1-5-bluehdi-pas-de-plate-forme-d-indemnisation-pour-le-moment-30038450.html",
+    "date": "2025-01"
+   },
+   {
+    "titre": "Presse-citron – Garantie étendue du 1.5 BlueHDi",
+    "url": "https://www.presse-citron.net/excellente-nouvelle-pour-les-possesseurs-du-15-bluehdi-lun-des-moteurs-maudits-de-stellantis/",
+    "date": "2025-07"
+   },
+   {
+    "titre": "Carwow – Stellantis extends warranties for potential diesel engine failures",
+    "url": "https://www.carwow.co.uk/news/9175/stellatis-10-year-retroactive-coverage-diesel-engines",
+    "date": "2025-07"
+   }
+  ]
+ },
+ {
+  "id": "powershift-dps6",
+  "nom": "Boîte Ford PowerShift à sec (DPS6, 6 rapports)",
+  "type": "boite",
+  "gravite": "moyenne",
+  "resume": "Cette boîte à double embrayage à sec est connue pour ses à-coups, ses hésitations et ses patinages.",
+  "probleme": "Aux États-Unis, des clients de Focus et de Fiesta de 2011 à 2016 ont poursuivi Ford pour ces défauts, et la marque a reconnu avoir tardé à les identifier. En France, le site Fiches-auto relève aussi des retours négatifs sur les Focus et Fiesta équipées de cette boîte.",
+  "a_demander": [
+   "Les factures concernant la boîte : embrayages, calculateur, mise à jour du logiciel.",
+   "La désignation exacte de la version et du moteur."
+  ],
+  "a_verifier_sur_place": [
+   "Démarrer doucement plusieurs fois, à plat puis en légère montée : la voiture ne doit ni trembler ni patiner.",
+   "Rouler au pas quelques minutes, comme dans un embouteillage, et guetter les à-coups.",
+   "Faire plusieurs passages entre marche avant et marche arrière, moteur chaud."
+  ],
+  "prise_en_charge": null,
+  "applications": [
+   {
+    "marque": "Ford",
+    "modeles": [
+     "Focus"
+    ],
+    "annees": [
+     2011,
+     2015
+    ],
+    "carburant": "essence",
+    "boite": "automatique",
+    "motifs": [
+     "powershift",
+     "power shift"
+    ],
+    "note": "En France, il s'agit de la Focus 1.6 Ti-VCT 125 PowerShift."
+   },
+   {
+    "marque": "Ford",
+    "modeles": [
+     "Fiesta"
+    ],
+    "annees": [
+     2013,
+     2016
+    ],
+    "carburant": "essence",
+    "boite": "automatique",
+    "motifs": [
+     "powershift",
+     "power shift"
+    ],
+    "note": "En France, il s'agit de la Fiesta 1.0 EcoBoost 100 PowerShift."
+   }
+  ],
+  "sources": [
+   {
+    "titre": "Motor1 – Ford : 3,5 milliards d'euros d'amende pour un défaut de qualité ?",
+    "url": "https://fr.motor1.com/news/348882/ford-amende-defaut-qualite-transmission/",
+    "date": "2019-05"
+   },
+   {
+    "titre": "Fiches-auto – Les faiblesses des boîtes EDC et PowerShift",
+    "url": "https://www.fiches-auto.fr/articles-auto/fiabilite/s-4053-les-faiblesses-des-boites-edc-et-powershift.php",
+    "date": "2026-02"
+   },
+   {
+    "titre": "The Truth About Cars – Ford extends transmission warranty for DPS6",
+    "url": "https://www.thetruthaboutcars.com/2019/08/not-quite-a-recall-ford-extends-transmission-warranty-for-dsp6/",
+    "date": "2019-08"
+   },
+   {
+    "titre": "L'argus – Fiches techniques Ford Focus 2013",
+    "url": "https://www.largus.fr/fiche-technique/Ford/Focus/2013.html",
+    "date": null
+   }
+  ]
+ },
+ {
+  "id": "edc-renault",
+  "nom": "Boîte automatique EDC (Renault)",
+  "type": "boite",
+  "gravite": "moyenne",
+  "resume": "Cette boîte à double embrayage peut brouter ou patiner, surtout sur les voitures d'avant 2017.",
+  "probleme": "Les embrayages des versions 6 rapports à sec peuvent s'user tôt, et la boîte peut faire du bruit ou passer au point mort quand elle surchauffe. Sur 597 témoignages de conducteurs relevés par Fiches-auto, 98 citent la boîte comme problème.",
+  "a_demander": [
+   "Les factures concernant la boîte : embrayages, mise à jour du logiciel, remplacement.",
+   "Pour un Kadjar ou une Mégane 4 d'avant mai 2018, la facture de remplacement du pommeau du levier, si elle existe."
+  ],
+  "a_verifier_sur_place": [
+   "Démarrer doucement plusieurs fois, moteur froid puis chaud : la voiture ne doit ni trembler ni patiner.",
+   "Rouler au pas quelques minutes, comme dans un embouteillage, et guetter les à-coups et les bruits.",
+   "Vérifier qu'aucun message sur la boîte ne s'affiche et que le bouton du levier fonctionne bien."
+  ],
+  "prise_en_charge": null,
+  "applications": [
+   {
+    "marque": "Renault",
+    "modeles": [
+     "Mégane"
+    ],
+    "annees": [
+     2010,
+     2016
+    ],
+    "carburant": "diesel",
+    "boite": "automatique",
+    "motifs": [
+     "edc"
+    ],
+    "note": "Sur la Mégane 3, L'argus relève un patinage de l'embrayage jusqu'au 19 décembre 2013 et une perte de traction jusqu'au 30 octobre 2014 (dates de production)."
+   },
+   {
+    "marque": "Renault",
+    "modeles": [
+     "Scénic"
+    ],
+    "annees": [
+     2010,
+     2016
+    ],
+    "carburant": "diesel",
+    "boite": "automatique",
+    "motifs": [
+     "edc"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Renault",
+    "modeles": [
+     "Clio",
+     "Captur"
+    ],
+    "annees": [
+     2013,
+     2016
+    ],
+    "carburant": "diesel",
+    "boite": "automatique",
+    "motifs": [
+     "edc"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Renault",
+    "modeles": [
+     "Clio",
+     "Captur"
+    ],
+    "annees": [
+     2013,
+     2016
+    ],
+    "carburant": "essence",
+    "boite": "automatique",
+    "motifs": [
+     "edc"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Renault",
+    "modeles": [
+     "Kadjar"
+    ],
+    "annees": [
+     2015,
+     2018
+    ],
+    "carburant": "diesel",
+    "boite": "automatique",
+    "motifs": [
+     "edc"
+    ],
+    "note": "Le bouton du levier de vitesses peut casser et bloquer la voiture sur les Kadjar produits avant le 9 mai 2018."
+   },
+   {
+    "marque": "Renault",
+    "modeles": [
+     "Kadjar"
+    ],
+    "annees": [
+     2015,
+     2018
+    ],
+    "carburant": "essence",
+    "boite": "automatique",
+    "motifs": [
+     "edc"
+    ],
+    "note": "Le bouton du levier de vitesses peut casser et bloquer la voiture sur les Kadjar produits avant le 9 mai 2018."
+   },
+   {
+    "marque": "Renault",
+    "modeles": [
+     "Mégane"
+    ],
+    "annees": [
+     2016,
+     2018
+    ],
+    "carburant": "essence",
+    "boite": "automatique",
+    "motifs": [
+     "edc"
+    ],
+    "note": "Le bouton du levier de vitesses peut casser et bloquer la voiture sur les Mégane 4 produites avant le 11 mai 2018."
+   }
+  ],
+  "sources": [
+   {
+    "titre": "Fiches-auto – Fiabilité de la boîte EDC (Renault)",
+    "url": "https://www.fiches-auto.fr/articles-auto/fiabilite/s-2277-fiabilite-de-la-boite-edc-renault.php",
+    "date": "2020-02"
+   },
+   {
+    "titre": "L'argus – Renault Mégane III : avis et fiabilité en occasion",
+    "url": "https://www.largus.fr/guide-achat-occasion/renault/megane/avis-fiabilite-renault-megane-iii-b95-30038973.html",
+    "date": null
+   },
+   {
+    "titre": "L'argus – Renault Captur I : avis et fiabilité en occasion",
+    "url": "https://www.largus.fr/guide-achat-occasion/renault/captur/avis-fiabilite-renault-captur-i-j87-30039383.html",
+    "date": null
+   },
+   {
+    "titre": "L'argus – Mégane 4 et Kadjar : blocage du sélecteur de la boîte EDC",
+    "url": "https://www.largus.fr/actualite-automobile/renault-megane-4-et-kadjar-blocage-du-selecteur-de-la-boite-auto-edc-10424399.html",
+    "date": "2020-09"
+   },
+   {
+    "titre": "Motor1 – Renault Mégane 4 et Kadjar : des soucis avec la boîte EDC",
+    "url": "https://fr.motor1.com/news/446095/probleme-edc-megane-4-kadjar/",
+    "date": "2020-09"
+   }
+  ]
+ },
+ {
+  "id": "hdi-16-dv6",
+  "nom": "1.6 HDi 16 soupapes (DV6)",
+  "type": "moteur",
+  "gravite": "moyenne",
+  "resume": "Le turbo peut casser quand l'huile circule mal ; une fuite aux injecteurs peut en être la cause.",
+  "probleme": "Quand le joint d'un injecteur fuit, des dépôts peuvent passer dans l'huile, boucher son circuit et priver le turbo de lubrification. L'argus relève des turbos grippés de 2004 à juillet 2008, ainsi que des soucis d'injecteurs et d'embrayage sur les versions vendues jusqu'en 2010.",
+  "a_demander": [
+   "Les factures de vidange, avec les dates et les kilométrages.",
+   "La facture de remplacement du turbo, avec le détail du nettoyage du circuit d'huile.",
+   "Les factures concernant les injecteurs et leurs joints."
+  ],
+  "a_verifier_sur_place": [
+   "Moteur tournant, capot ouvert, écouter et sentir : un souffle régulier ou une odeur de gaz près des injecteurs doit alerter.",
+   "Pendant l'essai, vérifier que la reprise est franche, sans sifflement fort ni fumée.",
+   "Contrôler le niveau d'huile à la jauge, moteur froid et voiture à plat."
+  ],
+  "prise_en_charge": null,
+  "applications": [
+   {
+    "marque": "Peugeot",
+    "modeles": [
+     "307"
+    ],
+    "annees": [
+     2004,
+     2008
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "1.6 hdi",
+     "hdi 90",
+     "hdi 92",
+     "hdi 110"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Peugeot",
+    "modeles": [
+     "206"
+    ],
+    "annees": [
+     2004,
+     2006
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "1.6 hdi",
+     "hdi 90",
+     "hdi 92",
+     "hdi 110"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Peugeot",
+    "modeles": [
+     "207"
+    ],
+    "annees": [
+     2006,
+     2010
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "1.6 hdi",
+     "hdi 90",
+     "hdi 92",
+     "hdi 110"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Peugeot",
+    "modeles": [
+     "308"
+    ],
+    "annees": [
+     2007,
+     2010
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "1.6 hdi",
+     "hdi 90",
+     "hdi 92",
+     "hdi 110"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Peugeot",
+    "modeles": [
+     "3008",
+     "5008"
+    ],
+    "annees": [
+     2009,
+     2010
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "1.6 hdi",
+     "hdi 90",
+     "hdi 92",
+     "hdi 110"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Peugeot",
+    "modeles": [
+     "Partner"
+    ],
+    "annees": [
+     2006,
+     2010
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "1.6 hdi",
+     "hdi 90",
+     "hdi 92",
+     "hdi 110"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Citroën",
+    "modeles": [
+     "C4",
+     "Xsara Picasso"
+    ],
+    "annees": [
+     2004,
+     2010
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "1.6 hdi",
+     "hdi 90",
+     "hdi 92",
+     "hdi 110"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Citroën",
+    "modeles": [
+     "C3"
+    ],
+    "annees": [
+     2005,
+     2009
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "1.6 hdi",
+     "hdi 90",
+     "hdi 92",
+     "hdi 110"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Citroën",
+    "modeles": [
+     "C5"
+    ],
+    "annees": [
+     2005,
+     2010
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "1.6 hdi",
+     "hdi 90",
+     "hdi 92",
+     "hdi 110"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Citroën",
+    "modeles": [
+     "C4 Picasso",
+     "Berlingo"
+    ],
+    "annees": [
+     2006,
+     2010
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "1.6 hdi",
+     "hdi 90",
+     "hdi 92",
+     "hdi 110"
+    ],
+    "note": null
+   }
+  ],
+  "sources": [
+   {
+    "titre": "L'argus – Diesel : la liste des pannes récurrentes des moteurs HDi",
+    "url": "https://www.largus.fr/actualite-automobile/diesel-la-liste-des-pannes-recurrentes-5287380_p_2.html",
+    "date": "2014-10"
+   },
+   {
+    "titre": "Fiches-auto – Fiabilité 1.6 HDi",
+    "url": "https://www.fiches-auto.fr/articles-auto/chiffres-fiabilite-diesel/s-2522-fiabilite-16-hdi.php",
+    "date": "2024-04"
+   }
+  ]
+ },
+ {
+  "id": "dci-15-k9k",
+  "nom": "1.5 dCi, premières générations (K9K)",
+  "type": "moteur",
+  "gravite": "moyenne",
+  "resume": "Sur les premières générations, des pièces internes du moteur et la pompe d'injection peuvent lâcher.",
+  "probleme": "Des coussinets de bielle (pièces internes du moteur) peuvent s'user et provoquer la casse : L'argus estime que cela a touché environ 1 % des 1.5 dCi, jusqu'en 2007. La pompe d'injection peut aussi se gripper ou produire de la limaille qui abîme les injecteurs, jusqu'en 2006 selon L'argus.",
+  "a_demander": [
+   "Les factures de vidange, avec les dates et les kilométrages.",
+   "La facture de remplacement des coussinets de bielle, si l'intervention a été faite.",
+   "Les factures concernant la pompe d'injection ou les injecteurs."
+  ],
+  "a_verifier_sur_place": [
+   "Faire démarrer le moteur à froid et écouter : un cognement sourd venant du bas du moteur doit alerter.",
+   "Vérifier que le moteur démarre sans délai et tourne régulièrement au ralenti.",
+   "Contrôler le niveau d'huile à la jauge, moteur froid et voiture à plat."
+  ],
+  "prise_en_charge": null,
+  "applications": [
+   {
+    "marque": "Renault",
+    "modeles": [
+     "Clio"
+    ],
+    "annees": [
+     2001,
+     2007
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "1.5 dci"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Renault",
+    "modeles": [
+     "Kangoo",
+     "Mégane"
+    ],
+    "annees": [
+     2002,
+     2007
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "1.5 dci"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Renault",
+    "modeles": [
+     "Scénic"
+    ],
+    "annees": [
+     2003,
+     2007
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "1.5 dci"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Renault",
+    "modeles": [
+     "Modus"
+    ],
+    "annees": [
+     2004,
+     2007
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "1.5 dci"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Nissan",
+    "modeles": [
+     "Micra"
+    ],
+    "annees": [
+     2003,
+     2007
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "1.5 dci"
+    ],
+    "note": null
+   },
+   {
+    "marque": "Dacia",
+    "modeles": [
+     "Logan"
+    ],
+    "annees": [
+     2006,
+     2007
+    ],
+    "carburant": "diesel",
+    "boite": null,
+    "motifs": [
+     "1.5 dci"
+    ],
+    "note": null
+   }
+  ],
+  "sources": [
+   {
+    "titre": "L'argus – Diesel : la liste des pannes récurrentes des moteurs dCi",
+    "url": "https://www.largus.fr/actualite-automobile/diesel-la-liste-des-pannes-recurrentes-5287380_p_3.html",
+    "date": "2014-10"
+   },
+   {
+    "titre": "Fiches-auto – Fiabilité du 1.5 dCi",
+    "url": "https://www.fiches-auto.fr/articles-auto/fiabilite-moteurs-diesel/s-2441-fiabilite-du-15-dci.php",
+    "date": "2024-04"
+   },
+   {
+    "titre": "Planète Renault – Fiabilité et principales pannes du moteur 1.5 dCi",
+    "url": "https://www.planeterenault.com/1-gamme/45-moteurs/1597-actualite-automobile/11784--moteur-1-5-dci-bloc-diesel-fiable-a-longevite-record/",
+    "date": "2023-11"
+   }
+  ]
+ }
+]

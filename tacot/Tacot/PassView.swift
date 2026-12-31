@@ -1,0 +1,47 @@
+import SwiftUI
+
+struct PassView: View {
+    @Environment(PassStore.self) private var pass
+    @Environment(\.dismiss) private var dismiss
+    @State private var page: LegalPage?
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(pass.owned ? "Votre Pass est ouvert" : "Le Pass Tacot").font(.sign(.largeTitle)).foregroundStyle(Theme.ink)
+                    Text(pass.owned ? "Merci. Toutes vos voitures sont analysées en entier, pour toujours." : "Un seul achat, pour toujours. Pas d'abonnement, pas de crédits à recharger.").font(.body).foregroundStyle(Theme.ink)
+                    Card {
+                        Fact(icon: "arrow.left.arrow.right", text: "Comparez vos voitures et voyez laquelle tient la route.")
+                        Fact(icon: "wrench.adjustable", text: "Fiabilité et pannes connues, pour chaque voiture.")
+                        Fact(icon: "doc.text.viewfinder", text: "Lecture des documents du vendeur : kilométrages, dates, plaque.")
+                        Fact(icon: "checklist", text: "Liste de contrôle pour la visite, adaptée au modèle.")
+                    }
+                    Card {
+                        Text("Toujours gratuit").font(.headline).foregroundStyle(Theme.ink)
+                        Text("Vérifier autant d'annonces que vous voulez, le message au vendeur, la recherche du garage, et une voiture analysée en entier.").font(.subheadline).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
+                    }
+                    if !pass.owned {
+                        Button { Task { await pass.buy() } } label: {
+                            if pass.busy { ProgressView().tint(.white) } else { Text(pass.price.map { "Acheter le Pass, \($0)" } ?? "Acheter le Pass") }
+                        }
+                        .buttonStyle(MainButton()).disabled(pass.busy)
+                        Button("Restaurer un achat") { Task { await pass.restore() } }.buttonStyle(SoftButton()).disabled(pass.busy)
+                    }
+                    if let message = pass.message { Text(message).font(.subheadline).foregroundStyle(Theme.red) }
+                    HStack(spacing: 18) {
+                        Button("Conditions") { page = .terms }
+                        Button("Confidentialité") { page = .privacy }
+                    }
+                    .font(.footnote).frame(minHeight: 32)
+                }
+                .padding(20)
+            }
+            .background(Theme.ground)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } } }
+            .sheet(item: $page) { p in NavigationStack { LegalView(page: p).toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { page = nil } } } } }
+        }
+        .task { await pass.load() }
+        .onChange(of: pass.owned) { _, now in if now { dismiss() } }
+    }
+}

@@ -1,0 +1,253 @@
+import Foundation
+
+// Essais du cœur de Tacot, sans écran : swiftc Tacot/{Model,Catalog,Reader,Documents,Reliability,Rules,Law,Proofs,Compare,Company,Samples}.swift Tests/main.swift
+// Dernière ligne : « OK : n essais » ou « ÉCHEC ». Toutes les annonces sont inventées.
+
+var count = 0, failures = 0
+func check(_ ok: Bool, _ what: String) {
+    count += 1
+    if !ok { failures += 1; print("ÉCHEC : \(what)") }
+}
+func same<T: Equatable>(_ a: T, _ b: T, _ what: String) { check(a == b, "\(what) : \(a) au lieu de \(b)") }
+
+let today = ISO8601DateFormatter().date(from: "2026-12-31T12:00:00Z")!
+func read(_ lines: String...) -> Listing { Reader.read(lines, today: today) }
+let folder = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "Tacot/Donnees"
+let knowledge = try Knowledge(reliability: Data(contentsOf: URL(fileURLWithPath: folder + "/fiabilite.json")), faults: Data(contentsOf: URL(fileURLWithPath: folder + "/pannes.json")))
+func report(_ ad: Listing, _ others: [Listing] = []) -> Report { Rules.report(ad, others: others, knowledge: knowledge, today: today) }
+extension Report {
+    func finding(_ id: String) -> Finding? { findings.first { $0.id == id } }
+}
+
+// MARK: Lecture des nombres
+same(read("Prix : 4 000 €").price, 4000, "prix avec espace")
+same(read("PRIX:5600€").price, 5600, "prix collé")
+same(read("12.490 €").price, 12490, "prix avec point")
+same(read("12\u{202F}490\u{00A0}€").price, 12490, "prix avec espace fine")
+same(read("12490 euros").price, 12490, "prix en euros")
+same(read("Prix 8500").price, 8500, "prix sans symbole")
+same(read("199 €/mois").price, nil, "une mensualité n'est pas un prix")
+same(read("Frais de dossier 390 €").price, nil, "des frais ne sont pas un prix")
+same(read("Acompte 500 €").price, nil, "un acompte n'est pas un prix")
+same(read("Acompte 500 €").deposits.first?.value, 500, "acompte")
+same(read("Acompte à partir de 799 €").deposits.first?.value, 799, "acompte à partir de")
+same(read("Réservation : 300€").deposits.first?.value, 300, "réservation")
+same(read("156.000KM✅").km, 156000, "km collé avec point")
+same(read("90 000 kms").km, 90000, "kms")
+same(read("120 mille km").km, 120000, "mille km")
+same(read("Rue des Lilas · 10,7 km").km, nil, "une distance n'est pas un kilométrage")
+same(read("à 25 km de Lille").km, nil, "une petite distance non plus")
+same(read("Kilométrage : 143200").km, 143200, "kilométrage sans unité")
+same(read("143 200 km").price, nil, "un kilométrage n'est pas un prix")
+
+// MARK: Année
+same(read("Année : 2016").year, 2016, "année")
+same(read("Mise en circulation 05/2015").year, 2015, "mise en circulation")
+same(read("Mise en circulation : 12/05/2015").year, 2015, "date complète")
+same(read("NISSAN QASHQAI 2018🚨").year, 2018, "année isolée")
+same(read("Peugeot 2008", "2017").year, 2017, "2008 est un modèle, pas une année")
+same(read("Clio 2015", "contrôle 2025").year, nil, "deux années isolées : on ne choisit pas")
+
+// MARK: Marque et modèle
+for (text, name) in [("FIAT 500X – AUTOMATIQUE", "Fiat 500X"), ("Fiat 500 lounge", "Fiat 500"), ("Fiat 500L", "Fiat 500L"), ("#NissanQashqai", "Nissan Qashqai"),
+                     ("Peugeot 3008 GT Line", "Peugeot 3008"), ("Peugeot 308 SW", "Peugeot 308"), ("Citroën C3 Aircross", "Citroën C3 Aircross"), ("Citroën C3", "Citroën C3"),
+                     ("BMW 118d", "BMW Série 1"), ("Mercedes A 180", "Mercedes Classe A"), ("Golf 7 Volkswagen", "Volkswagen Golf"), ("VW Polo", "Volkswagen Polo"),
+                     ("Mégane 3 estate", "Renault Mégane"), ("Toyota C-HR", "Toyota C-HR"), ("DS3 Crossback DS", "DS DS 3"), ("Mini Cooper", "Mini Cooper / One"),
+                     ("Quashqai 2015", "Nissan Qashqai"), ("Ford Focus", "Ford Focus"), ("Tesla Model 3", "Tesla Model 3"), ("Vends table basse", "Voiture à identifier")] {
+    same(read(text).carName, name, "« \(text) »")
+}
+same(read("Prix 5008 €", "Peugeot 208").model, "208", "un prix n'est pas un modèle")
+
+// MARK: Carburant et boîte
+same(read("1.6 BlueHDi 120").fuel, .diesel, "BlueHDi")
+same(read("1.2 PureTech").fuel, .essence, "PureTech")
+same(read("Hybride essence").fuel, .hybride, "hybride essence")
+same(read("Vitres électriques").fuel, nil, "des vitres électriques ne font pas une électrique")
+same(read("Énergie : Électrique").fuel, .electrique, "électrique")
+same(read("Climatisation automatique").gearbox, nil, "une clim automatique n'est pas une boîte")
+same(read("BVA6").gearbox, .automatique, "BVA6")
+same(read("BVM6").gearbox, .manuelle, "BVM6")
+same(read("Peugeot 208 1.2 PureTech 82 ch").trim, "1.2 puretech 82 ch", "motorisation")
+
+// MARK: Garantie, tournures, vendeur
+same(read("GARANTIE 7MOIS🔥").warranties.first?.value, 7, "garantie collée")
+same(read("Garantie 1 an").warranties.first?.value, 12, "garantie en années")
+check(read("Paiement en tranches de", "2-6fois acceptable").hasClue(.installments), "plusieurs fois")
+check(read("Contactez-nous en message privé").hasClue(.onlyMessages), "message privé")
+check(read("CT OK").hasClue(.inspection), "CT OK")
+check(read("vendu sans CT").hasClue(.noInspection), "sans CT")
+check(read("Contrôle technique à faire").hasClue(.noInspection), "CT à faire")
+check(read("Vendu en l'état").hasClue(.asIs), "en l'état")
+check(read("Factures et carnet à jour").hasClue(.invoices), "factures")
+same(read("AUTO EXEMPLE 🇫🇷 · Il y a 3 j").seller, "AUTO EXEMPLE", "nom du compte")
+same(read("Vendeur particulier").sellerKind, .particulier, "particulier")
+same(read("Vendeur particulier").seller, nil, "« particulier » n'est pas un nom")
+same(read("Entretenue par mon garage, je vends ma voiture").sellerKind, .particulier, "un garage cité ne fait pas un vendeur pro")
+same(read("Peugeot 208", "Garantie 6 mois").sellerKind, .pro, "une garantie en mois vient d'un pro")
+same(read("Peugeot 208", "9 000 €", "80 000 km", "Annonces similaires", "7 500 €", "120 000 km").prices.count, 1, "les annonces similaires sont ignorées")
+same(read("SIRET 732 829 320 00074").siren, "732829320", "SIREN")
+same(read("Plaque AB-123-CD").plate, "AB-123-CD", "plaque")
+
+// MARK: L'annonce qui se contredit
+let samples = Samples.listings(today: today)
+let captur = report(samples[0], samples)
+same(captur.listing.carName, "Renault Captur", "exemple 1")
+same(captur.verdict, .stop, "exemple 1 : ne payez rien")
+for id in ["carburant", "km", "garantie-double", "acompte", "prix", "plusieurs-fois", "siret", "messages"] { check(captur.finding(id) != nil, "exemple 1 : \(id)") }
+same(captur.finding("prix")?.level, .alert, "57 % sous le marché")
+same(captur.listing.fuel, nil, "deux carburants : on ne tranche pas")
+same(captur.reliability.count, 2, "deux carburants : deux lignes de fiabilité")
+var fixed = samples[0]
+fixed.fixedFuel = .essence
+fixed.fixedKm = 82_000
+check(report(fixed).finding("carburant") == nil && report(fixed).finding("km") == nil, "corriger à la main lève la contradiction")
+
+// MARK: Une annonce saine
+let yaris = report(samples[2], samples)
+same(yaris.verdict, .fine, "exemple 3 : rien d'alarmant")
+same(yaris.alerts, 0, "exemple 3 : aucune alerte")
+check(yaris.finding("factures")?.level == .good, "exemple 3 : entretien annoncé")
+check(yaris.finding("ct") == nil, "exemple 3 : le CT est mentionné")
+
+// MARK: Le prix
+var priced = read("Dacia Sandero 2016", "Essence", "80 000 km", "7 000 €", "CT OK")
+check(report(priced).finding("prix")?.level == .info, "sans comparables, pas de jugement sur le prix")
+priced.comparables = [7_200, 6_900, 7_400]
+same(report(priced).finding("prix")?.level, .good, "prix dans le marché")
+priced.comparables = [8_900, 9_100, 9_400]
+same(report(priced).finding("prix")?.level, .caution, "prix un peu bas")
+priced.comparables = [5_000, 5_200, 5_400]
+same(report(priced).finding("prix")?.level, .info, "prix haut")
+same(Rules.median([3, 1, 2]), 2, "médiane impaire")
+same(Rules.median([1, 2, 3, 10]), 2, "médiane paire")
+same(PriceReader.read(["Peugeot 3008", "13 490 €", "245 €/mois", "2017 · 135 000 km", "12 775 €", "Livraison 199 €"]), [13490, 12775], "prix d'une page de résultats")
+
+// MARK: Le vendeur
+var a = read("AUTO EXEMPLE · Il y a 1 j", "Peugeot 208 2016", "Acompte 500 €"), b = read("Auto Exemple · Il y a 3 j", "Renault Clio 2017", "Acompte 600 €")
+check(report(a, [a, b]).finding("meme-vendeur") != nil, "même vendeur, même acompte")
+check(report(a, [a]).finding("meme-vendeur") == nil, "une annonce n'est pas son propre double")
+b.seller = "Autre"
+check(report(a, [a, b]).finding("meme-vendeur") == nil, "vendeurs différents")
+
+// MARK: Les documents
+let ct = DocumentReader.read(Samples.inspection, today: today)
+same(ct.kind, .inspection, "contrôle technique reconnu")
+same(ct.topKm, 131_450, "kilométrage du contrôle")
+same(ct.latest, Day(2026, 2, 14), "date du contrôle")
+same(ct.plate, "AB-123-CD", "plaque du contrôle")
+check(!ct.major && !ct.critical, "« néant » n'est pas une défaillance")
+var proved = samples[0]
+proved.proofs["ct"] = ProofRecord(state: .received, facts: ct)
+let checked = report(proved)
+same(checked.finding("doc-km")?.level, .alert, "le document dépasse l'annonce")
+check(checked.finding("doc-ct-date") != nil, "contrôle de plus de 6 mois")
+check(checked.finding("ct") == nil, "contrôle reçu : plus à demander")
+let bad = DocumentReader.read(["CONTRÔLE TECHNIQUE", "Défaillances majeures : 2", "5.2.3 Pneumatiques"], today: today)
+check(bad.major && !bad.critical, "défaillance majeure")
+let history = DocumentReader.read(["HistoVec", "12/03/2020 61 000 km", "10/03/2022 98 500 km", "02/03/2024 74 200 km"], today: today)
+same(history.kind, .histovec, "HistoVec reconnu")
+same(history.readings.count, 3, "trois relevés")
+var falling = read("Renault Clio 2016", "74 900 km")
+falling.proofs["histovec"] = ProofRecord(state: .received, facts: history)
+check(report(falling).finding("doc-baisse") != nil, "un kilométrage qui baisse")
+let bill = DocumentReader.read(["FACTURE N° 2231", "Le 04/06/2023", "Kit de distribution + pompe à eau", "Compteur : 88 120 km", "Total TTC 742,10 €"], today: today)
+same(bill.kind, .invoice, "facture reconnue")
+check(bill.works.contains("courroie ou kit de distribution") && bill.works.contains("pompe à eau"), "travaux lus")
+same(bill.readings, [Reading(day: Day(2023, 6, 4), km: 88_120)], "relevé daté")
+same(DocumentReader.read(["VF31234567A123456"], today: today).vin, "VF31234567A123456", "numéro de série")
+var two = read("Peugeot 208", "AB-123-CD")
+two.proofs["carte-grise"] = ProofRecord(state: .received, facts: DocumentReader.read(["Certificat d'immatriculation", "EF-456-GH"], today: today))
+check(report(two).finding("doc-plaque") != nil, "deux plaques")
+same(Day(2026, 8, 31).adding(months: 6), Day(2027, 2, 28), "six mois plus tard")
+
+// MARK: Les preuves et le message
+let asked = captur.proofs.map(\.id)
+for id in ["siret", "histovec", "ct", "carte-grise", "factures", "compteur", "video", "contrat-garantie", "credit"] { check(asked.contains(id), "preuve demandée : \(id)") }
+let text = Proofs.message(captur.listing, captur.proofs)
+check(text.contains("Est-elle essence ou diesel ?"), "le message pose la question du carburant")
+check(text.contains("Je ne verse pas d'acompte"), "le message refuse l'acompte")
+check(!Proofs.message(proved, checked.proofs).contains("dernier contrôle technique"), "une preuve reçue n'est plus demandée")
+check(!yaris.proofs.contains { $0.id == "siret" }, "pas de SIRET pour un particulier")
+var refused = samples[1]
+refused.proofs["ct"] = ProofRecord(state: .refused)
+refused.proofs["histovec"] = ProofRecord(state: .refused)
+same(report(refused).finding("refus")?.level, .alert, "deux refus")
+
+// MARK: La comparaison
+let ranking = Compare.rank(samples.map { report($0, samples) })
+same(ranking.best, samples[2].id, "la Yaris passe devant")
+same(ranking.reports.last?.listing.id, samples[0].id, "le Captur est dernier")
+let none = Compare.rank([captur, report(samples[0])])
+same(none.best, nil, "aucune des deux")
+same(none.title, "Aucune des deux", "Tacot sait dire non")
+same(Compare.rank([yaris]).best, nil, "une seule voiture ne se compare pas")
+let twin = Compare.rank([yaris, yaris])
+same(twin.best, nil, "deux annonces identiques : pas de gagnante")
+
+// MARK: Fiabilité
+check(knowledge.tests > 20_000_000, "contrôles chargés")
+check(knowledge.modelCount > 130, "modèles chargés")
+let row = knowledge.reliability(read("Volkswagen Golf 2015", "Diesel")).first
+check(row != nil && row!.level == .better && row!.tests > 10_000, "Golf diesel 2015 : mieux que la moyenne")
+same(knowledge.reliability(read("Toyota Yaris 2016", "Hybride")).first?.fuel, .hybride, "Yaris hybride présente")
+check(knowledge.reliability(read("Toyota Yaris")).isEmpty, "pas d'année, pas de chiffre")
+check(knowledge.reliability(read("Tesla Model 3 2020")).isEmpty, "modèle absent : pas de chiffre inventé")
+for r in Catalog.models where Catalog.makes[r.make] == nil { check(false, "marque inconnue : \(r.make)") }
+
+// MARK: Pannes connues
+check(!knowledge.faults.isEmpty, "pannes chargées")
+for f in knowledge.faults {
+    check(f.sources.count >= 2 && f.sources.allSatisfy { $0.url.hasPrefix("https://") }, "\(f.id) : au moins deux sources")
+    check(["elevee", "moyenne", "faible"].contains(f.gravite) && ["moteur", "boite"].contains(f.type), "\(f.id) : gravité et type")
+    for u in f.applications { for m in u.modeles { check(Catalog.models.contains { $0.make == u.marque && $0.name == m }, "\(f.id) : \(u.marque) \(m) inconnu du catalogue") } }
+    check(!f.a_demander.isEmpty && !f.a_verifier_sur_place.isEmpty, "\(f.id) : preuves et gestes")
+}
+let puretech = knowledge.faults(read("Peugeot 208 1.2 PureTech 82 ch", "2018"))
+check(puretech.first?.named == true && puretech.first?.fault.nom.lowercased().contains("puretech") == true, "PureTech nommé")
+check(!knowledge.faults(read("Peugeot 208 1.6 BlueHDi", "2018", "Diesel")).contains { $0.fault.nom.lowercased().contains("puretech") }, "un diesel n'a pas la panne PureTech")
+
+func ids(_ lines: String...) -> [String] { knowledge.faults(Reader.read(lines, today: today)).map(\.id) }
+check(!ids("Peugeot 208 1.6 VTi 120", "2014", "Essence").contains("puretech-12"), "un 1.6 n'a pas la panne du 1.2")
+same(ids("Peugeot 3008 2017", "Essence", "Boîte automatique").sorted(), ["puretech-12", "thp-16"], "3008 essence automatique 2017 : deux moteurs possibles")
+same(ids("Peugeot 3008 1.6 THP 165", "2017", "Essence", "Automatique"), ["thp-16"], "moteur nommé : un seul")
+check(ids("Nissan Qashqai 2015", "Essence").contains("tce-12-digt"), "Qashqai 2015 essence : 1.2 DIG-T possible")
+check(!ids("Nissan Qashqai 2018", "Essence", "Automatique").contains("tce-12-digt"), "Qashqai 2018 : hors de la période visée")
+check(!ids("Volkswagen Golf 2018", "1.4 TSI").contains("tsi-ea111"), "Golf 2018 : autre génération de moteur")
+
+// MARK: Entreprises
+check(CompanySearch.validNumber("732 829 320"), "SIREN valide")
+check(CompanySearch.validNumber("73282932000074"), "SIRET valide")
+check(!CompanySearch.validNumber("732829321"), "SIREN faux")
+check(!CompanySearch.validNumber("12345"), "trop court")
+let json = #"{"results":[{"siren":"732829320","nom_complet":"AUTO EXEMPLE","etat_administratif":"C","activite_principale":"45.11Z","date_creation":"2015-01-01","siege":{"adresse":"1 RUE DU TEST"}}],"total_results":1}"#
+let answer = try CompanySearch.parse(Data(json.utf8))
+same(answer.companies.first?.open, false, "entreprise fermée")
+check(answer.companies.first?.isCarTrade == true, "45.11Z : commerce de voitures")
+func trade(_ code: String) -> Bool { Company(siren: "", name: "", open: true, activities: [code], since: nil, address: "").isCarTrade }
+check(trade("47.81Y") && trade("95.31G") && trade("46.71G"), "codes de 2027")
+check(!trade("47.81Z") && !trade("56.10A"), "un marché ou un restaurant ne vend pas de voitures")
+check(!CompanySearch.sentence(CompanyAnswer(total: 0, companies: []), byNumber: true).contains("n'existe pas"), "non trouvé ne veut pas dire inexistant")
+check(CompanySearch.sentence(answer, byNumber: true).contains("fermée"), "phrase pour une entreprise fermée")
+same(CompanySearch.url("garage & cie")?.absoluteString.contains("%26"), true, "adresse échappée")
+
+// MARK: Enregistrement
+let saved = try JSONDecoder().decode([Listing].self, from: JSONEncoder().encode([proved] + samples))
+same(saved.first, proved, "une annonce se relit à l'identique")
+
+// MARK: Le ton : jamais d'accusation, jamais de texte provisoire
+for r in samples.map({ report($0, samples) }) + [checked] {
+    for f in r.findings {
+        let all = Reader.fold([f.title, f.detail, f.action ?? ""].joined(separator: " "))
+        check(!Reader.has("arnaqueu|escroc|voleu|malhonnete|trafique|n'existe pas|todo", all), "mot interdit dans « \(f.title) »")
+        check(f.level > .caution || f.action != nil, "« \(f.title) » dit quoi faire")
+    }
+}
+
+// MARK: Vitesse
+let start = Date()
+for _ in 0..<50 { _ = report(Reader.read(Samples.ads[0], today: today), samples) }
+let each = Date().timeIntervalSince(start) / 50
+check(each < 0.25, "une analyse en \(Int(each * 1000)) ms")
+
+print(failures == 0 ? "OK : \(count) essais, \(Int(each * 1000)) ms par analyse" : "ÉCHEC : \(failures) essais sur \(count)")
+exit(failures == 0 ? 0 : 1)

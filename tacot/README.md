@@ -1,0 +1,39 @@
+# Tacot
+
+« Cette annonce de voiture est-elle fiable ? » On fait une capture d'écran de l'annonce, où qu'elle soit. Tacot la lit sur l'iPhone,
+relève ce qui cloche, dit quoi demander au vendeur, vérifie les documents reçus et compare les voitures. Il a le droit de répondre « aucune ».
+
+SwiftUI, iOS 17, iPhone, français. Aucun serveur, aucun compte, aucune analyse payante : c'est ce qui permet un prix unique et bas.
+
+## Ce qui est où
+
+| Dossier | Contenu |
+| --- | --- |
+| `Tacot/Reader.swift`, `Catalog.swift`, `Documents.swift` | Lecture d'une annonce et d'un document (texte vers valeurs, avec la phrase d'origine) |
+| `Tacot/Rules.swift` | Les remarques et le verdict. Des faits et des vérifications, jamais d'accusation |
+| `Tacot/Reliability.swift`, `Donnees/` | Contrôles techniques (`fiabilite.json`) et pannes connues (`pannes.json`) |
+| `Tacot/Proofs.swift`, `Compare.swift`, `Company.swift` | Preuves, message au vendeur, visite, classement, Annuaire des Entreprises |
+| `Tacot/Law.swift`, `LegalTexts.swift` | Règles de droit affichées et pages légales. Sources et dates : `docs/juridique.md` |
+| `Tests/` | Essais du cœur (aussi sous Linux) et lecture de vraies images (Mac) |
+| `tools/` | Données, icône, images d'essai, site, App Store Connect |
+| `site/` | Assistance et pages légales, écrites par `tools/site/main.swift`. Pas publié |
+
+## Prix
+
+Gratuit : vérifier autant d'annonces qu'on veut, le message au vendeur, la recherche du garage, et une voiture analysée en entier.
+La protection contre les arnaques n'est jamais payante. Le Pass, 2,99 € une seule fois, ouvre l'analyse complète de toutes les voitures et la comparaison.
+
+## Avant la mise en vente
+
+1. Créer la fiche sur App Store Connect : nom Tacot, identifiant `com.padelup.tacot`. L'API d'Apple ne sait pas le faire.
+2. Vérifier que le nom est libre : App Store, puis data.inpi.fr, classes 9, 12 et 42.
+3. Remplir `Publisher` dans `LegalTexts.swift` (nom, statut, adresse, téléphone, immatriculation, médiateur), relancer `tools/site`, publier `site/`.
+4. Déclarer le statut de professionnel (DSA) dans App Store Connect. L'adresse, le téléphone et l'e-mail y sont publics.
+5. Faire relire les pages légales par un avocat.
+6. Lancer « Tacot - achat » pour créer le Pass, puis essayer un vrai achat dans TestFlight.
+
+## Entretien
+
+- Le 6 janvier 2027, l'Annuaire des Entreprises passe aux codes d'activité 2025 : `Company.isCarTrade` connaît déjà les deux.
+- Relire `Law.swift` à chaque changement de loi, et `pannes.json` quand un constructeur change une prise en charge.
+- Chaque année, la DVSA publie de nouveaux contrôles : `tools/fiabilite.py`.

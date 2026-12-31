@@ -1,0 +1,20 @@
+{
+  "identifier": "tacot",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "2.99",
+      "familyShareable": false,
+      "internalID": "PASS",
+      "localizations": [
+        { "description": "Toutes vos voitures en entier, pour toujours", "displayName": "Pass Tacot", "locale": "fr_FR" }
+      ],
+      "productID": "com.padelup.tacot.pass",
+      "referenceName": "Pass Tacot",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": { "_failTransactionsEnabled": false, "_locale": "fr_FR", "_storefront": "FRA", "_storeKitErrors": [] },
+  "subscriptionGroups": [],
+  "version": { "major": 3, "minor": 0 }
+}

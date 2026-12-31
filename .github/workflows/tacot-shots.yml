@@ -1,0 +1,143 @@
+# TACOT (dossier tacot) : fait tourner les essais du cœur, lit les images d'essai avec l'outil d'Apple, compile l'appli pour un vrai
+# iPhone et capture les écrans sur un iPhone simulé. Résultats : branches ci-tacot-coeur et ci-tacot. Ne touche ni à la signature
+# ni à App Store Connect. Se lance à chaque envoi sur une branche claude/** qui modifie l'appli.
+name: Tacot - captures
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "tacot/Tacot/**"
+      - "tacot/Tests/**"
+      - "tacot/project.yml"
+      - "tacot/Tacot.storekit"
+      - ".github/workflows/tacot-shots.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: tacot-shots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  coeur:
+    name: Essais et version iPhone
+    runs-on: xcode-27
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Choisir Xcode 27.1
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
+          sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
+          xcodebuild -version
+      - name: Essais du cœur
+        run: |
+          mkdir -p shots && cd tacot
+          COEUR="Tacot/Model.swift Tacot/Catalog.swift Tacot/Reader.swift Tacot/Documents.swift Tacot/Reliability.swift Tacot/Rules.swift Tacot/Law.swift Tacot/LegalTexts.swift Tacot/Proofs.swift Tacot/Compare.swift Tacot/Company.swift Tacot/Samples.swift"
+          set -o pipefail
+          xcrun swiftc -O -o "$RUNNER_TEMP/essais" $COEUR Tests/main.swift 2>&1 | grep -E "error:" | tee ../shots/essais-compilation.txt || true
+          "$RUNNER_TEMP/essais" Tacot/Donnees 2>&1 | tee ../shots/essais.txt
+      - name: Lecture de vraies images
+        if: success() || failure()
+        run: |
+          cd tacot
+          COEUR="Tacot/Model.swift Tacot/Catalog.swift Tacot/Reader.swift Tacot/Documents.swift Tacot/TextReading.swift"
+          xcrun swiftc -O -o "$RUNNER_TEMP/ocr" $COEUR Tests/ocr/main.swift 2>&1 | grep -E "error:" | tee ../shots/ocr-compilation.txt || true
+          set -o pipefail
+          "$RUNNER_TEMP/ocr" Tests/images 2>&1 | tee ../shots/ocr.txt
+      - name: Version pour un vrai iPhone (sans signer)
+        if: success() || failure()
+        run: |
+          command -v xcodegen >/dev/null || brew install xcodegen >/dev/null 2>&1
+          cd tacot && xcodegen generate && cd ..
+          xcodebuild build -project tacot/Tacot.xcodeproj -scheme Tacot -configuration Release -destination "generic/platform=iOS" \
+            -derivedDataPath build-iphone CODE_SIGNING_ALLOWED=NO -IDEBuildingContinueBuildingAfterErrors=YES > "$RUNNER_TEMP/iphone.log" 2>&1 || true
+          { grep -E "error:" "$RUNNER_TEMP/iphone.log" | sed "s#$PWD/##" | sort -u | cut -c1-400 | head -100
+            echo "----- avertissements -----"
+            grep -E "warning:" "$RUNNER_TEMP/iphone.log" | grep "tacot/Tacot" | sed "s#$PWD/##" | sort -u | cut -c1-300 | head -60
+            grep -E "BUILD (SUCCEEDED|FAILED)" "$RUNNER_TEMP/iphone.log"
+            du -sh build-iphone/Build/Products/Release-iphoneos/Tacot.app 2>/dev/null; } | tee shots/iphone.txt
+          grep -q "BUILD SUCCEEDED" shots/iphone.txt
+      - name: Publier
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p shots && cd shots
+          echo "commit ${{ github.sha }} - $(date -u)" > commit.txt
+          git init -q -b ci-tacot-coeur
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Essais Tacot"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-tacot-coeur
+
+  ecrans:
+    name: Captures
+    runs-on: xcode-27
+    timeout-minutes: 50
+    permissions:
+      contents: write
+    env:
+      BID: com.padelup.tacot
+    steps:
+      - uses: actions/checkout@v5
+      - name: Choisir Xcode 27.1
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
+          sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
+          xcodebuild -version
+      - name: Compiler pour le simulateur
+        run: |
+          mkdir -p shots
+          command -v xcodegen >/dev/null || brew install xcodegen >/dev/null 2>&1
+          cd tacot && xcodegen generate && cd ..
+          xcodebuild build -project tacot/Tacot.xcodeproj -scheme Tacot -configuration Debug -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
+            -IDEBuildingContinueBuildingAfterErrors=YES > "$RUNNER_TEMP/simu.log" 2>&1 || true
+          { grep -E "error:" "$RUNNER_TEMP/simu.log" | sed "s#$PWD/##" | sort -u | cut -c1-400 | head -100; grep -E "BUILD (SUCCEEDED|FAILED)" "$RUNNER_TEMP/simu.log"; } | tee shots/simulateur.txt
+          grep -q "BUILD SUCCEEDED" shots/simulateur.txt
+      - name: Capturer
+        run: |
+          PICK=$(xcrun simctl list -j runtimes devicetypes | python3 -c "
+          import json, re, sys
+          data = json.load(sys.stdin)
+          rank = lambda d: max([int(n) for n in re.findall(r'\d+', d.get('name', ''))] or [0])
+          for r in reversed([r for r in data['runtimes'] if r.get('platform') == 'iOS' and r.get('isAvailable')]):
+              found = sorted([d for d in r.get('supportedDeviceTypes', []) if d['name'].startswith('iPhone') and 'Duo' not in d['name'] and d['name'].endswith(' Pro Max')], key=rank)
+              if found:
+                  print(r['identifier'], found[-1]['identifier'])
+                  break")
+          echo "$PICK" >> shots/simulateur.txt
+          UDID=$(xcrun simctl create "Tacot" "${PICK#* }" "${PICK% *}")
+          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b > /dev/null
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
+          xcrun simctl install "$UDID" "$(find build -name Tacot.app -path '*iphonesimulator*' | head -1)"
+          # Premier lancement d'un simulateur neuf : on le laisse s'ouvrir une fois.
+          xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -shot accueil > /dev/null 2>&1 || true
+          sleep 15
+          N=0
+          for R in accueil vide annonce annonce-bas annonce-ok fiabilite fiabilite-ok preuves visite comparer pass reglages nuit:accueil nuit:annonce nuit:fiabilite grand:annonce grand:comparer; do
+            N=$((N+1)); SCREEN=${R#*:}
+            case "$R" in nuit:*) xcrun simctl ui "$UDID" appearance dark ;; *) xcrun simctl ui "$UDID" appearance light ;; esac
+            case "$R" in grand:*) xcrun simctl ui "$UDID" content_size accessibility-large ;; *) xcrun simctl ui "$UDID" content_size large ;; esac
+            xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+            xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -shot "$SCREEN" > /dev/null 2>&1 || true
+            sleep 5
+            xcrun simctl io "$UDID" screenshot "shots/$(printf %02d $N)-$(echo "$R" | tr ':' '-').png" > /dev/null 2>> shots/erreurs-captures.txt || true
+          done
+          cp "$HOME"/Library/Logs/DiagnosticReports/Tacot* shots/ 2>/dev/null || true
+          ls -la shots
+      - name: Publier
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p shots && cd shots
+          echo "commit ${{ github.sha }} - $(date -u)" > commit.txt
+          git init -q -b ci-tacot
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Captures Tacot"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-tacot

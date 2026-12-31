@@ -1,0 +1,421 @@
+import PhotosUI
+import SwiftUI
+
+struct CarView: View {
+    let id: UUID
+    @Environment(Garage.self) private var garage
+    @Environment(\.dismiss) private var dismiss
+    @State private var tab: Tab = .ad
+    @State private var editing = false
+    @State private var deleting = false
+    @State private var selling = false
+
+    enum Tab: String, CaseIterable { case ad = "Annonce", reliability = "Fiabilité", proofs = "Preuves", visit = "Visite" }
+
+    var body: some View {
+        if let ad = garage.ad(id) {
+            let report = garage.report(ad)
+            ScrollViewReader { reader in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        header(report)
+                        Picker("Rubrique", selection: $tab) { ForEach(Tab.allCases, id: \.self) { Text($0.rawValue) } }.pickerStyle(.segmented)
+                        switch tab {
+                        case .ad: AdTab(report: report, edit: { editing = true })
+                        case .reliability: if garage.isOpen(ad) { ReliabilityTab(report: report) } else { locked(ad, "la fiabilité de ce modèle et ses pannes connues") }
+                        case .proofs: ProofsTab(report: report, open: garage.isOpen(ad), sell: { selling = true })
+                        case .visit: if garage.isOpen(ad) { VisitTab(report: report) } else { locked(ad, "la liste de contrôle pour la visite") }
+                        }
+                        Color.clear.frame(height: 1).id("bas")
+                    }
+                    .padding(.horizontal, 16).padding(.bottom, 32)
+                }
+                .onAppear {
+                    switch Launch.screen {
+                    case "fiabilite", "fiabilite-ok": tab = .reliability
+                    case "preuves": tab = .proofs
+                    case "visite": tab = .visit
+                    case "annonce-bas": Task { try? await Task.sleep(for: .seconds(1)); reader.scrollTo("bas", anchor: .bottom) }
+                    default: break
+                    }
+                }
+            }
+            .background(Theme.ground)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button("Corriger les informations", systemImage: "pencil") { editing = true }
+                        Button("Supprimer l'annonce", systemImage: "trash", role: .destructive) { deleting = true }
+                    } label: { Image(systemName: "ellipsis.circle") }.accessibilityLabel("Actions")
+                }
+            }
+            .sheet(isPresented: $editing) { EditView(ad: ad) }
+            .sheet(isPresented: $selling) { PassView() }
+            .confirmationDialog("Supprimer cette annonce et ses documents ?", isPresented: $deleting, titleVisibility: .visible) {
+                Button("Supprimer", role: .destructive) { dismiss(); garage.delete(id) }
+            }
+        } else {
+            ContentUnavailableView("Annonce supprimée", systemImage: "car")
+        }
+    }
+
+    private func header(_ r: Report) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Plate(name: r.listing.carName, year: r.listing.year, large: true)
+            HStack(alignment: .center, spacing: 16) {
+                RoadSign(verdict: r.verdict, size: 84)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(r.verdict.title).font(.sign(.title)).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
+                    Text(r.summary).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.soft)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            Text(r.verdict.advice).font(.body).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.top, 8)
+    }
+
+    @ViewBuilder private func locked(_ ad: Listing, _ what: String) -> some View {
+        Card {
+            Text("Analyse complète").font(.sign(.title3)).foregroundStyle(Theme.ink)
+            Text("Elle ouvre \(what).").font(.subheadline).foregroundStyle(Theme.soft)
+            if garage.freeLeft {
+                Button("L'ouvrir gratuitement pour cette voiture") { withAnimation { garage.useFree(on: ad.id) } }.buttonStyle(MainButton())
+                Text("Une voiture vous est offerte. Choisissez celle qui vous tente le plus.").font(.footnote).foregroundStyle(Theme.soft)
+            } else {
+                Button("Voir le Pass") { selling = true }.buttonStyle(MainButton())
+                Text("Un seul achat, pour toutes vos voitures et pour toujours.").font(.footnote).foregroundStyle(Theme.soft)
+            }
+        }
+    }
+}
+
+// MARK: - Annonce
+
+struct AdTab: View {
+    let report: Report
+    let edit: () -> Void
+    @Environment(Garage.self) private var garage
+    @State private var picked: [PhotosPickerItem] = []
+    @State private var pricePick: [PhotosPickerItem] = []
+    @State private var typed = ""
+    @State private var busy = false
+    @State private var problem: String?
+    @FocusState private var typing: Bool
+
+    var body: some View {
+        let ad = report.listing
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(report.findings) { FindingCard(finding: $0) }
+            SectionTitle("Ce que Tacot a lu")
+            Card {
+                Row("Prix", ad.price.map(Say.euros))
+                Row("Année", ad.year.map(String.init))
+                Row("Kilométrage", ad.km.map(Say.km))
+                Row("Carburant", ad.fuel?.name ?? (ad.fuels.isEmpty ? nil : "Contradictoire"))
+                Row("Boîte", ad.gearbox?.name ?? (ad.gearboxes.isEmpty ? nil : "Contradictoire"))
+                Row("Version", ad.trim)
+                Row("Vendeur", ad.seller ?? ad.sellerKind.name)
+                Button("Corriger", action: edit).buttonStyle(SoftButton())
+            }
+            SectionTitle("Situer le prix")
+            Card {
+                Text(ad.comparables.isEmpty ? "Cherchez la même voiture sur un site d'annonces, puis ajoutez une capture des résultats ou tapez les prix." :
+                        "\(Say.plural(ad.comparables.count, "prix relevé", "prix relevés")), médiane \(Say.euros(Rules.median(ad.comparables)))")
+                    .font(.subheadline).foregroundStyle(Theme.ink)
+                if !ad.comparables.isEmpty { PriceStrip(price: ad.price, others: ad.comparables) }
+                HStack(spacing: 10) {
+                    TextField("Prix en €", text: $typed).keyboardType(.numberPad).focused($typing)
+                        .padding(.horizontal, 12).frame(minHeight: 46).background(Theme.ground, in: RoundedRectangle(cornerRadius: 12))
+                    Button("Ajouter") {
+                        if let n = Int(typed), n >= 300 { garage.update(ad.id) { $0.comparables.append(n) } }
+                        typed = ""
+                        typing = false
+                    }
+                    .buttonStyle(SoftButton()).frame(width: 110).disabled(Int(typed) == nil)
+                }
+                PhotosPicker(selection: $pricePick, maxSelectionCount: 4, matching: .images) { Label("Lire une capture de résultats", systemImage: "photo") }.buttonStyle(SoftButton())
+                if !ad.comparables.isEmpty { Button("Effacer les prix relevés", role: .destructive) { garage.update(ad.id) { $0.comparables = [] } }.font(.footnote).frame(minHeight: 32) }
+            }
+            SectionTitle("L'annonce")
+            Card {
+                Text(ad.text).font(.footnote).foregroundStyle(Theme.soft).textSelection(.enabled)
+                PhotosPicker(selection: $picked, maxSelectionCount: 4, matching: .images) { Label("Ajouter une capture de cette annonce", systemImage: "photo.badge.plus") }.buttonStyle(SoftButton())
+            }
+        }
+        .onChange(of: picked) { _, items in run(items) { try await garage.extend(ad.id, images: $0) }; picked = [] }
+        .onChange(of: pricePick) { _, items in
+            run(items) { images in
+                let found = try await Task.detached { try images.flatMap { PriceReader.read(try TextReading.lines(in: $0)) } }.value
+                guard !found.isEmpty else { throw TextReading.Failure.unreadable }
+                garage.update(ad.id) { $0.comparables += found }
+            }
+            pricePick = []
+        }
+        .overlay { if busy { ProgressView().controlSize(.large).padding(24).background(Theme.card, in: RoundedRectangle(cornerRadius: 16)) } }
+        .alert("Rien trouvé", isPresented: .init(get: { problem != nil }, set: { if !$0 { problem = nil } })) { Button("D'accord", role: .cancel) {} } message: { Text(problem ?? "") }
+    }
+
+    private func run(_ items: [PhotosPickerItem], _ work: @escaping ([Data]) async throws -> Void) {
+        guard !items.isEmpty else { return }
+        Task {
+            busy = true
+            defer { busy = false }
+            do { try await work(await Images.load(items)) } catch { problem = "Tacot n'a rien pu lire sur cette image. Essayez une capture plus nette." }
+        }
+    }
+}
+
+enum Images {
+    static func load(_ items: [PhotosPickerItem]) async -> [Data] {
+        var out: [Data] = []
+        for item in items { if let data = try? await item.loadTransferable(type: Data.self) { out.append(data) } }
+        return out
+    }
+}
+
+struct FindingCard: View {
+    let finding: Finding
+    var body: some View {
+        let color = Theme.color(finding.level)
+        Card {
+            Label { Text(finding.title).font(.headline).foregroundStyle(Theme.ink) } icon: { Image(systemName: Theme.icon(finding.level)).foregroundStyle(color) }
+                .accessibilityLabel("\(Theme.word(finding.level)) : \(finding.title)")
+            Text(finding.detail).font(.subheadline).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
+            if !finding.quotes.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(Array(finding.quotes.enumerated()), id: \.offset) { Text("« \($0.element) »").font(.footnote.italic()).foregroundStyle(Theme.soft) }
+                }
+            }
+            if let action = finding.action {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Image(systemName: "arrow.turn.down.right").font(.footnote.weight(.bold)).foregroundStyle(color).accessibilityHidden(true)
+                    Text(action).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            if let link = finding.link.flatMap(URL.init) { Link(finding.linkName ?? "En savoir plus", destination: link).font(.footnote.weight(.semibold)).frame(minHeight: 28) }
+        }
+    }
+}
+
+struct Row: View {
+    let name: String
+    let value: String?
+    init(_ name: String, _ value: String?) { self.name = name; self.value = value }
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(name).font(.subheadline).foregroundStyle(Theme.soft)
+            Spacer()
+            Text(value ?? "Non trouvé").font(.subheadline.weight(value == nil ? .regular : .semibold)).foregroundStyle(value == nil ? Theme.soft : Theme.ink).multilineTextAlignment(.trailing)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Les prix relevés sur une ligne, et celui de l'annonce.
+struct PriceStrip: View {
+    let price: Int?
+    let others: [Int]
+    var body: some View {
+        let all = others + [price].compactMap { $0 }
+        let low = Double(all.min() ?? 0), span = max(Double(all.max() ?? 1) - low, 1)
+        VStack(spacing: 6) {
+            GeometryReader { g in
+                let w = g.size.width - 16
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Theme.line).frame(height: 4).frame(maxHeight: .infinity)
+                    ForEach(Array(others.enumerated()), id: \.offset) { x in
+                        Circle().fill(Theme.soft).frame(width: 10, height: 10).offset(x: 3 + w * (Double(x.element) - low) / span)
+                    }
+                    if let price {
+                        RoundedRectangle(cornerRadius: 3).fill(Theme.blue).frame(width: 16, height: 16).rotationEffect(.degrees(45)).offset(x: w * (Double(price) - low) / span)
+                    }
+                }
+            }
+            .frame(height: 24)
+            HStack {
+                Text(Say.euros(Int(low)))
+                Spacer()
+                Text(Say.euros(Int(low + span)))
+            }
+            .font(.caption).foregroundStyle(Theme.soft)
+            if price != nil {
+                HStack(spacing: 6) {
+                    RoundedRectangle(cornerRadius: 2).fill(Theme.blue).frame(width: 9, height: 9).rotationEffect(.degrees(45))
+                    Text("Cette annonce")
+                    Circle().fill(Theme.soft).frame(width: 8, height: 8).padding(.leading, 10)
+                    Text("Vos relevés")
+                    Spacer()
+                }
+                .font(.caption).foregroundStyle(Theme.soft)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Prix relevés de \(Say.euros(others.min() ?? 0)) à \(Say.euros(others.max() ?? 0))" + (price.map { ". Cette annonce : \(Say.euros($0))" } ?? ""))
+    }
+}
+
+// MARK: - Fiabilité
+
+struct ReliabilityTab: View {
+    let report: Report
+    @Environment(Garage.self) private var garage
+
+    var body: some View {
+        let ad = report.listing
+        VStack(alignment: .leading, spacing: 12) {
+            if report.reliability.isEmpty {
+                Card {
+                    Text("Pas de chiffre pour cette voiture").font(.headline).foregroundStyle(Theme.ink)
+                    Text(ad.model == nil || ad.year == nil ? "Il faut le modèle et l'année. Complétez-les avec « Corriger »." : "Trop peu de contrôles pour un chiffre sérieux. Tacot préfère ne rien dire.")
+                        .font(.subheadline).foregroundStyle(Theme.soft)
+                }
+            }
+            ForEach(Array(report.reliability.enumerated()), id: \.offset) { index, row in ReliabilityCard(row: row, several: report.reliability.count > 1) }
+            if !report.faults.isEmpty {
+                SectionTitle("Pannes connues")
+                ForEach(report.faults) { FaultCard(match: $0) }
+            } else if ad.model != nil {
+                SectionTitle("Pannes connues")
+                Card { Text("Aucune panne de moteur ou de boîte dans la base de Tacot pour cette version. Cela ne veut pas dire qu'elle n'en a pas.").font(.subheadline).foregroundStyle(Theme.ink) }
+            }
+            if !report.reliability.isEmpty {
+                Text("Source : contrôles techniques passés au Royaume-Uni en 2024 (DVSA), sur \(Say.number(garage.knowledge.tests)) voitures. La France ne publie pas ces chiffres par modèle. Mêmes voitures, mais climat et règles différents : lisez-les comme une tendance.")
+                    .font(.footnote).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+struct ReliabilityCard: View {
+    let row: ReliabilityRow
+    let several: Bool
+    var body: some View {
+        let color = row.level == .better ? Theme.green : row.level == .worse ? Theme.red : Theme.blue
+        Card {
+            Text("Au contrôle technique" + (several ? ", si elle est \(row.fuel.name.lowercased())" : "")).font(.headline).foregroundStyle(Theme.ink)
+            Text(row.sentence.capitalizedFirst + ".").font(.subheadline.weight(.semibold)).foregroundStyle(color).fixedSize(horizontal: false, vertical: true)
+            Gauge100(index: row.index, color: color)
+            Text("\(row.failPerMille / 10) % ont échoué au premier passage, sur \(Say.number(row.tests)) voitures de \(String(row.from)) à \(String(row.to)).").font(.footnote).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
+            if !row.weak.isEmpty {
+                Divider()
+                Text("Ses points faibles").font(.subheadline.weight(.bold)).foregroundStyle(Theme.ink)
+                ForEach(row.weak, id: \.id) { w in
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(w.name).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
+                            Spacer()
+                            Text("× \(Say.tenth(w.times))").font(.sign(.headline)).foregroundStyle(Theme.ink)
+                        }
+                        Text(w.look).font(.footnote).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("\(w.name), \(Say.tenth(w.times)) fois plus que les autres. \(w.look)")
+                }
+                Text("× 2 : deux fois plus souvent que sur les voitures du même âge et du même kilométrage.").font(.caption).foregroundStyle(Theme.soft)
+            }
+        }
+    }
+}
+
+/// Où se place le modèle autour de la moyenne (100).
+struct Gauge100: View {
+    let index: Int
+    let color: Color
+    var body: some View {
+        VStack(spacing: 4) {
+            GeometryReader { g in
+                let at = (min(max(Double(index), 40), 180) - 40) / 140, mid = 60.0 / 140
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Theme.line).frame(height: 6)
+                    Rectangle().fill(Theme.soft).frame(width: 2, height: 18).offset(x: g.size.width * mid - 1)
+                    Circle().fill(color).frame(width: 18, height: 18).overlay(Circle().stroke(Theme.card, lineWidth: 3)).offset(x: (g.size.width - 18) * at)
+                }
+                .frame(maxHeight: .infinity)
+            }
+            .frame(height: 22)
+            HStack { Text("Moins d'échecs"); Spacer(); Text("Plus d'échecs") }.font(.caption).foregroundStyle(Theme.soft)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+struct FaultCard: View {
+    let match: FaultMatch
+    @State private var open = false
+    var body: some View {
+        let f = match.fault
+        Card {
+            HStack(alignment: .firstTextBaseline) {
+                Image(systemName: "wrench.adjustable.fill").foregroundStyle(match.serious ? Theme.red : Theme.amber).accessibilityHidden(true)
+                Text(f.nom).font(.headline).foregroundStyle(Theme.ink)
+                Spacer()
+                Text(match.named ? "Cité dans l'annonce" : "Selon la version").font(.caption.weight(.semibold)).foregroundStyle(Theme.soft)
+            }
+            Text(f.probleme).font(.subheadline).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
+            if let note = match.note { Text(note).font(.footnote).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true) }
+            if open {
+                Lines(title: "À demander", items: f.a_demander)
+                Lines(title: "À vérifier sur place", items: f.a_verifier_sur_place)
+                if let help = f.prise_en_charge { Lines(title: "Prise en charge du constructeur", items: [help]) }
+                Text("Sources").font(.subheadline.weight(.bold)).foregroundStyle(Theme.ink)
+                ForEach(f.sources, id: \.url) { s in if let url = URL(string: s.url) { Link(s.titre, destination: url).font(.footnote).frame(minHeight: 28, alignment: .leading) } }
+            }
+            Button(open ? "Réduire" : "Que demander, que vérifier, sources") { withAnimation { open.toggle() } }.buttonStyle(SoftButton())
+        }
+    }
+}
+
+struct Lines: View {
+    let title: String
+    let items: [String]
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(title).font(.subheadline.weight(.bold)).foregroundStyle(Theme.ink)
+            ForEach(items, id: \.self) { Text($0).font(.subheadline).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true) }
+        }
+    }
+}
+
+// MARK: - Visite
+
+struct VisitTab: View {
+    let report: Report
+    @Environment(Garage.self) private var garage
+
+    var body: some View {
+        let steps = Visit.steps(report.listing, reliability: report.reliability, faults: report.faults)
+        let all = steps.flatMap(\.items), done = all.filter { report.listing.visit[$0.id] != nil }.count
+        VStack(alignment: .leading, spacing: 12) {
+            Text("\(done) sur \(all.count) vérifiés").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.soft)
+            ProgressView(value: Double(done), total: Double(max(all.count, 1))).tint(Theme.blue)
+            ForEach(steps) { step in
+                SectionTitle(step.title)
+                Card { ForEach(step.items) { item in line(item); if item.id != step.items.last?.id { Divider() } } }
+            }
+        }
+    }
+
+    private func line(_ item: VisitItem) -> some View {
+        let answer = report.listing.visit[item.id]
+        return HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(item.title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+                Text(item.how).font(.footnote).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+            mark(item, .ok, "checkmark", Theme.green, answer, "Bon")
+            mark(item, .problem, "exclamationmark", Theme.red, answer, "Souci")
+        }
+    }
+
+    private func mark(_ item: VisitItem, _ value: VisitAnswer, _ icon: String, _ color: Color, _ answer: VisitAnswer?, _ name: String) -> some View {
+        Button { garage.update(report.listing.id) { $0.visit[item.id] = answer == value ? nil : value } } label: {
+            Image(systemName: icon).font(.subheadline.weight(.heavy)).foregroundStyle(answer == value ? Theme.card : color)
+                .frame(width: 44, height: 44).background(answer == value ? color : color.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(name) : \(item.title)").accessibilityAddTraits(answer == value ? .isSelected : [])
+    }
+}
