@@ -762,33 +762,6 @@ jobs:
           true
       # Sans RetroFold Pro (« -shotFree YES ») : ce qui est gratuit se joue sans limite ; ce qui est dans Pro le dit et
       # ouvre la boutique, par-dessus le jeu.
-      # Lot 13 : Siri ne s'ouvre pas pendant que RetroFold est à l'écran (retour d'un testeur). Essai : Simulator.app
-      # appelle Siri par son menu Device, d'abord sur l'écran d'accueil (témoin), puis par-dessus RetroFold. Les
-      # deux photos disent si le système réagit différemment ; rien n'est tenu pour acquis si le menu est refusé.
-      - name: Siri par-dessus RetroFold (essai, simulateur)
-        if: always() && inputs.plie == 'lot'
-        continue-on-error: true
-        timeout-minutes: 6
-        run: |
-          set +e
-          BID=com.padelup.retrofold
-          mkdir -p out
-          xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
-          open -a Simulator --args -CurrentDeviceUDID "$UDID"; sleep 12
-          echo "===== siri (essai)" | tee -a out/journal.txt
-          menu() { perl -e 'alarm 20; exec @ARGV' osascript -e 'tell application "Simulator" to activate' -e "$1" 2>&1 | head -c 1500; echo; }
-          echo "menu Device : $(menu 'tell application "System Events" to tell process "Simulator" to get name of every menu item of menu "Device" of menu bar 1')" | tee -a out/journal.txt
-          siri() { menu 'tell application "System Events" to tell process "Simulator" to click menu item "Siri" of menu "Device" of menu bar 1'; }
-          echo "siri, accueil : $(siri)" | tee -a out/journal.txt
-          sleep 4; xcrun simctl io "$UDID" screenshot --mask=black out/siri-accueil.png > /dev/null 2>&1
-          menu 'tell application "System Events" to tell process "Simulator" to click menu item "Home" of menu "Device" of menu bar 1' > /dev/null; sleep 2
-          xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" -shot library > /dev/null 2>&1
-          sleep 7; xcrun simctl io "$UDID" screenshot --mask=black out/siri-avant.png > /dev/null 2>&1
-          echo "siri, RetroFold : $(siri)" | tee -a out/journal.txt
-          sleep 4; xcrun simctl io "$UDID" screenshot --mask=black out/siri-retrofold.png > /dev/null 2>&1
-          xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -i -E "siri|assistant" | head -8 | tee -a out/journal.txt
-          xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
-          osascript -e 'tell application "Simulator" to quit' > /dev/null 2>&1; true
       - name: Sans RetroFold Pro (étagère, boutique, options verrouillées, jeu DS dans la Game Pak)
         if: always() && inputs.libre != '' && inputs.ipad != 'seul' && inputs.tranches != 'seul' && inputs.tranches != 'lent' && !startsWith(inputs.tranches, 'apercu')
         timeout-minutes: 15
