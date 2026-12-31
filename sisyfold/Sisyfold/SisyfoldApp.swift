@@ -42,7 +42,7 @@ enum Launch {
         later(1.5) { log("sonde.txt", "\(shot)\(known ? "" : " (inconnu)") : \(stage.state)") }
         if shot == "direct" {
             // On suit la partie, deux fois par seconde, pendant qu'on plie le simulateur.
-            for i in 1...120 { later(Double(i) / 2) { log("suivi.txt", String(format: "%.1f s : ", Double(i) / 2) + stage.state) } }
+            for i in 1...600 { later(Double(i) / 2) { log("suivi.txt", String(format: "%.1f s : ", Double(i) / 2) + stage.state) } }
         }
     }
 

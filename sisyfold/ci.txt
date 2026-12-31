@@ -3,11 +3,12 @@
 # langs : les langues des captures. open : les écrans capturés sur l'iPhone Duo ouvert ; closed : Duo refermé ;
 # iphone : sur un iPhone ordinaire (la colline s'y dessine sous le doigt). Les écrans sont ceux de pose() dans Stage.swift ;
 # +en à la fin d'un écran : capturé seulement en anglais.
-# live : les angles de charnière (180 = à plat) donnés tour à tour au simulateur pendant une vraie partie (-shot direct),
-# une capture après chacun ; vide : pas d'essai du pli.
+# live : oui pour jouer une vraie partie (-shot direct) en pliant la charnière du simulateur : pente douce, pli franc
+# quand Sisyphe est sur le versant, attente, rechute, puis à plat jusqu'au sommet. Verdict dans direct.txt. Vide : pas d'essai.
+# Les écrans des affiches de la fiche viennent en premier, pour qu'ils soient pris même si le Mac est lent.
 devices=duo iphone
 langs=fr
 closed=ferme
-open=accueil pousse peine chute pres sonne attend sommet fin pause aide accueil+en chute+en pres+en attend+en fin+en
-iphone=accueil pousse chute pres fin aide accueil+en chute+en pres+en fin+en
-live=150 180 180 165 120 180
+open=accueil chute pres attend fin accueil+en chute+en pres+en attend+en fin+en pousse peine sonne sommet pause aide
+iphone=accueil chute pres fin accueil+en chute+en pres+en fin+en pousse aide
+live=oui

@@ -22,7 +22,7 @@ concurrency:
 jobs:
   shots:
     runs-on: xcode-27
-    timeout-minutes: 50
+    timeout-minutes: 60
     permissions:
       contents: write
     steps:
@@ -106,12 +106,15 @@ jobs:
                 # Le Duo a deux écrans : « primary » est l'écran extérieur (appareil fermé), « primary-1 » l'écran intérieur.
                 D=primary; [ "$2" = ouvert ] && D=primary-1
                 LIMIT 40 xcrun simctl io "$UDID" screenshot --display=$D --mask=black "$1.png" > /dev/null 2>>shots/erreurs-captures.txt || true
+                # Le simulateur ne répond pas toujours du premier coup.
+                [ -f "$1.png" ] || { sleep 2; LIMIT 40 xcrun simctl io "$UDID" screenshot --display=$D --mask=black "$1.png" > /dev/null 2>>shots/erreurs-captures.txt || true; }
                 if [ ! -f "$1.png" ] || [ "$(wc -c < "$1.png")" -lt 30000 ]; then
                   O=primary-1; [ "$D" = primary-1 ] && O=primary
                   LIMIT 40 xcrun simctl io "$UDID" screenshot --display=$O --mask=black "$1-autre.png" > /dev/null 2>>shots/erreurs-captures.txt || true
                 fi
               else
                 LIMIT 40 xcrun simctl io "$UDID" screenshot "$1.png" > /dev/null 2>>shots/erreurs-captures.txt || true
+                [ -f "$1.png" ] || { sleep 2; LIMIT 40 xcrun simctl io "$UDID" screenshot "$1.png" > /dev/null 2>>shots/erreurs-captures.txt || true; }
               fi
               # Le simulateur ne tourne pas : le jeu, toujours couché, sort debout sur l'image. On la recouche.
               if [ "$2" != ferme ] && [ -f "$1.png" ]; then
@@ -127,7 +130,7 @@ jobs:
               N=0
               for R in "$@"; do
                 N=$((N+1))
-                if late 900; then note "$KIND $POSE : arrêté à $R, trop long"; break; fi
+                if late 1200; then note "$KIND $POSE : arrêté à $R, trop long"; break; fi
                 # Un écran peut porter sa langue : accueil+en.
                 LGS=$LANGS; for X in en; do case "$R" in *+$X) LGS=$X; R=${R%+$X} ;; esac; done
                 for LG in $LGS; do
@@ -161,26 +164,50 @@ jobs:
               hinge status
               run ouvert $(conf open)
               # Une vraie partie pendant qu'on plie le simulateur : la charnière doit dresser la colline et faire tomber Sisyphe.
-              LIVE="$(conf live)"
-              if [ -n "$LIVE" ]; then
+              if [ -n "$(conf live)" ]; then
+                SUIVI="$DATA/Documents/suivi.txt"
+                last() { tail -1 "$SUIVI" 2>/dev/null; }
+                field() { last | sed -n "s/.* $1=\([0-9.]*\).*/\1/p"; }   # b, chutes, score
+                atleast() { V=$(field "$1"); [ -n "$V" ] && awk -v v="$V" -v m="$2" 'BEGIN { exit !(v + 0 >= m + 0) }'; }
+                await() {  # ce qu'on attend (b:0.76, chutes:1, ou un mot de la ligne), nombre de secondes au plus
+                  for _ in $(seq 1 $(( $2 * 2 ))); do
+                    case "$1" in *:*) atleast "${1%%:*}" "${1#*:}" && return 0 ;; *) last | grep -q " $1 " && return 0 ;; esac
+                    sleep 0.5
+                  done
+                  note "en direct : « $1 » pas vu après $2 s ($(last))"; return 1
+                }
+                bend() {  # angle de la charnière, en degrés (180 = à plat)
+                  DUO_HINGE_DEVICE=$UDID LIMIT 60 "$RUNNER_TEMP/hinge/scripts/duo-hinge" set "$1" 2>&1 | tail -2 >> shots/simulateur.txt || true
+                  note "en direct : charnière à $1 degrés ($(last))"
+                }
                 LIMIT 30 xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
-                rm -f "$DATA/Documents/suivi.txt"
+                rm -f "$SUIVI"
+                # Une pente douce, qu'il arrive à tenir : il monte lentement, ce qui laisse le temps de plier pour de bon.
+                bend 171
                 WAS=$(lines)
                 LIMIT 60 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -AppleLocale fr_FR -shot direct > /dev/null 2>&1 || true
                 ready "$WAS"
-                # Sisyphe est déjà sur le versant quand vient le premier pli.
+                await b:0.76 60 || true
+                shoot shots/direct-01-monte ouvert
+                bend 120
+                await chutes:1 30 || true
+                shoot shots/direct-02-chute ouvert
+                # Tant que le téléphone reste plié, il attend au pied de la colline.
+                await waiting 40 || true
                 sleep 2
-                N=0
-                for A in $LIVE; do
-                  N=$((N+1))
-                  DUO_HINGE_DEVICE=$UDID LIMIT 60 "$RUNNER_TEMP/hinge/scripts/duo-hinge" set "$A" 2>&1 | tail -2 >> shots/simulateur.txt || true
-                  note "pli en direct : $A°"
-                  echo "--- pli demandé : $A° ---" >> "$DATA/Documents/suivi.txt"
-                  sleep 1
-                  shoot "shots/direct-$(printf %02d $N)-${A}-a" ouvert
-                  sleep 3
-                  shoot "shots/direct-$(printf %02d $N)-${A}-b" ouvert
-                done
+                shoot shots/direct-03-attend ouvert
+                bend 171
+                await b:0.76 60 || true
+                bend 140
+                await chutes:2 30 || true
+                shoot shots/direct-04-rechute ouvert
+                # À plat, plus rien ne l'arrête : il atteint le sommet.
+                bend 180
+                await over 90 || true
+                sleep 1
+                shoot shots/direct-05-libre ouvert
+                { echo "dernière ligne : $(last)"
+                  if atleast chutes 2 && atleast score 5 && last | grep -q " over "; then echo "DIRECT OK"; else echo "DIRECT A REVOIR"; fi; } > shots/direct.txt
                 hinge open
               fi
             else

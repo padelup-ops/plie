@@ -20,6 +20,8 @@ final class Stage {
     var days = 1
     var record = false
     var hint = true
+    /// Sisyphe attend au pied de la colline que la pente retombe : on le dit au joueur.
+    var stalled = false
     var help = false
     /// L'appareil a une charnière : c'est elle qui lève la colline. Sinon, c'est le doigt.
     var hasHinge = false
@@ -39,6 +41,8 @@ final class Stage {
     let feel = Feel()
     /// Figé pour une capture d'écran : le monde n'avance plus.
     @ObservationIgnored var frozen = false
+    /// Une capture est en cours (`-shot`) : rien n'est enregistré sur l'appareil.
+    @ObservationIgnored private var posing = false
     /// Un pli imposé (captures), en radians.
     @ObservationIgnored var forced: Double?
     @ObservationIgnored private var last: Date?
@@ -135,6 +139,7 @@ final class Stage {
         days = 1
         record = false
         hint = true
+        stalled = false
         help = false
         screen = .playing
         feel.play("clic")
@@ -294,11 +299,13 @@ final class Stage {
     /// Recopie le score et les compteurs vers les écrans, une fois le dessin terminé.
     private func publish() {
         let s = world.score, f = world.falls, d = world.days
+        let w = world.act == .waiting && world.actTime > 1.2
         DispatchQueue.main.async { [self] in
             if score != s { score = s }
             if falls != f { falls = f }
             if days != d { days = d }
             if hint && f > 0 { hint = false }
+            if stalled != w { stalled = w }
         }
     }
 
@@ -310,7 +317,7 @@ final class Stage {
             record = s > best && s > 0
             if record {
                 best = s
-                UserDefaults.standard.set(s, forKey: "sisyfold.record")
+                if !posing { UserDefaults.standard.set(s, forKey: "sisyfold.record") }
             }
             score = s
             screen = .over
@@ -334,12 +341,15 @@ final class Stage {
         falls = world.falls
         days = world.days
         hint = world.falls == 0
+        stalled = world.act == .waiting && world.actTime > 1.2
         pen = Art.scene(world, figure, layout, popups: popups)
     }
 
     /// Met le jeu dans l'état d'une capture (`-shot nom`), figé. Renvoie faux si le nom est inconnu.
     func pose(_ name: String) -> Bool {
         feel.mute = true
+        posing = true
+        best = 0
         let rad = Double.pi / 180
         func play(_ mode: Mode) {
             self.mode = mode
@@ -369,7 +379,7 @@ final class Stage {
         case "peine":
             play(.challenge)
             drops(3, at: 0.7)
-            run(fold: { $0.progress > 0.5 ? 14 * rad : 0 }, until: { $0.act == .straining && $0.actTime > 0.7 })
+            run(fold: { $0.progress > 0.4 ? $0.holdAngle * 0.97 : 0 }, until: { $0.act == .straining && $0.actTime > 0.7 })
         case "chute":
             play(.challenge)
             drops(2, at: 0.75)

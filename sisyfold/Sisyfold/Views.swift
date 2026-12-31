@@ -221,10 +221,14 @@ struct Board: View {
             .frame(width: m.fieldWidth, height: m.band)
             .offset(x: m.fieldLeft, y: 0)
 
-            if stage.hint && stage.screen == .playing {
-                Text(stage.hasHinge
-                     ? T("Plie ton iPhone Duo pour dresser la colline", "Fold your iPhone Duo to raise the hill")
-                     : T("Glisse le doigt vers le haut pour dresser la colline", "Drag a finger up to raise the hill"))
+            if (stage.hint || stage.stalled) && stage.screen == .playing {
+                Text(stage.stalled
+                     ? (stage.hasHinge
+                        ? T("Il attend. Remets ton iPhone Duo à plat.", "He is waiting. Lay your iPhone Duo flat.")
+                        : T("Il attend. Lâche l'écran.", "He is waiting. Let go of the screen."))
+                     : (stage.hasHinge
+                        ? T("Plie ton iPhone Duo pour dresser la colline", "Fold your iPhone Duo to raise the hill")
+                        : T("Glisse le doigt vers le haut pour dresser la colline", "Drag a finger up to raise the hill")))
                     .font(m.font(0.04, .bold))
                     .foregroundStyle(Paint.clayLight.color)
                     .lineLimit(1)
@@ -236,6 +240,7 @@ struct Board: View {
             }
         }
         .animation(.easeInOut(duration: 0.4), value: stage.hint)
+        .animation(.easeInOut(duration: 0.4), value: stage.stalled)
     }
 
     private func label(_ name: String, _ value: String) -> some View {
