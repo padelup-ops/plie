@@ -1,0 +1,5 @@
+# Site de Sisyfold : assistance et confidentialité, en français (/fr/) et en anglais (/en/).
+# Pages statiques, publiées telles quelles sur Netlify (projet sisyfold).
+# Ces adresses sont celles de la fiche App Store (sisyfold/tools/links.py).
+[build]
+  publish = "."
