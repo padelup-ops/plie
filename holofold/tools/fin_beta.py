@@ -64,6 +64,19 @@ for s in states:
     print("VERSION", *s)
 live = any(st in LIVE for _, st in states)
 
+# Lecture seule : l'achat intégré et le contenu de la dernière demande de vérification. Une erreur est affichée, sans
+# arrêter la suite.
+for x in call("GET", f"/v1/apps/{aid}/inAppPurchasesV2?limit=50").get("data", []):
+    print("ACHAT", x["attributes"].get("productId"), x["attributes"].get("state"))
+subs = call("GET", f"/v1/reviewSubmissions?filter[app]={aid}&filter[platform]=IOS&limit=20").get("data", [])
+for sub in [x for x in subs if x["attributes"].get("state") not in ("COMPLETE", "CANCELING")][:3]:
+    print("DEMANDE", sub["id"], sub["attributes"].get("state"), sub["attributes"].get("submittedDate"))
+    items = call("GET", f"/v1/reviewSubmissions/{sub['id']}/items?limit=50")
+    for it in items.get("data", []):
+        print("  élément", it["id"], it["attributes"].get("state"), sorted((it.get("relationships") or {}).keys()))
+    if "error" in items:
+        print("  éléments illisibles :", items["error"], items["detail"])
+
 builds = [b for b in read(f"/v1/builds?filter[app]={aid}&sort=-uploadedDate&limit=50").get("data", [])
           if not b["attributes"].get("expired") and b["attributes"].get("processingState") == "VALID"]
 targets = {}
