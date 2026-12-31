@@ -87,15 +87,28 @@ def test():
         for typ, pre in (("APP_IPHONE_67", ""), ("APP_IPHONE_DUO", "duo-")):
             st = sets.get(typ) or make("appScreenshotSets", {"screenshotDisplayType": typ}, {"appStoreVersionExperimentTreatmentLocalization": (kind, lo["id"])}, f"jeu {typ} {loc}")
             if st:
-                files = [os.path.join(STORE, "ab", f"{pre}{s}-1.png")] + [f for f in sorted(glob.glob(os.path.join(STORE, f"{pre}{s}-[2-9].png")))]
+                files = [os.path.join(STORE, "ab", f"{pre}{s}-1-bgr.png")] + [f for f in sorted(glob.glob(os.path.join(STORE, f"{pre}{s}-[2-9].png")))]
                 jobs.append((st["id"], files))
 
     def fill(job):
+        # Apple préremplit la variante avec les captures actuelles : on ne remplace que la première.
         sid, files = job
-        have = [x["attributes"].get("fileName") for x in call("GET", f"/v1/appScreenshotSets/{sid}/appScreenshots").get("data", [])]
-        for f in files:  # dans l'ordre d'affichage
-            if os.path.basename(f) not in have:
+        shots = call("GET", f"/v1/appScreenshotSets/{sid}/appScreenshots").get("data", [])
+        first = files[0]
+        if any(x["attributes"].get("fileName") == os.path.basename(first) for x in shots):
+            print("ok     déjà en place " + os.path.basename(first), flush=True)
+            return
+        if not shots:
+            for f in files:
                 upload("appScreenshots", {}, {"appScreenshotSet": ("appScreenshotSets", sid)}, f)
+            return
+        if ok(f"ancienne image 1 retirée ({os.path.basename(first)})", call("DELETE", f"/v1/appScreenshots/{shots[0]['id']}")) is None:
+            return
+        upload("appScreenshots", {}, {"appScreenshotSet": ("appScreenshotSets", sid)}, first)
+        now = call("GET", f"/v1/appScreenshotSets/{sid}/appScreenshots").get("data", [])
+        now.sort(key=lambda x: x["attributes"].get("fileName") != os.path.basename(first))
+        ok(f"ordre {os.path.basename(first)} ({len(now)} images)", call("PATCH", f"/v1/appScreenshotSets/{sid}/relationships/appScreenshots",
+           {"data": [{"type": "appScreenshots", "id": x["id"]} for x in now]}))
     with cf.ThreadPoolExecutor(7) as ex:
         list(ex.map(fill, jobs))
     print("état   " + str(call("GET", f"/v2/appStoreVersionExperiments/{exp['id']}").get("data", {}).get("attributes")))
