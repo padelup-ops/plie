@@ -2139,6 +2139,18 @@ enum SpanishStrings {
         "Auto suit le mode clair ou sombre de l'iPhone. Les jeux restent toujours dans la nuit.": "Auto sigue el modo claro u oscuro del iPhone. Los juegos siempre se quedan en la noche.",
         "Classements": "Clasificaciones",
         "Les classements passent par Game Center. Connecte-toi dans Réglages de l'iPhone, puis Game Center, et reviens ici.": "Las clasificaciones usan Game Center. Inicia sesión en Ajustes del iPhone, luego Game Center, y vuelve aquí.",
+        "Sisyphe se joue à l'horizontale : il pousse son rocher d'un bout à l'autre de l'écran, par-dessus la charnière.": "Sísifo se juega de lado: empuja su roca de un extremo a otro de la pantalla, por encima de la bisagra.",
+        "Plie le téléphone : tu es la colline": "Pliega el teléfono: tú eres la colina",
+        "Glisse le doigt vers le haut : tu es la colline": "Desliza el dedo hacia arriba: tú eres la colina",
+        "Sisyphe pousse son rocher sur la colline": "Sísifo empuja su roca colina arriba",
+        "SISYPHE": "SÍSIFO",
+        "Tu es la colline": "Tú eres la colina",
+        "Tiens le téléphone à l'horizontale. Le bonhomme pousse son rocher d'un bord à l'autre, tout seul.": "Sujeta el teléfono de lado. El muñeco empuja su roca de un borde a otro, él solito.",
+        "Tu es la colline : relève la moitié droite du Duo. Si la pente est assez forte, le rocher repart en arrière et le renverse.": "Tú eres la colina: levanta la mitad derecha del Duo. Si la pendiente es bastante fuerte, la roca vuelve atrás y lo tumba.",
+        "Tu es la colline : glisse le doigt vers le haut pour relever la moitié droite. Si la pente est assez forte, le rocher repart en arrière et le renverse.": "Tú eres la colina: desliza el dedo hacia arriba para levantar la mitad derecha. Si la pendiente es bastante fuerte, la roca vuelve atrás y lo tumba.",
+        "Remets à plat : il se relève et recommence, un peu plus fort et plus rapide à chaque chute.": "Ponlo plano otra vez: se levanta y vuelve a empezar, un poco más fuerte y más rápido tras cada caída.",
+        "S'il arrive au bout, il a gagné, et tout repart du début.": "Si llega al final, gana, y todo vuelve a empezar.",
+        "Un jouet sans fin": "Un juguete sin fin",
     ]
 
     /// Mots des jeux (clé = mot anglais).

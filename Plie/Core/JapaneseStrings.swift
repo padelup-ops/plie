@@ -2139,6 +2139,18 @@ enum JapaneseStrings {
         "Auto suit le mode clair ou sombre de l'iPhone. Les jeux restent toujours dans la nuit.": "自動はiPhoneのライト／ダークに合わせます。ゲーム画面はいつも暗いままです。",
         "Classements": "ランキング",
         "Les classements passent par Game Center. Connecte-toi dans Réglages de l'iPhone, puis Game Center, et reviens ici.": "ランキングはGame Centerを使います。iPhoneの設定からGame Centerにサインインして、ここに戻ってきてね。",
+        "Sisyphe se joue à l'horizontale : il pousse son rocher d'un bout à l'autre de l'écran, par-dessus la charnière.": "シーシュポスは横向きで遊びます：ヒンジをこえて、画面の端から端まで岩を押していきます。",
+        "Plie le téléphone : tu es la colline": "スマホを折ろう：きみが丘だ",
+        "Glisse le doigt vers le haut : tu es la colline": "指を上にすべらせよう：きみが丘だ",
+        "Sisyphe pousse son rocher sur la colline": "シーシュポスが丘の上へ岩を押している",
+        "SISYPHE": "シーシュポス",
+        "Tu es la colline": "きみが丘だ",
+        "Tiens le téléphone à l'horizontale. Le bonhomme pousse son rocher d'un bord à l'autre, tout seul.": "スマホを横向きに持とう。小さな男が、ひとりで岩を端から端まで押していく。",
+        "Tu es la colline : relève la moitié droite du Duo. Si la pente est assez forte, le rocher repart en arrière et le renverse.": "きみが丘だ：Duoの右半分を持ち上げよう。坂が十分に急なら、岩が転がり戻って彼をひっくり返す。",
+        "Tu es la colline : glisse le doigt vers le haut pour relever la moitié droite. Si la pente est assez forte, le rocher repart en arrière et le renverse.": "きみが丘だ：指を上にすべらせて右半分を持ち上げよう。坂が十分に急なら、岩が転がり戻って彼をひっくり返す。",
+        "Remets à plat : il se relève et recommence, un peu plus fort et plus rapide à chaque chute.": "平らに戻すと、彼は起き上がってやり直す。転ぶたびに少し強く、速くなる。",
+        "S'il arrive au bout, il a gagné, et tout repart du début.": "端まで着いたら彼の勝ち。そしてまた最初から。",
+        "Un jouet sans fin": "終わりのないおもちゃ",
     ]
 
     /// Mots des jeux (clé = mot anglais).

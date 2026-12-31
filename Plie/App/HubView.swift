@@ -24,14 +24,14 @@ struct HubView: View {
     @State private var query = ""
     @FocusState private var searching: Bool
 
-    static let newGames: Set<GameID> = [.peche, .golf, .comete, .cascade, .bataille, .carres, .mines]
+    static let newGames: Set<GameID> = [.sisyphe, .peche, .golf, .comete, .cascade, .bataille, .carres, .mines]
 
     /// Les jeux à la une : ceux qui donnent le plus envie, et qui montrent ce que le Duo sait faire.
     static let featured: [GameID] = [.duels, .tape, .chifoumi, .boite, .croco, .sourire, .mots, .coupDoeil]
 
     /// L'ordre de « Tous » : les plus parlants d'abord.
     static let allOrder: [GameID] = {
-        let curated: [GameID] = [.peche, .golf, .comete, .cascade, .bataille, .carres, .mines, .duels, .tape, .chifoumi, .boite, .mots, .sourire, .croco, .coupDoeil, .doigts, .rayon, .airHockey, .dessine, .bombe,
+        let curated: [GameID] = [.sisyphe, .peche, .golf, .comete, .cascade, .bataille, .carres, .mines, .duels, .tape, .chifoumi, .boite, .mots, .sourire, .croco, .coupDoeil, .doigts, .rayon, .airHockey, .dessine, .bombe,
                                  .puissance, .briques, .bonneteau, .pliou, .luciole, .morpion, .billard, .filet,
                                  .bascule, .chess, .draughts, .soleil, .ferme, .ecole, .piano]
         return curated + GameID.allCases.filter { !curated.contains($0) }
@@ -55,9 +55,9 @@ struct HubView: View {
             Shelf(id: "party", title: L("En soirée"), symbol: "party.popper.fill",
                   games: [.tape, .mots, .sourire, .croco, .dessine, .bombe, .chifoumi, .soleil]),
             Shelf(id: "magic", title: L("La magie du Duo"), symbol: "sparkles",
-                  games: [.boite, .coupDoeil, .chifoumi, .sourire, .doigts, .luciole, .pliou, .ferme]),
+                  games: [.sisyphe, .boite, .coupDoeil, .chifoumi, .sourire, .doigts, .luciole, .pliou, .ferme]),
             Shelf(id: "fold", title: L("Seul"), symbol: "person.fill",
-                  games: [.peche, .comete, .cascade, .mines, .golf, .rayon, .bascule, .briques, .filet, .boite, .coupDoeil, .pliou, .ferme]),
+                  games: [.sisyphe, .peche, .comete, .cascade, .mines, .golf, .rayon, .bascule, .briques, .filet, .boite, .coupDoeil, .pliou, .ferme]),
             Shelf(id: "kids", title: L("Enfants"), symbol: "graduationcap.fill",
                   games: [.peche, .golf, .mines, .carres, .doigts, .ecole, .chifoumi, .piano, .croco, .pliou, .morpion, .puissance])
         ]
@@ -508,6 +508,7 @@ struct HubView: View {
         case .comete:
             let b = UserDefaults.standard.integer(forKey: "comete.best")
             return b > 0 ? L("Record : \(b)") : L("Un shoot'em up pixel")
+        case .sisyphe: return L("Un jouet sans fin")
         case .cascade: return CascadeGame.format(UserDefaults.standard.double(forKey: "cascade.balance")) == "0" ? L("Ta machine à pièces") : L("\(CascadeGame.format(UserDefaults.standard.double(forKey: "cascade.balance"))) pièces")
         case .ferme: return BuildFlags.realTrees ? L("\(app.fermeSpecies.count) / \(FermePlant.all.count) plantes · un vrai arbre")
                                                  : L("\(app.fermeSpecies.count) / \(FermePlant.all.count) plantes")
