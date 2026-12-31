@@ -333,6 +333,20 @@ except (OSError, ValueError, KeyError):
 
 RELEASE_NOTES = {
     "1.0.3": WHATS_NEW_103,
+    "1.0.43": {
+        "en-US": "• Easier automatic counting: if Foldly isn't counting while the app is closed, it now tells you clearly and takes you to the setup.\n• Back from Shortcuts, the test starts by itself and shows you whether it works.",
+        "fr-FR": "• Comptage automatique plus simple : si Foldly ne compte pas quand l'app est fermée, il te le dit clairement et t'emmène aux réglages.\n• Au retour de Raccourcis, le test démarre tout seul et te montre si ça marche.",
+        "de-DE": "• Automatisches Zählen ist einfacher: Wenn Foldly bei geschlossener App nicht zählt, sagt es dir das jetzt deutlich und bringt dich zur Einrichtung.\n• Zurück aus Kurzbefehle startet der Test von selbst und zeigt dir, ob es funktioniert.",
+        "es-ES": "• Recuento automático más fácil: si Foldly no cuenta con la app cerrada, ahora te lo dice claramente y te lleva a la configuración.\n• Al volver de Atajos, la prueba empieza sola y te muestra si funciona.",
+        "it": "• Conteggio automatico più semplice: se Foldly non conta quando l'app è chiusa, ora te lo dice chiaramente e ti porta alla configurazione.\n• Tornando da Comandi rapidi, il test parte da solo e ti mostra se funziona.",
+        "pt-BR": "• Contagem automática mais fácil: se o Foldly não estiver contando com o app fechado, agora ele avisa claramente e leva você à configuração.\n• Ao voltar do Atalhos, o teste começa sozinho e mostra se está funcionando.",
+        "nl-NL": "• Automatisch tellen is makkelijker: telt Foldly niet als de app gesloten is, dan zegt het dat nu duidelijk en brengt het je naar de instellingen.\n• Terug uit Opdrachten start de test vanzelf en zie je of het werkt.",
+        "ja": "• 自動カウントがより簡単に：アプリを閉じている間にカウントできていない場合、はっきりお知らせし、設定画面へご案内します。\n• ショートカットから戻ると、テストが自動で始まり、動作を確認できます。",
+        "ko": "• 더 쉬워진 자동 카운트: 앱이 닫혀 있을 때 세지 못하고 있으면 이제 분명하게 알려 주고 설정으로 안내합니다.\n• 단축어에서 돌아오면 테스트가 자동으로 시작되어 작동 여부를 보여 줍니다.",
+        "zh-Hans": "• 自动计数更简单：如果 App 关闭时 Foldly 没有计数，现在会明确提示并带你前往设置。\n• 从“快捷指令”返回后，测试会自动开始，告诉你是否正常工作。",
+        "zh-Hant": "• 自動計數更簡單：如果 App 關閉時 Foldly 沒有計數，現在會明確提示並帶你前往設定。\n• 從「捷徑」返回後，測試會自動開始，告訴你是否正常運作。",
+        "ru": "• Автоматический подсчёт стал проще: если Foldly не считает, когда приложение закрыто, он ясно сообщит об этом и откроет настройку.\n• После возврата из «Команд» проверка запускается сама и показывает, всё ли работает.",
+    },
     "1.0.42": {
         "en-US": "• Fixed: when your Duo stayed open for more than 16 hours in a row, its open time was lost. It is now counted across days, up to 3 days in a row.\n• The thank-you price for Foldly+ has ended, so its message is gone from the app. Thank you to everyone who took part!\n• Also in the latest update: a fold is no longer counted at night while your Duo is open, locked and charging.",
         "fr-FR": "• Corrigé : quand ton Duo restait ouvert plus de 16 heures d'affilée, son temps ouvert était perdu. Il est maintenant compté d'un jour à l'autre, jusqu'à 3 jours d'affilée.\n• Le prix de remerciement de Foldly+ est terminé : son message disparaît de l'app. Merci à tous ceux qui en ont profité !\n• Aussi dans la dernière mise à jour : plus de pli compté la nuit quand ton Duo est ouvert, verrouillé et en charge.",

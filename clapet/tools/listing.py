@@ -12,7 +12,7 @@ NAMES = {
 }
 
 SUBTITLE = {
-    "en-US": "Keep your folds under control",
+    "en-US": "Hinge tracker & daily limit",
     "fr-FR": "Garde tes plis sous contrôle",
     "de-DE": "Deine Faltungen im Griff",
     "es-ES": "Controla tus pliegues",
@@ -21,14 +21,15 @@ SUBTITLE = {
     "zh-Hans": "掌控你的折叠次数",
 }
 
+# Les mots déjà dans le nom et le sous-titre comptent déjà pour la recherche : on ne les répète pas ici.
 KEYWORDS = {
-    "en-US": "fold,hinge,counter,foldable,folding,widget,limit,habit,screen time,tracker,stats,digital wellbeing",
-    "fr-FR": "pli,charnière,compteur,pliable,pliant,widget,limite,habitude,temps d'écran,suivi,statistiques",
-    "de-DE": "falten,scharnier,zähler,faltbar,klapphandy,widget,limit,gewohnheit,bildschirmzeit,statistik",
-    "es-ES": "plegar,bisagra,contador,plegable,widget,límite,hábito,tiempo de pantalla,estadísticas,bienestar",
-    "ja": "折りたたみ,ヒンジ,カウンター,折りたたみスマホ,ウィジェット,上限,習慣,スクリーンタイム,記録,統計",
-    "ko": "접기,힌지,카운터,폴더블,위젯,한도,습관,스크린타임,기록,통계,디지털웰빙",
-    "zh-Hans": "折叠,铰链,计数器,折叠屏,小组件,上限,习惯,屏幕使用时间,记录,统计,数字健康",
+    "en-US": "crease,foldable,folding,habit,widget,screen time,durability,health,stats,detox,streak,certificate",
+    "fr-FR": "charnière,pliage,pliable,pliant,widget,limite,habitude,temps d'écran,usure,suivi,santé,téléphone",
+    "de-DE": "scharnier,faltbar,klapphandy,falten,widget,limit,gewohnheit,bildschirmzeit,statistik,haltbarkeit",
+    "es-ES": "bisagra,plegable,plegar,widget,límite,hábito,tiempo de pantalla,estadísticas,desgaste,móvil",
+    "ja": "ヒンジ,折り目,折りたたみスマホ,開閉,回数,耐久性,ウィジェット,上限,習慣,スクリーンタイム,記録,統計,スマホ依存,健康",
+    "ko": "힌지,폴더블,접는폰,주름,내구성,횟수,위젯,한도,습관,스크린타임,기록,통계,디지털웰빙,건강",
+    "zh-Hans": "铰链,折叠屏,折痕,开合,次数,耐用,寿命,小组件,上限,习惯,屏幕使用时间,记录,统计,数字健康",
 }
 
 PROMO = {
@@ -251,3 +252,18 @@ WHATS_NEW_103 = {
     "ko": "• 이제 Foldly는 무료입니다! Foldly+는 한 번의 구입으로 모든 기능을 엽니다. Foldly 1.0을 구입하셨다면 추가 비용 없이 모두 그대로 사용하세요.\n• Foldly+: Game Center 순위표와 나만의 색상을 고르는 나의 테마.\n• 새 오로라 테마, Apple Watch 앱, 휴식 알림, 더 풍성해진 데스크 모드, 바깥 화면에는 핵심만.\n• 이제 한국어를 지원합니다.",
     "zh-Hans": "• Foldly 现已免费！Foldly+ 一次购买即可解锁全部功能。已购买 Foldly 1.0？你保留所有功能，无需再付费。\n• Foldly+：Game Center 排行榜，以及可自定义颜色的“我的主题”。\n• 全新“极光”主题、Apple Watch App、休息提醒、更丰富的桌面模式，外屏只显示重点。\n• 现已支持简体中文。",
 }
+
+# La citation de presse (tools/meta/foldly-press.json) remplace le texte promotionnel et ouvre la description. Sans ça,
+# chaque mise en production remettait l'ancien texte dans ces langues (vu le 31/12 : 7 langues sans la citation).
+import json as _json  # noqa: E402
+import os as _os  # noqa: E402
+
+with open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "..", "tools", "meta", "foldly-press.json")) as _f:
+    _PRESS = _json.load(_f)
+for _loc in DESCRIPTION:
+    _q = _PRESS.get(_loc) or _PRESS.get(_loc.split("-")[0]) or _PRESS["en"]
+    assert len(_q) <= 170, _loc
+    PROMO[_loc] = _q
+    if _q not in DESCRIPTION[_loc]:
+        DESCRIPTION[_loc] = _q + "\n\n" + DESCRIPTION[_loc]
+    assert len(DESCRIPTION[_loc]) <= 4000, _loc
