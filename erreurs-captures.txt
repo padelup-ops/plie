@@ -1,0 +1,18 @@
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/sisyphe-demo-landscapeLeft-ecran1.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/sisyphe-demo-landscapeLeft-primary.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/sisyphe-demo-landscapeLeft-primary-1.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/sisyphe-demo-landscapeLeft-ecran1-suite.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/sisyphe-demo-landscapeLeft-primary-suite.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/sisyphe-demo-landscapeLeft-primary-1-suite.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/pli-0.3-NO-ecran1.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/pli-0.75-NO-ecran1.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/pli-0.6-YES-ecran1.png
