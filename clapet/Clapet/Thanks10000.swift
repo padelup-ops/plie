@@ -48,7 +48,7 @@ struct Thanks10000Card: View {
                     Text("Thank you for 10,000 downloads! 🎉")
                         .font(.headline)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("Foldly just passed 10,000 downloads, with no ads, just you sharing it. Thank you! It gave me the push to launch a second project alongside the app: KickFold, a stand for the Duo. Having a look is the best way to support me.")
+                    Text("Foldly just passed 10,000 downloads, thanks to everyone who uses it and shares it. Thank you! It gave me the push to launch a second project alongside the app: KickFold, a stand for the Duo. Having a look is the best way to support me.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

@@ -4,7 +4,9 @@
   asc_growth.py aso     mots-clés, sous-titre anglais et citation en tête de description, sur la version modifiable (nom inchangé)
   asc_growth.py event   le concours du mois (images dans store/event)
 
-Rien n'est envoyé en vérification : l'envoi se fait à part, après accord. Relançable : ce qui existe déjà est gardé.
+  asc_growth.py send    envoie le test et l'événement en vérification (seulement après accord)
+
+Les autres modes n'envoient rien en vérification. Relançable : ce qui existe déjà est gardé.
 """
 import concurrent.futures as cf
 import glob
@@ -186,6 +188,24 @@ def aso():
             ok(f"{loc} : sous-titre", call("PATCH", f"/v1/appInfoLocalizations/{x['id']}", {"data": {"type": "appInfoLocalizations", "id": x["id"], "attributes": {"subtitle": sub[loc]}}}))
 
 
-{"test": test, "event": event, "aso": aso}[sys.argv[1]]()
+def send():
+    """Envoie le test et l'événement en vérification, dans une demande à part (sans la version)."""
+    exp = next((x for x in call("GET", f"/v1/apps/{APP}/appStoreVersionExperimentsV2?limit=50").get("data", []) if x["attributes"]["state"] == "PREPARE_FOR_SUBMISSION"), None)
+    ev = next((x for x in call("GET", f"/v1/apps/{APP}/appEvents?limit=50").get("data", []) if x["attributes"]["eventState"] in ("DRAFT", "READY_FOR_REVIEW")), None)
+    subs = call("GET", f"/v1/reviewSubmissions?filter[app]={APP}&limit=20").get("data", [])
+    print("demandes " + str([x["attributes"].get("state") for x in subs]))
+    if any(x["attributes"].get("state") == "READY_FOR_REVIEW" for x in subs):
+        failed.append("une demande est déjà ouverte, à regarder d'abord")
+        return
+    sub = make("reviewSubmissions", {"platform": "IOS"}, {"app": ("apps", APP)}, "demande créée")
+    n = 0
+    for rel, kind, x in (("appStoreVersionExperimentV2", "appStoreVersionExperiments", exp), ("appEvent", "appEvents", ev)):
+        if sub and x:
+            n += make("reviewSubmissionItems", {}, {"reviewSubmission": ("reviewSubmissions", sub["id"]), rel: (kind, x["id"])}, "ajouté : " + rel) is not None
+    if n:
+        ok(f"ENVOYÉ ({n} élément(s))", call("PATCH", f"/v1/reviewSubmissions/{sub['id']}", {"data": {"type": "reviewSubmissions", "id": sub["id"], "attributes": {"submitted": True}}}))
+
+
+{"test": test, "event": event, "aso": aso, "send": send}[sys.argv[1]]()
 print("échecs :", failed or "aucun")
 sys.exit(1 if failed else 0)
