@@ -1,0 +1,151 @@
+"""Prépare, en brouillon, le test de captures et l'événement App Store de Foldly.
+
+  asc_growth.py test    variante « citation de BGR » sur la première capture (store/ab), 50 % des visiteurs
+  asc_growth.py event   le concours du mois (images dans store/event)
+
+Rien n'est envoyé en vérification : l'envoi se fait à part, après accord. Relançable : ce qui existe déjà est gardé.
+"""
+import concurrent.futures as cf
+import glob
+import hashlib
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+
+import jwt
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+STORE = os.path.join(HERE, "store")
+API = "https://api.appstoreconnect.apple.com"
+APP = "6827349081"
+LANGS = {"en-US": "en", "fr-FR": "fr", "de-DE": "de", "es-ES": "es", "ja": "ja", "ko": "ko", "zh-Hans": "zh-Hans"}
+token = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time()) + 1100, "aud": "appstoreconnect-v1"},
+                   os.environ["ASC_PRIVATE_KEY"], algorithm="ES256", headers={"kid": os.environ["ASC_KEY_ID"], "typ": "JWT"})
+failed = []
+
+
+def call(method, path, body=None):
+    req = urllib.request.Request(API + path, data=json.dumps(body).encode() if body else None, method=method,
+                                 headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            raw = r.read()
+            return json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as e:
+        return {"error": e.code, "detail": e.read().decode()[:700]}
+
+
+def ok(label, r):
+    if "error" in r:
+        failed.append(label)
+        print(f"ÉCHEC  {label} -> {r['error']} {r['detail']}", flush=True)
+        return None
+    print("ok     " + label, flush=True)
+    return r.get("data", {})
+
+
+def make(kind, attrs, rel, label, version="v1"):
+    body = {"data": {"type": kind, "attributes": attrs, "relationships": {k: {"data": {"type": t, "id": i}} for k, (t, i) in rel.items()}}}
+    return ok(label, call("POST", f"/{version}/{kind}", body))
+
+
+def upload(kind, attrs, rel, path, checksum=True):
+    data = open(path, "rb").read()
+    name = os.path.relpath(path, STORE)
+    d = make(kind, {"fileName": os.path.basename(path), "fileSize": len(data), **attrs}, rel, f"réservation {name}")
+    if not d:
+        return
+    for op in d["attributes"].get("uploadOperations") or []:
+        req = urllib.request.Request(op["url"], data=data[op["offset"]:op["offset"] + op["length"]], method=op["method"],
+                                     headers={h["name"]: h["value"] for h in op.get("requestHeaders", [])})
+        urllib.request.urlopen(req, timeout=120).read()
+    done = {"uploaded": True, **({"sourceFileChecksum": hashlib.md5(data).hexdigest()} if checksum else {})}
+    ok(f"image {name}", call("PATCH", f"/v1/{kind}/{d['id']}", {"data": {"type": kind, "id": d["id"], "attributes": done}}))
+
+
+def test():
+    name, tname = "Citation BGR sur la capture 1", "Citation BGR"
+    exp = next((x for x in call("GET", f"/v1/apps/{APP}/appStoreVersionExperimentsV2?limit=50").get("data", []) if x["attributes"]["name"] == name), None)
+    exp = exp or make("appStoreVersionExperiments", {"name": name, "platform": "IOS", "trafficProportion": 50}, {"app": ("apps", APP)}, "test créé", "v2")
+    if not exp:
+        return
+    tr = next(iter(call("GET", f"/v2/appStoreVersionExperiments/{exp['id']}/appStoreVersionExperimentTreatments").get("data", [])), None)
+    tr = tr or make("appStoreVersionExperimentTreatments", {"name": tname}, {"appStoreVersionExperimentV2": ("appStoreVersionExperiments", exp["id"])}, "variante créée")
+    if not tr:
+        return
+    kind = "appStoreVersionExperimentTreatmentLocalizations"
+    locs = {x["attributes"]["locale"]: x for x in call("GET", f"/v1/appStoreVersionExperimentTreatments/{tr['id']}/{kind}?limit=50").get("data", [])}
+    jobs = []
+    for loc, s in LANGS.items():
+        lo = locs.get(loc) or make(kind, {"locale": loc}, {"appStoreVersionExperimentTreatment": ("appStoreVersionExperimentTreatments", tr["id"])}, "langue " + loc)
+        if not lo:
+            continue
+        sets = {x["attributes"]["screenshotDisplayType"]: x for x in call("GET", f"/v1/{kind}/{lo['id']}/appScreenshotSets").get("data", [])}
+        for typ, pre in (("APP_IPHONE_67", ""), ("APP_IPHONE_DUO", "duo-")):
+            st = sets.get(typ) or make("appScreenshotSets", {"screenshotDisplayType": typ}, {"appStoreVersionExperimentTreatmentLocalization": (kind, lo["id"])}, f"jeu {typ} {loc}")
+            if st:
+                files = [os.path.join(STORE, "ab", f"{pre}{s}-1.png")] + [f for f in sorted(glob.glob(os.path.join(STORE, f"{pre}{s}-[2-9].png")))]
+                jobs.append((st["id"], files))
+
+    def fill(job):
+        sid, files = job
+        have = [x["attributes"].get("fileName") for x in call("GET", f"/v1/appScreenshotSets/{sid}/appScreenshots").get("data", [])]
+        for f in files:  # dans l'ordre d'affichage
+            if os.path.basename(f) not in have:
+                upload("appScreenshots", {}, {"appScreenshotSet": ("appScreenshotSets", sid)}, f)
+    with cf.ThreadPoolExecutor(7) as ex:
+        list(ex.map(fill, jobs))
+    print("état   " + str(call("GET", f"/v2/appStoreVersionExperiments/{exp['id']}").get("data", {}).get("attributes")))
+
+
+# Le concours suit les classements Game Center « foldly.contest.* » : 30 jours, à partir du 09/11/2026 à 23 h UTC.
+EVENT = ("Concours janvier 2027", "2026-12-28T23:00:00Z", "2027-01-08T23:00:00Z", "2027-02-07T23:00:00Z")
+TEXTS = {
+    "en-US": ("The Fold Contest", "30 days. Who folds the most? Who's the calmest?", "Three ways to win: most folds, most time unfolded, or the calmest days. Free to join with Game Center."),
+    "fr-FR": ("Le concours de plis", "30 jours. Qui plie le plus ? Qui est zen ?", "Trois façons de gagner : le plus de plis, le plus de temps déplié ou les jours les plus zen. Gratuit, avec Game Center."),
+    "de-DE": ("Der Falt-Wettbewerb", "30 Tage: Wer faltet am meisten, wer am wenigsten?", "Drei Wege zum Sieg: meiste Faltungen, längste Zeit offen oder die ruhigsten Tage. Kostenlos mit Game Center."),
+    "es-ES": ("El concurso de pliegues", "30 días. ¿Quién pliega más? ¿Quién menos?", "Tres formas de ganar: más pliegues, más tiempo abierto o los días más tranquilos. Gratis, con Game Center."),
+    "ja": ("折りたたみコンテスト", "30日間。いちばん折るのは誰？いちばん穏やかなのは？", "勝ち方は3つ：折りたたみ回数、開いていた時間、いちばん穏やかな日々。Game Centerで無料参加。"),
+    "ko": ("접기 콘테스트", "30일 동안 누가 가장 많이, 누가 가장 적게 접을까요?", "이기는 방법은 세 가지: 가장 많이 접기, 가장 오래 펼치기, 가장 차분한 하루. Game Center로 무료 참여."),
+    "zh-Hans": ("折叠大赛", "30 天：谁折叠最多？谁最从容？", "三种获胜方式：折叠最多、展开最久，或最从容。通过 Game Center 免费参加。"),
+}
+
+
+def event():
+    ref, pub, start, end = EVENT
+    for n, s, l in TEXTS.values():
+        assert len(n) <= 30 and len(s) <= 50 and len(l) <= 120, (n, len(n), len(s), len(l))
+    pub = max(pub, time.strftime("%Y-%m-%dT%H:00:00Z", time.gmtime(time.time() + 7200)))
+    ev = next((x for x in call("GET", f"/v1/apps/{APP}/appEvents?limit=50").get("data", []) if x["attributes"]["referenceName"] == ref), None)
+    if not ev:
+        terr = [x["id"] for x in call("GET", "/v1/territories?limit=200").get("data", [])]
+        ev = make("appEvents", {"referenceName": ref, "badge": "COMPETITION", "deepLink": "clapet://boards", "purchaseRequirement": "NO_COST_ASSOCIATED",
+                                "primaryLocale": "en-US", "priority": "NORMAL", "purpose": "APPROPRIATE_FOR_ALL_USERS",
+                                "territorySchedules": [{"territories": terr, "publishStart": pub, "eventStart": start, "eventEnd": end}]}, {"app": ("apps", APP)}, "événement créé")
+    if not ev:
+        return
+    locs = {x["attributes"]["locale"]: x for x in call("GET", f"/v1/appEvents/{ev['id']}/localizations").get("data", [])}
+    for loc, (n, s, l) in TEXTS.items():
+        attrs = {"name": n, "shortDescription": s, "longDescription": l}
+        if loc in locs:
+            lo = ok("textes " + loc, call("PATCH", f"/v1/appEventLocalizations/{locs[loc]['id']}", {"data": {"type": "appEventLocalizations", "id": locs[loc]["id"], "attributes": attrs}}))
+        else:
+            lo = make("appEventLocalizations", {"locale": loc, **attrs}, {"appEvent": ("appEvents", ev["id"])}, "textes " + loc)
+        if not lo:
+            continue
+        have = [x["attributes"].get("appEventAssetType") for x in call("GET", f"/v1/appEventLocalizations/{lo['id']}/appEventScreenshots").get("data", [])]
+        for typ, f in (("EVENT_CARD", "card"), ("EVENT_DETAILS_PAGE", "detail")):
+            if typ not in have:
+                upload("appEventScreenshots", {"appEventAssetType": typ}, {"appEventLocalization": ("appEventLocalizations", lo["id"])},
+                       os.path.join(STORE, "event", f"{f}-{LANGS[loc]}.png"), checksum=False)
+    a = call("GET", f"/v1/appEvents/{ev['id']}").get("data", {}).get("attributes", {})
+    a.pop("territorySchedules", None)
+    print("état   " + str(a))
+
+
+{"test": test, "event": event}[sys.argv[1]]()
+print("échecs :", failed or "aucun")
+sys.exit(1 if failed else 0)

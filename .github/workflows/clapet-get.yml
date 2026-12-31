@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       paths:
-        description: "Routes GET séparées par des espaces ({app} = id de Foldly), ou analytics request / analytics export"
+        description: "Routes GET séparées par des espaces ({app} = id de Foldly), ou analytics request / analytics export, ou growth test / growth event (brouillons)"
         required: true
 jobs:
   get:
@@ -21,6 +21,7 @@ jobs:
       - run: |
           python3 -m pip install --quiet pyjwt cryptography
           if [ "${ASC_PATHS%% *}" = "analytics" ]; then OUT="$RUNNER_TEMP/analytics-out" python3 clapet/tools/asc_analytics.py "${ASC_PATHS#* }"; exit; fi
+          if [ "${ASC_PATHS%% *}" = "growth" ]; then python3 clapet/tools/asc_growth.py "${ASC_PATHS#* }"; exit; fi
           if [ "$ASC_PATHS" = "why" ]; then python3 clapet/tools/asc_why.py; elif [ "$ASC_PATHS" = "cap" ]; then python3 clapet/tools/asc_cap.py; elif [ "${ASC_PATHS%% *}" = "reply" ] || [ "${ASC_PATHS%% *}" = "replace" ]; then python3 clapet/tools/asc_reply.py; else python3 clapet/tools/asc_get.py; fi
       # « analytics export » : le dépôt est public, les statistiques sont chiffrées avant d'être publiées.
       - name: Chiffrer et publier les statistiques
