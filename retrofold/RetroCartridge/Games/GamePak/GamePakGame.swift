@@ -352,6 +352,10 @@ final class GamePakGame: PixelGameProtocol {
     private var startedAt = Date()
 
     private func start(_ entry: RomEntry, attempt: Int = 0) {
+        // The copy behind the cartridges (attract mode) previews light games only. A Switch or 3DS game would run
+        // its whole engine out of sight: the engine runs one game at a time, so the game the player then picks
+        // had to wait for that one to close, with its memory still held. And it never asks for the store.
+        if isPreview, entry.system == .ns || entry.system == .n3ds || (entry.system.needsPro && !ProAccess.owned) { return }
         // DS and PlayStation games listed in the free Game Pak are part of RetroFold Pro, like their cartridges.
         if entry.system.needsPro, !ProAccess.check() {
             notice = String(localized: "\(entry.system.badge) GAMES COME WITH RETROFOLD PRO", comment: "Game Pak: a console of RetroFold Pro (DS, PS1)")
@@ -404,7 +408,8 @@ final class GamePakGame: PixelGameProtocol {
         lastDrawn = 0
         shownFrames = 0
         gameState = .playing
-        if GamePakSettings.gameSound { audio.start(machine: m) }
+        // (The copy behind the cartridges plays in silence.)
+        if GamePakSettings.gameSound, !isPreview { audio.start(machine: m) }
     }
 
     private func stopMachine() {
@@ -1079,6 +1084,8 @@ final class GamePakGame: PixelGameProtocol {
                 pendingDelete = games[selection - 1]
             }
         case .buttonAPressed, .buttonStartPressed:
+            // The copy behind the cartridges only starts a game of the library: nothing that leaves the app.
+            guard !isPreview || (selection >= 1 && selection <= games.count) else { break }
             if selection == 0 {
                 if action == .buttonAPressed && !isPreview { NotificationCenter.default.post(name: RomLibrary.importRequested, object: nil) }
             } else if selection <= games.count {
