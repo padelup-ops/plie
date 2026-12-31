@@ -1,0 +1,4 @@
+essai A écran annonce
+mode 2 voulu 2 conduite 1 voulue 1
+vue (0.0, 0.0, 951.0, 669.0) gauche 340.0 replié false
+mini à droite -3.4028234663852886e+38 voulu à droite -3.4028234663852886e+38

@@ -1,0 +1,4 @@
+essai B écran comparer
+mode 3 voulu 2 conduite 2 voulue 1
+vue (0.0, 0.0, 951.0, 669.0) gauche 475.6666666666667 replié false
+mini à droite -3.4028234663852886e+38 voulu à droite -3.4028234663852886e+38
