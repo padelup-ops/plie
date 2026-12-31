@@ -43,7 +43,7 @@ jobs:
         if: success() || failure()
         run: |
           cd tacot
-          COEUR="Tacot/Model.swift Tacot/Catalog.swift Tacot/Reader.swift Tacot/Documents.swift Tacot/TextReading.swift"
+          COEUR="Tacot/Model.swift Tacot/Catalog.swift Tacot/Reader.swift Tacot/Documents.swift Tacot/Reliability.swift Tacot/Rules.swift Tacot/Law.swift Tacot/LegalTexts.swift Tacot/Proofs.swift Tacot/Compare.swift Tacot/TextReading.swift"
           xcrun swiftc -O -o "$RUNNER_TEMP/ocr" $COEUR Tests/ocr/main.swift 2>&1 | grep -E "error:" | tee ../shots/ocr-compilation.txt || true
           set -o pipefail
           "$RUNNER_TEMP/ocr" Tests/images 2>&1 | tee ../shots/ocr.txt

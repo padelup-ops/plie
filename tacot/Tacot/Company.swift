@@ -16,7 +16,7 @@ struct Company: Identifiable, Equatable {
     /// Commerce et réparation automobiles : 45.xx dans l'ancienne nomenclature ; 46.71, 46.72, 47.81, 47.82, 95.31 et 95.32 dans la
     /// nouvelle, dont les codes ne finissent pas par Z (47.81Z était l'alimentation sur les marchés).
     var isCarTrade: Bool {
-        activities.contains { a in a.hasPrefix("45.") || (!a.hasSuffix("Z") && ["46.71", "46.72", "47.81", "47.82", "95.31", "95.32"].contains { a.hasPrefix($0) }) }
+        activities.contains { a in a.hasPrefix("45.") || (!a.hasSuffix("Z") && ["46.71", "46.72", "47.81", "47.82", "47.92G", "95.31", "95.32"].contains { a.hasPrefix($0) }) }
     }
 }
 

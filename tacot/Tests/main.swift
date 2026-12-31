@@ -112,6 +112,10 @@ check(yaris.finding("ct") == nil, "exemple 3 : le CT est mentionné")
 // MARK: Le prix
 var priced = read("Dacia Sandero 2016", "Essence", "80 000 km", "7 000 €", "CT OK")
 check(report(priced).finding("prix")?.level == .info, "sans comparables, pas de jugement sur le prix")
+priced.comparables = [(priced.price ?? 0) * 2, (priced.price ?? 0) * 3]
+check(report(priced).finding("prix")?.level == .alert, "deux prix, dont le plus bas vaut le double : alerte")
+priced.comparables = [(priced.price ?? 0) * 11 / 10]
+check(report(priced).finding("prix")?.level == .info, "un seul prix proche : pas de jugement")
 priced.comparables = [7_200, 6_900, 7_400]
 same(report(priced).finding("prix")?.level, .good, "prix dans le marché")
 priced.comparables = [8_900, 9_100, 9_400]
@@ -224,7 +228,7 @@ let answer = try CompanySearch.parse(Data(json.utf8))
 same(answer.companies.first?.open, false, "entreprise fermée")
 check(answer.companies.first?.isCarTrade == true, "45.11Z : commerce de voitures")
 func trade(_ code: String) -> Bool { Company(siren: "", name: "", open: true, activities: [code], since: nil, address: "").isCarTrade }
-check(trade("47.81Y") && trade("95.31G") && trade("46.71G"), "codes de 2027")
+check(trade("47.81Y") && trade("95.31G") && trade("46.71G") && trade("47.92G"), "codes de 2027")
 check(!trade("47.81Z") && !trade("56.10A"), "un marché ou un restaurant ne vend pas de voitures")
 check(!CompanySearch.sentence(CompanyAnswer(total: 0, companies: []), byNumber: true).contains("n'existe pas"), "non trouvé ne veut pas dire inexistant")
 check(CompanySearch.sentence(answer, byNumber: true).contains("fermée"), "phrase pour une entreprise fermée")
@@ -242,6 +246,11 @@ for r in samples.map({ report($0, samples) }) + [checked] {
         check(f.level > .caution || f.action != nil, "« \(f.title) » dit quoi faire")
     }
 }
+
+// Un acompte et un paiement en plusieurs fois chez un professionnel : rien à verser avant le contrat de crédit
+check(captur.finding("plusieurs-fois")?.detail.contains("L312-46") == true, "acompte avant le crédit : la règle est dite")
+let noDeposit = Reader.read(["Renault Captur 2018", "AUTO EXEMPLE 75", "Garantie 12 mois", "Paiement en plusieurs fois", "5 200 €"], today: today)
+check(report(noDeposit).finding("plusieurs-fois").map { !$0.detail.contains("L312-46") } ?? false, "sans acompte, la règle n'est pas citée")
 
 // MARK: Vitesse
 let start = Date()

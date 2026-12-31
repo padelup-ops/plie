@@ -149,13 +149,19 @@ enum Rules {
                 } else {
                     out.append(Finding(id: "prix", level: .good, title: "Prix dans le marché", detail: base))
                 }
+            } else if let lowest = ad.comparables.min(), Double(price) < 0.65 * Double(lowest) {
+                // Un ou deux prix ne font pas un marché, mais être très en dessous du moins cher se remarque déjà.
+                out.append(Finding(id: "prix", level: .alert, title: "Bien moins cher que les autres",
+                                   detail: "\(Say.euros(price)), contre \(Say.euros(lowest)) pour \(ad.comparables.count == 1 ? "l'annonce relevée" : "la moins chère des deux annonces relevées"). Un tel écart doit s'expliquer : état, kilométrage, papiers.",
+                                   action: "Demandez la raison du prix par écrit, et relevez un troisième prix pour confirmer."))
             } else {
                 out.append(Finding(id: "prix", level: .info, title: "Prix à situer", detail: "Relevez au moins 3 annonces comparables : même modèle, même année, kilométrage proche.",
                                    action: "Sur votre site d'annonces, faites une capture des résultats et ajoutez-la dans l'onglet Annonce."))
             }
         }
         if let quote = ad.quote(.installments) {
-            out.append(Finding(id: "plusieurs-fois", level: .caution, title: "Paiement en plusieurs fois par le vendeur", detail: Law.installments,
+            out.append(Finding(id: "plusieurs-fois", level: .caution, title: "Paiement en plusieurs fois par le vendeur",
+                               detail: Law.installments + (ad.sellerKind == .pro && !ad.deposits.isEmpty ? " " + Law.noMoneyBeforeCredit : ""),
                                action: "Demandez le nom de l'organisme de crédit et l'offre écrite.", quotes: [quote], link: Law.installmentsLink, linkName: Law.official))
         }
         return out

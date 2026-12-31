@@ -12,6 +12,7 @@ enum Law {
     static let warranty = "Elle s'ajoute à la garantie légale de conformité : 2 ans chez un professionnel, même pour une voiture d'occasion. Pendant les 12 premiers mois, le défaut est présumé exister dès l'achat."
     static let warrantyLink = site + "vosdroits/F11094"
     static let installments = "Chez un professionnel, payer en plusieurs mois est un crédit, même gratuit. Vous devez recevoir une fiche d'information et un contrat, et vous avez 14 jours pour changer d'avis."
+    static let noMoneyBeforeCredit = "Tant que vous n'avez pas accepté ce contrat de crédit, le vendeur ne peut recevoir aucun paiement ni aucun dépôt (Code de la consommation, article L312-46)."
     static let installmentsLink = site + "actualites/A18451"
     static let deposit = "Si rien n'est précisé, la somme versée à un professionnel compte comme des arrhes : vous la perdez si vous renoncez."
     static let depositPrivate = "Entre particuliers, rien ne vous protège si « arrhes » ou « acompte » n'est pas écrit noir sur blanc."

@@ -5,7 +5,7 @@ kilométrage) et les défauts précis les plus au-dessus de la moyenne. Rien sou
 
 1. Télécharger sur https://open.data.dvsa.gov.uk/mot-anonymised/index.html les fichiers de résultats, de défauts et de tables, puis les
    décompresser dans un dossier : resultats/*.csv, defauts/*.csv, tables/item_detail.csv, tables/item_group.csv.
-2. python3 -m pip install duckdb ; python3 tacot/tools/fiabilite.py <dossier>   (environ 25 Go de disque, 12 Go de mémoire)
+2. python3 -m pip install duckdb ; python3 tacot/tools/fiabilite.py <dossier>   (environ 25 Go de disque, 10 Go de mémoire)
 """
 import collections
 import json
@@ -78,6 +78,8 @@ D=[ # id, (item, parent) list
 
 c = duckdb.connect(os.path.join(SRC, "tacot.db"))
 c.execute("SET preserve_insertion_order=false")
+c.execute("SET memory_limit='8GB'")
+c.execute(f"SET temp_directory='{SRC}/tmp'")
 
 
 def table(name, sql):
@@ -88,13 +90,17 @@ def csv(path, extra=""):
     return f"read_csv('{SRC}/{path}', header=true, all_varchar=true, ignore_errors=true{extra})"
 
 
+# Certaines lignes sont en double, parfois avec une autre date de mise en circulation : min() garde toujours la même.
+# Copie brute d'abord : regrouper pendant la lecture des fichiers demande trop de mémoire.
+table("brut", f"""select try_cast(test_id as bigint) test_id, make, model, fuel_type, test_result, test_mileage, test_date, first_use_date
+  from {csv('resultats/*.csv')} where test_class_id='4' and test_type='NT' and test_result in ('P','F','PRS')""")
 # Une ligne par contrôle normal (NT) d'une voiture (classe 4), première présentation. PRS = réparée pendant le contrôle : comptée en échec.
 table("v", f"""select *, case when r='P' then 0 else 1 end fail, year(f) an, least(round(date_diff('month', f, d)/12.0),18) a, least(floor(km/20000),14) k,
   case when fuel='PE' then 'essence' when fuel='DI' then 'diesel' when fuel in ('HY','Hybrid Electric (Clean)','ED') then 'hybride'
        when fuel in ('EL','Electric') then 'electrique' else 'autre' end carb
-  from (select test_id, any_value(make) make, any_value(model) model, any_value(fuel_type) fuel, any_value(test_result) r,
-               try_cast(any_value(test_mileage) as double)*1.609344 km, try_cast(any_value(test_date) as date) d, try_cast(any_value(first_use_date) as date) f
-        from {csv('resultats/*.csv')} where test_class_id='4' and test_type='NT' and test_result in ('P','F','PRS') group by test_id)
+  from (select test_id, min(make) make, min(model) model, min(fuel_type) fuel, min(test_result) r,
+               try_cast(min(test_mileage) as double)*1.609344 km, try_cast(min(test_date) as date) d, try_cast(min(first_use_date) as date) f
+        from brut group by test_id)
   where km between 1000 and 500000 and year(f) between {YEAR_FROM} and {YEAR_TO}""")
 
 names = c.execute("select distinct make, model from v where make is not null and model is not null").fetchall()
@@ -108,11 +114,12 @@ c.executemany("insert into mp values (?,?,?,?)", pairs)
 assert not c.execute("select 1 from mp group by make, model having count(*)>1").fetchall(), "un modèle compté deux fois"
 
 pipe = ", delim='|', quote=''"
-table("detail", f"select try_cast(rfr_id as int) rfr, any_value(try_cast(test_item_id as int)) ti from {csv('tables/item_detail.csv', pipe)} where test_class_id='4' group by 1")
+c.execute("drop table brut")
+table("detail", f"select try_cast(rfr_id as int) rfr, min(try_cast(test_item_id as int)) ti from {csv('tables/item_detail.csv', pipe)} where test_class_id='4' group by 1")
 table("rubrique", f"select try_cast(test_item_id as int) id, item_name nm, try_cast(parent_id as int) p from {csv('tables/item_group.csv', pipe)} where test_class_id='4'")
 c.execute("create or replace table md(did varchar, nm varchar, p varchar)")
 c.executemany("insert into md values (?,?,?)", [(d, x, y) for d, l in D for x, y in l])
-table("fd", f"""select distinct i.test_id, md.did from {csv('defauts/*.csv')} i join detail on detail.rfr=try_cast(i.rfr_id as int)
+table("fd", f"""select distinct try_cast(i.test_id as bigint) test_id, md.did from {csv('defauts/*.csv')} i join detail on detail.rfr=try_cast(i.rfr_id as int)
   join rubrique g on g.id=detail.ti join rubrique h on h.id=g.p join md on md.nm=g.nm and md.p=h.nm where i.rfr_type_code in ('F','P')""")
 
 # L'attendu : la moyenne de toutes les voitures de même âge (a) et de même tranche de 20 000 km (k)
