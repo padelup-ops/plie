@@ -4,11 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       paths:
-        description: "Routes GET séparées par des espaces ({app} = id de Foldly)"
+        description: "Routes GET séparées par des espaces ({app} = id de Foldly), ou analytics request / analytics export"
         required: true
 jobs:
   get:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -18,4 +20,21 @@ jobs:
       - uses: actions/checkout@v5
       - run: |
           python3 -m pip install --quiet pyjwt cryptography
+          if [ "${ASC_PATHS%% *}" = "analytics" ]; then OUT="$RUNNER_TEMP/analytics-out" python3 clapet/tools/asc_analytics.py "${ASC_PATHS#* }"; exit; fi
           if [ "$ASC_PATHS" = "why" ]; then python3 clapet/tools/asc_why.py; elif [ "$ASC_PATHS" = "cap" ]; then python3 clapet/tools/asc_cap.py; elif [ "${ASC_PATHS%% *}" = "reply" ] || [ "${ASC_PATHS%% *}" = "replace" ]; then python3 clapet/tools/asc_reply.py; else python3 clapet/tools/asc_get.py; fi
+      # « analytics export » : le dépôt est public, les statistiques sont chiffrées avant d'être publiées.
+      - name: Chiffrer et publier les statistiques
+        if: inputs.paths == 'analytics export'
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          CRT="$PWD/clapet/tools/sales-report.crt"
+          cd "$RUNNER_TEMP"
+          tar czf a.tgz -C analytics-out .
+          mkdir r
+          openssl cms -encrypt -binary -aes256 -in a.tgz -out r/analytics.tgz.p7m -outform PEM "$CRT"
+          rm -rf a.tgz analytics-out
+          cd r
+          git init -q -b ci-clapet-analytics && git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Statistiques App Store (chiffrées)"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-clapet-analytics
