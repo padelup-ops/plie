@@ -38,8 +38,8 @@ struct PassView: View {
                 .padding(20)
             }
             .background(Theme.ground)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } } }
-            .sheet(item: $page) { p in NavigationStack { LegalView(page: p).toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { page = nil } } } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Label("Fermer", systemImage: "xmark") } } }
+            .sheet(item: $page) { p in NavigationStack { LegalView(page: p).toolbar { ToolbarItem(placement: .cancellationAction) { Button { page = nil } label: { Label("Fermer", systemImage: "xmark") } } } } }
         }
         .task { await pass.load() }
         .onChange(of: pass.owned) { _, now in if now { dismiss() } }

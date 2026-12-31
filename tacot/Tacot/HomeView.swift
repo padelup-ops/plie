@@ -2,9 +2,11 @@ import PhotosUI
 import SwiftUI
 
 struct HomeView: View {
+    var replay: () -> Void = {}
     @Environment(Garage.self) private var garage
     @Environment(PassStore.self) private var pass
-    @State private var path: [Route] = []
+    @Environment(Desk.self) private var desk
+    @Environment(\.horizontalSizeClass) private var across
     @State private var picked: [PhotosPickerItem] = []
     @State private var waiting: [Data] = []
     @State private var askGrouping = false
@@ -14,32 +16,30 @@ struct HomeView: View {
     @State private var reading = false
     @State private var problem: String?
     @State private var sheet: Sheet?
+    @State private var opened = false
 
-    enum Route: Hashable { case car(UUID), compare }
     enum Sheet: String, Identifiable { case settings, pass; var id: String { rawValue } }
 
     var body: some View {
-        NavigationStack(path: $path) {
-            ScrollView {
-                VStack(spacing: 14) {
-                    if garage.ads.isEmpty { welcome } else { list }
-                }
-                .padding(.horizontal, 16).padding(.bottom, 24)
-            }
-            .background(Theme.ground)
-            .navigationTitle("Tacot")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { sheet = .settings } label: { Image(systemName: "gearshape") }.accessibilityLabel("Réglages")
-                }
-            }
-            .safeAreaInset(edge: .bottom) { bar }
-            .navigationDestination(for: Route.self) { route in
-                switch route {
-                case .car(let id): CarView(id: id)
-                case .compare: CompareView(open: { path.append(.car($0)) })
+        @Bindable var desk = desk
+        // Une seule mise en page : la liste seule sur un écran étroit, la liste et la fiche de chaque côté du pli sur l'iPhone Duo
+        // ouvert. Le système passe de l'une à l'autre quand on plie, et range les boutons sous l'appareil photo.
+        GeometryReader { screen in
+            NavigationSplitView(columnVisibility: $desk.columns, preferredCompactColumn: $desk.column) {
+                front.navigationSplitViewColumnWidth(across == .regular ? (screen.size.width + screen.safeAreaInsets.leading + screen.safeAreaInsets.trailing) / 2 : 390)
+            } detail: {
+                NavigationStack(path: $desk.deeper) {
+                    Group {
+                        switch desk.page {
+                        case .car(let id): CarView(id: id).id(id)
+                        case .compare: CompareView(open: { desk.deeper.append($0) })
+                        case nil: EmptyPage()
+                        }
+                    }
+                    .navigationDestination(for: UUID.self) { CarView(id: $0) }
                 }
             }
+            .navigationSplitViewStyle(.balanced)
         }
         .photosPicker(isPresented: $picking, selection: $picked, maxSelectionCount: 8, matching: .images)
         .onChange(of: picked) { _, items in if !items.isEmpty { Task { await load(items) } } }
@@ -54,25 +54,52 @@ struct HomeView: View {
         .sheet(isPresented: $pasting) { paste }
         .sheet(item: $sheet) { which in
             switch which {
-            case .settings: SettingsView()
+            case .settings: SettingsView(replay: replay)
             case .pass: PassView()
             }
         }
         .overlay { if reading { ReadingOverlay() } }
         .onAppear(perform: openForCapture)
+        .onChange(of: across, initial: true) { _, now in
+            // Deux pages : celle de droite montre tout de suite une voiture.
+            if now == .regular, desk.page == nil, let ad = garage.ads.first { desk.page = .car(ad.id) }
+        }
     }
 
-    // MARK: Vide
+    // MARK: La liste
+
+    private var front: some View {
+        GeometryReader { geo in
+            ScrollView {
+                VStack(spacing: 14) {
+                    HeroView(title: headline.0, detail: headline.1, gap: geo.safeAreaInsets)
+                    if garage.ads.isEmpty { welcome } else { list }
+                }
+                .padding(.horizontal, 16).padding(.bottom, 24)
+            }
+            .background(Theme.ground)
+        }
+        .navigationTitle("Tacot").navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { sheet = .settings } label: { Label("Réglages", systemImage: "gearshape") }
+            }
+        }
+        .safeAreaInset(edge: .bottom) { bar }
+    }
+
+    private var headline: (String, String) {
+        guard !garage.ads.isEmpty else { return ("Cette annonce est‑elle fiable ?", "Une capture d'écran suffit.") }
+        let reports = garage.ads.map(garage.report)
+        let bad = reports.filter { $0.verdict == .stop }.count, good = reports.filter { $0.verdict == .fine }.count
+        let title = Say.plural(reports.count, "voiture suivie", "voitures suivies")
+        if good > 0 { return (title, good == 1 ? "Une tient la route pour l'instant." : "\(good) tiennent la route pour l'instant.") }
+        if bad == reports.count { return (title, bad == 1 ? "Ne payez rien pour l'instant." : "Aucune à retenir pour l'instant.") }
+        return (title, "Il manque encore des preuves.")
+    }
 
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 18) {
-            HStack(spacing: 14) {
-                RoadSign(verdict: .stop, size: 62)
-                RoadSign(verdict: .careful, size: 62)
-                RoadSign(verdict: .fine, size: 62)
-            }
-            .padding(.top, 20)
-            Text("Cette annonce de voiture est‑elle fiable ?").font(.sign(.largeTitle)).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
             Text("Faites une capture d'écran de l'annonce, où qu'elle soit : Leboncoin, Facebook, TikTok… Tacot la lit et vous dit ce qui cloche.")
                 .font(.body).foregroundStyle(Theme.soft)
             Card {
@@ -80,7 +107,7 @@ struct HomeView: View {
                 Fact(icon: "infinity", text: "Vérifier une annonce est gratuit, sans limite.")
                 Fact(icon: "text.book.closed", text: "Chaque remarque dit d'où elle vient.")
             }
-            Button("Voir avec 3 annonces d'exemple") { garage.addSamples() }.buttonStyle(SoftButton())
+            Button("Voir avec 3 annonces d'exemple") { withAnimation(.spring(response: 0.5, dampingFraction: 0.8)) { garage.addSamples() } }.buttonStyle(SoftButton())
         }
     }
 
@@ -88,7 +115,7 @@ struct HomeView: View {
 
     @ViewBuilder private var list: some View {
         if garage.ads.count > 1 {
-            Button { path.append(.compare) } label: {
+            Button { desk.show(.compare) } label: {
                 HStack {
                     Image(systemName: "arrow.left.arrow.right")
                     Text("Comparer mes \(garage.ads.count) voitures").font(.headline)
@@ -100,12 +127,12 @@ struct HomeView: View {
             .buttonStyle(.plain)
         }
         ForEach(garage.ads) { ad in
-            Button { path.append(.car(ad.id)) } label: { AdRow(report: garage.report(ad)) }
+            Button { desk.show(.car(ad.id)) } label: { AdRow(report: garage.report(ad), chosen: across == .regular && desk.page == .car(ad.id)) }
                 .buttonStyle(.plain)
-                .contextMenu { Button("Supprimer", systemImage: "trash", role: .destructive) { withAnimation { garage.delete(ad.id) } } }
+                .contextMenu { Button("Supprimer", systemImage: "trash", role: .destructive) { withAnimation { desk.close(ad.id); garage.delete(ad.id) } } }
         }
         if garage.ads.contains(where: \.sample) {
-            Button("Retirer les exemples") { withAnimation { for ad in garage.ads where ad.sample { garage.delete(ad.id) } } }.buttonStyle(SoftButton())
+            Button("Retirer les exemples") { withAnimation { for ad in garage.ads where ad.sample { desk.close(ad.id); garage.delete(ad.id) } } }.buttonStyle(SoftButton())
         }
     }
 
@@ -135,7 +162,7 @@ struct HomeView: View {
                         let id = garage.add(text: pasted)
                         pasted = ""
                         pasting = false
-                        path = [.car(id)]
+                        desk.show(.car(id))
                     }
                     .disabled(pasted.trimmingCharacters(in: .whitespacesAndNewlines).count < 12)
                 }
@@ -165,18 +192,19 @@ struct HomeView: View {
             do { last = try await garage.add(images: group) } catch { missed += 1 }
         }
         if missed > 0 { problem = missed == 1 ? "Tacot n'a pas trouvé de texte sur une image. Essayez une capture plus nette." : "Tacot n'a pas trouvé de texte sur \(missed) images." }
-        if groups.count == 1, let last { path = [.car(last)] }
+        if groups.count == 1, let last { desk.show(.car(last)) }
     }
 
     private func openForCapture() {
-        guard let screen = Launch.screen, path.isEmpty, sheet == nil else { return }
+        guard let screen = Launch.screen, !opened else { return }
+        opened = true
         let ids = garage.ads.map(\.id)
         switch screen {
-        case "comparer": path = [.compare]
+        case "comparer": desk.show(.compare)
         case "pass": sheet = .pass
         case "reglages": sheet = .settings
-        case "annonce", "annonce-bas", "fiabilite", "preuves", "visite": if let id = ids.first { path = [.car(id)] }
-        case "annonce-ok", "fiabilite-ok": if let id = ids.last { path = [.car(id)] }
+        case "annonce", "annonce-bas", "fiabilite", "preuves", "visite": if let id = ids.first { desk.show(.car(id)) }
+        case "annonce-ok", "fiabilite-ok": if let id = ids.last { desk.show(.car(id)) }
         default: break
         }
     }
@@ -193,21 +221,32 @@ struct Fact: View {
     }
 }
 
-struct ReadingOverlay: View {
+/// La page de droite quand aucune voiture n'est choisie (iPhone Duo ouvert).
+struct EmptyPage: View {
+    @State private var began = Date()
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var calm
     var body: some View {
-        ZStack {
-            Color.black.opacity(0.35).ignoresSafeArea()
-            VStack(spacing: 14) {
-                ProgressView().controlSize(.large)
-                Text("Lecture de l'annonce…").font(.headline)
+        VStack(spacing: 14) {
+            Painted(paused: calm) { b, size, date in
+                var r = Road(width: size.width, height: size.height, focus: 0...Double(size.width), ground: size.height - 40, top: 20)
+                r.scale = 1
+                r.scenes = false
+                r.camera = scheme == .dark ? 3 : 1
+                r.clock = calm ? 5 : date.timeIntervalSince(began)
+                r.draw(&b)
             }
-            .padding(28).background(Theme.card, in: RoundedRectangle(cornerRadius: 20))
+            .frame(height: 260).clipShape(RoundedRectangle(cornerRadius: 28))
+            Text("Votre voiture s'affichera ici").font(.sign(.title2)).foregroundStyle(Theme.ink)
+            Text("Ajoutez une capture, ou touchez une annonce de la liste.").font(.subheadline).foregroundStyle(Theme.soft).multilineTextAlignment(.center)
         }
+        .padding(20).frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.ground)
     }
 }
 
 struct AdRow: View {
     let report: Report
+    var chosen = false
     var body: some View {
         let ad = report.listing
         Card {
@@ -222,7 +261,8 @@ struct AdRow: View {
                 Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(Theme.soft)
             }
         }
-        .accessibilityElement(children: .combine)
+        .overlay(RoundedRectangle(cornerRadius: Theme.radius).strokeBorder(Theme.blue, lineWidth: chosen ? 2.5 : 0))
+        .accessibilityElement(children: .combine).accessibilityAddTraits(chosen ? .isSelected : [])
         .accessibilityLabel("\(ad.carName). \(report.verdict.title). \(report.summary)")
     }
 }

@@ -1,5 +1,5 @@
 # TACOT (dossier tacot) : fait tourner les essais du cœur, lit les images d'essai avec l'outil d'Apple, compile l'appli pour un vrai
-# iPhone et capture les écrans sur un iPhone simulé. Résultats : branches ci-tacot-coeur et ci-tacot. Ne touche ni à la signature
+# iPhone et capture les écrans sur un iPhone et un iPhone Duo simulés. Résultats : branches ci-tacot-coeur, ci-tacot et ci-tacot-duo. Ne touche ni à la signature
 # ni à App Store Connect. Se lance à chaque envoi sur une branche claude/** qui modifie l'appli.
 name: Tacot - captures
 
@@ -35,7 +35,7 @@ jobs:
       - name: Essais du cœur
         run: |
           mkdir -p shots && cd tacot
-          COEUR="Tacot/Model.swift Tacot/Catalog.swift Tacot/Reader.swift Tacot/Documents.swift Tacot/Reliability.swift Tacot/Rules.swift Tacot/Law.swift Tacot/LegalTexts.swift Tacot/Proofs.swift Tacot/Compare.swift Tacot/Company.swift Tacot/Samples.swift"
+          COEUR="Tacot/Model.swift Tacot/Catalog.swift Tacot/Reader.swift Tacot/Documents.swift Tacot/Reliability.swift Tacot/Rules.swift Tacot/Law.swift Tacot/LegalTexts.swift Tacot/Proofs.swift Tacot/Compare.swift Tacot/Company.swift Tacot/Samples.swift Tacot/Brush.swift Tacot/Road.swift"
           set -o pipefail
           xcrun swiftc -O -o "$RUNNER_TEMP/essais" $COEUR Tests/main.swift 2>&1 | grep -E "error:" | tee ../shots/essais-compilation.txt || true
           "$RUNNER_TEMP/essais" Tacot/Donnees 2>&1 | tee ../shots/essais.txt
@@ -118,7 +118,7 @@ jobs:
           xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -shot accueil > /dev/null 2>&1 || true
           sleep 15
           N=0
-          for R in accueil vide annonce annonce-bas annonce-ok fiabilite fiabilite-ok preuves visite comparer pass reglages nuit:accueil nuit:annonce nuit:fiabilite grand:annonce grand:comparer; do
+          for R in intro-0-220 intro-1-150 intro-1-400 intro-2-400 intro-3-400 accueil vide annonce annonce-bas annonce-ok fiabilite fiabilite-ok preuves visite comparer pass reglages nuit:accueil nuit:annonce nuit:fiabilite grand:annonce grand:comparer; do
             N=$((N+1)); SCREEN=${R#*:}
             case "$R" in nuit:*) xcrun simctl ui "$UDID" appearance dark ;; *) xcrun simctl ui "$UDID" appearance light ;; esac
             case "$R" in grand:*) xcrun simctl ui "$UDID" content_size accessibility-large ;; *) xcrun simctl ui "$UDID" content_size large ;; esac
@@ -127,6 +127,13 @@ jobs:
             sleep 9
             xcrun simctl io "$UDID" screenshot "shots/$(printf %02d $N)-$(echo "$R" | tr ':' '-').png" > /dev/null 2>> shots/erreurs-captures.txt || true
           done
+          # La présentation filmée, du début à l'accueil.
+          xcrun simctl ui "$UDID" appearance light; xcrun simctl ui "$UDID" content_size large
+          xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+          xcrun simctl io "$UDID" recordVideo --codec=h264 --force shots/intro.mp4 2>> shots/erreurs-captures.txt &
+          REC=$!; sleep 3
+          xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -shot intro-film > /dev/null 2>&1 || true
+          sleep 27; kill -INT $REC 2>/dev/null || true; wait $REC || true
           cp "$HOME"/Library/Logs/DiagnosticReports/Tacot* shots/ 2>/dev/null || true
           ls -la shots
       - name: Publier
@@ -141,3 +148,77 @@ jobs:
           git config user.email "github-actions@users.noreply.github.com"
           git add -A && git commit -qm "Captures Tacot"
           git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-tacot
+
+  duo:
+    name: Captures iPhone Duo
+    runs-on: xcode-27
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      BID: com.padelup.tacot
+    steps:
+      - uses: actions/checkout@v5
+      - name: Choisir Xcode 27.1
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
+          sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
+          xcodebuild -version
+      - name: Compiler pour le simulateur
+        run: |
+          mkdir -p shots
+          command -v xcodegen >/dev/null || brew install xcodegen >/dev/null 2>&1
+          cd tacot && xcodegen generate && cd ..
+          xcodebuild build -project tacot/Tacot.xcodeproj -scheme Tacot -configuration Debug -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/simu.log" 2>&1 || true
+          { grep -E "error:" "$RUNNER_TEMP/simu.log" | sed "s#$PWD/##" | sort -u | cut -c1-400 | head -40; grep -E "BUILD (SUCCEEDED|FAILED)" "$RUNNER_TEMP/simu.log"; } | tee shots/simulateur.txt
+          grep -q "BUILD SUCCEEDED" shots/simulateur.txt
+      - name: Fermé, ouvert, plié en route
+        run: |
+          PICK=$(xcrun simctl list -j runtimes devicetypes | python3 -c "
+          import json, sys
+          data = json.load(sys.stdin)
+          for r in reversed([r for r in data['runtimes'] if r.get('platform') == 'iOS' and r.get('isAvailable')]):
+              found = [d for d in r.get('supportedDeviceTypes', []) if 'Duo' in d['name']]
+              if found:
+                  print(r['identifier'], found[-1]['identifier'])
+                  break")
+          echo "$PICK" >> shots/simulateur.txt
+          UDID=$(xcrun simctl create "Tacot Duo" "${PICK#* }" "${PICK% *}")
+          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b > /dev/null
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
+          xcrun simctl install "$UDID" "$(find build -name Tacot.app -path '*iphonesimulator*' | head -1)"
+          # Plier et déplier le simulateur : outil libre duo-hinge, récupéré au moment du passage, jamais copié dans le dépôt.
+          git clone -q --depth 1 https://github.com/BugenZhao/duo-hinge-skill "$RUNNER_TEMP/hinge"
+          hinge() { DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" "$1" 2>&1 | tail -3 >> shots/simulateur.txt || true; sleep 4; }
+          # « primary » est l'écran extérieur (fermé), « primary-1 » l'écran intérieur (ouvert).
+          shoot() { D=primary; [ "$2" = ouvert ] && D=primary-1; xcrun simctl io "$UDID" screenshot --display=$D --mask=black "shots/$1.png" > /dev/null 2>> shots/erreurs-captures.txt || true; }
+          start() { xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true; xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -shot "$1" > /dev/null 2>&1 || true; sleep "${2:-8}"; }
+          start accueil 20
+          hinge close; hinge status
+          N=0
+          for R in intro-0-220 intro-1-400 intro-2-400 intro-3-400 vide accueil annonce fiabilite preuves comparer pass; do N=$((N+1)); start $R; shoot "ferme-$(printf %02d $N)-$R" ferme; done
+          hinge open; hinge status
+          N=0
+          for R in intro-0-220 intro-1-400 intro-2-400 intro-3-400 vide accueil annonce fiabilite preuves comparer pass; do N=$((N+1)); start $R; shoot "ouvert-$(printf %02d $N)-$R" ouvert; done
+          xcrun simctl ui "$UDID" appearance dark; start annonce; shoot "ouvert-12-nuit-annonce" ouvert; xcrun simctl ui "$UDID" appearance light
+          # Plier et déplier pendant que l'appli tourne : la même page doit rester là.
+          for R in fiabilite comparer intro-2-400; do
+            start $R; hinge close; shoot "pli-$R-1-referme" ferme; hinge open; shoot "pli-$R-2-rouvert" ouvert
+          done
+          xcrun simctl io "$UDID" recordVideo --codec=h264 --display=primary-1 --mask=black --force shots/intro-ouvert.mp4 2>> shots/erreurs-captures.txt &
+          REC=$!; sleep 3; start intro-film 27; kill -INT $REC 2>/dev/null || true; wait $REC || true
+          cp "$HOME"/Library/Logs/DiagnosticReports/Tacot* shots/ 2>/dev/null || true
+          ls -la shots
+      - name: Publier
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p shots && cd shots
+          echo "commit ${{ github.sha }} - $(date -u)" > commit.txt
+          git init -q -b ci-tacot-duo
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Captures Tacot sur iPhone Duo"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-tacot-duo

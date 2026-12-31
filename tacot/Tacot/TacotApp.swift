@@ -1,17 +1,43 @@
 import SwiftUI
+import UIKit
+
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    /// Un iPhone classique reste droit. L'iPhone Duo suit l'appareil : ses deux écrans sont presque carrés.
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        guard let size = window?.bounds.size, size.width > 0 else { return .allButUpsideDown }
+        let short = min(size.width, size.height), long = max(size.width, size.height)
+        return short >= 430 && long / short < 1.75 ? .all : .portrait
+    }
+}
 
 @main
 struct TacotApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @Environment(\.scenePhase) private var phase
     @State private var garage = Garage.shared
     @State private var pass = PassStore.shared
+    @State private var desk = Desk.shared
+    @State private var intro = Launch.screen != nil ? Launch.intro != nil : !UserDefaults.standard.bool(forKey: "introSeen")
 
     var body: some Scene {
         WindowGroup {
-            HomeView()
-                .environment(garage)
-                .environment(pass)
-                .tint(Theme.blue)
-                .task { pass.start() }
+            ZStack {
+                if intro {
+                    IntroView {
+                        UserDefaults.standard.set(true, forKey: "introSeen")
+                        withAnimation(.easeInOut(duration: 0.35)) { intro = false }
+                    }
+                    .transition(.opacity)
+                } else {
+                    HomeView(replay: { withAnimation(.easeInOut(duration: 0.35)) { intro = true } }).transition(.opacity)
+                }
+            }
+            .environment(garage)
+            .environment(pass)
+            .environment(desk)
+            .tint(Theme.blue)
+            .task { pass.start() }
+            .onChange(of: phase) { _, now in if now == .active { garage.load() } }
         }
     }
 }
@@ -26,5 +52,12 @@ enum Launch {
         #else
         return nil
         #endif
+    }()
+
+    /// `intro-2-230` : l'arrêt 2, figé à 2,30 secondes. `intro-film` : la présentation se déroule toute seule.
+    static let intro: (page: Int, at: Double?, film: Bool)? = {
+        guard let parts = screen?.split(separator: "-"), parts.first == "intro" else { return nil }
+        guard parts.count == 3, let page = Int(parts[1]), let at = Double(parts[2]) else { return (0, nil, true) }
+        return (min(max(page, 0), 3), at / 100, false)
     }()
 }

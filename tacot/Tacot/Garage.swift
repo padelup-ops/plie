@@ -21,13 +21,27 @@ final class Garage {
         folder = URL.applicationSupportDirectory.appendingPathComponent("Tacot", isDirectory: true)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         freeCar = UserDefaults.standard.string(forKey: "freeCar").flatMap(UUID.init)
+        load()
+    }
+
+    /// Faux tant que le fichier existe mais ne s'ouvre pas (iPhone encore verrouillé) : rien n'est alors écrit par-dessus.
+    @ObservationIgnored private var loaded = false
+
+    /// Appelé au départ, puis à chaque retour dans l'appli.
+    func load() {
+        guard !loaded else { return }
         if Launch.screen != nil {
             ads = Launch.screen == "vide" ? [] : Samples.listings()
-        } else if let stored = try? Data(contentsOf: file) {
-            if let list = try? JSONDecoder().decode([Listing].self, from: stored) { ads = list }
-            // Un fichier illisible est mis de côté, jamais écrasé.
-            else { try? FileManager.default.moveItem(at: file, to: folder.appendingPathComponent("annonces-\(Int(Date().timeIntervalSince1970)).json")) }
+        } else if FileManager.default.fileExists(atPath: file.path) {
+            guard let stored = try? Data(contentsOf: file) else { return }
+            if let list = try? JSONDecoder().decode([Listing].self, from: stored) {
+                ads += list
+            } else {
+                // Un fichier abîmé est mis de côté, jamais écrasé.
+                try? FileManager.default.moveItem(at: file, to: folder.appendingPathComponent("annonces-\(Int(Date().timeIntervalSince1970)).json"))
+            }
         }
+        loaded = true
     }
 
     // MARK: Lire et écrire
@@ -62,7 +76,7 @@ final class Garage {
     }
 
     private func save() {
-        guard Launch.screen == nil, let data = try? JSONEncoder().encode(ads) else { return }
+        guard loaded, Launch.screen == nil, let data = try? JSONEncoder().encode(ads) else { return }
         try? data.write(to: file, options: [.atomic, .completeFileProtection])
     }
 

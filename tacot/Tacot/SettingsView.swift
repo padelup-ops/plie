@@ -4,6 +4,7 @@ struct SettingsView: View {
     @Environment(Garage.self) private var garage
     @Environment(PassStore.self) private var pass
     @Environment(\.dismiss) private var dismiss
+    var replay: () -> Void = {}
     @State private var erasing = false
     @State private var selling = false
 
@@ -17,6 +18,11 @@ struct SettingsView: View {
                     if pass.isTestBuild { Toggle("Simuler le Pass (version de test)", isOn: $pass.simulated) }
                 } footer: { if let m = pass.message { Text(m) } }
                 Section("Si vous avez un doute ou déjà payé") { NavigationLink("Que faire, qui prévenir") { LegalView(page: .help) } }
+                Section { Button("Revoir la présentation") {
+                    dismiss()
+                    // Le temps que cette fenêtre se referme.
+                    Task { try? await Task.sleep(for: .seconds(0.6)); replay() }
+                } }
                 Section("Informations") { ForEach([LegalPage.privacy, .terms, .notice, .sources]) { p in NavigationLink(p.title) { LegalView(page: p) } } }
                 Section {
                     if garage.ads.isEmpty { Button("Remettre les exemples") { garage.addSamples(); dismiss() } }

@@ -3,7 +3,7 @@
 « Cette annonce de voiture est-elle fiable ? » On fait une capture d'écran de l'annonce, où qu'elle soit. Tacot la lit sur l'iPhone,
 relève ce qui cloche, dit quoi demander au vendeur, vérifie les documents reçus et compare les voitures. Il a le droit de répondre « aucune ».
 
-SwiftUI, iOS 17, iPhone, français. Aucun serveur, aucun compte, aucune analyse payante : c'est ce qui permet un prix unique et bas.
+SwiftUI, iOS 17, iPhone et iPhone Duo (fermé, ouvert, plié en route), français. Aucun serveur, aucun compte, aucune analyse payante : c'est ce qui permet un prix unique et bas.
 
 ## Ce qui est où
 
@@ -14,9 +14,16 @@ SwiftUI, iOS 17, iPhone, français. Aucun serveur, aucun compte, aucune analyse 
 | `Tacot/Reliability.swift`, `Donnees/` | Contrôles techniques (`fiabilite.json`) et pannes connues (`pannes.json`) |
 | `Tacot/Proofs.swift`, `Compare.swift`, `Company.swift` | Preuves, message au vendeur, visite, classement, Annuaire des Entreprises |
 | `Tacot/Law.swift`, `LegalTexts.swift` | Règles de droit affichées et pages légales. Sources et dates : `docs/juridique.md` |
+| `Tacot/Road.swift`, `Brush.swift`, `IntroView.swift` | Le décor : une route dessinée par du code, pour la présentation, l'accueil et l'attente. `tools/apercu` l'écrit en SVG, sans iPhone |
+| `Tacot/HomeView.swift`, `Desk.swift` | La liste et la fiche : une page à la fois, ou de chaque côté du pli sur l'iPhone Duo ouvert |
 | `Tests/` | Essais du cœur (aussi sous Linux) et lecture de vraies images (Mac) |
 | `tools/` | Données, icône, images d'essai, site, App Store Connect |
 | `site/` | Assistance et pages légales, écrites par `tools/site/main.swift`. Pas publié |
+
+## Idées de mouvement
+
+Le panneau qui tombe et se plante, le reflet et les ressorts s'inspirent de projets libres très suivis : Pow (EmergeTools, MIT) et
+open-swiftui-animations (Amos Gyamfi). Aucun code ni image n'en est repris, il n'y a donc rien à créditer dans l'appli.
 
 ## Prix
 

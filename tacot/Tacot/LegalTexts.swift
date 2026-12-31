@@ -88,7 +88,7 @@ enum LegalPage: String, CaseIterable, Identifiable {
                 LegalBlock(text: "Pour chaque modèle, Tacot compare les échecs au premier passage à ceux de toutes les voitures du même âge et du même kilométrage. Il n'affiche rien sous 600 voitures contrôlées.", link: "https://open.data.dvsa.gov.uk/mot-anonymised/index.html", linkName: "Données de la DVSA"),
                 LegalBlock(title: "Pannes connues", text: "Chaque fiche donne ses sources, à ouvrir dans l'onglet Fiabilité. Une panne connue ne touche pas toutes les voitures du modèle."),
                 LegalBlock(title: "Entreprises", text: "Annuaire des Entreprises et base Sirene (Insee), consultés en direct. Licence Ouverte 2.0.", link: "https://annuaire-entreprises.data.gouv.fr", linkName: "Annuaire des Entreprises"),
-                LegalBlock(title: "Règles de droit", text: "service-public.gouv.fr, consulté le \(Self.updated). La fiche officielle est liée sous chaque règle."),
+                LegalBlock(title: "Règles de droit", text: "service-public.gouv.fr et Code de la consommation, consultés le \(Self.updated). La fiche officielle est liée sous les règles principales."),
             ]
         }
     }

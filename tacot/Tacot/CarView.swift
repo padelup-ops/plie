@@ -4,13 +4,13 @@ import SwiftUI
 struct CarView: View {
     let id: UUID
     @Environment(Garage.self) private var garage
+    @Environment(Desk.self) private var desk
     @Environment(\.dismiss) private var dismiss
-    @State private var tab: Tab = .ad
     @State private var editing = false
     @State private var deleting = false
     @State private var selling = false
 
-    enum Tab: String, CaseIterable { case ad = "Annonce", reliability = "Fiabilité", proofs = "Preuves", visit = "Visite" }
+    private var tab: Desk.Tab { desk.tabs[id] ?? .ad }
 
     var body: some View {
         if let ad = garage.ad(id) {
@@ -19,7 +19,7 @@ struct CarView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         header(report)
-                        Picker("Rubrique", selection: $tab) { ForEach(Tab.allCases, id: \.self) { Text($0.rawValue) } }.pickerStyle(.segmented)
+                        Picker("Rubrique", selection: .init(get: { tab }, set: { desk.tabs[id] = $0 })) { ForEach(Desk.Tab.allCases, id: \.self) { Text($0.rawValue) } }.pickerStyle(.segmented)
                         switch tab {
                         case .ad: AdTab(report: report, edit: { editing = true })
                         case .reliability: if garage.isOpen(ad) { ReliabilityTab(report: report) } else { locked(ad, "la fiabilité de ce modèle et ses pannes connues") }
@@ -28,13 +28,16 @@ struct CarView: View {
                         }
                         Color.clear.frame(height: 1).id("bas")
                     }
+                    .frame(maxWidth: 640)
                     .padding(.horizontal, 16).padding(.bottom, 32)
+                    .frame(maxWidth: .infinity)
                 }
+                .onDisappear { desk.stamped.insert(id) }
                 .onAppear {
                     switch Launch.screen {
-                    case "fiabilite", "fiabilite-ok": tab = .reliability
-                    case "preuves": tab = .proofs
-                    case "visite": tab = .visit
+                    case "fiabilite", "fiabilite-ok": desk.tabs[id] = .reliability
+                    case "preuves": desk.tabs[id] = .proofs
+                    case "visite": desk.tabs[id] = .visit
                     case "annonce-bas": Task { try? await Task.sleep(for: .seconds(1)); reader.scrollTo("bas", anchor: .bottom) }
                     default: break
                     }
@@ -47,13 +50,13 @@ struct CarView: View {
                     Menu {
                         Button("Corriger les informations", systemImage: "pencil") { editing = true }
                         Button("Supprimer l'annonce", systemImage: "trash", role: .destructive) { deleting = true }
-                    } label: { Image(systemName: "ellipsis.circle") }.accessibilityLabel("Actions")
+                    } label: { Label("Actions", systemImage: "ellipsis.circle") }
                 }
             }
             .sheet(isPresented: $editing) { EditView(ad: ad) }
             .sheet(isPresented: $selling) { PassView() }
             .confirmationDialog("Supprimer cette annonce et ses documents ?", isPresented: $deleting, titleVisibility: .visible) {
-                Button("Supprimer", role: .destructive) { dismiss(); garage.delete(id) }
+                Button("Supprimer", role: .destructive) { dismiss(); desk.close(id); garage.delete(id) }
             }
         } else {
             ContentUnavailableView("Annonce supprimée", systemImage: "car")
@@ -64,7 +67,7 @@ struct CarView: View {
         VStack(alignment: .leading, spacing: 14) {
             Plate(name: r.listing.carName, year: r.listing.year, large: true)
             HStack(alignment: .center, spacing: 16) {
-                RoadSign(verdict: r.verdict, size: 84)
+                StampedSign(verdict: r.verdict, first: !desk.stamped.contains(id))
                 VStack(alignment: .leading, spacing: 4) {
                     Text(r.verdict.title).font(.sign(.title)).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
                     Text(r.summary).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.soft)

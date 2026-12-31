@@ -166,7 +166,8 @@ struct MainButton: ButtonStyle {
         configuration.label.font(.headline).foregroundStyle(.white).multilineTextAlignment(.center)
             .frame(maxWidth: .infinity, minHeight: 52).padding(.horizontal, 12)
             .background(Color(UIColor(hex: 0x1B4F9C)), in: RoundedRectangle(cornerRadius: 14))
-            .opacity(configuration.isPressed ? 0.8 : 1)
+            .opacity(configuration.isPressed ? 0.85 : 1).scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.65), value: configuration.isPressed)
     }
 }
 
@@ -175,6 +176,7 @@ struct SoftButton: ButtonStyle {
         configuration.label.font(.subheadline.weight(.semibold)).foregroundStyle(Theme.blue)
             .frame(maxWidth: .infinity, minHeight: 46).padding(.horizontal, 10)
             .background(Theme.blue.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
-            .opacity(configuration.isPressed ? 0.7 : 1)
+            .opacity(configuration.isPressed ? 0.7 : 1).scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.65), value: configuration.isPressed)
     }
 }

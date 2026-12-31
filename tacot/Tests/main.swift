@@ -252,6 +252,41 @@ check(captur.finding("plusieurs-fois")?.detail.contains("L312-46") == true, "aco
 let noDeposit = Reader.read(["Renault Captur 2018", "AUTO EXEMPLE 75", "Garantie 12 mois", "Paiement en plusieurs fois", "5 200 €"], today: today)
 check(report(noDeposit).finding("plusieurs-fois").map { !$0.detail.contains("L312-46") } ?? false, "sans acompte, la règle n'est pas citée")
 
+// MARK: Le décor : aucune valeur impossible, à toutes les tailles et à tous les instants
+struct Checker: Brush {
+    final class Count { var shapes = 0, wrong = 0 }
+    let count: Count
+    private func see(_ v: Double...) { count.shapes += 1; if v.contains(where: { !$0.isFinite || abs($0) > 100_000 }) { count.wrong += 1 } }
+    private func see(_ o: Outline) {
+        for s in o.steps {
+            switch s {
+            case .move(let p), .line(let p): see(p.x, p.y)
+            case .quad(let a, let p): see(a.x, a.y, p.x, p.y)
+            case .curve(let a, let b, let p): see(a.x, a.y, b.x, b.y, p.x, p.y)
+            case .close: break
+            case .box(let x, let y, let w, let h, let r): see(x, y, w, h, r); if w < 0 || h < 0 || r < 0 { count.wrong += 1 }
+            case .oval(let x, let y, let w, let h): see(x, y, w, h); if w < 0 || h < 0 { count.wrong += 1 }
+            }
+        }
+    }
+    mutating func fill(_ o: Outline, _ ink: Ink) { see(o) }
+    mutating func stroke(_ o: Outline, _ ink: Ink, _ width: Double, dash: [Double], phase: Double) { see(o); see(width, phase); if dash.contains(where: { $0 <= 0 }) { count.wrong += 1 } }
+    mutating func text(_ s: String, _ at: Spot, _ size: Double, _ ink: Ink, width: Double?, lead: Bool) { see(at.x, at.y, size); if size <= 0 { count.wrong += 1 } }
+    mutating func group(x: Double, y: Double, sx: Double, sy: Double, turn: Double, alpha: Double, _ body: (inout Checker) -> Void) { see(x, y, sx, sy, turn, alpha); body(&self) }
+}
+let seen = Checker.Count()
+for (w, h, ground) in [(440.0, 956.0, 520.0), (375, 667, 230), (466, 678, 372), (951, 669, 548), (669, 951, 560), (678, 466, 380), (320, 480, 180)] {
+    for camera in stride(from: -0.12, through: 3.12, by: 0.27) {
+        for t in [-1.0, 0, 0.4, 1.8, 2.36, 2.8, 9] {
+            var r = Road(width: w, height: h, focus: 0...(w > h ? w / 2 : w), ground: ground, top: 30, camera: camera, clock: max(0, t), since: [t, t, t, t])
+            r.leave = t == 9 ? 0.7 : 0
+            var b = Checker(count: seen)
+            r.draw(&b)
+        }
+    }
+}
+check(seen.wrong == 0 && seen.shapes > 100_000, "décor : \(seen.wrong) valeurs impossibles sur \(seen.shapes)")
+
 // MARK: Vitesse
 let start = Date()
 for _ in 0..<50 { _ = report(Reader.read(Samples.ads[0], today: today), samples) }

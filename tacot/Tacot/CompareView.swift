@@ -58,8 +58,11 @@ struct CompareView: View {
             Text(r.title).font(.sign(.largeTitle)).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
             Text(r.detail).font(.body).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
         }
-        ForEach(Array(r.reports.enumerated()), id: \.element.listing.id) { place, report in
-            Button { open(report.listing.id) } label: { CompareCard(place: place + 1, report: report, best: report.listing.id == r.best) }.buttonStyle(.plain)
+        // Côte à côte dès que la place le permet.
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 262), spacing: 14, alignment: .top)], spacing: 14) {
+            ForEach(Array(r.reports.enumerated()), id: \.element.listing.id) { place, report in
+                Button { open(report.listing.id) } label: { CompareCard(place: place + 1, report: report, best: report.listing.id == r.best) }.buttonStyle(.plain)
+            }
         }
         Text("Classement : alertes d'abord, puis preuves refusées, points à vérifier, et fiabilité du modèle au contrôle technique. Il change dès qu'une preuve arrive.").font(.footnote).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
     }
