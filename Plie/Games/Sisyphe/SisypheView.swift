@@ -53,6 +53,8 @@ struct SisypheView: View {
                     }
                 }
             }
+            // Rien d'autre que la feuille : ni heure ni batterie pendant le jeu.
+            .statusBarHidden(isWide)
             .onAppear {
                 landscape = isWide
                 if isWide { game.configure(size: size, leading: side, trailing: side) }
