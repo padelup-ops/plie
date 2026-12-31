@@ -150,6 +150,111 @@
     astro: ['00010000', '00010000', '00111000', '00101000', '01101100', '01000100', '11000110', '00000000'],
     tower: ['00000000', '00111100', '00111100', '00011110', '00011110', '01111000', '01111000', '11111111'],
   };
+  // ---------- the Spines view: the cartridges side by side, the picked one turns to face you ----------
+  // Built from the shelf's own cartridges, so the grid stays the page's content without this script.
+  (function () {
+    const box = document.querySelector('.spines'), shelf = document.querySelector('.shelf'), views = document.querySelector('.views');
+    if (!box || !shelf || !views) return;
+    const rack = box.querySelector('.rack'), picked = box.querySelector('.picked');
+    const row = document.createElement('div'); row.className = 'row';
+    const items = [...shelf.querySelectorAll('.cart')].map((li, i) => {
+      const label = li.querySelector('.label'), name = li.querySelector('h3').textContent, sub = li.querySelector('p').textContent;
+      const el = document.createElement('div'); el.className = 'sp'; el.id = 'sp-' + i;
+      el.setAttribute('role', 'option'); el.setAttribute('aria-label', name + '. ' + sub); el.dataset.i = i;
+      el.style.setProperty('--lc', label.style.getPropertyValue('--lc'));
+      const edge = document.createElement('div'); edge.className = 'edge';
+      const n = document.createElement('span'); n.className = 'n'; n.textContent = String(i + 1).padStart(2, '0');
+      const t = document.createElement('span'); t.className = 't'; const b = document.createElement('b'); b.textContent = name; t.appendChild(b);
+      edge.append(n, t);
+      const face = document.createElement('div'); face.className = 'face cart'; face.appendChild(label.cloneNode(true));
+      el.append(edge, face); row.appendChild(el);
+      return { el, edge, face, name, sub, fold: li.querySelector('.fold') };
+    });
+    if (!items.length) return;
+    rack.appendChild(row);
+    const N = items.length, still = matchMedia('(prefers-reduced-motion: reduce)');
+    let S = 54, C = 196, G = 7, W = 0, D = 600, pos = 0, from = 0, target = 0, t0 = 0, raf = 0, sel = -1, touched = false, seen = false;
+
+    function measure() {
+      const cs = getComputedStyle(rack);
+      S = parseFloat(cs.getPropertyValue('--sw')) || 54; C = parseFloat(cs.getPropertyValue('--cw')) || 196; G = parseFloat(cs.getPropertyValue('--gap')) || 0;
+      W = rack.clientWidth; D = 2 * rack.clientHeight; layout();
+    }
+    function layout() {
+      let x = 0; const mid = [];
+      items.forEach((it, i) => {
+        const near = Math.max(0, 1 - Math.abs(i - pos)), open = near * near * (3 - 2 * near), a = open * Math.PI / 2;
+        // what the eye keeps of each side once it has turned, with the far edge drawn smaller
+        const ws = S * Math.cos(a) / (1 + S * Math.sin(a) / D), wc = C * Math.sin(a) / (1 + C * Math.cos(a) / D);
+        it.el.style.width = (ws + wc) + 'px'; it.el.style.transform = `translateX(${x}px)`;
+        it.edge.style.left = (ws - S) + 'px'; it.edge.style.transform = `perspective(${D}px) rotateY(${-a}rad)`;
+        it.edge.style.filter = `brightness(${1 - .4 * Math.sin(a)})`; it.edge.style.visibility = ws < .6 ? 'hidden' : '';
+        it.face.style.left = ws + 'px'; it.face.style.transform = `perspective(${D}px) rotateY(${Math.PI / 2 - a}rad)`;
+        it.face.style.filter = `brightness(${.55 + .45 * Math.sin(a)})`; it.face.style.visibility = wc < .6 ? 'hidden' : '';
+        mid.push(x + (ws + wc) / 2); x += ws + wc + G;
+      });
+      const total = x - G, lo = Math.floor(pos), hi = Math.min(N - 1, lo + 1), centre = mid[lo] + (mid[hi] - mid[lo]) * (pos - lo);
+      const shift = total <= W ? (W - total) / 2 : Math.min(0, Math.max(W - total, W / 2 - centre));   // the picked one in the middle, the ends pinned
+      row.style.transform = `translateX(${shift}px)`;
+    }
+    function pick(i) {
+      if (i === sel) return; sel = i;
+      items.forEach((it, k) => it.el.setAttribute('aria-selected', k === i ? 'true' : 'false'));
+      rack.setAttribute('aria-activedescendant', 'sp-' + i);
+      const it = items[i]; picked.textContent = '';
+      const b = document.createElement('b'); b.textContent = it.name; picked.append(b, it.sub);
+      if (it.fold) picked.appendChild(it.fold.cloneNode(true));
+    }
+    function frame(now) {
+      const t = (now - t0) / 1000, w = 15;
+      if (t >= .65) { pos = target; layout(); raf = 0; return; }
+      pos = target + (from - target) * (1 + w * t) * Math.exp(-w * t); layout(); raf = requestAnimationFrame(frame);
+    }
+    function go(i) {
+      target = Math.max(0, Math.min(N - 1, i)); pick(target);
+      if (still.matches) { pos = target; layout(); return; }
+      from = pos; t0 = performance.now(); if (!raf) raf = requestAnimationFrame(frame);
+    }
+
+    // it walks by itself while it is on screen, until someone touches it
+    let dir = 1;
+    setInterval(() => {
+      if (touched || !seen || still.matches || box.hidden || document.hidden) return;
+      if (target + dir > N - 1 || target + dir < 0) dir = -dir; go(target + dir);
+    }, 2200);
+    if ('IntersectionObserver' in window) new IntersectionObserver(e => { seen = e[0].isIntersecting; }, { threshold: .5 }).observe(rack); else seen = true;
+
+    let down = null;
+    rack.addEventListener('pointerdown', e => { touched = true; down = { x: e.clientX, pos: target, moved: false, t: e.timeStamp, last: e.clientX, v: 0 }; });
+    rack.addEventListener('pointermove', e => {
+      if (!down) return; const dx = e.clientX - down.x;
+      if (!down.moved && Math.abs(dx) < 8) return;
+      if (!down.moved) { down.moved = true; try { rack.setPointerCapture(e.pointerId); } catch (_) {} cancelAnimationFrame(raf); raf = 0; }
+      const dt = Math.max(1, e.timeStamp - down.t); down.v = .7 * down.v + .3 * (e.clientX - down.last) / dt; down.t = e.timeStamp; down.last = e.clientX;
+      pos = Math.max(0, Math.min(N - 1, down.pos - dx / (S + G))); pick(Math.round(pos)); layout();
+    });
+    const up = e => {
+      if (!down) return; const d = down; down = null;
+      if (d.moved) { go(Math.round(pos - Math.max(-5, Math.min(5, d.v * 180 / (S + G))))); return; }   // a throw carries a few cartridges further
+      const sp = e.target.closest && e.target.closest('.sp'); if (sp) go(+sp.dataset.i);
+    };
+    rack.addEventListener('pointerup', up); rack.addEventListener('pointercancel', () => { if (down && down.moved) go(Math.round(pos)); down = null; });
+    rack.addEventListener('keydown', e => {
+      const k = { ArrowLeft: target - 1, ArrowRight: target + 1, Home: 0, End: N - 1 }[e.key];
+      if (k === undefined) return; e.preventDefault(); touched = true; go(k);
+    });
+
+    const pills = [...views.querySelectorAll('[data-view]')];
+    function show(v) {
+      box.hidden = v !== 'spines'; shelf.hidden = v === 'spines';
+      pills.forEach(p => p.setAttribute('aria-pressed', p.dataset.view === v ? 'true' : 'false'));
+      if (v === 'spines') measure();
+    }
+    pills.forEach(p => p.addEventListener('click', () => show(p.dataset.view)));
+    views.hidden = false; pick(0); show('spines');
+    if ('ResizeObserver' in window) new ResizeObserver(measure).observe(rack); else addEventListener('resize', measure);
+  })();
+
   document.querySelectorAll('canvas[data-art]').forEach(c => {
     const a = ART[c.dataset.art]; if (!a) return;
     c.width = 10; c.height = 10; const x = c.getContext('2d');

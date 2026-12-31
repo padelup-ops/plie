@@ -133,6 +133,33 @@ section.block{padding:80px 0;border-top:2px solid var(--plastic-lo);box-shadow:i
 .block h2{font-family:var(--pix);font-weight:700;font-size:clamp(30px,4vw,46px);line-height:1.05;margin:0 0 14px;letter-spacing:.01em;text-wrap:balance}
 .block .intro{max-width:36em;margin:0 0 40px;font-size:19px;color:var(--ink-soft)}
 
+/* Spines view: the cartridges side by side, the picked one turned to face you (built by rf.js from the shelf below) */
+[hidden]{display:none!important}
+.views{display:flex;align-items:center;gap:10px;margin:-14px 0 28px}
+.views .k{font-size:14px;color:var(--ink-soft);margin-right:4px}
+.rack{--sw:54px;--cw:196px;--gap:7px;position:relative;height:292px;overflow:hidden;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none;border-radius:6px;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
+.rack:active{cursor:grabbing}
+.rack:focus-visible{outline:3px solid var(--focus);outline-offset:4px}
+.rack .row{position:absolute;inset:0;will-change:transform}
+.sp{position:absolute;left:0;top:0;height:100%}
+.sp .edge,.sp .face{position:absolute;top:0;height:100%;-webkit-backface-visibility:hidden;backface-visibility:hidden;will-change:transform}
+.sp .edge{left:0;width:var(--sw);transform-origin:100% 50%;border-radius:5px 5px 3px 3px;background:linear-gradient(90deg,#27272c,#46464d 42%,#2a2a2f);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);display:flex;flex-direction:column;align-items:center;padding:11px 0 12px;color:#fff;cursor:pointer}
+.sp .edge .n{font:700 12px/1 var(--pix);opacity:.62;letter-spacing:.08em}
+.sp .edge .t{flex:1;min-height:0;margin-top:10px;width:calc(100% - 14px);border-radius:3px;background:var(--lc);color:#1c1c20;display:grid;place-items:center;overflow:hidden}
+.sp .edge b{writing-mode:vertical-rl;font:700 14px/1 var(--pix);white-space:nowrap;letter-spacing:.04em}
+.sp .face{width:var(--cw);transform-origin:0 50%;transition:none;margin:0}
+.sp .face .label h3{font-size:14px}
+.ledge{height:14px;border-radius:3px;background:linear-gradient(180deg,var(--plastic-hi),var(--plastic-lo));box-shadow:0 8px 12px -8px rgba(0,0,0,.45),inset 0 -2px 0 var(--plastic-deep)}
+.picked{margin:20px 0 0;min-height:1.6em;font-size:19px;color:var(--ink-soft)}
+.picked b{font-family:var(--pix);font-weight:700;color:var(--ink);margin-right:10px}
+.picked .fold{display:inline-block;margin-left:10px;font-size:13px;font-weight:600;color:#1c1c20;background:#ffd166;border-radius:4px;padding:2px 7px;vertical-align:2px}
+.racknote{max-width:38em;margin:14px 0 0;font-size:16px;color:var(--ink-soft)}
+.racknote .new{display:inline-block;margin-right:6px;font:700 11px/1 var(--pix);letter-spacing:.1em;text-transform:uppercase;color:#fff;background:var(--magenta);border-radius:4px;padding:4px 6px;vertical-align:2px}
+@media (prefers-color-scheme:dark){.racknote .new{color:#1b1b21}}
+@media (max-width:560px){.rack{--sw:42px;--cw:170px;--gap:5px;height:262px}.sp .edge b{font-size:13px}}
+
 /* Cartridge shelf */
 .shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:26px 20px;list-style:none;margin:0;padding:0}
 .cart{position:relative;padding:12px 12px 16px;border-radius:6px 22px 8px 8px;background:linear-gradient(180deg,#3a3a40,#26262b);color:#fff;
