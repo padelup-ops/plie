@@ -9,9 +9,11 @@ struct AutoSilentBanner: View {
     var openOnly = false
     /// Les automatisations envoient « fermé » et « ouvert » ensemble (voir AutoHealth.together).
     var together = false
+    /// Jamais répondu (voir AutoSetup) : pas de croix, elle s'en va au premier pli compté tout seul.
+    var never = false
     var corner: CGFloat = 20
     let action: () -> Void
-    let onHide: () -> Void
+    var onHide: () -> Void = {}
 
     var body: some View {
         HStack(spacing: 14) {
@@ -19,7 +21,7 @@ struct AutoSilentBanner: View {
                 .font(.title2)
                 .foregroundStyle(.orange)
             VStack(alignment: .leading, spacing: 2) {
-                (together ? Text("Fix automatic counting") : Text("Automatic counting stopped answering"))
+                (together ? Text("Fix automatic counting") : never ? Text("Automatic counting isn't on yet") : Text("Automatic counting stopped answering"))
                     .font(.headline)
                     .foregroundStyle(.primary)
                 (together ? Text("Your automations send “closed” and “opened” at the same time.")
@@ -30,15 +32,17 @@ struct AutoSilentBanner: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
-            Button(action: onHide) {
-                Image(systemName: "xmark")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .padding(8)
-                    .contentShape(Rectangle())
+            if !never {
+                Button(action: onHide) {
+                    Image(systemName: "xmark")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .padding(8)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Hide"))
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text("Hide"))
         }
         .padding(16)
         .background(RoundedRectangle(cornerRadius: corner, style: .continuous).fill(Color.orange.opacity(0.14)))

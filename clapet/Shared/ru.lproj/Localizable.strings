@@ -1096,3 +1096,5 @@
 /* Foldly sur X (@foldly_app, décembre 2026) */
 "Follow Foldly on X" = "Подпишитесь на Foldly в X";
 "News, what's coming next, and the fastest way to reach me." = "Новости, планы и самый быстрый способ связаться со мной.";
+"Automatic counting isn't on yet" = "Автоматический подсчёт ещё не включён";
+"Right now, Foldly only counts while it's on screen. Set it up in one minute, and it counts all day." = "Сейчас Foldly считает, только пока он на экране. Минута на настройку — и он считает весь день.";

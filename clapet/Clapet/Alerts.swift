@@ -60,6 +60,29 @@ enum AutoQuietAlert {
     }
 }
 
+/// Un seul rappel, un jour après le premier lancement, si le comptage automatique n'a jamais répondu. Annulé dès le
+/// premier appel. Aucune demande d'autorisation ici : sans notifications permises, rien ne part.
+enum AutoSetupReminder {
+    static let id = "foldly.autoSetup"
+
+    static func schedule(autoLast: Date?) {
+        guard autoLast == nil, !Demo.seeded, Demo.screen == nil, !UserDefaults.standard.bool(forKey: AutoSetup.remindedKey) else { return }
+        UserDefaults.standard.set(true, forKey: AutoSetup.remindedKey)
+        let c = UNMutableNotificationContent()
+        c.title = String(localized: "Automatic counting isn't on yet")
+        c.body = String(localized: "Right now, Foldly only counts while it's on screen. Set it up in one minute, and it counts all day.")
+        c.userInfo = ["url": "clapet://automation"]
+        c.sound = nil
+        let when = max(60, AutoSetup.reminderDate(from: Date()).timeIntervalSinceNow)
+        UNUserNotificationCenter.current().add(UNNotificationRequest(
+            identifier: id, content: c, trigger: UNTimeIntervalNotificationTrigger(timeInterval: when, repeats: false)))
+    }
+
+    static func cancel() {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id])
+    }
+}
+
 /// Montre aussi les alertes quand l'app est à l'écran.
 final class AlertPresenter: NSObject, UNUserNotificationCenterDelegate {
     static let shared = AlertPresenter()

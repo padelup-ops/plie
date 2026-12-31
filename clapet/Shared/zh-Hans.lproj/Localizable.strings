@@ -1113,3 +1113,5 @@
 /* Foldly sur X (@foldly_app, décembre 2026) */
 "Follow Foldly on X" = "在 X 上关注 Foldly";
 "News, what's coming next, and the fastest way to reach me." = "新功能、后续计划，以及联系我的最快方式。";
+"Automatic counting isn't on yet" = "自动计数尚未开启";
+"Right now, Foldly only counts while it's on screen. Set it up in one minute, and it counts all day." = "目前，Foldly 只在屏幕上显示时计数。只需一分钟设置，即可全天计数。";

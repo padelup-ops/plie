@@ -283,15 +283,21 @@ struct ContentView: View {
             } else if !ThemesNews.seen && !askLook && !showTour && !showSoundGuide && !lookRaw.isEmpty && !Demo.seeded && Demo.screen == nil {
                 // Les 2 000 : les thèmes Bento et Atelier, une fois.
                 showThemes = true
+            } else if model.autoNeedsHelp && !askLook && !showTour && !showSoundGuide && tourTarget == nil && Demo.screen == nil
+                        && !UserDefaults.standard.bool(forKey: AutoSetup.guidedKey) {
+                // « Ça ne compte pas » : l'écran du comptage automatique s'ouvre de lui-même, une seule fois.
+                UserDefaults.standard.set(true, forKey: AutoSetup.guidedKey)
+                tourTarget = .autoCount
             } else {
                 checkSurvey()
             }
             // La note sur l'App Store : un peu plus tard, si rien d'autre n'est ouvert.
             try? await Task.sleep(nanoseconds: 4_000_000_000)
-            if !askLook && !showSurvey && !showTour && ReviewRule.shouldAsk(model.stats, isTestBuild: store.isTestBuild) {
+            if !askLook && !showSurvey && !showTour && tourTarget == nil && model.autoCounting && ReviewRule.shouldAsk(model.stats, isTestBuild: store.isTestBuild) {
                 ReviewRule.markAsked()
                 requestReview()
             }
+            AutoSetupReminder.schedule(autoLast: model.stats.autoLast)
             WeekRecapNotice.schedule(model.stats)
             MonthRecapNotice.schedule()
             GiftOffer.scheduleReminder(model.stats, hasPlus: store.hasPlus)

@@ -25,6 +25,7 @@ enum AutomaticCounter {
         let screen = activeScreen
         // L'automatisation répond : l'alerte « plus de nouvelles » repart d'ici.
         AutoQuietAlert.schedule()
+        AutoSetupReminder.cancel()
         if let model = ClapetModel.current {
             strayed = !model.automationClose(screen: screen)
             return model.stats.today
@@ -63,6 +64,7 @@ enum AutomaticCounter {
 
     static func open() {
         let screen = activeScreen
+        AutoSetupReminder.cancel()
         if let model = ClapetModel.current {
             strayed = !model.automationOpen(screen: screen)
             return

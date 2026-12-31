@@ -587,7 +587,9 @@ struct BentoHomeView: View {
             if !thanksHidden && !editing && Thanks10000.shouldShow { one(thanksCard, 0) }
             if !giftHidden && !editing && GiftOffer.shouldShow(model.stats, hasPlus: store.hasPlus) { one(giftCard, 0) }
             if !store.hasPlus && ThemeTrial.active && !editing { one(trialCard, 0) }
-            if showAuto && !editing { one(autoCard, 0) }
+            if model.autoNeedsHelp && !editing {
+                one(AutoSilentBanner(never: true, corner: Bento.rCard, action: { self.showAuto = true }), 0)
+            } else if showAuto && !editing { one(autoCard, 0) }
             if (model.autoSilent || model.autoTogether) && !editing {
                 one(AutoSilentBanner(openOnly: !model.autoHealth.closeSilent, together: model.autoTogether, corner: Bento.rCard, action: { self.showAuto = true }, onHide: { model.muteAutoAlert() }), 0)
             }

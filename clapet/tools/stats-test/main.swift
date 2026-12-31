@@ -282,6 +282,22 @@ do {
           "test \(togetherTest), vrai geste rapide \(quickBoth), pas encore \(notYet), repéré \(flagged), bien réglé \(normalOK), sauvegarde \(pairsSaved)")
 }
 
+// Jamais mis en place : l'accueil passe de la proposition à l'alerte (AutoSetup).
+do {
+    let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+    let early = !AutoSetup.needsHelp(autoLast: nil, installed: nil, folds: 4, now: t0)
+    let many = AutoSetup.needsHelp(autoLast: nil, installed: nil, folds: 5, now: t0)
+    let justInstalled = !AutoSetup.needsHelp(autoLast: nil, installed: t0.addingTimeInterval(-60), folds: 1, now: t0)
+    let noAnswer = AutoSetup.needsHelp(autoLast: nil, installed: t0.addingTimeInterval(-121), folds: 1, now: t0)
+    let works = !AutoSetup.needsHelp(autoLast: t0, installed: t0.addingTimeInterval(-900), folds: 500, now: t0)
+    var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "UTC")!
+    func d(_ day: Int, _ h: Int) -> Date { cal.date(from: DateComponents(year: 2027, month: 1, day: day, hour: h))! }
+    let nextDay = AutoSetup.reminderDate(from: d(5, 15), calendar: cal) == d(6, 15)
+    let night = AutoSetup.reminderDate(from: d(5, 23), calendar: cal) == d(7, 10)
+    check("comptage automatique jamais mis en place", early && many && justInstalled && noAnswer && works && nextDay && night,
+          "peu de plis \(early), 5 plis \(many), vient d'installer \(justInstalled), sans réponse \(noAnswer), marche \(works), rappel \(nextDay), la nuit \(night)")
+}
+
 // Certificat de pliage (revente) : plis de ce Duo, depuis quand, moyenne, dernier bilan, corrections à la main.
 do {
     var s = fresh()

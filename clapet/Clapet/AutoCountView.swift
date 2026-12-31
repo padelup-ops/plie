@@ -6,9 +6,13 @@ struct AutoCountView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var showSoundGuide = false
+    @Environment(\.scenePhase) private var phase
+    /// « Installer » vient d'être touché : au retour de Raccourcis, le test démarre tout seul.
+    @State private var backFromInstall = false
 
     var body: some View {
         NavigationStack {
+            ScrollViewReader { proxy in
             List {
                 // Captures (-demoAuto …) : sans l'introduction, pour voir le test sans faire défiler.
                 if Demo.auto == nil {
@@ -37,7 +41,7 @@ struct AutoCountView: View {
                 }
 
                 Section {
-                    AutoTestRows()
+                    AutoTestRows().id("test")
                 } header: {
                     Text("Step 2 · Test it")
                 }
@@ -118,6 +122,13 @@ struct AutoCountView: View {
                     Text("Questions")
                 }
             }
+            .onChange(of: phase) { _, now in
+                guard now == .active, backFromInstall else { return }
+                backFromInstall = false
+                model.startAutoTest()
+                withAnimation { proxy.scrollTo("test", anchor: .center) }
+            }
+            }
             .navigationTitle(Text("Automatic counting"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -138,6 +149,10 @@ struct AutoCountView: View {
 
     private func installRow(_ url: URL, symbol: String, title: Text, detail: Text) -> some View {
         Button {
+            if url == Self.closedLink || url == Self.openedLink {
+                backFromInstall = true
+                if url == Self.closedLink { UserDefaults.standard.set(Date(), forKey: AutoSetup.installedKey) }
+            }
             openURL(url)
         } label: {
             HStack(spacing: 14) {

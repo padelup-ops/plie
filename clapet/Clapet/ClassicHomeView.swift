@@ -101,7 +101,7 @@ struct ClassicHomeView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
-                    if model.stats.autoLast == nil && !Demo.seeded { autoBanner }
+                    if model.autoNeedsHelp { AutoSilentBanner(never: true, action: { showAuto = true }) } else if model.stats.autoLast == nil && !Demo.seeded { autoBanner }
                     if model.autoSilent || model.autoTogether { AutoSilentBanner(openOnly: !model.autoHealth.closeSilent, together: model.autoTogether, action: { showAuto = true }, onHide: { model.muteAutoAlert() }) }
                     // « Total depuis toujours en premier » (idée de tio 41) : la carte du total passe devant.
                     if model.stats.widgetTotalFirst { lifetime }

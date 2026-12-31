@@ -185,6 +185,34 @@ struct AutoHealth: Codable, Equatable {
     }
 }
 
+// MARK: - Jamais mis en place
+
+/// Le comptage automatique n'a encore jamais répondu. C'est la première cause des avis « ça ne compte pas » : l'accueil
+/// ne montrait qu'une proposition discrète, même à qui avait installé l'automatisation sans qu'elle marche (iOS l'ajoute
+/// souvent éteinte). Au bout de quelques plis, ou après une installation restée sans réponse, Foldly le dit clairement.
+enum AutoSetup {
+    static let installedKey = "autoSetupInstalledAt"
+    static let guidedKey = "autoSetupGuided"
+    static let remindedKey = "autoSetupReminded"
+
+    /// Plis vus à l'écran avant de passer de la proposition à l'alerte.
+    static let folds = 5
+    /// Temps laissé entre « Installer » et le premier appel.
+    static let patience: TimeInterval = 120
+    /// Un seul rappel, un jour après le premier lancement (repoussé à 10 h s'il tombe la nuit).
+    static let reminderDelay: TimeInterval = 24 * 3600
+
+    static func needsHelp(autoLast: Date?, installed: Date?, folds: Int, now: Date = Date()) -> Bool {
+        guard autoLast == nil else { return false }
+        if let installed, now.timeIntervalSince(installed) > patience { return true }
+        return folds >= Self.folds
+    }
+
+    static func reminderDate(from now: Date, calendar: Calendar = .current) -> Date {
+        AutoHealth.quietAlertDate(after: now.addingTimeInterval(reminderDelay - AutoHealth.quietDelay), calendar: calendar)
+    }
+}
+
 // MARK: - Les plis fantômes de la nuit
 
 /// La nuit, Duo ouvert, en charge et verrouillé, iOS envoie parfois une rafale : « ouvert », « fermé » dans la même

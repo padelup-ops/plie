@@ -328,7 +328,7 @@ struct MinimalHomeView: View {
         let s = model.stats
         VStack(spacing: 14) {
             if s.autoLast == nil && !Demo.seeded {
-                notice(Text("Count even when the app is closed")) { showAuto = true }
+                notice(model.autoNeedsHelp ? Text("Automatic counting isn't on yet") : Text("Count even when the app is closed")) { showAuto = true }
             }
             if model.autoTogether {
                 notice(Text("Fix automatic counting")) { showAuto = true }

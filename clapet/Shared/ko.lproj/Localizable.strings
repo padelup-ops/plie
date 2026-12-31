@@ -1113,3 +1113,5 @@
 /* Foldly sur X (@foldly_app, décembre 2026) */
 "Follow Foldly on X" = "X에서 Foldly 팔로우";
 "News, what's coming next, and the fastest way to reach me." = "새 소식과 앞으로의 계획, 그리고 개발자에게 가장 빨리 연락하는 방법.";
+"Automatic counting isn't on yet" = "자동 카운트가 아직 켜져 있지 않아요";
+"Right now, Foldly only counts while it's on screen. Set it up in one minute, and it counts all day." = "지금은 Foldly가 화면에 있을 때만 셉니다. 1분만 설정하면 하루 종일 셉니다.";

@@ -383,7 +383,7 @@ struct NightHomeView: View {
                 }
             }
             trend
-            if s.autoLast == nil && !Demo.seeded { autoBanner }
+            if model.autoNeedsHelp { AutoSilentBanner(never: true, corner: 24, action: { showAuto = true }) } else if s.autoLast == nil && !Demo.seeded { autoBanner }
             if model.autoSilent || model.autoTogether { AutoSilentBanner(openOnly: !model.autoHealth.closeSilent, together: model.autoTogether, action: { showAuto = true }, onHide: { model.muteAutoAlert() }) }
             if !foldboardPromoHidden && PromoSlot.shouldShow {
                 Card(filled: true) {

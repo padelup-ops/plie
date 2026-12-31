@@ -366,6 +366,16 @@ final class ClapetModel {
     /// Les automatisations envoient « fermé » et « ouvert » ensemble (voir AutoHealth.together).
     var autoTogether: Bool { stats.autoLast != nil && autoHealth.together }
 
+    /// Jamais répondu, et ce n'est plus normal : installée sans réponse, ou déjà plusieurs plis (voir AutoSetup).
+    var autoNeedsHelp: Bool {
+        guard !Demo.seeded else { return false }
+        return AutoSetup.needsHelp(autoLast: stats.autoLast,
+                                   installed: UserDefaults.standard.object(forKey: AutoSetup.installedKey) as? Date,
+                                   folds: stats.totalCloses)
+    }
+    /// Les plis sont bien comptés quand l'app est fermée.
+    var autoCounting: Bool { stats.autoLast != nil && !autoSilent && !autoTogether }
+
     /// « Ne plus me le dire » (jusqu'à ce que l'automatisation réponde de nouveau).
     func muteAutoAlert() {
         health {

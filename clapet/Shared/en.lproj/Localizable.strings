@@ -1113,3 +1113,5 @@
 /* Foldly sur X (@foldly_app, décembre 2026) */
 "Follow Foldly on X" = "Follow Foldly on X";
 "News, what's coming next, and the fastest way to reach me." = "News, what's coming next, and the fastest way to reach me.";
+"Automatic counting isn't on yet" = "Automatic counting isn't on yet";
+"Right now, Foldly only counts while it's on screen. Set it up in one minute, and it counts all day." = "Right now, Foldly only counts while it's on screen. Set it up in one minute, and it counts all day.";
