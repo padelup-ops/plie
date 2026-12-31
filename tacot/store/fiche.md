@@ -54,6 +54,9 @@ Une liste de contrôle adaptée au modèle, à cocher devant la voiture.
 LAQUELLE CHOISIR ?
 Vos voitures côte à côte. Tacot a le droit de répondre « aucune ».
 
+PENSÉ POUR L'IPHONE DUO
+Fermé, une page à la fois. Ouvert, la liste d'un côté et la voiture de l'autre, ou vos voitures côte à côte.
+
 GRATUIT, ET UN SEUL ACHAT SI VOUS VOULEZ TOUT
 Vérifier vos annonces est gratuit et sans limite, avec le message au vendeur, la recherche du garage et une voiture analysée en entier. Le Pass, un achat unique sans abonnement, ouvre l'analyse complète de toutes vos voitures et la comparaison.
 
@@ -70,5 +73,5 @@ Capture pour la vérification : `store/iap-review.png`. L'ajouter à la premièr
 ## 4. Note pour la vérification d'Apple
 
 ```
-Tacot helps a private buyer read a used-car ad. No account is needed. Tap "Voir avec 3 annonces d'exemple" on the first screen to try every feature with fictional ads, including the comparison. Images are read on device with Vision. The only network call is the "Chercher" button, which queries the French government company register (recherche-entreprises.api.gouv.fr). The app does not report anyone and does not publish anything about sellers.
+Tacot helps a private buyer read a used-car ad. No account is needed. The introduction can be skipped ("Passer"). Tap "Voir avec 3 annonces d'exemple" on the first screen to try every feature with fictional ads, including the comparison. Images are read on device with Vision. The only network call is the "Chercher" button, which queries the French government company register (recherche-entreprises.api.gouv.fr). The app does not report anyone and does not publish anything about sellers.
 ```

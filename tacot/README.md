@@ -22,7 +22,7 @@ SwiftUI, iOS 17, iPhone et iPhone Duo (fermé, ouvert, plié en route), françai
 
 ## Idées de mouvement
 
-Le panneau qui tombe et se plante, le reflet et les ressorts s'inspirent de projets libres très suivis : Pow (EmergeTools, MIT) et
+Le panneau qui tombe et se plante et les ressorts s'inspirent de projets libres très suivis : Pow (EmergeTools, MIT) et
 open-swiftui-animations (Amos Gyamfi). Aucun code ni image n'en est repris, il n'y a donc rien à créditer dans l'appli.
 
 ## Prix
