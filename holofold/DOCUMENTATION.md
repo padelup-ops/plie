@@ -1098,7 +1098,7 @@ première rubrique de la politique de confidentialité, publiée sur https://fol
 | `tools/listing.py`, `listing-langues.json` | la fiche App Store (15 langues) et les notes pour Apple |
 | `tools/site.py` | les pages d'assistance et de confidentialité (`holofold/site/`) |
 | `tools/listing-duo.json` | « conçue spécialement pour l'iPhone Duo » dans les autres langues (sous-titre, première phrase) |
-| `tools/fiche3d/rendu.js`, `fiche.html`, `plan.json` | les images de la fiche : chaque capture de l'app posée sur le modèle 3D articulé de l'iPhone Duo (`models/duo.glb`, hors dépôt : branche `ci-foldboard-video-src`), photographié depuis l'œil pour lequel l'app a dessiné l'image. Usage : `node rendu.js <captures> all [dossier de sortie]` ; une capture dont le nom finit par « -en » sert à la série anglaise |
+| `tools/fiche3d/rendu.js`, `fiche.html`, `plan.json` | les images de la fiche (huit par langue et par format) : chaque capture de l'app posée sur le modèle 3D articulé de l'iPhone Duo (`models/duo.glb`, hors dépôt : branche `ci-foldboard-video-src`), photographié depuis l'œil pour lequel l'app a dessiné l'image. Usage : `node rendu.js <captures> all [dossier de sortie]` ; une capture dont le nom finit par « -en » sert à la série anglaise |
 | `tools/fiche3d/film.js`, `film.json`, `entete.py` | les vidéos d'en-tête de la fiche (3840 × 1646 et 2400 × 1600, boucle de 12 s) : le même modèle 3D, vu par un spectateur qui passe de droite à gauche ; à chaque instant l'écran montre la capture que l'app a dessinée pour cet endroit (captures « film », lancées à la main sur le workflow de captures avec `film=1`) |
 | `tools/compose.py` | ancien outil des images de la fiche (écran plié tracé à la main), gardé en secours |
 | `tools/iap.py`, `iap-texts.json` | l'achat Fold Holo Pro sur App Store Connect (workflow « Holofold - achat ») |
@@ -1574,7 +1574,7 @@ du pli et s'éloigne, sur le mur comme sur le sol, puis s'éteint.
 - Une capture sur vingt-deux était restée sur « Tournez le téléphone » : la rotation demandée par « -orient »
   (débogage seulement) partait avant que le pli soit connu. Elle est maintenant refaite chaque seconde, six fois au
   plus ; les sept captures de la seconde passe sont dans le bon sens. Ce code n'existe pas dans l'app publiée.
-- **Seize images par langue** (huit pour l'iPhone 6,7 pouces, huit pour l'iPhone Duo) au nouveau look sont prêtes
-  dans `store-prochaine/`. **Elles ne sont pas chez Apple** : `holofold-release.yml` n'envoie que `store/`. Pour les
-  utiliser, les déplacer dans `store/` puis envoyer une version ; si une version attend déjà la vérification, il
-  faut d'abord la retirer (`withdraw=1`).
+- **Seize images par langue** (huit pour l'iPhone 6,7 pouces, huit pour l'iPhone Duo) au nouveau look, dans `store/`.
+  Prêtes le 28 décembre, elles sont parties le 31 à la demande : la demande de vérification du build 71
+  (`WAITING_FOR_REVIEW` depuis le 25) a été retirée (version 1.0 `DEVELOPER_REJECTED`), puis la version 1.0 est
+  repartie avec le même build et ces images.
