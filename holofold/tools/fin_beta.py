@@ -68,6 +68,9 @@ live = any(st in LIVE for _, st in states)
 # arrêter la suite.
 for x in call("GET", f"/v1/apps/{aid}/inAppPurchasesV2?limit=50").get("data", []):
     print("ACHAT", x["attributes"].get("productId"), x["attributes"].get("state"))
+    vers = call("GET", f"/v2/inAppPurchases/{x['id']}/versions?limit=20")
+    print("  versions", [(v["id"], v["attributes"].get("version"), v["attributes"].get("state")) for v in vers.get("data", [])]
+          or vers.get("detail"))
 subs = call("GET", f"/v1/reviewSubmissions?filter[app]={aid}&filter[platform]=IOS&limit=20").get("data", [])
 for sub in [x for x in subs if x["attributes"].get("state") not in ("COMPLETE", "CANCELING")][:3]:
     print("DEMANDE", sub["id"], sub["attributes"].get("state"), sub["attributes"].get("submittedDate"))

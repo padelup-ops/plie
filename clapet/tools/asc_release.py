@@ -747,6 +747,35 @@ def describe_draft(sub_id):
         print("       vidéo", v_["id"], v_["attributes"].get("referenceName"), v_["attributes"].get("state"))
 
 
+def attach_iap(sub_id, x):
+    """Met l'achat dans la demande de vérification, sous la forme de sa version en attente (API 4.6 :
+    `inAppPurchaseVersion`), puis relit la demande : vrai seulement si Apple dit que l'achat y est."""
+    name = x["attributes"].get("productId")
+
+    def held():
+        r = call("GET", f"/v1/reviewSubmissions/{sub_id}/items?include=inAppPurchaseVersion&limit=50")
+        return {((it.get("relationships") or {}).get("inAppPurchaseVersion") or {}).get("data", {}).get("id")
+                for it in r.get("data", []) if ((it.get("relationships") or {}).get("inAppPurchaseVersion") or {}).get("data")}
+
+    found = call("GET", f"/v2/inAppPurchases/{x['id']}/versions?limit=20")
+    if "error" in found:
+        print("       versions de l'achat illisibles :", str(found.get("detail"))[:600])
+        return False
+    vers = sorted(found.get("data", []), key=lambda v: v["attributes"].get("version") or 0)
+    print(f"       versions de l'achat {name} :", [(v["id"], v["attributes"].get("version"), v["attributes"].get("state")) for v in vers])
+    pick = next((v for v in reversed(vers) if v["attributes"].get("state") in
+                 ("PREPARE_FOR_SUBMISSION", "READY_FOR_REVIEW", "DEVELOPER_REJECTED", "REJECTED")), None)
+    if not pick:
+        return False
+    if pick["id"] not in held():
+        r = call("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
+            "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub_id}},
+            "inAppPurchaseVersion": {"data": {"type": "inAppPurchaseVersions", "id": pick["id"]}}}}})
+        if "error" in r:
+            print(f"       achat {name} non ajouté : HTTP {r['error']}", str(r.get("detail"))[:1500])
+    return pick["id"] in held()
+
+
 # ---------------------------------------------------------------- version 1.0
 versions = call("GET", f"/v1/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=10").get("data", [])
 version = next((v for v in versions if v["attributes"].get("appStoreState") in
@@ -1045,9 +1074,13 @@ if SUBMIT:
                  "type": "inAppPurchaseSubmissions", "relationships": {"inAppPurchaseV2": {"data": {"type": "inAppPurchases", "id": x["id"]}}}}}),
                  tolerate=("already",))
             if isinstance(r_iap, dict) and "error" in r_iap and "no pending version" in r_iap.get("detail", ""):
-                # Déjà ajouté à la version dans App Store Connect : il part avec la demande.
+                # L'ancien envoi ne vaut plus : l'achat part comme un élément de la demande, à côté de la version.
+                # (Cette erreur ne veut PAS dire qu'il y est déjà : trois demandes sont parties sans lui en décembre.)
                 problems.remove(f"achat {x['attributes'].get('productId')} envoyé avec la version")
-                print(f"ok     achat {x['attributes'].get('productId')} déjà joint à la version")
+                if not attach_iap(sub_id, x):
+                    print(f"\nPAS ENVOYÉ : l'achat {x['attributes'].get('productId')} n'est pas dans la demande")
+                    sys.exit(1)
+                print(f"ok     achat {x['attributes'].get('productId')} dans la demande, avec la version")
                 continue
             if isinstance(r_iap, dict) and "error" in r_iap and "FIRST_NON_CONSUMABLE" in r_iap.get("detail", ""):
                 # Nouvelle app : le premier achat doit être dans la même demande que la version.
@@ -1088,5 +1121,7 @@ if SUBMIT:
              tolerate=("already",))
     v = call("GET", f"/v1/appStoreVersions/{vid}").get("data", {}).get("attributes", {})
     print("état de la version :", v.get("appStoreState"))
+    for x in call("GET", f"/v1/apps/{app_id}/inAppPurchasesV2?limit=50").get("data", []):
+        print("état de l'achat   :", x["attributes"].get("productId"), x["attributes"].get("state"))
 
 print("\nPRÊT" if not problems else "\nÀ REVOIR : " + ", ".join(problems))
