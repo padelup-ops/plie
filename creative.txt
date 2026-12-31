@@ -1,0 +1,19 @@
+APP 6827349081 Foldly : compteur de plis
+bibliothèque : {"data": {"type": "appAssetLibraries", "id": "6827349081", "relationships": {"images": {"links": {"self": "https://api.appstoreconnect.apple.com/v1/appAssetLibraries/6827349081/relationships/images", "related": "https://api.appstoreconnect.apple.com/v1/appAssetLibraries/6827349081/images"}}, "videos": {"links": {"self": "https://api.appstoreconnect.apple.com/v1/appAssetLibraries/6827349081/relationships/videos", "related": "https://api.appstoreconnect.apple.com/v1/appAssetLibraries/6827349081/videos"}}}, "links": {"self": "https://api.appstoreconnect.apple.com/v1/appAssetLibraries/6827349081"}}, "links": {"self": "https://api.appstoreconnect.apple.com/v1/apps/6827349081/assetLibrary"}}
+8 vidéo(s) déjà dans la bibliothèque
+ok     header en-US déjà envoyée (ed400019-6f11-8459-810a-4b203b71bf6e, APPROVED)
+ok     search en-US déjà envoyée (19400019-6f11-8459-8135-b392221f3632, APPROVED)
+ok     header fr-FR déjà envoyée (4b000019-6f11-8459-8129-8220713011af, APPROVED)
+ok     search fr-FR déjà envoyée (b8800019-6f11-8459-8111-1440806386b0, APPROVED)
+
+Bibliothèque :
+  header-en-US-113726f9e6ad · APPROVED · spécification 8aeaae00-2a17-4781-bfc0-44ca02e26ccb · affiche 00:00:00:15
+  search-en-US-e08dc852b6c6 · APPROVED · spécification a28b6440-2fe2-58f0-9da3-354cb54cab57 · affiche 00:00:00:15
+  header-fr-FR-0a864aeda3aa · APPROVED · spécification 8aeaae00-2a17-4781-bfc0-44ca02e26ccb · affiche 00:00:00:15
+  search-fr-FR-2615c22adb99 · APPROVED · spécification a28b6440-2fe2-58f0-9da3-354cb54cab57 · affiche 00:00:00:15
+  header-en-US-6b5bcb871923 · APPROVED · spécification 8aeaae00-2a17-4781-bfc0-44ca02e26ccb · affiche 00:00:00:15
+  search-en-US-fb0ac202012c · APPROVED · spécification a28b6440-2fe2-58f0-9da3-354cb54cab57 · affiche 00:00:00:15
+  header-fr-FR-361e236fb0e8 · APPROVED · spécification 8aeaae00-2a17-4781-bfc0-44ca02e26ccb · affiche 00:00:00:15
+  search-fr-FR-ad66054cd955 · APPROVED · spécification a28b6440-2fe2-58f0-9da3-354cb54cab57 · affiche 00:00:00:15
+
+ENVOYÉ DANS LA BIBLIOTHÈQUE

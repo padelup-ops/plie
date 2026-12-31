@@ -1,0 +1,77 @@
+APP 6827349081 | Foldly : compteur de plis | langue principale fr-FR
+ok     nom en-US « Foldly: Fold Counter »
+ok     nom fr-FR « Foldly : compteur de plis »
+ok     nom de-DE « Foldly: Faltzähler »
+ok     nom es-ES « Foldly: contador de pliegues »
+ok     nom ja « Foldly: 折りたたみカウンター »
+ok     nom ko « Foldly: 접기 카운터 »
+ok     nom zh-Hans « Foldly：折叠计数器 »
+FICHE  en-CA | Foldly: Fold Counter | Hinge tracker & daily limit
+FICHE  sk | Foldly: počítadlo preložení | Majte preloženia pod kontrolou
+FICHE  ar-SA | Foldly: عداد الطي | تحكّم في عدد مرات فتح هاتفك
+FICHE  ja | Foldly: 折りたたみカウンター | 折りたたむ回数をコントロール
+FICHE  th | Foldly: ตัวนับการพับ | ควบคุมจำนวนครั้งที่เปิดมือถือ
+FICHE  no | Foldly: brettteller | Hold oversikt over brettingen
+FICHE  es-ES | Foldly: contador de pliegues | Controla tus pliegues
+FICHE  ca | Foldly: comptador de plecs | Mantén els plecs sota control
+FICHE  ko | Foldly: 접기 카운터 | 접는 횟수를 관리하세요
+FICHE  zh-Hans | Foldly：折叠计数器 | 掌控你的折叠次数
+FICHE  el | Foldly: Μετρητής διπλώσεων | Έλεγξε πόσο συχνά το ανοίγεις
+FICHE  ms | Foldly: Pengira Lipatan | Kawal tabiat melipat telefon
+FICHE  uk | Foldly: лічильник згинів | Тримайте згини під контролем
+FICHE  cs | Foldly: počítadlo přeložení | Mějte přeložení pod kontrolou
+FICHE  ru | Foldly: счётчик сгибов | Держите сгибы под контролем
+FICHE  es-MX | Foldly: contador de pliegues | Controla cada vez que lo abres
+FICHE  en-GB | Foldly: Fold Counter | Hinge tracker & daily limit
+FICHE  fr-CA | Foldly : compteur de plis | Garde tes plis sous contrôle
+FICHE  fi | Foldly: taittolaskuri | Pidä taitot hallinnassa
+FICHE  ro | Foldly: contor de pliere | Ține plierile sub control
+FICHE  da | Foldly: foldetæller | Hold styr på dine foldninger
+FICHE  pt-BR | Foldly: contador de dobras | Controle quantas vezes abre
+FICHE  fr-FR | Foldly : compteur de plis | Garde tes plis sous contrôle
+FICHE  sv | Foldly: vikräknare | Håll koll på dina vikningar
+FICHE  pl | Foldly: licznik złożeń | Miej złożenia pod kontrolą
+FICHE  nl-NL | Foldly: vouwteller | Houd je vouwen onder controle
+FICHE  vi | Foldly: Đếm số lần gập | Kiểm soát thói quen gập máy
+FICHE  tr | Foldly: Katlama Sayacı | Katlamaları kontrol altına al
+FICHE  pt-PT | Foldly: contador de dobras | Controle as vezes que o abre
+FICHE  he | Foldly: מונה קיפולים | שלוט בכמה פעמים אתה פותח
+FICHE  en-AU | Foldly: Fold Counter | Hinge tracker & daily limit
+FICHE  hu | Foldly: hajtásszámláló | Tartsd kézben a hajtásokat
+FICHE  de-DE | Foldly: Faltzähler | Deine Faltungen im Griff
+FICHE  hr | Foldly: brojač preklapanja | Preklapanja pod kontrolom
+FICHE  zh-Hant | Foldly：折疊計數器 | 掌控你打開手機的次數
+FICHE  hi | Foldly: फ़ोल्ड काउंटर | अपने फ़ोल्ड पर नज़र रखें
+FICHE  en-US | Foldly: Fold Counter | Hinge tracker & daily limit
+FICHE  id | Foldly: Penghitung Lipatan | Kendalikan kebiasaan melipat
+FICHE  it | Foldly: contapieghe | Controlla quante volte lo apri
+VERSION 1.0.43 PREPARE_FOR_SUBMISSION
+VERSION 1.0.42 READY_FOR_SALE
+VERSION 1.0.40 READY_FOR_SALE
+VERSION 1.0.39 READY_FOR_SALE
+VERSION 1.0.38 READY_FOR_SALE
+ok     description en-US
+ok     description fr-FR
+ok     description de-DE
+ok     description es-ES
+ok     description ja
+ok     description ko
+ok     description zh-Hans
+       prix de l'app inchangé (APP_PRICE vide)
+ok     texte TestFlight en-US
+ok     texte TestFlight fr-FR
+build pas encore visible
+build pas encore visible
+build pas encore visible
+build pas encore visible
+build 188 prêt
+2 testeur(s) interne(s) chez Origamo
+ok     2 testeur(s) ajouté(s) au groupe « Clapet interne » (déjà fait)
+groupe « Clapet interne » (interne) : 3 testeur(s)
+ok     2 testeur(s) ajouté(s) au groupe « Clapet interne » (déjà fait)
+groupe « Clapet interne » (interne) : 0 testeur(s)
+ok     2 testeur(s) ajouté(s) au groupe « Clapet interne » (déjà fait)
+groupe « Clapet interne » (interne) : 0 testeur(s)
+état pour les testeurs internes : IN_BETA_TESTING
+
+BUILD DISTRIBUÉ
