@@ -15,7 +15,7 @@ on:
         required: false
         default: "1"
       diag:
-        description: "1 = pour chaque écran, filmer l'écran et relever aussi ce que fait l'app, son journal, et une deuxième capture 5 secondes plus tard"
+        description: "1 = pour chaque écran, relever aussi ce que fait l'app, son journal, une deuxième capture 5 secondes plus tard, et un film de 10 secondes"
         required: false
         default: ""
       pose:
@@ -128,15 +128,6 @@ jobs:
             fi
             N=$(echo "$FULL" | tr ':+@' '---')
             xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
-            REC=""
-            if [ "${{ inputs.diag }}" = "1" ]; then
-              # Un film de l'écran, du lancement à la dernière capture (écran intérieur si le simulateur est déplié).
-              VD=1
-              if [ "$POSE" = "open" ]; then VD=primary-1; fi
-              xcrun simctl io "$UDID" recordVideo --codec=h264 --display=$VD --mask=black --force "shots/$N.mov" 2> "shots/film-$N.log" &
-              REC=$!
-              for i in $(seq 1 50); do grep -q "Recording started" "shots/film-$N.log" && break; sleep 0.2; done
-            fi
             xcrun simctl launch "$UDID" "$BID" -screenshotRoute "$R" -appearance "${{ inputs.appearance }}" $EXTRA > "shots/lancement-$N.txt" 2>&1 || true
             if [ "${ITEM#*+}" = "demo" ]; then sleep 14; else sleep 6; fi
             snap "$N" ""
@@ -146,12 +137,20 @@ jobs:
               if [ -n "$PID" ]; then sample "$PID" 1 -file "shots/sample-$N.txt" > /dev/null 2>&1 || true; fi
               sleep 4
               snap "$N" "-suite"
-              (xcrun devicectl device info displays --device "$UDID" 2>/dev/null | grep -i "orientation" | sed "s/^/$N : /" >> shots/simulateur.txt) || true
-              (xcrun simctl spawn "$UDID" log show --last 40s --style compact --predicate 'process == "Plie"' 2>/dev/null | grep -v "Hang Risk" | tail -c 60000 > "shots/journal-$N.txt") || true
-            fi
-            if [ -n "$REC" ]; then
+              # Un film court de l'écran (l'écran intérieur si le simulateur est déplié), réduit pour passer dans un push.
+              VD=1
+              if [ "$POSE" = "open" ]; then VD=primary-1; fi
+              xcrun simctl io "$UDID" recordVideo --codec=h264 --display=$VD --mask=black --force "shots/$N.mov" 2> "shots/film-$N.log" &
+              REC=$!
+              for i in $(seq 1 50); do grep -q "Recording started" "shots/film-$N.log" && break; sleep 0.2; done
+              sleep 10
               kill -INT $REC 2>/dev/null || true
               wait $REC 2>/dev/null || true
+              avconvert --source "shots/$N.mov" --preset Preset1280x720 --output "shots/$N.mp4" --replace > /dev/null 2>&1 || true
+              ls -la "shots/$N.mov" "shots/$N.mp4" >> "shots/film-$N.log" 2>&1 || true
+              if [ -s "shots/$N.mp4" ]; then rm -f "shots/$N.mov"; fi
+              (xcrun devicectl device info displays --device "$UDID" 2>/dev/null | grep -i "orientation" | sed "s/^/$N : /" >> shots/simulateur.txt) || true
+              (xcrun simctl spawn "$UDID" log show --last 40s --style compact --predicate 'process == "Plie"' 2>/dev/null | grep -v "Hang Risk" | tail -c 60000 > "shots/journal-$N.txt") || true
             fi
             if xcrun simctl spawn "$UDID" launchctl list | grep -q "$BID"; then
               echo "$N : l'app tourne" >> shots/etat.txt
@@ -191,6 +190,8 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           echo "captures ${{ github.run_number }} - commit ${{ github.sha }} - $(date -u)" > captures.txt
+          # Un fichier trop lourd fait échouer tout le push.
+          find . -type f -size +40M -not -path "./.git/*" -delete
           git add -A
           git commit -qm "Captures ${{ github.run_number }}"
           git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-shots
