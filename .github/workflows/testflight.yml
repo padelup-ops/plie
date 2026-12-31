@@ -35,8 +35,10 @@ on:
       - ".github/workflows/foldboard-*.yml"
   workflow_dispatch:
 
+# Un envoi lancé à la main n'est pas annulé par un merge qui arrive pendant ce temps
+# (le merge, lui, ne lance plus rien : voir plus bas).
 concurrency:
-  group: testflight
+  group: testflight-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
