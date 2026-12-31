@@ -1,0 +1,51 @@
+# SISYFOLD (dossier « sisyfold ») : Sisyphe pousse son rocher, et la colline, c'est toi. Sur l'iPhone Duo, plier le
+# téléphone dresse le versant et tout dévale. Aucun compte, aucun réseau : rien ne quitte l'appareil.
+# Projet généré par XcodeGen : `xcodegen generate` dans ce dossier.
+name: Sisyfold
+options:
+  bundleIdPrefix: com.padelup
+  developmentLanguage: fr
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    # Un jeu d'iPhone, pensé pour l'iPhone Duo ; pas de version iPad.
+    TARGETED_DEVICE_FAMILY: "1"
+    # Il faut Xcode 27.1 pour lire la charnière ; sans ce drapeau l'app compile aussi, et se joue au doigt.
+    SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DUO_SDK"
+    LOCALIZATION_PREFERS_STRING_CATALOGS: NO
+targets:
+  Sisyfold:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sisyfold
+    info:
+      path: Sisyfold/Info.plist
+      properties:
+        CFBundleDisplayName: Sisyfold
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleDevelopmentRegion: fr
+        CFBundleLocalizations: [fr, en]
+        CFBundleAllowMixedLocalizations: true
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UIStatusBarHidden: true
+        UIViewControllerBasedStatusBarAppearance: false
+        UIUserInterfaceStyle: Dark
+        # Un iPhone ordinaire est gardé couché par le code (AppDelegate) ; l'iPhone Duo suit l'appareil.
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationLandscapeRight, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        LSApplicationCategoryType: public.app-category.games
+        CADisableMinimumFrameDurationOnPhone: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.padelup.sisyfold
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    scheme: {}

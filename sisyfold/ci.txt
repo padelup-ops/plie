@@ -1,0 +1,13 @@
+# Ce que fait le flux « Sisyfold - captures » à chaque envoi sur une branche claude/**.
+# devices : iphone, duo (séparés par un espace), ou aucun pour ne faire que compiler et lancer les essais (le plus rapide).
+# langs : les langues des captures. open : les écrans capturés sur l'iPhone Duo ouvert ; closed : Duo refermé ;
+# iphone : sur un iPhone ordinaire (la colline s'y dessine sous le doigt). Les écrans sont ceux de pose() dans Stage.swift ;
+# +en à la fin d'un écran : capturé seulement en anglais.
+# live : les angles de charnière (180 = à plat) donnés tour à tour au simulateur pendant une vraie partie (-shot direct),
+# une capture après chacun ; vide : pas d'essai du pli.
+devices=duo iphone
+langs=fr
+closed=ferme
+open=accueil pousse peine chute pres sonne attend sommet fin pause aide accueil+en chute+en fin+en aide+en
+iphone=accueil pousse chute pres fin aide chute+en
+live=150 180 180 165 120 180
