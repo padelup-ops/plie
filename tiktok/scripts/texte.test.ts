@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { monter } from "../src/montage";
-import { aerer, caler, calerPlans, chercher, lignes, lireTexte, masquer, narration } from "../src/texte";
-import type { Mot, Video, Voix } from "../src/types";
+import { aerer, caler, calerPlans, chercher, declencheurs, lignes, lireTexte, masquer, narration } from "../src/texte";
+import type { Mot, Video, Visuel, Voix } from "../src/types";
 import { controlerVideo } from "./verifier";
 
 const mot = (texte: string, debut: number, fin = debut + 0.2): Mot => ({ texte, debut, fin });
@@ -112,4 +112,18 @@ test("le format « studio » : un visuel réservé est refusé ailleurs, et « s
   assert.equal(controlerVideo(film("studio", false), null).e.length, 0);
   assert.equal(controlerVideo(film(undefined, false), null).e.length, 1);
   assert.equal(controlerVideo(film("studio", true), null).e.length, 1);
+});
+
+test("les images d'une fiche et des cartes sont vérifiées, et la fiche s'allume dans l'ordre dit", () => {
+  const fiche: Visuel = { type: "fiche", icone: "a.jpg", nom: "n", sousTitre: "s", mots: ["m"], prix: [{ nom: "p", prix: "1 €", des: "quatre" }], des: "deux", desMots: "trois" };
+  assert.deepEqual(declencheurs(fiche), ["deux", "trois", "quatre"]);
+  const film: Video = {
+    titre: "t", description: "d", hashtags: ["#a", "#b", "#c"], format: "studio",
+    scenes: [
+      { dit: "Un deux trois quatre.", plans: [{ texte: "x", visuel: fiche }] },
+      { dit: "Abonne-toi.", plans: [{ visuel: { type: "liste", items: [{ texte: "b", signe: "point", icone: "b.jpg" }] } }] },
+    ],
+  };
+  assert.equal(controlerVideo(film, null, () => true).e.length, 0);
+  assert.equal(controlerVideo(film, null, () => false).e.length, 2);
 });

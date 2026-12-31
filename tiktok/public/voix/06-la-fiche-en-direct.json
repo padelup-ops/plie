@@ -1,0 +1,361 @@
+{
+ "empreinte": "a6308c61e934a4e4",
+ "duree": 25.04,
+ "scenes": [
+  [
+   {
+    "texte": "L'étape",
+    "debut": 0,
+    "fin": 0.4
+   },
+   {
+    "texte": "qui",
+    "debut": 0.44,
+    "fin": 0.48
+   },
+   {
+    "texte": "bloque",
+    "debut": 0.56,
+    "fin": 0.8
+   },
+   {
+    "texte": "tout,",
+    "debut": 0.88,
+    "fin": 1.28
+   },
+   {
+    "texte": "c'est",
+    "debut": 1.36,
+    "fin": 1.52
+   },
+   {
+    "texte": "celle",
+    "debut": 1.56,
+    "fin": 1.68
+   },
+   {
+    "texte": "que",
+    "debut": 1.76,
+    "fin": 1.84
+   },
+   {
+    "texte": "tout",
+    "debut": 1.92,
+    "fin": 2
+   },
+   {
+    "texte": "le",
+    "debut": 2.08,
+    "fin": 2.12
+   },
+   {
+    "texte": "monde",
+    "debut": 2.16,
+    "fin": 2.32
+   },
+   {
+    "texte": "fait",
+    "debut": 2.4,
+    "fin": 2.48
+   },
+   {
+    "texte": "en",
+    "debut": 2.52,
+    "fin": 2.56
+   },
+   {
+    "texte": "dernier.",
+    "debut": 2.6,
+    "fin": 3.04
+   }
+  ],
+  [
+   {
+    "texte": "Pendant",
+    "debut": 3.44,
+    "fin": 3.68
+   },
+   {
+    "texte": "que",
+    "debut": 3.72,
+    "fin": 3.76
+   },
+   {
+    "texte": "Claude",
+    "debut": 3.84,
+    "fin": 4.16
+   },
+   {
+    "texte": "code",
+    "debut": 4.28,
+    "fin": 4.4
+   },
+   {
+    "texte": "l'app,",
+    "debut": 4.44,
+    "fin": 4.88
+   },
+   {
+    "texte": "je",
+    "debut": 4.96,
+    "fin": 5.04
+   },
+   {
+    "texte": "prépare",
+    "debut": 5.12,
+    "fin": 5.36
+   },
+   {
+    "texte": "déjà",
+    "debut": 5.44,
+    "fin": 5.68
+   },
+   {
+    "texte": "sa",
+    "debut": 5.76,
+    "fin": 5.84
+   },
+   {
+    "texte": "fiche",
+    "debut": 5.92,
+    "fin": 6.16
+   },
+   {
+    "texte": "chez",
+    "debut": 6.2,
+    "fin": 6.24
+   },
+   {
+    "texte": "Apple :",
+    "debut": 6.32,
+    "fin": 6.64
+   },
+   {
+    "texte": "le",
+    "debut": 7.12,
+    "fin": 7.2
+   },
+   {
+    "texte": "nom,",
+    "debut": 7.28,
+    "fin": 7.76
+   },
+   {
+    "texte": "les",
+    "debut": 7.8,
+    "fin": 7.84
+   },
+   {
+    "texte": "mots-clés,",
+    "debut": 7.92,
+    "fin": 8.64
+   },
+   {
+    "texte": "les",
+    "debut": 8.72,
+    "fin": 8.8
+   },
+   {
+    "texte": "abonnements",
+    "debut": 8.88,
+    "fin": 9.2
+   },
+   {
+    "texte": "à",
+    "debut": 9.28,
+    "fin": 9.36
+   },
+   {
+    "texte": "3,99 €",
+    "debut": 9.4,
+    "fin": 10.64
+   },
+   {
+    "texte": "et",
+    "debut": 10.8,
+    "fin": 10.96
+   },
+   {
+    "texte": "24,99 €.",
+    "debut": 11.04,
+    "fin": 12.96
+   }
+  ],
+  [
+   {
+    "texte": "Quand",
+    "debut": 13,
+    "fin": 13.12
+   },
+   {
+    "texte": "le",
+    "debut": 13.16,
+    "fin": 13.2
+   },
+   {
+    "texte": "build",
+    "debut": 13.28,
+    "fin": 13.52
+   },
+   {
+    "texte": "arrive,",
+    "debut": 13.64,
+    "fin": 14.08
+   },
+   {
+    "texte": "il",
+    "debut": 14.16,
+    "fin": 14.24
+   },
+   {
+    "texte": "ne",
+    "debut": 14.28,
+    "fin": 14.32
+   },
+   {
+    "texte": "reste",
+    "debut": 14.48,
+    "fin": 14.64
+   },
+   {
+    "texte": "qu'à",
+    "debut": 14.68,
+    "fin": 14.8
+   },
+   {
+    "texte": "l'attacher",
+    "debut": 14.827,
+    "fin": 15.36
+   },
+   {
+    "texte": "et",
+    "debut": 15.44,
+    "fin": 15.52
+   },
+   {
+    "texte": "soumettre.",
+    "debut": 15.6,
+    "fin": 16.4
+   },
+   {
+    "texte": "Zéro",
+    "debut": 16.48,
+    "fin": 16.72
+   },
+   {
+    "texte": "temps",
+    "debut": 16.8,
+    "fin": 16.96
+   },
+   {
+    "texte": "perdu.",
+    "debut": 17.04,
+    "fin": 17.68
+   }
+  ],
+  [
+   {
+    "texte": "La",
+    "debut": 17.76,
+    "fin": 17.84
+   },
+   {
+    "texte": "fiche,",
+    "debut": 17.92,
+    "fin": 18.48
+   },
+   {
+    "texte": "fais-la",
+    "debut": 18.52,
+    "fin": 18.8
+   },
+   {
+    "texte": "en",
+    "debut": 18.84,
+    "fin": 18.88
+   },
+   {
+    "texte": "premier.",
+    "debut": 18.96,
+    "fin": 19.6
+   }
+  ],
+  [
+   {
+    "texte": "Demain,",
+    "debut": 19.92,
+    "fin": 20.48
+   },
+   {
+    "texte": "semaine",
+    "debut": 20.64,
+    "fin": 20.96
+   },
+   {
+    "texte": "1",
+    "debut": 21.04,
+    "fin": 21.12
+   },
+   {
+    "texte": "de",
+    "debut": 21.2,
+    "fin": 21.28
+   },
+   {
+    "texte": "l'usine :",
+    "debut": 21.307,
+    "fin": 21.68
+   },
+   {
+    "texte": "où",
+    "debut": 22.133,
+    "fin": 22.2
+   },
+   {
+    "texte": "en",
+    "debut": 22.24,
+    "fin": 22.4
+   },
+   {
+    "texte": "sont",
+    "debut": 22.44,
+    "fin": 22.56
+   },
+   {
+    "texte": "mes",
+    "debut": 22.64,
+    "fin": 22.72
+   },
+   {
+    "texte": "deux",
+    "debut": 22.8,
+    "fin": 22.96
+   },
+   {
+    "texte": "apps.",
+    "debut": 23.04,
+    "fin": 23.68
+   },
+   {
+    "texte": "Abonne-toi",
+    "debut": 23.76,
+    "fin": 24.16
+   },
+   {
+    "texte": "pour",
+    "debut": 24.2,
+    "fin": 24.24
+   },
+   {
+    "texte": "la",
+    "debut": 24.32,
+    "fin": 24.4
+   },
+   {
+    "texte": "suite.",
+    "debut": 24.56,
+    "fin": 25.04
+   }
+  ]
+ ]
+}

@@ -1,75 +1,15 @@
 /** Les maquettes du format « studio » : des fenêtres sombres, un état clair par mot prononcé. */
-import { createContext, type CSSProperties, type ReactNode, useContext } from "react";
-import { Easing, Img, interpolate, OffthreadVideo, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
-import { GRAS, largeurTexte, MONO, TEXTE } from "./police";
+import { type CSSProperties, type ReactNode, useContext } from "react";
+import { Easing, Img, interpolate, OffthreadVideo, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { GRAS, MONO, TEXTE } from "./police";
+import { Dessin, Etat, Etiquette, Fenetre, Hauteur, S, secousse, tient, useP } from "./StudioBase";
+import { Blocage, Doigt, Envoi, Fiche, Ordre } from "./StudioFiche";
 import { LARGEUR } from "./theme";
 import type { Picto, Visuel } from "./types";
 import { VisuelVue } from "./Visuels";
 
 type V<T extends Visuel["type"]> = Extract<Visuel, { type: T }>;
 const fixe = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
-
-export const S = {
-  fond: "#070a14",
-  carte: "#121829",
-  carteHaut: "#1a2238",
-  creux: "#0b101e",
-  bord: "rgba(158,180,235,.17)",
-  texte: "#f5f8ff",
-  doux: "#93a1c4",
-  papier: "#ffffff",
-  encre: "#0a1022",
-  rouge: "#ff5450",
-  vert: "#2ed491",
-  jaune: "#ffd02e",
-  bleu: "#54a5ff",
-} as const;
-
-/** La hauteur disponible : plus grande dans le panneau que sous un grand titre. */
-export const Hauteur = createContext(560);
-
-/** La plus grande taille qui tient dans la largeur. */
-export const tient = (t: string, max: number, largeur: number, police: string = GRAS) => Math.min(max, (max * largeur) / largeurTexte(t, max, police));
-
-const useP = (depart: number, vif = false) => {
-  const f = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  return spring({ frame: f - Math.round(depart), fps, config: vif ? { damping: 12, stiffness: 210, mass: 0.7 } : { damping: 19, stiffness: 150, mass: 0.8 } });
-};
-
-const Fenetre: React.FC<{ children: ReactNode; style?: CSSProperties; bord?: string }> = ({ children, style, bord = S.bord }) => (
-  <div style={{ background: `linear-gradient(${S.carteHaut}, ${S.carte} 45%)`, borderRadius: 34, boxShadow: `inset 0 0 0 3px ${bord}, 0 34px 70px rgba(0,0,0,.5)`, color: S.texte, fontFamily: GRAS, overflow: "hidden", ...style }}>{children}</div>
-);
-
-const Etiquette: React.FC<{ children: ReactNode; couleur?: string; style?: CSSProperties }> = ({ children, couleur = S.doux, style }) => (
-  <div style={{ fontFamily: MONO, fontSize: 25, lineHeight: 1.2, letterSpacing: "0.13em", textTransform: "uppercase", whiteSpace: "nowrap", color: couleur, ...style }}>{children}</div>
-);
-
-const Etat: React.FC<{ p: number; faux?: boolean; taille?: number }> = ({ p, faux, taille = 58 }) => (
-  <svg width={taille} height={taille} viewBox="0 0 48 48" style={{ flex: "none", overflow: "visible" }}>
-    <circle cx={24} cy={24} r={21} fill="none" stroke={S.bord} strokeWidth={4} strokeDasharray="7 6" opacity={1 - Math.min(1, p)} />
-    <g transform={`translate(24 24) scale(${p}) translate(-24 -24)`}>
-      <circle cx={24} cy={24} r={23} fill={faux ? S.rouge : S.vert} />
-      <path d={faux ? "M16 16L32 32M32 16L16 32" : "M13 25l8 8 14-17"} fill="none" stroke={S.encre} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" />
-    </g>
-  </svg>
-);
-
-const TRACES: Record<Picto, ReactNode> = {
-  bouclier: <path d="M48 12L80 24V46Q80 72 48 86 16 72 16 46V24ZM34 48L45 59 64 38" />,
-  mail: <path d="M14 24H82Q86 24 86 28V68Q86 72 82 72H14Q10 72 10 68V28Q10 24 14 24ZM12 28L48 54 84 28" />,
-  fiche: <path d="M24 10H60L76 26V82Q76 86 72 86H24Q20 86 20 82V14Q20 10 24 10ZM58 12V28H74M34 44H62M34 58H62M34 72H52" />,
-  scan: <path d="M12 30V16Q12 12 16 12H30M66 12H80Q84 12 84 16V30M84 66V80Q84 84 80 84H66M30 84H16Q12 84 12 80V66M10 48H86" />,
-  panier: <path d="M10 16H22L32 58H72L82 28H26M38 76A5 5 0 1 0 38 77M66 76A5 5 0 1 0 66 77" />,
-  promesse: <path d="M14 38V58H28L62 76V20L28 38ZM74 36Q82 48 74 60M30 60L36 82H46L42 66" />,
-  image: <path d="M16 16H80Q84 16 84 20V76Q84 80 80 80H16Q12 80 12 76V20Q12 16 16 16ZM14 70L36 46 52 62 64 52 82 70M62 36A6 6 0 1 0 62 37" />,
-};
-const Dessin: React.FC<{ nom: Picto; taille: number; couleur: string }> = ({ nom, taille, couleur }) => (
-  <svg width={taille} height={taille} viewBox="0 0 96 96" fill="none" stroke={couleur} strokeWidth={6.5} strokeLinecap="round" strokeLinejoin="round" style={{ flex: "none" }}>{TRACES[nom]}</svg>
-);
-
-/** Une secousse courte, quand quelque chose tombe ou bloque. */
-const secousse = (f: number, t: number, force = 1) => (f >= t && f < t + 12 ? Math.sin((f - t) * 2.3) * (t + 12 - f) * 0.9 * force : 0);
 
 const Verdict: React.FC<{ p: number; children: ReactNode }> = ({ p, children }) => (
   <div style={{ display: "inline-flex", alignItems: "center", gap: 18, height: 74, padding: "0 34px 0 14px", borderRadius: 74, background: "#2a1220", boxShadow: `inset 0 0 0 4px ${S.rouge}`, color: S.texte, fontFamily: GRAS, fontSize: 38, whiteSpace: "nowrap", transform: `scale(${0.7 + 0.3 * p})`, opacity: Math.min(1, p * 1.6) }}>
@@ -340,7 +280,7 @@ const Profil: React.FC<{ v: V<"profil">; r: number[] }> = ({ v, r }) => {
   );
 };
 
-const Carte: React.FC<{ texte: string; signe: "plus" | "moins" | "point"; t: number; i: number; l: number; h: number }> = ({ texte, signe, t, i, l, h }) => {
+const Carte: React.FC<{ texte: string; signe: "plus" | "moins" | "point"; icone?: string; t: number; i: number; l: number; h: number }> = ({ texte, signe, icone, t, i, l, h }) => {
   const entree = useP(1 + i * 5, true);
   const p = useP(t);
   const angle = 180 * (1 - p);
@@ -350,7 +290,7 @@ const Carte: React.FC<{ texte: string; signe: "plus" | "moins" | "point"; t: num
     <div style={{ width: l, height: h, perspective: 1400, transform: `translateY(${(1 - entree) * 110}px)`, opacity: Math.min(1, entree * 1.7) }}>
       <div style={{ position: "relative", width: l, height: h, transformStyle: "preserve-3d", transform: `rotateY(${angle}deg)` }}>
         <div style={{ ...face, background: `linear-gradient(${S.carteHaut}, ${S.carte})`, boxShadow: `inset 0 0 0 5px ${teinte}, 0 30px 60px rgba(0,0,0,.5)`, color: S.texte }}>
-          {signe === "point" ? <span style={{ fontSize: 150, lineHeight: 0.9, color: teinte }}>?</span> : <Etat p={1} faux={signe === "moins"} taille={150} />}
+          {icone ? <Img src={staticFile(`captures/${icone}`)} style={{ width: 190, height: 190, borderRadius: 44, boxShadow: "0 18px 40px rgba(0,0,0,.5)" }} /> : signe === "point" ? <span style={{ fontSize: 150, lineHeight: 0.9, color: teinte }}>?</span> : <Etat p={1} faux={signe === "moins"} taille={150} />}
           <span style={{ fontSize: tient(texte.replace(/\s*\?$/, ""), 62, l - 60), lineHeight: 1.1, whiteSpace: "nowrap" }}>{signe === "point" ? texte.replace(/\s*\?$/, "") : texte}</span>
         </div>
         <div style={{ ...face, transform: "rotateY(180deg)", background: `repeating-linear-gradient(45deg, ${S.carte} 0 22px, ${S.carteHaut} 22px 44px)`, boxShadow: `inset 0 0 0 4px ${S.bord}` }}>
@@ -395,13 +335,6 @@ const Tarifs: React.FC<{ v: V<"tarifs">; r: number[] }> = ({ v, r }) => {
   const { fps } = useVideoConfig();
   return <div style={{ display: "grid", gap: 26 }}>{v.items.map((x, i) => <Choix key={i} x={x} i={i} t={x.des ? r[i] * fps : 10 + i * 10} />)}</div>;
 };
-
-/** Le doigt qui appuie : p va de 0 (loin) à 1 (posé). */
-const Doigt: React.FC<{ x: number; y: number; p: number; appui: number }> = ({ x, y, p, appui }) => (
-  <svg width={130} height={150} viewBox="0 0 96 110" style={{ position: "absolute", left: x + (1 - p) * 190, top: y + (1 - p) * 230, opacity: Math.min(1, p * 2), transform: `scale(${1 - 0.12 * appui})`, transformOrigin: "30% 0", filter: "drop-shadow(0 12px 16px rgba(0,0,0,.55))" }}>
-    <path d="M24 10Q34 2 42 12V44Q50 38 57 45 66 41 71 50 82 48 84 60V78Q82 104 56 104H46Q32 104 24 90L8 64Q6 52 18 54L24 60Z" fill="#fff" stroke={S.encre} strokeWidth={5} strokeLinejoin="round" />
-  </svg>
-);
 
 const Achat: React.FC<{ v: V<"achat">; r: number[] }> = ({ v, r }) => {
   const f = useCurrentFrame();
@@ -462,6 +395,10 @@ export const VisuelStudio: React.FC<{ v: Visuel; duree: number; reperes: number[
     case "examen": return <Examen v={v} r={reperes} />;
     case "trio": return <Trio v={v} />;
     case "achat": return <Achat v={v} r={reperes} />;
+    case "blocage": return <Blocage v={v} r={reperes} />;
+    case "fiche": return <Fiche v={v} r={reperes} />;
+    case "envoi": return <Envoi v={v} r={reperes} />;
+    case "ordre": return <Ordre v={v} r={reperes} />;
     case "decalage": return <Decalage v={v} r={reperes} />;
     case "formulaire": return <Formulaire v={v} r={reperes} />;
     case "code": return <Code v={v} duree={duree} />;

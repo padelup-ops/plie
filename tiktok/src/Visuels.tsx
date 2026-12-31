@@ -483,6 +483,10 @@ export const VisuelVue: React.FC<{ v: Visuel; duree: number; reperes: number[] }
     // Dessinés seulement par le format « studio » : le contrôle refuse ces types ailleurs.
     case "examen":
     case "trio":
-    case "achat": return null;
+    case "achat":
+    case "blocage":
+    case "fiche":
+    case "envoi":
+    case "ordre": return null;
   }
 };

@@ -8,7 +8,8 @@ import { Confettis, Pieces } from "./Ciel";
 import { Figure, IMAGES } from "./Mascotte";
 import type { Montage } from "./montage";
 import { type Bout, bouts, GRAS, largeurTexte, MONO } from "./police";
-import { Hauteur, S, tient, VisuelStudio } from "./StudioVisuels";
+import { Hauteur, S, tient } from "./StudioBase";
+import { VisuelStudio } from "./StudioVisuels";
 import { declencheurs, type Ligne } from "./texte";
 import { CENTRE_X, LARGEUR, SUR, VIDEO } from "./theme";
 import type { Pose, Visuel } from "./types";
@@ -280,7 +281,7 @@ const Bruitages: React.FC<{ cales: Cale[]; blocs: { v: Visuel; de: number; reper
     b.reperes.forEach((r, k) => {
       if (!des[k]) return;
       const v = b.v;
-      const lourd = (v.type === "examen" && k === b.reperes.length - 1) || v.type === "decalage" || (v.type === "formulaire" && !!v.champs[k].manque);
+      const lourd = (v.type === "examen" && k === b.reperes.length - 1) || (v.type === "blocage" && k === 0) || (v.type === "envoi" && k === 1) || v.type === "decalage" || (v.type === "formulaire" && !!v.champs[k].manque);
       sons.push({ de: b.de + Math.round(r * fps), nom: lourd ? "tampon" : "clic", volume: lourd ? 0.42 : 0.2 });
     });
     if (b.v.type === "abonnement") sons.push({ de: b.de + 21, nom: "clic", volume: 0.25 });

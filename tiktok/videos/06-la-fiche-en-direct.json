@@ -1,0 +1,229 @@
+{
+  "titre": "La fiche en direct",
+  "description": "La fiche App Store se prépare pendant que Claude code l'app, pas après. Jour 6 de l'usine à apps.",
+  "hashtags": [
+    "#appios",
+    "#appstore",
+    "#claude",
+    "#devmobile",
+    "#buildinpublic"
+  ],
+  "format": "studio",
+  "scenes": [
+    {
+      "dit": "L'étape qui bloque tout, c'est celle que tout le monde fait en dernier.",
+      "plans": [
+        {
+          "surtitre": "Envoyer son app",
+          "texte": "L'étape qui *bloque tout*",
+          "visuel": {
+            "type": "blocage",
+            "titre": "Envoi à Apple",
+            "faits": [
+              "Code",
+              "Design",
+              "Tests"
+            ],
+            "des": "bloque",
+            "fin": "dernier"
+          },
+          "mascotte": "etonnee",
+          "vedette": true
+        },
+        {
+          "des": "c'est celle",
+          "surtitre": "Envoyer son app",
+          "texte": "Faite *en dernier*",
+          "suite": true,
+          "mascotte": "reflexion",
+          "vedette": true
+        }
+      ]
+    },
+    {
+      "dit": "Pendant que Claude code l'app, je prépare déjà sa fiche chez Apple : le nom, les mots-clés, les abonnements à {3,99 €|trois euros quatre-vingt-dix-neuf} et {24,99 €|vingt-quatre euros quatre-vingt-dix-neuf}.",
+      "plans": [
+        {
+          "surtitre": "Pendant ce temps",
+          "texte": "Claude *code l'app*",
+          "visuel": {
+            "type": "code",
+            "fichier": "Activity.swift",
+            "lignes": [
+              "enum Activity: String {",
+              "  case vente",
+              "  case servicesBIC",
+              "  case artisan",
+              "  case liberalBNC",
+              "  case liberalCipav"
+            ]
+          },
+          "mascotte": "salut"
+        },
+        {
+          "des": "je prépare",
+          "surtitre": "Pendant ce temps",
+          "texte": "Moi, *la fiche*",
+          "visuel": {
+            "type": "fiche",
+            "icone": "reserve-icone.jpg",
+            "nom": "Réserve : Auto-Entrepreneur",
+            "sousTitre": "Cotisations, plafond et TVA",
+            "mots": [
+              "urssaf",
+              "charges",
+              "livre",
+              "recettes",
+              "déclaration",
+              "freelance"
+            ],
+            "prix": [
+              {
+                "nom": "par mois",
+                "prix": "3,99 €",
+                "des": "3,99"
+              },
+              {
+                "nom": "par an",
+                "prix": "24,99 €",
+                "des": "24,99"
+              }
+            ],
+            "des": "le nom",
+            "desMots": "les mots-clés"
+          },
+          "mascotte": "fiere"
+        },
+        {
+          "des": "le nom",
+          "surtitre": "Champ 1 sur 3",
+          "etape": 1,
+          "texte": "*Le nom*",
+          "suite": true,
+          "mascotte": "fiere"
+        },
+        {
+          "des": "les mots-clés",
+          "surtitre": "Champ 2 sur 3",
+          "etape": 2,
+          "texte": "*Les mots-clés*",
+          "suite": true,
+          "mascotte": "clin"
+        },
+        {
+          "des": "les abonnements",
+          "surtitre": "Champ 3 sur 3",
+          "etape": 3,
+          "texte": "*Les abonnements*",
+          "suite": true,
+          "mascotte": "fiere"
+        }
+      ]
+    },
+    {
+      "dit": "Quand le {build|bilde} arrive, il ne reste qu'à l'attacher et soumettre. Zéro temps perdu.",
+      "plans": [
+        {
+          "surtitre": "Le jour J",
+          "texte": "Le build *arrive*",
+          "visuel": {
+            "type": "envoi",
+            "icone": "reserve-icone.jpg",
+            "nom": "Réserve 1.0",
+            "faits": [
+              "Nom",
+              "Mots-clés",
+              "Abonnements"
+            ],
+            "build": "Build 2",
+            "bouton": "Soumettre",
+            "resultat": "Envoyée",
+            "arrive": "build",
+            "des": "l'attacher",
+            "clic": "soumettre"
+          },
+          "mascotte": "salut"
+        },
+        {
+          "des": "il ne reste",
+          "surtitre": "Le jour J",
+          "texte": "Attacher, *soumettre*",
+          "suite": true,
+          "mascotte": "clin"
+        },
+        {
+          "des": "Zéro",
+          "surtitre": "Le jour J",
+          "texte": "*Zéro* temps perdu",
+          "suite": true,
+          "mascotte": "celebration"
+        }
+      ]
+    },
+    {
+      "dit": "La fiche, fais-la en premier.",
+      "plans": [
+        {
+          "surtitre": "À retenir",
+          "texte": "La fiche *en premier*",
+          "visuel": {
+            "type": "ordre",
+            "items": [
+              "Code",
+              "Design",
+              "Tests",
+              "La fiche"
+            ],
+            "des": "fais-la"
+          },
+          "mascotte": "clin"
+        }
+      ]
+    },
+    {
+      "dit": "Demain, semaine {1|un} de l'usine : où en sont mes deux apps. Abonne-toi pour la suite.",
+      "plans": [
+        {
+          "surtitre": "Prochaine vidéo",
+          "texte": "Demain : *semaine 1*",
+          "visuel": {
+            "type": "liste",
+            "items": [
+              {
+                "texte": "Réserve",
+                "signe": "point",
+                "icone": "reserve-icone.jpg",
+                "des": "semaine"
+              },
+              {
+                "texte": "Quittance",
+                "signe": "point",
+                "icone": "quittance-icone.jpg",
+                "des": "l'usine"
+              }
+            ]
+          },
+          "mascotte": "salut"
+        },
+        {
+          "des": "où en sont",
+          "surtitre": "Prochaine vidéo",
+          "texte": "Mes 2 apps : *où j'en suis*",
+          "suite": true,
+          "mascotte": "reflexion"
+        },
+        {
+          "des": "Abonne-toi",
+          "surtitre": "L'usine à apps",
+          "texte": "La suite *demain*",
+          "visuel": {
+            "type": "abonnement",
+            "bouton": "Abonne-toi"
+          },
+          "mascotte": "celebration",
+          "vedette": true
+        }
+      ]
+    }
+  ]
+}

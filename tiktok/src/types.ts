@@ -2,7 +2,9 @@ export type Pose = "salut" | "etonnee" | "clin" | "fiere" | "reflexion" | "celeb
 
 export type Icone = "code" | "branche" | "mac" | "nuage" | "telephone";
 
-export type Picto = "bouclier" | "mail" | "fiche" | "scan" | "panier" | "promesse" | "image";
+export type Picto =
+  | "bouclier" | "mail" | "fiche" | "scan" | "panier" | "promesse" | "image"
+  | "app" | "piece" | "courbe" | "code" | "branche" | "voix" | "outil" | "ampoule" | "boutique";
 
 export type Visuel =
   /** Une image ou une petite vidéo rangée dans public/captures. */
@@ -35,8 +37,8 @@ export type Visuel =
   | { type: "tarifs"; items: { nom: string; note?: string; prix: string; des?: string }[] }
   /** La bio du compte. ecrit : le mot où l'adresse s'écrit. clic : le mot où elle devient un lien. */
   | { type: "profil"; compte: string; adresse: string; ecrit?: string; clic?: string }
-  /** Des cartes qui arrivent quand le mot « des » est prononcé. */
-  | { type: "liste"; items: { texte: string; signe: "plus" | "moins" | "point"; des?: string }[] }
+  /** Des cartes qui arrivent quand le mot « des » est prononcé. icone (studio) : une image à la place du signe. */
+  | { type: "liste"; items: { texte: string; signe: "plus" | "moins" | "point"; icone?: string; des?: string }[] }
   /** Un message qui s'écrit, comme dans une conversation. ecrit : le mot où il commence. */
   | { type: "bulle"; auteur: string; texte: string; ecrit?: string }
   /** Trois écrans détourés au plus, côte à côte. */
@@ -56,7 +58,18 @@ export type Visuel =
   /** Format « studio » seulement. Trois tuiles numérotées au plus. */
   | { type: "trio"; items: { nom: string; picto: Picto }[] }
   /** Format « studio » seulement. Un achat intégré : le prix claque sur « des », le bouton s'enfonce sur « clic », le résultat s'affiche sur « fin ». */
-  | { type: "achat"; icone: string; nom: string; detail: string; prix: string; resultat: string; des: string; clic: string; fin: string };
+  | { type: "achat"; icone: string; nom: string; detail: string; prix: string; resultat: string; des: string; clic: string; fin: string }
+  /** Format « studio » seulement. Un envoi qui bloque sur « des » ; l'étape oubliée s'allume sur « fin ». */
+  | { type: "blocage"; titre: string; faits: string[]; des: string; fin: string }
+  /** Format « studio » seulement. Une fiche App Store qui se remplit : le nom sur « des », les mots-clés sur « desMots », puis les prix. */
+  | { type: "fiche"; icone: string; nom: string; sousTitre: string; mots: string[]; prix: { nom: string; prix: string; des: string }[]; des: string; desMots: string }
+  /** Format « studio » seulement. Le build arrive, s'attache à la fiche sur « des », puis le bouton s'enfonce sur « clic ». */
+  | { type: "envoi"; icone: string; nom: string; faits: string[]; build: string; bouton: string; resultat: string; arrive: string; des: string; clic: string }
+  /** Format « studio » seulement. Quatre lignes au plus : la dernière passe en tête sur « des ». */
+  | { type: "ordre"; items: string[]; des: string };
+
+/** Les visuels dessinés seulement pour le format « studio ». */
+export const STUDIO_SEULEMENT: Visuel["type"][] = ["examen", "trio", "achat", "blocage", "fiche", "envoi", "ordre"];
 
 /** L'ambiance du ciel, pour le format « vol ». */
 export type Ambiance = "jour" | "orage" | "eclaircie" | "couchant" | "nuit" | "aube";

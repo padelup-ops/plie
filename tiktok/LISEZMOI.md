@@ -38,7 +38,9 @@ Une seule fois : ajoute ta clé ElevenLabs dans Settings > Secrets and variables
 - `"format": "studio"` (à côté du titre) : fond sombre, étapes numérotées, grandes maquettes, l'avion sur sa piste. C'est le format des vidéos depuis la 4. Avec ce format :
   - `surtitre` : la petite ligne au-dessus du titre. `etape` : le numéro de l'étape, avec la barre de progression.
   - `suite: true` : garde le visuel du plan d'avant, qui continue de s'animer pendant que le titre change.
-  - Trois visuels en plus : `examen` (une app contrôlée, puis tamponnée), `trio` (trois tuiles), `achat` (un achat intégré).
+  - Des visuels en plus : `examen` (une app contrôlée, puis tamponnée), `trio` (trois tuiles), `achat` (un achat intégré),
+    `blocage` (un envoi qui bute), `fiche` (une fiche App Store qui se remplit), `envoi` (le build attaché, puis envoyé) et
+    `ordre` (la dernière ligne passe en tête). Une carte de `liste` peut porter une `icone`.
 - `"format": "vol"` (à côté du titre) : un seul plan-séquence en 3D, la caméra suit l'avion d'un panneau à l'autre. Sans ce réglage, les plans restent séparés, comme dans les vidéos 1 à 3. Avec ce format :
   - `ciel` sur un plan : `jour`, `orage`, `eclaircie`, `couchant`, `nuit`, `aube`. Il reste jusqu'au plan qui en demande un autre.
   - `eclair` sur un plan : le mot prononcé où la foudre tombe.
