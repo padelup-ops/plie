@@ -1,0 +1,93 @@
+APP_ID 6825605393
+nom Origamo: Folding Mini Games | bundle com.padelup.plie | sku plie-001 | langue en-US
+lien App Store : https://apps.apple.com/app/id6825605393
+version 1.7 | état WAITING_FOR_REVIEW | plateforme IOS
+version 1.6.2 | état READY_FOR_SALE | plateforme IOS
+version 1.6.1 | état READY_FOR_SALE | plateforme IOS
+version 1.6 | état READY_FOR_SALE | plateforme IOS
+version 1.4 | état READY_FOR_SALE | plateforme IOS
+version 1.2 | état READY_FOR_SALE | plateforme IOS
+appInfo 7bee1d07-b608-4e98-aced-9606626eed05 | état READY_FOR_SALE
+  langue ca | nom Origamo: minijocs plegables | sous-titre Jocs que es juguen plegant | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue hu | nom Origamo: hajtogatós játékok | sous-titre Játékok hajtogatással | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue he | nom Origamo: משחקי קיפול קטנים | sous-titre משחקים שמשחקים בקיפול | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue ro | nom Origamo: mini-jocuri pliabile | sous-titre Jocuri pe care le joci pliind | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue da | nom Origamo: foldbare minispil | sous-titre Spil du spiller ved at folde | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue de-DE | nom Origamo: Falt-Minispiele | sous-titre 25 Spiele zum Falten | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue cs | nom Origamo: skládací minihry | sous-titre Hry, které hrajete skládáním | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue no | nom Origamo: brettbare minispill | sous-titre Spill du spiller ved å brette | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue hr | nom Origamo: sklopive mini igre | sous-titre Igre koje igraš preklapanjem | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue fr-FR | nom Origamo : mini-jeux pliés | sous-titre 25 jeux à jouer en pliant | confidentialité https://origamo.netlify.app/fr/privacy.html
+  langue zh-Hant | nom Origamo：折疊小遊戲 | sous-titre 用折疊來玩的遊戲 | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue pl | nom Origamo: składane minigry | sous-titre Gry, w które grasz, składając | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue en-AU | nom Origamo: Folding Mini Games | sous-titre Games you play by folding | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue th | nom Origamo: มินิเกมพับจอ | sous-titre เกมที่เล่นด้วยการพับ | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue ru | nom Origamo: складные мини-игры | sous-titre Игры, в которые играют сгибом | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue id | nom Origamo: Gim Mini Lipat | sous-titre Gim yang dimainkan melipat | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue ar-SA | nom Origamo: ألعاب الطي الصغيرة | sous-titre ألعاب تلعبها بطي هاتفك | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue en-CA | nom Origamo: Folding Mini Games | sous-titre Games you play by folding | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue tr | nom Origamo: Katlanır Mini Oyunlar | sous-titre Katlayarak oynanan oyunlar | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue es-ES | nom Origamo: Minijuegos plegables | sous-titre 25 juegos para plegar | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue zh-Hans | nom Origamo：折叠迷你游戏 | sous-titre 25 款折叠着玩的游戏 | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue ms | nom Origamo: Permainan Mini Lipat | sous-titre Permainan dengan melipat | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue nl-NL | nom Origamo: vouwspellen | sous-titre Spellen die je vouwend speelt | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue en-GB | nom Origamo: Folding Mini Games | sous-titre Games you play by folding | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue sv | nom Origamo: vikbara minispel | sous-titre Spel du spelar genom att vika | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue ko | nom Origamo: 접어서 하는 미니게임 | sous-titre 접어서 즐기는 게임 25개 | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue el | nom Origamo: Παιχνίδια με δίπλωμα | sous-titre Παιχνίδια με δίπλωμα | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue fr-CA | nom Origamo : mini-jeux pliés | sous-titre Des jeux à jouer en pliant | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue vi | nom Origamo: Trò chơi gập máy | sous-titre Chơi bằng cách gập điện thoại | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue it | nom Origamo: minigiochi da piegare | sous-titre Giochi che si giocano piegando | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue sk | nom Origamo: skladacie minihry | sous-titre Hry, ktoré hráte skladaním | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue pt-BR | nom Origamo: minijogos dobráveis | sous-titre Jogos que se jogam dobrando | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue pt-PT | nom Origamo: minijogos dobráveis | sous-titre Jogos que se jogam a dobrar | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue es-MX | nom Origamo: minijuegos plegables | sous-titre Juegos que se juegan plegando | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue fi | nom Origamo: taittopelit | sous-titre Pelejä taittamalla | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue en-US | nom Origamo: Folding Mini Games | sous-titre 25 games you play by folding | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue ja | nom Origamo：折りたたみミニゲーム | sous-titre 折りたたんで遊ぶ25のゲーム | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue hi | nom Origamo: फ़ोल्डिंग मिनी गेम्स | sous-titre फ़ोन मोड़कर खेले जाने वाले गेम | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue uk | nom Origamo: складані міні-ігри | sous-titre Ігри, у які граєш згинаючи | confidentialité https://origamo.netlify.app/en/privacy.html
+appInfo 22d7fe08-cbf8-41ff-90ae-24c28c6af15c | état WAITING_FOR_REVIEW
+  langue en-GB | nom Origamo: Folding Mini Games | sous-titre Games you play by folding | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue en-AU | nom Origamo: Folding Mini Games | sous-titre Games you play by folding | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue vi | nom Origamo: Trò chơi gập máy | sous-titre Chơi bằng cách gập điện thoại | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue ca | nom Origamo: minijocs plegables | sous-titre Jocs que es juguen plegant | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue de-DE | nom Origamo: Falt-Minispiele | sous-titre 25 Spiele zum Falten | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue da | nom Origamo: foldbare minispil | sous-titre Spil du spiller ved at folde | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue en-US | nom Origamo: Folding Mini Games | sous-titre 25 games you play by folding | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue id | nom Origamo: Gim Mini Lipat | sous-titre Gim yang dimainkan melipat | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue ru | nom Origamo: складные мини-игры | sous-titre Игры, в которые играют сгибом | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue es-MX | nom Origamo: minijuegos plegables | sous-titre Juegos que se juegan plegando | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue it | nom Origamo: minigiochi da piegare | sous-titre Giochi che si giocano piegando | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue ms | nom Origamo: Permainan Mini Lipat | sous-titre Permainan dengan melipat | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue es-ES | nom Origamo: Minijuegos plegables | sous-titre 25 juegos para plegar | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue el | nom Origamo: Παιχνίδια με δίπλωμα | sous-titre Παιχνίδια με δίπλωμα | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue pt-PT | nom Origamo: minijogos dobráveis | sous-titre Jogos que se jogam a dobrar | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue hi | nom Origamo: फ़ोल्डिंग मिनी गेम्स | sous-titre फ़ोन मोड़कर खेले जाने वाले गेम | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue cs | nom Origamo: skládací minihry | sous-titre Hry, které hrajete skládáním | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue hu | nom Origamo: hajtogatós játékok | sous-titre Játékok hajtogatással | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue pl | nom Origamo: składane minigry | sous-titre Gry, w które grasz, składając | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue ar-SA | nom Origamo: ألعاب الطي الصغيرة | sous-titre ألعاب تلعبها بطي هاتفك | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue uk | nom Origamo: складані міні-ігри | sous-titre Ігри, у які граєш згинаючи | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue ja | nom Origamo：折りたたみミニゲーム | sous-titre 折りたたんで遊ぶ25のゲーム | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue ro | nom Origamo: mini-jocuri pliabile | sous-titre Jocuri pe care le joci pliind | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue fi | nom Origamo: taittopelit | sous-titre Pelejä taittamalla | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue tr | nom Origamo: Katlanır Mini Oyunlar | sous-titre Katlayarak oynanan oyunlar | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue hr | nom Origamo: sklopive mini igre | sous-titre Igre koje igraš preklapanjem | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue th | nom Origamo: มินิเกมพับจอ | sous-titre เกมที่เล่นด้วยการพับ | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue he | nom Origamo: משחקי קיפול קטנים | sous-titre משחקים שמשחקים בקיפול | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue pt-BR | nom Origamo: minijogos dobráveis | sous-titre Jogos que se jogam dobrando | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue zh-Hans | nom Origamo：折叠迷你游戏 | sous-titre 25 款折叠着玩的游戏 | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue nl-NL | nom Origamo: vouwspellen | sous-titre Spellen die je vouwend speelt | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue fr-CA | nom Origamo : mini-jeux pliés | sous-titre Des jeux à jouer en pliant | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue en-CA | nom Origamo: Folding Mini Games | sous-titre Games you play by folding | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue no | nom Origamo: brettbare minispill | sous-titre Spill du spiller ved å brette | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue ko | nom Origamo: 접어서 하는 미니게임 | sous-titre 접어서 즐기는 게임 25개 | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue sk | nom Origamo: skladacie minihry | sous-titre Hry, ktoré hráte skladaním | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue zh-Hant | nom Origamo：折疊小遊戲 | sous-titre 用折疊來玩的遊戲 | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue sv | nom Origamo: vikbara minispel | sous-titre Spel du spelar genom att vika | confidentialité https://origamo.netlify.app/en/privacy.html
+  langue fr-FR | nom Origamo : mini-jeux pliés | sous-titre 25 jeux à jouer en pliant | confidentialité https://origamo.netlify.app/fr/privacy.html
+achat plie.pass.complet | Pass Origamo | état APPROVED | type NON_CONSUMABLE
+build 391 | traitement VALID | envoyé 2026-12-31T15:35:04-08:00
+build 101 | traitement VALID | envoyé 2026-11-10T16:22:11-08:00
+build 100 | traitement VALID | envoyé 2026-11-09T11:56:29-08:00
