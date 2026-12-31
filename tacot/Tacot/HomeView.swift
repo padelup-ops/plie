@@ -25,21 +25,20 @@ struct HomeView: View {
         // Une seule mise en page : la liste seule sur un écran étroit, la liste et la fiche de chaque côté du pli sur l'iPhone Duo
         // ouvert. Le système passe de l'une à l'autre quand on plie, et range les boutons sous l'appareil photo.
         GeometryReader { screen in
-            NavigationSplitView(columnVisibility: $desk.columns, preferredCompactColumn: $desk.column) {
-                front.navigationSplitViewColumnWidth(across == .regular ? (screen.size.width + screen.safeAreaInsets.leading + screen.safeAreaInsets.trailing) / 2 : 390)
-            } detail: {
-                NavigationStack(path: $desk.deeper) {
-                    Group {
-                        switch desk.page {
-                        case .car(let id): CarView(id: id).id(id)
-                        case .compare: CompareView(open: { desk.deeper.append($0) })
-                        case nil: EmptyPage()
-                        }
-                    }
-                    .navigationDestination(for: UUID.self) { CarView(id: $0) }
+            let whole = screen.size.width + screen.safeAreaInsets.leading + screen.safeAreaInsets.trailing, half = whole / 2
+            if Launch.probe == "D" {
+                HStack(spacing: 0) {
+                    NavigationStack { front }.frame(width: half)
+                    back
                 }
+            } else {
+                NavigationSplitView(columnVisibility: $desk.columns, preferredCompactColumn: $desk.column) {
+                    front.navigationSplitViewColumnWidth(across != .regular ? 390 : ["A", "C"].contains(Launch.probe) ? 340 : half)
+                } detail: {
+                    if Launch.probe == "E" { back.navigationSplitViewColumnWidth(min: 280, ideal: half) } else { back.background(SplitTuner(half: half)) }
+                }
+                .navigationSplitViewStyle(.balanced)
             }
-            .navigationSplitViewStyle(.balanced)
         }
         .photosPicker(isPresented: $picking, selection: $picked, maxSelectionCount: 8, matching: .images)
         .onChange(of: picked) { _, items in if !items.isEmpty { Task { await load(items) } } }
@@ -63,6 +62,20 @@ struct HomeView: View {
         .onChange(of: across, initial: true) { _, now in
             // Deux pages : celle de droite montre tout de suite une voiture.
             if now == .regular, desk.page == nil, let ad = garage.ads.first { desk.page = .car(ad.id) }
+        }
+    }
+
+    private var back: some View {
+        @Bindable var desk = desk
+        return NavigationStack(path: $desk.deeper) {
+            Group {
+                switch desk.page {
+                case .car(let id): CarView(id: id).id(id)
+                case .compare: CompareView(open: { desk.deeper.append($0) })
+                case nil: EmptyPage()
+                }
+            }
+            .navigationDestination(for: UUID.self) { CarView(id: $0) }
         }
     }
 
@@ -93,7 +106,7 @@ struct HomeView: View {
         let reports = garage.ads.map(garage.report)
         let bad = reports.filter { $0.verdict == .stop }.count, good = reports.filter { $0.verdict == .fine }.count
         let title = Say.plural(reports.count, "voiture suivie", "voitures suivies")
-        if good > 0 { return (title, good == 1 ? "Une tient la route pour l'instant." : "\(good) tiennent la route pour l'instant.") }
+        if good > 0 { return (title, good == 1 ? "Une sans alerte pour l'instant." : "\(good) sans alerte pour l'instant.") }
         if bad == reports.count { return (title, bad == 1 ? "Ne payez rien pour l'instant." : "Aucune à retenir pour l'instant.") }
         return (title, "Il manque encore des preuves.")
     }
@@ -143,7 +156,7 @@ struct HomeView: View {
                 .frame(width: 56, height: 52).foregroundStyle(Theme.blue).background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
                 .accessibilityLabel("Coller le texte d'une annonce")
         }
-        .padding(.horizontal, 16).padding(.vertical, 10).background(Theme.ground.opacity(0.94))
+        .padding(.horizontal, 16).padding(.vertical, 10).background(Theme.ground)
     }
 
     private var paste: some View {

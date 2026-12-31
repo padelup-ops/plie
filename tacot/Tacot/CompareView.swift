@@ -75,11 +75,18 @@ struct CompareCard: View {
     var body: some View {
         let ad = report.listing
         Card {
-            HStack(spacing: 12) {
-                Text("\(place)").font(.sign(.largeTitle)).foregroundStyle(best ? Theme.blue : Theme.soft).frame(minWidth: 26)
-                Plate(name: ad.carName, year: ad.year)
-                Spacer(minLength: 0)
-                RoadSign(verdict: report.verdict, size: 44)
+            // La plaque passe à la ligne quand la colonne est étroite.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    rank
+                    Plate(name: ad.carName, year: ad.year).fixedSize()
+                    Spacer(minLength: 0)
+                    RoadSign(verdict: report.verdict, size: 44)
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack { rank; Spacer(); RoadSign(verdict: report.verdict, size: 44) }
+                    Plate(name: ad.carName, year: ad.year)
+                }
             }
             Row("Verdict", report.verdict.title)
             Row("Prix", price(ad))
@@ -91,6 +98,8 @@ struct CompareCard: View {
         }
         .accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
     }
+
+    private var rank: some View { Text("\(place)").font(.sign(.largeTitle)).foregroundStyle(best ? Theme.blue : Theme.soft).frame(minWidth: 26) }
 
     private func technical(_ r: ReliabilityRow) -> String {
         switch r.level {

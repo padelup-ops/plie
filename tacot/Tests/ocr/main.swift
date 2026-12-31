@@ -1,4 +1,7 @@
+import CoreGraphics
 import Foundation
+import ImageIO
+import Vision
 
 // Lit pour de vrai les images d'essai avec l'outil d'Apple (Vision), sur le Mac de GitHub. Images inventées : tools/images.js.
 // Usage : ocr <dossier des images>. Dernière ligne : « OK » ou « ÉCHEC ».
@@ -12,6 +15,15 @@ func lines(_ name: String) throws -> [String] {
     let out = try TextReading.lines(in: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1] + "/" + name + ".jpg")))
     print("--- \(name)\n" + out.joined(separator: "\n"))
     return out
+}
+
+// Quel réglage l'outil d'Apple accepte-t-il sur cette machine ?
+do {
+    let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: CommandLine.arguments[1] + "/video.jpg") as CFURL, nil)!
+    let image = CGImageSourceCreateImageAtIndex(source, 0, nil)!
+    for way in TextReading.Way.allCases {
+        do { print("réglage \(way) : \(try TextReading.found(in: image, .up, way).count) morceaux") } catch { print("réglage \(way) : refusé, \(error)") }
+    }
 }
 
 let video = Reader.read(try lines("video"), today: today)

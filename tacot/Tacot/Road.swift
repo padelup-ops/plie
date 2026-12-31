@@ -336,16 +336,16 @@ struct Road {
     private static let arrows: [(String, Verdict)] = [("5 200 €", .stop), ("9 490 €", .careful), ("10 900 €", .fine)]
 
     private func crossroads<B: Brush>(_ b: inout B, _ t: Double) {
-        b.fill(.oval(-4, -15, 56, 10), .hex(0x000000, 0.25))
-        b.fill(.box(19.5, -322, 9, 312, 3), .fade([Tint(0xC3CCD5), Tint(0x77828D, at: 1)], Spot(19.5, 0), Spot(28.5, 0)))
-        b.fill(.disc(24, -324, 7), .hex(0xFFC531))
+        b.fill(.oval(-16, -15, 56, 10), .hex(0x000000, 0.25))
+        b.fill(.box(7.5, -322, 9, 312, 3), .fade([Tint(0xC3CCD5), Tint(0x77828D, at: 1)], Spot(7.5, 0), Spot(16.5, 0)))
+        b.fill(.disc(12, -324, 7), .hex(0xFFC531))
         let choice = Move.ease(Move.part(t, Self.winnerRises, 0.5))
         for (i, arrow) in Self.arrows.enumerated() {
             let begin = 0.3 + Double(i) * 0.28, come = Move.spring(t - begin, 0.7), best = arrow.1 == .fine
             let y = [-282.0, -220, -156][i] + (best ? -4 * choice : 0)
             guard t > begin else { continue }
             let swing = (1 - come) * 1.1, droop = best ? 0 : choice * (i == 0 ? 0.16 : 0.09)
-            b.group(x: 24, y: y, sx: (1 + (best ? 0.13 * choice : 0)) * max(0.05, come), sy: 1 + (best ? 0.13 * choice : 0), turn: droop - swing, alpha: best ? 1 : 1 - 0.42 * choice) { b in
+            b.group(x: 12, y: y, sx: (1 + (best ? 0.12 * choice : 0)) * max(0.05, come), sy: 1 + (best ? 0.12 * choice : 0), turn: droop - swing, alpha: best ? 1 : 1 - 0.42 * choice) { b in
                 if best, choice > 0 { b.fill(.disc(62, 0, 125), .glow([Tint(0xFFE9A8, 0.45 * choice), Tint(0xFFE9A8, 0, at: 1)], Spot(62, 0), 125)) }
                 // Une flèche de direction, dans le sens de la route
                 let shape = Outline.poly([Spot(152, 0), Spot(128, -24), Spot(-26, -24), Spot(-26, 24), Spot(128, 24)])

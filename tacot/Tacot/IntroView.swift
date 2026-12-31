@@ -34,7 +34,7 @@ struct IntroView: View {
                  scene: "Un trait de lumière lit l'annonce, les phrases contradictoires s'allument et un panneau stop tombe."),
             Stop(title: "Demandez les preuves", text: "Le message au vendeur est déjà écrit. Contrôle technique, factures, SIRET : Tacot relit les documents que vous recevez.",
                  scene: "Au péage, trois documents sont tamponnés et la barrière se lève."),
-            Stop(title: "Choisissez la bonne. Ou aucune.", text: "Vérifier une annonce est gratuit, sans limite. Pour tout comparer, un seul achat\(price), jamais d'abonnement. Vos images restent sur votre iPhone.",
+            Stop(title: "La bonne. Ou aucune.", text: "Vérifier une annonce est gratuit, sans limite. Tout comparer : un seul achat\(price), sans abonnement. Vos images restent sur votre iPhone.",
                  scene: "La nuit, trois flèches indiquent trois voitures. Une seule s'allume."),
         ]
     }
@@ -133,8 +133,10 @@ struct IntroView: View {
         .frame(maxWidth: 520)
         .padding(.horizontal, 24).padding(.top, 26).padding(.bottom, wide ? 22 : max(14, bottom))
         .frame(maxWidth: .infinity)
-        .background(Theme.card, in: UnevenRoundedRectangle(topLeadingRadius: 32, bottomLeadingRadius: wide ? 32 : 0, bottomTrailingRadius: wide ? 32 : 0, topTrailingRadius: 32))
-        .shadow(color: .black.opacity(0.18), radius: 24, y: 4)
+        .background {
+            UnevenRoundedRectangle(topLeadingRadius: 32, bottomLeadingRadius: wide ? 32 : 0, bottomTrailingRadius: wide ? 32 : 0, topTrailingRadius: 32)
+                .fill(Theme.card).shadow(color: .black.opacity(0.18), radius: 24, y: 4)
+        }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cardHeight = $0 }
     }

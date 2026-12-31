@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreML
 import Foundation
 import ImageIO
 import Vision
@@ -12,13 +13,30 @@ enum TextReading {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil), let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { throw Failure.unreadable }
         let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
         let turned = (properties?[kCGImagePropertyOrientation] as? UInt32).flatMap(CGImagePropertyOrientation.init) ?? .up
+        // Du réglage le plus précis au plus simple : si l'outil d'Apple en refuse un, le suivant prend le relais.
+        var refused: Error = Failure.unreadable
+        for way in Way.allCases {
+            do { return rows(try found(in: image, turned, way)) } catch { refused = error }
+        }
+        throw refused
+    }
+
+    enum Way: CaseIterable { case full, plain, processor }
+
+    static func found(in image: CGImage, _ turned: CGImagePropertyOrientation, _ way: Way) throws -> [VNRecognizedTextObservation] {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.recognitionLanguages = ["fr-FR", "en-US"]
-        request.usesLanguageCorrection = true
-        request.customWords = ["km", "CT", "BVA", "BVM", "PureTech", "BlueHDi", "HistoVec", "SIRET", "Qashqai", "acompte"]
+        request.usesLanguageCorrection = way == .full
+        if way == .full { request.customWords = ["km", "CT", "BVA", "BVM", "PureTech", "BlueHDi", "HistoVec", "SIRET", "Qashqai", "acompte"] }
+        if way == .processor {
+            // Sans la puce graphique ni la puce neuronale.
+            for (stage, devices) in try request.supportedComputeStageDevices {
+                if let cpu = devices.first(where: { if case .cpu = $0 { return true } else { return false } }) { request.setComputeDevice(cpu, for: stage) }
+            }
+        }
         try VNImageRequestHandler(cgImage: image, orientation: turned).perform([request])
-        return rows(request.results ?? [])
+        return request.results ?? []
     }
 
     /// Remet les morceaux dans l'ordre de lecture. Deux morceaux à la même hauteur font une seule ligne, séparés par « | »
