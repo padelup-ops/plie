@@ -28,6 +28,7 @@ final class SisypheGame {
     }
 
     private(set) var frame = 0
+    /// Vrai quand une charnière ouverte fait la pente. Sinon, c'est le doigt.
     private(set) var hasHinge = false
     /// Tant qu'il n'est pas tombé une fois, on explique le geste.
     private(set) var needsHint = true
@@ -79,13 +80,12 @@ final class SisypheGame {
 
     /// Angle de la charnière en degrés (180 = à plat), ou nil si l'appareil n'en a pas.
     func hinge(_ degrees: Double?) {
-        guard let degrees else {
-            hasHinge = false
+        // Pas de charnière, ou Duo fermé (on joue sur l'écran extérieur) : la colline se fait au doigt.
+        guard let degrees, HingeMapping.isOpen(degrees) else {
+            if hasHinge { hasHinge = false }
             return
         }
         if !hasHinge { hasHinge = true }
-        // Duo fermé : on garde la dernière pente (le jeu ne se joue pas fermé).
-        guard degrees >= HingeMapping.openThreshold else { return }
         hingeTilt = min(90, max(0, 180 - degrees))
     }
 
