@@ -1,0 +1,3 @@
+BUNDLE_APP com.padelup.sisyfold
+ok     identifiant créé : com.padelup.sisyfold 
+FICHE  à créer sur App Store Connect (nom « Sisyfold – Sois la colline », identifiant com.padelup.sisyfold)
