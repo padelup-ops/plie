@@ -41,8 +41,9 @@ concurrency:
 
 jobs:
   build:
-    # Arrêt immédiat : un merge Foldboard a lancé ce workflow par mégarde.
-    if: ${{ false }}
+    # Jamais tout seul : un merge Foldboard avait lancé ce workflow par mégarde.
+    # Un envoi d'Origamo se lance à la main (Actions > TestFlight > Run workflow).
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: xcode-27
     timeout-minutes: 45
     permissions:
