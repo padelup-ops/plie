@@ -268,7 +268,8 @@ enum Rules {
             out.append(Finding(id: "paie-nom", level: .caution, title: "Le compte porte un autre nom que le vendeur", detail: "Annonce : \(seller). Compte : \(holder). Le nom d'un compte de réseau social peut différer, mais il faut une explication.",
                                action: "Le nom du compte doit être celui de la carte grise, ou celui de l'entreprise vérifiée."))
         }
-        for hit in p.asks {
+        // Un acompte déjà écrit dans l'annonce a déjà son alerte.
+        for hit in p.asks where hit.ask != .deposit || ad.deposits.isEmpty {
             let (level, title, detail, action) = words(hit.ask)
             out.append(Finding(id: "paie-" + hit.ask.rawValue, level: level, title: title, detail: detail, action: action, quotes: [hit.quote]))
         }
@@ -286,6 +287,7 @@ enum Rules {
         case .crypto: return (.alert, "Paiement en cryptomonnaie", "Un envoi ne s'annule pas, et aucune banque ne peut le rappeler.", "Refusez ce moyen de paiement.")
         case .friends: return (.caution, "Paiement « entre proches »", "Ce type d'envoi est fait pour la famille et les amis : l'achat n'est pas protégé.", "Refusez, et payez au moment de prendre la voiture.")
         case .newAccount: return (.alert, "On vous annonce un autre compte", "Un changement de compte en cours de route est un piège courant.", "Ne payez pas avant d'avoir appelé le vendeur à un numéro trouvé par vous-même.")
+        case .deposit: return (.alert, "Un acompte est demandé par message", "Dans les fausses ventes, c'est souvent l'acompte qui est perdu.", "Ne versez rien avant d'avoir vu et essayé la voiture, et vérifié ses papiers.")
         case .fees: return (.caution, "Des frais sont demandés", "Dans les fausses ventes, des frais de livraison ou de dossier arrivent avant la voiture.", "Ne payez aucun frais avant d'avoir vu la voiture et ses papiers.")
         case .link: return (.caution, "On vous envoie un lien pour payer", "Un faux lien de paiement copie une vraie page pour prendre vos codes.", "N'ouvrez pas ce lien. Passez par l'appli ou le site que vous connaissez.")
         }

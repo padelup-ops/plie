@@ -68,7 +68,7 @@ same(rib.holder.map(Reader.fold), "m. paul modele", "RIB : titulaire")
 same(rib.asks.count, 0, "RIB : rien d'inhabituel")
 let chat = PaymentReader.read(try lines("message"))
 same(chat.accounts, [Account(start: "LT12", end: "1000")], "message : compte")
-same(Set(chat.asks.map(\.ask)), [.newAccount, .fees], "message : demandes")
+same(Set(chat.asks.map(\.ask)), [.newAccount, .deposit, .fees], "message : demandes")
 
 print(failures == 0 ? "OK : lecture des 6 images" : "ÉCHEC : \(failures) erreurs de lecture")
 exit(failures == 0 ? 0 : 1)

@@ -13,7 +13,7 @@ struct Account: Codable, Hashable {
 
 /// Une façon de payer difficile à récupérer, ou une demande qui doit alerter.
 enum MoneyAsk: String, Codable, CaseIterable {
-    case coupon, cash, crypto, friends, newAccount, fees, link
+    case coupon, cash, crypto, newAccount, deposit, friends, fees, link
 }
 
 struct MoneyHit: Codable, Equatable {
@@ -66,9 +66,15 @@ enum PaymentReader {
                 let here = tail(shown[i], m[1])
                 if name(here) { out.holder = here } else if m[1].isEmpty, i + 1 < shown.count, name(shown[i + 1]) { out.holder = shown[i + 1] }
             }
-            for (ask, pattern) in patterns where !out.asks.contains(where: { $0.ask == ask }) && Reader.has(pattern, folded[i]) {
-                out.asks.append(MoneyHit(ask: ask, quote: shown[i]))
-            }
+        }
+        // Dans une conversation, une phrase passe souvent à la ligne : les demandes se cherchent dans le texte entier.
+        let whole = folded.joined(separator: " ") as NSString
+        var starts: [Int] = [], at = 0
+        for f in folded { starts.append(at); at += (f as NSString).length + 1 }
+        for (ask, pattern) in patterns {
+            guard let hit = (try? NSRegularExpression(pattern: pattern))?.firstMatch(in: whole as String, range: NSRange(location: 0, length: whole.length))?.range else { continue }
+            let lines = shown.indices.filter { starts[$0] < hit.location + hit.length && starts[$0] + (folded[$0] as NSString).length > hit.location }
+            out.asks.append(MoneyHit(ask: ask, quote: lines.map { shown[$0] }.joined(separator: " ")))
         }
         if !out.accounts.isEmpty { out.broken = false }
         return out
@@ -132,8 +138,10 @@ enum PaymentReader {
         (.coupon, "(?<![a-z])(?:pcs|transcash|neosurf|toneo|paysafe ?card)(?![a-z])|(?:coupon|ticket)s? (?:de )?(?:recharge|prepaye|premium)|code de recharge"),
         (.cash, "western ?union|money ?gram|(?<![a-z])ria money|mandat (?:cash|postal|compte)"),
         (.crypto, "(?<![a-z])(?:bitcoins?|btc|usdt|ethereum|crypto(?:monnaies?|s)?)(?![a-z])"),
-        (.friends, "paypal[^\\n]{0,30}(?:proches?|amis?|famille)|entre proches"),
         (.newAccount, "(?:nouveau|autre|changement (?:de|du)|changer (?:de|le)) (?:rib|iban|compte)|(?:rib|iban|compte) (?:de|du|au nom de) (?:ma |mon |mes )?(?:femme|mari|frere|soeur|mere|pere|cousine?|amie?|comptable|associee?|collegue|patron)|(?:rib|iban)[^\\n]{0,20}(?:bloque|ne (?:marche|fonctionne))"),
+        // « Je ne verse pas d'acompte » : c'est l'acheteur qui parle, souvent avec le message de Tacot.
+        (.deposit, "(?<!pas d')(?<!plus d')(?<!aucun )(?<!sans )(?<!ni )(?:acompte|arrhes)|(?:verse[zr]?|envoye[zr]?|vire[zr]?|bloque[zr]?)[^\\n]{0,40}pour (?:la |le |vous la |te la )?(?:garder|bloquer|reserver)"),
+        (.friends, "paypal[^\\n]{0,30}(?:proches?|amis?|famille)|entre proches"),
         (.fees, "frais (?:de |d')?(?:livraison|transport|dossier|douane|reservation|transitaire|assurance)|transporteur[^\\n]{0,40}(?:payer|regler|virement)"),
         (.link, "(?:clique[zr]?|appuye[zr]?) (?:sur )?(?:le|ce|ici|mon) ?lien|lien (?:de paiement|securise|pour (?:payer|recevoir))"),
     ]

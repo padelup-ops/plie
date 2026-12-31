@@ -254,10 +254,19 @@ same(PaymentReader.sameName("M. JEAN MARTIN", "Martin Automobiles"), true, "un n
 same(PaymentReader.sameName("KOFFI PAUL", "AUTO EXEMPLE 75"), false, "deux noms différents")
 same(PaymentReader.sameName("KOFFI PAUL", "Garage Auto"), nil, "un nom de vendeur trop vague ne se compare pas")
 for (line, ask) in [("Vous pouvez payer par PCS ou Transcash", MoneyAsk.coupon), ("envoyez par Western Union", .cash), ("je prends le bitcoin", .crypto), ("PayPal entre proches svp", .friends),
-                    ("Voici le RIB de ma femme", .newAccount), ("mon compte est bloqué, prenez cet autre RIB", .newAccount), ("il faut payer les frais de livraison", .fees), ("cliquez sur ce lien pour recevoir", .link)] {
+                    ("Voici le RIB de ma femme", .newAccount), ("mon compte est bloqué, prenez cet autre RIB", .newAccount), ("il faut payer les frais de livraison", .fees), ("cliquez sur ce lien pour recevoir", .link), ("il me faut un acompte pour la garder", .deposit), ("Envoyez 300 € pour la bloquer", .deposit)] {
     check(PaymentReader.read([line]).asks.contains { $0.ask == ask }, "message « \(line) »")
 }
 check(PaymentReader.read(["Bonjour, la voiture est disponible demain à 14 h", "Je vous attends avec la carte grise et les deux clés"]).isEmpty, "un message normal ne déclenche rien")
+let talk = PaymentReader.read(["Oui mais il me faut un acompte pour", "la garder. Mon compte est bloqué,", "prenez cet autre RIB", "Il faut aussi régler les frais de", "livraison"])
+same(talk.asks.map(\.ask), [.newAccount, .deposit, .fees], "des phrases coupées par la mise en page")
+same(talk.asks.last?.quote, "Il faut aussi régler les frais de livraison", "la phrase entière est citée")
+let mine = Proofs.message(read("Renault Captur 2018", "Acompte 600 €", "5 200 €"), []).components(separatedBy: "\n")
+check(PaymentReader.read(mine).asks.isEmpty, "le message de l'acheteur n'est pas pris pour une demande")
+check(PaymentReader.read(["Je ne verse pas", "d'acompte avant d'avoir vu la voiture"]).asks.isEmpty, "même coupé en deux")
+var pressed = read("Renault Captur 2018", "5 200 €")
+pressed.payment = talk
+check(report(pressed).finding("paie-deposit")?.level == .alert && report(pressed).verdict == .stop, "acompte et autre compte par message : ne rien payer")
 var paying = read("AUTO EXEMPLE 75 · Il y a 2 j", "Renault Captur 2018", "5 200 €", "82 000 km")
 paying.payment = rib
 check(report(paying).finding("paie-nom") != nil && report(paying).finding("paie-ok") == nil, "le compte n'est pas au nom du vendeur")

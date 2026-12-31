@@ -21,20 +21,29 @@ enum DossierPDF {
             }
             turn()
             for (i, block) in blocks.enumerated() {
-                let (font, color, before) = look(block.kind)
-                let style = NSMutableParagraphStyle()
-                style.lineSpacing = 2
-                let text = NSAttributedString(string: block.text, attributes: [.font: font, .foregroundColor: color, .paragraphStyle: style])
-                func height(_ t: NSAttributedString) -> CGFloat { ceil(t.boundingRect(with: CGSize(width: width, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil).height) }
-                let tall = height(text)
-                // Un titre ne reste pas seul en bas d'une page.
-                let company: CGFloat = [.heading, .strong].contains(block.kind) && i + 1 < blocks.count ? 48 : 0
-                if y > margin { y += before }
-                if y + tall + company > bottom, y > margin { turn() }
+                let text = styled(block), tall = height(text, width)
+                // Un titre reste avec ce qu'il annonce : la place se compte jusqu'au premier texte qui suit.
+                var needed = tall, next = i
+                while [.heading, .strong].contains(blocks[next].kind), next + 1 < blocks.count {
+                    next += 1
+                    needed += look(blocks[next].kind).2 + height(styled(blocks[next]), width)
+                }
+                if y > margin { y += look(block.kind).2 }
+                if y + needed > bottom, y > margin { turn() }
                 text.draw(with: CGRect(x: margin, y: y, width: width, height: tall), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
                 y += tall
             }
         }
+    }
+
+    private static func styled(_ block: Dossier.Block) -> NSAttributedString {
+        let (font, color, _) = look(block.kind), style = NSMutableParagraphStyle()
+        style.lineSpacing = 2
+        return NSAttributedString(string: block.text, attributes: [.font: font, .foregroundColor: color, .paragraphStyle: style])
+    }
+
+    private static func height(_ text: NSAttributedString, _ width: CGFloat) -> CGFloat {
+        ceil(text.boundingRect(with: CGSize(width: width, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil).height)
     }
 
     private static func look(_ kind: Dossier.Kind) -> (UIFont, UIColor, CGFloat) {

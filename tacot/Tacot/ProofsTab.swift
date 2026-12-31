@@ -7,13 +7,15 @@ struct ProofsTab: View {
     let sell: () -> Void
     @Environment(Garage.self) private var garage
     @State private var copied = false
+    @State private var whole = false
 
     var body: some View {
         let ad = report.listing, message = Proofs.message(ad, report.proofs)
         VStack(alignment: .leading, spacing: 12) {
             Card {
                 Text("Le message à envoyer").font(.headline).foregroundStyle(Theme.ink)
-                Text(message).font(.subheadline).foregroundStyle(Theme.ink).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                Text(message).font(.subheadline).foregroundStyle(Theme.ink).lineLimit(whole ? nil : 7).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                Button(whole ? "Réduire" : "Lire tout le message") { withAnimation { whole.toggle() } }.font(.subheadline.weight(.semibold)).frame(minHeight: 32)
                 HStack(spacing: 10) {
                     Button { UIPasteboard.general.string = message; copied = true } label: { Label(copied ? "Copié" : "Copier", systemImage: copied ? "checkmark" : "doc.on.doc") }.buttonStyle(SoftButton())
                     ShareLink(item: message) { Label("Envoyer", systemImage: "paperplane") }.buttonStyle(SoftButton())

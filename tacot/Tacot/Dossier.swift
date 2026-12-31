@@ -19,7 +19,7 @@ enum Dossier {
         var out = [Block(kind: .title, text: ad.carName + (ad.year.map { " · \($0)" } ?? ""))]
         out.append(Block(kind: .verdict, text: r.verdict.title))
         out.append(Block(kind: .body, text: r.summary + ". " + r.verdict.advice))
-        let facts: [(String, String?)] = [("Prix", ad.price.map(Say.euros)), ("Kilométrage", ad.km.map(Say.km)), ("Carburant", ad.fuel?.name), ("Boîte", ad.gearbox?.name), ("Version", ad.trim)]
+        let facts: [(String, String?)] = [("Prix", ad.price.map(Say.euros)), ("Kilométrage", ad.km.map(Say.km)), ("Carburant", ad.fuel?.name ?? (ad.fuels.isEmpty ? nil : "contradictoire")), ("Boîte", ad.gearbox?.name ?? (ad.gearboxes.isEmpty ? nil : "contradictoire")), ("Version", ad.trim)]
         out.append(Block(kind: .heading, text: "Ce que dit l'annonce"))
         out.append(Block(kind: .body, text: facts.map { "\($0.0) : \($0.1 ?? "non trouvé")" }.joined(separator: "\n")))
         for (title, levels) in [("Les alertes", [Level.alert]), ("À vérifier", [.caution]), ("À savoir", [.info, .good])] {
