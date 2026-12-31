@@ -18,6 +18,10 @@ on:
         description: "1 = pour chaque écran, relever aussi ce que fait l'app, son journal, et une deuxième capture 5 secondes plus tard"
         required: false
         default: ""
+      pose:
+        description: "Pose du simulateur avant les captures : open (déplié) ou close (plié) ; vide = telle quelle. Les deux écrans du Duo sont alors capturés."
+        required: false
+        default: ""
 
 jobs:
   shots:
@@ -80,12 +84,30 @@ jobs:
           xcrun simctl privacy "$UDID" grant camera "$BID" || true
 
       - name: Capturer chaque écran
+        env:
+          POSE: ${{ inputs.pose }}
         run: |
           xcrun simctl launch "$UDID" "$BID" -selfCheck YES > /dev/null 2>&1 || true
           sleep 8
           DATA=$(xcrun simctl get_app_container "$UDID" "$BID" data 2>/dev/null || true)
           cp "$DATA/Documents/selfcheck.txt" shots/autocontrole.txt 2>/dev/null || echo "autocontrôle introuvable" > shots/autocontrole.txt
           cat shots/autocontrole.txt
+          if [ -n "$POSE" ]; then
+            # Plier ou déplier le simulateur (outil libre duo-hinge, récupéré au moment du job, jamais copié dans le dépôt)
+            [ -d "$RUNNER_TEMP/hinge" ] || git clone -q --depth 1 https://github.com/BugenZhao/duo-hinge-skill "$RUNNER_TEMP/hinge" || true
+            DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" "$POSE" 2>&1 | tail -3 >> shots/simulateur.txt || true
+            sleep 3
+            DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" status 2>&1 | tail -5 >> shots/simulateur.txt || true
+          fi
+          # Une capture de l'écran habituel ; avec une pose, les deux écrans du Duo en plus.
+          snap() {
+            xcrun simctl io "$UDID" screenshot --display=1 --mask=black "shots/$1-ecran1$2.png" 2>>shots/erreurs-captures.txt || true
+            if [ -n "$POSE" ]; then
+              for D in primary primary-1; do
+                xcrun simctl io "$UDID" screenshot --display=$D --mask=black "shots/$1-$D$2.png" 2>>shots/erreurs-captures.txt || true
+              done
+            fi
+          }
           TURNED=""
           for FULL in ${{ github.event.inputs.routes }}; do
             # « écran@landscapeLeft » : le simulateur est couché pour cet écran (debout sinon).
@@ -108,13 +130,14 @@ jobs:
             xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
             xcrun simctl launch "$UDID" "$BID" -screenshotRoute "$R" -appearance "${{ inputs.appearance }}" $EXTRA > "shots/lancement-$N.txt" 2>&1 || true
             if [ "${ITEM#*+}" = "demo" ]; then sleep 14; else sleep 6; fi
-            xcrun simctl io "$UDID" screenshot --display=1 --mask=black "shots/$N-ecran1.png" 2>>shots/erreurs-captures.txt || true
+            snap "$N" ""
             if [ "${{ inputs.diag }}" = "1" ]; then
               # Un écran resté vide : que fait l'app, que dit-elle, et est-ce mieux un peu plus tard ?
               PID=$(pgrep -f "Plie.app/Plie" | head -1 || true)
               if [ -n "$PID" ]; then sample "$PID" 1 -file "shots/sample-$N.txt" > /dev/null 2>&1 || true; fi
               sleep 4
-              xcrun simctl io "$UDID" screenshot --display=1 --mask=black "shots/$N-ecran1-suite.png" 2>>shots/erreurs-captures.txt || true
+              snap "$N" "-suite"
+              (xcrun devicectl device info displays --device "$UDID" 2>/dev/null | grep -i "orientation" | sed "s/^/$N : /" >> shots/simulateur.txt) || true
               (xcrun simctl spawn "$UDID" log show --last 40s --style compact --predicate 'process == "Plie"' 2>/dev/null | grep -v "Hang Risk" | tail -c 60000 > "shots/journal-$N.txt") || true
             fi
             if xcrun simctl spawn "$UDID" launchctl list | grep -q "$BID"; then
