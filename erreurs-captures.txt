@@ -1,0 +1,88 @@
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ferme-fr-01-ferme.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ouvert-fr-01-accueil.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ouvert-fr-02-pousse.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ouvert-fr-03-peine.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ouvert-fr-04-chute.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ouvert-fr-05-pres.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ouvert-fr-06-sonne.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ouvert-fr-07-attend.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ouvert-fr-08-sommet.png
+/Users/runner/work/_temp/744d4f32-428b-4dd5-9636-9da281f35f96.sh: line 8: 12577 Alarm clock: 14         perl -e 'alarm shift; exec @ARGV' "$@"
+/Users/runner/work/_temp/744d4f32-428b-4dd5-9636-9da281f35f96.sh: line 8: 12639 Alarm clock: 14         perl -e 'alarm shift; exec @ARGV' "$@"
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ouvert-fr-10-pause.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ouvert-fr-11-aide.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ouvert-en-12-accueil.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ouvert-en-13-chute.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ouvert-en-14-pres.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ouvert-en-15-attend.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-ouvert-en-16-fin.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/direct-01-150-a.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/direct-01-150-b.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/direct-02-180-a.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/direct-02-180-b.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/direct-03-180-a.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/direct-03-180-b.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/direct-04-165-a.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/direct-04-165-b.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/direct-05-120-a.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/direct-05-120-b.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/direct-06-180-a.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/direct-06-180-b.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 127E84F8-0E85-4384-A191-0CB7E91DCF8C (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-01-accueil.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 127E84F8-0E85-4384-A191-0CB7E91DCF8C (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-02-pousse.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 127E84F8-0E85-4384-A191-0CB7E91DCF8C (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-03-chute.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 127E84F8-0E85-4384-A191-0CB7E91DCF8C (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-04-pres.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 127E84F8-0E85-4384-A191-0CB7E91DCF8C (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-05-fin.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 127E84F8-0E85-4384-A191-0CB7E91DCF8C (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-06-aide.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 127E84F8-0E85-4384-A191-0CB7E91DCF8C (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-en-07-accueil.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 127E84F8-0E85-4384-A191-0CB7E91DCF8C (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-en-08-chute.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 127E84F8-0E85-4384-A191-0CB7E91DCF8C (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-en-09-pres.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 127E84F8-0E85-4384-A191-0CB7E91DCF8C (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-en-10-fin.png

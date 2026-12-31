@@ -1,0 +1,11 @@
+accueil : title pushing b=0.68 pli=0.0° chutes=0 score=0 charnière=non lue=jamais fermé=non 956x440
+accueil : title pushing b=0.68 pli=0.0° chutes=0 score=0 charnière=non lue=jamais fermé=non 956x440
+pousse : playing pushing b=1.23 pli=0.0° chutes=0 score=0 charnière=non lue=jamais fermé=non 956x440
+chute : playing tumbling b=1.36 pli=32.0° chutes=3 score=400 charnière=non lue=jamais fermé=non 956x440
+pres : playing tumbling b=1.49 pli=34.0° chutes=5 score=1100 charnière=non lue=jamais fermé=non 956x440
+fin : over cheering b=1.63 pli=0.0° chutes=6 score=900 charnière=non lue=jamais fermé=non 956x440
+aide : title pushing b=0.68 pli=0.0° chutes=0 score=0 charnière=non lue=jamais fermé=non 956x440
+accueil : title pushing b=0.68 pli=0.0° chutes=0 score=0 charnière=non lue=jamais fermé=non 956x440
+chute : playing tumbling b=1.36 pli=32.0° chutes=3 score=400 charnière=non lue=jamais fermé=non 956x440
+pres : playing tumbling b=1.49 pli=34.0° chutes=5 score=1100 charnière=non lue=jamais fermé=non 956x440
+fin : over cheering b=1.63 pli=0.0° chutes=6 score=900 charnière=non lue=jamais fermé=non 956x440

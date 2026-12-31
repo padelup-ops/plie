@@ -1,0 +1,41 @@
+41.5 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+42.0 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+42.5 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+43.0 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+43.5 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+44.0 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+44.5 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+45.0 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+45.5 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+46.0 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+46.5 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+47.0 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+47.5 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+48.0 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+48.5 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+49.0 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+49.5 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+50.0 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+50.5 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+51.0 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+51.5 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+52.0 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+52.5 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+53.0 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+53.5 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+54.0 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+54.5 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+55.0 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+55.5 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+56.0 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+56.5 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+57.0 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+57.5 s : over cheering b=1.19 pli=0.0° chutes=0 score=0 charnière=oui lue=180.0° fermé=non 951x669
+58.0 s : over cheering b=1.19 pli=12.8° chutes=0 score=0 charnière=oui lue=164.7° fermé=non 951x669
+58.5 s : over cheering b=1.19 pli=12.8° chutes=0 score=0 charnière=oui lue=164.7° fermé=non 951x669
+59.0 s : over cheering b=1.19 pli=12.8° chutes=0 score=0 charnière=oui lue=164.7° fermé=non 951x669
+59.5 s : over cheering b=1.19 pli=12.8° chutes=0 score=0 charnière=oui lue=164.7° fermé=non 951x669
+60.0 s : over cheering b=1.19 pli=12.8° chutes=0 score=0 charnière=oui lue=164.7° fermé=non 951x669
+--- pli demandé : � ---
+--- pli demandé : � ---
+--- pli demandé : � ---
