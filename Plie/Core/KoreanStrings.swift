@@ -2139,6 +2139,18 @@ enum KoreanStrings {
         "Auto suit le mode clair ou sombre de l'iPhone. Les jeux restent toujours dans la nuit.": "자동은 iPhone의 라이트/다크 모드를 따라요. 게임 화면은 항상 어두워요.",
         "Classements": "순위표",
         "Les classements passent par Game Center. Connecte-toi dans Réglages de l'iPhone, puis Game Center, et reviens ici.": "순위표는 Game Center를 사용해요. iPhone 설정에서 Game Center에 로그인한 뒤 다시 와 주세요.",
+        "Sisyphe se joue à l'horizontale : il pousse son rocher d'un bout à l'autre de l'écran, par-dessus la charnière.": "시시포스는 가로로 플레이해요. 힌지를 넘어 화면 끝에서 끝까지 바위를 밀어요.",
+        "Plie le téléphone : tu es la colline": "폰을 접어 봐요: 당신이 언덕이에요",
+        "Glisse le doigt vers le haut : tu es la colline": "손가락을 위로 밀어요: 당신이 언덕이에요",
+        "Sisyphe pousse son rocher sur la colline": "시시포스가 언덕 위로 바위를 밀고 있어요",
+        "SISYPHE": "시시포스",
+        "Tu es la colline": "당신이 언덕이에요",
+        "Tiens le téléphone à l'horizontale. Le bonhomme pousse son rocher d'un bord à l'autre, tout seul.": "폰을 가로로 들어요. 작은 사람이 혼자서 바위를 끝에서 끝까지 밀어요.",
+        "Tu es la colline : relève la moitié droite du Duo. Si la pente est assez forte, le rocher repart en arrière et le renverse.": "당신이 언덕이에요: Duo의 오른쪽 절반을 들어 올려요. 경사가 충분히 가파르면 바위가 뒤로 굴러 그를 넘어뜨려요.",
+        "Tu es la colline : glisse le doigt vers le haut pour relever la moitié droite. Si la pente est assez forte, le rocher repart en arrière et le renverse.": "당신이 언덕이에요: 손가락을 위로 밀어 오른쪽 절반을 들어 올려요. 경사가 충분히 가파르면 바위가 뒤로 굴러 그를 넘어뜨려요.",
+        "Remets à plat : il se relève et recommence, un peu plus fort et plus rapide à chaque chute.": "다시 평평하게 펴면 그는 일어나 다시 시작해요. 넘어질 때마다 조금 더 세지고 빨라져요.",
+        "S'il arrive au bout, il a gagné, et tout repart du début.": "끝까지 도착하면 그의 승리, 그리고 처음부터 다시 시작해요.",
+        "Un jouet sans fin": "끝없는 장난감",
     ]
 
     /// Mots des jeux (clé = mot anglais).

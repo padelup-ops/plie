@@ -75,6 +75,8 @@ struct RootView: View {
                 GolfView()
             case .comete:
                 CometeView()
+            case .sisyphe:
+                SisypheView()
             case .airHockey:
                 AirHockeyView()
             case .filet:
@@ -243,6 +245,8 @@ struct RootView: View {
             return [Theme.golf, Color(hex: 0x16301E), Color(hex: 0xFF4F4F)]
         case .comete:
             return [Theme.comete, Color(hex: 0x07061A), Color(hex: 0xFF5AD8)]
+        case .sisyphe:
+            return [Theme.sisyphe, SisypheArt.page, SisypheArt.gold]
         case .cascade:
             return [Theme.cascade, Color(hex: 0x7A3DFF), Color(hex: 0x0F4A52)]
         case .ferme:
@@ -314,7 +318,7 @@ struct RootView: View {
     /// Écrans qui couvrent tout : le fond animé ne servirait à rien.
     private var fullScreen: Bool {
         switch app.route {
-        case .airHockey, .billard, .filet, .piano, .luciole, .ecole, .soleil, .chess, .draughts, .boite, .croco, .pliou, .bombe, .coupDoeil, .dessine, .briques, .bonneteau, .morpion, .puissance, .duels, .mots, .chifoumi, .doigts, .sourire, .tape, .cascade, .bataille, .carres, .mines, .peche, .golf, .comete: return true
+        case .airHockey, .billard, .filet, .piano, .luciole, .ecole, .soleil, .chess, .draughts, .boite, .croco, .pliou, .bombe, .coupDoeil, .dessine, .briques, .bonneteau, .morpion, .puissance, .duels, .mots, .chifoumi, .doigts, .sourire, .tape, .cascade, .bataille, .carres, .mines, .peche, .golf, .comete, .sisyphe: return true
         default: return false
         }
     }

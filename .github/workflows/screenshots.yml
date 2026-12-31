@@ -7,13 +7,21 @@ on:
   workflow_dispatch:
     inputs:
       routes:
-        description: "Écrans à capturer (séparés par des espaces ; « + » ajoute un argument de lancement)"
+        description: "Écrans à capturer (séparés par des espaces ; « + » ajoute un argument de lancement ; « @landscapeLeft » couche le simulateur pour cet écran)"
         required: false
         default: "hub rayonLevels rayon:1 rayon:16 rayon:40 rayon:55 boite chut soleil pass"
       appearance:
         description: "Apparence du papier : 0 auto, 1 clair, 2 sombre"
         required: false
         default: "1"
+      diag:
+        description: "1 = pour chaque écran, relever aussi ce que fait l'app, son journal, une deuxième capture 5 secondes plus tard, et un film de 10 secondes"
+        required: false
+        default: ""
+      pose:
+        description: "Pose du simulateur avant les captures : open (déplié) ou close (plié) ; vide = telle quelle. Les deux écrans du Duo sont alors capturés."
+        required: false
+        default: ""
 
 jobs:
   shots:
@@ -76,13 +84,41 @@ jobs:
           xcrun simctl privacy "$UDID" grant camera "$BID" || true
 
       - name: Capturer chaque écran
+        env:
+          POSE: ${{ inputs.pose }}
         run: |
           xcrun simctl launch "$UDID" "$BID" -selfCheck YES > /dev/null 2>&1 || true
           sleep 8
           DATA=$(xcrun simctl get_app_container "$UDID" "$BID" data 2>/dev/null || true)
           cp "$DATA/Documents/selfcheck.txt" shots/autocontrole.txt 2>/dev/null || echo "autocontrôle introuvable" > shots/autocontrole.txt
           cat shots/autocontrole.txt
-          for ITEM in ${{ github.event.inputs.routes }}; do
+          if [ -n "$POSE" ]; then
+            # Plier ou déplier le simulateur (outil libre duo-hinge, récupéré au moment du job, jamais copié dans le dépôt)
+            [ -d "$RUNNER_TEMP/hinge" ] || git clone -q --depth 1 https://github.com/BugenZhao/duo-hinge-skill "$RUNNER_TEMP/hinge" || true
+            DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" "$POSE" 2>&1 | tail -3 >> shots/simulateur.txt || true
+            sleep 3
+            DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" status 2>&1 | tail -5 >> shots/simulateur.txt || true
+          fi
+          # Une capture de l'écran habituel ; avec une pose, les deux écrans du Duo en plus.
+          snap() {
+            xcrun simctl io "$UDID" screenshot --display=1 --mask=black "shots/$1-ecran1$2.png" 2>>shots/erreurs-captures.txt || true
+            if [ -n "$POSE" ]; then
+              for D in primary primary-1; do
+                xcrun simctl io "$UDID" screenshot --display=$D --mask=black "shots/$1-$D$2.png" 2>>shots/erreurs-captures.txt || true
+              done
+            fi
+          }
+          TURNED=""
+          for FULL in ${{ github.event.inputs.routes }}; do
+            # « écran@landscapeLeft » : le simulateur est couché pour cet écran (debout sinon).
+            ITEM=${FULL%%@*}
+            O=""
+            if [ "$FULL" != "$ITEM" ]; then O=${FULL#*@}; fi
+            if [ "$O" != "$TURNED" ]; then
+              xcrun devicectl device orientation set --device "$UDID" "${O:-portrait}" 2>&1 | tail -2 >> shots/simulateur.txt || true
+              sleep 4
+              TURNED=$O
+            fi
             R=${ITEM%%+*}
             EXTRA=""
             if [ "$ITEM" != "$R" ]; then
@@ -90,17 +126,42 @@ jobs:
               # « +demo » lance la partie automatique du jeu (mode démo), sinon -boardDemo
               if [ "$A" = "demo" ]; then EXTRA="-demo $R"; else EXTRA="-boardDemo $A"; fi
             fi
-            N=$(echo "$ITEM" | tr ':+' '--')
+            N=$(echo "$FULL" | tr ':+@' '---')
             xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
             xcrun simctl launch "$UDID" "$BID" -screenshotRoute "$R" -appearance "${{ inputs.appearance }}" $EXTRA > "shots/lancement-$N.txt" 2>&1 || true
             if [ "${ITEM#*+}" = "demo" ]; then sleep 14; else sleep 6; fi
-            xcrun simctl io "$UDID" screenshot --display=1 --mask=black "shots/$N-ecran1.png" 2>>shots/erreurs-captures.txt || true
+            snap "$N" ""
+            if [ "${{ inputs.diag }}" = "1" ]; then
+              # Un écran resté vide : que fait l'app, que dit-elle, et est-ce mieux un peu plus tard ?
+              PID=$(pgrep -f "Plie.app/Plie" | head -1 || true)
+              if [ -n "$PID" ]; then sample "$PID" 1 -file "shots/sample-$N.txt" > /dev/null 2>&1 || true; fi
+              sleep 4
+              snap "$N" "-suite"
+              # Un film court de l'écran (l'écran intérieur si le simulateur est déplié), réduit pour passer dans un push.
+              VD=1
+              if [ "$POSE" = "open" ]; then VD=primary-1; fi
+              xcrun simctl io "$UDID" recordVideo --codec=h264 --display=$VD --mask=black --force "shots/$N.mov" 2> "shots/film-$N.log" &
+              REC=$!
+              for i in $(seq 1 50); do grep -q "Recording started" "shots/film-$N.log" && break; sleep 0.2; done
+              sleep 10
+              kill -INT $REC 2>/dev/null || true
+              wait $REC 2>/dev/null || true
+              avconvert --source "shots/$N.mov" --preset Preset1280x720 --output "shots/$N.mp4" --replace > /dev/null 2>&1 || true
+              ls -la "shots/$N.mov" "shots/$N.mp4" >> "shots/film-$N.log" 2>&1 || true
+              if [ -s "shots/$N.mp4" ]; then rm -f "shots/$N.mov"; fi
+              (xcrun devicectl device info displays --device "$UDID" 2>/dev/null | grep -i "orientation" | sed "s/^/$N : /" >> shots/simulateur.txt) || true
+              (xcrun simctl spawn "$UDID" log show --last 40s --style compact --predicate 'process == "Plie"' 2>/dev/null | grep -v "Hang Risk" | tail -c 60000 > "shots/journal-$N.txt") || true
+            fi
             if xcrun simctl spawn "$UDID" launchctl list | grep -q "$BID"; then
-              echo "$R : l'app tourne" >> shots/etat.txt
+              echo "$N : l'app tourne" >> shots/etat.txt
             else
-              echo "$R : l'app N'EST PLUS LANCÉE (plantage ?)" >> shots/etat.txt
+              echo "$N : l'app N'EST PLUS LANCÉE (plantage ?)" >> shots/etat.txt
             fi
           done
+          if [ -n "$TURNED" ]; then
+            xcrun devicectl device orientation set --device "$UDID" portrait 2>&1 | tail -2 >> shots/simulateur.txt || true
+            sleep 4
+          fi
           # Pli figé à mi-course, pour vérifier l'animation
           for P in "0.3 NO" "0.75 NO" "0.6 YES"; do
             set -- $P
@@ -129,6 +190,8 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           echo "captures ${{ github.run_number }} - commit ${{ github.sha }} - $(date -u)" > captures.txt
+          # Un fichier trop lourd fait échouer tout le push.
+          find . -type f -size +40M -not -path "./.git/*" -delete
           git add -A
           git commit -qm "Captures ${{ github.run_number }}"
           git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-shots

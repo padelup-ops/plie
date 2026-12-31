@@ -2139,6 +2139,18 @@ enum GermanStrings {
         "Auto suit le mode clair ou sombre de l'iPhone. Les jeux restent toujours dans la nuit.": "Auto folgt dem hellen oder dunklen Modus des iPhone. Die Spiele bleiben immer dunkel.",
         "Classements": "Bestenlisten",
         "Les classements passent par Game Center. Connecte-toi dans Réglages de l'iPhone, puis Game Center, et reviens ici.": "Die Bestenlisten laufen über Game Center. Melde dich in den iPhone-Einstellungen unter Game Center an und komm zurück.",
+        "Sisyphe se joue à l'horizontale : il pousse son rocher d'un bout à l'autre de l'écran, par-dessus la charnière.": "Sisyphos spielt man quer: Er schiebt seinen Felsen von einem Ende des Bildschirms zum anderen, über das Scharnier.",
+        "Plie le téléphone : tu es la colline": "Klapp das Telefon: Du bist der Berg",
+        "Glisse le doigt vers le haut : tu es la colline": "Wisch nach oben: Du bist der Berg",
+        "Sisyphe pousse son rocher sur la colline": "Sisyphos schiebt seinen Felsen den Berg hinauf",
+        "SISYPHE": "SISYPHOS",
+        "Tu es la colline": "Du bist der Berg",
+        "Tiens le téléphone à l'horizontale. Le bonhomme pousse son rocher d'un bord à l'autre, tout seul.": "Halt das Telefon quer. Das Männchen schiebt seinen Felsen ganz allein von einem Rand zum anderen.",
+        "Tu es la colline : relève la moitié droite du Duo. Si la pente est assez forte, le rocher repart en arrière et le renverse.": "Du bist der Berg: Heb die rechte Hälfte des Duo an. Ist der Hang steil genug, rollt der Felsen zurück und wirft ihn um.",
+        "Tu es la colline : glisse le doigt vers le haut pour relever la moitié droite. Si la pente est assez forte, le rocher repart en arrière et le renverse.": "Du bist der Berg: Wisch nach oben, um die rechte Hälfte anzuheben. Ist der Hang steil genug, rollt der Felsen zurück und wirft ihn um.",
+        "Remets à plat : il se relève et recommence, un peu plus fort et plus rapide à chaque chute.": "Leg es wieder flach: Er steht auf und fängt von vorn an, nach jedem Sturz etwas stärker und schneller.",
+        "S'il arrive au bout, il a gagné, et tout repart du début.": "Kommt er am Ende an, hat er gewonnen, und alles beginnt von vorn.",
+        "Un jouet sans fin": "Ein Spielzeug ohne Ende",
     ]
 
     /// Mots des jeux (clé = mot anglais).
