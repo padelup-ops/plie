@@ -1,4 +1,6 @@
 .build/
-# Fabriqués par film/build.sh ; seul le film fini est gardé.
+# Fabriqués par film/build.sh ; seuls les films finis sont gardés.
 film/out/*
 !film/out/savegif-film.mp4
+!film/out/savegif-film-en.mp4
+film/en.html

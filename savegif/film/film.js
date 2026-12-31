@@ -17,11 +17,12 @@ export const CUTS = [];
 const C = { lime: '#9fe870', forest: '#163300', mist: '#f2f2f2', white: '#ffffff', gif: '#1b4001', dot: '#b2f67f', grey: '#737373', key: '#a3a3a3' };
 const FACE = '"Inter Display", Inter, sans-serif';
 const UI = 'Inter, sans-serif';
-const LANG = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'fr';
+// La langue : « ?lang=en » dans le lecteur, ou l'attribut lang de la page (en.html, que build.sh fabrique pour le rendu).
+const LANG = (new URLSearchParams(location.search).get('lang') || document.documentElement.lang) === 'en' ? 'en' : 'fr';
 const COPY = {
   fr: { hook: ['Tu as vu passer un', '.'], lines: ['Colle le lien.', 'Garde-le.', 'À la bonne taille.', 'Coupe.', 'Accélère.', 'Dans ton clavier.'],
         sign: 'Ne le laisse plus passer.', sizes: ['Sans limite', 'Discord · 10 MB', 'X · 15 MB'], chips: [[36, 332], [351, 735], [754, 1016]] },
-  en: { hook: ['You saw a', 'go by.'], lines: ['Paste the link.', 'Keep it.', 'At the right size.', 'Trim.', 'Speed up.', 'In your keyboard.'],
+  en: { hook: ['You saw a', 'go by.'], lines: ['Paste the link.', 'Keep it.', 'The right size.', 'Trim it.', 'Speed it up.', 'Right in your keyboard.'],
         sign: 'Don’t let it go by again.', sizes: ['No limit', 'Discord · 10 MB', 'X · 15 MB'], chips: [[36, 268], [287, 671], [690, 952]] }
 }[LANG];
 

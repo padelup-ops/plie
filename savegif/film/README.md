@@ -1,6 +1,7 @@
 # SaveGIF : le film de lancement
 
-24,5 secondes, 1920 × 1080, 60 images par seconde, avec musique et sons. Le film fini : `out/savegif-film.mp4`.
+24,5 secondes, 1920 × 1080, 60 images par seconde, avec musique et sons. Le film fini : `out/savegif-film.mp4`
+(français) et `out/savegif-film-en.mp4` (anglais : mêmes plans, même bande-son, phrases et écrans en anglais).
 
 ## L'idée
 
@@ -11,18 +12,20 @@ dans une conversation depuis le clavier, puis redevient la pastille du nom : « 
 ## Refaire le film
 
 ```sh
-CINETIC=/chemin/vers/cinetic/skills/cinetic-studio/scripts savegif/film/build.sh
+CINETIC=/chemin/vers/cinetic/skills/cinetic-studio/scripts savegif/film/build.sh                 # français
+FILM_LANG=en CINETIC=/chemin/vers/cinetic/skills/cinetic-studio/scripts savegif/film/build.sh    # anglais
 ```
 
 Il faut Python avec NumPy, SciPy, OpenCV et Playwright, FFmpeg, et la police Inter installée sur la machine.
 `index.html` s'ouvre aussi dans un navigateur (servi en local) pour lire le film et le parcourir image par
-image ; `?lang=en` y passe les phrases et les écrans en anglais (seul le film français a été rendu).
+image ; `?lang=en` y passe les phrases et les écrans en anglais. Pour le rendu anglais, `build.sh` fabrique
+`en.html`, la même page avec `lang="en"`.
 
 | Fichier | Rôle |
 | --- | --- |
 | `film.js` | l'image : chaque image est calculée à partir de son numéro (`T` donne tous les instants) |
 | `sound.py` | la bande-son, synthétisée ; ses instants reprennent ceux de `T` |
-| `edit.json`, `cues.json` | le plan de montage et les points de synchronisation, pour le contrôle |
+| `edit.json`, `edit.en.json`, `cues.json` | le plan de montage (par langue) et les points de synchronisation, pour le contrôle |
 | `shots/fr`, `shots/en` | les captures de l'app |
 | `build.sh` | image, son, contrôle, version légère et image d'attente (dans `out/`) |
 

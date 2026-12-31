@@ -1,0 +1,18 @@
+[
+  {"frame": 0, "kind": "copy", "label": "La phrase monte ; la pastille « GIF » du nom s'y pose comme un mot", "line": "You saw a GIF go by.", "role": "accroche", "readable": 36, "read_until": 92, "carry": "la pastille GIF"},
+  {"frame": 90, "kind": "action", "label": "La pastille prend son élan et file hors de la phrase : le GIF est passé", "feature": "Le GIF perdu", "readable": 96},
+  {"frame": 147, "kind": "brand", "label": "Elle revient par la gauche, découvre « Save » dans son sillage et s'amarre", "line": "SaveGIF", "role": "nom", "readable": 180, "read_until": 270, "carry": "la pastille GIF"},
+  {"frame": 255, "kind": "effect", "label": "Le vert clair part de la pastille et retourne les couleurs ; le téléphone monte", "readable": 290},
+  {"frame": 300, "kind": "copy", "label": "La pastille attend près du téléphone ; l'appui sur Coller l'envoie dans le champ", "line": "Paste the link.", "role": "fonction", "readable": 318, "read_until": 418, "carry": "la pastille GIF"},
+  {"frame": 360, "kind": "action", "label": "L'écran du GIF pousse l'accueil : la pastille est devenue le GIF qui joue", "feature": "Le GIF enregistrable", "readable": 382},
+  {"frame": 420, "kind": "copy", "label": "Appui sur Enregistrer dans Photos, le bouton s'éclaire", "line": "Keep it.", "role": "fonction", "readable": 438, "read_until": 538, "carry": "le GIF qui joue"},
+  {"frame": 540, "kind": "copy", "label": "Deux appuis : la taille cible passe sur Discord, puis sur X", "line": "The right size.", "role": "fonction", "readable": 558, "read_until": 694, "carry": "le GIF qui joue"},
+  {"frame": 690, "kind": "action", "label": "Appui sur Éditer : l'éditeur pousse l'écran, avec le même GIF", "feature": "Éditeur", "readable": 702},
+  {"frame": 708, "kind": "copy", "label": "La poignée droite glisse ; l'aperçu suit, puis ne boucle plus que sur la moitié gardée", "line": "Trim it.", "role": "fonction", "readable": 726, "read_until": 838, "carry": "le GIF qui joue"},
+  {"frame": 840, "kind": "copy", "label": "Appui sur 1.5× : la pastille du GIF balance plus vite", "line": "Speed it up.", "role": "fonction", "readable": 858, "read_until": 928, "carry": "le GIF qui joue"},
+  {"frame": 930, "kind": "action", "label": "La conversation monte par-dessus l'app, avec le clavier SaveGIF", "feature": "Clavier GIF", "readable": 941},
+  {"frame": 945, "kind": "copy", "label": "Trois appuis : le GIF dans le clavier, le champ, la flèche ; le GIF part dans la conversation", "line": "Right in your keyboard.", "role": "preuve", "readable": 964, "read_until": 1112, "carry": "le GIF qui joue"},
+  {"frame": 1110, "kind": "effect", "label": "Le GIF sort du téléphone, vient au centre, joue seul, puis se replie en pastille", "readable": 1143},
+  {"frame": 1227, "kind": "brand", "label": "Le vert sombre revient à partir de la pastille et découvre « Save »", "line": "SaveGIF", "role": "nom", "readable": 1262},
+  {"frame": 1320, "kind": "copy", "label": "La signature répond à la première phrase", "line": "Don’t let it go by again.", "role": "signature", "readable": 1340, "read_until": 1470}
+]
