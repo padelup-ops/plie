@@ -32,8 +32,10 @@ final class SisypheGame {
     private(set) var hasHinge = false
     /// Tant qu'il n'est pas tombé une fois, on explique le geste.
     private(set) var needsHint = true
-    /// Le nombre de fois où il est arrivé au bout.
-    private(set) var summits = 0
+    /// Le nombre de montées qui comptent comme une partie jouée : avant d'arriver au bout,
+    /// il a été renversé au moins trois fois, chaque fois par un nouveau geste du joueur.
+    /// (S'il arrive au bout tout seul, téléphone posé à plat, ça ne compte pas.)
+    private(set) var plays = 0
 
     // Lus à chaque image par le dessin.
     @ObservationIgnored private(set) var engine = SisypheEngine(seed: UInt64(Date().timeIntervalSince1970 * 1000))
@@ -47,6 +49,11 @@ final class SisypheGame {
     @ObservationIgnored private var fingerTilt = 0.0
     @ObservationIgnored private var fingerDown = false
     @ObservationIgnored private var simulatedHinge = false
+    /// La colline est dressée (un geste en cours), et ce geste n'a encore renversé personne.
+    @ObservationIgnored private var lifted = false
+    @ObservationIgnored private var freshLift = false
+    /// Les chutes de cette montée dues à un nouveau geste.
+    @ObservationIgnored private var knocks = 0
     @ObservationIgnored private var restartIn = 0.0
     @ObservationIgnored private var dustClock = 0.0
     @ObservationIgnored private var sweatClock = 0.0
@@ -119,6 +126,15 @@ final class SisypheGame {
         #if DEBUG
         if Demo.isScene("sisyphe") && Demo.hingeFrames == nil { target = demoTilt(dt) }
         #endif
+        // Un geste : la colline passe de « à plat » à « dressée ».
+        if target >= 15 {
+            if !lifted {
+                lifted = true
+                freshLift = true
+            }
+        } else if target <= 3 {
+            lifted = false
+        }
         tilt += (target - tilt) * min(1, dt * (hasHinge ? 30 : 18))
         if target == 0 && tilt < 0.3 { tilt = 0 }
         engine.setTilt(tilt)
@@ -150,6 +166,10 @@ final class SisypheGame {
             SoundPlayer.shared.play(.tock, volume: 0.4)
         case .knocked:
             if needsHint { needsHint = false }
+            if freshLift {
+                freshLift = false
+                knocks += 1
+            }
             SoundPlayer.shared.play(.thud, volume: 0.8)
             Haptics.tap()
             burst(at: engine.heroX, count: 6, speed: 0.18)
@@ -159,7 +179,8 @@ final class SisypheGame {
             shake = max(shake, strength)
             burst(at: engine.rockX - engine.radius * 0.6, count: 4 + Int(strength * 8), speed: 0.12 + 0.2 * strength)
         case .summit:
-            summits += 1
+            if knocks >= 3 { plays += 1 }
+            knocks = 0
             restartIn = 2.2
             SoundPlayer.shared.play(.win, volume: 0.7)
             Haptics.success()

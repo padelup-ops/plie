@@ -70,8 +70,8 @@ struct SisypheView: View {
             if landscape { game.tick(dt: dt) }
         }
         .onHingeAngle { game.hinge($0) }
-        .onChange(of: game.summits) { _, _ in
-            // Il est arrivé au bout : une partie de jouée.
+        .onChange(of: game.plays) { _, _ in
+            // Il est arrivé au bout après trois chutes provoquées par le joueur : une partie de jouée.
             app.gamePlayed()
         }
     }
