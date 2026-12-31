@@ -37,7 +37,7 @@ enum Compare {
         if a.alerts < b.alerts { parts.append(a.alerts == 0 ? "aucune alerte" : "moins d'alertes") }
         if a.received > b.received { parts.append("plus de preuves reçues") }
         if a.cautions < b.cautions { parts.append("moins de points à vérifier") }
-        if let x = a.reliability.first?.index, let y = b.reliability.first?.index, x + 5 <= y { parts.append("un modèle qui passe mieux le contrôle technique") }
+        if let x = a.reliability.first?.index, let y = b.reliability.first?.index, x + 5 <= y { parts.append("un modèle avec moins d'échecs au contrôle technique") }
         let why = parts.isEmpty ? "Elle passe légèrement devant." : Say.list(parts).capitalizedFirst + "."
         return why + (a.received < a.proofs.count / 2 ? " Il manque encore la plupart des preuves." : "")
     }

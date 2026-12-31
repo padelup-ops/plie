@@ -297,7 +297,7 @@ struct ReliabilityCard: View {
             Text("Au contrôle technique" + (several ? ", si elle est \(row.fuel.name.lowercased())" : "")).font(.headline).foregroundStyle(Theme.ink)
             Text(row.sentence.capitalizedFirst + ".").font(.subheadline.weight(.semibold)).foregroundStyle(color).fixedSize(horizontal: false, vertical: true)
             Gauge100(index: row.index, color: color)
-            Text("\(row.failPerMille / 10) % ont échoué au premier passage, sur \(Say.number(row.tests)) voitures de \(String(row.from)) à \(String(row.to)).").font(.footnote).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
+            Text("\(row.failPerMille / 10) % d'échecs au premier passage, sur \(Say.number(row.tests)) contrôles britanniques de voitures de \(String(row.from)) à \(String(row.to)).").font(.footnote).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
             if !row.weak.isEmpty {
                 Divider()
                 Text("Ses points faibles").font(.subheadline.weight(.bold)).foregroundStyle(Theme.ink)

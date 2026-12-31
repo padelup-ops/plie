@@ -86,7 +86,7 @@ enum Rules {
 
     static func contradictions(_ ad: Listing) -> [Finding] {
         var out: [Finding] = []
-        let ask = "Demandez au vendeur laquelle est la bonne, et la photo du document qui le prouve."
+        let ask = "Demandez au vendeur ce qui est exact, et la photo du document qui le prouve."
         if ad.fixedFuel == nil, Set(ad.fuels.map(\.value)).count > 1 {
             out.append(Finding(id: "carburant", level: .alert, title: "Deux carburants pour la même voiture",
                                detail: "L'annonce dit à la fois " + Say.list(ad.fuels.map { $0.value.name.lowercased() }) + ". Une voiture n'en a qu'un.",

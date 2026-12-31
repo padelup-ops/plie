@@ -23,6 +23,7 @@ struct SettingsView: View {
                     Button("Effacer toutes mes annonces", role: .destructive) { erasing = true }.disabled(garage.ads.isEmpty)
                 } footer: { Text("Tacot \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") · vos annonces restent sur cet iPhone.") }
             }
+            .scrollContentBackground(.hidden).background(Theme.ground)
             .navigationTitle("Réglages").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("OK") { dismiss() } } }
             .confirmationDialog("Effacer toutes les annonces, les captures et les documents ?", isPresented: $erasing, titleVisibility: .visible) { Button("Tout effacer", role: .destructive) { garage.deleteAll() } }

@@ -72,7 +72,7 @@ struct HomeView: View {
                 RoadSign(verdict: .fine, size: 62)
             }
             .padding(.top, 20)
-            Text("Cette annonce de voiture est-elle fiable ?").font(.sign(.largeTitle)).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
+            Text("Cette annonce de voiture est‑elle fiable ?").font(.sign(.largeTitle)).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
             Text("Faites une capture d'écran de l'annonce, où qu'elle soit : Leboncoin, Facebook, TikTok… Tacot la lit et vous dit ce qui cloche.")
                 .font(.body).foregroundStyle(Theme.soft)
             Card {
@@ -116,7 +116,7 @@ struct HomeView: View {
                 .frame(width: 56, height: 52).foregroundStyle(Theme.blue).background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
                 .accessibilityLabel("Coller le texte d'une annonce")
         }
-        .padding(.horizontal, 16).padding(.vertical, 10).background(.bar)
+        .padding(.horizontal, 16).padding(.vertical, 10).background(Theme.ground.opacity(0.94))
     }
 
     private var paste: some View {

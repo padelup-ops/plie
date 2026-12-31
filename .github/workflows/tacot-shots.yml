@@ -124,7 +124,7 @@ jobs:
             case "$R" in grand:*) xcrun simctl ui "$UDID" content_size accessibility-large ;; *) xcrun simctl ui "$UDID" content_size large ;; esac
             xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
             xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -shot "$SCREEN" > /dev/null 2>&1 || true
-            sleep 5
+            sleep 9
             xcrun simctl io "$UDID" screenshot "shots/$(printf %02d $N)-$(echo "$R" | tr ':' '-').png" > /dev/null 2>> shots/erreurs-captures.txt || true
           done
           cp "$HOME"/Library/Logs/DiagnosticReports/Tacot* shots/ 2>/dev/null || true
