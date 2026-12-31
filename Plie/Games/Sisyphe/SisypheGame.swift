@@ -58,7 +58,8 @@ final class SisypheGame {
 
     #if DEBUG
     init() {
-        simulatedHinge = Demo.hingeFrames != nil
+        // En démo, la charnière est jouée par l'app : on dessine la feuille qui se relève.
+        simulatedHinge = Demo.hingeFrames != nil || Demo.isScene("sisyphe")
     }
     #endif
 
