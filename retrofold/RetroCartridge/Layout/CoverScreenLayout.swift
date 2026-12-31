@@ -15,6 +15,7 @@ import SwiftUI
 public struct CoverScreenLayout: View {
     @Environment(AppState.self) private var appState
     @Environment(StoreManager.self) private var storeManager
+    @Environment(HapticManager.self) private var hapticManager
     /// The cover is the case: its text is the skin's print color.
     @Environment(\.consoleTheme) private var consoleTheme
     @State private var blink: Bool = false
@@ -116,6 +117,10 @@ public struct CoverScreenLayout: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 10) {
+                    // As on the open display: the app's name and what to do, above the cartridges.
+                    ShelfHeading(compact: true)
+                        .padding(.top, 6)
+                        .padding(.bottom, 12)
                     ForEach(shelf) { game in
                         CartridgeRow(game: game) {
                             appState.selectedGameType = game
@@ -170,6 +175,22 @@ public struct CoverScreenLayout: View {
                 // A tap on the cartridge opens it, as PLAY does (a locked one opens the store on its pack).
                 .contentShape(Rectangle())
                 .onTapGesture { open(game) }
+                // Held down: the same choices as on the open display's cartridges.
+                .contextMenu {
+                    if storeManager.isUnlocked(game) {
+                        Button("Design Label", systemImage: "pencil.and.scribble") {
+                            hapticManager.playHaptic(.buttonPress)
+                            appState.designLabel(for: game)
+                        }
+                    }
+                    Button("Hide Cartridge", systemImage: "eye.slash") {
+                        withAnimation(.easeInOut(duration: 0.25)) {
+                            var set = GameType.hidden(in: hiddenStored)
+                            set.insert(game)
+                            hiddenStored = GameType.storing(set)
+                        }
+                    }
+                }
                 .accessibilityAddTraits(.isButton)
                 .accessibilityHint("Plays on this screen, without unfolding")
                 .tag(game)

@@ -384,3 +384,12 @@ jobs:
           git add -A && git commit -qm "Moteur Switch sans JIT de RetroFold"
           git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-retrofold-switchcore
           echo "::notice::Moteur publié dans ci-retrofold-switchcore"
+      # Le contrôle du moteur sur le Mac : appels système, mémoire partagée, et le programme 32 bits qui exécute une
+      # instruction ARMv8 (les jeux Switch 32 bits en ont besoin). Après la publication : il informe, il ne bloque pas.
+      - name: Contrôle du processeur sur le Mac (32 bits ARMv8 compris)
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          bash Tools/switch-core/build-cpu.sh host > "$RUNNER_TEMP/host.log" 2>&1 || { tail -60 "$RUNNER_TEMP/host.log"; exit 1; }
+          dotnet restore Vendor/MeloNX/src/Texel.InterpreterCheck --configfile "$PWD/Vendor/build-switch/NuGet.Config" 2>&1 | tail -3
+          DYLD_LIBRARY_PATH="$PWD/Vendor/build-switch/host" dotnet run --project Vendor/MeloNX/src/Texel.InterpreterCheck -c Release --no-restore 2>&1 | tail -40

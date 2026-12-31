@@ -106,11 +106,6 @@ final class SwitchMotion: @unchecked Sendable {
     private var pose = ""
     /// Until then nothing is sent but « at rest »: the engine drops what it had worked out of the old pose.
     private var restUntil = Date.distantPast
-    /// On the iPhone Duo, whose two displays don't face the same way: Core Motion is given the game's window and
-    /// measures along the display in use, turned as it is held (`deviceMotionBody`). Elsewhere it measures along
-    /// the device, and `orientation` turns that to the display.
-    private var followsWindow = false
-
     init(send: @escaping @convention(c) (Int32, Float, Float, Float, Float, Float, Float) -> Void) {
         self.send = send
         queue.maxConcurrentOperationCount = 1
@@ -126,7 +121,6 @@ final class SwitchMotion: @unchecked Sendable {
         samples = 0
         pose = ""
         restUntil = .distantPast
-        followsWindow = false
         beginUpdates()
     }
 
@@ -136,7 +130,7 @@ final class SwitchMotion: @unchecked Sendable {
             guard let self, let motion else { return }
             self.lock.lock()
             let on = self.running
-            let held = self.followsWindow ? .portrait : self.orientation
+            let held = self.orientation
             let refresh = self.samples % 20 == 0
             let resting = Date() < self.restUntil
             self.samples &+= 1
@@ -179,23 +173,22 @@ final class SwitchMotion: @unchecked Sendable {
         DispatchQueue.main.async { [weak self] in
             let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
             guard let self, let held = scene?.effectiveGeometry.interfaceOrientation, held != .unknown else { return }
-            let view = scene?.keyWindow ?? scene?.windows.first
-            let window = view?.bounds.size ?? .zero
+            let window = (scene?.keyWindow ?? scene?.windows.first)?.bounds.size ?? .zero
             let pose = "\(held.rawValue) \(Int(min(window.width, window.height)))x\(Int(max(window.width, window.height)))"
-            let isDuo = DeviceKind.isDuo(display: window)
             self.lock.lock()
             self.orientation = held
-            // Not at the very first look (the game just started), except to give Core Motion the Duo's window.
-            let moved = pose != self.pose && (!self.pose.isEmpty || isDuo)
+            // Not at the very first look (the game just started).
+            let moved = pose != self.pose && !self.pose.isEmpty
             if moved { self.restUntil = Date().addingTimeInterval(0.25) }
             self.pose = pose
             let restarts = moved && self.running
-            if restarts { self.followsWindow = isDuo }
             self.lock.unlock()
             guard restarts else { return }
-            // Turned, opened or closed: Core Motion starts again too, along the display now in use.
+            // Turned, opened or closed: Core Motion starts again too. It measures along the device, and
+            // `orientation` turns that to the display as it is held. (1.0.19 gave Core Motion the game's window on
+            // the iPhone Duo, `deviceMotionBody`, to measure along the display itself: left and right came out
+            // swapped there.)
             self.manager.stopDeviceMotionUpdates()
-            self.manager.deviceMotionBody = isDuo ? view : nil
             self.beginUpdates()
         }
     }
@@ -749,13 +742,14 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
                 if text.contains("2002-4604") { SwitchMachine.needsUpdate = true }
                 if text.contains("system title not found") { SwitchMachine.needsFirmware = true }
                 if text.contains("SignatureVerificationFailed") || text.contains("2002-4644") { SwitchMachine.damaged = true }
-                SwitchMachine.engineMessage = String(text.prefix(2000))
+                SwitchMachine.engineMessage = String(text.prefix(6000))
             })
             withExtendedLifetime((self.metal, self.frames)) {}
             DispatchQueue.main.async {
                 self.metal.removeFromSuperlayer()
                 guard !self.stopped else { return }
                 if result == 0 { self.finished = true; return }
+                SwitchMachine.writeLog(game: game, result: Int(result))
                 self.failure = result == -2 ? String(localized: "NOT ENOUGH MEMORY FOR THIS SWITCH GAME")
                     : SwitchMachine.damaged ? String(localized: "THIS SWITCH GAME FILE IS DAMAGED OR INCOMPLETE")
                     : SwitchMachine.needsFirmware ? String(localized: "THIS GAME NEEDS THE SWITCH FIRMWARE: TAP + AND ADD YOUR FIRMWARE (FOLDER OR .ZIP), AFTER YOUR PROD.KEYS")
@@ -767,6 +761,24 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
     }
 
     deinit { close() }
+
+    /// What stopped the game, kept where the player finds it (Files > RetroFold > "Switch log.txt") and can send
+    /// it: the engine's own words, and the interpreter's report when the game's code is what stopped. It stays on
+    /// the device.
+    private static func writeLog(game: URL, result: Int) {
+        let info = Bundle.main.infoDictionary
+        var text = "RetroFold \(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))"
+        text += " · \(GameCompat.device) · iOS \(ProcessInfo.processInfo.operatingSystemVersionString)\n"
+        text += "\(Date())\nGame: \(game.lastPathComponent)\nResult: \(result)\n\n"
+        text += (engineMessage ?? "The engine gave no message.") + "\n"
+        let fault = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Application Support/Switch/Logs/a64-fault.txt")
+        if let report = try? Data(contentsOf: fault), !report.isEmpty {
+            text += "\n--- CPU report\n" + String(decoding: report.suffix(4000), as: UTF8.self) + "\n"
+        }
+        let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Switch log.txt")
+        try? text.write(to: url, atomically: true, encoding: .utf8)
+    }
 
     /// The engine runs the game by itself; each tick only sends the controls.
     func runFrame() { sendInput() }
@@ -1096,7 +1108,14 @@ enum SwitchAddOns {
     /// An update's version as the console shows it (« 1.2.0 »). The engine reads it in the file; it is remembered
     /// (by the file's name and size), as no file can be read while a game runs. Else what the file's name says
     /// of it. nil: neither.
-    static func updateVersion(_ file: URL) -> String? {
+    static func updateVersion(_ file: URL) -> String? { versionInFile(file) ?? versionInName(file) }
+
+    /// A DLC's version. It has no name of its own for it as an update has: the number of its content
+    /// (« v65536 »), read in the file by the engine, else the one in the file's name.
+    static func dlcVersion(_ file: URL) -> String? { versionInFile(file) ?? number(file).map { "v\($0)" } }
+
+    /// The version the engine reads in an update or a DLC, remembered by the file's name and size.
+    private static func versionInFile(_ file: URL) -> String? {
         let size = (try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
         let key = "\(file.lastPathComponent)|\(size)"
         var known = UserDefaults.standard.dictionary(forKey: "switch.updateVersions") as? [String: String] ?? [:]
@@ -1114,7 +1133,7 @@ enum SwitchAddOns {
                 return version
             }
         }
-        return versionInName(file)
+        return nil
     }
 
     /// The version a file's name gives: « Game [1.2.0][0100…][v131072].nsp » is 1.2.0; with only the number, v131072.
@@ -1124,10 +1143,18 @@ enum SwitchAddOns {
         return number(file).map { "v\($0)" }
     }
 
-    /// What is installed for a game: its newest update's version (« 1.2.0 ») and how many DLC files.
+    /// What is installed for a game: its newest update's version (« 1.2.0 »), how many DLC files, and the
+    /// versions of those (« v65536 », each once, the oldest first).
     struct Installed: Sendable, Equatable {
         var update: String?
         var dlc = 0
+        var dlcVersions: [String] = []
+
+        /// « 2 · v65536, v131072 »: how many DLC, then their versions when they are known.
+        var dlcLine: String {
+            guard !dlcVersions.isEmpty else { return "\(dlc)" }
+            return "\(dlc) · " + dlcVersions.prefix(3).joined(separator: ", ") + (dlcVersions.count > 3 ? "…" : "")
+        }
     }
 
     /// The updates and DLC installed, by game (program id). Reads each file's headers: not for the main thread.
@@ -1139,12 +1166,20 @@ enum SwitchAddOns {
         for file in files {
             guard let info = classify(file) else { continue }
             switch info.kind {
-            case .dlc: out[info.base, default: Installed()].dlc += 1
+            case .dlc:
+                out[info.base, default: Installed()].dlc += 1
+                // A file holding several DLC gives their versions in one line (« v0, v65536 »).
+                for version in (dlcVersion(file) ?? "").components(separatedBy: ", ") where !version.isEmpty {
+                    if out[info.base]?.dlcVersions.contains(version) == false { out[info.base]?.dlcVersions.append(version) }
+                }
             case .update:
                 // The one the engine uses (see writeMetadata).
                 if let other = newest[info.base], order(file) < order(other) { continue }
                 newest[info.base] = file
             }
+        }
+        for base in Array(out.keys) {
+            out[base]?.dlcVersions.sort { (Int($0.dropFirst()) ?? 0) < (Int($1.dropFirst()) ?? 0) }
         }
         for (base, file) in newest {
             out[base, default: Installed()].update = updateVersion(file)

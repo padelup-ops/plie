@@ -23,7 +23,7 @@ final class AppState {
     // MARK: - Game State
     
     /// The currently selected game type (shown on cover screen carousel).
-    var selectedGameType: GameType = .gamePak
+    var selectedGameType: GameType = GameType.shelf.first ?? .gbPak
     /// The game is played on the Duo's outer display, without unfolding.
     var playsOnCover = false
     

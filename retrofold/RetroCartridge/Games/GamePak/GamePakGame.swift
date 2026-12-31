@@ -169,7 +169,8 @@ final class GamePakGame: PixelGameProtocol {
                     ? String(localized: "SWITCH GAME ADDED: PLAY IT IN THE SWITCH PAK")
                     : other.system == .n3ds
                     ? String(localized: "3DS GAME ADDED: PLAY IT IN THE 3DS PAK")
-                    : String(localized: "GAME ADDED: PLAY IT IN THE GAME PAK")
+                    : String(localized: "GAME ADDED: PLAY IT IN THE \((GameType.pak(listing: other) ?? .gbPak).rawValue.uppercased())",
+                             comment: "A game added from another console's cartridge: the cartridge that lists it (GBA PAK…)")
                 if !self.games.isEmpty { self.selection = 1 }
             } else if !self.games.isEmpty {
                 self.selection = 1

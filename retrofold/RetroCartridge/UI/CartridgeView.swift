@@ -29,8 +29,8 @@ struct CartridgeView: View {
     /// carousel), where each cartridge stands sharp on the case.
     var haloed: Bool = true
 
-    /// PLAY (or CONTINUE) printed inside the cartridge, under its label, in place of the embossed name: on the
-    /// outer display's carousel, where the cartridge itself is the button.
+    /// PLAY (or CONTINUE) printed inside the cartridge, under its label, in place of the embossed name: the
+    /// cartridge itself is the button (the grid, the spines, the outer display's carousel).
     var playTitle: String? = nil
 
     /// The app's name embossed under the label. Off where the cartridges carry PLAY there: the ones that can't be
@@ -215,12 +215,15 @@ struct CartridgeView: View {
             .padding(.bottom, h * 0.03)
 
             VStack(spacing: h * 0.015) {
-                Text(game.genre)
-                    .font(.pixel(w * 0.045))
-                    .tracking(w * 0.01)
-                    .foregroundStyle(Color.black.opacity(0.55))
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                // The built-in games' genre; the cartridges for the player's own games print none.
+                if !game.genre.isEmpty {
+                    Text(game.genre)
+                        .font(.pixel(w * 0.045))
+                        .tracking(w * 0.01)
+                        .foregroundStyle(Color.black.opacity(0.55))
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
 
                 // Artwork in a little screen window
                 CartridgeArt(game: game)

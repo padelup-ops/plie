@@ -291,13 +291,51 @@ private struct GamePakLibraryGrid: View {
     }
 
     private func tile(_ entry: RomEntry) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            playTile(entry)
+            // Under the game's name and when it was last played: how it runs for the players who tried it.
+            if GameCompat.supports(entry) { compatButton(entry) }
+        }
+    }
+
+    /// What players report about a game, under its tile: a dot in the colour of the most common answer, how many
+    /// reports, and that answer; touched, it opens the reports (and the player's own answer).
+    private func compatButton(_ entry: RomEntry) -> some View {
+        let verdict = GameCompat.shared.verdict(for: entry)
+        return Button {
+            compatFor = entry
+        } label: {
+            HStack(spacing: 5) {
+                if let verdict {
+                    Circle().fill(verdict.status.color).frame(width: 9, height: 9)
+                    Text(verbatim: "\(verdict.count) · \(verdict.status.title.uppercased())")
+                } else {
+                    Image(systemName: "checkmark.seal")
+                        .font(.system(size: 10, weight: .bold))
+                    Text("COMPATIBILITY")
+                }
+            }
+            .font(.pixel(9, bold: true))
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .foregroundStyle(ink.opacity(0.85))
+            .padding(.horizontal, 9)
+            .padding(.vertical, 6)
+            .background(Capsule().fill(ink.opacity(light ? 0.07 : 0.1)))
+            .overlay(Capsule().stroke(ink.opacity(0.16), lineWidth: 1))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(verdict.map { "\(String(localized: "Compatibility")): \($0.status.title)" } ?? String(localized: "Compatibility"))
+    }
+
+    private func playTile(_ entry: RomEntry) -> some View {
         Button {
             game.play(entry)
         } label: {
             cover(badge: entry.system.badge, title: entry.title, color: Self.color(entry.system),
                   note: entry.lastPlayed.map { $0.formatted(.relative(presentation: .named)).uppercased() },
-                  art: GamePakCovers.image(for: entry, version: coverVersion),
-                  compat: GameCompat.supports(entry) ? GameCompat.shared.verdict(for: entry) : nil)
+                  art: GamePakCovers.image(for: entry, version: coverVersion))
         }
         .buttonStyle(.plain)
         .contextMenu {
@@ -334,7 +372,8 @@ private struct GamePakLibraryGrid: View {
                             Button(String(localized: "Update: \(update)"), systemImage: "arrow.up.circle.fill") {}.disabled(true)
                         }
                         if installed.dlc > 0 {
-                            Button(String(localized: "DLC: \(installed.dlc)"), systemImage: "puzzlepiece.extension.fill") {}.disabled(true)
+                            // How many, and their versions (« DLC: 2 · v65536, v131072 »).
+                            Button(String(localized: "DLC: \(installed.dlcLine)"), systemImage: "puzzlepiece.extension.fill") {}.disabled(true)
                         }
                     }
                 }
@@ -383,8 +422,7 @@ private struct GamePakLibraryGrid: View {
 
     /// A tile: the game's cover art (or the console's colour and name), with the title and when it was last
     /// played under it.
-    private func cover(badge: String, title: String, color: Color, note: String?, art: UIImage? = nil,
-                       compat: (status: CompatStatus, count: Int)? = nil) -> some View {
+    private func cover(badge: String, title: String, color: Color, note: String?, art: UIImage? = nil) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Color.clear
                 .aspectRatio(1, contentMode: .fit)
@@ -414,22 +452,6 @@ private struct GamePakLibraryGrid: View {
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(ink.opacity(0.12), lineWidth: 1))
-                // What players report: a dot in the colour of the most common answer, and how many reports.
-                .overlay(alignment: .topLeading) {
-                    if let compat {
-                        HStack(spacing: 5) {
-                            Circle().fill(compat.status.color).frame(width: 9, height: 9)
-                            Text(verbatim: "\(compat.count)")
-                                .font(.pixel(10, bold: true))
-                                .foregroundStyle(.white)
-                        }
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 5)
-                        .background(Capsule().fill(.black.opacity(0.7)))
-                        .padding(8)
-                        .accessibilityLabel(compat.status.title)
-                    }
-                }
             captions(title: title, note: note)
         }
         .contentShape(Rectangle())
@@ -459,6 +481,7 @@ private struct GamePakLibraryGrid: View {
 /// The "more" menu of a cartridge's games: their order, grid or list, and for the Switch the setup guide and what
 /// is installed. The same on the grid of covers and, as a list, on the console (under its RETROFOLD name).
 struct GamePakLibraryMenu<Mark: View>: View {
+    @Environment(AppState.self) private var appState
     let game: GamePakGame
     /// The order of the games (passed in so the menu's tick follows a change).
     let sort: String
@@ -507,6 +530,13 @@ struct GamePakLibraryMenu<Mark: View>: View {
                         if let more = keysLine.more { Text(more) }
                     }
                     .disabled(true)
+                }
+            }
+            // As a list, the games are on the console's screen, with no button of their own to leave: back to
+            // the cartridges from here (the grid has its eject button beside this menu).
+            if GamePakSettings.libraryList {
+                Section {
+                    Button("Eject", systemImage: "eject.fill") { appState.ejectCartridge() }
                 }
             }
         } label: {

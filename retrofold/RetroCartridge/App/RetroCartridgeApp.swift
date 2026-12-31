@@ -35,6 +35,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     ) {
         guard let windowScene = scene as? UIWindowScene else { return }
         GameType.moveBuiltInToggleToShelf()
+        GameType.retireGamePak()
         let window = UIWindow(windowScene: windowScene)
         window.rootViewController = ConsoleHostingController(rootView: RootView())
         // The console is designed dark; system bars and titles follow suit.

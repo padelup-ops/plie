@@ -138,18 +138,8 @@ public struct FullScreenLayout: View {
 
     private func libraryContent(metrics: LibraryGridMetrics, size: CGSize) -> some View {
         VStack(spacing: 36) {
-            VStack(spacing: 10) {
-                // Printed on the case, in the skin's own print color
-                Text("RETROFOLD")
-                    .retroFont(34, weight: .black, maxScale: 1.35, wraps: false)
-                    .tracking(4)
-                    .foregroundStyle(consoleTheme.textColor)
-                Text("CHOOSE A CARTRIDGE")
-                    .retroFont(13, weight: .semibold)
-                    .tracking(4)
-                    .foregroundStyle(consoleTheme.textColor.opacity(0.9))
-                // Which cartridges are on the shelf is in Settings (CARTRIDGES), and held down on a cartridge.
-            }
+            // Which cartridges are on the shelf is in Settings (CARTRIDGES), and held down on a cartridge.
+            ShelfHeading()
 
             // One view of the cartridges at a time: the grid, or the list.
             let shelf = GameType.shelf.filter { !GameType.hidden(in: hiddenStored).contains($0) }
@@ -311,8 +301,34 @@ extension AppState {
     }
 }
 
-/// A cartridge in the list, on either display: the three Paks say what they play, the others their name and what
-/// they are.
+/// The app's name and « choose a cartridge », printed on the case in the skin's own print color: above the
+/// cartridges of the open display, and above the list of the outer one.
+struct ShelfHeading: View {
+    /// The outer display: smaller, as it is narrower.
+    var compact = false
+    @Environment(\.consoleTheme) private var consoleTheme
+
+    var body: some View {
+        VStack(spacing: compact ? 8 : 10) {
+            Text("RETROFOLD")
+                .retroFont(compact ? 28 : 34, weight: .black, maxScale: 1.35, wraps: false)
+                .tracking(4)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .foregroundStyle(consoleTheme.textColor)
+            Text("CHOOSE A CARTRIDGE")
+                .retroFont(compact ? 12 : 13, weight: .semibold)
+                .tracking(compact ? 3 : 4)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .foregroundStyle(consoleTheme.textColor.opacity(0.9))
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+/// A cartridge in the list, on either display: the Switch and 3DS Paks say what they play, the others their name
+/// and what they are.
 struct CartridgeRow: View {
     let game: GameType
     let onOpen: () -> Void
@@ -320,7 +336,6 @@ struct CartridgeRow: View {
 
     var body: some View {
         switch game {
-        case .gamePak: ownGamesButton
         case .switchPak: switchGamesButton
         case .threeDSPak: threeDSGamesButton
         default:
@@ -336,19 +351,7 @@ struct CartridgeRow: View {
         }
     }
     
-    /// The Game Pak, said plainly: the player's own games, one big button above the shelf.
-    private var ownGamesButton: some View {
-        ownGamesButton(
-            .gamePak,
-            title: Text("PLAY YOUR OWN GAMES"),
-            systems: Text("GAME BOY · COLOR · ADVANCE · DS"),
-            symbol: "gamecontroller.fill",
-            ink: Color(hex: "#0F380F"),
-            accessibility: Text("Play your own games: Game Boy, Game Boy Color, Game Boy Advance and DS")
-        )
-    }
-
-    /// The Switch Pak, under it: the player's own Switch games.
+    /// The Switch Pak: the player's own Switch games.
     private var switchGamesButton: some View {
         ownGamesButton(
             .switchPak,
@@ -414,13 +417,14 @@ struct CartridgeRow: View {
     }
 }
 
-/// The cartridges as a row of spines, the picked one facing; with it, its name and the button that plays it. On
-/// either display.
+/// The cartridges as a row of spines, the picked one facing, PLAY inside it; under the shelf, its name. On either
+/// display.
 struct SpineShelf: View {
     let games: [GameType]
     let width: CGFloat
     let height: CGFloat
-    /// The name beside PLAY rather than above it.
+    /// Where the height is short (the outer display held sideways): the name at the shelf's left end, and what
+    /// unlocks a cartridge that can't be played yet at its right end rather than under the name.
     var beside = false
     /// The cartridge on its way into the slot.
     var inserting: GameType?
@@ -464,9 +468,12 @@ struct SpineShelf: View {
                 .frame(width: width, height: 12)
 
             if let picked {
-                // Under the shelf: the name over the button, or beside it where the height is short (the outer
-                // display held sideways).
+                // Under the shelf: the cartridge's name (PLAY is inside the cartridge). One that can't be played
+                // yet says which pack unlocks it, under the name or beside it.
                 let layout = beside ? AnyLayout(HStackLayout(spacing: 16)) : AnyLayout(VStackLayout(spacing: 16))
+                let locked = !storeManager.isUnlocked(picked)
+                let best = appState.highScore(for: picked)
+                let earned = AchievementTracker.tally(for: picked, progress: appState.progress)
                 layout {
                     VStack(alignment: beside ? .leading : .center, spacing: 10) {
                         Text(verbatim: picked.rawValue.uppercased())
@@ -479,38 +486,45 @@ struct SpineShelf: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                             .foregroundStyle(consoleTheme.textColor.opacity(0.9))
+                        // The best score and the stars earned: PLAY took their place on the cartridge.
+                        if !locked, best > 0 || earned.earned > 0 {
+                            HStack(spacing: 8) {
+                                if best > 0 { Text(verbatim: "HI \(best)").foregroundStyle(consoleTheme.textColor.opacity(0.9)) }
+                                if earned.earned > 0 {
+                                    Text(verbatim: String(repeating: "★", count: earned.earned)
+                                         + String(repeating: "☆", count: max(0, earned.total - earned.earned)))
+                                        .foregroundStyle(consoleTheme.textColor)
+                                        .accessibilityLabel("\(earned.earned) of \(earned.total) achievements")
+                                }
+                            }
+                            .retroFont(11, weight: .medium)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                        }
                     }
                     .frame(maxWidth: beside ? .infinity : nil, alignment: .leading)
-                    playButton(picked)
+                    if locked { unlockButton(picked) }
                 }
                 .padding(.top, beside ? 18 : 24)
-                // Side by side, the name and PLAY line up with the two ends of the shelf.
+                // Side by side, the name and the pack line up with the two ends of the shelf.
                 .frame(maxWidth: beside ? width : .infinity)
             }
         }
     }
 
-    private func playButton(_ picked: GameType) -> some View {
-        let productID = storeManager.isUnlocked(picked) ? nil : picked.info.requiredProductID
-        return Button {
+    /// A cartridge that can't be played yet: the pack that unlocks it (the store opens on it).
+    private func unlockButton(_ picked: GameType) -> some View {
+        Button {
             onPlay(picked)
         } label: {
-            Group {
-                if let productID {
-                    Label(ProductIdentifiers.shortName(for: productID), systemImage: "lock.fill")
-                } else if appState.activeGame?.gameType == picked {
-                    Label("CONTINUE", systemImage: "play.fill")
-                } else {
-                    Label("PLAY", systemImage: "play.fill")
-                }
-            }
-            .retroFont(15, weight: .black, maxScale: 1.3, wraps: false)
-            .lineLimit(1)
-            .foregroundStyle(SpineRack.ink(on: picked.cartridgeColorHex))
-            .padding(.horizontal, 30)
-            .padding(.vertical, 13)
-            .background(Capsule().fill(Color(hex: picked.cartridgeColorHex).gradient))
-            .overlay(Capsule().strokeBorder(.white.opacity(0.3), lineWidth: 1))
+            Label(ProductIdentifiers.shortName(for: picked.info.requiredProductID ?? ""), systemImage: "lock.fill")
+                .retroFont(15, weight: .black, maxScale: 1.3, wraps: false)
+                .lineLimit(1)
+                .foregroundStyle(SpineRack.ink(on: picked.cartridgeColorHex))
+                .padding(.horizontal, 30)
+                .padding(.vertical, 13)
+                .background(Capsule().fill(Color(hex: picked.cartridgeColorHex).gradient))
+                .overlay(Capsule().strokeBorder(.white.opacity(0.3), lineWidth: 1))
         }
         .buttonStyle(CartridgePressStyle())
     }
@@ -734,11 +748,14 @@ private struct SpineRack: View {
             if slot.open > 0.005 {
                 CartridgeView(
                     game: game,
-                    highScore: appState.highScore(for: game),
                     isSelected: true,
                     isLocked: locked,
-                    achievements: AchievementTracker.tally(for: game, progress: appState.progress),
-                    haloed: false
+                    haloed: false,
+                    // PLAY inside the cartridge, under its label, as in the grid (a locked one says under the
+                    // shelf which pack it comes in).
+                    playTitle: locked ? nil
+                        : appState.activeGame?.gameType == game ? String(localized: "CONTINUE") : String(localized: "PLAY"),
+                    showsBrand: false
                 )
                 .frame(width: cover, height: height)
                 .brightness(-0.4 * Double(1 - slot.open))
@@ -1030,7 +1047,7 @@ struct ShelfEditor: View {
             ScrollViewReader { proxy in
                 List {
                     Section("YOUR GAMES") {
-                        ForEach([GameType.gamePak, .switchPak, .threeDSPak] + GameType.consolePaks) { row($0) }
+                        ForEach(GameType.ownGamesPaks) { row($0) }
                     }
                     Section("BUILT-IN GAMES") {
                         ForEach(GameType.builtIn) { row($0) }

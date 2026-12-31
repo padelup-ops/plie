@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Fichiers d'essai pour l'import des mises à jour et DLC Switch (CI seulement) : une fausse header_key, et trois
 faux .nsp dont les en-têtes NCA sont chiffrés comme les vrais (AES-128-XTS, numéro de secteur en grand-boutiste).
-La mise à jour est complète (sa fiche cnmt et ses données de contrôle), pour que le moteur y lise « 1.2.0 ».
+La mise à jour est complète (sa fiche cnmt et ses données de contrôle), pour que le moteur y lise « 1.2.0 » ; les
+deux DLC ont leur fiche cnmt, pour qu'il y lise leurs versions (v65536 et v131072, que le nom du fichier ne dit pas).
 Aucun contenu Nintendo : des identifiants inventés (0100ABCD0001xxxx) et des octets vides."""
 import hashlib, os, struct, sys
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
@@ -73,13 +74,16 @@ def control_nca(title_id, version):
     info = b"IVFC" + struct.pack("<III", 0x20000, 0x20, 7) + info + bytes(0x20) + sha(pad(levels[0], block))
     return full_nca(title_id, 2, 0, 3, info, body)
 
-def meta_nca(title_id, base, version, contents):
-    """La fiche de la mise à jour (cnmt) : la liste de ses NCA. contents : (identifiant, NCA, type)."""
-    cnmt = struct.pack("<QIBBHHHB3xI4x", title_id, version, 0x81, 0, 0x18, len(contents), 0, 0, 0)
-    cnmt += struct.pack("<QIIQ", base, 0, 0, 0)
+def meta_nca(title_id, base, version, contents, meta_type=0x81):
+    """La fiche (cnmt) d'une mise à jour (0x81) ou d'un DLC (0x82) : la liste de ses NCA. contents : (identifiant,
+    NCA, type)."""
+    # Après l'en-tête commun : le jeu, puis ce que chaque sorte de fiche ajoute (0x18 octets, ou 0x10 pour un DLC).
+    more = struct.pack("<QIIQ", base, 0, 0, 0) if meta_type == 0x81 else struct.pack("<QI4x", base, 0)
+    cnmt = struct.pack("<QIBBHHHB3xI4x", title_id, version, meta_type, 0, len(more), len(contents), 0, 0, 0) + more
     for ident, blob, kind in contents:
         cnmt += sha(blob) + ident + len(blob).to_bytes(6, "little") + bytes([kind, 0])
-    data = pfs0([("Patch_%016x.cnmt" % title_id, cnmt + bytes(0x20))])
+    name = "Patch" if meta_type == 0x81 else "AddOnContent"
+    data = pfs0([("%s_%016x.cnmt" % (name, title_id), cnmt + bytes(0x20))])
     table = sha(data)
     info = sha(table) + struct.pack("<IIQQQQ", 0x1000, 2, 0, len(table), 0x200, len(data))
     return full_nca(title_id, 1, 1, 2, info, pad(table, 0x200) + data)
@@ -89,6 +93,13 @@ def full_update(title_id, base, version, shown):
     ident = sha(control)[:16]
     meta = meta_nca(title_id, base, version, [(ident, control, 3)])
     return [(sha(meta)[:16].hex() + ".cnmt.nca", meta), (ident.hex() + ".nca", control), tik(title_id)]
+
+def full_dlc(title_id, base, version):
+    """Un DLC : sa fiche complète (le moteur y lit sa version) et ses données, vides."""
+    data = nca(title_id, 5)
+    ident = sha(data)[:16]
+    meta = meta_nca(title_id, base, version, [(ident, data, 2)], meta_type=0x82)
+    return [(sha(meta)[:16].hex() + ".cnmt.nca", meta), (ident.hex() + ".nca", data), tik(title_id)]
 
 def pfs0(files):
     names = b"".join(n.encode() + b"\0" for n, _ in files)
@@ -116,8 +127,7 @@ def main(out):
     games = {
         "Test Game.nsp": [("a0.cnmt.nca", nca(base, 1)), ("a1.nca", nca(base, 0)), tik(base)],
         "Test Game Update [v65536].nsp": full_update(update, base, 65536, "1.2.0"),
-        "Test Game DLC.nsp": [("c0.cnmt.nca", nca(dlc1, 1)), ("c1.nca", nca(dlc1, 5)),
-                              ("d0.cnmt.nca", nca(dlc2, 1)), ("d1.nca", nca(dlc2, 5)), tik(dlc1), tik(dlc2)],
+        "Test Game DLC.nsp": full_dlc(dlc1, base, 65536) + full_dlc(dlc2, base, 131072),
     }
     for name, files in games.items():
         with open(os.path.join(out, "nsp", name), "wb") as f:
@@ -141,6 +151,7 @@ def main(out):
         open(os.path.join(out, "save", name), "wb").write(name.encode() * 64)
     print("expected: save 0000000000000002/0 and /1 = Data0 Data1 SlotSystem0 SlotSystem1 System; 0000000000000003 untouched")
     print("expected: the update's version read by the engine -> 1.2.0 (v65536 : read from the name only)")
+    print("expected: the DLC's versions read by the engine -> v65536, v131072 (the file's name gives none)")
     print("expected: games/%016x/updates.json -> Test Game Update [v65536].nsp ; dlc.json -> %d, %d" % (base, dlc1, dlc2))
 
 if __name__ == "__main__":

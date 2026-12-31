@@ -349,12 +349,37 @@ enum GameType: String, CaseIterable, Identifiable, Codable {
     
     var id: String { rawValue }
 
-    /// The order on the shelf and in the cover carousel: the Game Pak and the Switch Pak (the player's own
-    /// games) first, so nobody has to scroll to the end to find them. `allCases` keeps its order (music, saved data).
+    /// The order on the shelf and in the cover carousel: the cartridges for the player's own games first, so
+    /// nobody has to scroll to the end to find them. `allCases` keeps its order (music, saved data).
     static var shelf: [GameType] {
         let hidden = hiddenCartridges
-        return ([.gamePak, .switchPak, .threeDSPak] + consolePaks + builtIn)
-            .filter { !hidden.contains($0) }
+        return ownGamesPaks.filter { !hidden.contains($0) } + builtIn.filter { !hidden.contains($0) }
+    }
+
+    /// The cartridges for the player's own games, as the shelf and its editor list them. The Game Pak, which
+    /// listed every console's games at once, left the shelf in 1.0.20: each console has its own cartridge.
+    static var ownGamesPaks: [GameType] { [.switchPak, .threeDSPak] + consolePaks }
+
+    /// The console's cartridge that lists a game.
+    static func pak(listing e: RomEntry) -> GameType? { ownGamesPaks.first { $0.lists(e) } }
+
+    /// Once, for a player who had the Game Pak on the shelf: the cartridges of the consoles they have games
+    /// for come back on it if they were hidden, so no game is out of reach.
+    static func retireGamePak() {
+        let defaults = UserDefaults.standard
+        guard !defaults.bool(forKey: "shelf.gamePakRetired") else { return }
+        defaults.set(true, forKey: "shelf.gamePakRetired")
+        var hidden = hiddenCartridges
+        guard !hidden.isEmpty else { return }
+        if !hidden.contains(.gamePak) {
+            for e in RomLibrary.entries() {
+                if let pak = pak(listing: e) { hidden.remove(pak) }
+            }
+        }
+        hidden.remove(.gamePak)
+        // Nothing left to show (the Game Pak was the only cartridge kept): the consoles' cartridges.
+        if allCases.allSatisfy({ hidden.contains($0) || $0 == .gamePak }) { hidden.subtract(consolePaks) }
+        defaults.set(storing(hidden), forKey: hiddenKey)
     }
 
     /// The cartridges for one console each, in the order of the consoles' release.
@@ -587,7 +612,7 @@ enum GameType: String, CaseIterable, Identifiable, Codable {
             // The player's own Game Boy games (RetroFold ships none).
             return CartridgeInfo(
                 subtitle: String(localized: "Load your own Game Boy games"),
-                genre: String(localized: "YOUR GAMES", comment: "Genre printed on a cartridge label"),
+                genre: "",
                 symbolName: "square.and.arrow.down.fill",
                 labelColorHex: "#9BBC0F",
                 shell: .grey,
@@ -598,7 +623,7 @@ enum GameType: String, CaseIterable, Identifiable, Codable {
             // The player's own Switch games, run by the built-in engine without JIT (keys, firmware and games are theirs).
             return CartridgeInfo(
                 subtitle: String(localized: "Load your own Switch games"),
-                genre: String(localized: "YOUR GAMES", comment: "Genre printed on a cartridge label"),
+                genre: "",
                 symbolName: "rectangle.split.3x1.fill",
                 labelColorHex: "#2EC4B6",
                 shell: .black,
@@ -610,7 +635,7 @@ enum GameType: String, CaseIterable, Identifiable, Codable {
             // The player's own 3DS games (decrypted dumps), run by the built-in Azahar core without JIT.
             return CartridgeInfo(
                 subtitle: String(localized: "Load your own 3DS games"),
-                genre: String(localized: "YOUR GAMES", comment: "Genre printed on a cartridge label"),
+                genre: "",
                 symbolName: "rectangle.split.1x2.fill",
                 labelColorHex: "#F25F5C",
                 shell: .smoke,
@@ -623,7 +648,7 @@ enum GameType: String, CaseIterable, Identifiable, Codable {
             let pak = pakDetails ?? ("", "", "#9BBC0F", "gamecontroller.fill")
             return CartridgeInfo(
                 subtitle: String(localized: "Your own \(pak.name) games"),
-                genre: String(localized: "YOUR GAMES", comment: "Genre printed on a cartridge label"),
+                genre: "",
                 symbolName: pak.symbol,
                 labelColorHex: pak.color,
                 shell: .grey,

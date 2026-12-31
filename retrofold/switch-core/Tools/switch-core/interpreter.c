@@ -133,7 +133,10 @@ static uc_err init_unicorn(switch_cpu *cpu, int cache_mib) {
     uc_err error = uc_open(cpu->a64 ? UC_ARCH_ARM64 : UC_ARCH_ARM, UC_MODE_ARM, &cpu->uc);
     uc_hook hook;
     if (!error) error = uc_ctl_set_tcg_buffer_size(cpu->uc, (size_t)cache_mib << 20);
-    if (!error && !cpu->a64) error = uc_ctl_set_cpu_model(cpu->uc, UC_CPU_ARM_CORTEX_A15);
+    /* 32-bit games run on the Switch's ARMv8 cores in AArch32 state: they use what ARMv8 added there (VRINT,
+     * VSEL, VMAXNM, VCVT with a rounding mode, LDAEX/STLEX, CRC32, AES). A Cortex-A15 is ARMv7 and refuses those
+     * as undefined, which stopped the game. "max" is that same core with the ARMv8 AArch32 features on. */
+    if (!error && !cpu->a64) error = uc_ctl_set_cpu_model(cpu->uc, UC_CPU_ARM_MAX);
     if (!error) error = uc_ctl_tlb_mode(cpu->uc, UC_TLB_VIRTUAL);
     if (!error) error = uc_embedder_set_parallel_cpus(cpu->uc, true);
     if (!error) error = uc_ctl_exits_enable(cpu->uc);

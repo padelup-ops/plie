@@ -405,21 +405,23 @@ jobs:
             tourne $O
             COUCHE=""; [ "$O" = "landscapeLeft" ] && COUCHE="-shotOrient landscapeLeft"
             if [ "${{ inputs.plie }}" = "lot" ]; then
-              # Lot 12 : la vue principale en grille, liste et tranches ; la police d'Apple ; les FPS ; la console
-              # derrière le guide et la liste de la Switch Pak (clair et sombre).
+              # Lot 13 : plus de cartouche Game Pak ni de « YOUR GAMES » ; le titre au-dessus de la liste ; les tranches
+              # avec PLAY dans la cartouche (et le cadenas sans RetroFold Pro) ; le bouton de compatibilité sous le
+              # sous-titre du jeu ; la liste d'une console (son menu « … » a Eject) ; un jeu qui tourne.
               vue lot-grille 7 -AppleLanguages "(en)" -shot cover -shelf.view grid $COUCHE
               vue lot-liste 7 -AppleLanguages "(en)" -shot cover -shelf.view list $COUCHE
+              vue lot-liste-fr 7 -AppleLanguages "(fr)" -shotFree YES -shot cover -shelf.view list $COUCHE
               vue lot-tranches 7 -AppleLanguages "(en)" -shot cover -shelf.view spines $COUCHE
               vue lot-tranches-fr 7 -AppleLanguages "(fr)" -shotFree YES -shot cover -shelf.view spines $COUCHE
-              vue lot-police 7 -AppleLanguages "(en)" -shot cover -app.font apple $COUCHE
-              vue lot-police-reglages 7 -AppleLanguages "(fr)" -shot settings -app.font apple $COUCHE
-              vue lot-console-guide 10 -AppleLanguages "(en)" -coverPlay YES -shot switchpak $COUCHE
               vue lot-console-liste 10 -AppleLanguages "(en)" -coverPlay YES -shot switchpak -switchPakGuideSeen YES -gamepakListView YES $COUCHE
-              vue lot-console-liste-sombre 10 -AppleLanguages "(en)" -coverPlay YES -shot switchpak -switchPakGuideSeen YES -gamepakListView YES -systemDark YES $COUCHE
               xcrun simctl spawn "$UDID" defaults delete "$BID" gamePak.libraryList > /dev/null 2>&1
-              vue lot-verre 9 -AppleLanguages "(en)" -coverPlay YES -shot gamepak $COUCHE
-              jeu lot-jeu-switch 11 -gamepakTouchPad YES -gamePak.fps YES -gamepakSwitchLook YES $COUCHE
-              [ "$O" = "landscapeLeft" ] && jeu lot-jeu-switch-inverse 11 -gamepakTouchPad YES -gamePak.fps YES -gamepakSwitchLook YES -coverFlipped YES $COUCHE
+              if [ "$O" = "portrait" ]; then
+                cp roms/dmg-acid2.gb "$DATA/Documents/compat-test.gb"
+                vue lot-compat 9 -AppleLanguages "(en)" -coverPlay YES -shot gamepak -gamepakType "Game Boy Pak" \
+                  -gamepakROM "$DATA/Documents/compat-test.gb" -gamepakAddOnly YES -compatTest YES
+                xcrun simctl spawn "$UDID" defaults delete "$BID" compatTest > /dev/null 2>&1
+              fi
+              jeu lot-jeu 11 -gamepakTouchPad YES -gamePak.fps YES $COUCHE
               continue
             fi
             for L in en fr; do
@@ -506,18 +508,16 @@ jobs:
               vue lot-ouvert-grille-verrou 7 -AppleLanguages "(fr)" -shotFree YES -shot library -shelf.view grid $COUCHE
               vue lot-ouvert-liste 7 -AppleLanguages "(en)" -shot library -shelf.view list $COUCHE
               vue lot-ouvert-tranches 7 -AppleLanguages "(en)" -shot library -shelf.view spines $COUCHE
-              vue lot-ouvert-police 7 -AppleLanguages "(en)" -shot library -app.font apple $COUCHE
-              vue lot-ouvert-police-reglages 7 -AppleLanguages "(en)" -shot settings -app.font apple $COUCHE
+              vue lot-ouvert-tranches-fr 7 -AppleLanguages "(fr)" -shotFree YES -shot library -shelf.view spines $COUCHE
               vue lot-ouvert-reglages 7 -AppleLanguages "(en)" -shot settings $COUCHE
-              for A in light dark; do
-                xcrun simctl ui "$UDID" appearance $A
-                vue lot-ouvert-verre-$A 9 -AppleLanguages "(en)" -shot gamepak -gamepakROM "$DATA/Documents/couverture.gb" -gamepakAddOnly YES $COUCHE
-              done
-              xcrun simctl ui "$UDID" appearance light
-              vue lot-ouvert-jeu-switch 11 -AppleLanguages "(en)" -shot gamepak -gamepakType "Game Boy Pak" \
-                -gamepakROM "$DATA/Documents/couverture.gb" -gamepakSticks YES -gamepakTouchPad YES -gamePak.fps YES -gamePak.fullScreen YES -gamepakSwitchLook YES -gamepakAspect 1.7778 $COUCHE
-              vue lot-ouvert-jeu-police 11 -AppleLanguages "(en)" -shot gamepak -gamepakType "Game Boy Pak" \
-                -gamepakROM "$DATA/Documents/couverture.gb" -gamepakSticks YES -gamepakTouchPad YES -gamePak.fps YES -app.font apple $COUCHE
+              if [ "$O" = "portrait" ]; then
+                cp roms/dmg-acid2.gb "$DATA/Documents/compat-test.gb"
+                vue lot-ouvert-compat 9 -AppleLanguages "(en)" -shot gamepak -gamepakType "Game Boy Pak" \
+                  -gamepakROM "$DATA/Documents/compat-test.gb" -gamepakAddOnly YES -compatTest YES
+                xcrun simctl spawn "$UDID" defaults delete "$BID" compatTest > /dev/null 2>&1
+              fi
+              vue lot-ouvert-jeu 11 -AppleLanguages "(en)" -shot gamepak -gamepakType "Game Boy Pak" \
+                -gamepakROM "$DATA/Documents/couverture.gb" -gamepakSticks YES -gamepakTouchPad YES -gamePak.fps YES $COUCHE
               [ "$O" = "portrait" ] && vue lot-ouvert-cartouches 10 -AppleLanguages "(en)" -shot settings -shotShelfEditor YES
               continue
             fi

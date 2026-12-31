@@ -1,0 +1,82 @@
+A DLC's version (texel_switch_update_version also answers for a DLC file: "v65536", the number of its content meta,
+one per DLC in the file). A game that ran out of memory on a guest or service thread says so: the exception arrives
+wrapped in the session's own, and was reported as a game that stopped. The error handed to the app starts with
+"[32-bit game]" or "[64-bit game]". The host check runs an ARMv8 instruction in its AArch32 program (the 32-bit
+interpreter now models an ARMv8 core, see switch-core/interpreter.c).
+
+--- a/src/Texel.InterpreterCheck/Program.cs
++++ b/src/Texel.InterpreterCheck/Program.cs
+@@ -84,7 +84,8 @@
+     memory.Map(dataAddress, windowed ? ram.Size - 4096 : 4096, 4096, MemoryMapFlags.None);
+     uint[] code = a64
+         ? [0xD28000E0, 0x91008C00, 0xD40000E1, 0xF9000020, 0xF9400022, 0xD4000101]
+-        : [0xE3A00007, 0xE2800023, 0xEF000007, 0xE5810000, 0xE5912000, 0xEF000008];
++        // After the first call, VRINTM S0, S0: AArch32 as ARMv8 has it, which 32-bit Switch games are built for.
++        : [0xE3A00007, 0xE2800023, 0xEF000007, 0xFEBB0A40, 0xE5810000, 0xE5912000, 0xEF000008];
+     for (int i = 0; i < code.Length; i++) memory.Write(0x10000ul + (uint)i * 4, code[i]);
+     int calls = 0;
+     var callbacks = new ExceptionCallbacks(supervisorCallback: (thread, address, imm) => {
+@@ -99,7 +100,7 @@
+     thread.SetX(1, dataAddress);
+     process.Execute(thread, 0x10000);
+     if (calls != 2) throw new Exception("Expected two supervisor calls");
+-    Console.WriteLine($"{(a64 ? "AArch64" : "AArch32")}: SVC, resume, and shared guest RAM passed");
++    Console.WriteLine($"{(a64 ? "AArch64" : "AArch32, with an ARMv8 instruction")}: SVC, resume, and shared guest RAM passed");
+ }
+ 
+ // Horizon can schedule several emulated CPUs that contend on one guest lock.
+--- a/src/Texel.Switch/Core.cs
++++ b/src/Texel.Switch/Core.cs
+@@ -226,6 +226,7 @@
+                     };
+                     if (!loaded) throw new InvalidOperationException("Could not load this Switch program. Check the game and its required keys.");
+                     ulong applicationPid = device.Processes.ActiveApplication.ProcessId;
++                    _loadedAs = device.Processes.ActiveApplication.Is64Bit ? "64-bit game" : "32-bit game";
+                     WriteLanguages(Marshal.PtrToStringUTF8(dataPath), device.Processes.ActiveApplication.ProgramId,
+                                    device.Processes.ActiveApplication.ApplicationControlProperties.SupportedLanguageFlag);
+                     bool useFrameImages = showFrame != null && (device.Processes.ActiveApplication.PreferFrameImages || (device.Processes.ActiveApplication.ProgramId == 0x0100633007d48000UL && System.Environment.GetEnvironmentVariable("TEXEL_HOLLOW_LAYER") != "0")
+@@ -372,14 +373,22 @@
+             }
+             catch (Exception ex)
+             {
+-                nint message = Marshal.StringToCoTaskMemUTF8(ex.ToString());
++                // What stopped it, for the player's log: a 32-bit game runs on another interpreter than a 64-bit one.
++                nint message = Marshal.StringToCoTaskMemUTF8($"[{_loadedAs ?? "game not loaded"}] {ex}");
+                 try { if (reportError != null) reportError(message); }
+                 finally { Marshal.FreeCoTaskMem(message); }
+-                return ex is OutOfMemoryException ? -2 : -1;
++                // Out of memory on a guest or service thread arrives wrapped in the session's own exception.
++                for (Exception e = ex; e != null; e = e.InnerException)
++                {
++                    if (e is OutOfMemoryException) return -2;
++                }
++                return -1;
+             }
+-            finally { lock (Sync) { _active = false; Interlocked.Exchange(ref _capture, 0); } }
++            finally { lock (Sync) { _active = false; _loadedAs = null; Interlocked.Exchange(ref _capture, 0); } }
+         }
+ 
++        private static string _loadedAs;
++
+         // Texel's player name (TEXEL_SWITCH_PLAYER_NAME, from Settings): the name games greet the player with. It is
+         // written into the saved profile at every start, so a change in Settings reaches the next game. The profile
+         // keeps its user id, which is what save data is filed under.
+@@ -593,7 +602,17 @@
+                 nacp.Get.Read(out _, 0, LibHac.Common.SpanHelpers.AsByteSpan(ref data), LibHac.Fs.ReadOption.None).ThrowIfFailure();
+                 return data.DisplayVersionString.ToString();
+             }
+-            return null;
++            // A DLC has no control data, so no version in words: the number of its content meta, written as its
++            // files are named ("v65536"). A file holding several DLC gives each number once, the lowest first.
++            // (GetContentData keeps one content meta per game: every DLC of a file is read here.)
++            SortedSet<uint> versions = new();
++            foreach (var entry in files.EnumerateEntries("/", "*.cnmt.nca"))
++            {
++                LibHac.Tools.Ncm.Cnmt meta = files.GetNca(_fs.KeySet, entry.FullPath)
++                    .GetCnmt(IntegrityCheckLevel.None, LibHac.Ncm.ContentMetaType.AddOnContent);
++                if (meta != null && meta.Type == LibHac.Ncm.ContentMetaType.AddOnContent) versions.Add(meta.TitleVersion.Version);
++            }
++            return versions.Count > 0 ? string.Join(", ", System.Linq.Enumerable.Select(versions, v => "v" + v)) : null;
+         }
+ 
+         /// The device's motion, for player 1's controller: acceleration in g and rotation rate in degrees a second,

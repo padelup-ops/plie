@@ -1074,6 +1074,16 @@
         }
       }
     },
+    "COMPATIBILITY": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "COMPATIBILITÉ"
+          }
+        }
+      }
+    },
     "CONSOLE": {
       "localizations": {
         "fr": {
@@ -1350,12 +1360,12 @@
         }
       }
     },
-    "DLC: %lld": {
+    "DLC: %@": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "DLC : %lld"
+            "value": "DLC : %@"
           }
         }
       }
@@ -2003,22 +2013,13 @@
         }
       }
     },
-    "GAME ADDED: PLAY IT IN THE GAME PAK": {
+    "GAME ADDED: PLAY IT IN THE %@": {
+      "comment": "A game added from another console's cartridge: the cartridge that lists it (GBA PAK…)",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "JEU AJOUTÉ : JOUE-Y DANS LE GAME PAK"
-          }
-        }
-      }
-    },
-    "GAME BOY · COLOR · ADVANCE · DS": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "GAME BOY · COLOR · ADVANCE · DS"
+            "value": "JEU AJOUTÉ : JOUE-Y AVEC LA CARTOUCHE %@"
           }
         }
       }
@@ -3367,16 +3368,6 @@
         }
       }
     },
-    "PLAY YOUR OWN GAMES": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "JOUE À TES PROPRES JEUX"
-          }
-        }
-      }
-    },
     "PLAY YOUR SWITCH GAMES": {
       "localizations": {
         "fr": {
@@ -3620,16 +3611,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Joue à tes propres jeux Switch"
-          }
-        }
-      }
-    },
-    "Play your own games: Game Boy, Game Boy Color, Game Boy Advance and DS": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Joue à tes propres jeux : Game Boy, Game Boy Color, Game Boy Advance et DS"
           }
         }
       }
