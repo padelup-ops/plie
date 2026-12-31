@@ -52,6 +52,8 @@ enum SisypheArt {
 
     /// `hint` : une ligne d'explication, en bas de la feuille.
     static func draw(_ context: GraphicsContext, size: CGSize, game: SisypheGame, hint: String? = nil) {
+        // Pas encore de place à l'écran : rien à dessiner.
+        guard size.width > 1, size.height > 1 else { return }
         let layout = Layout(size: size)
         let e = game.engine
         drawPage(context, layout)

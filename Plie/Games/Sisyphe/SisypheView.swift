@@ -9,12 +9,13 @@ import SwiftUI
 struct SisypheView: View {
     @Environment(AppState.self) private var app
     @State private var game = SisypheGame()
-    @State private var landscape = true
+    /// Faux tant que l'écran n'a pas donné sa taille : le jeu n'avance pas avant.
+    @State private var landscape = false
 
     var body: some View {
         GeometryReader { proxy in
             let size = proxy.size
-            let isWide = size.width >= size.height
+            let isWide = size.width > size.height
             // La même marge des deux côtés : l'encoche peut être à gauche ou à droite.
             let side = max(proxy.safeAreaInsets.leading, proxy.safeAreaInsets.trailing)
 
@@ -57,7 +58,7 @@ struct SisypheView: View {
                 if isWide { game.configure(size: size, leading: side, trailing: side) }
             }
             .onChange(of: size) { _, newSize in
-                landscape = newSize.width >= newSize.height
+                landscape = newSize.width > newSize.height
                 if landscape { game.configure(size: newSize, leading: side, trailing: side) }
             }
         }
