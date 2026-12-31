@@ -8,6 +8,6 @@
 devices=duo iphone
 langs=fr
 closed=ferme
-open=accueil pousse peine chute pres sonne attend sommet fin pause aide accueil+en chute+en fin+en aide+en
-iphone=accueil pousse chute pres fin aide chute+en
+open=accueil pousse peine chute pres sonne attend sommet fin pause aide accueil+en chute+en pres+en attend+en fin+en
+iphone=accueil pousse chute pres fin aide accueil+en chute+en pres+en fin+en
 live=150 180 180 165 120 180

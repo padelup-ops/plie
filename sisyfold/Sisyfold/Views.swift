@@ -206,7 +206,7 @@ struct Board: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(T("Pause", "Pause"))
                 .opacity(stage.screen == .playing ? 1 : 0)
-                Spacer(minLength: 0)
+                // Le score à gauche, le record tout à droite : rien d'écrit sur la charnière, au milieu.
                 if stage.mode == .challenge {
                     label(T("SCORE", "SCORE"), grouped(stage.score))
                     Spacer(minLength: 0)
