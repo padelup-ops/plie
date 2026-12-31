@@ -54,13 +54,6 @@ enum Launch {
         #endif
     }()
 
-    /// Essai de mise en page (provisoire).
-    static let probe: String = {
-        let args = ProcessInfo.processInfo.arguments
-        guard screen != nil, let i = args.firstIndex(of: "-sonde"), i + 1 < args.count else { return "" }
-        return args[i + 1]
-    }()
-
     /// `intro-2-230` : l'arrêt 2, figé à 2,30 secondes. `intro-film` : la présentation se déroule toute seule.
     static let intro: (page: Int, at: Double?, film: Bool)? = {
         guard let parts = screen?.split(separator: "-"), parts.first == "intro" else { return nil }

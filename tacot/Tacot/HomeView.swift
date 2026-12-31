@@ -25,20 +25,14 @@ struct HomeView: View {
         // Une seule mise en page : la liste seule sur un écran étroit, la liste et la fiche de chaque côté du pli sur l'iPhone Duo
         // ouvert. Le système passe de l'une à l'autre quand on plie, et range les boutons sous l'appareil photo.
         GeometryReader { screen in
-            let whole = screen.size.width + screen.safeAreaInsets.leading + screen.safeAreaInsets.trailing, half = whole / 2
-            if Launch.probe == "D" {
-                HStack(spacing: 0) {
-                    NavigationStack { front }.frame(width: half)
-                    back
-                }
-            } else {
-                NavigationSplitView(columnVisibility: $desk.columns, preferredCompactColumn: $desk.column) {
-                    front.navigationSplitViewColumnWidth(across != .regular ? 390 : ["A", "C"].contains(Launch.probe) ? 340 : half)
-                } detail: {
-                    if Launch.probe == "E" { back.navigationSplitViewColumnWidth(min: 280, ideal: half) } else { back.background(SplitTuner(half: half)) }
-                }
-                .navigationSplitViewStyle(.balanced)
+            let half = (screen.size.width + screen.safeAreaInsets.leading + screen.safeAreaInsets.trailing) / 2
+            NavigationSplitView(columnVisibility: $desk.columns, preferredCompactColumn: $desk.column) {
+                front.navigationSplitViewColumnWidth(across == .regular ? half : 390)
+            } detail: {
+                // Sans ce minimum, le système poserait la liste par-dessus la fiche au lieu de les mettre côte à côte.
+                back.navigationSplitViewColumnWidth(min: 280, ideal: half)
             }
+            .navigationSplitViewStyle(.balanced)
         }
         .photosPicker(isPresented: $picking, selection: $picked, maxSelectionCount: 8, matching: .images)
         .onChange(of: picked) { _, items in if !items.isEmpty { Task { await load(items) } } }
@@ -213,7 +207,7 @@ struct HomeView: View {
         opened = true
         let ids = garage.ads.map(\.id)
         switch screen {
-        case "comparer": desk.show(.compare)
+        case "comparer": Task { try? await Task.sleep(for: .seconds(1)); desk.show(.compare) }
         case "pass": sheet = .pass
         case "reglages": sheet = .settings
         case "annonce", "annonce-bas", "fiabilite", "preuves", "visite": if let id = ids.first { desk.show(.car(id)) }

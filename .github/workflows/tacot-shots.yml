@@ -42,11 +42,25 @@ jobs:
       - name: Lecture de vraies images
         if: success() || failure()
         run: |
+          # L'outil de lecture d'Apple ne marche pas toujours sur un Mac virtuel : on essaie d'abord dans un iPhone simulé, puis sur le Mac.
           cd tacot
           COEUR="Tacot/Model.swift Tacot/Catalog.swift Tacot/Reader.swift Tacot/Documents.swift Tacot/Reliability.swift Tacot/Rules.swift Tacot/Law.swift Tacot/LegalTexts.swift Tacot/Proofs.swift Tacot/Compare.swift Tacot/TextReading.swift"
-          xcrun swiftc -O -o "$RUNNER_TEMP/ocr" $COEUR Tests/ocr/main.swift 2>&1 | grep -E "error:" | tee ../shots/ocr-compilation.txt || true
+          xcrun -sdk iphonesimulator swiftc -O -target "$(uname -m)-apple-ios18.0-simulator" -o "$RUNNER_TEMP/ocr-iphone" $COEUR Tests/ocr/main.swift 2>&1 | grep -E "error:" | tee ../shots/ocr-compilation.txt || true
+          xcrun swiftc -O -o "$RUNNER_TEMP/ocr" $COEUR Tests/ocr/main.swift 2>&1 | grep -E "error:" | tee -a ../shots/ocr-compilation.txt || true
+          PICK=$(xcrun simctl list -j runtimes | python3 -c "
+          import json, sys
+          for r in reversed([r for r in json.load(sys.stdin)['runtimes'] if r.get('platform') == 'iOS' and r.get('isAvailable')]):
+              found = [d for d in r.get('supportedDeviceTypes', []) if d['name'].startswith('iPhone') and 'Duo' not in d['name']]
+              if found:
+                  print(r['identifier'], found[-1]['identifier'])
+                  break")
+          UDID=$(xcrun simctl create "Lecture" "${PICK#* }" "${PICK% *}")
+          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b > /dev/null
           set -o pipefail
-          "$RUNNER_TEMP/ocr" Tests/images 2>&1 | tee ../shots/ocr.txt
+          echo "== iPhone simulé" > ../shots/ocr.txt
+          xcrun simctl spawn "$UDID" "$RUNNER_TEMP/ocr-iphone" "$PWD/Tests/images" 2>&1 | tee -a ../shots/ocr.txt && exit 0
+          echo "== Mac" >> ../shots/ocr.txt
+          "$RUNNER_TEMP/ocr" Tests/images 2>&1 | tee -a ../shots/ocr.txt
       - name: Version pour un vrai iPhone (sans signer)
         if: success() || failure()
         run: |
@@ -148,72 +162,6 @@ jobs:
           git config user.email "github-actions@users.noreply.github.com"
           git add -A && git commit -qm "Captures Tacot"
           git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-tacot
-
-  sonde:
-    name: Sonde Duo
-    runs-on: xcode-27
-    timeout-minutes: 60
-    permissions:
-      contents: write
-    env:
-      BID: com.padelup.tacot
-    steps:
-      - uses: actions/checkout@v5
-      - name: Choisir Xcode 27.1
-        run: |
-          XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
-          sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
-          xcodebuild -version
-      - name: Compiler pour le simulateur
-        run: |
-          mkdir -p shots
-          command -v xcodegen >/dev/null || brew install xcodegen >/dev/null 2>&1
-          cd tacot && xcodegen generate && cd ..
-          xcodebuild build -project tacot/Tacot.xcodeproj -scheme Tacot -configuration Debug -sdk iphonesimulator \
-            -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/simu.log" 2>&1 || true
-          { grep -E "error:" "$RUNNER_TEMP/simu.log" | sed "s#$PWD/##" | sort -u | cut -c1-400 | head -40; grep -E "BUILD (SUCCEEDED|FAILED)" "$RUNNER_TEMP/simu.log"; } | tee shots/simulateur.txt
-          grep -q "BUILD SUCCEEDED" shots/simulateur.txt
-      - name: Fermé, ouvert, plié en route
-        run: |
-          PICK=$(xcrun simctl list -j runtimes devicetypes | python3 -c "
-          import json, sys
-          data = json.load(sys.stdin)
-          for r in reversed([r for r in data['runtimes'] if r.get('platform') == 'iOS' and r.get('isAvailable')]):
-              found = [d for d in r.get('supportedDeviceTypes', []) if 'Duo' in d['name']]
-              if found:
-                  print(r['identifier'], found[-1]['identifier'])
-                  break")
-          echo "$PICK" >> shots/simulateur.txt
-          UDID=$(xcrun simctl create "Tacot Duo" "${PICK#* }" "${PICK% *}")
-          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b > /dev/null
-          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
-          xcrun simctl install "$UDID" "$(find build -name Tacot.app -path '*iphonesimulator*' | head -1)"
-          # Plier et déplier le simulateur : outil libre duo-hinge, récupéré au moment du passage, jamais copié dans le dépôt.
-          git clone -q --depth 1 https://github.com/BugenZhao/duo-hinge-skill "$RUNNER_TEMP/hinge"
-          hinge() { DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" "$1" 2>&1 | tail -3 >> shots/simulateur.txt || true; sleep 4; }
-          # « primary » est l'écran extérieur (fermé), « primary-1 » l'écran intérieur (ouvert).
-          shoot() { D=primary; [ "$2" = ouvert ] && D=primary-1; xcrun simctl io "$UDID" screenshot --display=$D --mask=black "shots/$1.png" > /dev/null 2>> shots/erreurs-captures.txt || true; }
-          start() { xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true; xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -shot "$1" > /dev/null 2>&1 || true; sleep "${2:-8}"; }
-          start accueil 20
-          hinge open
-          trial() { xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true; xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -shot "$1" -sonde "$2" > /dev/null 2>&1 || true; sleep 9; }
-          for V in O A B C D E; do trial annonce $V; shoot "sonde-$V" ouvert; done
-          for V in B C E; do trial comparer $V; shoot "sonde-$V-comparer" ouvert; done
-          cp "$(xcrun simctl get_app_container "$UDID" "$BID" data)"/Documents/sonde-*.txt shots/ || true
-          cp "$HOME"/Library/Logs/DiagnosticReports/Tacot* shots/ 2>/dev/null || true
-          ls -la shots
-      - name: Publier
-        if: always()
-        env:
-          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          mkdir -p shots && cd shots
-          echo "commit ${{ github.sha }} - $(date -u)" > commit.txt
-          git init -q -b ci-tacot-sonde
-          git config user.name "github-actions"
-          git config user.email "github-actions@users.noreply.github.com"
-          git add -A && git commit -qm "Captures Tacot sur iPhone Duo"
-          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-tacot-sonde
 
   duo:
     name: Captures iPhone Duo

@@ -3,9 +3,10 @@ import Foundation
 import ImageIO
 import Vision
 
-// Lit pour de vrai les images d'essai avec l'outil d'Apple (Vision), sur le Mac de GitHub. Images inventées : tools/images.js.
+// Lit pour de vrai les images d'essai avec l'outil d'Apple (Vision), sur le Mac de GitHub ou dans un iPhone simulé. Images inventées : tools/images.js.
 // Usage : ocr <dossier des images>. Dernière ligne : « OK » ou « ÉCHEC ».
 
+setvbuf(stdout, nil, _IONBF, 0) // rien ne se perd si le programme s'arrête
 var failures = 0
 func same<T: Equatable>(_ a: T, _ b: T, _ what: String) {
     if a != b { failures += 1; print("ÉCHEC : \(what) : \(a) au lieu de \(b)") }
