@@ -1112,7 +1112,10 @@ savoir sur l'achat :
   (`IMAGE_INCORRECT_DIMENSIONS`), sans autre message que l'état « métadonnées manquantes » de l'achat.
   `store/iap-review.png` fait maintenant 1320 × 2868 ; l'achat est passé à `READY_TO_SUBMIT`. `tools/iap.py` affiche
   l'état de livraison de la capture, l'état des textes et celui de l'achat.
-- **Le premier achat ne se joint pas par l'API.** Apple exige que le premier achat non consommable parte avec une
+- **Depuis le 31 décembre, `asc_release.py` joint l'achat lui-même**, comme élément de la demande
+  (`inAppPurchaseVersion`, API 4.6), relit la demande et n'envoie rien si l'achat n'y est pas. Ce qui suit date
+  d'avant.
+- **Le premier achat ne se joint pas par l'API** (vrai le 9 décembre). Apple exige que le premier achat non consommable parte avec une
   version (`FIRST_NON_CONSUMABLE_MUST_BE_SUBMITTED_ON_VERSION`), et l'API ne propose pas cette relation sur une
   demande de vérification (réponse d'Apple : `'inAppPurchaseV2' is not a relationship on the resource
   'reviewSubmissionItems'`). Il se joint donc à la main dans App Store Connect : page de la version 1.0, rubrique
@@ -1563,6 +1566,7 @@ du pli et s'éloigne, sur le mur comme sur le sol, puis s'éteint.
   build 59 (`WAITING_FOR_REVIEW`) a d'abord été retirée (version 1.0 `DEVELOPER_REJECTED`), puis la version 1.0 est
   repartie avec le build 71 (`WAITING_FOR_REVIEW`). Le journal porte les mêmes lignes que le 20 décembre pour
   l'achat intégré (un appel refusé, « no pending version for submission », puis « déjà joint à la version »).
+  **Ces lignes étaient mal lues : l'achat n'était pas dans la demande** (voir le 31 décembre, plus bas).
   **Les images de la fiche n'ont pas été refaites** : elles montrent l'interface et le décor d'avant le
   25 décembre. Et aucun des builds 61, 68 et 71 n'avait été essayé sur un iPhone Duo au moment de l'envoi.
 
@@ -1578,3 +1582,9 @@ du pli et s'éloigne, sur le mur comme sur le sol, puis s'éteint.
   Prêtes le 28 décembre, elles sont parties le 31 à la demande : la demande de vérification du build 71
   (`WAITING_FOR_REVIEW` depuis le 25) a été retirée (version 1.0 `DEVELOPER_REJECTED`), puis la version 1.0 est
   repartie avec le même build et ces images.
+- **L'achat Fold Holo Pro manquait dans les demandes du 20, du 25 et du 31 décembre à 11 h 46 UTC.** Retirer la
+  demande du 15 (le 20) avait aussi retiré l'achat (sa version 1 est passée à `DEVELOPER_REJECTED`), et l'outil
+  d'envoi prenait l'erreur « no pending version for submission » pour « déjà joint ». Constaté en lisant la demande :
+  un seul élément. Outil corrigé, demande incomplète retirée, version 1.0 renvoyée à 11 h 56 UTC avec le build 71,
+  les nouvelles images **et** l'achat : les deux sont `WAITING_FOR_REVIEW`. `fin_beta.py` en mode `probe` montre
+  maintenant l'état de l'achat et le contenu de la demande.
