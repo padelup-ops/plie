@@ -223,6 +223,9 @@ jobs:
           done
           xcrun simctl io "$UDID" recordVideo --codec=h264 --display=primary-1 --mask=black --force shots/intro-ouvert.mp4 2>> shots/erreurs-captures.txt &
           REC=$!; sleep 3; start intro-film 38; kill -INT $REC 2>/dev/null || true; wait $REC || true
+          # GitHub refuse les fichiers de plus de 100 Mo : le film est allégé, ou laissé de côté.
+          avconvert --source shots/intro-ouvert.mp4 --output shots/film.mp4 --preset Preset1280x720 --replace >> shots/simulateur.txt 2>&1 && mv shots/film.mp4 shots/intro-ouvert.mp4 || true
+          find shots -size +90M -delete
           cp "$HOME"/Library/Logs/DiagnosticReports/Tacot* shots/ 2>/dev/null || true
           ls -la shots
       - name: Publier
