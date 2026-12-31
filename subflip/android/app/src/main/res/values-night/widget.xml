@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Quand le téléphone est en sombre : le widget suit, pour ne pas éblouir sur l'écran d'accueil. -->
+    <color name="widget_paper">#FF1C1C1E</color>
+    <color name="widget_ink">#FFF5F5F7</color>
+    <color name="widget_caption">#FF9A9AA0</color>
+    <color name="widget_button_ink">#FF111111</color>
+</resources>

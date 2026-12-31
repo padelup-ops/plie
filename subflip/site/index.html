@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subflip — Your subscriptions on one calendar</title>
+<meta name="description" content="See what’s due next and what’s left to pay this month. Every subscription you pay for, on one calendar, on iPhone.">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light">
+<meta property="og:title" content="Subflip — Your subscriptions on one calendar">
+<meta property="og:description" content="See what’s due next and what’s left to pay this month. Every subscription you pay for, on one calendar, on iPhone.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Subflip">
+<link rel="canonical" href="https://subflip.netlify.app/">
+<meta property="og:url" content="https://subflip.netlify.app/">
+<meta property="og:image" content="https://subflip.netlify.app/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="en" href="https://subflip.netlify.app/">
+<link rel="alternate" hreflang="fr" href="https://subflip.netlify.app/fr/">
+<link rel="icon" href="assets/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="preload" href="assets/fonts/Inter-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/demo.js" defer></script>
+<script src="assets/coins.js" defer></script>
+<script src="assets/site.js" defer></script>
+</head>
+<body class="index">
+<header class="top wrap">
+<a class="brand" href="index.html"><img src="assets/mark.svg" width="36" height="18" alt="">Subflip</a>
+<nav class="lang" aria-label="Language"><a href="index.html" lang="en" hreflang="en" aria-current="page">EN</a><a href="fr/index.html" lang="fr" hreflang="fr">FR</a></nav>
+</header>
+<main>
+<section class="hero wrap">
+<div class="pitch">
+<h1>Your subscriptions<br>on one calendar</h1>
+<p class="lead">See what’s due next and what’s left to pay this month.</p>
+<p class="soon">Coming soon on iPhone</p>
+</div>
+<div class="stage" data-phone>
+<canvas role="img" aria-label="The Subflip screen. Each week is a thread, green up to today, and each payment is a coin on its day. The total of the month is above, the next payments below. The year shows one line per month."></canvas>
+<div class="turn">
+<button type="button" class="arrow back" data-turn="-1" aria-label="Previous"></button>
+<span class="either"><button type="button" data-month aria-pressed="true">Month</button><button type="button" data-year aria-pressed="false">Year</button></span>
+<button type="button" class="arrow" data-turn="1" aria-label="Next"></button>
+</div>
+</div>
+</section>
+<section class="wrap">
+<div class="cost" data-pile data-per="[&quot;a year&quot;, &quot;a month&quot;, &quot;a day&quot;]">
+<canvas role="img" aria-label="The coins of the subscriptions fall and pile up under what they cost altogether."></canvas>
+<h2>Your subscriptions cost you</h2>
+<button type="button" title="Show the cost per year, per month or per day">a year</button>
+</div>
+</section>
+<section class="points wrap">
+<div><h2>What’s left this month</h2><p>One number for the month, then what you already paid and what’s still to come.</p></div>
+<div><h2>The whole year at a glance</h2><p>Pinch the calendar: twelve lines, one for each month, with every payment on its day.</p></div>
+<div><h2>What each one has cost</h2><p>Open a subscription to see its next payment, everything you paid so far and where it ranks.</p></div>
+<div><h2>Find what you already pay for</h2><p>Paste the lines of a bank statement. Subflip spots the services on your phone, and you decide what to add.</p></div>
+<div><h2>Reminders before it’s due</h2><p>A notification the same day or up to a week before, at the time you choose.</p></div>
+<div><h2>140+ services, or any name</h2><p>Pick one or type your own, with the icon and colour you like. Weekly, monthly, yearly and more.</p></div>
+</section>
+<section class="pro wrap">
+<div class="pitch">
+<h2>Free to start.<br>Pro is a one-time purchase.</h2>
+<p>Subflip is free for up to 5 subscriptions, reminders included.</p><p>Subflip Pro is a one-time purchase, not a subscription. It removes the limit and adds Home Screen widgets that show what’s left to pay this month and your next payments.</p>
+</div>
+<div class="shelf">
+<div class="widget" data-widget role="img" aria-label="The Subflip widget: what’s left to pay this month, and the next payments.">
+<div class="w-left"><span class="w-cap">Left this month</span><span class="w-amount">$95.95</span></div>
+<ul class="w-rows">
+<li><span class="w-tile"></span><span class="w-text"><span class="w-name">Strava</span><span class="w-when">Thu, Dec 17</span></span><span class="w-price">$11.99</span></li>
+<li><span class="w-tile"></span><span class="w-text"><span class="w-name">PlayStation Plus</span><span class="w-when">Sun, Dec 20</span></span><span class="w-price">$17.99</span></li>
+<li><span class="w-tile"></span><span class="w-text"><span class="w-name">Duolingo</span><span class="w-when">Wed, Dec 23</span></span><span class="w-price">$12.99</span></li>
+</ul>
+</div>
+</div>
+</section>
+<section class="private wrap">
+<h2>Private by design</h2>
+<p>No account, no sign-up, no ads. Everything stays on your phone.</p>
+<p><a href="privacy.html">Read the privacy policy</a></p>
+</section>
+</main>
+<footer class="foot wrap">
+<nav><a href="index.html">Subflip</a><a href="privacy.html">Privacy</a><a href="support.html">Support</a></nav>
+<p>Names and logos belong to their owners and only help you recognise your subscriptions. Subflip is not affiliated with any of these services.</p>
+</footer>
+</body>
+</html>

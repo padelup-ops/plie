@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subflip — Vos abonnements sur un seul calendrier</title>
+<meta name="description" content="Voyez ce qui arrive et ce qu’il reste à payer ce mois-ci. Tous vos abonnements sur un seul calendrier, sur iPhone.">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light">
+<meta property="og:title" content="Subflip — Vos abonnements sur un seul calendrier">
+<meta property="og:description" content="Voyez ce qui arrive et ce qu’il reste à payer ce mois-ci. Tous vos abonnements sur un seul calendrier, sur iPhone.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Subflip">
+<link rel="canonical" href="https://subflip.netlify.app/fr/">
+<meta property="og:url" content="https://subflip.netlify.app/fr/">
+<meta property="og:image" content="https://subflip.netlify.app/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="en" href="https://subflip.netlify.app/">
+<link rel="alternate" hreflang="fr" href="https://subflip.netlify.app/fr/">
+<link rel="icon" href="../assets/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="preload" href="../assets/fonts/Inter-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/demo.js" defer></script>
+<script src="../assets/coins.js" defer></script>
+<script src="../assets/site.js" defer></script>
+</head>
+<body class="index">
+<header class="top wrap">
+<a class="brand" href="index.html"><img src="../assets/mark.svg" width="36" height="18" alt="">Subflip</a>
+<nav class="lang" aria-label="Langue"><a href="../index.html" lang="en" hreflang="en">EN</a><a href="../fr/index.html" lang="fr" hreflang="fr" aria-current="page">FR</a></nav>
+</header>
+<main>
+<section class="hero wrap">
+<div class="pitch">
+<h1>Vos abonnements<br>sur un seul calendrier</h1>
+<p class="lead">Voyez ce qui arrive et ce qu’il reste à payer ce <span class="nw">mois-ci</span>.</p>
+<p class="soon">Bientôt sur iPhone</p>
+</div>
+<div class="stage" data-phone>
+<canvas role="img" aria-label="L’écran de Subflip. Chaque semaine est un fil, vert jusqu’à aujourd’hui, et chaque paiement une pièce posée sur son jour. Le total du mois est au-dessus, les prochains paiements en dessous. L’année montre une ligne par mois."></canvas>
+<div class="turn">
+<button type="button" class="arrow back" data-turn="-1" aria-label="Précédent"></button>
+<span class="either"><button type="button" data-month aria-pressed="true">Mois</button><button type="button" data-year aria-pressed="false">Année</button></span>
+<button type="button" class="arrow" data-turn="1" aria-label="Suivant"></button>
+</div>
+</div>
+</section>
+<section class="wrap">
+<div class="cost" data-pile data-per="[&quot;par an&quot;, &quot;par mois&quot;, &quot;par jour&quot;]">
+<canvas role="img" aria-label="Les pièces des abonnements tombent et s’entassent sous ce qu’ils coûtent en tout."></canvas>
+<h2>Vos abonnements vous coûtent</h2>
+<button type="button" title="Montrer le coût par an, par mois ou par jour">par an</button>
+</div>
+</section>
+<section class="points wrap">
+<div><h2>Ce qu’il reste ce <span class="nw">mois-ci</span></h2><p>Un seul chiffre pour le mois, puis ce que vous avez déjà payé et ce qui arrive encore.</p></div>
+<div><h2>Toute l’année d’un coup d’œil</h2><p>Pincez le calendrier : douze lignes, une par mois, avec chaque paiement à son jour.</p></div>
+<div><h2>Ce que chacun a déjà coûté</h2><p>Ouvrez un abonnement : son prochain paiement, tout ce que vous avez payé, et sa place parmi les autres.</p></div>
+<div><h2>Trouver ce que vous payez déjà</h2><p>Collez les lignes d’un relevé bancaire. Subflip y repère les services sur votre téléphone, et c’est vous qui choisissez.</p></div>
+<div><h2>Des rappels avant l’échéance</h2><p>Une notification le jour même ou jusqu’à une semaine avant, à l’heure que vous choisissez.</p></div>
+<div><h2>Plus de 140 services, ou le vôtre</h2><p>Choisissez-en un ou saisissez un nom, avec l’icône et la couleur que vous aimez. À la semaine, au mois, à l’année ou autrement.</p></div>
+</section>
+<section class="pro wrap">
+<div class="pitch">
+<h2>Gratuit pour commencer.<br>Pro est un achat unique.</h2>
+<p>Subflip est gratuit jusqu’à 5 abonnements, rappels compris.</p><p>Subflip Pro est un achat unique, pas un abonnement. Il lève la limite et ajoute des widgets d’écran d’accueil qui montrent ce qu’il reste à payer ce <span class="nw">mois-ci</span> et vos prochains paiements.</p>
+</div>
+<div class="shelf">
+<div class="widget" data-widget role="img" aria-label="Le widget de Subflip : ce qu’il reste à payer ce mois-ci, et les prochains paiements.">
+<div class="w-left"><span class="w-cap">Reste ce mois-ci</span><span class="w-amount">95,95 €</span></div>
+<ul class="w-rows">
+<li><span class="w-tile"></span><span class="w-text"><span class="w-name">Strava</span><span class="w-when">jeu. 17 déc.</span></span><span class="w-price">11,99 €</span></li>
+<li><span class="w-tile"></span><span class="w-text"><span class="w-name">PlayStation Plus</span><span class="w-when">dim. 20 déc.</span></span><span class="w-price">17,99 €</span></li>
+<li><span class="w-tile"></span><span class="w-text"><span class="w-name">Duolingo</span><span class="w-when">mer. 23 déc.</span></span><span class="w-price">12,99 €</span></li>
+</ul>
+</div>
+</div>
+</section>
+<section class="private wrap">
+<h2>Confidentiel par construction</h2>
+<p>Pas de compte, pas d’inscription, pas de publicité. Tout reste sur votre téléphone.</p>
+<p><a href="privacy.html">Lire la politique de confidentialité</a></p>
+</section>
+</main>
+<footer class="foot wrap">
+<nav><a href="index.html">Subflip</a><a href="privacy.html">Confidentialité</a><a href="support.html">Assistance</a></nav>
+<p>Les noms et logos appartiennent à leurs propriétaires et servent seulement à reconnaître vos abonnements. Subflip n’est affilié à aucun de ces services.</p>
+</footer>
+</body>
+</html>

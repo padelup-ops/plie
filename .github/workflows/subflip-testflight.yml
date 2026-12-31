@@ -1,0 +1,381 @@
+# SUBFLIP : compile l'app Flutter sur un Mac de GitHub et l'envoie sur TestFlight (quand la fiche existe sur App Store Connect).
+#
+# Sur main : compile, signe et envoie. Sur une branche claude/** : vérifie seulement que l'app compile,
+# sans toucher au compte Apple — sauf si on le demande en lançant le workflow à la main avec send = testflight :
+# le build de cette branche est alors signé et envoyé comme celui de main.
+
+name: Subflip - TestFlight
+
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths:
+      - "subflip/lib/**"
+      - "subflip/ios/**"
+      - "subflip/assets/**"
+      - "subflip/widget_assets/**"
+      - "subflip/watch_assets/**"
+      - "subflip/test/fixtures/**"
+      - "subflip/tools/widget_render.swift"
+      - "subflip/pubspec.yaml"
+      - "subflip/pubspec.lock"
+      - ".github/workflows/subflip-testflight.yml"
+  workflow_dispatch:
+    inputs:
+      send:
+        description: "testflight = signer ce build et l'envoyer sur TestFlight depuis cette branche (main le fait toujours)"
+        required: false
+        default: "no"
+      mac:
+        description: "Le Mac de GitHub : macos-26 (Xcode 26.6) ou xcode-27 (Xcode 27.1)"
+        required: false
+        default: "macos-26"
+
+concurrency:
+  # Un envoi demandé à la main et une vérification de la branche peuvent tourner en même temps.
+  group: subflip-testflight-${{ github.ref }}-${{ inputs.send || 'no' }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # Les Mac standards (Xcode 26.6, que l'App Store accepte) se libèrent vite ; ceux de l'étiquette xcode-27 sont
+    # souvent tous pris, et GitHub abandonne alors au bout d'un quart d'heure. Au choix, à la main.
+    runs-on: ${{ inputs.mac || 'macos-26' }}
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      BUNDLE_ID: ${{ secrets.BUNDLE_ID }}
+      BUILD_NUMBER: ${{ github.run_number }}
+      # La version de Flutter avec laquelle l'app est écrite et testée.
+      FLUTTER_VERSION: "3.50.4"
+      # main signe et envoie toujours ; une autre branche seulement quand on le demande à la main.
+      SEND: ${{ github.ref == 'refs/heads/main' || inputs.send == 'testflight' }}
+      CI: "1"
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v5
+
+      - name: Choisir Xcode (27.1 s'il est là, sinon celui du Mac)
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
+          if [ -z "$XCODE" ]; then XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | head -1); fi
+          if [ -z "$XCODE" ]; then XCODE=/Applications/Xcode.app; fi
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+
+      - name: Installer Flutter
+        run: |
+          set -o pipefail
+          git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
+          flutter config --no-analytics >/dev/null 2>&1 || true
+          flutter --version 2>&1 | tee "$GITHUB_WORKSPACE/flutter.log"
+          grep -q "Flutter $FLUTTER_VERSION" "$GITHUB_WORKSPACE/flutter.log"
+
+      - name: Installer les dépendances
+        run: |
+          set -o pipefail
+          cd subflip
+          flutter pub get 2>&1 | tee -a "$GITHUB_WORKSPACE/flutter.log"
+
+      # Le widget de l'écran d'accueil, vérifié sans téléphone : il relit les fiches d'exemple que l'app écrit et doit
+      # y trouver, jour après jour, ce que l'app affiche ces jours-là. Une différence arrête tout.
+      - name: Vérifier le widget (les mêmes chiffres que l'app, jour après jour)
+        run: |
+          set -o pipefail
+          cd subflip
+          xcrun --sdk iphoneos swiftc -typecheck -swift-version 5 -parse-as-library -module-name SubflipWidget -target arm64-apple-ios17.0 \
+            ios/SubflipWidget/WidgetData.swift ios/SubflipWidget/WidgetViews.swift ios/SubflipWidget/SubflipWidget.swift 2>&1 | tee "$GITHUB_WORKSPACE/widget.log"
+          xcrun --sdk macosx swiftc -swift-version 5 -parse-as-library -O -o "$RUNNER_TEMP/widget_render" \
+            ios/SubflipWidget/WidgetData.swift ios/SubflipWidget/WidgetViews.swift tools/widget_render.swift 2>&1 | tee -a "$GITHUB_WORKSPACE/widget.log"
+          "$RUNNER_TEMP/widget_render" test/fixtures 2>&1 | tee -a "$GITHUB_WORKSPACE/widget.log"
+
+      # L'Apple Watch : l'app et ses complications, avant l'archive, pour voir leurs erreurs en quelques secondes.
+      - name: Vérifier l'app de la montre et ses complications
+        run: |
+          set -o pipefail
+          cd subflip/ios
+          check() {
+            xcrun --sdk watchos swiftc -typecheck -swift-version 5 -parse-as-library -target arm64_32-apple-watchos10.0 "$@" 2>&1 | tee -a "$GITHUB_WORKSPACE/montre.log"
+          }
+          check -module-name SubflipWatch SubflipWatch/*.swift SubflipWatchWidget/ComplicationViews.swift SubflipWidget/WidgetData.swift
+          check -module-name SubflipWatchWidget SubflipWatchWidget/*.swift SubflipWatch/WatchData.swift SubflipWidget/WidgetData.swift
+
+      # Puis il est dessiné sur ce Mac, dans ses tailles d'iPhone : les images partent avec les journaux.
+      - name: Dessiner le widget
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          cd subflip
+          "$RUNNER_TEMP/widget_render" test/fixtures widget_assets/tiles "$RUNNER_TEMP/widget" 2>&1 | tee -a "$GITHUB_WORKSPACE/widget.log"
+          ls "$RUNNER_TEMP/widget"/*.png | wc -l
+
+      # L'archive est faite sans signature : rien ne touche au compte Apple à cette étape.
+      - name: Archiver (vérifie que l'app compile)
+        env:
+          FLUTTER_XCODE_DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -o pipefail
+          cd subflip
+          flutter build ipa --release --no-codesign --build-number "$BUILD_NUMBER" 2>&1 | tee "$GITHUB_WORKSPACE/archive.log"
+          ls -d build/ios/archive/Runner.xcarchive
+          cp -R build/ios/archive/Runner.xcarchive "$RUNNER_TEMP/Subflip.xcarchive"
+          /usr/libexec/PlistBuddy -c "Print :ApplicationProperties" "$RUNNER_TEMP/Subflip.xcarchive/Info.plist" | grep -E "CFBundleIdentifier|CFBundleShortVersionString|CFBundleVersion" \
+            || echo "::warning::L'archive ne décrit pas une app (ApplicationProperties absent)."
+
+      # L'app de la montre telle qu'elle s'affiche, sur le simulateur, avec la fiche d'exemple : c'est la seule façon de
+      # la voir sans montre, et ce sont les captures de l'App Store. Ne bloque jamais la compilation.
+      - name: Photographier l'app de la montre (simulateur)
+        if: env.SEND != 'true'
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          set -o pipefail
+          mkdir -p "$GITHUB_WORKSPACE/montre"
+          cd subflip/ios
+          xcodebuild build -project Runner.xcodeproj -target SubflipWatch -configuration Debug -sdk watchsimulator \
+            SYMROOT="$RUNNER_TEMP/watchsim" CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/montre-sim.log" | tail -n 5
+          WAPP="$RUNNER_TEMP/watchsim/Debug-watchsimulator/SubflipWatch.app"
+          ls -d "$WAPP"
+          xcrun simctl list devices available | grep -i "watch" | tee "$GITHUB_WORKSPACE/montre/simulateurs.txt" || true
+          shoot() {   # nom du modèle, préfixe des images
+            UDID=$(grep -F "$1" "$GITHUB_WORKSPACE/montre/simulateurs.txt" | head -1 | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}' || true)
+            [ -n "$UDID" ] || { echo "pas de simulateur « $1 »"; return 0; }
+            xcrun simctl boot "$UDID" || true
+            xcrun simctl bootstatus "$UDID" -b
+            xcrun simctl install "$UDID" "$WAPP"
+            for L in $3; do
+              FICHE=watch; LANGS="(en)"; [ "$L" = fr ] && FICHE=watch_fr && LANGS="(fr)"
+              for P in 0 1 2 3 4; do
+                xcrun simctl terminate "$UDID" com.padelup.subflip.watchkitapp 2>/dev/null || true
+                xcrun simctl launch "$UDID" com.padelup.subflip.watchkitapp -AppleLanguages "$LANGS" -day 20801 -month 24323 -page $P -demo "$(cat ../test/fixtures/$FICHE.json)"
+                sleep 5
+                xcrun simctl io "$UDID" screenshot --mask=ignored "$GITHUB_WORKSPACE/montre/$2-$L-$P.png"
+              done
+            done
+            xcrun simctl shutdown "$UDID" || true
+          }
+          ULTRA=$(grep -oE "Apple Watch Ultra [0-9]+ \(49mm\)" "$GITHUB_WORKSPACE/montre/simulateurs.txt" | sort -V | tail -1 || true)
+          BIG=$(grep -oE "Apple Watch Series [0-9]+ \(4[56]mm\)" "$GITHUB_WORKSPACE/montre/simulateurs.txt" | sort -V | tail -1 || true)
+          SMALL=$(grep -oE "Apple Watch SE[^()]*(\([^()]*generation\) )?\(40mm\)" "$GITHUB_WORKSPACE/montre/simulateurs.txt" | tail -1 || true)
+          [ -z "$BIG" ] || shoot "$BIG" grande "en fr"
+          [ -z "$SMALL" ] || shoot "$SMALL" petite "fr"
+          [ -z "$ULTRA" ] || shoot "$ULTRA" ultra "en"
+          ls -la "$GITHUB_WORKSPACE/montre"
+
+      - name: Afficher les erreurs de compilation
+        if: failure()
+        run: grep -n -E "error:|Error:|Error \(Xcode\)|Exception|DIFFÉRENCE|ÉCHEC" widget.log montre.log flutter.log archive.log 2>/dev/null | head -80 || true
+
+      # Le widget voyage dans l'app : même version qu'elle, ses dessins de services avec lui.
+      - name: Vérifier que le widget est dans l'app
+        run: |
+          APP="$RUNNER_TEMP/Subflip.xcarchive/Products/Applications/Runner.app"
+          WIDGET="$APP/PlugIns/SubflipWidget.appex"
+          fail() { echo "::error::$1"; exit 1; }
+          value() { /usr/libexec/PlistBuddy -c "Print :$2" "$1/Info.plist" 2>/dev/null; }
+          [ -d "$WIDGET" ] || fail "le widget n'est pas dans l'app"
+          [ "$(value "$WIDGET" NSExtension:NSExtensionPointIdentifier)" = "com.apple.widgetkit-extension" ] || fail "le widget n'est pas déclaré comme un widget"
+          [ "$(value "$WIDGET" CFBundleIdentifier)" = "$(value "$APP" CFBundleIdentifier).widget" ] || fail "l'identifiant du widget ne suit pas celui de l'app"
+          [ "$(value "$WIDGET" CFBundleVersion)" = "$(value "$APP" CFBundleVersion)" ] || fail "le widget et l'app n'ont pas le même numéro de build"
+          [ "$(value "$WIDGET" CFBundleShortVersionString)" = "$(value "$APP" CFBundleShortVersionString)" ] || fail "le widget et l'app n'ont pas la même version"
+          TILES=$(ls "$WIDGET/tiles" 2>/dev/null | grep -c '\.png$' || true)
+          [ "$TILES" -ge 140 ] || fail "les dessins des services ne sont pas dans le widget ($TILES)"
+          # Le trousseau que l'app et le widget partagent porte le nom de l'équipe : on vérifie sans l'afficher.
+          if [ -n "$APPLE_TEAM_ID" ]; then
+            for B in "$APP" "$WIDGET"; do
+              [ "$(value "$B" SubflipKeychainGroup)" = "$APPLE_TEAM_ID.com.padelup.subflip.shared" ] || fail "groupe de trousseau inattendu dans $(basename "$B")"
+            done
+          fi
+          echo "widget : $(value "$WIDGET" CFBundleIdentifier), version $(value "$WIDGET" CFBundleShortVersionString) ($(value "$WIDGET" CFBundleVersion)), iOS $(value "$WIDGET" MinimumOSVersion) et plus, $TILES dessins" | tee "$GITHUB_WORKSPACE/widget-app.txt"
+
+      # L'app de la montre voyage dans celle de l'iPhone, et les complications dans celle de la montre.
+      - name: Vérifier que l'app de la montre est dans l'app
+        run: |
+          APP="$RUNNER_TEMP/Subflip.xcarchive/Products/Applications/Runner.app"
+          WATCH="$APP/Watch/SubflipWatch.app"
+          FACE="$WATCH/PlugIns/SubflipWatchWidget.appex"
+          fail() { echo "::error::$1"; exit 1; }
+          value() { /usr/libexec/PlistBuddy -c "Print :$2" "$1/Info.plist" 2>/dev/null; }
+          [ -d "$WATCH" ] || fail "l'app de la montre n'est pas dans l'app"
+          [ -d "$FACE" ] || fail "les complications ne sont pas dans l'app de la montre"
+          [ "$(value "$WATCH" WKApplication)" = "true" ] || fail "l'app de la montre n'est pas déclarée comme telle"
+          [ "$(value "$WATCH" WKCompanionAppBundleIdentifier)" = "$(value "$APP" CFBundleIdentifier)" ] || fail "l'app de la montre ne suit pas celle de l'iPhone"
+          [ "$(value "$WATCH" CFBundleIdentifier)" = "$(value "$APP" CFBundleIdentifier).watchkitapp" ] || fail "identifiant de la montre inattendu"
+          [ "$(value "$FACE" CFBundleIdentifier)" = "$(value "$WATCH" CFBundleIdentifier).widget" ] || fail "identifiant des complications inattendu"
+          for B in "$WATCH" "$FACE"; do
+            for K in CFBundleVersion CFBundleShortVersionString; do
+              [ "$(value "$B" $K)" = "$(value "$APP" $K)" ] || fail "$(basename "$B") et l'app n'ont pas le même $K"
+            done
+            [ "$(ls "$B/coins" 2>/dev/null | grep -c '\.png$' || true)" -ge 140 ] || fail "les pièces des services ne sont pas dans $(basename "$B")"
+            if [ -n "$APPLE_TEAM_ID" ]; then
+              [ "$(value "$B" SubflipKeychainGroup)" = "$APPLE_TEAM_ID.com.padelup.subflip.shared" ] || fail "groupe de trousseau inattendu dans $(basename "$B")"
+            fi
+          done
+          echo "montre : $(value "$WATCH" CFBundleIdentifier), version $(value "$WATCH" CFBundleShortVersionString) ($(value "$WATCH" CFBundleVersion)), watchOS $(value "$WATCH" MinimumOSVersion) et plus, avec ses complications" | tee -a "$GITHUB_WORKSPACE/widget-app.txt"
+
+      # L'archive n'est pas signée : on donne ici leurs droits à l'app et au widget (le trousseau qu'ils partagent),
+      # sinon ils n'arrivent pas jusqu'à l'App Store et le widget ne lirait jamais la fiche de l'app. Cette signature
+      # provisoire ne touche pas au compte Apple ; celle de l'App Store la remplace en gardant les droits.
+      - name: Droits de l'app et du widget (trousseau partagé)
+        run: |
+          set -o pipefail
+          APP="$RUNNER_TEMP/Subflip.xcarchive/Products/Applications/Runner.app"
+          WIDGET="$APP/PlugIns/SubflipWidget.appex"
+          [ -n "$APPLE_TEAM_ID" ] || { echo "::warning::équipe Apple inconnue : droits non posés"; exit 0; }
+          cat > "$RUNNER_TEMP/shared.entitlements" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>keychain-access-groups</key>
+            <array><string>${APPLE_TEAM_ID}.com.padelup.subflip.shared</string></array>
+          </dict>
+          </plist>
+          EOF
+          /usr/libexec/PlistBuddy -c "Print" "$RUNNER_TEMP/shared.entitlements" >/dev/null
+          # Du dedans vers le dehors : les bibliothèques de l'app, le widget, puis l'app.
+          for F in "$APP"/Frameworks/*; do
+            [ -e "$F" ] || continue
+            codesign -f -s - "$F" 2>&1 | sed "s|$RUNNER_TEMP/||"
+          done
+          WATCH="$APP/Watch/SubflipWatch.app"
+          FACE="$WATCH/PlugIns/SubflipWatchWidget.appex"
+          for F in "$WATCH"/Frameworks/* "$FACE"/Frameworks/*; do
+            [ -e "$F" ] && codesign -f -s - "$F" 2>&1 | sed "s|$RUNNER_TEMP/||"
+          done
+          for B in "$WIDGET" "$FACE" "$WATCH"; do
+            codesign -f -s - --entitlements "$RUNNER_TEMP/shared.entitlements" "$B" 2>&1 | sed "s|$RUNNER_TEMP/||"
+          done
+          codesign -f -s - --entitlements "$RUNNER_TEMP/shared.entitlements" "$APP" 2>&1 | sed "s|$RUNNER_TEMP/||"
+          for B in "$WIDGET" "$FACE" "$WATCH" "$APP"; do
+            codesign -d --entitlements - "$B" 2>/dev/null | grep -q "keychain-access-groups" || { echo "::error::$(basename "$B") n'a pas le groupe de trousseau"; exit 1; }
+          done
+          echo "droits posés : l'app et le widget partagent leur trousseau" | tee -a "$GITHUB_WORKSPACE/widget-app.txt"
+          if ! codesign --verify --deep --strict "$APP" 2> "$RUNNER_TEMP/verify.txt"; then
+            sed "s|$RUNNER_TEMP/||" "$RUNNER_TEMP/verify.txt" | head -5
+            echo "::warning::la signature provisoire ne se vérifie pas entièrement"
+          fi
+
+      - name: Préparer la clé API et regarder la fiche App Store Connect
+        id: asc
+        if: env.SEND == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s\n' "$ASC_PRIVATE_KEY" > "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8" >> "$GITHUB_ENV"
+          python3 -m pip install --quiet --user pyjwt cryptography >/dev/null 2>&1 || python3 -m pip install --quiet --break-system-packages pyjwt cryptography >/dev/null 2>&1 || true
+          python3 subflip/tools/setup.py 2>&1 | tee fiche.txt || true
+          if grep -q "^FICHE  ok" fiche.txt; then
+            echo "record=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "record=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::La fiche Subflip n'existe pas encore sur App Store Connect : le build est signé mais pas envoyé."
+          fi
+
+      - name: Signer pour l'App Store (sans envoyer)
+        if: env.SEND == 'true'
+        run: |
+          set -o pipefail
+          cat > "$RUNNER_TEMP/ExportLocal.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>export</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          EOF
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Subflip.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportLocal.plist" \
+            -exportPath "$RUNNER_TEMP/local" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee export-local.log
+          grep -q "EXPORT SUCCEEDED" export-local.log
+          # Les droits doivent être dans l'app signée pour l'App Store, et dans son widget.
+          mkdir -p "$RUNNER_TEMP/check" && cd "$RUNNER_TEMP/check" && unzip -q -o "$RUNNER_TEMP/local/"*.ipa
+          codesign -d --entitlements - Payload/Runner.app 2>/dev/null | grep -q "keychain-access-groups" || { echo "::error::l'app signée n'a pas le groupe de trousseau"; exit 1; }
+          codesign -d --entitlements - Payload/Runner.app/PlugIns/SubflipWidget.appex 2>/dev/null | grep -q "keychain-access-groups" || { echo "::error::le widget signé n'a pas le groupe de trousseau"; exit 1; }
+          for B in SubflipWatch.app SubflipWatch.app/PlugIns/SubflipWatchWidget.appex; do
+            codesign -d --entitlements - "Payload/Runner.app/Watch/$B" 2>/dev/null | grep -q "keychain-access-groups" || { echo "::error::$B signé n'a pas le groupe de trousseau"; exit 1; }
+          done
+          echo "app signée : l'app, le widget, la montre et ses complications ont le groupe de trousseau" | tee -a "$GITHUB_WORKSPACE/widget-app.txt"
+
+      - name: Envoyer sur App Store Connect (TestFlight)
+        if: env.SEND == 'true' && steps.asc.outputs.record == 'true'
+        run: |
+          set -o pipefail
+          cat > "$RUNNER_TEMP/ExportUpload.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          EOF
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Subflip.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportUpload.plist" \
+            -exportPath "$RUNNER_TEMP/upload" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee export.log
+          grep -q -E "EXPORT SUCCEEDED|Upload succeeded|Uploaded" export.log
+          echo "::notice::Subflip build $BUILD_NUMBER envoyé. Il apparaît dans TestFlight après 15 à 30 minutes de traitement."
+
+      - name: Afficher les erreurs de signature ou d'envoi
+        if: failure()
+        run: grep -n -E "error:|Error|failed" export-local.log export.log 2>/dev/null | head -60 || true
+
+      - name: Publier les journaux dans la branche ci-subflip-logs
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/ci" && cd "$RUNNER_TEMP/ci"
+          git init -q -b ci-subflip-logs
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          # Cette branche est publique : la fiche est publiée sans la liste des autres apps du compte,
+          # et les journaux sans l'identifiant de l'équipe Apple.
+          clean() { if [ -n "$APPLE_TEAM_ID" ]; then sed "s/$APPLE_TEAM_ID/(équipe)/g"; else cat; fi; }
+          [ -f "$GITHUB_WORKSPACE/fiche.txt" ] && grep -v "^APP " "$GITHUB_WORKSPACE/fiche.txt" > fiche.txt || true
+          [ -f "$GITHUB_WORKSPACE/widget-app.txt" ] && clean < "$GITHUB_WORKSPACE/widget-app.txt" > widget-app.txt || true
+          # Les images du widget dessiné sur ce Mac (des données d'exemple seulement).
+          if ls "$RUNNER_TEMP/widget"/*.png >/dev/null 2>&1; then mkdir -p widget && cp "$RUNNER_TEMP/widget"/*.png widget/; fi
+          if [ -d "$GITHUB_WORKSPACE/montre" ]; then cp -R "$GITHUB_WORKSPACE/montre" montre; fi
+          for f in widget.log montre.log montre-sim.log flutter.log archive.log export-local.log export.log; do
+            if [ -f "$GITHUB_WORKSPACE/$f" ]; then
+              grep -n -B2 -A6 -E "error:|Error:|Error \(Xcode\)" "$GITHUB_WORKSPACE/$f" | head -1500 | clean > "erreurs-${f%.log}.txt" || true
+              tail -n 200 "$GITHUB_WORKSPACE/$f" | clean > "fin-${f%.log}.txt"
+            fi
+          done
+          echo "build $BUILD_NUMBER - branche ${{ github.ref_name }} - commit ${{ github.sha }} - $(date -u)" > build.txt
+          git add -A
+          git commit -qm "Journaux Subflip build $BUILD_NUMBER"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-subflip-logs || echo "::warning::Impossible de publier les journaux"
+
+      - name: Effacer la clé
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"

@@ -1,0 +1,190 @@
+# SUBFLIP : vérifie l'app (analyse et tests), puis compile la version Android sur une machine de GitHub.
+# L'APK (à installer sur un téléphone) et le fichier pour Google Play (AAB) sont gardés avec le run.
+# Journaux dans la branche ci-subflip-android.
+#
+# Quand les secrets ANDROID_KEYSTORE_BASE64 et ANDROID_KEYSTORE_PASSWORD existent (clé d'envoi, alias « upload »),
+# les deux fichiers sont signés avec cette clé ; sinon avec la clé d'essai, et rien ne peut partir chez Google.
+# Rien n'est envoyé à Google Play sans le demander (lancement à la main, play = upload).
+
+name: Subflip - Android
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "subflip/lib/**"
+      - "subflip/test/**"
+      - "subflip/android/**"
+      - "subflip/assets/**"
+      - "subflip/widget_assets/**"
+      - "subflip/pubspec.yaml"
+      - "subflip/pubspec.lock"
+      - "subflip/tools/play.py"
+      - ".github/workflows/subflip-android.yml"
+  workflow_dispatch:
+    inputs:
+      play:
+        description: "Google Play : check = vérifier l'accès sans rien changer, upload = envoyer le fichier signé sur la piste choisie"
+        required: false
+        default: "check"
+      track:
+        description: "Piste Google Play pour upload : internal (test interne) ou production"
+        required: false
+        default: "internal"
+
+concurrency:
+  group: subflip-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+      HAS_KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD != '' }}
+      HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+      PLAY_MODE: ${{ inputs.play || 'check' }}
+      TRACK: ${{ inputs.track || 'internal' }}
+      # Google Play demande un numéro de version qui augmente à chaque envoi : celui du run.
+      VERSION_CODE: ${{ github.run_number }}
+      # La version de Flutter avec laquelle l'app est écrite et testée.
+      FLUTTER_VERSION: "3.50.4"
+      CI: "1"
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v5
+
+      - name: Secrets présents
+        run: |
+          echo "ANDROID_KEYSTORE_BASE64 : $HAS_KEY" | tee secrets.txt
+          echo "ANDROID_KEYSTORE_PASSWORD : $HAS_KEY_PASSWORD" | tee -a secrets.txt
+          echo "PLAY_SERVICE_ACCOUNT_JSON : $HAS_PLAY" | tee -a secrets.txt
+
+      # Java 21 : avec Java 17, la vérification du code de l'extension d'achat (lint) s'arrête sur une erreur interne.
+      - name: Installer Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Installer Flutter
+        run: |
+          set -o pipefail
+          git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
+          flutter config --no-analytics >/dev/null 2>&1 || true
+          flutter --version 2>&1 | tee flutter.log
+          grep -q "Flutter $FLUTTER_VERSION" flutter.log
+
+      # Les rappels de paiement (notifications locales) se compilent avec la plateforme Android 37.
+      - name: Installer la plateforme Android 37
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" "platforms;android-37.0" 2>&1 | tail -2 || echo "::warning::plateforme Android 37 non installée ici : Gradle la téléchargera"
+          ls "$ANDROID_HOME/platforms" | tr '\n' ' '
+
+      - name: Vérifier l'app (analyse et tests)
+        run: |
+          set -o pipefail
+          cd subflip
+          flutter pub get 2>&1 | tee -a ../flutter.log
+          flutter analyze 2>&1 | tee ../analyze.log
+          flutter test --reporter expanded 2>&1 | tee ../test.log
+
+      # Avec la clé d'envoi (secrets), les fichiers sont signés pour Google Play ; sans elle, ils sont produits
+      # quand même, signés par la clé d'essai : l'APK s'installe, mais l'AAB ne peut pas être publié.
+      - name: Compiler l'APK et le fichier pour Google Play (AAB)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -o pipefail
+          cd subflip
+          if [ "$HAS_KEY" = "true" ] && [ "$HAS_KEY_PASSWORD" = "true" ]; then
+            mkdir -p "$RUNNER_TEMP/keys"
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/keys/upload.keystore"
+            export SUBFLIP_KEYSTORE="$RUNNER_TEMP/keys/upload.keystore" SUBFLIP_KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD"
+          fi
+          flutter build apk --release --build-number "$VERSION_CODE" 2>&1 | tee ../apk.log | grep -E "Built|FAILED|error:|e: |What went wrong|Exception" || true
+          flutter build appbundle --release --build-number "$VERSION_CODE" 2>&1 | tee ../bundle.log | grep -E "Built|FAILED|error:|e: |What went wrong|Exception" || true
+          rm -rf "$RUNNER_TEMP/keys"
+          ls -la build/app/outputs/flutter-apk/*.apk build/app/outputs/bundle/release/*.aab
+          # Google Play refuse un fichier signé avec la clé d'essai : on regarde laquelle a servi, sans afficher
+          # le certificat (ce journal est public).
+          CERT=$(keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab 2>/dev/null || true)
+          if ! echo "$CERT" | grep -q "SHA256"; then
+            echo "AAB : signature illisible" | tee ../signature.txt
+          elif echo "$CERT" | grep -q "CN=Android Debug"; then
+            echo "AAB : signé avec la clé d'essai (à ne pas déposer sur Google Play)" | tee ../signature.txt
+          else
+            echo "AAB : signé avec la clé d'envoi" | tee ../signature.txt
+          fi
+
+      # Le widget de l'écran d'accueil est dessiné pour de bon à partir des fiches d'exemple que l'app écrit : ce
+      # qu'il affiche est comparé, jour après jour, à ce que l'app affiche. Ses images partent avec les journaux.
+      - name: Vérifier le widget (les mêmes chiffres que l'app, jour après jour)
+        run: |
+          set -o pipefail
+          cd subflip/android
+          ./gradlew :app:testDebugUnitTest --console=plain 2>&1 | tee ../../widget.log | grep -E "SubflipWidgetTest|tests completed|BUILD|FAILED|What went wrong" || true
+          grep -q "BUILD SUCCESSFUL" ../../widget.log
+
+      - name: Garder l'APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: subflip-android-apk
+          path: subflip/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14
+
+      - name: Garder le fichier pour Google Play
+        uses: actions/upload-artifact@v4
+        with:
+          name: subflip-android-aab
+          path: subflip/build/app/outputs/bundle/release/*.aab
+          retention-days: 30
+
+      # Une simple vérification qui échoue (app pas encore créée dans la console) ne fait pas échouer le run.
+      - name: Google Play (accès, puis envoi si demandé)
+        if: env.HAS_PLAY == 'true'
+        continue-on-error: ${{ env.PLAY_MODE == 'check' }}
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          python3 -m pip install --quiet pyjwt cryptography
+          export MODE="$PLAY_MODE"
+          # Seul un fichier signé avec la clé d'envoi part chez Google.
+          if [ "$HAS_KEY" = "true" ]; then export AAB=$(ls subflip/build/app/outputs/bundle/release/*.aab 2>/dev/null | head -1); fi
+          python3 subflip/tools/play.py 2>&1 | tee play.txt
+          exit ${PIPESTATUS[0]}
+
+      - name: Publier les journaux dans la branche ci-subflip-android
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/ci" && cd "$RUNNER_TEMP/ci"
+          git init -q -b ci-subflip-android
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          for f in secrets.txt signature.txt play.txt; do
+            [ -f "$GITHUB_WORKSPACE/$f" ] && cp "$GITHUB_WORKSPACE/$f" . || true
+          done
+          # Les images du widget (des données d'exemple seulement).
+          if ls "$GITHUB_WORKSPACE"/subflip/android/app/build/widget/*.png >/dev/null 2>&1; then
+            mkdir -p widget && cp "$GITHUB_WORKSPACE"/subflip/android/app/build/widget/*.png widget/
+          fi
+          for f in flutter.log analyze.log test.log apk.log bundle.log widget.log; do
+            [ -f "$GITHUB_WORKSPACE/$f" ] && tail -n 200 "$GITHUB_WORKSPACE/$f" > "fin-${f%.log}.txt" || true
+          done
+          ls -la "$GITHUB_WORKSPACE"/subflip/build/app/outputs/flutter-apk/*.apk "$GITHUB_WORKSPACE"/subflip/build/app/outputs/bundle/release/*.aab 2>/dev/null \
+            | awk '{print $5, $NF}' | sed "s#$GITHUB_WORKSPACE/##" > fichiers.txt || true
+          echo "run ${{ github.run_id }} (numéro $VERSION_CODE) - branche ${{ github.ref_name }} - commit ${{ github.sha }} - $(date -u)" > build.txt
+          git add -A
+          git commit -qm "Journaux Subflip Android $VERSION_CODE"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-subflip-android || echo "::warning::Impossible de publier les journaux"

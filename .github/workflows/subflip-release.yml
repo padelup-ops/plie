@@ -1,0 +1,70 @@
+# SUBFLIP : la mise en vente sur l'App Store (sans compiler).
+#
+# À chaque changement de l'outil, des textes ou des captures : vérification seulement. Le rapport dit ce que la
+# fiche contient chez Apple et ce qui manque ; rien n'est changé.
+# Lancé à la main avec mode = prepare : remplit ce que l'outil sait remplir (textes, adresses, catégories,
+# classification par âge, prix, pays, captures d'écran, build, note pour l'examen). Rien n'est soumis.
+# Lancé à la main avec mode = submit : comme prepare, puis soumet la version à l'examen d'Apple, seulement s'il
+# ne manque rien de ce que l'outil peut voir.
+# Lancé à la main avec mode = withdraw : retire de l'examen la soumission en attente ; la version se modifie de nouveau.
+# Rapport dans la branche ci-subflip-release : il ne montre aucune coordonnée ni aucun nom.
+
+name: Subflip - mise en vente
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "subflip/tools/release.py"
+      - "subflip/store/listing/**"
+      - "subflip/store/screenshots/**"
+      - ".github/workflows/subflip-release.yml"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check = regarder sans rien changer ; prepare = remplir la fiche ; submit = remplir puis soumettre à Apple ; withdraw = retirer de l'examen"
+        required: false
+        default: "check"
+      build:
+        description: "Numéro du build à mettre en vente. Vide : le dernier qu'Apple a validé."
+        required: false
+        default: ""
+
+concurrency:
+  group: subflip-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      BUNDLE_ID: ${{ secrets.BUNDLE_ID }}
+      # Seul un lancement à la main peut remplir la fiche ou la soumettre.
+      RELEASE_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'check' }}
+      RELEASE_BUILD: ${{ github.event_name == 'workflow_dispatch' && inputs.build || '' }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Regarder (ou remplir, ou soumettre) la fiche de l'App Store
+        run: |
+          set -o pipefail
+          python3 -m pip install --quiet pyjwt cryptography
+          python3 subflip/tools/release.py 2>&1 | tee release.txt
+      - name: Publier le rapport dans la branche ci-subflip-release
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/ci" && cd "$RUNNER_TEMP/ci"
+          git init -q -b ci-subflip-release
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          cp "$GITHUB_WORKSPACE/release.txt" release.txt 2>/dev/null || echo "aucun rapport" > release.txt
+          echo "commit ${{ github.sha }} - $(date -u)" > run.txt
+          git add -A
+          git commit -qm "Rapport de la mise en vente de Subflip"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-subflip-release || echo "::warning::Impossible de publier le rapport"

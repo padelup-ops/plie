@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">Ce qui reste à payer ce mois-ci, et vos prochains paiements.</string>
+    <string name="widget_setup">Ouvrez Subflip pour préparer ce widget</string>
+</resources>

@@ -1,0 +1,11 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+
+# Les lignes vont jusqu'à 120 colonnes : le code de dessin se lit mieux sans retours forcés.
+formatter:
+  page_width: 120

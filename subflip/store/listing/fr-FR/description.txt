@@ -1,0 +1,23 @@
+Subflip réunit tous vos abonnements sur un seul calendrier.
+
+Chacun est une pièce, posée sur le jour où il se paie. Un fil vert traverse le mois jusqu'à aujourd'hui : derrière, ce qui est payé ; devant, ce qui reste. Le montant en haut est ce que le mois vous coûte.
+
+• Le mois : touchez un jour pour voir ce qui s'y paie, ou y ajouter un abonnement
+• L'année : pincez l'écran pour voir les douze mois d'un coup, avec le total de chacun
+• Les statistiques : ce que vous dépensez par an, par mois et par jour, et où ça part
+• Une fiche par abonnement : ce qu'il vous a déjà coûté, chaque paiement, et les jours qui restent avant le prochain
+• Trouvez ce que vous payez déjà : collez les lignes d'un relevé bancaire, Subflip y repère les services. Il est lu sur votre appareil, puis oublié
+• Rappels de paiement, du jour même à une semaine avant, à l'heure choisie
+• Marquez un abonnement comme résilié et voyez ce que vous dépensez en moins par an
+• Plus de 140 services prêts à choisir, ou n'importe quel nom, avec l'icône et la couleur de votre choix
+• Prélèvements à la semaine, au mois, au trimestre, au semestre ou à l'année, essais gratuits, dates de fin et notes
+• iPad et iPhone Duo : il s'ouvre comme un livre, le calendrier à gauche et tout le reste à droite
+• Apple Watch : ce qu'il reste à payer, le mois et vos prochains paiements, au poignet
+• Thèmes clair et sombre, votre devise, la semaine qui commence le lundi ou le dimanche
+• En français et en anglais
+
+Subflip est gratuit jusqu'à 5 abonnements, rappels compris. Subflip Pro est un achat unique, pas un abonnement : il lève la limite et ajoute des widgets d'écran d'accueil et des complications Apple Watch qui montrent ce qu'il reste à payer ce mois-ci et vos prochains paiements.
+
+Confidentiel par construction : pas de compte, pas d'inscription, rien n'est envoyé, ni à nous ni à d'autres. Votre iPhone transmet directement votre liste à votre propre Apple Watch. Vous pouvez exporter une copie de votre liste à tout moment.
+
+Subflip ne résilie rien à votre place : faites-le auprès du service. Les noms et logos appartiennent à leurs propriétaires et servent seulement à reconnaître vos abonnements. Subflip n'est affilié à aucun de ces services.
