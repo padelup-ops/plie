@@ -281,9 +281,9 @@ jobs:
           xcodebuild test -project rosace/Rosace.xcodeproj -scheme Gestes -configuration Debug -derivedDataPath build \
             -only-testing:RosaceAchat -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 120 \
             -destination "id=$(cat "$RUNNER_TEMP/iphone.id")" CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/achat.log" 2>&1 || true
-          grep -E "error:|Test Case .*(passed|failed)|TEST (SUCCEEDED|FAILED)|BUILD FAILED" "$RUNNER_TEMP/achat.log" \
+          grep -E "^ETAPE|error:|Test Case .*(passed|failed)|TEST (SUCCEEDED|FAILED)|BUILD FAILED" "$RUNNER_TEMP/achat.log" \
             | sed "s#$PWD/##" | cut -c1-500 > shots/achat.txt || true
-          tail -n 40 "$RUNNER_TEMP/achat.log" | cut -c1-400 > shots/achat-fin.txt
+          { sed -n "/Test Suite .* started/,\$p" "$RUNNER_TEMP/achat.log" | head -n 400; echo "[...]"; tail -n 40 "$RUNNER_TEMP/achat.log"; } | cut -c1-400 > shots/achat-fin.txt || true
           cat shots/achat.txt
           grep -q "TEST SUCCEEDED" shots/achat.txt
       - name: Essais de gestes sur l'iPad simulé

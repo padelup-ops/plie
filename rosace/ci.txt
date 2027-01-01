@@ -9,15 +9,15 @@
 # Avec un iPhone classique dans devices, les essais de gestes (dossier Gestes) tournent aussi (sauf avec gestes=non).
 # parcours : le tour complet de l'appli (Gestes/ParcoursTests.swift) sur duo-ouvert, duo-ferme, iphone, ipad. Vide : aucun.
 # essais : seulement ces essais du tour (testTrajet testSelection…). Vide : tous.
-devices=duo iphone
+devices=iphone
 langs=fr
 closed=
 open=
 iphone=pass+gratuit
 ipad=
 fold=
-film=en
-films=demo-film
+film=
+films=
 gestes=non
 parcours=
 essais=

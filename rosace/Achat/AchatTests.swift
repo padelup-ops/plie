@@ -1,9 +1,18 @@
 import StoreKit
 import StoreKitTest
+import UIKit
 import XCTest
 @testable import Rosace
 
 // Le Pass Rosace acheté pour de vrai, dans la boutique d'essai d'Apple (Rosace.storekit) : aucun compte, aucun paiement.
+
+private struct Stuck: Error, CustomStringConvertible {
+    let name: String
+    var description: String { "« \(name) » n'a pas répondu en 25 secondes" }
+}
+
+@MainActor
+private final class Flag { var up = false }
 
 @MainActor
 final class AchatTests: XCTestCase {
@@ -34,11 +43,29 @@ final class AchatTests: XCTestCase {
         XCTAssertEqual(pass.price?.filter(\.isNumber), "199", "prix affiché : \(pass.price ?? "aucun")")
     }
 
-    func testAcheterPuisRetrouver() async {
+    /// Une étape qui ne répond pas est nommée, au lieu de bloquer l'essai sans rien dire.
+    private func step(_ name: String, _ work: @escaping @MainActor () async -> Void) async throws {
+        let end = Flag()
+        let start = Date()
+        let scene = UIApplication.shared.connectedScenes.contains { $0.activationState == .foregroundActive }
+        print("ETAPE \(name) | appli à l'écran : \(scene)")
+        let task = Task { @MainActor in
+            await work()
+            end.up = true
+        }
+        while !end.up, Date().timeIntervalSince(start) < 25 { try await Task.sleep(nanoseconds: 50_000_000) }
+        print("ETAPE \(name) | \(end.up ? "faite" : "BLOQUÉE") en \(String(format: "%.2f", Date().timeIntervalSince(start))) s")
+        if !end.up {
+            task.cancel()
+            throw Stuck(name: name)
+        }
+    }
+
+    private func buyThenFind() async throws {
         let pass = Pass(memory: memory)
-        let done = await pass.buy()
-        XCTAssertTrue(done, pass.note ?? "")
-        XCTAssertTrue(pass.owned)
+        try await step("lire le prix") { await pass.load() }
+        try await step("acheter") { _ = await pass.buy() }
+        XCTAssertTrue(pass.owned, pass.note ?? "")
         XCTAssertNil(pass.note)
 
         // L'appli rouverte le sait tout de suite, avant même d'interroger l'App Store.
@@ -48,8 +75,23 @@ final class AchatTests: XCTestCase {
         memory.removePersistentDomain(forName: "essai-achat")
         let other = Pass(memory: memory)
         XCTAssertFalse(other.owned)
-        await other.refresh()
+        try await step("retrouver") { await other.refresh() }
         XCTAssertTrue(other.owned)
+    }
+
+    /// Le premier à tourner (ordre alphabétique) : l'appli et la boutique viennent de démarrer.
+    func testAcheterPuisRetrouver() async throws { try await buyThenFind() }
+
+    /// Le même, plus tard, quand tout est réveillé.
+    func testEncoreAcheterPuisRetrouver() async throws { try await buyThenFind() }
+
+    /// Acheté ailleurs, sans passer par l'écran de Rosace : seul « retrouver » est essayé.
+    func testRetrouverSeul() async throws {
+        _ = try await session.buyProduct(identifier: Pass.product)
+        let pass = Pass(memory: memory)
+        XCTAssertFalse(pass.owned)
+        try await step("retrouver un achat fait ailleurs") { await pass.refresh() }
+        XCTAssertTrue(pass.owned)
     }
 
     func testRembourser() async throws {
