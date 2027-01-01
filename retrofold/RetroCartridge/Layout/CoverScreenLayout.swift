@@ -54,8 +54,8 @@ public struct CoverScreenLayout: View {
                 // Upright: the heading, the cartridge, the details under it.
                 VStack(spacing: 0) {
                     heading
-                    carousel(cartridgeWidth: min(geo.size.width * 0.62, geo.size.height * 0.4 * CartridgeView.aspectRatio))
-                        .frame(height: geo.size.height * 0.5)
+                    carousel(cartridgeWidth: min(geo.size.width * 0.62, geo.size.height * 0.46 * CartridgeView.aspectRatio))
+                        .frame(height: geo.size.height * 0.56)
                     details(alignment: .center)
                     // The page pill (PLAY is inside the cartridge).
                     pageIndicator
