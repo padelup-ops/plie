@@ -368,7 +368,7 @@ final class GamePakGame: PixelGameProtocol {
         let m: GamePakMachine?
         switch entry.system {
         case .gb: m = SameBoyMachine(rom: rom)
-        case .ns: m = SwitchMachine(game: rom)
+        case .ns: m = SwitchMachine(game: rom, title: entry.title)
         default: m = RetroCoreMachine(system: entry.system, rom: rom, saveDir: RomLibrary.saveFolder(entry))
         }
         guard let m else {

@@ -156,14 +156,17 @@ private struct GamePakLibraryGrid: View {
 
     var body: some View {
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 220), spacing: 14, alignment: .top)], spacing: 16) {
-                addTile
-                ForEach(game.games) { entry in tile(entry) }
-                ForEach(game.switchGames, id: \.titleId) { g in
-                    Button { SwitchBridge.play(g) } label: {
-                        cover(badge: "NS", title: g.titleName, color: Self.color(.ns), note: String(localized: "SWITCH APP"))
+            VStack(spacing: 16) {
+                // Adding games: above them, under the cartridge's name.
+                addPill
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 220), spacing: 14, alignment: .top)], spacing: 16) {
+                    ForEach(game.games) { entry in tile(entry) }
+                    ForEach(game.switchGames, id: \.titleId) { g in
+                        Button { SwitchBridge.play(g) } label: {
+                            cover(badge: "NS", title: g.titleName, color: Self.color(.ns), note: String(localized: "SWITCH APP"))
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
                 }
             }
             .padding(16)
@@ -266,28 +269,30 @@ private struct GamePakLibraryGrid: View {
         .padding(.vertical, 12)
     }
 
-    private var addTile: some View {
+    /// Adding games (and, for the Switch Pak, keys and firmware): a Liquid Glass pill as wide as the page, the
+    /// plus on its left and what it adds beside it.
+    private var addPill: some View {
         Button {
             NotificationCenter.default.post(name: RomLibrary.importRequested, object: nil)
         } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                Color.clear
-                    .aspectRatio(1, contentMode: .fit)
-                    .overlay {
-                        Image(systemName: "plus")
-                            .font(.system(size: 34, weight: .bold))
-                            .foregroundStyle(accentInk)
-                    }
-                    .background(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .strokeBorder((light ? ink.opacity(0.45) : accent.opacity(0.6)), style: StrokeStyle(lineWidth: 2, dash: [7, 5]))
-                    )
-                captions(title: game.isSwitchPak ? String(localized: "ADD KEYS, FIRMWARE OR GAMES") : String(localized: "LOAD GAMES"),
-                         note: nil, color: accentInk)
+            HStack(spacing: 12) {
+                Image(systemName: "plus")
+                    .font(.system(size: 18, weight: .bold))
+                Text(game.isSwitchPak ? String(localized: "ADD KEYS, FIRMWARE OR GAMES") : String(localized: "LOAD GAMES"))
+                    .font(.pixel(12, bold: true))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                Spacer(minLength: 0)
             }
-            .contentShape(Rectangle())
+            .foregroundStyle(accentInk)
+            .padding(.horizontal, 6)
+            .frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.glass)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        // The page follows the system's look; the window itself stays dark.
+        .environment(\.colorScheme, light ? .light : .dark)
     }
 
     private func tile(_ entry: RomEntry) -> some View {

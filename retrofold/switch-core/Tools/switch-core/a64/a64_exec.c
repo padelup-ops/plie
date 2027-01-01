@@ -439,6 +439,8 @@ static void a64_write_fault_report(A64State *s) {
     uint64_t starts[40];
     int n = 0;
     starts[n++] = (pc & ~3ull) - 64u;
+    // Where the thread came from: the code around its return address (and, below, what its stack holds).
+    if ((s->x[30] & ~3ull) >= 96u) starts[n++] = (s->x[30] & ~3ull) - 96u;
     for (uint32_t i = 0; i < 9u; i++) {
         uint64_t t = s->trail[(s->trail_pos - 1u - i) & 63u];
         if (t) starts[n++] = t;
@@ -460,7 +462,6 @@ static void a64_write_fault_report(A64State *s) {
                      (unsigned long long)info);
     }
     fprintf(f, "\n");
-    starts[n++] = (s->x[30] & ~3ull) - 96u;
     for (uint32_t i = 0; i < A64_DIAG_EVENTS && n < 40; i++) {
         uint32_t at = (s->ev_pos - 1u - i) & (A64_DIAG_EVENTS - 1u);
         uint32_t kind = (uint32_t)(s->ev[at].info >> 56);
@@ -479,6 +480,13 @@ static void a64_write_fault_report(A64State *s) {
         }
         fprintf(f, "\n");
     }
+    fprintf(f, "stack:");
+    for (uint32_t i = 0; i < 32u; i++) {
+        uint64_t word = 0;
+        if (!a64_read_slow(s, s->x[A64_REG_SP] + 8u * (uint64_t)i, &word, 8)) break;
+        fprintf(f, " %llx", (unsigned long long)word);
+    }
+    fprintf(f, "\n");
     fclose(f);
     s->error = error; s->fault_addr = fault; s->pc = pc;
 }

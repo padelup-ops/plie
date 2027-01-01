@@ -17,6 +17,7 @@ import Darwin
 import Foundation
 import GameController
 import Metal
+import os
 import QuartzCore
 import UIKit
 
@@ -106,6 +107,11 @@ final class SwitchMotion: @unchecked Sendable {
     private var pose = ""
     /// Until then nothing is sent but « at rest »: the engine drops what it had worked out of the old pose.
     private var restUntil = Date.distantPast
+    /// On the iPhone Duo, whose two displays don't face the same way: Core Motion is given the game's window and
+    /// measures along the display in use, turned as it is held (`deviceMotionBody`). Elsewhere it measures along
+    /// the device, and `orientation` turns that to the display.
+    private var followsWindow = false
+
     init(send: @escaping @convention(c) (Int32, Float, Float, Float, Float, Float, Float) -> Void) {
         self.send = send
         queue.maxConcurrentOperationCount = 1
@@ -121,6 +127,7 @@ final class SwitchMotion: @unchecked Sendable {
         samples = 0
         pose = ""
         restUntil = .distantPast
+        followsWindow = false
         beginUpdates()
     }
 
@@ -130,7 +137,7 @@ final class SwitchMotion: @unchecked Sendable {
             guard let self, let motion else { return }
             self.lock.lock()
             let on = self.running
-            let held = self.orientation
+            let held = self.followsWindow ? .portrait : self.orientation
             let refresh = self.samples % 20 == 0
             let resting = Date() < self.restUntil
             self.samples &+= 1
@@ -154,7 +161,12 @@ final class SwitchMotion: @unchecked Sendable {
             default: t = (a.x, a.y, r.x, r.y)
             }
             let degrees = 180 / Double.pi
-            self.send(1, Float(t.ax), Float(t.ay), Float(-a.z), Float(t.rx * degrees), Float(-t.ry * degrees), Float(-r.z * degrees))
+            // The display stands for the Switch's own screen: x to its right, y to its top, z out of it. The
+            // engine takes a gamepad's sensor in its own axes (x to the right, y out of the pad's face, z towards
+            // the player, and the acceleration as what holds the pad up): y and z change places. Up to 1.0.20
+            // they didn't, and turning the phone left turned the game right whenever it was held more flat than
+            // upright (and tilting it left steered right).
+            self.send(1, Float(-t.ax), Float(-a.z), Float(t.ay), Float(t.rx * degrees), Float(r.z * degrees), Float(-t.ry * degrees))
         }
     }
 
@@ -173,22 +185,23 @@ final class SwitchMotion: @unchecked Sendable {
         DispatchQueue.main.async { [weak self] in
             let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
             guard let self, let held = scene?.effectiveGeometry.interfaceOrientation, held != .unknown else { return }
-            let window = (scene?.keyWindow ?? scene?.windows.first)?.bounds.size ?? .zero
+            let view = scene?.keyWindow ?? scene?.windows.first
+            let window = view?.bounds.size ?? .zero
             let pose = "\(held.rawValue) \(Int(min(window.width, window.height)))x\(Int(max(window.width, window.height)))"
+            let isDuo = DeviceKind.isDuo(display: window)
             self.lock.lock()
             self.orientation = held
-            // Not at the very first look (the game just started).
-            let moved = pose != self.pose && !self.pose.isEmpty
+            // Not at the very first look (the game just started), except to give Core Motion the Duo's window.
+            let moved = pose != self.pose && (!self.pose.isEmpty || isDuo)
             if moved { self.restUntil = Date().addingTimeInterval(0.25) }
             self.pose = pose
             let restarts = moved && self.running
+            if restarts { self.followsWindow = isDuo }
             self.lock.unlock()
             guard restarts else { return }
-            // Turned, opened or closed: Core Motion starts again too. It measures along the device, and
-            // `orientation` turns that to the display as it is held. (1.0.19 gave Core Motion the game's window on
-            // the iPhone Duo, `deviceMotionBody`, to measure along the display itself: left and right came out
-            // swapped there.)
+            // Turned, opened or closed: Core Motion starts again too, along the display now in use.
             self.manager.stopDeviceMotionUpdates()
+            self.manager.deviceMotionBody = isDuo ? view : nil
             self.beginUpdates()
         }
     }
@@ -661,6 +674,7 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
     private let metal = CAMetalLayer()
     private var held = Set<PakButton>()
     private var stopped = false
+    private var nextLog = Date().addingTimeInterval(5)
     private var lastMask: Int64 = -1
     private var lastAxes: [Int32] = []
     private var touching = false
@@ -674,7 +688,8 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
     /// The last game hadn't finished closing when another was started (it can start a moment later).
     nonisolated(unsafe) static var engineClosing = false
 
-    init?(game: URL) {
+    /// - Parameter title: the game's name in the library, for its log (the file itself has a made-up name).
+    init?(game: URL, title: String? = nil) {
         Self.lastError = nil
         Self.engineClosing = false
         guard SwitchSystemFiles.hasKeys else {
@@ -695,6 +710,7 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
         hasTouch = engine.touch != nil
         engine.keyboardHandler?(unsafeBitCast(SwitchKeyboard.show, to: UnsafeMutableRawPointer.self))
         Self.needsFirmware = false; Self.needsUpdate = false; Self.damaged = false; Self.engineMessage = nil
+        SwitchLog.begin(title: title ?? game.deletingPathExtension().lastPathComponent, file: game.lastPathComponent)
 
         // The engine renders with Vulkan into this layer and copies each finished picture back to us
         // (TEXEL_SWITCH_FRAME_IMAGES); the layer sits behind everything, out of sight.
@@ -748,8 +764,8 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
             DispatchQueue.main.async {
                 self.metal.removeFromSuperlayer()
                 guard !self.stopped else { return }
+                SwitchLog.end(result: Int(result), message: SwitchMachine.engineMessage)
                 if result == 0 { self.finished = true; return }
-                SwitchMachine.writeLog(game: game, result: Int(result))
                 self.failure = result == -2 ? String(localized: "NOT ENOUGH MEMORY FOR THIS SWITCH GAME")
                     : SwitchMachine.damaged ? String(localized: "THIS SWITCH GAME FILE IS DAMAGED OR INCOMPLETE")
                     : SwitchMachine.needsFirmware ? String(localized: "THIS GAME NEEDS THE SWITCH FIRMWARE: TAP + AND ADD YOUR FIRMWARE (FOLDER OR .ZIP), AFTER YOUR PROD.KEYS")
@@ -762,26 +778,16 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
 
     deinit { close() }
 
-    /// What stopped the game, kept where the player finds it (Files > RetroFold > "Switch log.txt") and can send
-    /// it: the engine's own words, and the interpreter's report when the game's code is what stopped. It stays on
-    /// the device.
-    private static func writeLog(game: URL, result: Int) {
-        let info = Bundle.main.infoDictionary
-        var text = "RetroFold \(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))"
-        text += " · \(GameCompat.device) · iOS \(ProcessInfo.processInfo.operatingSystemVersionString)\n"
-        text += "\(Date())\nGame: \(game.lastPathComponent)\nResult: \(result)\n\n"
-        text += (engineMessage ?? "The engine gave no message.") + "\n"
-        let fault = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Application Support/Switch/Logs/a64-fault.txt")
-        if let report = try? Data(contentsOf: fault), !report.isEmpty {
-            text += "\n--- CPU report\n" + String(decoding: report.suffix(4000), as: UTF8.self) + "\n"
-        }
-        let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Switch log.txt")
-        try? text.write(to: url, atomically: true, encoding: .utf8)
-    }
-
     /// The engine runs the game by itself; each tick only sends the controls.
-    func runFrame() { sendInput() }
+    func runFrame() {
+        sendInput()
+        // The game's log, every few seconds: how long it has run and the memory left.
+        let now = Date()
+        if now >= nextLog {
+            nextLog = now.addingTimeInterval(5)
+            SwitchLog.running(pictures: frames.distinct)
+        }
+    }
 
     func makeImage() -> CGImage? {
         guard let (image, flipX, flipY) = frames.image else { return nil }
@@ -1005,10 +1011,129 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
     func close() {
         guard !stopped else { return }
         stopped = true
+        SwitchLog.closedByPlayer()
         engine.input(0, 0, 0, 0, 0)
         releaseExtraPlayers()
         motion?.stop()
         engine.stop()
+    }
+}
+
+// MARK: - The games' logs
+
+/// A Switch game's log, where the player finds it and can send it: Files > RetroFold > Switch Logs, one file a game
+/// (its latest run). It says what stopped the game: the engine's own words, and the interpreter's report when the
+/// game's code is what stopped. While the game runs it is rewritten every few seconds with how long the game has
+/// run and the memory left, so a game that iOS closes RetroFold on (the engine says nothing then) or that stays on
+/// a black screen still leaves its trace. It stays on the device.
+enum SwitchLog {
+    private static let queue = DispatchQueue(label: "RetroFold.SwitchLog", qos: .utility)
+    nonisolated(unsafe) private static var file: URL?
+    nonisolated(unsafe) private static var head = ""
+    nonisolated(unsafe) private static var started = Date()
+    nonisolated(unsafe) private static var faultOffset = 0
+    nonisolated(unsafe) private static var lowestMemory = Int.max
+    nonisolated(unsafe) private static var lastPictures = 0
+
+    static var folder: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Switch Logs", isDirectory: true)
+    }
+
+    private static var faultReport: URL {
+        FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Application Support/Switch/Logs/a64-fault.txt")
+    }
+
+    private static func megabytes(_ bytes: Int) -> String { "\(bytes / 1_048_576) MB" }
+
+    /// A game starts: its file is made (or started again), named after the game.
+    static func begin(title: String, file name: String) {
+        let info = Bundle.main.infoDictionary
+        let version = "RetroFold \(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))"
+        let system = "\(GameCompat.device) · iOS \(ProcessInfo.processInfo.operatingSystemVersionString)"
+        let memory = megabytes(Int(ProcessInfo.processInfo.physicalMemory))
+        let now = Date()
+        queue.async {
+            let fm = FileManager.default
+            try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
+            // 1.0.20 kept one log for all the games, beside this folder.
+            let old = folder.deletingLastPathComponent().appendingPathComponent("Switch log.txt")
+            if fm.fileExists(atPath: old.path) {
+                let kept = folder.appendingPathComponent("Switch log (1.0.20).txt")
+                try? fm.removeItem(at: kept)
+                try? fm.moveItem(at: old, to: kept)
+            }
+            // No more than thirty games' logs: the oldest go.
+            let logs = ((try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [])
+                .map { ($0, (try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast) }
+                .sorted { $0.1 > $1.1 }
+            for (url, _) in logs.dropFirst(29) { try? fm.removeItem(at: url) }
+
+            let safe = String(title.map { "/\\:?*\"<>|\n".contains($0) ? "-" : $0 }.prefix(80)).trimmingCharacters(in: .whitespaces)
+            file = folder.appendingPathComponent((safe.isEmpty ? "Switch game" : safe) + ".txt")
+            head = "\(version) · \(system) · \(memory) of memory\nGame: \(title) (\(name))\nStarted: \(now)\n"
+            started = now
+            faultOffset = ((try? fm.attributesOfItem(atPath: faultReport.path)[.size]) as? Int) ?? 0
+            lowestMemory = Int.max
+            lastPictures = 0
+            write("State: starting.\n")
+        }
+    }
+
+    /// Every few seconds while the game runs. If the file still says « running » once the game is gone, nothing
+    /// got the time to write its end: iOS closed RetroFold (nearly always for the memory the game took).
+    static func running(pictures: Int) {
+        let left = Int(os_proc_available_memory())
+        let now = Date()
+        queue.async {
+            lowestMemory = min(lowestMemory, left)
+            lastPictures = pictures
+            write("State: running for \(Int(now.timeIntervalSince(started))) s. Pictures shown: \(pictures). "
+                  + "Memory left: \(megabytes(left)) (lowest \(megabytes(lowestMemory))).\n"
+                  + "If this file still says « running » after the game closed by itself, iOS closed RetroFold "
+                  + "(usually for memory). If the game stays on a black screen, « pictures shown » tells whether "
+                  + "it was still drawing.\n")
+        }
+    }
+
+    /// The engine gave the game up (result other than 0), or the game ended by itself (0).
+    static func end(result: Int, message: String?) {
+        let now = Date()
+        queue.async {
+            var text = result == 0 ? "State: the game ended by itself" : "State: stopped by the engine, result \(result)"
+            text += ", after \(Int(now.timeIntervalSince(started))) s. Pictures shown: \(lastPictures)."
+            if lowestMemory != Int.max { text += " Lowest memory left: \(megabytes(lowestMemory))." }
+            text += "\n"
+            if result != 0 { text += "\n" + (message ?? "The engine gave no message.") + "\n" }
+            // What the interpreter wrote during this game only (the file keeps every game's).
+            if let report = try? Data(contentsOf: faultReport), report.count > faultOffset {
+                text += "\n--- CPU report\n" + String(decoding: report.dropFirst(faultOffset).suffix(16000), as: UTF8.self) + "\n"
+            }
+            write(text)
+            file = nil
+        }
+    }
+
+    /// The player left the game (Eject, another game).
+    static func closedByPlayer() {
+        let now = Date()
+        queue.async {
+            guard file != nil else { return }
+            var text = "State: closed by the player after \(Int(now.timeIntervalSince(started))) s. Pictures shown: \(lastPictures)."
+            if lowestMemory != Int.max { text += " Lowest memory left: \(megabytes(lowestMemory))." }
+            text += "\n"
+            if let report = try? Data(contentsOf: faultReport), report.count > faultOffset {
+                text += "\n--- CPU report\n" + String(decoding: report.dropFirst(faultOffset).suffix(16000), as: UTF8.self) + "\n"
+            }
+            write(text)
+            file = nil
+        }
+    }
+
+    /// On the queue.
+    private static func write(_ state: String) {
+        guard let file else { return }
+        try? (head + state).write(to: file, atomically: true, encoding: .utf8)
     }
 }
 

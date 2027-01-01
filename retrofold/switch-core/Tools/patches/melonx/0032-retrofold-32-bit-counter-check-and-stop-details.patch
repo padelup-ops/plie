@@ -1,0 +1,71 @@
+A 32-bit game reads the system counter itself (MRRC p15,0/1,…,c14 and MRC p15,0,…,c14,c0,0). The interpreter
+now answers those reads with the kernel's counter (switch-core/interpreter.c: they stopped New Super Mario Bros. U
+Deluxe at launch with "Guest CPU error 10"); the host check's AArch32 program reads the counter and its rate. A
+guest CPU error also names the instruction it stopped on, the processor state and the return address, for the
+game's log.
+
+--- a/src/Ryujinx.Cpu/Interpreter/InterpreterExecutionContext.cs
++++ b/src/Ryujinx.Cpu/Interpreter/InterpreterExecutionContext.cs
+@@ -170,6 +170,23 @@
+         }
+         public void RequestDebugStep() => Interlocked.Exchange(ref _step, 1);
+ 
++        // What the log needs to name the instruction a guest stopped on: the instruction itself, the processor
++        // state (ARM or Thumb for a 32-bit game) and where the code was called from.
++        private string DescribeStop(ulong pc)
++        {
++            var memory = _process.Memory;
++            string text = $", PSTATE 0x{Pstate:X8}, LR 0x{GetX(_a64 ? 30 : 14):X}";
++            try
++            {
++                text += $", op 0x{memory.Read<uint>(pc & ~1ul):X8}, before it 0x{memory.Read<uint>((pc & ~1ul) - 4):X8}";
++            }
++            catch (Exception)
++            {
++                text += ", code not readable";
++            }
++            return text;
++        }
++
+         internal void Execute(ulong address)
+         {
+             long mapping = -1, tracking = -1, code = -1;
+@@ -196,7 +213,7 @@
+                 int error = nx_cpu_run(_cpu, address, step ? 1u : 4096u, out uint trap, out ulong fault);
+                 ulong pc = Pc;
+                 if (_memoryError != null) throw new InvalidOperationException("Guest memory tracking failed", _memoryError);
+-                if (error != 0) throw new InvalidOperationException($"Guest CPU error {error} at PC 0x{pc:X}, address 0x{fault:X}");
++                if (error != 0) throw new InvalidOperationException($"Guest CPU error {error} at PC 0x{pc:X}, address 0x{fault:X}{DescribeStop(pc)}");
+                 bool thumb = !_a64 && (Pstate & 0x20) != 0;
+                 if (trap == 2)
+                 {
+--- a/src/Texel.InterpreterCheck/Program.cs
++++ b/src/Texel.InterpreterCheck/Program.cs
+@@ -85,13 +85,16 @@
+     uint[] code = a64
+         ? [0xD28000E0, 0x91008C00, 0xD40000E1, 0xF9000020, 0xF9400022, 0xD4000101]
+         // After the first call, VRINTM S0, S0: AArch32 as ARMv8 has it, which 32-bit Switch games are built for.
+-        : [0xE3A00007, 0xE2800023, 0xEF000007, 0xFEBB0A40, 0xE5810000, 0xE5912000, 0xEF000008];
++        // Then the system counter and its rate, read as those games read them (MRRC p15,0,r4,r5,c14 and
++        // MRC p15,0,r6,c14,c0,0): user code may, on a Switch.
++        : [0xE3A00007, 0xE2800023, 0xEF000007, 0xFEBB0A40, 0xEC554F0E, 0xEE1E6F10, 0xE5810000, 0xE5912000, 0xEF000008];
+     for (int i = 0; i < code.Length; i++) memory.Write(0x10000ul + (uint)i * 4, code[i]);
+     int calls = 0;
+     var callbacks = new ExceptionCallbacks(supervisorCallback: (thread, address, imm) => {
+         if (calls == 0 && imm == 7 && thread.GetX(0) == 42 && address == 0x10008)
+             thread.SetX(0, 99);
+-        else if (calls == 1 && imm == 8 && thread.GetX(2) == 99 && memory.Read<uint>(dataAddress) == 99)
++        else if (calls == 1 && imm == 8 && thread.GetX(2) == 99 && memory.Read<uint>(dataAddress) == 99
++                 && (a64 || (thread.GetX(6) == 19200000 && (thread.GetX(4) | thread.GetX(5)) != 0)))
+             thread.StopRunning();
+         else throw new Exception($"Unexpected supervisor call {imm} at {address:X}");
+         calls++;
+@@ -100,7 +103,7 @@
+     thread.SetX(1, dataAddress);
+     process.Execute(thread, 0x10000);
+     if (calls != 2) throw new Exception("Expected two supervisor calls");
+-    Console.WriteLine($"{(a64 ? "AArch64" : "AArch32, with an ARMv8 instruction")}: SVC, resume, and shared guest RAM passed");
++    Console.WriteLine($"{(a64 ? "AArch64" : "AArch32, with an ARMv8 instruction and the system counter")}: SVC, resume, and shared guest RAM passed");
+ }
+ 
+ // Horizon can schedule several emulated CPUs that contend on one guest lock.

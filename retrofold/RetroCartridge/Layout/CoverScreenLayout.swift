@@ -28,6 +28,16 @@ public struct CoverScreenLayout: View {
 
     /// The room above the page pill and below it (between the details and PLAY).
     private static let pillGap: CGFloat = 16
+    /// About what the heading takes above the grid and the spines (what is under it is sized on the rest).
+    private static let headingHeight: CGFloat = 70
+
+    /// The app's name and what to do, above the cartridge in the grid and the spines as above the list.
+    private var heading: some View {
+        ShelfHeading(compact: true)
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+            .padding(.bottom, 4)
+    }
 
     public init() {}
 
@@ -36,12 +46,16 @@ public struct CoverScreenLayout: View {
             if shelfView == GameType.shelfList {
                 list
             } else if shelfView == GameType.shelfSpines {
-                spines(in: geo.size)
-            } else if geo.size.height > geo.size.width {
-                // Upright: the cartridge on top, the details under it.
                 VStack(spacing: 0) {
-                    carousel(cartridgeWidth: min(geo.size.width * 0.62, geo.size.height * 0.46 * CartridgeView.aspectRatio))
-                        .frame(height: geo.size.height * 0.56)
+                    heading
+                    spines(in: CGSize(width: geo.size.width, height: geo.size.height - Self.headingHeight))
+                }
+            } else if geo.size.height > geo.size.width {
+                // Upright: the heading, the cartridge, the details under it.
+                VStack(spacing: 0) {
+                    heading
+                    carousel(cartridgeWidth: min(geo.size.width * 0.62, geo.size.height * 0.4 * CartridgeView.aspectRatio))
+                        .frame(height: geo.size.height * 0.5)
                     details(alignment: .center)
                     // The page pill (PLAY is inside the cartridge).
                     pageIndicator
@@ -51,9 +65,11 @@ public struct CoverScreenLayout: View {
                 }
                 .frame(maxWidth: .infinity)
             } else {
-            // Hinge-on-top pose: cartridge on the left, details on the right
+            // Hinge-on-top pose: the heading, then the cartridge on the left and the details on the right
+            VStack(spacing: 0) {
+            heading
             HStack(spacing: 0) {
-                carousel(cartridgeWidth: min(geo.size.height * 0.72 * CartridgeView.aspectRatio, geo.size.width * 0.4))
+                carousel(cartridgeWidth: min((geo.size.height - Self.headingHeight) * 0.72 * CartridgeView.aspectRatio, geo.size.width * 0.4))
                     .frame(width: geo.size.width * 0.48)
                 
                 VStack(alignment: .leading, spacing: 0) {
@@ -72,6 +88,7 @@ public struct CoverScreenLayout: View {
                 .padding(.leading, 26)
                 .padding(.trailing, 12)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            }
             }
             }
         }
@@ -141,7 +158,7 @@ public struct CoverScreenLayout: View {
         return SpineShelf(
             games: shelf,
             width: max(1, size.width - 56),
-            height: upright ? min(300, size.height * 0.48) : min(300, size.height * 0.58),
+            height: upright ? min(300, size.height * 0.5) : min(300, size.height * 0.56),
             beside: !upright
         ) { game in
             appState.selectedGameType = game

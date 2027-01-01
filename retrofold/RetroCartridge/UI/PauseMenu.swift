@@ -573,16 +573,22 @@ struct PauseMenuOverlay: View {
                 arrow("chevron.right") { act(item, .dpadRightPressed) }
             } else {
                 if let value {
+                    // In the same column as the values that have arrows (IMPORT SAVE's « FILES » under ON / OFF):
+                    // the room of the left arrow, the value centred in the same width, the chevron where the right
+                    // arrow is.
+                    Color.clear.frame(width: 34, height: 34)
                     Text(value.text)
                         .font(.pixel(11, bold: true))
                         .foregroundStyle(accent)
                         .lineLimit(1)
                         .fixedSize()
+                        .frame(minWidth: 70)
                         .layoutPriority(1)
                 }
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(.white.opacity(0.35))
+                    .frame(width: 34, height: 34)
             }
         }
         .padding(.horizontal, 14)

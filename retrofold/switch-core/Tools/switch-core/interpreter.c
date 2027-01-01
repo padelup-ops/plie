@@ -377,6 +377,56 @@ int nx_cpu_tracking_changed(switch_cpu *cpu) {
     return uc_ctl_flush_tlb(cpu->uc);
 }
 
+// One byte of guest code, read through the page table like a fetch (no tracking).
+static bool guest_code_byte(const switch_cpu *cpu, uint64_t va, uint8_t *out) {
+    if ((va >> 12) >= cpu->page_count) return false;
+    uintptr_t host = (uintptr_t)(read_pte(cpu, va >> 12) & UINT64_C(0x0000ffffffffffff));
+    if (!host) return false;
+    *out = *(const uint8_t *)(host + (uintptr_t)(va & 4095));
+    return true;
+}
+
+static int arm_core_reg(unsigned n) {
+    return n < 13 ? (int)(UC_ARM_REG_R0 + n) : n == 13 ? UC_ARM_REG_SP : n == 14 ? UC_ARM_REG_LR : 0;
+}
+
+// 32-bit games read the system counter themselves: MRRC p15,0,Rt,Rt2,c14 (CNTPCT), MRRC p15,1,Rt,Rt2,c14 (CNTVCT)
+// and MRC p15,0,Rt,c14,c0,0 (CNTFRQ). The Switch lets user code do that. Unicorn refuses it from user mode as an
+// undefined instruction, which stopped New Super Mario Bros. U Deluxe and other 32-bit games at launch with
+// "Guest CPU error 10". Enabling the access in Unicorn would hand the game QEMU's own clock, at another rate than
+// the one the kernel uses for the same game. So the read stays a trap, and is answered here with the kernel's
+// counter, as the 64-bit engine does. Returns true when the instruction at the PC was one of those and is done.
+static bool arm32_counter_read(switch_cpu *cpu) {
+    uint32_t pc = 0, cpsr = 0;
+    if (uc_reg_read(cpu->uc, UC_ARM_REG_PC, &pc) || uc_reg_read(cpu->uc, UC_ARM_REG_CPSR, &cpsr)) return false;
+    bool thumb = (cpsr & 0x20u) != 0;
+    // Inside a Thumb IT block the condition state would have to be stepped too; no compiler puts a counter read there.
+    if (thumb && ((cpsr & 0x0600FC00u) != 0)) return false;
+    uint8_t b[4];
+    for (unsigned i = 0; i < 4; i++) if (!guest_code_byte(cpu, (uint64_t)pc + i, &b[i])) return false;
+    // Thumb stores the same 32 bits as two little-endian halves, the high half first.
+    uint32_t insn = thumb ? ((uint32_t)b[1] << 24) | ((uint32_t)b[0] << 16) | ((uint32_t)b[3] << 8) | b[2]
+                          : ((uint32_t)b[3] << 24) | ((uint32_t)b[2] << 16) | ((uint32_t)b[1] << 8) | b[0];
+    if (thumb ? (insn >> 28) != 0xEu : (insn >> 28) == 0xFu) return false;
+    unsigned rt = (insn >> 12) & 15u, rt2 = (insn >> 16) & 15u;
+    if ((insn & 0x0FF00FEFu) == 0x0C500F0Eu) { // MRRC p15, 0 or 1, Rt, Rt2, c14
+        int low = arm_core_reg(rt), high = arm_core_reg(rt2);
+        if (!low || !high || rt == rt2) return false;
+        uint64_t value = cpu->counter(cpu->owner, 0);
+        uint32_t lo = (uint32_t)value, hi = (uint32_t)(value >> 32);
+        if (uc_reg_write(cpu->uc, low, &lo) || uc_reg_write(cpu->uc, high, &hi)) return false;
+    } else if ((insn & 0x0FFF0FFFu) == 0x0E1E0F10u) { // MRC p15, 0, Rt, c14, c0, 0
+        int low = arm_core_reg(rt);
+        if (!low) return false;
+        uint32_t frequency = (uint32_t)cpu->counter(cpu->owner, 1);
+        if (uc_reg_write(cpu->uc, low, &frequency)) return false;
+    } else {
+        return false;
+    }
+    uint32_t next = (pc + 4u) | (thumb ? 1u : 0u); // bit 0 keeps the Thumb state when Unicorn writes the PC
+    return uc_reg_write(cpu->uc, UC_ARM_REG_PC, &next) == UC_ERR_OK;
+}
+
 int nx_cpu_run(switch_cpu *cpu, uint64_t pc, uint32_t limit, uint32_t *trap, uint64_t *fault) {
     // Test switch TEXEL_A64_STATS=1: every 65,536 slices, print the instruction count and the instructions that
     // most often fell back to Unicorn (a64_format_stats).
@@ -394,6 +444,8 @@ int nx_cpu_run(switch_cpu *cpu, uint64_t pc, uint32_t limit, uint32_t *trap, uin
     cpu->trap = 0;
     cpu->fault_address = 0;
     uc_err err = uc_emu_start(cpu->uc, pc, UINT64_MAX, 0, limit);
+    // The slice ends here, with nothing to report; the kernel starts the next one after the counter read.
+    if (err == UC_ERR_INSN_INVALID && !cpu->a64 && arm32_counter_read(cpu)) err = UC_ERR_OK;
     *trap = cpu->trap;
     *fault = cpu->fault_address;
     return err;
