@@ -28,7 +28,7 @@ import jwt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from listing import BETA_NOTES, CATEGORIES, LOCALES, REVIEW, outdated  # noqa: E402
+from listing import BETA_NOTES, CATEGORIES, LOCALES, NEWS, REVIEW, outdated  # noqa: E402
 
 API = "https://api.appstoreconnect.apple.com"
 BUNDLE = "com.padelup.rosace"
@@ -167,6 +167,8 @@ if STATUS:
     for b in call("GET", f"/v1/builds?filter[app]={app_id}&sort=-uploadedDate&limit=6").get("data", []):
         a = b["attributes"]
         print("BUILD  ", a.get("version"), "|", a.get("processingState"), "| reçu le", a.get("uploadedDate"), "| expiré" if a.get("expired") else "")
+    for x in call("GET", f"/v1/apps/{app_id}/inAppPurchasesV2?limit=50").get("data", []):
+        print("ACHAT  ", x["attributes"].get("productId"), "|", x["attributes"].get("state"))
     sys.exit(0)
 
 # Prix du téléchargement, en euros pour la France, dans store/release.json (« 0 » : gratuit) ; Apple calcule les autres pays.
@@ -242,6 +244,19 @@ if WITHDRAW:
 # ---------------------------------------------------------------- la version
 all_versions = versions()
 version = next((v for v in all_versions if v["attributes"].get("appStoreState") in EDITABLE), None)
+NEXT = str(PLAN.get("version") or "").strip()
+if not version and NEXT and all(v["attributes"].get("versionString") != NEXT for v in all_versions) \
+        and all(v["attributes"].get("appStoreState") in ("READY_FOR_SALE", "READY_FOR_DISTRIBUTION", "REPLACED_WITH_NEW_VERSION") for v in all_versions):
+    # La version précédente est en vente : on ouvre la suivante. Apple y recopie les textes et les captures.
+    r = step(f"version {NEXT} ouverte sur la fiche", call("POST", "/v1/appStoreVersions", {"data": {
+        "type": "appStoreVersions", "attributes": {"platform": "IOS", "versionString": NEXT, "releaseType": RELEASE_TYPE},
+        "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}}))
+    if "error" in r:
+        sys.exit(1)
+    time.sleep(10)
+    version = r["data"]
+# Une mise à jour porte des « nouveautés » ; une toute première version, non.
+UPDATE = any(v["attributes"].get("appStoreState") in ("READY_FOR_SALE", "READY_FOR_DISTRIBUTION") for v in all_versions)
 if not version:
     print("       aucune version modifiable :",
           [(v["attributes"].get("versionString"), v["attributes"].get("appStoreState")) for v in all_versions])
@@ -352,13 +367,15 @@ for loc in sorted(set(have_i) | set(have_v)):
                 kept.append(label)
             else:
                 attrs_v[key] = m[mine]
+        if UPDATE and not (have_v[loc]["attributes"].get("whatsNew") or "").strip():
+            attrs_v["whatsNew"] = NEWS.get(loc) or next(v for k, v in NEWS.items() if k[:2] == loc[:2])
         if attrs_v:
             r = call("PATCH", f"/v1/appStoreVersionLocalizations/{have_v[loc]['id']}", {"data": {
                 "type": "appStoreVersionLocalizations", "id": have_v[loc]["id"], "attributes": attrs_v}})
             if "error" in r:
                 step(f"textes {loc}", r)
             else:
-                added += [label for key, _, label in FIELDS_V if key in attrs_v]
+                added += [label for key, _, label in FIELDS_V if key in attrs_v] + (["nouveautés"] if "whatsNew" in attrs_v else [])
         if not (have_v[loc]["attributes"].get("supportUrl") or "").strip():
             problems.append(f"adresse d'assistance {loc}")
             print(f"ÉCHEC  {loc} : adresse de la page d'assistance absente (tools/links.py)")
@@ -500,6 +517,19 @@ else:
     print("       build :", "aucun build prêt chez Apple pour l'instant" if not BUILD else f"build {BUILD} pas prêt")
     problems.append("build")
 
+# ---------------------------------------------------------------- l'achat intégré (créé par iap.py)
+IN_SUBMISSION = ("READY_FOR_REVIEW", "WAITING_FOR_REVIEW", "IN_REVIEW")
+DONE = ("APPROVED", "ACCEPTED", "READY_FOR_SALE", "READY_FOR_DISTRIBUTION")
+SENDABLE = ("READY_TO_SUBMIT", "DEVELOPER_ACTION_NEEDED", "REJECTED")
+iaps = call("GET", f"/v1/apps/{app_id}/inAppPurchasesV2?limit=50").get("data", [])
+for x in iaps:
+    pid, state = x["attributes"].get("productId"), x["attributes"].get("state")
+    print("ACHAT  ", pid, "|", state)
+    if state not in IN_SUBMISSION + DONE + SENDABLE:
+        problems.append(f"achat {pid} incomplet ({state})")
+if not iaps:
+    problems.append("achat intégré absent (flux « Rosace - fiche », achat=1)")
+
 # Les refus d'Apple qui ne se lèvent que sur le site App Store Connect (rien de tout cela n'est ouvert à la clé d'API).
 MANUAL = {
     "APP_DATA_USAGES_REQUIRED": "Confidentialité de l'app : répondre (aucune donnée collectée), puis Publier.",
@@ -544,6 +574,28 @@ if "error" in r and "already" not in r.get("detail", ""):
     for code, todo in MANUAL.items():
         if code in r.get("detail", ""):
             print("À FAIRE sur le site App Store Connect :", todo)
+    sys.exit(1)
+
+# Le premier achat intégré d'une app part dans la même demande que la version : sans lui, Apple testerait une app dont
+# l'achat n'existe pas. La demande prend la « version » de l'achat, pas l'achat lui-même. (Repris de carrure.)
+for x in iaps:
+    pid, state = x["attributes"].get("productId"), x["attributes"].get("state")
+    if state in IN_SUBMISSION + DONE:
+        print(f"ok     achat {pid} déjà dans une demande ou accepté ({state})")
+        continue
+    found = sorted(call("GET", f"/v2/inAppPurchases/{x['id']}/versions?limit=20").get("data", []), key=lambda v: v["attributes"].get("version") or 0)
+    if found and found[-1]["attributes"].get("state") in IN_SUBMISSION + DONE:
+        print(f"ok     achat {pid} déjà dans une demande ou accepté")
+        continue
+    if not found:
+        problems.append(f"achat {pid} à joindre à la version")
+        print(f"ÉCHEC  achat {pid} : Apple n'en liste aucune version")
+        continue
+    step(f"achat {pid} joint à la demande", call("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
+        "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub_id}},
+        "inAppPurchaseVersion": {"data": {"type": "inAppPurchaseVersions", "id": found[-1]["id"]}}}}}), tolerate=("already",))
+if problems:
+    print("\nPAS ENVOYÉ : " + ", ".join(problems))
     sys.exit(1)
 
 step("ENVOI À LA VÉRIFICATION D'APPLE", call("PATCH", f"/v1/reviewSubmissions/{sub_id}", {"data": {

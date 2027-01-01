@@ -44,6 +44,10 @@ on:
         description: "1 = poser le prix de rosace/store/release.json (rien d'autre)"
         required: false
         default: ""
+      achat:
+        description: "1 = créer ou compléter l'achat intégré « Pass Rosace » (rien d'autre, rien n'est soumis)"
+        required: false
+        default: ""
 
 concurrency:
   group: rosace-fiche
@@ -73,6 +77,10 @@ jobs:
           python3 -m pip install --quiet pyjwt cryptography
           python3 rosace/tools/listing.py
           result=0
+          if [ "${{ inputs.achat }}" = "1" ]; then
+            python3 rosace/tools/iap.py 2>&1 | tee release.txt || result=1
+            exit $result
+          fi
           if [ "$STATUS" != "1" ] && [ "$WITHDRAW" != "1" ] && [ "$PRICE" != "1" ]; then
             python3 rosace/tools/setup.py 2>&1 | tee setup.txt || result=1
             if grep -q "^FICHE  ok" setup.txt; then

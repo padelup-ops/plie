@@ -6,7 +6,7 @@ Tout ce qu'il faut saisir sur App Store Connect. Les longueurs sont vérifiées 
 ## 1. L'identifiant de l'app
 
 `com.padelup.rosace` est créé par `rosace/tools/setup.py` (flux « Rosace - fiche », ou au premier passage du flux
-« Rosace - TestFlight »). Rien à cocher : l'app ne demande ni iCloud, ni groupe d'app, ni achat intégré.
+« Rosace - TestFlight »). Rien à cocher : l'app ne demande ni iCloud, ni groupe d'app (l'achat intégré est permis d'office).
 
 ## 2. Créer la fiche (à la main : l'API d'Apple ne le permet pas)
 
@@ -37,8 +37,12 @@ Dès que la fiche existe, le flux « Rosace - TestFlight » envoie le build (il 
 
 ## 4. Prix
 
-**4,99 €** payés une seule fois au téléchargement, dans tous les pays, sans achat intégré ni abonnement. Le prix (en euros, pour la France) est dans
-`store/release.json`, à `"price"` ; Apple calcule les autres pays. Tant qu'il est vide, rien ne part en vérification.
+**Gratuite** au téléchargement (depuis le 1er janvier 2027 ; la 1.0 est sortie à 4,99 €). Le prix est dans `store/release.json`, à `"price"` ;
+pour le changer sur la fiche, lancer « Rosace - fiche » avec `price` à 1.
+
+**Pass Rosace, 1,99 €**, achat unique (`com.padelup.rosace.pass`, non consommable), à partir de la 1.1. Il débloque le scan, le calendrier de
+l'iPhone, les images jointes et les échéances ; l'agenda, les tâches et les notes sont gratuits, sans limite. `tools/iap.py` le crée (« Rosace -
+fiche » avec `achat` à 1) ; il part à la vérification avec la version. Ceux qui ont pris l'app avant le 3 janvier 2027 ont tout (`Pass.swift`).
 
 ## 5. Confidentialité
 
@@ -75,7 +79,7 @@ Autorisations demandées par l'app, toutes facultatives :
 | Texte promotionnel (163/170) | `L'agenda pensé pour l'iPhone Duo : plein écran même fermé, tout sous le pouce avec la rosace et le pavé virtuel, la liste et le détail côte à côte une fois ouvert.` |
 | Mots-clés (96/100) | `calendrier,planning,todo,mémo,famille,itinéraire,trajet,rappel,pliable,duo,scan,échéance,contrat` |
 
-Description (2093/4000) :
+Description (2343/4000) :
 
 ```
 Rosace réunit au même endroit vos rendez-vous, vos tâches, vos notes, vos temps de trajet et vos billets. Elle est pensée pour l'iPhone Duo, et marche aussi sur les autres iPhone et sur iPad.
@@ -104,6 +108,9 @@ CE QUE ROSACE SAIT FAIRE
 • Répétitions, rappels, anniversaires, jours fériés (France, États-Unis, Japon).
 • Français, anglais et japonais.
 
+GRATUITE, AVEC UN PASS SI VOUS VOULEZ PLUS
+L'agenda, les tâches et les notes sont gratuits, sans limite. Le Pass Rosace ajoute le scan, le calendrier de l'iPhone, les images jointes et les échéances. Un seul achat, pour toujours : pas d'abonnement.
+
 TOUT RESTE SUR L'APPAREIL
 Pas de compte, pas de serveur, pas de publicité. Vos données ne quittent pas votre iPhone ; une sauvegarde s'exporte et s'importe en un fichier.
 ```
@@ -117,7 +124,7 @@ Pas de compte, pas de serveur, pas de publicité. Vos données ne quittent pas v
 | Texte promotionnel (165/170) | `The planner made for iPhone Duo: full screen even when closed, all under your thumb with the wheel and the virtual trackpad, list and details side by side when open.` |
 | Mots-clés (100/100) | `calendar,schedule,todo,tasks,memo,family,itinerary,travel,reminder,foldable,duo,scan,deadline,agenda` |
 
-Description (1886/4000) :
+Description (2108/4000) :
 
 ```
 Rosace keeps your events, to-dos, notes, travel times and tickets in one place. It is designed for iPhone Duo, and works on other iPhones and on iPad too.
@@ -146,6 +153,9 @@ WHAT ROSACE DOES
 • Repeats, reminders, birthdays, public holidays (France, United States, Japan).
 • English, French and Japanese.
 
+FREE, WITH A PASS IF YOU WANT MORE
+The calendar, to-dos and notes are free, with no limit. The Rosace Pass adds scanning, the iPhone calendar, attached images and deadlines. One purchase, yours for good: no subscription.
+
 EVERYTHING STAYS ON THE DEVICE
 No account, no server, no ads. Your data never leaves your iPhone; a backup exports and imports as a single file.
 ```
@@ -159,7 +169,7 @@ No account, no server, no ads. Your data never leaves your iPhone; a backup expo
 | Texte promotionnel (62/170) | `iPhone Duoのためのカレンダー。閉じたままでも全画面、ホイールと仮想パッドで片手操作、開けば一覧と詳細を並べて表示。` |
 | Mots-clés (64/100) | `スケジュール,タスク,手帳,家族,チケット,経路,リマインダー,折りたたみ,期限,契約,スキャン,日程,行事,通知,買い物,学校` |
 
-Description (846/4000) :
+Description (973/4000) :
 
 ```
 Rosaceは、予定・ToDo・メモ・移動時間・チケットをひとつにまとめるアプリです。iPhone Duoのために設計し、ほかのiPhoneやiPadでも使えます。
@@ -187,6 +197,9 @@ Rosaceでできること
 • iPhoneのカレンダー：登録済みの予定をRosaceに表示し、変更にも追従。読み取るだけで、書き換えることはありません。
 • 繰り返し、通知、誕生日、祝日（日本・フランス・アメリカ）。
 • 日本語・英語・フランス語。
+
+無料で使えて、必要ならパスを
+予定・ToDo・メモは無料で、制限なく使えます。Rosace パスを購入すると、スキャン・iPhoneのカレンダー・画像の添付・期限の管理が使えるようになります。一度の購入でずっと使え、サブスクリプションではありません。
 
 データはすべて端末内に
 アカウントもサーバーも広告もありません。データがiPhoneの外に出ることはなく、バックアップはファイルひとつで書き出し・読み込みができます。

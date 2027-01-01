@@ -52,6 +52,9 @@ CE QUE ROSACE SAIT FAIRE
 • Répétitions, rappels, anniversaires, jours fériés (France, États-Unis, Japon).
 • Français, anglais et japonais.
 
+GRATUITE, AVEC UN PASS SI VOUS VOULEZ PLUS
+L'agenda, les tâches et les notes sont gratuits, sans limite. Le Pass Rosace ajoute le scan, le calendrier de l'iPhone, les images jointes et les échéances. Un seul achat, pour toujours : pas d'abonnement.
+
 TOUT RESTE SUR L'APPAREIL
 Pas de compte, pas de serveur, pas de publicité. Vos données ne quittent pas votre iPhone ; une sauvegarde s'exporte et s'importe en un fichier.""",
     },
@@ -87,6 +90,9 @@ WHAT ROSACE DOES
 • Repeats, reminders, birthdays, public holidays (France, United States, Japan).
 • English, French and Japanese.
 
+FREE, WITH A PASS IF YOU WANT MORE
+The calendar, to-dos and notes are free, with no limit. The Rosace Pass adds scanning, the iPhone calendar, attached images and deadlines. One purchase, yours for good: no subscription.
+
 EVERYTHING STAYS ON THE DEVICE
 No account, no server, no ads. Your data never leaves your iPhone; a backup exports and imports as a single file.""",
     },
@@ -121,28 +127,47 @@ Rosaceでできること
 • 繰り返し、通知、誕生日、祝日（日本・フランス・アメリカ）。
 • 日本語・英語・フランス語。
 
+無料で使えて、必要ならパスを
+予定・ToDo・メモは無料で、制限なく使えます。Rosace パスを購入すると、スキャン・iPhoneのカレンダー・画像の添付・期限の管理が使えるようになります。一度の購入でずっと使え、サブスクリプションではありません。
+
 データはすべて端末内に
 アカウントもサーバーも広告もありません。データがiPhoneの外に出ることはなく、バックアップはファイルひとつで書き出し・読み込みができます。""",
     },
 }
 
+# « Nouveautés de cette version », affiché sur l'App Store à partir de la 1.1.
+NEWS = {
+    "fr-FR": "Rosace devient gratuite.\n\n"
+             "• L'agenda, les tâches et les notes sont gratuits, sans limite.\n"
+             "• Le Pass Rosace, un achat unique, ajoute le scan, le calendrier de l'iPhone, les images jointes et les échéances.\n"
+             "• Vous aviez payé l'app au téléchargement ? Vous gardez tout, sans rien faire.",
+    "en-US": "Rosace is now free.\n\n"
+             "• The calendar, to-dos and notes are free, with no limit.\n"
+             "• The Rosace Pass, a one-time purchase, adds scanning, the iPhone calendar, attached images and deadlines.\n"
+             "• Paid for the app when you downloaded it? You keep everything, nothing to do.",
+    "ja": "Rosaceが無料になりました。\n\n"
+          "• 予定・ToDo・メモは無料で、制限なく使えます。\n"
+          "• 一度だけの購入「Rosace パス」で、スキャン・iPhoneのカレンダー・画像の添付・期限の管理が使えるようになります。\n"
+          "• 有料だったときに購入された方は、そのまますべての機能をお使いいただけます。",
+}
+
 # Ce que les testeurs TestFlight lisent sous « À tester ».
 BETA_NOTES = {
-    "fr-FR": "Nouveau : la mise en page suit quand on ferme ou ouvre l'iPhone Duo ; une présentation animée "
-             "(Réglages › Revoir la présentation) ; les mois glissent sous le doigt.\n\n"
+    "fr-FR": "Nouveau : l'app est gratuite, et le Pass Rosace (Réglages, tout en haut) débloque le scan, le calendrier de "
+             "l'iPhone, les images et les échéances. Sur TestFlight, l'achat n'est pas débité.\n\n"
              "À essayer : le bouton rond (un appui : la rosace ; deux appuis : le pavé virtuel) ; sur iPhone Duo, "
              "le calendrier fermé puis ouvert (liste et détail) ; depuis la liste, « Itinéraire », « Lien » et "
              "l'image du billet ; la saisie rapide (« dentiste demain 15h ») ; le scan d'un document ; "
              "Réglages › Calendrier de l'iPhone. "
              "Réglages › Charger les exemples remplit l'appli d'une semaine de famille.",
-    "en-US": "New: the layout follows when you close or open iPhone Duo; an animated tour (Settings > Watch the introduction again); "
-             "months slide under your finger.\n\n"
+    "en-US": "New: the app is free, and the Rosace Pass (top of Settings) unlocks scanning, the iPhone calendar, images and "
+             "deadlines. On TestFlight the purchase is not charged.\n\n"
              "Please try: the round button (one press: the wheel; two presses: the virtual trackpad); on iPhone Duo, "
              "the calendar closed then open (list and details); from the list, Route, Link and the ticket image; "
              "quick input (\"dentist tomorrow 3pm\"); scanning a document; Settings > iPhone calendar. Settings > Load samples fills the app "
              "with a family week.",
-    "ja": "新機能：iPhone Duoを閉じたり開いたりすると画面がすぐに合います。アニメーションの紹介（設定 › はじめの紹介をもう一度見る）。"
-          "月は指でなめらかに動きます。\n\n"
+    "ja": "新機能：アプリが無料になり、Rosace パス（設定のいちばん上）でスキャン・iPhoneのカレンダー・画像・期限が使えます。"
+          "TestFlightでは購入しても請求されません。\n\n"
           "お試しください：丸いボタン（1回押すとホイール、2回押すと仮想パッド）、iPhone Duoを閉じた状態と開いた状態の"
           "カレンダー（一覧と詳細）、一覧からの「経路確認」「リンク」とチケット画像、クイック入力（「明日15時 歯医者」）、"
           "書類のスキャン、設定 › iPhoneのカレンダー。設定 › サンプルを読み込む で、家族の一週間が入ります。",
@@ -150,6 +175,8 @@ BETA_NOTES = {
 
 # Notes pour l'équipe de vérification d'Apple (celles de store/fiche.md).
 REVIEW = """Rosace needs no account and has no server: everything is stored on the device.
+
+In-app purchase: the app is free (calendar, to-dos, notes). One non-consumable, "Rosace Pass" (com.padelup.rosace.pass), unlocks scanning, showing the iPhone calendar, attaching images and creating deadlines. To see it: Settings (gear), first line "See what it unlocks". It is also offered when tapping "Scan a document", the + of Deadlines, or "Show my iPhone calendar". "Restore purchase" is in the same window. People who bought version 1.0, when the app was paid, get everything without buying again.
 
 To see the app with content: on first launch tap "Try with samples" on the home screen (or Settings > Load samples). This loads a fictional family week; nothing is downloaded.
 
@@ -171,6 +198,7 @@ No ads, no analytics, no data collected."""
 # Avant de changer un de ces textes, ajouter ici l'empreinte de l'ancien : `python3 rosace/tools/listing.py --empreintes`.
 OURS = {
     "7380cb4147ad2b94", "a6ef60b8b49c9d71", "3c9d519fdd288da0", "e84d36e77eb97630",  # sans le calendrier de l'iPhone
+    "092ecfd98c27e43b", "d3a00c681e50f9b4", "033f789c96322205", "23f241428ac6973a",  # 1.0, payante, sans le Pass
 }
 
 
@@ -197,6 +225,8 @@ def check():
             assert word.lower() not in (m["name"] + " " + m["subtitle"]).lower(), (code, "déjà dans le nom", word)
     for code, text in BETA_NOTES.items():
         assert code in LOCALES and len(text) <= 4000, (code, "à tester")
+    for code, text in NEWS.items():
+        assert code in LOCALES and len(text) <= 4000, (code, "nouveautés")
     assert len(REVIEW) <= 4000, len(REVIEW)
 
 

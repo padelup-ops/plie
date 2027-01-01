@@ -5,7 +5,7 @@ iPhone et iPhone Duo. Tout se pilote d'une main : un bouton rond ouvre une **ros
 pour créer ou changer d'écran), un second appui ouvre un **pavé virtuel** dont le pointeur atteint le haut de
 l'écran.
 
-- Identifiant : `com.padelup.rosace` · payante (prix dans `store/release.json`), sans compte, sans serveur : tout reste sur l'appareil.
+- Identifiant : `com.padelup.rosace` · gratuite, avec un achat unique (Pass Rosace, 1,99 €), sans compte, sans serveur : tout reste sur l'appareil.
 - Langues : français, anglais, japonais.
 - Site : https://rosace-app.netlify.app. L'accueil fait essayer l'app sur un iPhone Duo en 3D (`site/demo/README.md`) ;
   `/fr/`, `/en/` et `/ja/` sont l'assistance et la confidentialité, dont les adresses figurent sur la fiche App Store.
@@ -29,6 +29,7 @@ sont pas récupérables.
 | **Création rapide** (`Input.swift`, `Parser.swift`) | « dentiste demain 15h » devient un rendez-vous ; scan d'un document avec lecture de la date. |
 | **Trajets** (`Editor.swift`, `Notify.swift`) | Les heures de départ et d'arrivée du trajet se notent avec le rendez-vous et s'affichent dans la liste ; rappel avant, notification à l'arrivée sur place (déclenchée par iOS). |
 | **Tâches, notes, échéances, boîte de réception, anniversaires** (`Screens.swift`) | |
+| **Pass Rosace** (`Pass.swift`) | Un seul achat débloque le scan, le calendrier de l'iPhone, les images jointes et les échéances. Le verrou est à l'entrée : ce qui est déjà noté reste là. Ceux qui ont payé la 1.0 ont tout. Essais : `Achat/` (boutique d'essai `Rosace.storekit`) et `testSansPass` ; `-shot <écran>+gratuit` montre l'app sans le Pass. |
 | **Sauvegarde** (`Settings.swift`, `Store.swift`) | Export et import d'un fichier ; rien n'est envoyé ailleurs. |
 
 Limite connue : les éléments du système (clavier, sélecteur de date, sélecteur de photos, appareil photo) ne
