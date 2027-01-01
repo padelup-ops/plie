@@ -111,6 +111,11 @@ enum Launch {
                 guard let item = store.items.first(where: { $0.title.contains("plombier") }) else { return }
                 ui.toggleDone(item.id.uuidString, done: false) { store.setDone(item.id, true) }
             }
+        case "demo-film":                  // un doigt se sert de l'appli, pour la filmer (Demo.swift)
+            ui.calMode = .month
+            #if DEBUG && targetEnvironment(simulator)
+            MainActor.assumeIsolated { Demo.start() }
+            #endif
         case "images": ui.calMode = .month; ui.monthImages = true
         case "liste": ui.calMode = .list
         case "semaine": ui.calMode = .week
