@@ -14,6 +14,8 @@ enum CalMode: String, CaseIterable {
 enum Popup: Equatable {
     case tagFilter, tagManager, monthPicker, datePad, birthdays, unsaved
     case day(Date)
+    /// L'achat (Pass.swift), avec ce que l'on voulait faire.
+    case pass(Extra?)
 }
 
 struct Viewer: Equatable {
@@ -48,6 +50,8 @@ final class UI {
     @ObservationIgnored var working: Item?
     /// Ce que l'on allait faire quand le détail avait des changements non enregistrés.
     @ObservationIgnored private var afterLeaving: (() -> Void)?
+    /// Ce que l'on voulait faire quand le Pass a été demandé : repris aussitôt après l'achat.
+    @ObservationIgnored private var afterPass: (() -> Void)?
     /// Change pour demander au détail de s'enregistrer.
     var saveToken = 0
     /// Écran large : le jour montré dans le volet de droite.
@@ -103,6 +107,10 @@ final class UI {
     }
 
     func create(_ kind: Kind, day: Date? = nil) {
+        if kind == .deadline, !Pass.shared.owned {
+            need(.deadlines) { [self] in create(kind, day: day) }
+            return
+        }
         var item = Item(kind: kind, title: "")
         let base = Cal.startOfDay(day ?? Cal.today)
         switch kind {
@@ -122,6 +130,32 @@ final class UI {
         }
         if tagFilter.count == 1, let only = tagFilter.first { item.tagIDs = [only] }
         present(item, isNew: true)
+    }
+
+    // MARK: Le Pass
+
+    /// Fait `action` si le Pass est là ; sinon le propose, et la fait juste après l'achat.
+    func need(_ extra: Extra, _ action: @escaping () -> Void) {
+        if Pass.shared.owned { action(); return }
+        Keyboard.hide()
+        afterPass = action
+        popup = .pass(extra)
+    }
+
+    func showPass(_ extra: Extra? = nil) {
+        afterPass = nil
+        popup = .pass(extra)
+    }
+
+    /// Acheté ou retrouvé : on reprend là où l'on en était.
+    func passOpened() {
+        let action = afterPass
+        afterPass = nil
+        guard case .pass = popup else { return }          // fenêtre refermée entre-temps
+        popup = nil
+        say(L("Pass débloqué, merci !"))
+        // La fenêtre finit de descendre avant que l'appareil photo ou les photos ne s'ouvrent.
+        if let action { DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: action) }
     }
 
     // MARK: Quitter le détail

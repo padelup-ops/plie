@@ -53,6 +53,7 @@ struct PopupLayer: View {
         case .birthdays: BirthdaysPopup()
         case .unsaved: UnsavedPopup()
         case .day(let day): DayPopup(day: day)
+        case .pass(let asked): PassPopup(asked: asked)
         }
     }
 }

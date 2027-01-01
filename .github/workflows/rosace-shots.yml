@@ -13,6 +13,7 @@ on:
       - "rosace/Rosace/**"
       - "rosace/Tests/**"
       - "rosace/Gestes/**"
+      - "rosace/Achat/**"
       - "rosace/tools/parcours.sh"
       - "rosace/project.yml"
       - "rosace/ci.txt"
@@ -267,6 +268,20 @@ jobs:
           for f in /tmp/rosace-gestes/*.png; do [ -f "$f" ] && cp "$f" "shots/geste-$(basename "$f")"; done
           cat shots/gestes.txt
           grep -q "TEST SUCCEEDED" shots/gestes.txt
+      - name: Essais de l'achat sur l'iPhone simulé
+        # Le Pass acheté, retrouvé et remboursé dans la boutique d'essai d'Apple (rosace/Achat, rosace/Rosace.storekit).
+        if: success() || failure()
+        run: |
+          if [ ! -s "$RUNNER_TEMP/iphone.id" ]; then echo "Pas d'iPhone simulé demandé dans ci.txt : essais non faits"; exit 0; fi
+          cd rosace && xcodegen generate --spec gestes.yml && cd ..
+          xcodebuild test -project rosace/Rosace.xcodeproj -scheme Gestes -configuration Debug -derivedDataPath build \
+            -only-testing:RosaceAchat \
+            -destination "id=$(cat "$RUNNER_TEMP/iphone.id")" CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/achat.log" 2>&1 || true
+          grep -E "error:|Test Case .*(passed|failed)|TEST (SUCCEEDED|FAILED)|BUILD FAILED" "$RUNNER_TEMP/achat.log" \
+            | sed "s#$PWD/##" | cut -c1-500 > shots/achat.txt || true
+          tail -n 40 "$RUNNER_TEMP/achat.log" | cut -c1-400 > shots/achat-fin.txt
+          cat shots/achat.txt
+          grep -q "TEST SUCCEEDED" shots/achat.txt
       - name: Essais de gestes sur l'iPad simulé
         # Tourner l'iPad, ouvrir un rendez-vous à côté de la liste, la rosace, la présentation (rosace/Gestes/IpadTests.swift).
         if: success() || failure()

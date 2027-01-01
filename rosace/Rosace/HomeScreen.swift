@@ -293,6 +293,7 @@ struct TodayCard: View {
 struct WelcomeCard: View {
     @Environment(UI.self) private var ui
     @Environment(Store.self) private var store
+    private let pass = Pass.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -303,8 +304,10 @@ struct WelcomeCard: View {
                 .font(Theme.font(13.5))
                 .foregroundStyle(Theme.ink2)
                 .fixedSize(horizontal: false, vertical: true)
-            Tap({ PhoneAsk.run(ui) }) {
-                Text(L("Afficher le calendrier de l’iPhone"))
+            // Sans Pass, la première chose proposée est gratuite ; le calendrier de l'iPhone vient ensuite.
+            let owned = pass.owned
+            Tap({ if owned { PhoneAsk.run(ui) } else { begin() } }) {
+                Text(owned ? L("Afficher le calendrier de l’iPhone") : L("Commencer vide"))
                     .font(Theme.font(14, .bold))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
@@ -312,32 +315,37 @@ struct WelcomeCard: View {
                     .background(Capsule().fill(Theme.accent))
             }
             Flow(spacing: 8) {
-                Tap({
+                small(L("Voir avec des exemples")) {
                     store.loadSamples()
                     ui.say(L("Exemples chargés"))
-                }) {
-                    Text(L("Voir avec des exemples"))
-                        .font(Theme.font(13.5, .semibold))
-                        .foregroundStyle(Theme.accent)
-                        .padding(.horizontal, 14)
-                        .frame(height: 36)
-                        .background(Capsule().fill(Theme.accentSoft))
                 }
-                Tap({
-                    store.settings.welcomed = true
-                    store.touch()
-                }) {
-                    Text(L("Commencer vide"))
-                        .font(Theme.font(13.5, .semibold))
-                        .foregroundStyle(Theme.accent)
-                        .padding(.horizontal, 14)
-                        .frame(height: 36)
-                        .background(Capsule().fill(Theme.accentSoft))
+                if owned {
+                    small(L("Commencer vide")) { begin() }
+                } else {
+                    small(L("Afficher le calendrier de l’iPhone"), icon: "lock.fill") { PhoneAsk.run(ui) }
                 }
             }
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .card(radius: 14, border: Theme.accent.opacity(0.4))
+    }
+
+    private func begin() {
+        store.settings.welcomed = true
+        store.touch()
+    }
+
+    private func small(_ text: String, icon: String? = nil, _ action: @escaping () -> Void) -> some View {
+        Tap(action) {
+            HStack(spacing: 5) {
+                if let icon { Image(systemName: icon).font(.system(size: 11, weight: .semibold)) }
+                Text(text).font(Theme.font(13.5, .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(Theme.accent)
+            .padding(.horizontal, 14)
+            .frame(height: 36)
+            .background(Capsule().fill(Theme.accentSoft))
+        }
     }
 }

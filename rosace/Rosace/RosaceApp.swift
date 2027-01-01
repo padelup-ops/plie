@@ -58,6 +58,8 @@ enum Launch {
             Clock.fixed = Cal.date(2026, 12, 28, 9, 41)
             store.loadSamples()
             ui.anchor = Cal.today
+            // `+gratuit` : l'appli sans le Pass. Partout ailleurs, les captures et les essais l'ont.
+            Pass.shared.pretend(owned: !shot.contains("+gratuit"))
             configure(shot)
             if trial == nil { DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) { writeAreas(shot) } }
         } else {
@@ -65,6 +67,7 @@ enum Launch {
             store.onChange = { Notify.sync(store.items) }
             Notify.sync(store.items)
             PhoneCalendar.shared.watch(store)
+            Task { await Pass.shared.start() }
             ui.intro = !store.settings.introSeen
         }
         Theme.scale = store.settings.bigText ? 1.14 : 1
@@ -136,6 +139,7 @@ enum Launch {
             #endif
         case "saisie": ui.screen = .input
         case "scan": ui.screen = .scan
+        case "pass": ui.screen = .home; later(1.2) { ui.showPass() }
         case "filtre": ui.calMode = .month; later(1.2) { ui.popup = .tagFilter }
         case "choix-mois": ui.calMode = .month; later(1.2) { ui.popup = .monthPicker }
         case "pave-dates": ui.calMode = .month; later(1.2) { ui.popup = .datePad }

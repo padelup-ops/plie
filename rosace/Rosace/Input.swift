@@ -255,17 +255,20 @@ struct ScanScreen: View {
                         .foregroundStyle(Theme.ink2)
                         .fixedSize(horizontal: false, vertical: true)
                     Tap({
-                        if VNDocumentCameraViewController.isSupported {
-                            camera = true
-                        } else {
-                            ui.say(L("Pas d’appareil photo ici"))
+                        ui.need(.scan) {
+                            if VNDocumentCameraViewController.isSupported {
+                                camera = true
+                            } else {
+                                ui.say(L("Pas d’appareil photo ici"))
+                            }
                         }
                     }) {
                         tile("doc.viewfinder", L("Scanner un document"), L("Avec l’appareil photo"), filled: true)
                     }
-                    Tap({ choosing = true }) {
+                    Tap({ ui.need(.scan) { choosing = true } }) {
                         tile("photo.on.rectangle", L("Choisir une image"), L("Capture d’écran, photo d’un billet"), filled: false)
                     }
+                    PassHint(extra: .scan)
                     if busy {
                         HStack(spacing: 8) {
                             ProgressView()

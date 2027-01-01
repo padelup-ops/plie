@@ -308,7 +308,10 @@ struct EditorView: View {
 
     private var kindChooser: some View {
         Segmented(options: [(Kind.event, L("RDV")), (Kind.todo, L("Tâche")), (Kind.memo, L("Note")), (Kind.deadline, L("Échéance"))],
-                  selected: item.kind, stretch: true) { setKind($0) }
+                  selected: item.kind, stretch: true) { kind in
+            // Une échéance déjà enregistrée peut toujours le redevenir.
+            if kind == .deadline, ui.draft?.kind != .deadline { ui.need(.deadlines) { setKind(kind) } } else { setKind(kind) }
+        }
             .padding(.bottom, 12)
     }
 
@@ -937,7 +940,7 @@ struct EditorView: View {
                         .accessibilityLabel(L("Retirer l’image"))
                     }
                 }
-                Tap({ focus = nil; choosing = true }) {
+                Tap({ focus = nil; ui.need(.images) { choosing = true } }) {
                     VStack(spacing: 3) {
                         Image(systemName: "plus").font(.system(size: 17, weight: .semibold))
                         Text(L("Billet, plan…")).font(Theme.font(9.5, .medium)).lineLimit(1).minimumScaleFactor(0.7)

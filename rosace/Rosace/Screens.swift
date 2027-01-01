@@ -282,6 +282,7 @@ struct DeadlinesScreen: View {
                     Text(L("Abonnements à résilier, papiers à renouveler, garanties : la date qui compte, et un rappel la veille."))
                         .font(Theme.font(12.5))
                         .foregroundStyle(Theme.ink3)
+                    PassHint(extra: .deadlines)
                     if list.isEmpty {
                         EmptyNote(icon: "hourglass", title: L("Aucune échéance"))
                     }

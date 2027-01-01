@@ -1,0 +1,48 @@
+{
+  "identifier" : "rosace",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : false,
+      "internalID" : "6853209364",
+      "localizations" : [
+        {
+          "description" : "Scan, calendrier de l’iPhone, images, échéances",
+          "displayName" : "Pass Rosace",
+          "locale" : "fr"
+        },
+        {
+          "description" : "Scan, iPhone calendar, images, deadlines",
+          "displayName" : "Rosace Pass",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "スキャン・iPhoneカレンダー・画像・期限",
+          "displayName" : "Rosace パス",
+          "locale" : "ja"
+        }
+      ],
+      "productID" : "com.padelup.rosace.pass",
+      "referenceName" : "Pass Rosace",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "fr_FR",
+    "_storefront" : "FRA",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

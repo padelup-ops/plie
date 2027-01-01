@@ -17,11 +17,24 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.padelup.rosace.gestes
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: Rosace
+  # Le Pass acheté dans la boutique d'essai d'Apple (Rosace.storekit), à l'intérieur de l'appli.
+  RosaceAchat:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Achat
+    dependencies:
+      - target: Rosace
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.padelup.rosace.achat
+        GENERATE_INFOPLIST_FILE: YES
 schemes:
   Gestes:
     build:
       targets:
         Rosace: all
         RosaceGestes: [test]
+        RosaceAchat: [test]
     test:
-      targets: [RosaceGestes]
+      targets: [RosaceGestes, RosaceAchat]

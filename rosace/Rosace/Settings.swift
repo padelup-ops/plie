@@ -19,6 +19,8 @@ enum Share {
 /// Afficher le calendrier de l'iPhone : la demande d'accès, puis la suite selon la réponse.
 enum PhoneAsk {
     static func run(_ ui: UI) {
+        // Déjà affiché : il le reste, avec ou sans Pass.
+        if !Launch.store.settings.phoneOn, !Pass.shared.owned { ui.need(.phone) { run(ui) }; return }
         let refused = PhoneCalendar.currentAccess == .denied
         PhoneCalendar.shared.turnOn { granted in
             if granted {
@@ -40,13 +42,20 @@ struct SettingsScreen: View {
     /// L'action qui remplace ou efface tout, touchée une première fois.
     @State private var armed: String?
     private let phone = PhoneCalendar.shared
+    private let pass = Pass.shared
 
     var body: some View {
         VStack(spacing: 0) {
             ScreenHeader(L("Réglages"))
             Scroller(bottom: screen.listBottom) {
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionTitle(text: L("Langue")).padding(.top, 2)
+                    SectionTitle(text: L("Pass Rosace")).padding(.top, 2)
+                    block {
+                        action(pass.owned ? "checkmark.seal.fill" : "lock.open", pass.owned ? L("Tout est débloqué") : L("Voir ce qu’il débloque"),
+                               value: pass.owned ? nil : pass.price) { ui.showPass() }
+                    }
+
+                    SectionTitle(text: L("Langue")).padding(.top, 8)
                     block {
                         Segmented(options: [("auto", L("Auto")), ("fr", "Français"), ("en", "English"), ("ja", "日本語")],
                                   selected: store.settings.language, stretch: true) { value in
@@ -80,6 +89,7 @@ struct SettingsScreen: View {
                     }
 
                     SectionTitle(text: L("Calendrier de l’iPhone")).padding(.top, 8)
+                    if !store.settings.phoneOn { PassHint(extra: .phone) }
                     block {
                         line(L("Afficher mes rendez-vous")) {
                             Switch(L("Afficher mes rendez-vous"), on: store.settings.phoneOn) {
@@ -255,12 +265,13 @@ struct SettingsScreen: View {
         }
     }
 
-    private func action(_ icon: String, _ label: String, color: Color = Theme.accent, _ run: @escaping () -> Void) -> some View {
+    private func action(_ icon: String, _ label: String, value: String? = nil, color: Color = Theme.accent, _ run: @escaping () -> Void) -> some View {
         Tap(run) {
             HStack(spacing: 10) {
                 Image(systemName: icon).font(.system(size: 16)).frame(width: 24)
                 Text(label).font(Theme.font(15, .medium)).multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
+                if let value { Text(value).font(Theme.font(15, .bold)) }
             }
             .foregroundStyle(color)
             .frame(minHeight: 50)

@@ -727,6 +727,63 @@ final class ParcoursTests: XCTestCase {
         XCUIDevice.shared.orientation = before == .unknown ? .portrait : before
     }
 
+    /// Sans le Pass : chaque entrée réservée le propose, et l'achat reprend là où l'on en était.
+    func testSansPass() {
+        func refused(_ element: XCUIElement, _ what: String, _ image: String) {
+            guard touch(element, what) else { return }
+            XCTAssertTrue(starts("Débloquer pour").waitForExistence(timeout: 6), "\(what) : le Pass doit être proposé")
+            sleep(1)
+            picture(image)
+            touch(app.buttons["Fermer"].firstMatch, "Fermer")
+            XCTAssertTrue(gone(starts("Débloquer pour"), 5), "la fenêtre du Pass doit se refermer")
+        }
+
+        open("scan+gratuit")
+        sleep(1)
+        picture("pass-1-scan")
+        refused(starts("Choisir une image"), "choisir une image", "pass-2-demande")
+        app.terminate()
+
+        open("detail+gratuit")
+        sleep(1)
+        XCTAssertTrue(app.buttons["Retirer l’image"].firstMatch.waitForExistence(timeout: 6), "les images déjà jointes restent là")
+        refused(starts("Billet, plan"), "ajouter une image", "pass-3-image")
+        refused(app.buttons["Échéance"].firstMatch, "en faire une échéance", "pass-4-echeance")
+        app.terminate()
+
+        open("vide+gratuit")
+        sleep(1)
+        picture("pass-5-accueil")
+        refused(has("Afficher le calendrier de l’iPhone"), "le calendrier de l'iPhone", "pass-6-calendrier")
+        touch(app.buttons["Commencer vide"], "Commencer vide")
+        XCTAssertTrue(gone(app.buttons["Commencer vide"], 5))
+        app.terminate()
+
+        open("reglages+gratuit")
+        sleep(1)
+        picture("pass-7-reglages")
+        if touch(starts("Voir ce qu’il débloque"), "Voir ce qu'il débloque") {
+            touch(app.buttons["Retrouver mon achat"], "Retrouver mon achat")
+            XCTAssertTrue(has("Aucun achat à retrouver").waitForExistence(timeout: 6))
+            picture("pass-8-rien-a-retrouver")
+            touch(app.buttons["Fermer"].firstMatch, "Fermer")
+        }
+        app.terminate()
+
+        open("echeances+gratuit")
+        sleep(1)
+        XCTAssertTrue(app.buttons.matching(identifier: "Marquer comme fait").firstMatch.exists, "les échéances déjà notées restent là")
+        XCTAssertTrue(has("Avec le Pass Rosace").exists)
+        picture("pass-9-echeances")
+        if touch(app.buttons["Nouvelle échéance"], "le + des échéances"), touch(starts("Débloquer pour"), "Débloquer") {
+            XCTAssertTrue(field("Titre").waitForExistence(timeout: 8), "une fois acheté, l'échéance demandée doit s'ouvrir")
+            sleep(1)
+            picture("pass-10-achete")
+            touch(app.buttons["Annuler"].firstMatch, "Annuler")
+            XCTAssertTrue(gone(has("Avec le Pass Rosace"), 5), "plus rien ne parle du Pass")
+        }
+    }
+
     /// Un vrai premier lancement : présentation, carnet vide, un rendez-vous, puis l'appli quittée et rouverte.
     func testPremierLancementEtMemoire() {
         open(nil)
