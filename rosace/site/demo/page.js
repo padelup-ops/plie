@@ -1,7 +1,7 @@
 // La page : la langue, le téléphone en 3D, le doigt ou la souris, le bouton Déplier, le lien vers l'App Store.
 import { Ecran, SIZE } from './ecran.js';
 
-const APP = { id: '6853209364', live: false };         // live : passer à true une fois l'app publiée (voir README)
+const APP = { id: '6853209364', live: true };          // live : l'app est publiée depuis le 1er janvier 2027 (voir README)
 
 const TEXT = {
   fr: { title: 'Rosace : agenda, tâches et notes pour iPhone Duo', h1: 'Tout votre agenda, sous le pouce.',

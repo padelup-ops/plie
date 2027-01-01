@@ -29,9 +29,9 @@ publié : le site ne reçoit qu'une version réduite à ce qu'il dessine, dans u
 
 ## Le lien vers l'App Store
 
-La page demande `/app-store.json`, que Netlify va chercher chez Apple (`../_redirects`). Tant que l'app n'est pas publiée,
-le bouton dit « Bientôt sur l'App Store » ; dès qu'Apple la publie, il devient le lien de téléchargement. Une fois l'app
-en ligne, mettre `live: true` dans `page.js` pour ne plus dépendre de cette question.
+L'app est publiée depuis le 1er janvier 2027 : `live: true` dans `page.js`, et le bouton mène à l'App Store. Avec `live: false`,
+la page demanderait `/app-store.json`, que Netlify va chercher chez Apple (`../_redirects`), et le bouton dirait
+« Bientôt sur l'App Store » tant qu'Apple ne répond pas.
 
 ## Refaire les écrans
 
