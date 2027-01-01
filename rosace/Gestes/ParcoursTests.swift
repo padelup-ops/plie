@@ -748,7 +748,9 @@ final class ParcoursTests: XCTestCase {
         sleep(1)
         XCTAssertTrue(app.buttons["Retirer l’image"].firstMatch.waitForExistence(timeout: 6), "les images déjà jointes restent là")
         refused(starts("Billet, plan"), "ajouter une image", "pass-3-image")
+        touch(app.buttons["Changer de type"].firstMatch, "Changer de type")
         refused(app.buttons["Échéance"].firstMatch, "en faire une échéance", "pass-4-echeance")
+        XCTAssertTrue(app.staticTexts["Rendez-vous"].firstMatch.exists, "sans le Pass, le rendez-vous en reste un")
         app.terminate()
 
         open("vide+gratuit")
