@@ -660,6 +660,15 @@ enum ShotMode {
                         }
                     }
                 }
+                // Avec « -switchSaveImport » aussi, au bout de 9 s : le journal d'un jeu Switch inventé (il démarre,
+                // tourne, s'arrête) ; l'essai lit ensuite le dossier « Switch Logs ».
+                if UserDefaults.standard.string(forKey: "switchSaveImport") != nil {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 9) {
+                        SwitchLog.begin(title: "Test: Game/1", file: "0123abcd.xci")
+                        SwitchLog.running(pictures: 42)
+                        SwitchLog.end(result: -1, message: "[32-bit game] test stop")
+                    }
+                }
                 // « -gamepakNext chemin » : au bout de 10 s, retour à la bibliothèque (le cœur se ferme et l'état
                 // s'enregistre), puis un autre jeu démarre.
                 if let next = UserDefaults.standard.string(forKey: "gamepakNext") {

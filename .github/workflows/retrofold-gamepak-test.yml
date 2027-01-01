@@ -708,6 +708,8 @@ jobs:
           rm -f "$DATA/Documents/gamepak-log.txt"
           SW="$DATA/Library/Application Support/Switch"
           mkdir -p "$SW" && cp -R "$RUNNER_TEMP/sw/bis" "$SW/"
+          # Le journal unique de la 1.0.20, que la 1.0.21 doit ranger dans « Switch Logs ».
+          rm -rf "$DATA/Documents/Switch Logs" && echo "ancien journal" > "$DATA/Documents/Switch log.txt"
           # D'abord la fausse clé, puis le dossier des trois .nsp (le jeu, sa mise à jour, ses deux DLC).
           xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" -shot switchpak -switchPakGuideSeen YES -gamepakROM "$DATA/Documents/sw/prod.keys" > /dev/null 2>&1
           sleep 6
@@ -721,6 +723,10 @@ jobs:
           find "$SW/games" -name "*.json" 2>/dev/null | while read -r F; do echo "== ${F#$SW/}"; cat "$F"; echo; done | tee -a out/journal.txt
           echo "== sauvegardes" | tee -a out/journal.txt
           (cd "$SW" && find bis/user/save save-backups -type f 2>/dev/null | sort) | tee -a out/journal.txt
+          echo "== journaux Switch (un par jeu, dans « Switch Logs » ; l'ancien « Switch log.txt » y est rangé)" | tee -a out/journal.txt
+          ls "$DATA/Documents" | grep -i "switch log" | tee -a out/journal.txt
+          ls "$DATA/Documents/Switch Logs" 2>&1 | tee -a out/journal.txt
+          for F in "$DATA/Documents/Switch Logs"/*.txt; do echo "-- ${F##*/}"; cat "$F"; done 2>&1 | tee -a out/journal.txt
           xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
           # Les sauvegardes dans l'app Fichiers, dans les deux sens. Un lancement : la sauvegarde Switch est copiée
           # dans Saves › Switch › (jeu). Puis un fichier y est remplacé à la main (daté d'avant) : au lancement
