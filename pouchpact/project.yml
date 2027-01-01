@@ -36,7 +36,10 @@ targets:
         UILaunchScreen:
           UIColorName: LaunchBackground
         UIUserInterfaceStyle: Light
-        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # L'iPhone est gardé droit par le code (AppDelegate). App Store Connect refuse un envoi qui ne déclare que le
+        # portrait (« iPad multitasking »), même pour une appli réservée à l'iPhone : on déclare donc tout ici.
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         ITSAppUsesNonExemptEncryption: false
         LSApplicationCategoryType: public.app-category.healthcare-fitness
         CADisableMinimumFrameDurationOnPhone: true
