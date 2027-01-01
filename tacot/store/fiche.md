@@ -23,7 +23,16 @@ Elle a été créée avant la version internationale : les textes ci-dessous rem
 | Statut DSA | Professionnel |
 | Publication | À la main, après l'accord d'Apple |
 
-Reste à faire : page de confidentialité et d'assistance en ligne, captures, droits d'auteur, contact de vérification, build, achat intégré, contrats, impôts, banque, statut DSA.
+Adresses en ligne, à saisir sur la fiche :
+
+| Langue | Assistance | Confidentialité |
+| --- | --- | --- |
+| Français | `https://tacot-app.netlify.app/` | `https://tacot-app.netlify.app/confidentialite` |
+| English | `https://tacot-app.netlify.app/en/` | `https://tacot-app.netlify.app/en/confidentialite` |
+| Deutsch | `https://tacot-app.netlify.app/de/` | `https://tacot-app.netlify.app/de/confidentialite` |
+| Nederlands | `https://tacot-app.netlify.app/nl/` | `https://tacot-app.netlify.app/nl/confidentialite` |
+
+Reste à faire : captures, droits d'auteur, contact de vérification, build, achat intégré, contrats, impôts, banque, statut DSA.
 
 ## 2. Français
 

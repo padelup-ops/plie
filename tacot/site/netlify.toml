@@ -1,4 +1,4 @@
 # Site de Tacot : assistance, confidentialité, conditions, mentions légales, sources. Pages écrites par tools/site/main.swift.
-# Pas encore publié : l'identité de l'éditeur manque (voir README).
+# En ligne : https://tacot-app.netlify.app. L'identité de l'éditeur manque encore dans les mentions légales (voir README).
 [build]
   publish = "."

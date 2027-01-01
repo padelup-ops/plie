@@ -21,7 +21,7 @@ SwiftUI, iOS 17, iPhone et iPhone Duo (fermé, ouvert, plié en route), françai
 | `Tacot/Archive.swift`, `Dossier.swift`, `DossierPDF.swift` | Sauvegarde relisible par toutes les versions, dossier PDF sans nom ni plaque |
 | `Tests/` | Essais du cœur (aussi sous Linux) et lecture de vraies images (Mac) |
 | `tools/` | Données, icône, images d'essai, site, App Store Connect |
-| `site/` | Assistance et pages légales, écrites par `tools/site/main.swift`. Pas publié |
+| `site/` | Assistance et pages légales, écrites par `tools/site/main.swift`. En ligne : https://tacot-app.netlify.app |
 
 ## Ce que les avis reprochent aux autres applis
 
@@ -50,7 +50,7 @@ La protection contre les arnaques n'est jamais payante. Le Pass, 2,99 € une se
 
 1. Créer la fiche sur App Store Connect : nom Tacot, identifiant `com.padelup.tacot`. L'API d'Apple ne sait pas le faire.
 2. Vérifier que le nom est libre : App Store, puis data.inpi.fr, classes 9, 12 et 42.
-3. Remplir `Publisher` dans `LegalTexts.swift` (nom, statut, adresse, téléphone, immatriculation, médiateur), relancer `tools/site`, publier `site/`.
+3. Remplir `Publisher` dans `LegalTexts.swift` (nom, statut, adresse, téléphone, immatriculation, médiateur), relancer `tools/site`, republier `site/` : les mentions légales en ligne sont incomplètes.
 4. Déclarer le statut de professionnel (DSA) dans App Store Connect. L'adresse, le téléphone et l'e-mail y sont publics.
 5. Faire relire les pages légales par un avocat.
 6. Lancer « Tacot - achat » pour créer le Pass, puis essayer un vrai achat dans TestFlight.
