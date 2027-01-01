@@ -211,6 +211,20 @@ def outdated(current, wanted):
     return mark(current or "") in OURS and mark(current) != mark(wanted)
 
 
+# Le début du paragraphe qui dit ce que le Pass ajoute. Une description écrite à la main le reçoit à la fin, et reste intacte :
+# Apple demande que la fiche annonce ce qui s'achète dans l'app.
+PASS_TITLE = {"fr-FR": "GRATUITE, AVEC UN PASS", "en-US": "FREE, WITH A PASS", "ja": "無料で使えて、必要ならパスを"}
+
+
+def with_pass(current, code):
+    """La description `current`, suivie du paragraphe du Pass s'il n'y est pas ; None s'il n'y a rien à ajouter."""
+    title = PASS_TITLE[code]
+    if title in current:
+        return None
+    paragraph = next(part for part in LOCALES[code]["description"].split("\n\n") if part.startswith(title))
+    return current.strip() + "\n\n" + paragraph
+
+
 LIMITS = {"name": 30, "subtitle": 30, "keywords": 100, "promo": 170, "description": 4000}
 LABELS = {"name": "Nom", "subtitle": "Sous-titre", "promo": "Texte promotionnel", "keywords": "Mots-clés"}
 

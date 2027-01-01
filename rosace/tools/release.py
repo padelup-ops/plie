@@ -28,7 +28,7 @@ import jwt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from listing import BETA_NOTES, CATEGORIES, LOCALES, NEWS, REVIEW, outdated  # noqa: E402
+from listing import BETA_NOTES, CATEGORIES, LIMITS, LOCALES, NEWS, REVIEW, outdated, with_pass  # noqa: E402
 
 API = "https://api.appstoreconnect.apple.com"
 BUNDLE = "com.padelup.rosace"
@@ -365,6 +365,10 @@ for loc in sorted(set(have_i) | set(have_v)):
             current = (have_v[loc]["attributes"].get(key) or "").strip()
             if current and not outdated(current, m[mine]):
                 kept.append(label)
+                code = next(k for k, v in LOCALES.items() if v is m)
+                more = with_pass(current.replace("\r\n", "\n"), code) if key == "description" and current != m[mine] else None
+                if more and len(more) <= LIMITS["description"]:
+                    attrs_v[key] = more
             else:
                 attrs_v[key] = m[mine]
         if UPDATE and not (have_v[loc]["attributes"].get("whatsNew") or "").strip():
@@ -375,7 +379,7 @@ for loc in sorted(set(have_i) | set(have_v)):
             if "error" in r:
                 step(f"textes {loc}", r)
             else:
-                added += [label for key, _, label in FIELDS_V if key in attrs_v] + (["nouveautés"] if "whatsNew" in attrs_v else [])
+                added += [label + " : paragraphe du Pass à la fin" if label in kept else label for key, _, label in FIELDS_V if key in attrs_v] + (["nouveautés"] if "whatsNew" in attrs_v else [])
         if not (have_v[loc]["attributes"].get("supportUrl") or "").strip():
             problems.append(f"adresse d'assistance {loc}")
             print(f"ÉCHEC  {loc} : adresse de la page d'assistance absente (tools/links.py)")
