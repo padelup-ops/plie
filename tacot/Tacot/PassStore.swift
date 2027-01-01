@@ -15,14 +15,13 @@ final class PassStore {
     var message: String?
     @ObservationIgnored private var updates: Task<Void, Never>?
 
-    /// Version de test (Xcode ou TestFlight) : on peut simuler l'achat pour voir les deux états.
-    let isTestBuild: Bool = {
-        #if DEBUG
-        return true
-        #else
-        return Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
-        #endif
-    }()
+    /// Version de développement (Xcode) : on peut simuler l'achat pour voir les deux états. Jamais sur TestFlight ni sur
+    /// l'App Store : Apple vérifie l'appli dans le même mode que TestFlight, où le vrai achat se teste sans rien payer.
+    #if DEBUG
+    let isTestBuild = true
+    #else
+    let isTestBuild = false
+    #endif
     var simulated = UserDefaults.standard.bool(forKey: "testPass") {
         didSet { UserDefaults.standard.set(simulated, forKey: "testPass") }
     }

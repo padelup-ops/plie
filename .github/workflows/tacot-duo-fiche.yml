@@ -1,0 +1,80 @@
+# TACOT : les écrans de l'iPhone Duo en quatre langues, pour les affiches de la fiche App Store (store/make.mjs).
+# Résultat : branche ci-tacot-duo-langues. Se lance quand ce fichier change, ou à la main.
+name: Tacot - captures Duo pour la fiche
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - ".github/workflows/tacot-duo-fiche.yml"
+  workflow_dispatch:
+
+jobs:
+  duo:
+    name: iPhone Duo en quatre langues
+    runs-on: xcode-27
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      BID: com.padelup.tacot
+    steps:
+      - uses: actions/checkout@v5
+      - name: Choisir Xcode 27.1
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
+          sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
+          xcodebuild -version
+      - name: Compiler pour le simulateur
+        run: |
+          mkdir -p shots
+          command -v xcodegen >/dev/null || brew install xcodegen >/dev/null 2>&1
+          cd tacot && xcodegen generate && cd ..
+          xcodebuild build -project tacot/Tacot.xcodeproj -scheme Tacot -configuration Debug -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/simu.log" 2>&1 || true
+          { grep -E "error:" "$RUNNER_TEMP/simu.log" | sed "s#$PWD/##" | sort -u | cut -c1-400 | head -40; grep -E "BUILD (SUCCEEDED|FAILED)" "$RUNNER_TEMP/simu.log"; } | tee shots/simulateur.txt
+          grep -q "BUILD SUCCEEDED" shots/simulateur.txt
+      - name: Fermé puis ouvert, dans chaque langue
+        run: |
+          PICK=$(xcrun simctl list -j runtimes devicetypes | python3 -c "
+          import json, sys
+          data = json.load(sys.stdin)
+          for r in reversed([r for r in data['runtimes'] if r.get('platform') == 'iOS' and r.get('isAvailable')]):
+              found = [d for d in r.get('supportedDeviceTypes', []) if 'Duo' in d['name']]
+              if found:
+                  print(r['identifier'], found[-1]['identifier'])
+                  break")
+          echo "$PICK" >> shots/simulateur.txt
+          UDID=$(xcrun simctl create "Tacot Duo" "${PICK#* }" "${PICK% *}")
+          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b > /dev/null
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
+          xcrun simctl install "$UDID" "$(find build -name Tacot.app -path '*iphonesimulator*' | head -1)"
+          # Plier et déplier le simulateur : outil libre duo-hinge, récupéré au moment du passage, jamais copié dans le dépôt.
+          git clone -q --depth 1 https://github.com/BugenZhao/duo-hinge-skill "$RUNNER_TEMP/hinge"
+          hinge() { DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" "$1" 2>&1 | tail -3 >> shots/simulateur.txt || true; sleep 4; }
+          # « primary » est l'écran extérieur (fermé), « primary-1 » l'écran intérieur (ouvert).
+          shoot() { D=primary; [ "$2" = ouvert ] && D=primary-1; xcrun simctl io "$UDID" screenshot --display=$D --mask=black "shots/$1.png" > /dev/null 2>> shots/erreurs-captures.txt || true; }
+          start() { xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true; xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -shot "$1" > /dev/null 2>&1 || true; sleep "${2:-8}"; }
+          start accueil 20
+          say() { xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true; xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($1)" -AppleLocale "$3" -land "$2" -shot "$4" > /dev/null 2>&1 || true; sleep 7; }
+          for POSE in close:ferme open:ouvert; do
+            hinge ${POSE%%:*}; hinge status
+            for L in fr:fr:fr_FR en:gb:en_GB de:de:de_DE nl:be:nl_BE; do
+              IFS=: read -r LANG_ LAND LOC <<< "$L"
+              for R in accueil analyse-2 annonce comparer paiement; do say "$LANG_" "$LAND" "$LOC" "$R"; shoot "$LANG_-${POSE#*:}-$R" ${POSE#*:}; done
+            done
+          done
+          cp "$HOME"/Library/Logs/DiagnosticReports/Tacot* shots/ 2>/dev/null || true
+          ls -la shots
+      - name: Publier
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p shots && cd shots
+          echo "commit ${{ github.sha }} - $(date -u)" > commit.txt
+          git init -q -b ci-tacot-duo-langues
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Captures Tacot sur iPhone Duo, quatre langues"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-tacot-duo-langues

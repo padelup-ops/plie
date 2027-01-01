@@ -277,6 +277,7 @@ struct ScanView: View {
                 .padding(.horizontal, 14).padding(.vertical, 7).background(night.opacity(0.55), in: Capsule()).padding(.bottom, 6)
         }
         .padding(.horizontal, 20).frame(maxWidth: .infinity, alignment: aside ? .trailing : .center)
+        .offset(y: aside ? 16 : 0)
     }
 }
 

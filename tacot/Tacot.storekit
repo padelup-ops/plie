@@ -7,7 +7,10 @@
       "familyShareable": false,
       "internalID": "PASS",
       "localizations": [
-        { "description": "Toutes vos voitures en entier, pour toujours", "displayName": "Pass Tacot", "locale": "fr_FR" }
+        { "description": "Toutes vos voitures en entier, pour toujours", "displayName": "Pass Tacot", "locale": "fr_FR" },
+        { "description": "All your cars in full, for good", "displayName": "Tacot Pass", "locale": "en_GB" },
+        { "description": "Alle Ihre Autos vollständig, für immer", "displayName": "Tacot Pass", "locale": "de_DE" },
+        { "description": "Al je auto's volledig, voor altijd", "displayName": "Tacot Pass", "locale": "nl_NL" }
       ],
       "productID": "com.padelup.tacot.pass",
       "referenceName": "Pass Tacot",
