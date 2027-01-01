@@ -10,3 +10,6 @@ foldboard/tools/grip/logs/
 foldboard/Vendor/
 somewho/site/dist/
 tacot/Tacot/Info.plist
+
+# Les prises de la démonstration, refaites par rosace/film/reddit_prepare.py
+rosace/film/footage/

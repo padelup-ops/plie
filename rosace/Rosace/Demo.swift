@@ -138,7 +138,11 @@ enum Demo {
         await type("Dentist tomorrow 3pm")
         await wait(0.9)
         // Les boutons « RDV, Tâche, Note, Boîte » : quatre zones de même taille sur une ligne.
-        let keys = PadRegistry.shared.areas.map(\.frame).filter { abs($0.height - 38) < 1 && $0.width < 130 && $0.width > 70 }
+        let frames: [CGRect] = PadRegistry.shared.areas.map { $0.frame }
+        let keys: [CGRect] = frames.filter { (frame: CGRect) -> Bool in
+            let tall: CGFloat = frame.height, wide: CGFloat = frame.width
+            return tall > 37 && tall < 39 && wide > 70 && wide < 130
+        }
         if let first = keys.min(by: { $0.minX < $1.minX }) {
             await tap(CGPoint(x: first.midX, y: first.midY), 0.5, "ajoute")
         } else {
