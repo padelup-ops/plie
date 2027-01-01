@@ -3,10 +3,12 @@
     python film/reddit_prepare.py <dossier avec demo-film-duo-ferme-en.mp4, demo-film-duo-ouvert-en.mp4 et leurs .txt>
 
 L'app affiche un éclair rose puis écrit l'heure de chacun de ses gestes (Rosace/Demo.swift). L'instant zéro est la première
-image sans rose. Chaque prise devient une image par 1/60 s dans footage/closed et footage/open (non gardées dans le dépôt).
+image sans rose. Chaque prise devient une image par 1/60 s dans footage/closed et footage/open, et le modèle 3D du site est recopié à côté :
+la page du film ne lit que son propre dossier. Rien de footage/ n'est gardé dans le dépôt.
 """
 import json
 import pathlib
+import shutil
 import subprocess
 import sys
 
@@ -47,3 +49,7 @@ for take, (name, w, h) in TAKES.items():
     print(take, "éclair", round(zero, 2), "s | durée", round(total, 2), "s |", marks[take]["frames"], "images |", at)
 (HERE / "footage" / "marks.js").write_text("// Écrit par reddit_prepare.py : l'heure de chaque geste dans les prises. Ne pas modifier à la main.\nexport default "
                                            + json.dumps(marks, indent=1, ensure_ascii=False) + ";\n", encoding="utf-8")
+model = HERE / "footage" / "duo"
+model.mkdir(exist_ok=True)
+for name in ("duo.js", "duo.bin", "duo-couleur.webp", "duo-metal.webp", "duo-relief.webp", "three.min.mjs"):
+    shutil.copyfile(HERE.parent / "site" / "demo" / name, model / name)

@@ -1,10 +1,13 @@
 // ROSACE : la démonstration pour Reddit et X. 40,2 secondes, 1080 × 1350 (4:5), 60 images par seconde, en anglais.
 // L'app est filmée pour de vrai sur le simulateur de l'iPhone Duo, fermé puis ouvert : un doigt s'en sert
-// (Rosace/Demo.swift). Autour, les phrases, l'appareil et la marque. Tout se lit sans le son.
+// (Rosace/Demo.swift). Les prises passent sur les deux écrans du modèle 3D acheté (le même que sur le site), qui arrive,
+// se déplie et se referme pour de vrai. Autour, les phrases et la marque. Tout se lit sans le son.
 // Le temps des prises est étiré de peu entre deux gestes, pour que chaque appui tombe sur un temps de la musique
 // (0,6 s). Les gestes sont dans footage/marks.js, écrits par reddit_prepare.py.
 // Chaque image est une fonction de son numéro : draw(f) ne dépend d'aucune image précédente.
 import MARKS from './footage/marks.js';
+import * as THREE from './footage/duo/three.min.mjs';
+import { loadDuo, DUO } from './footage/duo/duo.js';
 
 const W = 1080, H = 1350;
 export const FPS = 60;
@@ -77,7 +80,7 @@ const frameOf = (take, t) => Math.round(inTake(take, t) * 60) + 1;
 
 export const ready = (async () => {
   await Promise.all([500, 600, 700, 800].map(w => document.fonts.load(`${w} 100px "Inter Display"`, 'Rosace’')));
-  await Promise.all([picture('closed', 1), picture('open', 1)]);
+  await Promise.all([build(), picture('closed', 1), picture('open', 1)]);
 })();
 
 // ——— Outils de dessin ———
@@ -156,84 +159,122 @@ function opening(t) {
   type('under one thumb.', W / 2, 358 - 30 * out, { size: 112, weight: 800, align: 'center', alpha: 1 - out });
 }
 
-// ——— Les deux appareils ———
-const CL = { w: 466, h: 678, bezel: 9, radius: 46, top: 322 };
-const OP = { w: 951, h: 669, s: 1.055, cx: W / 2, cy: 818, bezel: 11, radius: 34 };
+// ——— L'iPhone Duo, en 3D ———
+const SIZE = { f: { w: 466, h: 678 }, o: { w: 951, h: 669 } };      // les écrans, en points de l'app
 const FAB = [432, 619], FAB_OPEN = [909, 618];
-// Le grossissement de l'appareil fermé : de près pour lire, d'un peu plus loin quand le bas de l'écran travaille.
-const NEAR = 1.72, FAR = 1.4;
-const ZOOM = [[0, FAR], [5.35, FAR], [6.15, NEAR], [7.1, NEAR], [7.75, FAR], [9.1, FAR], [9.8, NEAR], [11.1, NEAR], [11.75, FAR], [19.25, FAR], [20, NEAR], [23.6, NEAR], [24.4, FAR], [99, FAR]];
-function zoom(t) {
-  for (let i = 1; i < ZOOM.length; i++) if (t <= ZOOM[i][0]) return lerp(ZOOM[i - 1][1], ZOOM[i][1], ease.inOut(seg(t, ZOOM[i - 1][0], ZOOM[i][0])));
-  return FAR;
+// Les poses : centre à l'image (x, y), pixels pour une hauteur d'appareil, inclinaisons, pli (0 fermé, 1 à plat).
+// Entre deux poses, un trajet adouci. De près pour lire, d'un peu plus loin quand le bas de l'écran travaille.
+const FAR = 962, NEAR = 1180, TOP = 322, low = px => TOP + px / 2;
+const POSES = [
+  [T.rise, { x: 540, y: 2050, px: 1000, rx: 0.34, ry: -2.5, rz: 0.1, k: 0 }, 'out'],
+  [T.land + 0.1, { x: 540, y: low(FAR), px: FAR, rx: 0.05, ry: -0.2, rz: 0, k: 0 }],
+  [5.3, { x: 540, y: low(FAR), px: FAR, rx: 0.03, ry: -0.11, rz: 0, k: 0 }],
+  [6.15, { x: 540, y: low(NEAR), px: NEAR, rx: 0.03, ry: 0.1, rz: 0, k: 0 }],
+  [7.1, { x: 540, y: low(NEAR), px: NEAR, rx: 0.03, ry: 0.07, rz: 0, k: 0 }],
+  [7.8, { x: 540, y: low(FAR), px: FAR, rx: 0.02, ry: -0.05, rz: 0, k: 0 }],
+  [9.1, { x: 540, y: low(FAR), px: FAR, rx: 0.02, ry: -0.09, rz: 0, k: 0 }],
+  [9.8, { x: 540, y: low(NEAR), px: NEAR, rx: 0.03, ry: 0.06, rz: 0, k: 0 }],
+  [11.1, { x: 540, y: low(NEAR), px: NEAR, rx: 0.03, ry: 0.1, rz: 0, k: 0 }],
+  [11.8, { x: 540, y: low(FAR), px: FAR, rx: 0.03, ry: -0.1, rz: 0, k: 0 }],
+  [16.4, { x: 540, y: low(FAR), px: FAR, rx: 0.02, ry: 0.06, rz: 0, k: 0 }],
+  [19.25, { x: 540, y: low(FAR), px: FAR, rx: 0.02, ry: 0.1, rz: 0, k: 0 }],
+  [20, { x: 540, y: low(NEAR), px: NEAR, rx: 0.02, ry: -0.07, rz: 0, k: 0 }],
+  [23.5, { x: 540, y: low(NEAR), px: NEAR, rx: 0.02, ry: -0.04, rz: 0, k: 0 }],
+  [T.fold - 0.05, { x: 540, y: 812, px: 760, rx: 0.06, ry: 0.5, rz: 0, k: 0 }],
+  [T.fold + 1.05, { x: 540, y: 812, px: 690, rx: 0.1, ry: -0.24, rz: 0, k: 1 }],
+  [26.3, { x: 540, y: 812, px: 718, rx: 0.05, ry: -0.1, rz: 0, k: 1 }],
+  [29.6, { x: 540, y: 812, px: 722, rx: 0.04, ry: 0.07, rz: 0, k: 1 }],
+  [T.end, { x: 540, y: 812, px: 722, rx: 0.05, ry: -0.08, rz: 0, k: 1 }],
+  [T.end + 1.15, { x: 540, y: 1216, px: 900, rx: 0.1, ry: -0.5, rz: 0.03, k: 0 }],
+  [DURATION, { x: 540, y: 1216, px: 912, rx: 0.08, ry: -0.3, rz: 0.03, k: 0 }]
+];
+function poseAt(t) {
+  if (t <= POSES[0][0]) return POSES[0][1];
+  for (let i = 1; i < POSES.length; i++) {
+    const [from, a, how] = POSES[i - 1], [to, b] = POSES[i];
+    if (t > to) continue;
+    const raw = seg(t, from, to), k = how === 'out' ? ease.out(raw) : i === POSES.length - 1 ? ease.out(raw) : raw * raw * (3 - 2 * raw);
+    return Object.fromEntries(Object.keys(a).map(key => [key, lerp(a[key], b[key], k)]));
+  }
+  return POSES[POSES.length - 1][1];
 }
-function closedBox(t) {
-  const s = zoom(t), lift = lerp(1150, 0, ease.out5(seg(t, T.rise, T.rise + 0.95)));
-  return { s, x: W / 2 - CL.w * s / 2, y: CL.top + lift };
+// Les moments rapides : la 3D est redessinée à chaque pose du flou de mouvement ; ailleurs, une fois par image.
+const FAST = [[T.rise, T.land + 0.15], [5.3, 6.2], [7.05, 7.85], [9.05, 9.85], [11.05, 11.85], [19.2, 20.05], [23.45, T.fold + 1.1], [T.end, T.end + 1.2]];
+const SHARP = 1.5;                                        // la 3D est dessinée plus grand, puis réduite : texte de l'app net
+let stage = null;
+async function build() {
+  const surface = document.createElement('canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas: surface, alpha: true, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(W * SHARP, H * SHARP, false);
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(24, W / H, 0.1, 50);
+  // Le studio blanc du site : une grande fenêtre en haut à gauche, une bande à droite, le reste très clair.
+  const room = new THREE.Scene(), box = (w, h, x, y, z, color, power) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide }));
+    m.position.set(x, y, z); m.lookAt(0, 0, 0); room.add(m);
+  };
+  box(9, 7, -5, 7, 6, 0xffffff, 5); box(2.4, 9, 8, 1, 3, 0xffffff, 4.5); box(14, 14, 0, -9, 1, 0xf2f4f8, 0.9); box(16, 10, 0, 1, -8, 0xffffff, 0.9); box(12, 9, 0, 1, 11, 0xe9ebf0, 0.5);
+  room.background = new THREE.Color(0x9ba1ac);
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(room, 0.03).texture; pm.dispose();
+  const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(-2, 3, 4); scene.add(sun);
+  const textures = {};
+  for (const p of ['f', 'o']) {
+    const c = document.createElement('canvas'); c.width = SIZE[p].w * 2; c.height = SIZE[p].h * 2;
+    const x = textures[p] = new THREE.CanvasTexture(c);
+    x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    x.minFilter = THREE.LinearFilter; x.generateMipmaps = false;
+  }
+  const duo = await loadDuo(textures.o, textures.f);
+  scene.add(duo.root);
+  stage = { surface, renderer, scene, camera, textures, duo, shown: {}, drawn: null };
 }
-function body(x, y, w, h, r, alpha = 1) {
+function put(p, shot) {
+  if (!shot || stage.shown[p] === shot) return;
+  const c = stage.textures[p].image, x = c.getContext('2d');
+  x.drawImage(shot, 0, 0, c.width, c.height);
+  stage.textures[p].needsUpdate = true; stage.shown[p] = shot; stage.drawn = null;
+}
+// L'écran fermé, noir à l'arrivée, s'allume à partir du bouton rond quand il se pose.
+const wakeUp = document.createElement('canvas'); wakeUp.width = SIZE.f.w * 2; wakeUp.height = SIZE.f.h * 2;
+function lit(t, shot) {
+  const k = ease.inOut(seg(t, T.land - 0.12, T.land + 0.45));
+  if (k >= 1) return shot;
+  const x = wakeUp.getContext('2d');
+  x.fillStyle = '#000'; x.fillRect(0, 0, wakeUp.width, wakeUp.height);
+  if (k > 0) { x.save(); x.beginPath(); x.arc(FAB[0] * 2, FAB[1] * 2, lerp(26, 790, k) * 2, 0, 7); x.clip(); x.drawImage(shot, 0, 0, wakeUp.width, wakeUp.height); x.restore(); }
+  stage.shown.f = null;
+  return wakeUp;
+}
+function aim(t) {
+  const q = poseAt(t), { camera, duo } = stage, d = H / (q.px * 2 * Math.tan(12 * Math.PI / 180));
+  duo.setFold(q.k);
+  duo.root.rotation.set(q.rx, q.ry, q.rz);
+  camera.position.set(0, 0, d); camera.near = d * 0.3; camera.far = d * 3;
+  camera.setViewOffset(W, H, W / 2 - q.x, H / 2 - q.y, W, H); camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
+  return q;
+}
+// Où tombe un point de l'écran de l'app, à l'image.
+function onScreen(p, point, t) {
+  aim(t);
+  const v = stage.duo.locate(p, point[0], point[1], SIZE[p]).project(stage.camera);
+  return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H];
+}
+// L'ombre de l'appareil, qui flotte : une large tache très douce, un peu plus bas que lui.
+function shade(q, alpha) {
+  const half = DUO.L * q.px * (1 + q.k) / 2 * Math.max(0.35, Math.abs(Math.cos(q.ry))), high = q.px / 2;
   g.save();
   g.globalAlpha = alpha;
-  g.shadowColor = 'rgba(34,44,110,0.30)'; g.shadowBlur = 70; g.shadowOffsetY = 28;
-  g.fillStyle = C.body;
-  g.beginPath(); g.roundRect(x, y, w, h, r); g.fill();
-  g.shadowColor = 'transparent';
-  g.lineWidth = 2; g.strokeStyle = C.edge;
-  g.beginPath(); g.roundRect(x + 1, y + 1, w - 2, h - 2, r - 1); g.stroke();
+  g.shadowColor = 'rgba(34,44,110,0.34)'; g.shadowBlur = 90; g.shadowOffsetX = 4000; g.shadowOffsetY = 44;
+  g.beginPath(); g.roundRect(q.x - half + 26 - 4000, q.y - high + 30, half * 2 - 52, high * 2 - 50, 60); g.fill();
   g.restore();
 }
-function lens(x, y, r) {
-  g.save();
-  g.strokeStyle = 'rgba(255,255,255,0.09)'; g.lineWidth = r * 0.09;
-  g.beginPath(); g.arc(x, y, r * 0.56, 0, 7); g.stroke();
-  const glass = g.createRadialGradient(x - r * 0.12, y - r * 0.14, 0, x, y, r * 0.42);
-  glass.addColorStop(0, '#2a3564'); glass.addColorStop(1, '#070912');
-  g.fillStyle = glass;
-  g.beginPath(); g.arc(x, y, r * 0.4, 0, 7); g.fill();
-  g.restore();
-}
-const FLIP = 0.4, UNFOLD = 0.75;
-function closedPhone(t, shot) {
-  if (t < T.rise || t >= T.fold + FLIP) return;
-  const { s, x, y } = closedBox(t), w = CL.w * s, h = CL.h * s, b = CL.bezel * s;
-  const turn = ease.in(seg(t, T.fold, T.fold + FLIP)), sx = lerp(1, 0.05, turn);
-  g.save();
-  g.translate(x + w / 2, y + lerp(0, OP.cy - (y + h / 2), turn)); g.scale(sx, 1); g.translate(-w / 2, 0);
-  body(-b, -b, w + b * 2, h + b * 2, (CL.radius + 2) * s);
-  g.save();
-  g.beginPath(); g.roundRect(0, 0, w, h, (CL.radius - 8) * s); g.clip();
-  g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
-  // L'écran s'allume à partir du bouton rond, quand il se pose.
-  const lit = ease.inOut(seg(t, T.land - 0.1, T.land + 0.5));
-  if (lit > 0) {
-    if (lit < 1) { g.beginPath(); g.arc(FAB[0] * s, FAB[1] * s, lerp(26, 790, lit) * s, 0, 7); g.clip(); }
-    g.drawImage(shot, 0, 0, w, h);
-  }
-  g.restore();
-  lens(418.2 * s, 47.8 * s, 18.6 * s);
-  if (turn > 0) rounded(-b, -b, w + b * 2, h + b * 2, (CL.radius + 2) * s, '#05060a', turn * 0.75);
-  g.restore();
-}
-function openPhone(t, shot) {
-  if (t < T.fold + FLIP || t > T.end + 0.6) return;
-  const k = seg(t, T.fold + FLIP, T.fold + FLIP + UNFOLD), sx = lerp(0.05, 1, ease.out5(k));
-  const gone = ease.inOut(seg(t, T.end, T.end + 0.45)), w = OP.w * OP.s, h = OP.h * OP.s, b = OP.bezel;
-  const fx = OP.cx + (FAB_OPEN[0] - OP.w / 2) * OP.s, fy = OP.cy + (FAB_OPEN[1] - OP.h / 2) * OP.s;
-  g.save();
-  g.globalAlpha = 1 - gone;
-  g.translate(fx, fy); g.scale(lerp(1, 0.72, gone), lerp(1, 0.72, gone)); g.translate(-fx, -fy);
-  g.translate(OP.cx, OP.cy); g.scale(sx, 1); g.translate(-w / 2, -h / 2);
-  body(-b, -b, w + b * 2, h + b * 2, OP.radius * OP.s + 6, 1 - gone);
-  g.save();
-  g.beginPath(); g.roundRect(0, 0, w, h, OP.radius * OP.s); g.clip();
-  g.globalAlpha = 1 - gone;
-  g.drawImage(shot, 0, 0, w, h);
-  g.restore();
-  const fold = g.createLinearGradient(w / 2 - 40, 0, w / 2 + 40, 0), depth = lerp(0.42, 0.04, ease.out(k)) * (1 - gone);
-  fold.addColorStop(0, 'rgba(10,14,40,0)'); fold.addColorStop(0.5, `rgba(10,14,40,${depth})`); fold.addColorStop(1, 'rgba(10,14,40,0)');
-  g.fillStyle = fold; g.fillRect(w / 2 - 40, 0, 80, h);
-  if (k < 1) rounded(-b, -b, w + b * 2, h + b * 2, OP.radius * OP.s + 6, '#05060a', (1 - ease.out(k)) * 0.75);
-  g.restore();
+function device(t, held) {
+  if (t < T.rise) return;
+  const fast = FAST.some(([a, b]) => t >= a && t <= b), at = fast ? t : held, q = poseAt(at);
+  if (stage.drawn !== at) { aim(at); stage.renderer.render(stage.scene, stage.camera); stage.drawn = at; }
+  shade(q, 1);
+  g.drawImage(stage.surface, 0, 0, W, H);
 }
 
 // ——— Les phrases, au-dessus de l'appareil : elles montent derrière une ligne, puis s'effacent vers le haut ———
@@ -241,9 +282,9 @@ function say(t) {
   for (const { at, to, lines, second } of SAY) {
     if (t < at || t > to) continue;
     const out = ease.in(seg(t, to - 0.28, to)), size = 96, step = 106;
-    const low = at > T.fold ? 62 : 0;                    // appareil ouvert : il est plus bas, la phrase descend avec lui
+    const drop = at > T.fold ? 74 : 0;                   // appareil ouvert : il est plus bas, la phrase descend avec lui
     lines.forEach((line, n) => {
-      const from = n && second ? second : at + n * 0.1, k = ease.out5(seg(t, from, from + 0.5)), y = 142 + low + n * step;
+      const from = n && second ? second : at + n * 0.1, k = ease.out5(seg(t, from, from + 0.5)), y = 142 + drop + n * step;
       if (k <= 0) return;
       g.save();
       g.beginPath(); g.rect(0, y - size, W, size * 1.28); g.clip();
@@ -254,7 +295,7 @@ function say(t) {
 }
 
 // ——— Le bouton rond, d'un bout à l'autre, et la fin ———
-const NAME = 200, DOT = NAME * 0.6, BASE = 604;
+const NAME = 200, DOT = NAME * 0.6, BASE = 300;
 function nameBox() {
   const left = widthOf('R', NAME, 800), right = widthOf('sace', NAME, 800), gap = NAME * 0.035;
   const total = left + gap + DOT + gap + right, x = W / 2 - total / 2;
@@ -263,16 +304,16 @@ function nameBox() {
 function theButton(t) {
   if (t < T.land + 0.05) {
     // Il attend sous la phrase, bat quand la rosace s'ouvre, puis file vers le coin du téléphone qui monte.
-    const k = ease.inOut(seg(t, T.rise + 0.05, T.land)), { s, x, y } = closedBox(t);
+    const k = ease.inOut(seg(t, T.rise + 0.05, T.land)), to = k > 0 ? onScreen('f', FAB, Math.max(t, T.rise + 0.45)) : [HUB.x, HUB.y], s = poseAt(T.land).px / 696;
     const beat = Math.sin(Math.PI * seg(t, T.halo - 0.1, T.halo + 0.2));
-    button(lerp(HUB.x, x + FAB[0] * s, k), lerp(HUB.y, y + FAB[1] * s, k) - 60 * Math.sin(k * Math.PI), lerp(HUB.d * (1 - 0.08 * beat), 50 * s, k));
+    button(lerp(HUB.x, to[0], k), lerp(HUB.y, to[1], k) - 60 * Math.sin(k * Math.PI), lerp(HUB.d * (1 - 0.08 * beat), 50 * s, k));
     return;
   }
   if (t < T.end) return;
   const box = nameBox(), k = ease.inOut(seg(t, T.end, T.name));
-  const from = [OP.cx + (FAB_OPEN[0] - OP.w / 2) * OP.s, OP.cy + (FAB_OPEN[1] - OP.h / 2) * OP.s];
+  const from = onScreen('o', FAB_OPEN, T.end);
   const pop = Math.sin(Math.PI * seg(t, T.name - 0.02, T.name + 0.28));
-  button(lerp(from[0], box.dot[0], k), lerp(from[1], box.dot[1], k) - 70 * Math.sin(k * Math.PI), lerp(50 * OP.s, DOT, k) * (1 + 0.1 * pop));
+  button(lerp(from[0], box.dot[0], k), lerp(from[1], box.dot[1], k) - 70 * Math.sin(k * Math.PI), lerp(50 * poseAt(T.end).px / 696, DOT, k) * (1 + 0.1 * pop));
 }
 function ending(t) {
   if (t < T.name - 0.2) return;
@@ -280,24 +321,26 @@ function ending(t) {
   type('R', box.x - 40 * (1 - k), BASE, { size: NAME, weight: 800, alpha: k });
   type('sace', box.dot[0] + DOT / 2 + box.gap + 40 * (1 - k), BASE, { size: NAME, weight: 800, alpha: k });
   const s = ease.out(seg(t, T.sign, T.sign + 0.5));
-  type('Everything under your thumb.', W / 2, BASE + 104 + 22 * (1 - s), { size: 58, weight: 600, align: 'center', alpha: s, color: C.ink });
-  const f = ease.out(seg(t, T.free, T.free + 0.5)), label = 'Free on the App Store', wide = widthOf(label, 48, 700) + 96, y = BASE + 196 + 22 * (1 - f);
+  type('Everything under your thumb.', W / 2, BASE + 100 + 22 * (1 - s), { size: 58, weight: 600, align: 'center', alpha: s, color: C.ink });
+  const f = ease.out(seg(t, T.free, T.free + 0.5)), label = 'Free on the App Store', wide = widthOf(label, 48, 700) + 96, y = BASE + 166 + 22 * (1 - f);
   rounded(W / 2 - wide / 2, y, wide, 104, 52, C.blue, f);
   type(label, W / 2, y + 69, { size: 48, weight: 700, align: 'center', alpha: f, color: C.white });
-  type('iPhone · iPhone Duo · iPad', W / 2, y + 180, { size: 38, weight: 500, align: 'center', alpha: f, color: C.sub, track: -0.01 });
+  type('iPhone · iPhone Duo · iPad', W / 2, y + 164, { size: 36, weight: 500, align: 'center', alpha: f, color: C.sub, track: -0.01 });
 }
 
 export async function draw(frame) {
   const t = frame / FPS;
   // Une seule image de la prise par image du film, même quand le film est dessiné en plusieurs poses pour son flou.
   const held = Math.floor(frame + 1e-6) / FPS;
-  const closed = t >= T.rise && t < T.fold + FLIP ? await picture('closed', frameOf('closed', Math.max(held, T.land))) : null;
-  const open = t >= T.fold + FLIP && t <= T.end + 0.6 ? await picture('open', frameOf('open', held)) : null;
+  if (held >= T.rise - 0.1) {
+    const ending = held >= T.end;
+    put('f', lit(held, await picture('closed', ending ? MARKS.closed.frames : frameOf('closed', Math.max(held, T.land)))));
+    if (held >= T.fold - 0.1) put('o', await picture('open', frameOf('open', held)));
+  }
   ground();
   halo(t);
   opening(t);
-  if (closed) closedPhone(t, closed);
-  if (open) openPhone(t, open);
+  device(t, held);
   say(t);
   ending(t);
   theButton(t);

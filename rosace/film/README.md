@@ -42,6 +42,18 @@ le film et le parcourir image par image ; `?lang=en` ou `?lang=ja` change la lan
 | `index-en.html`, `index-ja.html` | la même page, dans une autre langue, pour le rendu |
 | `build.sh` | image, son, contrôle, version légère et image d'attente (dans `out/`) |
 
+## La démonstration pour Reddit et X
+
+`out/rosace-reddit-en.mp4` : 40 secondes, 1080 × 1350, en anglais, lisible sans le son. L'app y est filmée pour de vrai : sur le
+simulateur, un doigt piloté par `Rosace/Demo.swift` se sert de la rosace, d'un billet, du pavé, de la saisie, puis de l'appareil
+ouvert. Les prises passent sur les deux écrans de l'iPhone Duo en 3D (le modèle acheté, celui du site), qui se déplie et se
+referme. Le temps entre deux gestes est un peu étiré ou resserré, pour que chaque appui tombe sur un temps de la musique.
+
+    CINETIC=… PYTHON=… film/reddit.sh <dossier « aucun » de la branche ci-rosace-tour>
+
+`reddit.js` fait l'image, `reddit_sound.py` le son, `reddit_prepare.py` découpe les prises dans `footage/` (hors du dépôt).
+`instruments.py` sert aux deux films.
+
 ## Ce qui est vrai, ce qui est redessiné
 
 - **Les écrans sont ceux de la vraie app**, capturés sur le simulateur de l'iPhone Duo (fermé, puis ouvert)
