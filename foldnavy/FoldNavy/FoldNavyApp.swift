@@ -4,7 +4,8 @@ import UIKit
 // FOLDNAVY. Le jeu est la page web du dossier Web ; cette app la montre en plein écran et lui donne ce qu'une page
 // ne peut pas savoir : l'angle de la charnière de l'iPhone Duo, la position de la tête du joueur, les vibrations.
 // Des arguments de lancement servent aux captures automatiques : `-shot` ouvre une position précise, `-fold` impose un
-// angle de charnière, `-intro` ouvre l'accueil de l'écran extérieur, `-orient tourne` dessine l'app tournée d'un quart de tour.
+// angle de charnière, `-intro` ouvre l'accueil de l'écran extérieur, `-check` la vérification de la pliure, `-orient tourne`
+// dessine l'app tournée d'un quart de tour.
 
 @main
 struct FoldNavyApp: App {
@@ -38,6 +39,8 @@ enum Launch {
     static let fold: Double? = UserDefaults.standard.string(forKey: "fold").flatMap { Double($0) }
     /// `-intro 2` : l'accueil de l'écran extérieur, ouvert à cette page (0 à 4), sur n'importe quel appareil.
     static let intro: Int? = UserDefaults.standard.string(forKey: "intro").flatMap { Int($0) }
+    /// `-check 150` : la vérification de la pliure, comme si la charnière était à cet angle (le simulateur ne se plie pas à moitié).
+    static let check: Double? = UserDefaults.standard.string(forKey: "check").flatMap { Double($0) }
     /// `-orient tourne` : l'app se dessine elle-même tournée d'un quart de tour. Le simulateur d'iPhone Duo reste couché,
     /// pliure verticale ; on obtient ainsi l'écran tel qu'il est quand l'appareil est posé, pliure horizontale.
     static let selfTurned = UserDefaults.standard.string(forKey: "orient") == "tourne"

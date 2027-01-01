@@ -14,6 +14,8 @@
   --red:#ff3b43;
   --gold:#ffd23f;
   --font:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  /* the margins the system keeps: on the outer screen of the iPhone Duo, the camera sits in the top one */
+  --sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -52,19 +54,21 @@ body.covered .overlay{display:none}
 
 /* ---- the cover: what the closed iPhone Duo shows on its outer screen ---- */
 .cover{position:fixed;inset:0;z-index:3;display:grid;grid-template:"top" auto "stage" minmax(0,1fr) "copy" auto "foot" auto / minmax(0,1fr);
-  padding:max(14px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));
+  padding:0 max(22px,var(--sar)) max(16px,var(--sab)) max(22px,var(--sal));
   touch-action:none;--accent:var(--gold)}
 .cover[hidden],.cover [hidden]{display:none}
-.cv-top{grid-area:top;display:flex;align-items:center;justify-content:space-between;min-height:36px}
+/* the top band holds the camera of the outer screen: only the name of the game, on the side away from it; the phone shows through */
+.cv-top{grid-area:top;display:flex;align-items:center;min-height:max(46px,var(--sat));pointer-events:none}
 .cv-mark{font-size:13px;font-weight:800;letter-spacing:.22em;text-transform:uppercase}
 .cv-skip{min-height:36px;padding:0 0 0 14px;border:0;background:none;color:var(--ink-dim);font-size:15px;font-weight:600;cursor:pointer}
-.cv-stage{grid-area:stage}
+.cv-stage{grid-row:1 / 3;grid-column:1;margin-top:56px}
 .cv-copy{grid-area:copy;transition:opacity .16s ease,transform .16s ease}
 .cv-copy.out{opacity:0;transform:translateY(6px)}
 .cv-step{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);transition:color .3s ease}
 .cv-copy h1{margin:0;font-size:30px;line-height:1.06;font-weight:800;letter-spacing:-.01em;text-wrap:balance}
 .cv-body{margin:9px 0 0;min-height:4.14em;font-size:16px;line-height:1.38;color:var(--ink-dim);text-wrap:pretty}
-.cv-foot{grid-area:foot;display:flex;flex-direction:column;align-items:stretch;gap:10px;padding-top:12px}
+.cv-foot{grid-area:foot;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding-top:8px}
+.cv-row{display:flex;align-items:center;justify-content:space-between;min-height:36px}
 .cv-dots{display:flex;gap:7px}
 .cv-dots i{width:7px;height:7px;border-radius:4px;background:rgba(255,255,255,.22);transition:width .25s ease,background .25s ease}
 .cv-dots i.on{width:22px;background:var(--accent)}
@@ -77,8 +81,38 @@ body.covered .overlay{display:none}
 .cv-foe{background:#ff3b43;color:#fff}
 .cv-you{background:#3d6bff;color:#fff}
 .cv-deg{background:rgba(8,14,26,.82);border:1px solid rgba(143,211,255,.6);color:#cfeaff;font-size:13px;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+/* the fold check, on the inner screen: the phone above the fold, the words below it, nothing on the fold itself */
+.cv-check{display:none}
+.cover.check{padding-top:0;grid-template:"stage" 50% "copy" auto "foot" minmax(0,1fr) / minmax(0,1fr)}
+.cover.check .cv-top,.cover.check .cv-row,.cover.check .cv-next,.cover.check .cv-open,.cover.check #cvHere{display:none}
+.cover.check .cv-stage{grid-area:stage;margin:max(24px,var(--sat)) 0 30px}
+.cover.check .cv-copy,.cover.check .cv-foot{width:100%;max-width:540px;justify-self:center}
+.cover.check .cv-copy{padding-top:clamp(36px,6.4vh,72px)}
+.cover.check .cv-step{font-size:13px}
+.cover.check .cv-copy h1{font-size:clamp(30px,5.6vw,38px)}
+.cover.check .cv-body{min-height:2.76em;font-size:clamp(16px,2.7vw,18px)}
+.cover.check .cv-check{display:flex;flex-direction:column;flex:1}
+.cv-read{display:flex;align-items:baseline;justify-content:space-between;margin:16px 0 14px}
+.cv-angle{font-size:clamp(48px,9vw,62px);line-height:1;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--accent);transition:color .3s ease}
+.cv-zone-text{font-size:14px;font-weight:600;color:var(--ink-dim)}
+.cv-meter{position:relative;height:14px;border-radius:7px;background:rgba(255,255,255,.1)}
+.cv-meter .zone{position:absolute;top:0;bottom:0;border-radius:7px;background:rgba(94,224,138,.2);box-shadow:inset 0 0 0 1.5px rgba(94,224,138,.75);overflow:hidden}
+.cv-meter .fill{position:absolute;top:0;bottom:0;left:0;width:0;background:#5ee08a}
+.cv-meter .thumb{position:absolute;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(5,8,15,.92),0 0 14px var(--accent);transition:background .3s ease}
+.cv-ends{display:flex;justify-content:space-between;margin-top:9px;font-size:12px;font-weight:600;letter-spacing:.04em;color:rgba(255,255,255,.45)}
+.cv-check .cv-link{margin-top:auto;align-self:center;min-height:44px}
+@media (orientation:landscape){
+  .cover.check{padding-left:0;grid-template:"stage copy" minmax(0,1fr) "stage foot" minmax(0,1fr) / 50% minmax(0,1fr);column-gap:0}
+  .cover.check .cv-stage{margin:24px 30px 24px max(24px,var(--sal))}
+  .cover.check .cv-copy{align-self:end;padding:0 0 0 36px}
+  .cover.check .cv-foot{padding-left:36px;padding-top:0;justify-content:flex-start}
+  .cover.check .cv-check{flex:none}
+  .cv-check .cv-link{margin-top:14px;align-self:flex-start}
+}
 @media (orientation:landscape) and (max-height:560px){
   .cover{grid-template:"stage top" auto "stage copy" minmax(0,1fr) "stage foot" auto / minmax(0,52%) minmax(0,1fr);column-gap:20px}
+  .cv-top{min-height:36px;padding-top:max(8px,var(--sat))}
+  .cv-stage{grid-row:1 / 4;margin-top:0}
   .cv-copy{align-self:center}
   .cv-copy h1{font-size:26px}
   .cv-body{min-height:0;font-size:15px}
@@ -115,7 +149,7 @@ body.covered .overlay{display:none}
 </section>
 
 <section class="cover" id="cover" hidden>
-  <header class="cv-top"><span class="cv-mark">FoldNavy</span><button class="cv-skip" id="cvSkip" type="button"></button></header>
+  <header class="cv-top"><span class="cv-mark">FoldNavy</span></header>
   <div class="cv-stage" id="cvStage"></div>
   <div class="cv-copy" id="cvCopy" aria-live="polite">
     <p class="cv-step" id="cvStep"></p>
@@ -123,7 +157,13 @@ body.covered .overlay{display:none}
     <p class="cv-body" id="cvBody"></p>
   </div>
   <footer class="cv-foot">
-    <div class="cv-dots" id="cvDots" aria-hidden="true"></div>
+    <div class="cv-check" id="cvCheck">
+      <div class="cv-read"><span class="cv-angle" id="cvAngle"></span><span class="cv-zone-text" id="cvZone"></span></div>
+      <div class="cv-meter" aria-hidden="true"><i class="zone" id="cvZoneBar"><i class="fill" id="cvFill"></i></i><i class="thumb" id="cvThumb"></i></div>
+      <div class="cv-ends" aria-hidden="true"><span id="cvEndA"></span><span id="cvEndB"></span></div>
+      <button class="cv-link" id="cvFlat" type="button" hidden></button>
+    </div>
+    <div class="cv-row"><div class="cv-dots" id="cvDots" aria-hidden="true"></div><button class="cv-skip" id="cvSkip" type="button"></button></div>
     <button class="btn cv-next" id="cvNext" type="button"></button>
     <div class="cv-open" id="cvOpen" role="status" hidden><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 12.5 10 6.5l6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="cvOpenText"></span></div>
     <button class="cv-link" id="cvHere" type="button" hidden></button>
@@ -165,7 +205,15 @@ const TXT = FRENCH ? {
       ['Étape 3 sur 3', 'Regardez, ça flotte', 'La caméra avant suit votre regard pour donner le relief. Aucune image n’est enregistrée ni envoyée.'],
       ['À vous de jouer', 'Ouvrez pour jouer', 'Posez vos cinq navires, puis touchez la mer rouge pour tirer. Touché ? Rejouez.']
     ],
-    paused: ['Partie en pause', 'Votre bataille vous attend', 'Rouvrez votre iPhone Duo à moitié et posez-le pour reprendre là où vous en étiez.']
+    paused: ['Partie en pause', 'Votre bataille vous attend', 'Rouvrez votre iPhone Duo à moitié et posez-le pour reprendre là où vous en étiez.'],
+    check: {
+      step: 'Vérification de la pliure', zone: (a, b) => 'Zone verte : ' + a + '° à ' + b + '°', closed: 'Fermé', flat: 'À plat', skip: 'Jouer sans plier',
+      more: ['Ouvrez un peu plus', 'Relevez la moitié du haut jusqu’à la zone verte.'],
+      less: ['Relevez la moitié du haut', 'Repliez-la vers vous jusqu’à la zone verte, comme l’écran d’un ordinateur portable.'],
+      turn: ['Tournez votre iPhone', 'La pliure doit passer devant vous, de gauche à droite. Posez ensuite une moitié à plat.'],
+      hold: ['Ne bougez plus', 'Pliure détectée. Gardez cet angle un instant.'],
+      ok: ['C’est parfait', 'À vous de jouer.']
+    }
   }
 } : {
   board: 'FoldNavy game board', win: 'Victory', lose: 'Defeat',
@@ -191,7 +239,15 @@ const TXT = FRENCH ? {
       ['Step 3 of 3', 'Look, it floats', 'The front camera follows your eyes to give depth. No image is recorded or sent.'],
       ['Your turn', 'Open to play', 'Place your five ships, then tap the red sea to fire. A hit? Fire again.']
     ],
-    paused: ['Game paused', 'Your battle is waiting', 'Open your iPhone Duo halfway and set it down to pick up where you left off.']
+    paused: ['Game paused', 'Your battle is waiting', 'Open your iPhone Duo halfway and set it down to pick up where you left off.'],
+    check: {
+      step: 'Fold check', zone: (a, b) => 'Green zone: ' + a + '° to ' + b + '°', closed: 'Closed', flat: 'Flat', skip: 'Play without folding',
+      more: ['Open a little more', 'Raise the top half until it reaches the green zone.'],
+      less: ['Raise the top half', 'Fold it towards you until it reaches the green zone, like a laptop screen.'],
+      turn: ['Turn your iPhone', 'The fold should run in front of you, left to right. Then lay one half flat.'],
+      hold: ['Hold it there', 'Fold detected. Keep this angle for a moment.'],
+      ok: ['Perfect', 'Your turn.']
+    }
   }
 };
 document.documentElement.lang = FRENCH ? 'fr' : 'en';
@@ -204,6 +260,7 @@ const T = THREE;
 const Q = new URLSearchParams(location.search);
 if (window.FoldNavyLaunch) for (const k in window.FoldNavyLaunch) Q.set(k, String(window.FoldNavyLaunch[k]));   // launch arguments of the app
 const DEMO = Q.has('shot');
+if (Q.has('safe')) Q.get('safe').split(',').forEach((v, i) => document.documentElement.style.setProperty(['--sat', '--sar', '--sab', '--sal'][i], (parseFloat(v) || 0) + 'px'));   // the margins of a real screen, to try in a browser
 if (DEMO || Q.has('seed')) {       // repeatable screenshots
   let s = (parseInt(Q.get('seed'), 10) || 7) >>> 0;
   Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -2064,8 +2121,19 @@ const cover = (() => {
   const FONT = 'ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif';
   const el = {
     root: $('cover'), stage: $('cvStage'), copy: $('cvCopy'), step: $('cvStep'), title: $('cvTitle'), body: $('cvBody'), dots: $('cvDots'),
-    next: $('cvNext'), open: $('cvOpen'), here: $('cvHere'), skip: $('cvSkip'), foe: $('cvFoe'), you: $('cvYou'), deg: $('cvDeg')
+    next: $('cvNext'), open: $('cvOpen'), here: $('cvHere'), skip: $('cvSkip'), foe: $('cvFoe'), you: $('cvYou'), deg: $('cvDeg'),
+    angle: $('cvAngle'), zone: $('cvZone'), zoneBar: $('cvZoneBar'), fill: $('cvFill'), thumb: $('cvThumb'), flat: $('cvFlat')
   };
+  // the fold check: once the phone is open, the hinge has to reach min…max and stay there for `hold` seconds before the
+  // battle shows. During play it may drift to keepMin…keepMax; past that for `lost` seconds, the check comes back.
+  const CHECK = { min: 85, max: 125, keepMin: 68, keepMax: 142, hold: 0.9, done: 0.7, lost: 1.6, late: 8, lo: 40, hi: 180 };
+  const GREEN = '#5ee08a', AMBER = '#ffd23f', forcedCheck = Q.has('check');
+  const chk = { ok: false, flat: false, hold: 0, out: 0, wait: 0, done: 0, state: '', deg: -1 };
+  let mode = 'intro';                    // 'intro' on the outer screen, 'check' on the inner one
+  el.zone.textContent = C.check.zone(CHECK.min, CHECK.max); el.flat.textContent = C.check.skip;
+  $('cvEndA').textContent = C.check.closed; $('cvEndB').textContent = C.check.flat;
+  el.zoneBar.style.left = ((CHECK.min - CHECK.lo) / (CHECK.hi - CHECK.lo) * 100) + '%';
+  el.zoneBar.style.width = ((CHECK.max - CHECK.min) / (CHECK.hi - CHECK.lo) * 100) + '%';
   el.root.setAttribute('aria-label', C.label);
   el.foe.textContent = C.foe; el.you.textContent = C.you; el.here.textContent = C.here; $('cvOpenText').textContent = C.open;
   for (let i = 0; i <= LAST; i++) el.dots.appendChild(document.createElement('i'));
@@ -2093,7 +2161,9 @@ const cover = (() => {
     { lay: 1, open: HALF, fleet: 1, holo: 1, az: 0.2,   el: 0.42, fw: 15.5, fh: 15.5, ty: 4.2, tz: 1.0, glow: 0x7fd0ff, accent: '#8fd3ff' },
     { lay: 1, open: HALF, fleet: 1, holo: 1, az: -0.16, el: 0.5,  fw: 16,   fh: 16.5, ty: 4.1, tz: 1.2, glow: 0xffc24a, accent: '#ffd23f' }
   ];
-  const now = { lay: 0, open: 0, fleet: 0, holo: 0, az: 0, el: 0.05, dist: 0, ty: 7.4, tz: 0, arc: 0, tags: 0, appear: 0, glow: new T.Color(0xffb43f) };
+  const CHECK_SHOW = { lay: 1, open: HALF, fleet: 0, holo: 0, az: -0.86, el: 0.28, fw: 19.5, fh: 12.5, ty: 3.1, tz: 2, glow: 0x4aa8ff, accent: AMBER };
+  const view = () => (mode === 'check' ? CHECK_SHOW : SHOW[page]);
+  const now = { lay: 0, open: 0, fleet: 0, holo: 0, az: 0, el: 0.05, dist: 0, ty: 7.4, tz: 0, arc: 0, tags: 0, zone: 0, appear: 0, glow: new T.Color(0xffb43f) };
   const toward = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
   const tgt = V3(), tmp = V3(), tmp2 = V3(), glowC = new T.Color();
 
@@ -2251,6 +2321,12 @@ const cover = (() => {
   const rays = new T.LineSegments(lineGeo, new T.LineDashedMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0, dashSize: 0.14, gapSize: 0.12, blending: T.AdditiveBlending, depthWrite: false }));
   const ARC = 48, arcPos = new Float32Array((ARC + 1) * 6), arcGeo = new T.BufferGeometry();
   const arc = new T.Mesh(arcGeo, new T.MeshBasicMaterial({ color: 0x9fdcff, transparent: true, opacity: 0, depthTest: false, depthWrite: false, side: T.DoubleSide }));
+  const BAND = 20, bandPos = new Float32Array((BAND + 1) * 6), bandGeo = new T.BufferGeometry();
+  const band = new T.Mesh(bandGeo, new T.MeshBasicMaterial({ color: 0x5ee08a, transparent: true, opacity: 0, depthTest: false, depthWrite: false, side: T.DoubleSide }));
+  const ARC_BLUE = new T.Color(0x9fdcff), ARC_GREEN = new T.Color(0x7dffa6);
+  const ghost = new T.Group();           // where the upper half should stand: an outline at the right angle
+  const ghostLine = new T.LineLoop(new T.BufferGeometry(), new T.LineDashedMaterial({ color: 0x7dffa6, transparent: true, opacity: 0, dashSize: 0.34, gapSize: 0.24, depthWrite: false }));
+  const ghostFill = new T.Mesh(new T.PlaneGeometry(PW - 0.3, PH - 0.3), new T.MeshBasicMaterial({ color: 0x5ee08a, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false }));
   const arcEnd = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: 0xd8f1ff, blending: T.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true, opacity: 0 }));
   const holoGlow = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: 0x6fb8ff, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
   const eyeDot = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: 0x4dff7a, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
@@ -2303,6 +2379,21 @@ const cover = (() => {
     arcGeo.setAttribute('position', new T.BufferAttribute(arcPos, 3));
     const quads = []; for (let i = 0; i < ARC; i++) quads.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
     arcGeo.setIndex(quads); arc.frustumCulled = false; arc.renderOrder = 8; arcEnd.renderOrder = 9; arcEnd.scale.setScalar(0.9); shift.add(arc, arcEnd);
+    // the angles the fold check accepts, as a band just outside that ribbon
+    for (let i = 0; i <= BAND; i++) {
+      const a = (CHECK.min + (CHECK.max - CHECK.min) * i / BAND) * Math.PI / 180, sn = Math.sin(a), cs = Math.cos(a);
+      bandPos.set([ARC_X, 3.42 * sn, 3.42 * cs, ARC_X, 4.02 * sn, 4.02 * cs], i * 6);
+    }
+    bandGeo.setAttribute('position', new T.BufferAttribute(bandPos, 3));
+    const strip = []; for (let i = 0; i < BAND; i++) strip.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+    bandGeo.setIndex(strip); band.frustumCulled = false; band.renderOrder = 7; band.visible = false; shift.add(band);
+    const pts = [], hw = PW / 2 - 0.15, far = PH - 0.15, R = 0.8;
+    const corner = (cx, cz, a0) => { for (let k = 0; k <= 6; k++) { const a = a0 + k * Math.PI / 12; pts.push(V3(cx + R * Math.cos(a), 0, cz + R * Math.sin(a))); } };
+    pts.push(V3(-hw, 0, 0.15), V3(hw, 0, 0.15)); corner(hw - R, far - R, 0); corner(-hw + R, far - R, Math.PI / 2);
+    ghostLine.geometry.setFromPoints(pts); ghostLine.computeLineDistances();
+    ghostFill.rotation.x = -Math.PI / 2; ghostFill.position.set(0, 0, PH / 2);
+    ghost.add(ghostFill, ghostLine); ghost.rotation.x = -HALF * Math.PI / 180; ghost.position.y = 0.06; ghost.visible = false;
+    ghostLine.renderOrder = 6; ghostFill.renderOrder = 5; shift.add(ghost);
     // the front camera, on the left edge of the upright half
     eyeDot.position.set(-PW / 2 + 0.34, 0.05, -PH / 2); eyeDot.scale.setScalar(0.9); lid.add(eyeDot);
     rocket.visible = false; rocket.scale.setScalar(1.35); fire.visible = false; S.add(rocket, fire);
@@ -2336,6 +2427,7 @@ const cover = (() => {
     try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) { /* private mode */ }
   }
   function targets(out) {                // where the page wants things, one step at a time: lie down, then open; close, then stand up
+    if (mode === 'check') { out.lay = 1; out.open = now.lay > 0.9 ? live() : 0; out.fleet = 0; out.holo = 0; return out; }   // the model follows the real hinge
     const p = SHOW[page];
     out.lay = p.lay ? 1 : (now.open < 12 ? 0 : 1);
     out.open = p.lay ? (now.lay > 0.9 ? p.open : 0) : 0;
@@ -2349,32 +2441,84 @@ const cover = (() => {
     return Math.max(p.fh * h / (2 * tanF * Math.max(60, r.height)), p.fw * h / (2 * tanF * Math.max(60, r.width)));
   }
   function snap() {                      // arrive on a page with everything in place
-    const p = SHOW[page];
-    now.lay = p.lay; now.open = p.open; now.fleet = p.fleet; now.holo = p.holo; now.az = p.az; now.el = p.el; now.ty = p.ty; now.tz = p.tz;
-    now.dist = fitDist(p); now.arc = page === 1 ? 1 : 0; now.tags = page === 2 ? 1 : 0; now.glow.setHex(p.glow);
+    const p = view(), check = mode === 'check';
+    now.lay = p.lay; now.open = check ? live() : p.open; now.fleet = p.fleet; now.holo = p.holo; now.az = p.az; now.el = p.el; now.ty = p.ty; now.tz = p.tz;
+    now.dist = fitDist(p); now.arc = check || page === 1 ? 1 : 0; now.tags = !check && page === 2 ? 1 : 0; now.zone = check ? 1 : 0; now.glow.setHex(p.glow);
   }
 
-  function enter() {
-    on = true;
+  /* ---- the fold check ---- */
+  const live = () => clamp(forcedCheck ? (parseFloat(Q.get('check')) || HALF) : pose.angle == null ? (pose.status === 'open' ? 180 : HALF) : pose.angle, 0, 180);
+  const tall = () => window.innerHeight > window.innerWidth * 1.15;      // the fold runs across the screen, as on a table
+  function checkStep(dt) {
+    const a = live();
+    let st = chk.done > 0 ? 'ok' : !tall() ? 'turn' : a < CHECK.min ? 'more' : a > CHECK.max ? 'less' : 'hold';
+    if (st === 'hold') { chk.hold += dt; if (chk.hold >= CHECK.hold) { st = 'ok'; chk.done = 0.001; } }
+    else if (st !== 'ok') chk.hold = Math.max(0, chk.hold - dt * 3);
+    if (st === 'ok') {
+      chk.done += dt;
+      if (chk.done > CHECK.done && !forcedCheck) { chk.ok = true; chk.out = 0; sync(); return; }      // verified: the battle shows
+    } else {
+      chk.wait += dt;
+      if (chk.wait > CHECK.late && el.flat.hidden) el.flat.hidden = false;      // stuck? a way out appears
+    }
+    if (st !== chk.state) {
+      const first = chk.state === '';
+      chk.state = st;
+      el.title.textContent = C.check[st][0]; el.body.textContent = C.check[st][1];
+      el.root.style.setProperty('--accent', st === 'hold' || st === 'ok' ? GREEN : AMBER);
+      if (st === 'ok') Snd.rise(); else if (st === 'hold' && !first) Snd.blip();
+    }
+    const d = Math.round(a);
+    if (d !== chk.deg) { chk.deg = d; el.angle.textContent = d + '°'; el.thumb.style.left = (clamp((a - CHECK.lo) / (CHECK.hi - CHECK.lo), 0, 1) * 100).toFixed(1) + '%'; }
+    el.fill.style.width = (st === 'ok' ? 100 : clamp(chk.hold / CHECK.hold, 0, 1) * 100).toFixed(1) + '%';
+  }
+  function watch(dt) {                   // during play: the phone has to stay half folded
+    if (!chk.ok || forcedCheck || (pose.status !== 'partial' && pose.status !== 'open')) return;
+    const a = live();
+    chk.out = tall() && a >= CHECK.keepMin && a <= CHECK.keepMax ? 0 : chk.out + dt;
+    if (chk.out > CHECK.lost) { chk.ok = false; chk.out = 0; sync(); }
+  }
+
+  function wanted() {                    // what the screen should show instead of the game, if anything
+    if (forced) return skip ? '' : 'intro';
+    if (forcedCheck) return chk.flat ? '' : 'check';
+    if (DEMO || Q.has('fold')) return '';
+    if (pose.status === 'closed') return skip ? '' : 'intro';
+    if (pose.status === 'partial' || pose.status === 'open') return chk.ok || chk.flat ? '' : 'check';
+    return '';
+  }
+  function enter(m) {
+    const first = !on;
+    on = true; mode = m;
     if (!built) build();
-    paused = seen && !forced && game.phase === 'battle';
-    document.body.classList.add('covered');
-    el.root.hidden = false;
-    show(forced ? (parseInt(Q.get('intro'), 10) || 0) : (seen ? LAST : 0), true);
-    snap();
-    particles.clear(); S.add(particles.points);
+    el.root.classList.toggle('check', m === 'check');
+    if (first) { document.body.classList.add('covered'); el.root.hidden = false; particles.clear(); S.add(particles.points); }
     shot.k = -1; shot.wait = 1.2; rocket.visible = fire.visible = false;
+    if (m === 'check') {
+      markSeen();                        // the phone was opened: the lesson is learnt
+      chk.hold = chk.wait = chk.done = chk.out = 0; chk.state = ''; chk.deg = -1;
+      el.flat.hidden = true; el.step.textContent = C.check.step;
+      clearTimeout(swap); el.copy.classList.remove('out');
+      if (first) snap();                 // coming from the pages of the outer screen, the model opens from where it was
+      checkStep(0);
+    } else {
+      paused = seen && !forced && game.phase === 'battle';
+      show(forced ? (parseInt(Q.get('intro'), 10) || 0) : (seen ? LAST : 0), true);
+      snap();
+    }
+    tell({ type: 'stage', name: m });
   }
   function leave() {
     on = false;
-    el.root.hidden = true;
+    el.root.hidden = true; el.root.classList.remove('check');
     document.body.classList.remove('covered');
     particles.clear(); scene.add(particles.points);
     if (pose.status !== 'closed') markSeen();       // the phone was opened: the lesson is learnt
+    tell({ type: 'stage', name: 'game' });
   }
   function sync() {
-    const w = forced ? !skip : (!DEMO && !Q.has('fold') && pose.status === 'closed' && !skip);
-    if (w && !on) enter(); else if (!w && on) leave();
+    const m = wanted();
+    if (m && (!on || m !== mode)) enter(m); else if (!m && on) leave();
   }
 
   function boom(p, n) {
@@ -2419,18 +2563,27 @@ const cover = (() => {
   }
 
   function frame(dt) {
-    const p = SHOW[page], w = window.innerWidth, h = window.innerHeight, still = REDUCED;
+    const check = mode === 'check';
+    if (check) { checkStep(dt); if (!on) return; }
+    const p = view(), pg = check ? -1 : page, w = window.innerWidth, h = window.innerHeight, still = REDUCED;
+    const good = check && (chk.state === 'hold' || chk.state === 'ok');
     clock += dt;
     targets(want);
-    now.lay = toward(now.lay, want.lay, 3.4, dt); now.open = toward(now.open, want.open, 2.6, dt);
+    now.lay = toward(now.lay, want.lay, 3.4, dt); now.open = toward(now.open, want.open, check ? 14 : 2.6, dt);
     now.fleet = toward(now.fleet, want.fleet, 3, dt); now.holo = toward(now.holo, want.holo, 2.4, dt);
-    now.arc = toward(now.arc, page === 1 ? 1 : 0, 4, dt); now.tags = toward(now.tags, page === 2 && now.open > HALF - 6 ? 1 : 0, 4, dt);
+    now.arc = toward(now.arc, check || pg === 1 ? 1 : 0, 4, dt); now.tags = toward(now.tags, pg === 2 && now.open > HALF - 6 ? 1 : 0, 4, dt);
+    now.zone = toward(now.zone, check ? 1 : 0, 5, dt);
     now.appear = toward(now.appear, rig.ok ? 1 : 0, 5, dt);
-    const sway = still ? 0 : page === 3 ? 0.44 * Math.sin(clock * 0.62) : page === 4 ? 0.3 * Math.sin(clock * 0.4) : page === 0 ? 0 : 0.05 * Math.sin(clock * 0.5);
+    const sway = still ? 0 : pg === 3 ? 0.44 * Math.sin(clock * 0.62) : pg === 4 ? 0.3 * Math.sin(clock * 0.4) : pg === 0 ? 0 : 0.05 * Math.sin(clock * 0.5);
     now.az = toward(now.az, p.az + sway, 2.6, dt); now.el = toward(now.el, p.el, 2.6, dt);
-    now.ty = toward(now.ty, p.ty, 2.6, dt); now.tz = toward(now.tz, p.tz, 2.6, dt);
+    let ty = p.ty, tz = p.tz;
+    if (check) {                           // the phone stays in the middle of its stage, whatever its angle
+      const a = now.open * Math.PI / 180;
+      ty = 2.2 + 1.2 * Math.sin(a); tz = 0.55 * (PH + Math.min(0, PH * Math.cos(a))) / 2 + 0.55 * Math.max(0, PH * Math.cos(a)) / 2 - 0.2;
+    }
+    now.ty = toward(now.ty, ty, check ? 5 : 2.6, dt); now.tz = toward(now.tz, tz, check ? 5 : 2.6, dt);
     now.dist = toward(now.dist || fitDist(p), fitDist(p), 2.6, dt);
-    now.glow.lerp(glowC.setHex(p.glow), 1 - Math.exp(-3 * dt));
+    now.glow.lerp(glowC.setHex(good ? 0x3fd07a : p.glow), 1 - Math.exp(-3 * dt));
 
     // the phone
     const lay = now.lay * now.lay * (3 - 2 * now.lay);
@@ -2481,8 +2634,17 @@ const cover = (() => {
         arcPos.set([ARC_X, 3.02 * sn, 3.02 * cs, ARC_X, 3.2 * sn, 3.2 * cs], i * 6);
       }
       arcGeo.attributes.position.needsUpdate = true; arc.material.opacity = 0.95 * now.arc;
+      arc.material.color.lerp(good ? ARC_GREEN : ARC_BLUE, 1 - Math.exp(-8 * dt)); arcEnd.material.color.copy(arc.material.color);
       arcEnd.position.set(ARC_X, 3.11 * Math.sin(a1), 3.11 * Math.cos(a1)); arcEnd.material.opacity = now.arc;
       el.deg.textContent = Math.round(now.open) + '°';
+    }
+
+    band.visible = ghost.visible = now.zone > 0.02;
+    band.material.opacity = now.zone * (good ? 0.62 + 0.12 * Math.sin(clock * 7) : 0.34);
+    if (ghost.visible) {                   // the outline calls the upper half; once it is there, it steps back
+      const away = smooth(8, 26, Math.abs(now.open - HALF));
+      ghostLine.material.opacity = now.zone * (good ? 0.25 : 0.35 + 0.55 * away * (still ? 1 : 0.75 + 0.25 * Math.sin(clock * 3.2)));
+      ghostFill.material.opacity = now.zone * (good ? 0.03 : 0.1 * away);
     }
 
     // the camera: the phone sits in the middle of the stage, above the words
@@ -2512,18 +2674,20 @@ const cover = (() => {
   el.root.addEventListener('pointerup', (e) => {
     if (!down) return;
     const dx = e.clientX - down.x, dy = e.clientY - down.y; down = null;
-    if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.4) { const n = clamp(page + (dx < 0 ? 1 : -1), 0, LAST); if (n !== page) show(n); }
+    if (mode === 'intro' && Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.4) { const n = clamp(page + (dx < 0 ? 1 : -1), 0, LAST); if (n !== page) show(n); }
   });
   el.root.addEventListener('pointercancel', () => { down = null; });
   el.next.addEventListener('click', () => show(page + 1));
   el.skip.addEventListener('click', () => show(page === LAST ? 0 : LAST));
   el.here.addEventListener('click', () => { skip = true; markSeen(); Snd.blip(); fitCamera(); canvas.focus({ preventScroll: true }); });
+  el.flat.addEventListener('click', () => { chk.flat = true; Snd.blip(); fitCamera(); canvas.focus({ preventScroll: true }); });
 
   return {
     get on() { return on; }, get page() { return page; }, get model() { return rig.model; }, get ready() { return rig.ok; },
-    state: now, sync, frame, show,
-    rearm() { skip = false; },
+    get mode() { return mode; }, state: now, check: chk, sync, frame, show, watch,
+    rearm() { skip = false; chk.ok = false; chk.flat = false; },     // closed: the pages come back, and the fold is checked again at the next opening
     key(e) {
+      if (mode !== 'intro') return;
       if (e.key === 'ArrowRight' && page < LAST) show(page + 1);
       else if (e.key === 'ArrowLeft' && page > 0) show(page - 1);
       else if (e.key === 'Escape') show(LAST);
@@ -2538,6 +2702,7 @@ window.FoldNavy = {
   setPose(status, angle) {
     if (String(status) === 'closed' && pose.status !== 'closed') cover.rearm();     // closed again: the cover comes back
     pose.status = String(status); pose.angle = typeof angle === 'number' && isFinite(angle) ? angle : null; fitCamera();
+    tell({ type: 'stage', name: cover.on ? cover.mode : 'game' });
   },
   setEye(x, y, z) {                 // where the eyes are, in metres: right and up from where they first were, then distance to the upper half
     fold.tracked = typeof x === 'number' && isFinite(x + y + z);
@@ -2562,7 +2727,8 @@ function start() {
     const dt = Math.min(0.05, (now - last) / 1000) * window.__dn.speed;
     last = now;
     time += dt; timeU.value = time;
-    if (cover.on) { particles.update(dt); cover.frame(dt); return; }     // the game waits while the phone is closed
+    cover.watch(dt);
+    if (cover.on) { particles.update(dt); cover.frame(dt); return; }     // the game waits while the phone is closed, or not folded yet
     updateTweens(dt);
     holo.update(dt);
     updateJet(dt);

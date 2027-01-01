@@ -6,15 +6,18 @@ import simd
 /// Tient la page du jeu et fait le lien entre elle et l'appareil.
 ///
 /// Vers la page : `FoldNavy.setPose(état, angle)` quand la charnière bouge, `FoldNavy.setEye(x, y, z)` quand la tête
-/// bouge, `FoldNavy.setPass(…)` quand la boutique change.
-/// Depuis la page (messages « foldnavy ») : `ready` quand elle est prête, `haptic` pour une vibration, `pass` pour
-/// acheter ou restaurer le Pass.
+/// bouge, `FoldNavy.setPass(…)` quand la boutique change. C'est la page qui vérifie la pliure : tant que l'angle reçu
+/// n'est pas celui d'un téléphone à demi plié, elle montre comment le plier au lieu de la bataille.
+/// Depuis la page (messages « foldnavy ») : `ready` quand elle est prête, `stage` pour dire ce qu'elle montre (l'accueil,
+/// la vérification de la pliure ou le jeu), `haptic` pour une vibration, `pass` pour acheter ou restaurer le Pass.
 @MainActor
 final class GameHost: NSObject, ObservableObject, WKScriptMessageHandler, WKNavigationDelegate {
     let webView: WKWebView
     private let tracker = HeadTracker()
     private let shop: Shop
     private var ready = false
+    /// Ce que la page montre : « intro », « check » ou « game ». Inconnu tant qu'elle n'a pas reçu la charnière.
+    private var stage: String?
     private var active = true
     private var tracking = false
     private var status = "none"
@@ -36,6 +39,7 @@ final class GameHost: NSObject, ObservableObject, WKScriptMessageHandler, WKNavi
         if let shot = Launch.shot { launch["shot"] = shot }
         if let fold = Launch.fold { launch["fold"] = fold }
         if let intro = Launch.intro { launch["intro"] = intro }
+        if let check = Launch.check { launch["check"] = check }
         if let data = try? JSONSerialization.data(withJSONObject: launch), let json = String(data: data, encoding: .utf8) {
             config.userContentController.addUserScript(WKUserScript(source: "window.FoldNavyLaunch = \(json);", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
@@ -88,10 +92,11 @@ final class GameHost: NSObject, ObservableObject, WKScriptMessageHandler, WKNavi
 
     // MARK: La tête
 
-    /// La caméra ne sert que sur un écran qui se plie, ouvert : c'est là que la perspective suit le regard.
-    /// Ailleurs elle n'est jamais allumée, et l'autorisation jamais demandée.
+    /// La caméra ne sert que sur un écran qui se plie, ouvert, une fois la pliure vérifiée et la bataille à l'écran :
+    /// c'est là que la perspective suit le regard. Ailleurs elle n'est jamais allumée, et l'autorisation jamais demandée.
     private func updateTracking() {
-        let wanted = ready && active && Launch.shot == nil && Launch.fold == nil && Launch.intro == nil && (status == "partial" || status == "open")
+        let staged = Launch.shot == nil && Launch.fold == nil && Launch.intro == nil && Launch.check == nil
+        let wanted = ready && active && staged && stage == "game" && (status == "partial" || status == "open")
         guard wanted != tracking else { return }
         tracking = wanted
         if wanted { tracker.start() } else { tracker.stop() }
@@ -134,12 +139,16 @@ final class GameHost: NSObject, ObservableObject, WKScriptMessageHandler, WKNavi
         switch type {
         case "ready":
             ready = true
+            stage = nil
             sentStatus = ""
             sentAngle = nil
             sendPose()
             updateTracking()
             sendPass()
             Task { await shop.start() }
+        case "stage":
+            stage = body["name"] as? String
+            updateTracking()
         case "haptic":
             if let kind = body["kind"] as? String { Haptics.play(kind) }
         case "pass":

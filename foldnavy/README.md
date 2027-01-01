@@ -23,6 +23,17 @@ bouton, au doigt ou aux flèches. Dès que le téléphone s'ouvre, le jeu prend 
 extérieur montre directement la dernière page, ou « Partie en pause » si une bataille est en cours ; « Jouer sur cet
 écran » ouvre le jeu sur le petit écran.
 
+## La vérification de la pliure
+
+Dès que le téléphone s'ouvre, l'app lit la charnière et vérifie qu'il est bien plié à moitié avant de montrer la
+bataille. Sur la moitié relevée, le modèle 3D suit l'angle réel, un contour en pointillés montre où amener la moitié
+du haut ; sur la moitié à plat, l'angle en grand, une jauge et sa zone verte (85° à 125°), et la consigne : « Ouvrez
+un peu plus », « Relevez la moitié du haut », « Tournez votre iPhone » (pliure verticale), puis « Ne bougez plus » et
+« C'est parfait » quand l'angle a tenu 0,9 s. En cours de partie, l'angle peut bouger un peu (68° à 142°) ; au-delà
+pendant 1,6 s, la bataille se met en pause et la vérification revient. Après 8 s sans y arriver, « Jouer sans plier »
+apparaît : le jeu s'ouvre tel quel jusqu'à la prochaine fermeture. Les réglages sont dans `CHECK`, dans la page.
+La caméra (suivi du regard) ne s'allume qu'une fois la pliure vérifiée et la bataille à l'écran.
+
 Le modèle 3D (`duo.glb`, articulé) n'est pas dans `main` : il vit dans la branche `ci-foldboard-video-src`.
 `python3 tools/model.py` va l'y chercher, ne garde que ce qui sert (3,7 Mo au lieu de 12) et l'écrit dans
 `Web/models/duo.glb`, que git ne suit pas. Les deux workflows le font avant de compiler. Sans ce fichier, l'accueil
@@ -46,7 +57,8 @@ FoldNavy (`com.padelup.duonavy.pass`), débloque les batailles sans limite. La c
 
 L'app sert le dossier `Web` à la page sous `foldnavy://app/` (une page ouverte comme un simple fichier ne pourrait pas
 lire le modèle 3D). Elle lui parle avec `FoldNavy.setPose(état, angle)`, `FoldNavy.setEye(x, y, z)` et
-`FoldNavy.setPass(…)` ; la page répond par les messages `ready`, `haptic` et `pass`.
+`FoldNavy.setPass(…)` ; la page répond par les messages `ready`, `stage` (ce qu'elle montre : accueil, vérification
+de la pliure ou jeu), `haptic` et `pass`.
 
 L'identifiant de l'app est `com.padelup.duonavy` : la fiche App Store Connect « FoldNavy : 3D battleship » a été créée
 avant que le jeu ne prenne son nom. Sur un écran qui ne se plie pas (autres iPhone, iPad, écran extérieur, navigateur), la page montre un
@@ -61,10 +73,11 @@ Servir le dossier `Web` (`python3 -m http.server` dedans) et ouvrir la page. Par
 - `?fold=105` : l'écran à demi plié (fenêtre en 669 × 951), avec un angle de charnière de 105° ;
 - `?shot=pose`, `?shot=combat`, `?shot=fin`, `?shot=pass` : une position fixe, pour les captures ;
 - `?intro=0` à `?intro=4` : l'accueil de l'écran extérieur, à cette page (fenêtre en 466 × 678) ;
+- `?check=150` : la vérification de la pliure, comme si la charnière était à cet angle (fenêtre en 669 × 951) ;
 - `?pass=0` : sans le Pass, pour voir la carte d'achat après trois batailles ;
 - `?speed=3` : le temps du jeu trois fois plus vite.
 
-Les mêmes existent en arguments de lancement de l'app : `-fold 105`, `-shot combat`, `-intro 2`, `-orient tourne`.
+Les mêmes existent en arguments de lancement de l'app : `-fold 105`, `-shot combat`, `-intro 2`, `-check 150`, `-orient tourne`.
 
 ## Compiler et envoyer
 

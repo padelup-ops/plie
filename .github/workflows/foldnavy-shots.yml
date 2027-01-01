@@ -144,6 +144,22 @@ jobs:
                 shoot "$F"
                 if [ -f "$F.png" ]; then sips -r 270 "$F.png" > /dev/null 2>&1 || true; fi
               done
+              # La vérification de la pliure. D'abord telle que l'app la vit : aucun angle imposé, c'est la charnière du
+              # simulateur (déplié, à plat) qui est lue ; l'écran doit demander de relever la moitié du haut. Puis avec
+              # un angle imposé (-check) : trop ouvert, pas assez, bon.
+              for C in reelle 150 60 105; do
+                N=$((N+1))
+                xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+                if [ "$C" = reelle ]; then
+                  xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -orient tourne > /dev/null 2>&1 || true
+                else
+                  xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -orient tourne -check "$C" > /dev/null 2>&1 || true
+                fi
+                sleep 12
+                F="shots/$KIND-$(printf %02d $N)-pliure-$C"
+                shoot "$F"
+                if [ -f "$F.png" ]; then sips -r 270 "$F.png" > /dev/null 2>&1 || true; fi
+              done
             fi
             # L'accueil de l'écran extérieur, montré ici sur l'écran de l'appareil : le modèle 3D doit s'y charger.
             N=$((N+1))
