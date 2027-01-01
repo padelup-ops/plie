@@ -100,7 +100,38 @@ struct Papers {
     }
 
     private static var germany: Papers { france }
-    private static var belgium: Papers { france }
+
+    private static var belgium: Papers {
+        Papers(
+            company: ProofItem(id: "siret", title: tr("Le numéro d'entreprise du garage"), ask: tr("le numéro d'entreprise (BCE) et l'adresse exacte du garage"),
+                               why: tr("Il dit quelle entreprise vend vraiment la voiture."),
+                               look: tr("Entrez-le dans « Vérifier le garage ». Le nom, l'adresse et le statut doivent correspondre."), readable: false),
+            history: ProofItem(id: "histovec", title: tr("Le Car-Pass"), ask: tr("le Car-Pass (de 2 mois au maximum)"),
+                               why: tr("Tout vendeur doit vous le remettre, au plus tard quand vous concluez la vente. Sans lui, vous pouvez demander l'annulation de la vente et votre argent."),
+                               look: tr("Les kilométrages doivent monter d'une date à l'autre. Le document n'est valable que deux mois : son numéro se vérifie en ligne."),
+                               link: Lang.current == .nl ? "https://www.car-pass.be/nl/particulieren/ik-wil-een-occasie-kopen/test-de-echtheid-van-je-car-pass" : "https://www.car-pass.be/fr/particuliers/je-veux-acheter-une-occasion/verifiez-lauthenticite-de-votre-car-pass",
+                               linkName: tr("Vérifier un Car-Pass")),
+            imported: ProofItem(id: "import", title: tr("Les papiers d'importation"), ask: tr("la preuve du signal E705 de la douane, et les contrôles techniques du pays d'origine"),
+                                why: tr("Une voiture importée a une première vie que le Car-Pass ne raconte pas toujours."),
+                                look: tr("Le kilométrage du dernier contrôle étranger doit être inférieur à celui de l'annonce.")),
+            inspection: ProofItem(id: "ct", title: tr("Le contrôle technique « occasion »"), ask: tr("la photo du certificat de contrôle technique et du rapport « occasion », s'il existe"),
+                                  why: tr("Il donne l'état de la voiture. Selon votre région, il est nécessaire pour l'immatriculer."),
+                                  look: tr("Un certificat rouge demande des réparations et un nouveau passage. « Interdit à la circulation » : la voiture ne peut pas rouler.")),
+            registration: ProofItem(id: "carte-grise", title: tr("Le certificat d'immatriculation"), ask: tr("la photo des deux parties du certificat d'immatriculation, nom et adresse cachés"),
+                                    why: tr("Il donne la version exacte, le carburant et la date de première immatriculation."),
+                                    look: tr("Ligne B : première immatriculation. Ligne D.2 : version. Ligne P.3 : carburant. Ligne I : depuis quand le vendeur a la voiture.")),
+            arrival: [
+                VisitItem(id: "vin", title: tr("Numéro de châssis"), how: tr("Le numéro gravé sur la voiture doit être celui du certificat d'immatriculation (ligne E) et du Car-Pass.")),
+                VisitItem(id: "nom", title: tr("Nom du vendeur"), how: tr("Le même nom doit figurer sur le certificat d'immatriculation et la carte d'identité. Un garage doit prouver qu'il a acheté la voiture.")),
+            ],
+            handover: [
+                VisitItem(id: "gage", title: tr("Crédit ou leasing"), how: tr("Demandez la facture d'achat. Si la voiture était à crédit ou en leasing, demandez la preuve que tout est payé.")),
+                VisitItem(id: "remis", title: tr("Papiers remis"), how: tr("Les deux parties du certificat d'immatriculation, le Car-Pass, le certificat de contrôle technique, la demande d'immatriculation (formulaire rose) et le contrat signé en deux exemplaires.")),
+                VisitItem(id: "taxe", title: tr("Plaque et assurance"), how: tr("Le vendeur garde sa plaque. Assurez la voiture et faites-la immatriculer avant de rouler. La taxe de votre région est à votre charge.")),
+                VisitItem(id: "somme", title: tr("Paiement"), how: tr("Payez quand vous avez les papiers et les clés en main, au nom vérifié. Avec un professionnel, pas plus de 3 000 € en espèces.")),
+            ],
+            questions: [tr("Y a-t-il un crédit ou un leasing en cours sur la voiture ?")])
+    }
 }
 
 enum Proofs {
@@ -139,7 +170,7 @@ enum Proofs {
 
     /// « La facture de X : elle est exigée… » → « la facture de X ».
     private static func ask(_ s: String) -> String {
-        (s.components(separatedBy: " : ").first ?? s).mid.trimmingCharacters(in: CharacterSet(charactersIn: ". "))
+        (s.replacingOccurrences(of: " : ", with: ": ").components(separatedBy: ": ").first ?? s).mid.trimmingCharacters(in: CharacterSet(charactersIn: ". "))
     }
 
     /// Le message à envoyer au vendeur, dans la langue de l'annonce : poli, court, et qui ne laisse pas de place à l'acompte.

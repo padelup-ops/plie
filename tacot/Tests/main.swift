@@ -62,6 +62,9 @@ same(read("Prix 5008 €", "Peugeot 208").model, "208", "un prix n'est pas un mo
 same(read("1.6 BlueHDi 120").fuel, .diesel, "BlueHDi")
 same(read("1.2 PureTech").fuel, .essence, "PureTech")
 same(read("Hybride essence").fuel, .hybride, "hybride essence")
+same(read("VW Golf", "Hybrid (Benzin/Elektro)", "9.500 €", "EZ 03/2018").fuel, .hybride, "hybride essence et électrique sur une ligne")
+same(read("Dacia Sandero", "Essence / GPL").fuel, .gpl, "une voiture au GPL roule aussi à l'essence")
+same(Set(read("Renault Captur", "Essence", "Moteur diesel").fuels.map(\.value)).count, 2, "essence et diesel se contredisent toujours")
 same(read("Vitres électriques").fuel, nil, "des vitres électriques ne font pas une électrique")
 same(read("Énergie : Électrique").fuel, .electrique, "électrique")
 same(read("Climatisation automatique").gearbox, nil, "une clim automatique n'est pas une boîte")
@@ -380,6 +383,128 @@ for (w, h, ground) in [(440.0, 956.0, 520.0), (375, 667, 230), (466, 678, 372), 
     }
 }
 check(seen.wrong == 0 && seen.shapes > 100_000, "décor : \(seen.wrong) valeurs impossibles sur \(seen.shapes)")
+
+// MARK: Les autres pays
+for (land, tongue, app) in [(Land.gb, Lang.en, Lang.fr), (.de, .de, .fr), (.be, .fr, .fr), (.be, .nl, .nl)] {
+    Land.home = land
+    Lang.app = app
+    let ads = Samples.listings(land, today: today), where_ = "\(land) \(tongue)"
+    let reports = ads.map { report($0, ads) }
+    check(ads.allSatisfy { $0.land == land && $0.tongue == tongue }, "\(where_) : pays et langue de l'annonce")
+    same(ads.map(\.carName), ["Renault Captur", "Peugeot 208", "Toyota Yaris"], "\(where_) : modèles")
+    same(ads.map(\.year), [2018, 2018, 2016], "\(where_) : années")
+    same(ads.map(\.prices.count), [1, 1, 1], "\(where_) : un prix par annonce")
+    same(ads[0].kms.count, 2, "\(where_) : deux kilométrages")
+    same(Set(ads[0].fuels.map(\.value)), [.essence, .diesel], "\(where_) : deux carburants")
+    same(ads[0].warranties.map(\.value), [12, 6], "\(where_) : deux garanties")
+    same(ads[0].deposits.count, 1, "\(where_) : acompte")
+    same(ads.map { $0.gearboxes.first?.value }, [.automatique, .manuelle, .automatique], "\(where_) : boîtes")
+    same(ads.map(\.sellerKind), [.pro, .particulier, .particulier], "\(where_) : vendeurs")
+    same(reports[0].verdict, .stop, "\(where_) : le Captur est arrêté")
+    check(reports[2].verdict == .fine, "\(where_) : la Yaris est claire")
+    for id in ["carburant", "acompte", "garantie-double", "messages", "siret"] { check(reports[0].finding(id) != nil, "\(where_) : constat \(id)") }
+    check(reports[1].finding("panne-puretech-12") != nil, "\(where_) : panne connue")
+    same(Compare.rank(reports).best, ads[2].id, "\(where_) : la Yaris l'emporte")
+    let p = Samples.payment(land)
+    same(p.accounts.count, 2, "\(where_) : deux comptes")
+    check(!p.broken && p.asks.contains { $0.ask == .newAccount }, "\(where_) : changement de compte")
+    let ct = DocumentReader.read(Samples.inspection(land), land: land, today: today)
+    same(ct.kind, .inspection, "\(where_) : contrôle reconnu")
+    check((ct.readings.last?.km ?? 0) > 80_000 && ct.plate != nil, "\(where_) : compteur et plaque du contrôle")
+    same(Samples.watched(ads[1], today: today).prices.first?.value, land == .gb ? 6790 : 8790, "\(where_) : baisse de prix suivie")
+}
+Land.home = .fr
+Lang.app = .fr
+same(read("Renault Clio", "£4,500", "61,000 miles").land, .gb, "des livres et des miles : Royaume-Uni")
+same(read("Renault Clio", "4 500 €", "61 000 km").land, .fr, "sans indice, le pays choisi")
+do {
+    let a = read("Peugeot 208 1.2 PureTech 82", "9.490 €", "Kilometerstand | Erstzulassung", "71.300 km | 03/2018", "Getriebe | Kraftstoffart", "Schaltgetriebe | Benzin", "Leistung | Fahrzeughalter", "60 kW (82 PS) | 1", "HU | Türen", "11/2027 | 5")
+    same([a.year, a.km, a.price], [2018, 71_300, 9_490], "page allemande en colonnes")
+    let b = read("2018 (68) Ford Fiesta 1.0T EcoBoost ST-Line 5dr", "£8,995", "£165 pm", "52,310 miles", "Manual", "Petrol", "Cat S", "Dealer", "You may also like", "£6,500", "2016 Ford Focus")
+    same([b.year, b.km, b.price], [2018, 52_310, 8_995], "page britannique")
+    same(b.sellerKind, .pro, "« Dealer » seul sur sa ligne")
+    same(b.trim, "1.0t ecoboost", "version 1.0T")
+    check(b.hasClue(.damaged), "« Cat S » : voiture accidentée")
+    let c = read("VW Golf VII 1.6 TDI Comfortline", "12.900 € VB", "145.000 km", "EZ 06/2016", "Diesel", "Schaltgetriebe", "Unfallfrei", "Finanzierung ab 149 € mtl.", "Händler")
+    same([c.year, c.km, c.price], [2016, 145_000, 12_900], "liste allemande")
+    same(c.trim, "1.6 tdi", "version TDI")
+    check(!c.hasClue(.damaged), "« Unfallfrei » n'est pas un accident")
+}
+same(read("VW Golf Automatik", "9.500 €", "EZ 03/2018", "Klimaautomatik, Sitzheizung, scheckheftgepflegt").land, .de, "des mots allemands : Allemagne")
+check(Register.belgian("0403.170.701") && !Register.belgian("0403.170.702"), "clé d'un numéro d'entreprise belge")
+check(Register.german("DE136695976") && !Register.german("DE136695977"), "clé d'un numéro de TVA allemand")
+same(Register.companiesHouse("2050399"), "02050399", "numéro britannique complété")
+same(Register.companiesHouse("sc 036386"), "SC036386", "numéro écossais")
+same(Register.companiesHouse("Arnold Clark"), nil, "un nom n'est pas un numéro")
+
+let mot = DocumentReader.read(["MOT test certificate", "Registration number | Country of registration", "AA12 BBB | GB", "Mileage", "47,535 miles", "Mileage history", "38,629 miles 18.03.2017",
+                               "Repair immediately (major defects):", "None", "Date of the test | Expiry date", "22.03.2018 | 21.03.2019"], land: .gb, today: today)
+same(mot.plate, "AA12 BBB", "MOT : plaque sous son intitulé")
+same(mot.latest, Day(2018, 3, 22), "MOT : jour du contrôle, pas l'échéance")
+same(mot.readings.first, Reading(day: Day(2018, 3, 22), km: 47_535), "MOT : compteur du jour")
+check(!mot.major && !mot.critical, "MOT : « None » sous l'intitulé")
+let past = DocumentReader.read(["Check MOT history", "AB18 CDE", "MOT valid until", "14 November 2027", "Date tested", "13 November 2026", "PASS", "Mileage", "44,120 miles", "Expiry date", "14 November 2027",
+                                "Date tested", "13 November 2026", "FAIL", "Mileage", "44,118 miles", "Repair immediately (major defects):", "Brake disc worn", "Date tested", "10 November 2025", "PASS", "Mileage", "49,300 miles"], land: .gb, today: today)
+same(past.kind, .histovec, "historique MOT reconnu")
+same(past.readings.map(\.km), [44_120, 44_118, 49_300], "historique MOT : compteurs")
+same(past.readings.last?.day, Day(2025, 11, 10), "historique MOT : chaque compteur a sa date")
+check(!past.major, "historique MOT : raté puis réussi le même jour")
+do {
+    var ad = Samples.listings(.gb, today: today)[1]
+    ad.proofs["histovec"] = ProofRecord(state: .received, facts: past)
+    check(report(ad).findings.contains { $0.level == .alert }, "un compteur qui recule d'un MOT à l'autre est une alerte")
+}
+
+let pass = DocumentReader.read(["CAR-PASS", "Numéro du document: 1122-1113-4776 | Valable jusqu'au: 20/12/2026", "Numéro de châssis: VF3CCHNZTJW123456", "Marque/Modèle: PEUGEOT 208", "Contrôle après accident nécessaire: Non",
+                                "Première mise en circulation: 14/05/2018", "Km / Date", "71 250 | 20/10/2026", "58 400 | 03/09/2025", "31 020 | 11/06/2022"], land: .be, today: today)
+same(pass.kind, .histovec, "Car-Pass reconnu")
+same(pass.readings.map(\.km), [71_250, 58_400, 31_020], "Car-Pass : kilométrages sans unité")
+same(pass.readings.last?.day, Day(2022, 6, 11), "Car-Pass : dates")
+same(pass.until, Day(2026, 12, 20), "Car-Pass : validité")
+same(pass.accidentCheck, false, "Car-Pass : pas de contrôle après accident")
+let pas = DocumentReader.read(["Car-Pass", "Geldig tot:", "28/02/2027", "Chassisnummer: VF3CCHNZTJW123456", "Keuring na ongeval noodzakelijk: Ja", "Km / Datum", "60.621 15/12/2026", "64.100 02/02/2024"], land: .be, today: today)
+same([pas.readings.first?.km, pas.readings.last?.km], [60_621, 64_100], "Car-Pass néerlandais : kilométrages")
+same(pas.until, Day(2027, 2, 28), "Car-Pass néerlandais : validité")
+same(pas.accidentCheck, true, "Car-Pass néerlandais : contrôle après accident")
+do {
+    var ad = Samples.listings(.be, today: today)[1]
+    ad.proofs["histovec"] = ProofRecord(state: .received, facts: pass)
+    check(report(ad).findings.contains { $0.id == "doc-carpass" }, "un Car-Pass périmé se signale")
+    ad.proofs["histovec"] = ProofRecord(state: .received, facts: pas)
+    let ids = Set(report(ad).findings.map(\.id))
+    check(ids.isSuperset(of: ["doc-accident", "doc-baisse"]) && !ids.contains("doc-carpass"), "Car-Pass : contrôle après accident et compteur qui baisse")
+}
+check(Register.of(.be)?.url("BE 0403.170.701")?.absoluteString.contains("toonondernemingps.html?ondernemingsnummer=0403170701") == true, "fiche BCE ouverte par le numéro")
+check(Register.of(.be)?.url("Garage Exemple")?.absoluteString.contains("searchWord=Garage%20Exemple") == true, "recherche BCE par le nom")
+check(Register.of(.be)?.wrong("0403.170.702") != nil && Register.of(.be)?.wrong("Auto 2000") == nil, "numéro belge faux signalé")
+
+// MARK: L'animation d'analyse
+let marks = Scan.marks(captur.listing)
+check(marks.count <= 6 && marks.count >= 4, "l'analyse montre de 4 à 6 informations")
+check(marks.contains { $0.id == "km" && $0.doubt && $0.quotes.count == 2 }, "les deux kilométrages s'allument ensemble")
+check(Scan.marks(samples[1]).allSatisfy { !$0.quotes.isEmpty }, "chaque information montrée est citée dans l'annonce")
+let three = Samples.ads(.fr).map { Reader.read($0, today: today) }
+same(Scan.groups(three), [[0], [1], [2]], "trois voitures, trois annonces")
+same(Scan.groups([three[1], read("Options : climatisation, GPS", "Je vends ma voiture, première main."), three[2]]), [[0, 1], [2]], "la suite d'une annonce la rejoint")
+same(Scan.groups([read("Peugeot 208", "9 490 €"), read("71 300 km", "Essence", "Manuelle")]), [[0, 1]], "prix puis détails : la même voiture")
+same(Scan.groups([three[1], three[1]]), [[0, 1]], "deux fois la même page")
+same(Scan.groups([]), [], "aucune image")
+
+// MARK: Les traductions
+Texts.load = { try? Data(contentsOf: URL(fileURLWithPath: folder + "/textes.\($0.rawValue).json")) }
+for lang in [Lang.en, .de, .nl] where FileManager.default.fileExists(atPath: folder + "/textes.\(lang.rawValue).json") {
+    Lang.app = lang
+    for land in Land.allCases {
+        Land.home = land
+        for ad in Samples.listings(land, today: today) {
+            let r = report(ad), text = Dossier.blocks(r, full: true, today: today).map(\.text).joined(separator: "\n") + Proofs.message(ad, r.faults, today: today)
+            check(text.range(of: #"\{\d\}"#, options: .regularExpression) == nil, "\(lang) \(land) : emplacement oublié")
+        }
+        for page in LegalPage.allCases { check(page.blocks(land).allSatisfy { ($0.text ?? "").range(of: #"\{\d\}"#, options: .regularExpression) == nil }, "\(lang) \(land) : emplacement oublié dans \(page)") }
+    }
+}
+Land.home = .fr
+Lang.app = .fr
 
 // MARK: Vitesse
 let start = Date()

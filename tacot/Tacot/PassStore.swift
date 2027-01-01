@@ -72,7 +72,7 @@ final class PassStore {
                 await t.finish()
                 await refresh()
             case .success(.unverified):
-                message = tr("L'achat n'a pas pu être vérifié. Vous n'avez rien perdu : touchez « Restaurer ».")
+                message = tr("L'achat n'a pas pu être vérifié. Vous n'avez rien perdu : touchez « Restaurer un achat ».")
             case .pending:
                 message = tr("L'achat attend une validation. Le Pass s'ouvrira tout seul.")
             case .userCancelled:

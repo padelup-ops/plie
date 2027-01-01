@@ -54,7 +54,7 @@ enum Follow {
         for (a, b) in zip(kms, kms.dropFirst()) where b.1 + ad.land.slack < a.1 {
             out.append(Finding(id: "suivi-km", level: .alert, title: tr("Le kilométrage de l'annonce a baissé"),
                                detail: tr("{0} le {1}, puis {2} le {3}.", Say.distance(a.1, ad.land), a.0.text, Say.distance(b.1, ad.land), b.0.text),
-                               action: tr("Demandez une photo du compteur et le dernier contrôle technique. Gardez vos deux captures.")))
+                               action: tr("Demandez une photo du compteur et ce document : {0}. Gardez vos deux captures.", Law.of(ad.land).inspectionName)))
             break
         }
         let prices = ad.history.compactMap { s in s.price.map { (s.day, $0) } }
@@ -79,7 +79,7 @@ enum Follow {
         let gap = Set(prices).count == 2 ? " " + tr("L'une est à {0}, l'autre à {1}.", Say.money(prices.min()!, ad.land), Say.money(prices.max()!, ad.land)) : ""
         return [Finding(id: "jumelle", level: .caution, title: tr("Une autre de vos annonces lui ressemble beaucoup"),
                         detail: tr("Même modèle, même année, même kilométrage.") + gap,
-                        action: tr("Comparez les photos. Si c'est la même voiture, demandez à chaque vendeur la photo de la carte grise."))]
+                        action: tr("Comparez les photos. Si c'est la même voiture, demandez à chaque vendeur ce papier : {0}.", Law.of(ad.land).registrationName))]
     }
 }
 

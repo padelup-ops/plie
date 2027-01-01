@@ -114,7 +114,7 @@ enum Rules {
         }
         if Set(ad.warranties.map(\.value)).count > 1 {
             out.append(Finding(id: "garantie-double", level: .caution, title: tr("Plusieurs durées de garantie"),
-                               detail: tr("L'annonce promet {0}.", Say.list(ad.warranties.map { tr("{0} mois", $0.value) })),
+                               detail: tr("L'annonce promet {0}.", Say.list(ad.warranties.map { Say.months($0.value) })),
                                action: tr("Demandez le contrat de garantie : durée, pièces couvertes, nom de l'assureur."), quotes: ad.warranties.map(\.quote)))
         }
         return out
@@ -239,16 +239,16 @@ enum Rules {
         let law = Law.of(ad.land)
         let old = ad.year.map { Day(today).y - $0 >= law.inspectionFrom } ?? true
         if let quote = ad.quote(.noInspection) {
-            out.append(Finding(id: "ct", level: .alert, title: tr("Pas de contrôle technique valable"), detail: law.inspection, action: tr("Exigez-le avant de payer."), quotes: [quote], link: law.inspectionLink, linkName: law.official))
+            out.append(Finding(id: "ct", level: .alert, title: tr("{0} : absent ou plus valable", law.inspectionName), detail: law.inspection, action: tr("Exigez-le avant de payer."), quotes: [quote], link: law.inspectionLink, linkName: law.official))
         } else if old, !ad.hasClue(.inspection), ad.proofs[ad.land == .gb ? "histovec" : "ct"]?.state != .received {
-            out.append(Finding(id: "ct", level: .caution, title: tr("Le contrôle technique n'est pas mentionné"), detail: law.inspection, action: law.inspectionAsk,
+            out.append(Finding(id: "ct", level: .caution, title: tr("{0} : rien dans l'annonce", law.inspectionName), detail: law.inspection, action: law.inspectionAsk,
                                link: law.inspectionLink, linkName: law.official))
         }
         if let quote = ad.quote(.paperwork) {
             out.append(Finding(id: "papiers", level: .alert, title: tr("Papiers inhabituels"), detail: law.papers, action: law.papersAsk, quotes: [quote]))
         }
         if ad.sellerKind == .pro, let w = ad.warranties.map(\.value).min() {
-            out.append(Finding(id: "garantie", level: .info, title: tr("Garantie du garage : {0} mois", w), detail: law.warranty, link: law.warrantyLink, linkName: law.official))
+            out.append(Finding(id: "garantie", level: .info, title: tr("Garantie du garage : {0}", Say.months(w)), detail: law.warranty, link: law.warrantyLink, linkName: law.official))
         }
         if let quote = ad.quote(.noWarranty) {
             out.append(Finding(id: "sans-garantie", level: ad.sellerKind == .pro ? .caution : .info, title: tr("« Sans garantie », ou « vendu comme vu »"),
@@ -301,7 +301,7 @@ enum Rules {
         }
         if let holder = p.holder, let seller = ad.seller, PaymentReader.sameName(holder, seller) == false {
             out.append(Finding(id: "paie-nom", level: .caution, title: tr("Le compte porte un autre nom que le vendeur"), detail: tr("Annonce : {0}. Compte : {1}. Le nom d'un compte de réseau social peut différer, mais il faut une explication.", seller, holder),
-                               action: tr("Le nom du compte doit être celui de la carte grise, ou celui de l'entreprise vérifiée.")))
+                               action: tr("Comparez ce nom avec celui du vendeur sur ce papier : {0}. Un garage reçoit l'argent au nom de l'entreprise vérifiée.", law.registrationName)))
         }
         // Un acompte déjà écrit dans l'annonce a déjà son alerte.
         for hit in p.asks where hit.ask != .deposit || ad.deposits.isEmpty {
@@ -355,14 +355,27 @@ enum Rules {
         if Set(docs.compactMap(\.vin)).count > 1 {
             out.append(Finding(id: "doc-vin", level: .alert, title: tr("Plusieurs numéros de série"), detail: tr("Les documents ne portent pas le même numéro de série (VIN)."), action: tr("Comparez avec le numéro gravé sur la voiture.")))
         }
+        for doc in docs where doc.kind == .histovec && ad.land == .be {
+            if let end = doc.until, end < Day(today) {
+                out.append(Finding(id: "doc-carpass", level: .caution, title: tr("Ce Car-Pass n'est plus valable"), detail: tr("Il était valable jusqu'au {0}.", end.text) + " " + tr("Un Car-Pass ne vaut que deux mois."), action: tr("Demandez-en un nouveau avant de conclure.")))
+            }
+            if doc.accidentCheck == true {
+                out.append(Finding(id: "doc-accident", level: .alert, title: tr("Un contrôle après accident reste à faire"), detail: tr("Le Car-Pass le dit. Il ne raconte pas l'accident."), action: tr("Demandez le rapport d'expertise et le certificat de ce contrôle avant de payer.")))
+            }
+            if doc.imported == true, !ad.hasClue(.imported) {
+                out.append(Finding(id: "doc-import", level: .caution, title: tr("Importée, mais l'annonce ne le dit pas"), detail: tr("Le Car-Pass indique une voiture importée d'occasion. Des relevés étrangers peuvent y manquer."), action: tr("Demandez les contrôles techniques et les factures du pays d'origine.")))
+            }
+        }
         for doc in docs where doc.kind == .inspection || (ad.land == .gb && doc.kind == .histovec) {
             if doc.critical {
-                out.append(Finding(id: "doc-critique", level: .alert, title: tr("Défaillance critique au contrôle technique"), detail: tr("Le document mentionne une défaillance critique."), action: tr("Lisez laquelle, et demandez la facture de réparation.")))
+                out.append(Finding(id: "doc-critique", level: .alert, title: tr("{0} : défaillance critique", law.inspectionName), detail: tr("Le document mentionne une défaillance critique."), action: tr("Lisez laquelle, et demandez la facture de réparation.")))
             } else if doc.major {
-                out.append(Finding(id: "doc-majeure", level: .caution, title: tr("Défaillance majeure au contrôle technique"), detail: tr("Une contre-visite est nécessaire."), action: tr("Demandez le procès-verbal de la contre-visite.")))
+                out.append(Finding(id: "doc-majeure", level: .caution, title: tr("{0} : défaillance majeure", law.inspectionName), detail: tr("Une contre-visite est nécessaire."), action: tr("Demandez le procès-verbal de la contre-visite.")))
             }
-            if let day = doc.latest, day.adding(months: law.inspectionMonths) < Day(today) {
-                out.append(Finding(id: "doc-ct-date", level: .caution, title: tr("Contrôle technique de plus de {0} mois", law.inspectionMonths), detail: tr("Dernière date lue : {0}.", day.text) + " " + law.inspection, action: tr("Demandez un contrôle récent.")))
+            if let end = doc.until, end < Day(today) {
+                out.append(Finding(id: "doc-ct-date", level: .caution, title: tr("{0} : date dépassée", law.inspectionName), detail: tr("Il était valable jusqu'au {0}.", end.text) + " " + law.inspection, action: tr("Demandez un contrôle récent.")))
+            } else if let day = doc.latest, day.adding(months: law.inspectionMonths) < Day(today) {
+                out.append(Finding(id: "doc-ct-date", level: .caution, title: tr("{0} : plus de {1} mois", law.inspectionName, law.inspectionMonths), detail: tr("Dernière date lue : {0}.", day.text) + " " + law.inspection, action: tr("Demandez un contrôle récent.")))
             }
         }
         return out

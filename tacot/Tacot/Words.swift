@@ -125,7 +125,7 @@ struct Words {
         ],
         sellerLabel: "seller|sold by|dealer|garage|motors",
         privately: "private (?:seller|sale|advert)|seller type ?[|:]? ?private|(?<![a-z])(?:i am|i'm|we are|we're) selling|(?<!you )selling (?:my|our|due|because|as i)|(?<![a-z])my (?:car|wife|husband|daughter|son|mum|dad)",
-        trade: "trade seller|seller type ?[|:]? ?trade|(?:car|vehicle) (?:sales|centre|supermarket)|dealership|(?<![a-z])(?:ltd|limited|plc)(?![a-z])|part[- ]ex(?:change)?|(?<![a-z])px welcome|finance available|our (?:showroom|garage|forecourt)|fca",
+        trade: "(?<=\\n|\\| )(?:dealer|trade)(?= ?(?:$|[|\\n]))|trade seller|seller type ?[|:]? ?trade|(?:car|vehicle) (?:sales|centre|supermarket)|dealership|(?<![a-z])(?:ltd|limited|plc)(?![a-z])|part[- ]ex(?:change)?|(?<![a-z])px welcome|finance available|our (?:showroom|garage|forecourt)|fca",
         tradeName: "garage|autos?|motors?|cars?|car sales|ltd|limited|vehicles?|automotive|dealership")
 
     // MARK: Allemand (Allemagne)
@@ -194,11 +194,11 @@ struct Words {
         clues: [
             (.installments, "in schijven|(?<!\\d)\\d ?keer (?:mogelijk|betal|zonder)|betal\\w* in \\d ?keer|afbetaling|in termijnen|gespreide? betal"),
             (.onlyMessages, "(?:enkel|alleen) (?:via |per )?(?:whats ?app|bericht|sms|messenger|e-?mail)|niet bellen|telegram|(?<![a-z])(?:stuur|via) (?:een )?pb(?![a-z])|prive ?bericht"),
-            (.urgency, "moet weg|snel weg|dringend|eerste koper|wie eerst komt|nu of nooit|snelle verkoop|wees er snel bij|koopje|enkel vandaag"),
+            (.urgency, "moet (?:nu |snel )?weg|snel weg|dringend|eerste koper|wie eerst komt|nu of nooit|snelle verkoop|wees er snel bij|koopje|enkel vandaag"),
             (.noInspection, "(?:zonder|geen) (?:technische )?(?:keuring|apk)|(?:niet|on) ?gekeurd|keuring (?:is )?(?:verlopen|vervallen)|afgekeurd|zelf (?:te )?keuren"),
             (.inspection, "gekeurd|keuring|(?<![a-z])apk(?![a-z])"),
             (.asIs, "voor (?:onderdelen|hobbyist|liefhebber-knutselaar)|motorschade|(?:motor|versnellingsbak|bak|turbo) (?:is )?(?:kapot|defect|stuk)|defecte (?:motor|versnellingsbak)|niet rijdend|rijdt niet|opknapper|klusauto"),
-            (.noWarranty, "(?:zonder|geen) (?:garantie|waarborg)|in de staat (?:waarin|zoals)|zoals (?:hij|ze|gezien) ?(?:is|staat)?|verkocht in (?:zijn )?(?:huidige )?staat"),
+            (.noWarranty, "(?:zonder|geen) (?:garantie|waarborg)|(?<![a-z])zo mee(?:nemen| te nemen)?(?![a-z])|in de staat (?:waarin|zoals)|zoals (?:hij|ze|gezien) ?(?:is|staat)?|verkocht in (?:zijn )?(?:huidige )?staat"),
             (.paperwork, "(?:zonder|geen) (?:papieren|boorddocumenten|documenten|inschrijvingsbewijs|kentekenbewijs|car-?pass)"),
             (.export, "(?:enkel|alleen) (?:voor )?(?:de )?(?:export|handel(?:aars?)?)|voor (?:de )?export|handelaars? of export|export of handel"),
             (.imported, "(?<![a-z])(?<!geen )(?:ge)?import(?:eerd|wagen|auto)?(?![a-z])|ingevoerd|(?:komt|afkomstig|herkomst) (?:uit )?(?:duitsland|frankrijk|italie|nederland|spanje)"),

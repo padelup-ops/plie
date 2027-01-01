@@ -213,7 +213,7 @@ struct FindingCard: View {
             Text(finding.detail).font(.subheadline).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
             if !finding.quotes.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    ForEach(Array(finding.quotes.enumerated()), id: \.offset) { Text("« \($0.element) »").font(.footnote.italic()).foregroundStyle(Theme.soft) }
+                    ForEach(Array(finding.quotes.enumerated()), id: \.offset) { Text(Say.quote($0.element)).font(.footnote.italic()).foregroundStyle(Theme.soft) }
                 }
             }
             if let action = finding.action {
@@ -313,7 +313,7 @@ struct ReliabilityTab: View {
                 Card { Text(tr("Aucune panne de moteur ou de boîte dans la base de Tacot pour cette version. Cela ne veut pas dire qu'elle n'en a pas.")).font(.subheadline).foregroundStyle(Theme.ink) }
             }
             if !report.reliability.isEmpty {
-                Text(tr("Source : contrôles techniques passés au Royaume-Uni en 2024 (DVSA), sur {0} voitures.", Say.number(garage.knowledge.tests)) + (ad.land == .gb ? "" : " " + tr("Peu de pays publient ces chiffres par modèle. Mêmes voitures, mais climat et règles différents : lisez-les comme une tendance.")))
+                Text(tr("Source : {0} contrôles techniques passés en Grande-Bretagne en 2024 (DVSA).", Say.number(garage.knowledge.tests)) + (ad.land == .gb ? "" : " " + tr("Peu de pays publient ces chiffres par modèle. Mêmes voitures, mais climat et règles différents : lisez-les comme une tendance.")))
                     .font(.footnote).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
             }
         }

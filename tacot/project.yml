@@ -4,7 +4,7 @@
 name: Tacot
 options:
   bundleIdPrefix: com.padelup
-  developmentLanguage: fr
+  developmentLanguage: en
   deploymentTarget:
     iOS: "17.0"
   createIntermediateGroups: true
@@ -27,8 +27,8 @@ targets:
         CFBundleDisplayName: Tacot
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleShortVersionString: $(MARKETING_VERSION)
-        CFBundleDevelopmentRegion: fr
-        CFBundleLocalizations: [fr]
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [fr, en, de, nl]
         UILaunchScreen:
           UIColorName: LaunchBackground
         # Tournant sur l'iPhone Duo seulement : un iPhone classique reste droit (AppDelegate).

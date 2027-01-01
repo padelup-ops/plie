@@ -92,7 +92,7 @@ struct Law {
             payee: tr("Depuis le 9 octobre 2025, votre banque compare le nom que vous tapez à celui du compte, à chaque virement en euros."),
             payeeLink: "https://www.inc-conso.fr/content/virements-bancaires-du-nouveau-le-9-octobre",
             payeeName: tr("Lire l'explication de l'Institut national de la consommation"),
-            asIs: tr("Une voiture qui ne roule pas ne peut pas être vendue à un particulier. Et chez un professionnel, « en l'état » ne supprime pas la garantie légale."),
+            asIs: tr("Même « en l'état », une voiture de plus de 4 ans se vend à un particulier avec un contrôle technique de moins de 6 mois. Et chez un professionnel, ces mots ne suppriment pas la garantie légale."),
             damaged: tr("HistoVec dit si la voiture a été déclarée dangereuse après un accident. Un accident réparé sans expert n'y figure pas."),
             registrationName: tr("Carte grise"),
             papers: tr("Sans carte grise en règle, vous risquez de ne pas pouvoir immatriculer la voiture à votre nom."),
@@ -143,5 +143,46 @@ struct Law {
     }
 
     private static var germany: Law { france }
-    private static var belgium: Law { france }
+
+    // MARK: Belgique (docs/pays/be.md)
+
+    /// La page belge dans la langue du lecteur : le français, sinon le néerlandais.
+    private static func page(_ french: String, _ dutch: String) -> String { Lang.current == .nl ? dutch : french }
+
+    private static var belgium: Law {
+        let economy = "https://economie.fgov.be/"
+        return Law(
+            official: tr("Lire la source"),
+            inspectionName: tr("Contrôle technique"),
+            inspection: tr("La règle dépend de la région où vous habitez. À Bruxelles et en Wallonie, la voiture doit passer un contrôle « occasion » avant d'être immatriculée à votre nom. En Flandre, ce n'est plus obligatoire depuis le 1er janvier 2027, sauf pour une voiture importée."),
+            inspectionLink: page("https://www.autosecurite.be/fr/controle-technique/vehicules/voitures/", "https://www.vlaanderen.be/keuring-van-tweedehandsvoertuigen-bij-verkoop-tweedehandskeuring"),
+            inspectionAsk: tr("Demandez le certificat et le rapport « occasion », plus détaillé."),
+            inspectionFrom: 4, inspectionMonths: 2,
+            companyNumber: tr("numéro d'entreprise"),
+            companyMissing: tr("Pas de numéro d'entreprise dans l'annonce"),
+            company: tr("Un professionnel est inscrit à la Banque-Carrefour des Entreprises (BCE), sous un numéro à dix chiffres. Son annonce doit aussi donner son identité, son adresse, le prix total et les données du Car-Pass."),
+            warranty: tr("Ne la confondez pas avec la garantie légale : 2 ans chez un professionnel, que le contrat peut réduire à 1 an pour une occasion, jamais moins. Signalez un défaut au plus tard 2 mois après l'avoir constaté."),
+            warrantyLink: page(economy + "fr/themes/protection-des-consommateurs/garantie-vos-droits-en-tant", economy + "nl/themas/consumentenbescherming/garantie-uw-rechten-als"),
+            noWarranty: tr("Chez un professionnel, « sans garantie » n'a pas d'effet : la garantie légale s'applique quand même."),
+            noWarrantyPrivate: tr("Entre particuliers, le vendeur peut exclure par écrit les défauts cachés, sauf ceux qu'il connaissait. C'est à vous de prouver le défaut."),
+            deposit: tr("Chez un professionnel, l'acompte ne peut pas dépasser 15 % du prix total. Une fois le contrat signé au garage, la loi ne prévoit pas de délai pour changer d'avis."),
+            depositPrivate: tr("Entre particuliers, faites écrire à quoi sert la somme et quand elle vous est rendue."),
+            depositLink: page(economy + "sites/default/files/Files/Entreprises/Guidelines-Vente-de-vehicules-automoteurs.pdf", economy + "sites/default/files/Files/Entreprises/Guidelines-verkoop-van-autovoertuigen.pdf"),
+            installments: tr("Un crédit proposé par un garage doit venir d'un prêteur autorisé par la FSMA, et vous avez 14 jours pour y renoncer. Un paiement étalé par le garage lui-même n'échappe à ces règles que s'il est gratuit et soldé en 50 jours."),
+            installmentsLink: page("https://www.fsma.be/fr/verifiez-votre-fournisseur/search", "https://www.fsma.be/nl/check-je-aanbieder/search"),
+            finance: tr("Une voiture en leasing ou encore à crédit peut ne pas appartenir au vendeur."),
+            payee: tr("Depuis le 9 octobre 2025, votre banque compare le nom que vous tapez à celui du compte. Ce contrôle n'existe pas pour un paiement par code QR ou par numéro de téléphone."),
+            payeeLink: economy + "fr/themes/services-financiers/services-de-paiement/verification-du-nom-du",
+            payeeName: tr("Lire l'explication du SPF Économie"),
+            asIs: tr("Un particulier peut vendre « en l'état », sauf s'il cache un défaut qu'il connaît. Chez un professionnel, la garantie légale s'applique quand même. Un certificat « interdit à la circulation » veut dire que la voiture ne peut pas rouler."),
+            damaged: tr("Le Car-Pass ne raconte pas les accidents. Il dit seulement si un contrôle après accident est encore à faire."),
+            damagedLink: page("https://www.car-pass.be/fr/particuliers/je-veux-acheter-une-occasion/que-figure-t-il-sur-le-car-pass-et-a-quoi-faut-il-faire-attention/controle-apres-accident", "https://www.car-pass.be/nl/particulieren/ik-wil-een-occasie-kopen/wat-staat-er-op-de-car-pass-en-waar-moet-je-op-letten"),
+            registrationName: tr("Certificat d'immatriculation"),
+            papers: tr("Vous devez recevoir les deux parties du certificat d'immatriculation. Ce papier ne prouve pas que la voiture appartient au vendeur : demandez aussi sa facture d'achat."),
+            papersAsk: tr("N'achetez pas avant d'avoir vu les deux parties du certificat."),
+            version: tr("Demandez la ligne D.2 du certificat d'immatriculation ou le nom complet de la version."),
+            historyName: "Car-Pass",
+            imported: tr("Pour une voiture importée d'occasion, le contrôle technique avant immatriculation est obligatoire dans toute la Belgique. Demandez aussi si la douane l'a déjà enregistrée (signal E705). Des relevés étrangers peuvent manquer au Car-Pass."),
+            importedLink: page("https://mobilit.belgium.be/fr/route/immatriculer/importer-un-vehicule/vehicule-importe-de-lue", "https://mobilit.belgium.be/nl/weg/inschrijven/een-voertuig-importeren/voertuig-ingevoerd-uit-de-eu"))
+    }
 }

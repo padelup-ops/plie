@@ -12,8 +12,8 @@ func same<T: Equatable>(_ a: T, _ b: T, _ what: String) {
     if a != b { failures += 1; print("ÉCHEC : \(what) : \(a) au lieu de \(b)") }
 }
 let today = ISO8601DateFormatter().date(from: "2026-12-31T12:00:00Z")!
-func lines(_ name: String) throws -> [String] {
-    let out = try TextReading.lines(in: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1] + "/" + name + ".jpg")))
+func lines(_ name: String, _ land: Land = .fr) throws -> [String] {
+    let out = try TextReading.lines(in: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1] + "/" + name + ".jpg")), land)
     print("--- \(name)\n" + out.joined(separator: "\n"))
     return out
 }
@@ -23,7 +23,7 @@ do {
     let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: CommandLine.arguments[1] + "/video.jpg") as CFURL, nil)!
     let image = CGImageSourceCreateImageAtIndex(source, 0, nil)!
     for way in TextReading.Way.allCases {
-        do { print("réglage \(way) : \(try TextReading.found(in: image, .up, way).count) morceaux") } catch { print("réglage \(way) : refusé, \(error)") }
+        do { print("réglage \(way) : \(try TextReading.found(in: image, .up, way, .fr).count) morceaux") } catch { print("réglage \(way) : refusé, \(error)") }
     }
 }
 
@@ -70,5 +70,42 @@ let chat = PaymentReader.read(try lines("message"))
 same(chat.accounts, [Account(start: "LT12", end: "1000")], "message : compte")
 same(Set(chat.asks.map(\.ask)), [.newAccount, .deposit, .fees], "message : demandes")
 
-print(failures == 0 ? "OK : lecture des 6 images" : "ÉCHEC : \(failures) erreurs de lecture")
+// Les mêmes pièges dans les autres langues
+for (lang, land, kms, price, deposit, seller) in [("en", Land.gb, [51_000, 47_000], 4_300, 500, "EXAMPLE MOTORS LONDON"), ("de", .de, [82_000, 79_000], 5_200, 600, "AUTO BEISPIEL BERLIN"), ("nl", .be, [82_000, 79_000], 5_200, 600, "AUTO VOORBEELD GENT")] {
+    Land.home = land
+    let ad = Reader.read(try lines(lang + "-video", land), today: today)
+    same(ad.land, land, "\(lang) vidéo : pays")
+    same(ad.tongue.rawValue, lang, "\(lang) vidéo : langue")
+    same(ad.carName, "Renault Captur", "\(lang) vidéo : voiture")
+    same(ad.year, 2018, "\(lang) vidéo : année")
+    same(Set(ad.fuels.map(\.value)), [.essence, .diesel], "\(lang) vidéo : les deux carburants")
+    same(Set(ad.kms.map(\.value)), Set(kms), "\(lang) vidéo : les deux kilométrages")
+    same(Set(ad.warranties.map(\.value)), [12, 6], "\(lang) vidéo : les deux garanties")
+    same(ad.price, price, "\(lang) vidéo : prix")
+    same(ad.deposits.first?.value, deposit, "\(lang) vidéo : acompte")
+    same(ad.gearbox, .automatique, "\(lang) vidéo : boîte")
+    same(ad.seller, seller, "\(lang) vidéo : vendeur")
+    check(.installments, ad)
+    let page = Reader.read(try lines(lang + "-fiche", land), today: today)
+    same(page.land, land, "\(lang) fiche : pays")
+    same(page.carName, "Peugeot 208", "\(lang) fiche : voiture")
+    same(page.year, 2018, "\(lang) fiche : année")
+    same(page.km, land == .gb ? 44_300 : 71_300, "\(lang) fiche : compteur")
+    same(page.price, land == .gb ? 7_490 : 9_490, "\(lang) fiche : prix")
+    same(page.fuel, .essence, "\(lang) fiche : carburant")
+    same(page.gearbox, .manuelle, "\(lang) fiche : boîte")
+    same(page.sellerKind, .particulier, "\(lang) fiche : vendeur")
+}
+let mot = DocumentReader.read(try lines("mot", .gb), land: .gb, today: today)
+same(mot.kind, .inspection, "MOT : type")
+same(mot.plate, "AB18 CDE", "MOT : plaque")
+same(mot.latest, Day(2026, 11, 13), "MOT : jour du contrôle")
+same(mot.readings.map(\.km), [44_120, 49_300, 38_200], "MOT : compteurs")
+let pass = DocumentReader.read(try lines("carpass", .be), land: .be, today: today)
+same(pass.kind, .histovec, "Car-Pass : type")
+same(pass.readings.map(\.km), [71_250, 58_400, 31_020], "Car-Pass : compteurs")
+same(pass.until, Day(2027, 2, 10), "Car-Pass : validité")
+same(pass.accidentCheck, false, "Car-Pass : contrôle après accident")
+
+print(failures == 0 ? "OK : lecture des images" : "ÉCHEC : \(failures) erreurs de lecture")
 exit(failures == 0 ? 0 : 1)

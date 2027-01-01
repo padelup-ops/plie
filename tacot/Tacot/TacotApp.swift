@@ -57,7 +57,8 @@ enum Launch {
 
     /// La langue de l'appli et le pays où l'on cherche, posés avant de lire la première annonce.
     static func settle() {
-        Lang.app = Lang.from(Bundle.main.preferredLocalizations.first)
+        // La première langue de l'iPhone que Tacot parle ; sinon, l'anglais.
+        Lang.app = Locale.preferredLanguages.lazy.compactMap { Lang(rawValue: String($0.prefix(2)).lowercased()) }.first ?? .en
         Land.home = UserDefaults.standard.string(forKey: "land").flatMap(Land.init) ?? Land.guess(region: Locale.current.region?.identifier, lang: Lang.app)
     }
 

@@ -42,11 +42,11 @@ def literal(s, i):
 def keys():
     """Toutes les phrases françaises à traduire, dans l'ordre du code, avec l'endroit où elles servent."""
     found = {}
-    for path in sorted(glob.glob(os.path.join(ROOT, "*.swift"))):
+    for path in sorted(glob.glob(os.path.join(ROOT, "*.swift"))) + [os.path.join(ROOT, "..", "tools", "site", "main.swift")]:
         s = open(path, encoding="utf-8").read()
         for m in re.finditer(r'(?<![A-Za-z_])tr\((?=")', s):
             text, _ = literal(s, m.end())
-            found.setdefault(text, os.path.basename(path))
+            found.setdefault(text, os.path.basename(path) if "site" not in path else "site")
     for p in json.load(open(os.path.join(ROOT, "Donnees", "pannes.json"), encoding="utf-8")):
         texts = [p["nom"], p["resume"], p["probleme"], p.get("prise_en_charge")] + p["a_demander"] + p["a_verifier_sur_place"]
         texts += [u.get("note") for u in p["applications"]]

@@ -58,7 +58,7 @@ enum LegalPage: String, CaseIterable, Identifiable {
                 LegalBlock(title: tr("Le dossier et la sauvegarde"), text: tr("Ces fichiers sont créés quand vous le demandez, et vont où vous le décidez. Le dossier PDF ne reprend ni le nom du vendeur, ni la plaque, ni le compte bancaire. La sauvegarde contient tout : gardez-la pour vous.")),
                 LegalBlock(title: tr("La seule chose qui sort"), text: tr("Quand vous appuyez sur « Chercher » pour vérifier un garage français, le nom ou le numéro tapé est envoyé à l'Annuaire des Entreprises de l'État (recherche-entreprises.api.gouv.fr). Comme pour tout site, votre adresse IP lui est visible. Dans les autres pays, Tacot ouvre le registre officiel dans votre navigateur, avec ce que vous avez tapé. Rien d'autre n'est envoyé : ni l'annonce, ni l'image."), link: "https://annuaire-entreprises.data.gouv.fr/vie-privee", linkName: tr("Confidentialité de l'Annuaire des Entreprises")),
                 LegalBlock(title: tr("L'achat"), text: tr("Apple gère le paiement. Nous ne recevons ni votre nom, ni votre carte.")),
-                LegalBlock(title: tr("Effacer"), text: tr("Supprimez une annonce, ou tout, dans Réglages. Supprimer l'appli efface aussi tout ce qu'elle contient.")),
+                LegalBlock(title: tr("Effacer"), text: tr("Supprimez une annonce depuis sa page, ou toutes dans Réglages. Supprimer l'appli efface aussi tout ce qu'elle contient.")),
                 LegalBlock(title: tr("Vos droits"), text: tr("Nous ne détenons aucune donnée sur vous. Pour toute question : {0}. Vous pouvez aussi saisir l'autorité de votre pays : {1}.", Publisher.email, Self.authority(land).name), link: Self.authority(land).link, linkName: tr("Site de l'autorité")),
             ]
         case .terms:
@@ -81,7 +81,7 @@ enum LegalPage: String, CaseIterable, Identifiable {
             ]
         case .sources:
             return [
-                LegalBlock(title: tr("Contrôles techniques"), text: tr("DVSA, Anonymised MOT tests and results, année 2024, Royaume-Uni. Calculs de Tacot. Un contrôle ne vaut que pour le jour où il est fait. La DVSA n'a pas validé ces calculs.\n\nContains public sector information licensed under the Open Government Licence v3.0."), link: "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/", linkName: tr("Open Government Licence v3.0")),
+                LegalBlock(title: tr("Contrôles techniques"), text: tr("DVSA, Anonymised MOT tests and results, année 2024, Grande-Bretagne. Calculs de Tacot. Un contrôle ne vaut que pour le jour où il est fait. La DVSA n'a pas validé ces calculs.\n\nContains public sector information licensed under the Open Government Licence v3.0."), link: "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/", linkName: tr("Open Government Licence v3.0")),
                 LegalBlock(text: tr("Pour chaque modèle, Tacot compare les échecs au premier passage à ceux de toutes les voitures du même âge et du même kilométrage. Il n'affiche rien sous 600 voitures contrôlées."), link: "https://open.data.dvsa.gov.uk/mot-anonymised/index.html", linkName: tr("Données de la DVSA")),
                 LegalBlock(title: tr("Pannes connues"), text: tr("Chaque fiche donne ses sources, à ouvrir dans l'onglet Fiabilité. Une panne connue ne touche pas toutes les voitures du modèle.")),
                 LegalBlock(title: tr("Entreprises"), text: tr("Annuaire des Entreprises et base Sirene (Insee), consultés en direct. Licence Ouverte 2.0."), link: "https://annuaire-entreprises.data.gouv.fr", linkName: tr("Annuaire des Entreprises")),
@@ -95,7 +95,7 @@ enum LegalPage: String, CaseIterable, Identifiable {
     /// À qui s'adresser en cas de problème.
     private static func contacts(_ land: Land) -> [LegalBlock] {
         switch land {
-        case .fr, .de, .be:
+        case .fr, .de:
             return [
                 LegalBlock(title: tr("Vous ne savez pas par où commencer"), text: tr("17Cyber vous oriente, gratuitement, à toute heure."), link: "https://17cyber.gouv.fr", linkName: tr("Ouvrir 17Cyber")),
                 LegalBlock(title: tr("Le vendeur en ligne ne répond plus"), text: tr("THESEE permet de signaler, ou de porter plainte en ligne, pour une fraude liée à un achat sur internet."), link: "https://www.service-public.gouv.fr/particuliers/vosdroits/F34000", linkName: tr("THESEE : comment faire")),
@@ -103,6 +103,16 @@ enum LegalPage: String, CaseIterable, Identifiable {
                 LegalBlock(title: tr("Un problème avec un garage"), text: tr("SignalConso transmet votre signalement à la répression des fraudes. Il ne sert pas contre un vendeur particulier."), link: "https://signal.conso.gouv.fr/fr", linkName: tr("Ouvrir SignalConso")),
                 LegalBlock(title: tr("Une annonce illicite"), text: tr("PHAROS reçoit les signalements de contenus illicites. Un signalement n'est pas une plainte."), link: "https://www.internet-signalement.gouv.fr", linkName: tr("Ouvrir PHAROS")),
                 LegalBlock(title: tr("Danger immédiat"), text: tr("Appelez le 17 ou le 112. Par SMS : 114.")),
+            ]
+        case .be:
+            let nl = Lang.current == .nl
+            return [
+                LegalBlock(title: tr("Bloquer une carte ou un paiement"), text: tr("Appelez Fraudstop (Card Stop) au 078 170 170, jour et nuit. Quelques banques en ligne n'y sont pas : appelez alors la vôtre."), link: nl ? "https://fraudstop.be/" : "https://fraudstop.be/fr/", linkName: tr("Ouvrir Fraudstop")),
+                LegalBlock(title: tr("Porter plainte"), text: tr("Allez au bureau de police avec l'annonce, les messages, le numéro de compte et la preuve du paiement.")),
+                LegalBlock(title: tr("Signaler la fraude ou un problème avec un garage"), text: tr("ConsumerConnect, le service du SPF Économie, reçoit les signalements. Un signalement n'est pas une plainte."), link: nl ? "https://consumerconnect.be/nl" : "https://consumerconnect.be/fr", linkName: tr("Ouvrir ConsumerConnect")),
+                LegalBlock(title: tr("Un message suspect"), text: tr("Transférez-le à {0}, puis effacez-le.", nl ? "verdacht@safeonweb.be" : "suspect@safeonweb.be")),
+                LegalBlock(title: tr("Un litige avec un garage"), text: tr("Le Service de Médiation pour le Consommateur peut vous aider si le garage ne répond pas : 02 702 52 20."), link: nl ? "https://consumentenombudsdienst.be/" : "https://mediationconsommateur.be/", linkName: tr("Ouvrir le Service de Médiation")),
+                LegalBlock(title: tr("Danger immédiat"), text: tr("Appelez le 101 pour la police, le 112 pour une ambulance ou les pompiers.")),
             ]
         case .gb:
             return [
@@ -118,7 +128,8 @@ enum LegalPage: String, CaseIterable, Identifiable {
     /// L'autorité de protection des données.
     private static func authority(_ land: Land) -> (name: String, link: String) {
         switch land {
-        case .fr, .de, .be: return ("CNIL", "https://www.cnil.fr")
+        case .be: return Lang.current == .nl ? ("Gegevensbeschermingsautoriteit (GBA)", "https://www.gegevensbeschermingsautoriteit.be/burger") : ("Autorité de protection des données (APD)", "https://www.autoriteprotectiondonnees.be/citoyen")
+        case .fr, .de: return ("CNIL", "https://www.cnil.fr")
         case .gb: return ("Information Commission (ICO)", "https://ico.org.uk")
         }
     }
@@ -126,7 +137,8 @@ enum LegalPage: String, CaseIterable, Identifiable {
     /// Où les règles ont été lues.
     private static func rules(_ land: Land) -> String {
         switch land {
-        case .fr, .de, .be: return tr("service-public.gouv.fr et Code de la consommation")
+        case .be: return tr("SPF Économie, SPF Mobilité, Car-Pass, GOCA Vlaanderen, Autosécurité et Bruxelles")
+        case .fr, .de: return tr("service-public.gouv.fr et Code de la consommation")
         case .gb: return tr("GOV.UK, Citizens Advice, FCA, PSR et Trading Standards")
         }
     }

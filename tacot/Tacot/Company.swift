@@ -94,7 +94,8 @@ struct Register {
         switch land {
         case .fr: return nil
         case .gb: return britain
-        case .de, .be: return nil
+        case .be: return belgium
+        case .de: return nil
         }
     }
 
@@ -113,6 +114,27 @@ struct Register {
             wrong: { text in
                 let bare = text.filter { !$0.isWhitespace }
                 return bare.allSatisfy(\.isASCIIDigit) && bare.count > 8 ? tr("Ce numéro est trop long : un numéro Companies House a 8 caractères.") : nil
+            })
+    }
+
+    private static var belgium: Register {
+        let lang = Lang.current == .nl || Lang.current == .de ? Lang.current.rawValue : "fr"
+        return Register(
+            how: tr("Cherchez le nom ou le numéro du garage à la Banque-Carrefour des Entreprises (BCE), le registre officiel. C'est gratuit."),
+            field: tr("Nom ou numéro"), button: tr("Ouvrir la BCE"),
+            look: tr("Le statut doit être « Actif ». Comparez le nom et l'adresse à ceux de l'annonce, puis appelez sur un numéro trouvé ailleurs."),
+            url: { text in
+                let digits = text.filter(\.isASCIIDigit), site = "https://kbopub.economie.fgov.be/kbopub/"
+                if belgian(text) { return URL(string: site + "toonondernemingps.html?ondernemingsnummer=\(digits.count == 9 ? "0" + digits : digits)&lang=\(lang)") }
+                // Sans tous ces réglages, le site ouvre un formulaire vide.
+                var c = URLComponents(string: site + "zoeknaamfonetischform.html")
+                c?.queryItems = [("searchWord", text), ("_oudeBenaming", "on"), ("pstcdeNPRP", ""), ("postgemeente1", ""), ("ondNP", "true"), ("_ondNP", "on"), ("ondRP", "true"), ("_ondRP", "on"), ("rechtsvormFonetic", "ALL"),
+                                 ("vest", "true"), ("_vest", "on"), ("filterEnkelActieve", "true"), ("_filterEnkelActieve", "on"), ("actionNPRP", "Rechercher"), ("lang", lang)].map { URLQueryItem(name: $0.0, value: $0.1) }
+                return c?.url
+            },
+            wrong: { text in
+                let letters = text.uppercased().filter(\.isLetter), digits = text.filter(\.isASCIIDigit)
+                return (letters.isEmpty || letters == "BE") && digits.count >= 7 && !belgian(text) ? tr("Ce numéro est faux : un numéro d'entreprise a dix chiffres, et les deux derniers sont une clé de contrôle. Vérifiez la saisie, puis demandez au vendeur.") : nil
             })
     }
 

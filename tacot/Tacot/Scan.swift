@@ -31,7 +31,7 @@ enum Scan {
         if let q = ad.quote(.noInspection) { out.append(Mark(id: "ct", icon: "checklist", label: Law.of(ad.land).inspectionName, value: tr("à faire"), doubt: true, quotes: [q])) }
         else if let q = ad.quote(.inspection) { out.append(Mark(id: "ct", icon: "checklist", label: Law.of(ad.land).inspectionName, value: tr("annoncé"), doubt: false, quotes: [q])) }
         add("boite", "gearshape.fill", tr("Boîte"), ad.gearboxes) { $0.name }
-        add("garantie", "shield.lefthalf.filled", tr("Garantie"), ad.warranties) { tr("{0} mois", $0) }
+        add("garantie", "shield.lefthalf.filled", tr("Garantie"), ad.warranties) { Say.months($0) }
         // Ce qui cloche ne doit jamais manquer.
         while out.count > 6 { out.remove(at: out.lastIndex { !$0.doubt } ?? out.count - 1) }
         return out

@@ -10,6 +10,8 @@
 #fiche .g{display:grid;grid-template-columns:1fr 1fr;gap:14px;border-top:1px solid #ddd;padding:14px 0}#fiche small{display:block;color:#666;font-size:12px}
 #prix{background:#f4f4f4;padding:60px 14px}#prix div{background:#fff;border-radius:10px;padding:14px 14px 14px 130px;margin-bottom:12px;height:116px;line-height:1.5}#prix b{font-size:18px}
 #ct{background:#fbfaf6;padding:46px 22px;font:13px/1.75 Georgia,serif;color:#222}#ct h2{font-size:17px;margin-bottom:10px}
+#mot{background:#fff;padding:60px 20px;font:13px/1.6 Arial,sans-serif;color:#111}#mot .k{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}#mot small{display:block;color:#555}
+#carpass{background:#fff;padding:50px 20px;font:13px/1.7 Arial,sans-serif;color:#111}#carpass h2{letter-spacing:2px}#carpass p{display:flex;justify-content:space-between}#carpass table{width:100%;margin-top:14px;border-collapse:collapse}#carpass td,#carpass th{border-bottom:1px solid #bbb;padding:7px 4px;text-align:left}
 #rib{background:#fff;padding:60px 20px;font:13px/1.6 Arial,sans-serif;color:#111}#rib h2{font-size:16px;margin-bottom:14px}#rib table{border-collapse:collapse;margin:12px 0}#rib td{border:1px solid #888;padding:5px 9px}
 #message{background:#fff;padding:90px 14px;font-size:16px;line-height:1.35}#message p{background:#e9e9eb;border-radius:18px;padding:10px 14px;margin:0 60px 10px 0}#message p.me{background:#1b76f5;color:#fff;margin:0 0 10px 60px}
 </style>
@@ -20,6 +22,28 @@
 <p>Je vends ma voiture, première main. Contrôle technique OK, factures à l'appui. Vitres électriques, climatisation automatique.</p></div>
 <div class="v" id="prix"><div>Renault Captur TCe 120 EDC<br><b>11 900 €</b><br>2018 · 84 000 km · 199 €/mois</div><div>Renault Captur Intens<br><b>12 490 €</b><br>2018 · 71 200 km</div><div>Renault Captur TCe 120<br><b>11 500 €</b><br>2017 · 92 400 km</div><div>Renault Captur Initiale<br><b>12 990 €</b><br>2018 · 65 000 km</div></div>
 <div class="v" id="ct"><h2>PROCÈS-VERBAL DE CONTRÔLE TECHNIQUE</h2>Nature du contrôle : visite technique périodique<br>Date du contrôle : 14/02/2026<br>Immatriculation : AB-123-CD<br>N° de série : VF15RABCD12345678<br>Kilométrage relevé : 131 450 km<br>Défaillances mineures : 1<br>7.1.1 Ceinture de sécurité : usure<br>Défaillances majeures : néant<br>Défaillances critiques : néant<br>Résultat : favorable</div>
+<div class="v" id="mot"><h2>MOT test certificate</h2><div class="k"><p><small>Vehicle identification number</small>VF3CCHNZTJW123456</p><p><small>Registration number</small>AB18 CDE</p><p><small>Make and model</small>PEUGEOT 208</p><p><small>Mileage</small>44,120 miles</p><p><small>Date of the test</small>13.11.2026</p><p><small>Expiry date</small>14.11.2027</p></div><b>Mileage history</b><br>49,300 miles 10.11.2025<br>38,200 miles 12.11.2024<br><br><b>Pass</b><br>Monitor and repair if necessary (advisories):<br>Nearside front tyre worn close to legal limit</div>
+<div class="v" id="carpass"><h2>CAR-PASS</h2><p><span>Numéro du document:</span><b>1122-1113-4776</b></p><p><span>Valable jusqu'au:</span><b>10/02/2027</b></p><p><span>Numéro de châssis:</span><b>VF3CCHNZTJW123456</b></p><p><span>Marque/Modèle:</span><b>PEUGEOT 208</b></p><p><span>Carburant:</span><b>Essence</b></p><p><span>Première mise en circulation:</span><b>14/05/2018</b></p><p><span>Contrôle après accident nécessaire:</span><b>Non</b></p><table><tr><th>Km</th><th>Date</th></tr><tr><td><b>71 250</b></td><td>10/12/2026</td></tr><tr><td>58 400</td><td>03/09/2025</td></tr><tr><td>31 020</td><td>11/06/2022</td></tr></table></div>
 <div class="v" id="rib"><h2>RELEVÉ D'IDENTITÉ BANCAIRE</h2>Titulaire du compte : M. PAUL MODELE<br>Domiciliation : BANQUE D'EXEMPLE<table><tr><td>Banque</td><td>Guichet</td><td>N° de compte</td><td>Clé</td></tr><tr><td>30006</td><td>00001</td><td>12345678901</td><td>89</td></tr></table>IBAN : FR76 3000 6000 0112 3456 7890 189<br>BIC : EXEMFRPPXXX</div>
 <div class="v" id="message"><p>Bonjour, oui la voiture est toujours disponible</p><p class="me">Je peux passer la voir samedi ?</p><p>Oui mais il me faut un acompte pour la garder. Mon compte est bloqué, prenez cet autre RIB</p><p>LT12 1000 0111 0100 1000</p><p>Il faut aussi régler les frais de livraison</p></div>
-<script>document.getElementById(location.hash.slice(1)).style.display='block'</script>
+<script>
+// Les mêmes pièges dans les autres langues : une publicité de garage en vidéo, une page d'annonce en colonnes, un certificat. Tout est inventé.
+const T={
+ en:{video:['RENAULT CAPTUR ✅','YEAR 2018 🔥','AUTOMATIC ✅','DIESEL ENGINE ✅','47,000 MILES ✅','6 MONTHS WARRANTY 🔥'],
+  low:['<b>EXAMPLE MOTORS LONDON · 2 d</b>','🔥 BARGAIN! RENAULT CAPTUR AUTOMATIC','📅 Year: 2018','⛽ Fuel type: Petrol','🛣️ Mileage: 51,000 miles','🛡️ 12 months warranty','💰 Price: £4,300','🔒 Deposit £500 to reserve','💳 Pay in 3 instalments'],
+  title:'Peugeot 208 1.2 PureTech 82',price:'£7,490',grid:[['Mileage','44,300 miles'],['Registration','2018 (18 reg)'],['Gearbox','Manual'],['Fuel type','Petrol'],['Seller type','Private'],['Doors','5dr']],text:"I'm selling my car, one owner from new. MOT until November 2027. Electric windows, climate control."},
+ de:{video:['RENAULT CAPTUR ✅','BAUJAHR 2018 🔥','AUTOMATIK ✅','DIESELMOTOR ✅','79.000KM ✅','6 MONATE GARANTIE 🔥'],
+  low:['<b>AUTO BEISPIEL BERLIN · vor 2 Tagen</b>','🔥 SCHNÄPPCHEN! RENAULT CAPTUR AUTOMATIK','📅 Baujahr: 2018','⛽ Kraftstoff: Benzin','🛣️ Kilometerstand: 82.000 km','🛡️ Garantie: 12 Monate','💰 Preis: 5.200 €','🔒 Anzahlung: 600 € zur Reservierung','💳 Ratenzahlung möglich'],
+  title:'Peugeot 208 1.2 PureTech 82',price:'9.490 €',grid:[['Kilometerstand','71.300 km'],['Erstzulassung','03/2018'],['Getriebe','Schaltgetriebe'],['Kraftstoffart','Benzin'],['Leistung','60 kW (82 PS)'],['Fahrzeughalter','1']],text:'Ich verkaufe mein Auto, 1. Hand, scheckheftgepflegt. HU bis 11/2027. Klimaautomatik, Sitzheizung. Privatanbieter.'},
+ nl:{video:['RENAULT CAPTUR ✅','BOUWJAAR 2018 🔥','AUTOMAAT ✅','DIESELMOTOR ✅','79.000KM ✅','6 MAANDEN GARANTIE 🔥'],
+  low:['<b>AUTO VOORBEELD GENT · 2 d</b>','🔥 KOOPJE! RENAULT CAPTUR AUTOMAAT','📅 Bouwjaar: 2018','⛽ Brandstof: Benzine','🛣️ Kilometerstand: 82.000 km','🛡️ Garantie: 12 maanden','💰 Prijs: 5.200 €','🔒 Voorschot: 600 € om te reserveren','💳 Betaling in 3 keer mogelijk'],
+  title:'Peugeot 208 1.2 PureTech 82 pk',price:'9.490 €',grid:[['Kilometerstand','71.300 km'],['Bouwjaar','2018'],['Transmissie','Manueel'],['Brandstof','Benzine'],['Carrosserie','Hatchback'],['Aantal deuren','5']],text:'Ik verkoop mijn auto, eerste eigenaar. Gekeurd voor verkoop, Car-Pass aanwezig. Automatische airco. Particuliere verkoper.'},
+}
+const show=location.hash.slice(1),[lang,kind]=show.split('-');
+if(T[lang]){
+ const t=T[lang],d=document.createElement('div');d.className='v';d.style.display='block';
+ if(kind==='video'){d.id='video';d.innerHTML=`<div class="t">${t.video.join('<br>')}</div><div class="c">❤<br>412<br>💬<br>38<br>↗<br>127</div><div class="b">${t.low.join('<br>')}</div>`}
+ else{d.id='fiche';d.innerHTML=`<h1>${t.title}</h1><div class="p">${t.price}</div><div class="g">${t.grid.map(([a,b])=>`<div><small>${a}</small>${b}</div>`).join('')}</div><p>${t.text}</p>`}
+ document.querySelectorAll('.v').forEach(e=>e.remove());document.body.append(d)
+}else document.getElementById(show).style.display='block'
+</script>

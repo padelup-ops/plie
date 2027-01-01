@@ -107,7 +107,8 @@ enum Reader {
 
         var loneYears: [Mention<Int>] = [], oldKms: [Mention<Int>] = [], plateYear: Mention<Int>?
         let amount = amount(land), unit = distanceUnit(land)
-        for (line, f) in zip(shown, folded) {
+        func cells(_ f: String) -> [String] { f.components(separatedBy: "|").map { $0.trimmingCharacters(in: .whitespaces) } }
+        for (i, (line, f)) in zip(shown, folded).enumerated() {
             let isDeposit = any(\.deposit, f), aside = any(\.notPrice, f)
             // Les montants
             for n in sums(f, land) {
@@ -139,6 +140,14 @@ enum Reader {
                 }
                 // « EZ 03/18 »
                 if ad.years.isEmpty, let m = matches(w.yearLabel + " ?:? ?(?:0?[1-9]|1[0-2])[/.](\\d\\d)(?![\\d/.])", f).first, let n = number(m[1]), 2000 + n <= thisYear + 1 { add(&ad.years, 2000 + n, line) }
+            }
+            // En colonnes : « Kilometerstand | Erstzulassung », et dessous « 71.300 km | 03/2018 ».
+            let titles = i > 0 ? cells(folded[i - 1]) : []
+            for (k, cell) in cells(f).enumerated() {
+                guard let m = matches("^(?:(?:0?[1-9]|1[0-2])[/.])?((?:19|20)\\d\\d)$", cell).first, let n = number(m[1]), (1970...thisYear + 1).contains(n) else { continue }
+                if titles.indices.contains(k), words.contains(where: { has("^" + $0.yearLabel + " ?:?$", titles[k]) }) { add(&ad.years, n, line) }
+                // « 06/2019 » seul : la première immatriculation, sauf sous « MOT » ou « HU ».
+                else if cell.contains(where: { "/.".contains($0) }), n <= thisYear, !(titles.indices.contains(k) && words.contains { w in w.clues.contains { $0.0 == .inspection && has($0.1, titles[k]) } }) { loneYears.append(Mention(value: n, quote: line)) }
             }
             let inspected = words.contains { w in w.clues.contains { $0.0 == .inspection && has($0.1, f) } }
             for m in matches("(?<![\\d/.,£€-])((?:19|20)\\d\\d)(?![\\d€,]| ?(?:€|km|miles|euro))", f) {
@@ -175,7 +184,9 @@ enum Reader {
         if ad.years.isEmpty, Set(loneYears.map(\.value)).count == 1 { ad.years = [loneYears[0]] }
         if ad.years.isEmpty, let plateYear { ad.years = [plateYear] }
         // « Hybride essence » n'est pas une contradiction.
-        if ad.fuels.contains(where: { $0.value == .hybride }) { ad.fuels.removeAll { $0.value != .hybride && $0.value != .electrique } }
+        // « Hybride (essence/électrique) » est une seule motorisation, et une voiture au GPL roule aussi à l'essence.
+        if let hybrid = ad.fuels.first(where: { $0.value == .hybride }) { ad.fuels.removeAll { $0.value != .hybride && ($0.value != .electrique || $0.quote == hybrid.quote) } }
+        if ad.fuels.contains(where: { $0.value == .gpl }) { ad.fuels.removeAll { $0.value == .essence } }
 
         ad.trim = trim(whole)
         ad.seller = seller(shown, folded, words)
@@ -299,7 +310,7 @@ enum Reader {
 
     /// La motorisation telle qu'écrite (« 1.2 puretech 130 »), utile pour savoir de quel moteur on parle.
     static func trim(_ whole: String) -> String? {
-        let p = "(?<![\\d.,])(\\d[.,]\\d) ?l? ?((?:puretech|bluehdi|hdi|dci|blue dci|tce|tdi|tsi|tfsi|dig-t|thp|vti|e-?hdi|multijet|multiair|jtdm?|cdti|crdi|ecoboost|tdci|sce|mpi|16v|d-4d|vvt-i|hybrid)[a-z-]*)?(?: ?(\\d{2,3}) ?(?:ch|cv|b?hp|ps|pk)?(?![\\d.,]| ?(?:000|€|£|km|miles)))?"
+        let p = "(?<![\\d.,])(\\d[.,]\\d)(?: ?[lt](?![a-z]))? ?((?:puretech|bluehdi|hdi|dci|blue dci|tce|tdi|tsi|tfsi|dig-t|thp|vti|e-?hdi|multijet|multiair|jtdm?|cdti|crdi|ecoboost|tdci|sce|mpi|16v|d-4d|vvt-i|hybrid)[a-z-]*)?(?: ?(\\d{2,3}) ?(?:ch|cv|b?hp|ps|pk)?(?![\\d.,]| ?(?:000|€|£|km|miles)))?"
         for m in matches(p, whole) where !m[2].isEmpty {
             return m[0].trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".")
         }

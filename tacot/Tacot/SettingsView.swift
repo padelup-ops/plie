@@ -24,7 +24,8 @@ struct SettingsView: View {
                 } footer: { if let m = pass.message { Text(m) } }
                 Section {
                     Picker(tr("Pays où vous cherchez"), selection: .init(get: { garage.home }, set: { garage.search(in: $0) })) { ForEach(Land.allCases) { Text($0.name).tag($0) } }
-                } footer: { Text(tr("Une annonce d'un autre pays garde ses propres règles. La langue de Tacot se change dans les Réglages de l'iPhone.")) }
+                    Button { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } } label: { LabeledContent(tr("Langue")) { Text(Lang.app.name.capitalizedFirst) } }
+                } footer: { Text(tr("Une annonce d'un autre pays garde ses propres règles. La langue se choisit dans les Réglages de l'iPhone.")) }
                 Section(tr("Si vous avez un doute ou déjà payé")) { NavigationLink(tr("Que faire, qui prévenir")) { LegalView(page: .help) } }
                 Section { Button(tr("Revoir la présentation")) {
                     dismiss()

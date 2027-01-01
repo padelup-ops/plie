@@ -49,8 +49,15 @@ struct DocumentFacts: Codable, Equatable {
     var major = false
     var critical = false
     var works: [String] = []
+    /// Le jour du contrôle, quand le document le nomme.
+    var tested: Day?
+    /// Valable jusqu'à ce jour, quand le document le dit.
+    var until: Day?
+    /// Le Car-Pass belge dit si un contrôle après accident reste à faire, et si la voiture a été importée d'occasion.
+    var accidentCheck: Bool?
+    var imported: Bool?
 
-    var latest: Day? { days.max() }
+    var latest: Day? { tested ?? days.max() }
     var topKm: Int? { readings.map(\.km).max() }
 }
 
@@ -63,30 +70,51 @@ enum DocumentReader {
 
         for (kind, pattern) in kinds where Reader.has(pattern, whole) { out.kind = kind; break }
 
+        var current: Day?
+        /// Un historique garde les échecs passés : seul le dernier contrôle dit l'état de la voiture, et un nouveau passage réussi l'efface.
+        var passed: Set<Day> = []
         // « Mileage » et « Kilometerstand » sont parfois seuls sur leur ligne : le nombre est sur la suivante.
         for (i, f) in folded.enumerated() {
             let here = days(f).filter { $0 <= limit }
-            for day in here where !out.days.contains(day) { out.days.append(day) }
+            // Les certificats écrivent souvent l'intitulé, puis la valeur sur la ligne suivante.
+            let above = i > 0 && days(folded[i - 1]).isEmpty ? folded[i - 1] : "", below = i + 1 < folded.count ? folded[i + 1] : ""
+            if let day = here.first, Reader.has(testDate, f) || Reader.has(testDate, above) {
+                current = day
+                out.tested = max(out.tested ?? day, day)
+                if !out.days.contains(day) { out.days.append(day) }
+            } else if !Reader.has(dueDate, f), !Reader.has(dueDate, above) {
+                for day in here where !out.days.contains(day) { out.days.append(day) }
+            }
+            if Reader.has(validity, f) || Reader.has(validity, above), let day = days(f).last { out.until = max(out.until ?? day, day) }
             let before = out.readings.count
             for m in Reader.matches("(?<![\\d,.])" + Reader.amount(land) + " ?" + Reader.distanceUnit(land), f) {
-                if let n = Reader.number(m[1]), (500...999_999).contains(n) { note(&out, Reading(day: here.first, km: n)) }
+                if let n = Reader.number(m[1]), (500...999_999).contains(n) { note(&out, Reading(day: here.first ?? current, km: n)) }
             }
+            // Le tableau « Km / Date » du Car-Pass : un nombre et une date, sans unité.
+            if land == .be, out.kind == .histovec, let day = here.first, let n = Reader.matches("^" + Reader.amount(land) + "(?: km)? ?\\|? ?\\d{1,2}[/.-]", f).first.flatMap({ Reader.number($0[1]) }), (500...999_999).contains(n) {
+                note(&out, Reading(day: day, km: n))
+            }
+            if land == .be, let m = Reader.matches("(?:controle apres accident|keuring na ongeval)[^\\n:]*:? ?\\|? ?(oui|ja|non|nee|neen)(?![a-z])", f + " " + below).first { out.accidentCheck = ["oui", "ja"].contains(m[1]) }
+            if land == .be, Reader.has("importe d'occasion|(?:als )?tweedehands(?:voertuig)? ingevoerd|tweedehands geimporteerd", f) { out.imported = true }
             // Une voiture britannique importée compte parfois en kilomètres.
             if land.miles {
                 for m in Reader.matches("(?<![\\d,.])" + Reader.amount(land) + " ?" + Reader.distanceUnit(.fr), f) {
-                    if let n = Reader.number(m[1]), (500...999_999).contains(n) { note(&out, Reading(day: here.first, km: Int((Double(n) / 1.609).rounded()))) }
+                    if let n = Reader.number(m[1]), (500...999_999).contains(n) { note(&out, Reading(day: here.first ?? current, km: Int((Double(n) / 1.609).rounded()))) }
                 }
             }
             if out.readings.count == before, Reader.has(counter, f) {
-                let found = Reader.matches("(?:" + counter + ")[^\\d\\n]{0,24}" + Reader.amount(land) + "(?![\\d/.-])", f).first ?? (i + 1 < folded.count ? Reader.matches("^" + Reader.amount(land) + "$", folded[i + 1]).first : nil)
-                if let n = found.flatMap({ Reader.number($0[1]) }), (500...999_999).contains(n) { note(&out, Reading(day: here.first, km: n)) }
+                let found = Reader.matches("(?:" + counter + ")[^\\d\\n]{0,24}" + Reader.amount(land) + "(?![\\d/.-])", f).first ?? Reader.matches("^" + Reader.amount(land) + "$", below).first
+                if let n = found.flatMap({ Reader.number($0[1]) }), (500...999_999).contains(n) { note(&out, Reading(day: here.first ?? current, km: n)) }
             }
-            if out.plate == nil { out.plate = Reader.plate(f, land) }
+            if out.plate == nil { out.plate = Reader.plate(f, land) ?? (Reader.has(plateLabel, f) ? Reader.plate("plate kennzeichen immat " + below, land) : nil) }
             if out.vin == nil, let m = Reader.matches("(?<![a-z0-9])([a-hj-npr-z0-9]{17})(?![a-z0-9])", f).first, m[1].contains(where: \.isLetter), m[1].contains(where: \.isASCIIDigit) {
                 out.vin = m[1].uppercased()
             }
-            if Reader.has(critical, f), !Reader.has(none(critical), f) { out.critical = true }
-            if Reader.has(major, f), !Reader.has(none(major), f) { out.major = true }
+            if out.kind == .histovec, let day = current, Reader.has("^pass(?:ed| with defects)?$", f) { passed.insert(day) }
+            let old = out.kind == .histovec && current.map { $0 != out.tested || passed.contains($0) } ?? false
+            let nothing = old || Reader.has("^(?:neant|aucune?|none|nil|keine?|ohne|geen|/|-)\\b", below)
+            if Reader.has(critical, f), !nothing, !Reader.has(none(critical), f) { out.critical = true }
+            if Reader.has(major, f), !nothing, !Reader.has(none(major), f) { out.major = true }
             for (name, pattern) in works where !out.works.contains(name) && Reader.has(pattern, f) { out.works.append(name) }
         }
         // Un document à une seule date donne cette date à son kilométrage.
@@ -108,9 +136,14 @@ enum DocumentReader {
         // Une facture de garage cite souvent le contrôle : ces mots seuls passent après les autres.
         (.inspection, "hauptuntersuchung|(?<![a-z])(?:hu|tuv)(?![a-z])|mot (?:expiry|expires|valid|pass)"),
     ]
+    private static let testDate = "date (?:du controle|de la visite|of (?:the )?test|tested)|test date|datum der (?:haupt)?untersuchung|prufdatum|untersucht am|datum van de (?:keuring|controle)|keuringsdatum"
+    /// Une échéance n'est pas le jour du contrôle.
+    private static let dueDate = "expir|valable|validite|limite|prochaine?|gultig|geldig|verval|(?<![a-z])(?:next|due|until)(?![a-z])|nachste|volgende"
+    private static let validity = "expiry date|valid until|mot expires|valable jusqu|limite de validite|gultig bis|geldig tot|nachste hauptuntersuchung|nachste hu"
+    private static let plateLabel = "immatriculation|registration number|kennzeichen|nummerplaat|kenteken|plaque"
     private static let counter = "kilometrage|compteur|mileage|odometer|kilometerstand|km-?stand|laufleistung|tellerstand"
     /// Les défauts les plus graves : « critique », « dangerous », « gefährlicher Mangel », « code 2 ».
-    private static let critical = "defaillances? critiques?|dangerous defects?|(?:repair immediately|do not drive)|gefahrliche[rn]? mangel|verkehrsgefahrdende?[rn]? mangel|verkehrsunsicher|gevaarlijke gebreken"
+    private static let critical = "defaillances? critiques?|dangerous defects?|do not drive until|gefahrliche[rn]? mangel|verkehrsgefahrdende?[rn]? mangel|verkehrsunsicher|gevaarlijke gebreken"
     private static let major = "defaillances? majeures?|major defects?|repair immediately \\(major|erhebliche[rn]? mangel|(?:grote|ernstige) gebreken"
     private static func none(_ what: String) -> String {
         "(?:aucune?|sans|0|neant|no|none|nil|keine?|ohne|geen|zonder)[^\\n]{0,12}(?:" + what + ")|(?:" + what + ")(?: \\([a-z ]+\\))? ?:? ?(?:0|neant|aucune?|none|nil|no|keine?|geen)(?![a-z])"

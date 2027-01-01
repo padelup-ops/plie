@@ -1,0 +1,2 @@
+/* Le nom de l’appli. Sa présence dit à iOS que Tacot parle cette langue. */
+"CFBundleDisplayName" = "Tacot";

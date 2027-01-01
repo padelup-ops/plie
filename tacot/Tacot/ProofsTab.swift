@@ -17,7 +17,7 @@ struct ProofsTab: View {
             Card {
                 Text(tr("Le message à envoyer")).font(.headline).foregroundStyle(Theme.ink)
                 if foreign {
-                    Text(tr("Écrit en {0}, la langue de l'annonce.", ad.tongue.name.mid)).font(.footnote).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
+                    Text(tr("Écrit en {0}, la langue de l'annonce.", ad.tongue.name)).font(.footnote).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
                     Toggle(tr("Me le traduire"), isOn: $mine).font(.subheadline.weight(.semibold)).tint(Theme.blue)
                 }
                 Text(foreign && mine ? Proofs.message(ad, report.faults, in: Lang.app) : message).font(.subheadline).foregroundStyle(Theme.ink).lineLimit(whole ? nil : 7).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)

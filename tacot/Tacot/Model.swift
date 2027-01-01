@@ -120,6 +120,7 @@ struct Listing: Codable, Identifiable, Equatable {
 // MARK: - Écriture des nombres
 
 enum Say {
+    static func months(_ n: Int) -> String { n == 1 ? tr("1 mois") : tr("{0} mois", n) }
     /// 158000 → « 158 000 » en français (espace insécable fine), « 158,000 » en anglais, « 158.000 » en allemand et en néerlandais.
     static func number(_ n: Int) -> String {
         let gap = [Lang.fr: "\u{202F}", .en: ","][Lang.current] ?? "."
