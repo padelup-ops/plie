@@ -26,16 +26,16 @@ struct IntroView: View {
 
     private struct Stop { let title, text, scene: String }
     private var stops: [Stop] {
-        let price = pass.price.map { " de \($0)" } ?? ""
+        let law = Law.of(Land.home)
         return [
-            Stop(title: "Une annonce vous tente ?", text: "Faites une capture d'écran, où qu'elle soit : Leboncoin, Facebook, TikTok… Tacot l'emporte et s'occupe du reste.",
-                 scene: "Une capture d'écran d'annonce tombe dans la malle d'une vieille voiture jaune."),
-            Stop(title: "Tacot relève ce qui cloche", text: "Essence ou diesel ? 82 000 ou 79 000 km ? Un acompte avant la visite ? Chaque alerte cite l'annonce et dit d'où vient la règle.",
-                 scene: "Un trait de lumière lit l'annonce, les phrases contradictoires s'allument et un panneau stop tombe."),
-            Stop(title: "Demandez les preuves", text: "Le message au vendeur est déjà écrit. Contrôle technique, factures, SIRET : Tacot relit les documents que vous recevez.",
-                 scene: "Au péage, trois documents sont tamponnés et la barrière se lève."),
-            Stop(title: "La bonne. Ou aucune.", text: "Vérifier une annonce est gratuit, sans limite. Tout comparer : un seul achat\(price), sans abonnement. Vos images restent sur votre iPhone.",
-                 scene: "La nuit, trois flèches indiquent trois voitures. Une seule s'allume."),
+            Stop(title: tr("Une annonce vous tente ?"), text: tr("Faites une capture d'écran, où qu'elle soit : {0}, Facebook, TikTok… Tacot l'emporte et s'occupe du reste.", Land.home.site),
+                 scene: tr("Une capture d'écran d'annonce tombe dans la malle d'une vieille voiture jaune.")),
+            Stop(title: tr("Tacot relève ce qui cloche"), text: tr("Essence ou diesel ? {0} ou {1} ? Un acompte avant la visite ? Chaque alerte cite l'annonce et dit d'où vient la règle.", Say.number(82_000), Say.distance(79_000, Land.home)),
+                 scene: tr("Un trait de lumière lit l'annonce, les phrases contradictoires s'allument et un panneau stop tombe.")),
+            Stop(title: tr("Demandez les preuves"), text: tr("Le message au vendeur est déjà écrit. {0}, factures, {1} : Tacot relit les documents que vous recevez.", law.inspectionName, law.registrationName.mid),
+                 scene: tr("Au péage, trois documents sont tamponnés et la barrière se lève.")),
+            Stop(title: tr("La bonne. Ou aucune."), text: tr("Vérifier une annonce est gratuit, sans limite.") + " " + (pass.price.map { tr("Tout comparer : un seul achat de {0}, sans abonnement.", $0) } ?? tr("Tout comparer : un seul achat, sans abonnement.")) + " " + tr("Vos images restent sur votre iPhone."),
+                 scene: tr("La nuit, trois flèches indiquent trois voitures. Une seule s'allume.")),
         ]
     }
 
@@ -121,13 +121,13 @@ struct IntroView: View {
                     Capsule().fill(i == page ? Theme.blue : Theme.line).frame(width: i == page ? 30 : 14, height: 6)
                 }
                 Spacer()
-                Button("Passer") { finish() }.font(.subheadline.weight(.semibold)).foregroundStyle(Theme.soft)
+                Button(tr("Passer")) { finish() }.font(.subheadline.weight(.semibold)).foregroundStyle(Theme.soft)
                     .frame(minWidth: 60, minHeight: 44, alignment: .trailing).contentShape(Rectangle())
                     .opacity(page == stops.count - 1 ? 0 : 1).disabled(page == stops.count - 1)
             }
             .animation(.spring(response: 0.45, dampingFraction: 0.75), value: page)
             .accessibilityElement(children: .contain)
-            Button(page == stops.count - 1 ? "Vérifier une annonce" : "Continuer") { page == stops.count - 1 ? finish() : go(page + 1) }
+            Button(page == stops.count - 1 ? tr("Vérifier une annonce") : tr("Continuer")) { page == stops.count - 1 ? finish() : go(page + 1) }
                 .buttonStyle(MainButton())
         }
         .frame(maxWidth: 520)

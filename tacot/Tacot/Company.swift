@@ -46,8 +46,8 @@ enum CompanySearch {
         struct Page: Decodable { let total_results: Int; let results: [Row] }
         let page = try JSONDecoder().decode(Page.self, from: data)
         return CompanyAnswer(total: page.total_results, companies: page.results.map {
-            Company(siren: $0.siren, name: $0.nom_complet ?? "Nom non diffusé", open: $0.etat_administratif == "A", activities: [$0.activite_principale, $0.activite_principale_naf25].compactMap { $0 },
-                    since: $0.date_creation, address: $0.siege?.adresse ?? "Adresse non diffusée")
+            Company(siren: $0.siren, name: $0.nom_complet ?? tr("Nom non diffusé"), open: $0.etat_administratif == "A", activities: [$0.activite_principale, $0.activite_principale_naf25].compactMap { $0 },
+                    since: $0.date_creation, address: $0.siege?.adresse ?? tr("Adresse non diffusée"))
         })
     }
 
@@ -66,15 +66,79 @@ enum CompanySearch {
     /// Ce que l'on peut dire, sans plus, d'une recherche par nom ou par numéro.
     static func sentence(_ a: CompanyAnswer, byNumber: Bool) -> String {
         guard let c = a.companies.first else {
-            return byNumber ? "Numéro non trouvé. Certaines entreprises ne sont pas diffusées : demandez au vendeur un extrait d'immatriculation récent."
-                : "Aucun résultat à ce nom. Demandez le numéro SIRET au vendeur."
+            return byNumber ? tr("Numéro non trouvé. Certaines entreprises ne sont pas diffusées : demandez au vendeur un extrait d'immatriculation récent.")
+                : tr("Aucun résultat à ce nom. Demandez le numéro SIRET au vendeur.")
         }
         if byNumber {
-            if !c.open { return "L'annuaire indique que cette entreprise est fermée. Demandez une explication avant d'aller plus loin." }
-            if !c.isCarTrade { return "Cette entreprise existe, mais son activité déclarée n'est pas l'automobile. Demandez pourquoi." }
-            return "Cette entreprise existe et travaille dans l'automobile. Vérifiez que l'adresse est celle où vous irez, et appelez-la sur un numéro trouvé ailleurs que dans l'annonce."
+            if !c.open { return tr("L'annuaire indique que cette entreprise est fermée. Demandez une explication avant d'aller plus loin.") }
+            if !c.isCarTrade { return tr("Cette entreprise existe, mais son activité déclarée n'est pas l'automobile. Demandez pourquoi.") }
+            return tr("Cette entreprise existe et travaille dans l'automobile. Vérifiez que l'adresse est celle où vous irez, et appelez-la sur un numéro trouvé ailleurs que dans l'annonce.")
         }
-        return a.total == 1 ? "Une entreprise porte ce nom. Vérifiez l'adresse, puis demandez le SIRET au vendeur."
-            : "\(Say.number(a.total)) entreprises répondent à ce nom. Seul le numéro SIRET dira laquelle vend la voiture."
+        return a.total == 1 ? tr("Une entreprise porte ce nom. Vérifiez l'adresse, puis demandez le SIRET au vendeur.")
+            : tr("{0} entreprises répondent à ce nom. Seul le numéro SIRET dira laquelle vend la voiture.", Say.number(a.total))
+    }
+}
+
+/// Le registre officiel d'un pays où Tacot ne cherche pas lui-même : il contrôle la forme du numéro, puis ouvre le site.
+struct Register {
+    let how: String
+    let field: String
+    let button: String
+    let look: String
+    /// La page à ouvrir, avec ce qui a été tapé si le site l'accepte.
+    let url: (String) -> URL?
+    /// Ce qui ne va pas dans ce numéro ; rien si c'est un nom ou un numéro plausible.
+    let wrong: (String) -> String?
+
+    static func of(_ land: Land) -> Register? {
+        switch land {
+        case .fr: return nil
+        case .gb: return britain
+        case .de, .be: return nil
+        }
+    }
+
+    private static var britain: Register {
+        Register(
+            how: tr("Cherchez le nom ou le numéro du garage à Companies House, le registre officiel. C'est gratuit."),
+            field: tr("Nom ou numéro"), button: tr("Ouvrir Companies House"),
+            look: tr("Comparez le nom, l'adresse et le statut (« Active »). Un indépendant n'y figure pas : ce n'est pas un problème en soi."),
+            url: { text in
+                let number = companiesHouse(text)
+                if let number { return URL(string: "https://find-and-update.company-information.service.gov.uk/company/\(number)") }
+                var c = URLComponents(string: "https://find-and-update.company-information.service.gov.uk/search/companies")
+                c?.queryItems = [URLQueryItem(name: "q", value: text)]
+                return c?.url
+            },
+            wrong: { text in
+                let bare = text.filter { !$0.isWhitespace }
+                return bare.allSatisfy(\.isASCIIDigit) && bare.count > 8 ? tr("Ce numéro est trop long : un numéro Companies House a 8 caractères.") : nil
+            })
+    }
+
+    /// Un numéro Companies House, complété à 8 caractères (les zéros du début sont souvent oubliés).
+    static func companiesHouse(_ s: String) -> String? {
+        let t = s.uppercased().filter { !$0.isWhitespace }
+        if (6...8).contains(t.count), t.allSatisfy(\.isASCIIDigit) { return String(repeating: "0", count: 8 - t.count) + t }
+        return t.range(of: "^(SC|NI|OC|SO|NC|R0)[0-9]{6}$", options: .regularExpression) != nil ? t : nil
+    }
+
+    /// Numéro d'entreprise belge : dix chiffres, les deux derniers sont une clé (97 moins le reste des huit premiers).
+    static func belgian(_ s: String) -> Bool {
+        let d = s.filter(\.isASCIIDigit), ten = d.count == 9 ? "0" + d : d
+        guard ten.count == 10, let body = Int(ten.prefix(8)), let key = Int(ten.suffix(2)) else { return false }
+        return 97 - body % 97 == key
+    }
+
+    /// Numéro de TVA allemand : DE et neuf chiffres, le dernier est une clé (ISO 7064, modules 11 et 10).
+    static func german(_ s: String) -> Bool {
+        let d = s.compactMap { $0.isASCIIDigit ? $0.wholeNumberValue : nil }
+        guard d.count == 9, d[0] != 0 else { return false }
+        var p = 10
+        for n in d.prefix(8) {
+            let sum = (n + p) % 10
+            p = (sum == 0 ? 10 : sum) * 2 % 11
+        }
+        return (11 - p) % 10 == d[8]
     }
 }

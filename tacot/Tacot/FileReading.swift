@@ -38,10 +38,10 @@ struct DocumentButtons: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 PhotosPicker(selection: $picked, maxSelectionCount: 5, matching: .images) { Label(photo, systemImage: "doc.text.viewfinder") }.buttonStyle(SoftButton())
-                Button { opening = true } label: { Label("PDF", systemImage: "doc") }.buttonStyle(SoftButton()).frame(width: 96).accessibilityLabel("Ouvrir un PDF ou un fichier")
+                Button { opening = true } label: { Label("PDF", systemImage: "doc") }.buttonStyle(SoftButton()).frame(width: 96).accessibilityLabel(tr("Ouvrir un PDF ou un fichier"))
             }
-            if busy { ProgressView("Lecture…") }
-            if problem { Text("Aucun texte lisible. Demandez une photo plus nette.").font(.footnote).foregroundStyle(Theme.red) }
+            if busy { ProgressView(tr("Lecture…")) }
+            if problem { Text(tr("Aucun texte lisible. Demandez une photo plus nette.")).font(.footnote).foregroundStyle(Theme.red) }
         }
         .fileImporter(isPresented: $opening, allowedContentTypes: FileReading.types) { result in
             guard case .success(let file) = result else { return }

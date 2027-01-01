@@ -12,75 +12,155 @@ struct ProofItem: Identifiable, Equatable {
     let look: String
     /// Vrai si la preuve est un document que Tacot sait lire en photo.
     var readable = true
+    /// Un service officiel où l'acheteur vérifie lui-même.
+    var link: String? = nil
+    var linkName: String? = nil
+}
+
+/// Les papiers d'une voiture, qui changent d'un pays à l'autre.
+struct Papers {
+    let company: ProofItem
+    /// L'historique officiel. Aucun en Allemagne.
+    var history: ProofItem? = nil
+    let imported: ProofItem
+    /// Rien au Royaume-Uni : l'historique des MOT dit déjà tout.
+    var inspection: ProofItem? = nil
+    let registration: ProofItem
+    /// À vérifier sur place, avant de regarder la voiture.
+    let arrival: [VisitItem]
+    /// À vérifier avant de payer.
+    let handover: [VisitItem]
+    /// Les questions propres au pays, ajoutées au message.
+    var questions: [String] = []
+
+    static func of(_ land: Land) -> Papers {
+        switch land {
+        case .fr: return france
+        case .gb: return britain
+        case .de: return germany
+        case .be: return belgium
+        }
+    }
+
+    private static var france: Papers {
+        Papers(
+            company: ProofItem(id: "siret", title: tr("Le numéro SIRET du garage"), ask: tr("le numéro SIRET et l'adresse exacte du garage"),
+                               why: tr("Il dit quelle entreprise vend vraiment la voiture."),
+                               look: tr("Entrez-le dans « Vérifier le garage ». Le nom, l'adresse et l'activité doivent correspondre."), readable: false),
+            history: ProofItem(id: "histovec", title: tr("Le rapport HistoVec"), ask: tr("le lien du rapport HistoVec (gratuit, sur histovec.interieur.gouv.fr)"),
+                               why: tr("Ce rapport de l'État vient des fichiers d'immatriculation. Seul le propriétaire peut le créer."),
+                               look: tr("Il montre les propriétaires, un gage, une opposition ou un vol, et les kilométrages des contrôles techniques. « Aucun sinistre » ne veut pas dire « jamais accidentée ».")),
+            imported: ProofItem(id: "import", title: tr("Les papiers d'importation"), ask: tr("la carte grise française ou, à défaut, le quitus fiscal, et les contrôles techniques du pays d'origine"),
+                                why: tr("Une voiture importée a une première vie que les fichiers français ne racontent pas toujours."),
+                                look: tr("Le kilométrage du dernier contrôle étranger doit être inférieur à celui de l'annonce.")),
+            inspection: ProofItem(id: "ct", title: tr("Le contrôle technique complet"), ask: tr("la photo de toutes les pages du dernier contrôle technique"),
+                                  why: tr("Il donne le kilométrage à une date sûre et la liste des défauts."),
+                                  look: tr("Vérifiez la date, le kilométrage, l'immatriculation et les défaillances.")),
+            registration: ProofItem(id: "carte-grise", title: tr("La carte grise"), ask: tr("la photo de la carte grise, nom et adresse cachés"),
+                                    why: tr("Elle donne la version exacte, le carburant et la date de première mise en circulation."),
+                                    look: tr("Ligne B : première mise en circulation. Ligne D.2 : version. Ligne P.3 : carburant.")),
+            arrival: [
+                VisitItem(id: "vin", title: tr("Numéro de série"), how: tr("Le numéro gravé sur la voiture (bas du pare-brise ou montant de porte) doit être celui de la carte grise, ligne E.")),
+                VisitItem(id: "nom", title: tr("Nom du vendeur"), how: tr("Le nom sur la carte grise doit être celui du vendeur, ou le garage doit prouver qu'il l'a achetée.")),
+            ],
+            handover: [
+                VisitItem(id: "gage", title: tr("Certificat de situation administrative"), how: tr("Daté de moins de 15 jours. Il dit si la voiture est gagée ou si une opposition bloque la vente.")),
+                VisitItem(id: "remis", title: tr("Papiers remis"), how: tr("Carte grise barrée, datée et signée, certificat de cession, et contrôle technique de moins de 6 mois si la voiture a plus de 4 ans.")),
+                VisitItem(id: "somme", title: tr("Paiement"), how: tr("Payez quand vous avez les papiers et les clés en main, au nom écrit sur la carte grise ou à l'entreprise vérifiée.")),
+            ])
+    }
+
+    private static var britain: Papers {
+        Papers(
+            company: ProofItem(id: "siret", title: tr("Le numéro de société du garage"), ask: tr("le nom, l'adresse et le numéro Companies House du garage, s'il en a un"),
+                               why: tr("Il dit quelle entreprise vend vraiment la voiture."),
+                               look: tr("Entrez-le dans « Vérifier le garage ». Un indépendant n'a pas de numéro : comparez alors son nom et son adresse."), readable: false),
+            history: ProofItem(id: "histovec", title: tr("L'historique des MOT"), ask: tr("le numéro de plaque, pour consulter l'historique des MOT"),
+                               why: tr("Il est gratuit et vous n'avez besoin que de la plaque. Il donne chaque contrôle, ses défauts et le kilométrage du jour."),
+                               look: tr("Le kilométrage doit monter d'un MOT à l'autre. Ajoutez une capture : Tacot la compare à l'annonce."),
+                               link: "https://www.gov.uk/check-mot-history", linkName: tr("Consulter l'historique des MOT")),
+            imported: ProofItem(id: "import", title: tr("Les papiers d'importation"), ask: tr("la preuve de déclaration aux impôts (NOVA), le certificat de conformité ou d'approbation, et les contrôles du pays d'origine"),
+                                why: tr("Une voiture importée a une première vie que les MOT ne racontent pas."),
+                                look: tr("Vérifiez si le compteur est en miles ou en kilomètres. Un mile fait 1,6 km.")),
+            registration: ProofItem(id: "carte-grise", title: tr("Le V5C (« log book »)"), ask: tr("la date du V5C et le nombre d'anciens propriétaires déclarés (je verrai l'original sur place)"),
+                                    why: tr("Le gouvernement conseille aux vendeurs de ne pas envoyer de photo du V5C : voyez-le sur place."),
+                                    look: tr("La date doit être celle de la fiche gratuite de la DVLA. L'original porte le filigrane « DVL »."), readable: false,
+                                    link: "https://www.gov.uk/get-vehicle-information-from-dvla", linkName: tr("Ouvrir la fiche de la DVLA")),
+            arrival: [
+                VisitItem(id: "vin", title: tr("Numéro de série"), how: tr("Le numéro gravé sur la voiture (bas du pare-brise ou montant de porte) doit être celui du V5C.")),
+                VisitItem(id: "nom", title: tr("Nom et adresse du vendeur"), how: tr("Voyez un particulier chez lui : l'adresse doit être celle du V5C. Un garage doit prouver qu'il a acheté la voiture.")),
+            ],
+            handover: [
+                VisitItem(id: "gage", title: tr("Crédit, vol, épave"), how: tr("Aucun fichier gratuit ne le dit. Un contrôle privé payant (jusqu'à 20 £ environ) montre un crédit en cours, un vol ou un classement en épave.")),
+                VisitItem(id: "remis", title: tr("Papiers remis"), how: tr("Vous repartez avec le volet vert « new keeper » du V5C, le MOT, un reçu signé et les clés. Le vendeur prévient la DVLA.")),
+                VisitItem(id: "taxe", title: tr("Taxe et assurance"), how: tr("La taxe ne suit pas la voiture. Payez la vôtre et assurez-vous avant de rouler.")),
+                VisitItem(id: "somme", title: tr("Paiement"), how: tr("Payez la personne nommée sur le V5C, ou l'entreprise vérifiée, quand vous avez les papiers et les clés en main.")),
+            ],
+            questions: [tr("Y a-t-il un crédit en cours sur la voiture ? A-t-elle déjà été classée en épave par une assurance ?")])
+    }
+
+    private static var germany: Papers { france }
+    private static var belgium: Papers { france }
 }
 
 enum Proofs {
     static func needed(_ ad: Listing, faults: [FaultMatch], today: Date = Date()) -> [ProofItem] {
+        let papers = Papers.of(ad.land)
         var out: [ProofItem] = []
-        let old = ad.year.map { Day(today).y - $0 >= 4 } ?? true
-        if ad.sellerKind == .pro {
-            out.append(ProofItem(id: "siret", title: "Le numéro SIRET du garage", ask: "le numéro SIRET et l'adresse exacte du garage",
-                                 why: "Il dit quelle entreprise vend vraiment la voiture.",
-                                 look: "Entrez-le dans « Vérifier le garage ». Le nom, l'adresse et l'activité doivent correspondre.", readable: false))
-        }
-        out.append(ProofItem(id: "histovec", title: "Le rapport HistoVec", ask: "le lien du rapport HistoVec (gratuit, sur histovec.interieur.gouv.fr)",
-                             why: "Ce rapport de l'État vient des fichiers d'immatriculation. Seul le propriétaire peut le créer.", look: Law.histovec))
-        if ad.hasClue(.imported) {
-            out.append(ProofItem(id: "import", title: "Les papiers d'importation", ask: "la carte grise française ou, à défaut, le quitus fiscal, et les contrôles techniques du pays d'origine",
-                                 why: "Une voiture importée a une première vie que les fichiers français ne racontent pas toujours.",
-                                 look: "Le kilométrage du dernier contrôle étranger doit être inférieur à celui de l'annonce."))
-        }
-        if old {
-            out.append(ProofItem(id: "ct", title: "Le contrôle technique complet", ask: "la photo de toutes les pages du dernier contrôle technique",
-                                 why: "Il donne le kilométrage à une date sûre et la liste des défauts.",
-                                 look: "Vérifiez la date, le kilométrage, l'immatriculation et les défaillances."))
-        }
-        out.append(ProofItem(id: "carte-grise", title: "La carte grise", ask: "la photo de la carte grise, nom et adresse cachés",
-                             why: "Elle donne la version exacte, le carburant et la date de première mise en circulation.",
-                             look: "Ligne B : première mise en circulation. Ligne D.2 : version. Ligne P.3 : carburant."))
+        let old = ad.year.map { Day(today).y - $0 >= Law.of(ad.land).inspectionFrom } ?? true
+        if ad.sellerKind == .pro { out.append(papers.company) }
+        if let history = papers.history { out.append(history) }
+        if ad.hasClue(.imported) { out.append(papers.imported) }
+        if old, let inspection = papers.inspection { out.append(inspection) }
+        out.append(papers.registration)
         for m in faults.filter(\.named).prefix(3) {
             guard let first = m.fault.a_demander.first else { continue }
-            out.append(ProofItem(id: "panne-" + m.id, title: "Entretien : \(m.fault.nom)", ask: ask(first),
-                                 why: m.fault.resume, look: "La date et le kilométrage de la facture doivent être cohérents avec l'annonce."))
+            out.append(ProofItem(id: "panne-" + m.id, title: tr("Entretien : {0}", m.fault.nom), ask: ask(first),
+                                 why: m.fault.resume, look: tr("La date et le kilométrage de la facture doivent être cohérents avec l'annonce.")))
         }
-        out.append(ProofItem(id: "factures", title: "Les factures d'entretien", ask: "les photos des dernières factures d'entretien",
-                             why: "Un carnet tamponné ne suffit pas. Une facture dit ce qui a été fait, quand, et à quel kilométrage.",
-                             look: "Le kilométrage doit monter d'une facture à l'autre."))
-        out.append(ProofItem(id: "compteur", title: "Le compteur, aujourd'hui", ask: "une photo du compteur, contact mis",
-                             why: "Les kilomètres de l'annonce doivent être ceux de la voiture.", look: "Aucun voyant rouge ou orange ne doit rester allumé moteur en marche.", readable: false))
-        out.append(ProofItem(id: "video", title: "Un démarrage à froid en vidéo", ask: "une courte vidéo du démarrage moteur froid, avec la plaque visible au début",
-                             why: "Elle montre que la voiture existe et que le vendeur l'a sous la main.",
-                             look: "Écoutez les claquements des premières secondes et regardez la fumée.", readable: false))
+        out.append(ProofItem(id: "factures", title: tr("Les factures d'entretien"), ask: tr("les photos des dernières factures d'entretien"),
+                             why: tr("Un carnet tamponné ne suffit pas. Une facture dit ce qui a été fait, quand, et à quel kilométrage."),
+                             look: tr("Le kilométrage doit monter d'une facture à l'autre.")))
+        out.append(ProofItem(id: "compteur", title: tr("Le compteur, aujourd'hui"), ask: tr("une photo du compteur, contact mis"),
+                             why: tr("Les kilomètres de l'annonce doivent être ceux de la voiture."), look: tr("Aucun voyant rouge ou orange ne doit rester allumé moteur en marche."), readable: false))
+        out.append(ProofItem(id: "video", title: tr("Un démarrage à froid en vidéo"), ask: tr("une courte vidéo du démarrage moteur froid, avec la plaque visible au début"),
+                             why: tr("Elle montre que la voiture existe et que le vendeur l'a sous la main."),
+                             look: tr("Écoutez les claquements des premières secondes et regardez la fumée."), readable: false))
         if !ad.warranties.isEmpty, ad.sellerKind != .particulier {
-            out.append(ProofItem(id: "contrat-garantie", title: "Le contrat de garantie", ask: "le contrat de garantie (durée, pièces couvertes, nom de l'assureur)",
-                                 why: "« Garantie » seul ne veut rien dire.", look: "Cherchez les exclusions, le plafond par réparation et la part à votre charge."))
+            out.append(ProofItem(id: "contrat-garantie", title: tr("Le contrat de garantie"), ask: tr("le contrat de garantie (durée, pièces couvertes, nom de l'assureur)"),
+                                 why: tr("« Garantie » seul ne veut rien dire."), look: tr("Cherchez les exclusions, le plafond par réparation et la part à votre charge.")))
         }
         if ad.hasClue(.installments) {
-            out.append(ProofItem(id: "credit", title: "L'offre de paiement en plusieurs fois", ask: "l'offre écrite pour le paiement en plusieurs fois, avec le nom de l'organisme",
-                                 why: "Un crédit a un prêteur, un coût et un contrat.", look: "Le nom du prêteur et le coût total doivent être écrits."))
+            out.append(ProofItem(id: "credit", title: tr("L'offre de paiement en plusieurs fois"), ask: tr("l'offre écrite pour le paiement en plusieurs fois, avec le nom de l'organisme"),
+                                 why: tr("Un crédit a un prêteur, un coût et un contrat."), look: tr("Le nom du prêteur et le coût total doivent être écrits.")))
         }
         return out
     }
 
     /// « La facture de X : elle est exigée… » → « la facture de X ».
     private static func ask(_ s: String) -> String {
-        (s.components(separatedBy: " : ").first ?? s).lowercasedFirst.trimmingCharacters(in: CharacterSet(charactersIn: ". "))
+        (s.components(separatedBy: " : ").first ?? s).mid.trimmingCharacters(in: CharacterSet(charactersIn: ". "))
     }
 
-    /// Le message à envoyer au vendeur : poli, court, et qui ne laisse pas de place à l'acompte.
-    static func message(_ ad: Listing, _ items: [ProofItem]) -> String {
+    /// Le message à envoyer au vendeur, dans la langue de l'annonce : poli, court, et qui ne laisse pas de place à l'acompte.
+    static func message(_ ad: Listing, _ faults: [FaultMatch], in tongue: Lang? = nil, today: Date = Date()) -> String {
+        Lang.$scoped.withValue(tongue ?? ad.tongue) { letter(ad, needed(ad, faults: faults, today: today)) }
+    }
+
+    private static func letter(_ ad: Listing, _ items: [ProofItem]) -> String {
         let open = items.filter { ad.proofs[$0.id]?.state != .received }
-        let car = [ad.make, ad.model, ad.year.map(String.init)].compactMap { $0 }.joined(separator: " ")
-        var text = "Bonjour,\n\nVotre " + (car.isEmpty ? "voiture" : car) + " m'intéresse. Avant de me déplacer, pouvez-vous m'envoyer :\n"
+        let name = ad.make == nil && ad.model == nil ? nil : ad.carName
+        let car = [name, ad.year.map(String.init)].compactMap { $0 }.joined(separator: " ")
+        var text = tr("Bonjour,") + "\n\n" + (car.isEmpty ? tr("Votre voiture m'intéresse.") : tr("Votre {0} m'intéresse.", car)) + " " + tr("Avant de me déplacer, pouvez-vous m'envoyer :") + "\n"
         text += open.map { "- " + $0.ask }.joined(separator: "\n")
-        var questions: [String] = []
-        if ad.trim == nil { questions.append("Quelle est la version exacte (moteur et puissance) ?") }
-        if ad.fixedFuel == nil, Set(ad.fuels.map(\.value)).count > 1 { questions.append("Est-elle " + Say.list(ad.fuels.map { $0.value.name.lowercased() }, "ou") + " ? L'annonce dit les deux.") }
-        if ad.fixedKm == nil, Set(ad.kms.map(\.value)).count > 1 { questions.append("A-t-elle " + Say.list(ad.kms.map { Say.km($0.value) }, "ou") + " ?") }
-        if Set(ad.warranties.map(\.value)).count > 1 { questions.append("La garantie est-elle de " + Say.list(ad.warranties.map { "\($0.value)" }, "ou") + " mois ?") }
+        var questions = Papers.of(ad.land).questions
+        if ad.trim == nil { questions.append(tr("Quelle est la version exacte (moteur et puissance) ?")) }
+        if ad.fixedFuel == nil, Set(ad.fuels.map(\.value)).count > 1 { questions.append(tr("Est-elle {0} ? L'annonce dit les deux.", Say.list(ad.fuels.map(\.value.name.mid), tr("ou")))) }
+        if ad.fixedKm == nil, Set(ad.kms.map(\.value)).count > 1 { questions.append(tr("A-t-elle {0} ?", Say.list(ad.kms.map { Say.distance($0.value, ad.land) }, tr("ou")))) }
+        if Set(ad.warranties.map(\.value)).count > 1 { questions.append(tr("La garantie est-elle de {0} mois ?", Say.list(ad.warranties.map { "\($0.value)" }, tr("ou")))) }
         if !questions.isEmpty { text += "\n\n" + questions.joined(separator: "\n") }
-        text += "\n\n" + (ad.deposits.isEmpty ? "Je paierai après avoir vu et essayé la voiture." : "Je ne verse pas d'acompte avant d'avoir vu et essayé la voiture.")
-        return text + "\n\nMerci d'avance."
+        text += "\n\n" + (ad.deposits.isEmpty ? tr("Je paierai après avoir vu et essayé la voiture.") : tr("Je ne verse pas d'acompte avant d'avoir vu et essayé la voiture."))
+        return text + "\n\n" + tr("Merci d'avance.")
     }
 }
 
@@ -100,6 +180,7 @@ struct VisitStep: Identifiable {
 
 enum Visit {
     static func steps(_ ad: Listing, reliability: [ReliabilityRow], faults: [FaultMatch]) -> [VisitStep] {
+        let papers = Papers.of(ad.land)
         var own: [VisitItem] = []
         for m in faults.filter({ $0.named || $0.serious }).prefix(3) {
             for (i, x) in m.fault.a_verifier_sur_place.prefix(2).enumerated() {
@@ -108,38 +189,32 @@ enum Visit {
         }
         for w in reliability.first?.weak ?? [] where !w.look.isEmpty { own.append(VisitItem(id: "f-" + w.id, title: w.name, how: w.look)) }
         var out = [
-            VisitStep(id: "papiers", title: "Avant de regarder la voiture", items: [
-                VisitItem(id: "vin", title: "Numéro de série", how: "Le numéro gravé sur la voiture (bas du pare-brise ou montant de porte) doit être celui de la carte grise, ligne E."),
-                VisitItem(id: "nom", title: "Nom du vendeur", how: "Le nom sur la carte grise doit être celui du vendeur, ou le garage doit prouver qu'il l'a achetée."),
-                VisitItem(id: "lieu", title: "Lieu de vente", how: "L'adresse doit exister et porter le nom du garage. Évitez les parkings."),
+            VisitStep(id: "papiers", title: tr("Avant de regarder la voiture"), items: papers.arrival + [
+                VisitItem(id: "lieu", title: tr("Lieu de vente"), how: tr("L'adresse doit exister et porter le nom du garage. Évitez les parkings.")),
             ]),
-            VisitStep(id: "froid", title: "Moteur froid", items: [
-                VisitItem(id: "capot", title: "Capot froid", how: "Posez la main dessus à l'arrivée. S'il est chaud, un démarrage difficile a pu être caché."),
-                VisitItem(id: "demarrage", title: "Démarrage", how: "Démarrez vous-même. Écoutez les cinq premières secondes : pas de claquement."),
-                VisitItem(id: "voyants", title: "Voyants", how: "Contact mis, ils s'allument tous. Moteur en marche, ils s'éteignent tous."),
-                VisitItem(id: "fumee", title: "Fumée", how: "Bleue : huile. Blanche et épaisse qui dure : liquide de refroidissement."),
-                VisitItem(id: "huile", title: "Bouchon d'huile", how: "Moteur arrêté, dévissez-le : pas de mousse couleur café au lait."),
+            VisitStep(id: "froid", title: tr("Moteur froid"), items: [
+                VisitItem(id: "capot", title: tr("Capot froid"), how: tr("Posez la main dessus à l'arrivée. S'il est chaud, un démarrage difficile a pu être caché.")),
+                VisitItem(id: "demarrage", title: tr("Démarrage"), how: tr("Démarrez vous-même. Écoutez les cinq premières secondes : pas de claquement.")),
+                VisitItem(id: "voyants", title: tr("Voyants"), how: tr("Contact mis, ils s'allument tous. Moteur en marche, ils s'éteignent tous.")),
+                VisitItem(id: "fumee", title: tr("Fumée"), how: tr("Bleue : huile. Blanche et épaisse qui dure : liquide de refroidissement.")),
+                VisitItem(id: "huile", title: tr("Bouchon d'huile"), how: tr("Moteur arrêté, dévissez-le : pas de mousse couleur café au lait.")),
             ]),
-            VisitStep(id: "tour", title: "Le tour de la voiture", items: [
-                VisitItem(id: "peinture", title: "Teintes et espaces", how: "À la lumière du jour, la couleur et les espaces entre les éléments doivent être réguliers."),
-                VisitItem(id: "vitres", title: "Vitres", how: "Chaque vitre porte une date. Une vitre plus récente que les autres se justifie."),
-                VisitItem(id: "pneus", title: "Pneus", how: "Usure égale sur la largeur. Les 4 derniers chiffres après DOT donnent la semaine et l'année."),
-                VisitItem(id: "sol", title: "Dessous", how: "Pas de goutte d'huile ou de liquide sous la voiture après l'essai."),
-                VisitItem(id: "usure", title: "Usure et kilométrage", how: "Volant lisse, pédales usées et siège affaissé collent mal avec peu de kilomètres."),
+            VisitStep(id: "tour", title: tr("Le tour de la voiture"), items: [
+                VisitItem(id: "peinture", title: tr("Teintes et espaces"), how: tr("À la lumière du jour, la couleur et les espaces entre les éléments doivent être réguliers.")),
+                VisitItem(id: "vitres", title: tr("Vitres"), how: tr("Chaque vitre porte une date. Une vitre plus récente que les autres se justifie.")),
+                VisitItem(id: "pneus", title: tr("Pneus"), how: tr("Usure égale sur la largeur. Les 4 derniers chiffres après DOT donnent la semaine et l'année.")),
+                VisitItem(id: "sol", title: tr("Dessous"), how: tr("Pas de goutte d'huile ou de liquide sous la voiture après l'essai.")),
+                VisitItem(id: "usure", title: tr("Usure et kilométrage"), how: tr("Volant lisse, pédales usées et siège affaissé collent mal avec peu de kilomètres.")),
             ]),
-            VisitStep(id: "route", title: "Sur la route", items: [
-                VisitItem(id: "droit", title: "Ligne droite", how: "Sur une route plate, volant tenu légèrement : la voiture ne tire pas."),
-                VisitItem(id: "boite", title: "Boîte de vitesses", how: ad.gearbox == .automatique ? "Passages doux, sans à-coup ni patinage, à froid puis à chaud. Essayez aussi la marche arrière." : "Toutes les vitesses passent sans craquer. L'embrayage ne prend pas tout en haut de la pédale."),
-                VisitItem(id: "freins", title: "Freins", how: "Un freinage franc, sans vibration ni sifflement."),
-                VisitItem(id: "clim", title: "Climatisation et électronique", how: "Froid en deux minutes. Essayez vitres, écran, caméra, prise de recharge."),
+            VisitStep(id: "route", title: tr("Sur la route"), items: [
+                VisitItem(id: "droit", title: tr("Ligne droite"), how: tr("Sur une route plate, volant tenu légèrement : la voiture ne tire pas.")),
+                VisitItem(id: "boite", title: tr("Boîte de vitesses"), how: ad.gearbox == .automatique ? tr("Passages doux, sans à-coup ni patinage, à froid puis à chaud. Essayez aussi la marche arrière.") : tr("Toutes les vitesses passent sans craquer. L'embrayage ne prend pas tout en haut de la pédale.")),
+                VisitItem(id: "freins", title: tr("Freins"), how: tr("Un freinage franc, sans vibration ni sifflement.")),
+                VisitItem(id: "clim", title: tr("Climatisation et électronique"), how: tr("Froid en deux minutes. Essayez vitres, écran, caméra, prise de recharge.")),
             ]),
         ]
-        out.append(VisitStep(id: "payer", title: "Avant de payer", items: [
-            VisitItem(id: "gage", title: "Certificat de situation administrative", how: "Daté de moins de 15 jours. Il dit si la voiture est gagée ou si une opposition bloque la vente."),
-            VisitItem(id: "remis", title: "Papiers remis", how: "Carte grise barrée, datée et signée, certificat de cession, et contrôle technique de moins de 6 mois si la voiture a plus de 4 ans."),
-            VisitItem(id: "somme", title: "Paiement", how: "Payez quand vous avez les papiers et les clés en main, au nom écrit sur la carte grise ou à l'entreprise vérifiée."),
-        ]))
-        if !own.isEmpty { out.insert(VisitStep(id: "modele", title: "Propre à ce modèle", items: own), at: 1) }
+        out.append(VisitStep(id: "payer", title: tr("Avant de payer"), items: papers.handover))
+        if !own.isEmpty { out.insert(VisitStep(id: "modele", title: tr("Propre à ce modèle"), items: own), at: 1) }
         return out
     }
 }

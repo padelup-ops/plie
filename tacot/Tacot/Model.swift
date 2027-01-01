@@ -8,27 +8,27 @@ enum Fuel: String, Codable, CaseIterable {
 
     var name: String {
         switch self {
-        case .essence: return "Essence"
-        case .diesel: return "Diesel"
-        case .hybride: return "Hybride"
-        case .electrique: return "Électrique"
-        case .gpl: return "GPL"
+        case .essence: return tr("Essence")
+        case .diesel: return tr("Diesel")
+        case .hybride: return tr("Hybride")
+        case .electrique: return tr("Électrique")
+        case .gpl: return tr("GPL")
         }
     }
 }
 
 enum Gearbox: String, Codable, CaseIterable {
     case automatique, manuelle
-    var name: String { self == .automatique ? "Automatique" : "Manuelle" }
+    var name: String { self == .automatique ? tr("Automatique") : tr("Manuelle") }
 }
 
 enum SellerKind: String, Codable, CaseIterable {
     case pro, particulier, inconnu
     var name: String {
         switch self {
-        case .pro: return "Professionnel"
-        case .particulier: return "Particulier"
-        case .inconnu: return "Non précisé"
+        case .pro: return tr("Professionnel")
+        case .particulier: return tr("Particulier")
+        case .inconnu: return tr("Non précisé")
         }
     }
 }
@@ -41,7 +41,7 @@ struct Mention<Value: Codable & Equatable>: Codable, Equatable {
 
 /// Ce que l'annonce dit sans chiffre : une tournure repérée, avec sa phrase.
 enum Clue: String, Codable, CaseIterable {
-    case installments, onlyMessages, urgency, inspection, noInspection, asIs, paperwork, export, invoices, engineReplaced, imported
+    case installments, onlyMessages, urgency, inspection, noInspection, asIs, paperwork, export, invoices, engineReplaced, imported, damaged, onBehalf, noWarranty, finance
 }
 
 struct ClueHit: Codable, Equatable {
@@ -63,6 +63,9 @@ struct Listing: Codable, Identifiable, Equatable {
     var id = UUID()
     var added = Date()
     var text = ""
+    /// Le pays de la voiture, et la langue dans laquelle l'annonce est écrite. Les distances sont dans l'unité de ce pays.
+    var land = Land.fr
+    var tongue = Lang.fr
     var platform: String?
     var make: String?
     var model: String?
@@ -77,6 +80,7 @@ struct Listing: Codable, Identifiable, Equatable {
     var clues: [ClueHit] = []
     var seller: String?
     var sellerKind: SellerKind = .inconnu
+    /// Le numéro officiel de l'entreprise : SIREN, Companies House, numéro BCE, HRB ou numéro de TVA.
     var siren: String?
     var plate: String?
     /// Les valeurs corrigées à la main passent avant celles lues dans l'annonce.
@@ -106,8 +110,8 @@ struct Listing: Codable, Identifiable, Equatable {
     var gearbox: Gearbox? { fixedGearbox ?? (Set(gearboxes.map(\.value)).count == 1 ? gearboxes.first?.value : nil) }
 
     var carName: String {
-        let name = [make, model].compactMap { $0 }.joined(separator: " ")
-        return name.isEmpty ? "Voiture à identifier" : name
+        let name = [make.map { Catalog.shown(make: $0, in: land) }, model.map(Catalog.shown)].compactMap { $0 }.joined(separator: " ")
+        return name.isEmpty ? tr("Voiture à identifier") : name
     }
     var hasClue: (Clue) -> Bool { { c in clues.contains { $0.clue == c } } }
     func quote(_ clue: Clue) -> String? { clues.first { $0.clue == clue }?.quote }
@@ -116,23 +120,41 @@ struct Listing: Codable, Identifiable, Equatable {
 // MARK: - Écriture des nombres
 
 enum Say {
-    /// 158000 → « 158 000 » (espace insécable fine).
+    /// 158000 → « 158 000 » en français (espace insécable fine), « 158,000 » en anglais, « 158.000 » en allemand et en néerlandais.
     static func number(_ n: Int) -> String {
+        let gap = [Lang.fr: "\u{202F}", .en: ","][Lang.current] ?? "."
         var out = "", digits = String(abs(n))
         while digits.count > 3 {
-            out = "\u{202F}" + digits.suffix(3) + out
+            out = gap + digits.suffix(3) + out
             digits.removeLast(3)
         }
         return (n < 0 ? "−" : "") + digits + out
     }
-    static func euros(_ n: Int) -> String { number(n) + "\u{00A0}€" }
-    static func km(_ n: Int) -> String { number(n) + "\u{00A0}km" }
-    static func plural(_ n: Int, _ one: String, _ many: String) -> String { "\(n) \(n > 1 ? many : one)" }
-    /// « a, b et c »
-    static func list(_ items: [String], _ last: String = "et") -> String {
-        guard items.count > 1 else { return items.first ?? "" }
-        return items.dropLast().joined(separator: ", ") + " \(last) " + items[items.count - 1]
+    /// Le montant, dans la monnaie du pays de l'annonce et avec l'usage de la langue courante : « 5 200 € », « £5,200 », « € 5.200 ».
+    static func money(_ n: Int, _ land: Land) -> String {
+        switch Lang.current {
+        case .en: return land.currency + number(n)
+        case .nl: return land.currency + "\u{00A0}" + number(n)
+        case .fr, .de: return number(n) + "\u{00A0}" + land.currency
+        }
     }
-    /// 32 → « 3,2 »
-    static func tenth(_ n: Int) -> String { n % 10 == 0 ? "\(n / 10)" : "\(n / 10),\(n % 10)" }
+    static func distance(_ n: Int, _ land: Land) -> String { number(n) + "\u{00A0}" + unit(land) }
+    static func unit(_ land: Land) -> String { land.miles ? tr("miles") : "km" }
+    /// Zéro est au singulier en français, au pluriel ailleurs.
+    static func plural(_ n: Int, _ one: String, _ many: String) -> String { "\(n) \((Lang.current == .fr ? n < 2 : n == 1) ? one : many)" }
+    /// « a, b et c »
+    static func list(_ items: [String], _ last: String? = nil) -> String {
+        guard items.count > 1 else { return items.first ?? "" }
+        return items.dropLast().joined(separator: ", ") + " \(last ?? tr("et")) " + items[items.count - 1]
+    }
+    /// 32 → « 3,2 », ou « 3.2 » en anglais
+    static func tenth(_ n: Int) -> String { n % 10 == 0 ? "\(n / 10)" : "\(n / 10)\(Lang.current == .en ? "." : ",")\(n % 10)" }
+    /// « texte » en français, “text” ailleurs.
+    static func quote(_ s: String) -> String {
+        switch Lang.current {
+        case .fr: return "« \(s) »"
+        case .en, .nl: return "“\(s)”"
+        case .de: return "„\(s)“"
+        }
+    }
 }

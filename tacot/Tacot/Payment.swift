@@ -1,6 +1,6 @@
 import Foundation
 
-// Avant de payer : lit un RIB, ou des messages qui parlent d'argent. Rien n'est envoyé.
+// Avant de payer : lit des coordonnées bancaires (RIB, IBAN, sort code), ou des messages qui parlent d'argent. Rien n'est envoyé.
 // D'un IBAN, Tacot ne garde que les quatre premiers et les quatre derniers caractères : assez pour voir qu'il a changé.
 
 struct Account: Codable, Hashable {
@@ -8,7 +8,8 @@ struct Account: Codable, Hashable {
     var start: String
     var end: String
     var country: String { String(start.prefix(2)) }
-    var text: String { "\(start) … \(end)" }
+    /// Un compte britannique n'a souvent pas d'IBAN : « GB », puis les derniers chiffres du numéro.
+    var text: String { start.count > 2 ? "\(start) … \(end)" : "… \(end)" }
 }
 
 /// Une façon de payer difficile à récupérer, ou une demande qui doit alerter.
@@ -44,11 +45,8 @@ enum PaymentReader {
     static let lengths = ["AD": 24, "AT": 20, "BE": 16, "BG": 22, "CH": 21, "CY": 28, "CZ": 24, "DE": 22, "DK": 18, "EE": 20, "ES": 24, "FI": 18, "FR": 27, "GB": 22,
                           "GI": 23, "GR": 27, "HR": 21, "HU": 28, "IE": 22, "IS": 26, "IT": 27, "LI": 21, "LT": 20, "LU": 20, "LV": 21, "MC": 27, "MT": 31, "NL": 18,
                           "NO": 15, "PL": 28, "PT": 25, "RO": 24, "SE": 24, "SI": 19, "SK": 24, "SM": 27, "VA": 22]
-    static let countries = ["AD": "Andorre", "AT": "Autriche", "BE": "Belgique", "BG": "Bulgarie", "CH": "Suisse", "CY": "Chypre", "CZ": "Tchéquie", "DE": "Allemagne",
-                            "DK": "Danemark", "EE": "Estonie", "ES": "Espagne", "FI": "Finlande", "FR": "France", "GB": "Royaume-Uni", "GI": "Gibraltar", "GR": "Grèce",
-                            "HR": "Croatie", "HU": "Hongrie", "IE": "Irlande", "IS": "Islande", "IT": "Italie", "LI": "Liechtenstein", "LT": "Lituanie", "LU": "Luxembourg",
-                            "LV": "Lettonie", "MC": "Monaco", "MT": "Malte", "NL": "Pays-Bas", "NO": "Norvège", "PL": "Pologne", "PT": "Portugal", "RO": "Roumanie",
-                            "SE": "Suède", "SI": "Slovénie", "SK": "Slovaquie", "SM": "Saint-Marin", "VA": "Vatican"]
+    /// Le nom du pays, dans la langue courante.
+    static func country(_ code: String) -> String { Locale(identifier: Lang.current.rawValue).localizedString(forRegionCode: code) ?? code }
 
     static func read(_ lines: [String]) -> PaymentFacts {
         var out = PaymentFacts()
@@ -62,7 +60,13 @@ enum PaymentReader {
                     if !out.accounts.contains(a) { out.accounts.append(a) }
                 } else if sure { out.broken = true }
             }
-            if out.holder == nil, let m = Reader.matches("(?:titulaire(?: du compte)?|beneficiaire|nom du compte|compte au nom de|account holder)(?: ?\\(?s?\\)?)? ?[:|-]? ?(.*)$", folded[i]).first {
+            // Au Royaume-Uni : « Sort code 12-34-56, account number 12345678 ».
+            if Reader.has("sort ?code|(?<!\\d)\\d\\d-\\d\\d-\\d\\d(?!\\d)", [i > 0 ? folded[i - 1] : "", folded[i], next].joined(separator: " ")),
+               let m = Reader.matches("(?<![\\d-])(\\d{8}|\\d{4} \\d{4})(?![\\d-])", folded[i]).first, !Reader.has("iban|phone|tel|mobile", folded[i]) {
+                let a = Account(start: "GB", end: String(m[1].suffix(4)))
+                if !out.accounts.contains(a) { out.accounts.append(a) }
+            }
+            if out.holder == nil, let m = Reader.matches("(?:titulaire(?: du compte)?|beneficiaire|nom du compte|compte au nom de|account (?:holder|name)|name on (?:the )?account|payee(?: name)?|kontoinhaber(?:in)?|empfanger(?:in)?|inhaber|rekeninghouder|begunstigde|(?:rekening )?op naam van|t\\.?n\\.?v\\.?)(?: ?\\(?s?\\)?)? ?[:|-]? ?(.*)$", folded[i]).first {
                 let here = tail(shown[i], m[1])
                 if name(here) { out.holder = here } else if m[1].isEmpty, i + 1 < shown.count, name(shown[i + 1]) { out.holder = shown[i + 1] }
             }
@@ -122,27 +126,37 @@ enum PaymentReader {
 
     private static func name(_ s: String) -> Bool {
         let f = Reader.fold(s)
-        return s.count >= 4 && s.count <= 60 && !Reader.has("\\d{3}|iban|bic|banque|compte|code|virement", f) && f.contains(where: \.isLetter)
+        return s.count >= 4 && s.count <= 60 && !Reader.has("\\d{3}|iban|bic|banque|compte|code|virement|(?<![a-z])(?:bank|account|number|sort)(?![a-z])|konto|uberweisung|rekening", f) && f.contains(where: \.isLetter)
     }
 
     /// Le nom du compte et celui du vendeur ont-ils un mot en commun ? `nil` : on ne peut pas comparer.
     static func sameName(_ holder: String, _ seller: String) -> Bool? {
-        let common: Set<String> = ["sarl", "sasu", "eurl", "auto", "autos", "automobile", "automobiles", "garage", "monsieur", "madame", "mme", "mlle", "les", "des", "the", "cars", "car", "motors", "vendeur"]
+        let common: Set<String> = ["sarl", "sasu", "eurl", "auto", "autos", "automobile", "automobiles", "garage", "monsieur", "madame", "mme", "mlle", "les", "des", "the", "cars", "car", "motors", "vendeur", "ltd", "limited", "mrs", "miss", "seller", "and", "gmbh", "autohaus", "autohandel", "herr", "frau", "und", "kfz", "bvba", "srl", "autobedrijf", "mevrouw", "van", "den", "der"]
         func words(_ s: String) -> Set<String> { Set(Reader.fold(s).split { !$0.isLetter && !$0.isNumber }.map(String.init).filter { $0.count > 2 && !common.contains($0) }) }
         let a = words(holder), b = words(seller)
         guard !a.isEmpty, !b.isEmpty else { return nil }
         return !a.isDisjoint(with: b)
     }
 
+    /// Les tournures, dans les quatre langues : un vendeur n'écrit pas toujours dans celle de son annonce.
     private static let patterns: [(MoneyAsk, String)] = [
-        (.coupon, "(?<![a-z])(?:pcs|transcash|neosurf|toneo|paysafe ?card)(?![a-z])|(?:coupon|ticket)s? (?:de )?(?:recharge|prepaye|premium)|code de recharge"),
-        (.cash, "western ?union|money ?gram|(?<![a-z])ria money|mandat (?:cash|postal|compte)"),
-        (.crypto, "(?<![a-z])(?:bitcoins?|btc|usdt|ethereum|crypto(?:monnaies?|s)?)(?![a-z])"),
-        (.newAccount, "(?:nouveau|autre|changement (?:de|du)|changer (?:de|le)) (?:rib|iban|compte)|(?:rib|iban|compte) (?:de|du|au nom de) (?:ma |mon |mes )?(?:femme|mari|frere|soeur|mere|pere|cousine?|amie?|comptable|associee?|collegue|patron)|(?:rib|iban)[^\\n]{0,20}(?:bloque|ne (?:marche|fonctionne))"),
+        (.coupon, "(?<![a-z])(?:pcs|transcash|neosurf|toneo|paysafe ?card)(?![a-z])|(?:coupon|ticket)s? (?:de )?(?:recharge|prepaye|premium)|code de recharge"
+            + "|(?:gift|prepaid|steam|amazon|apple|itunes|google play) (?:cards?|vouchers?)|(?:guthaben|geschenk)(?:karte|code)n?|(?:cadeau|prepaid)(?:kaart|bon)(?:en)?"),
+        (.cash, "western ?union|money ?gram|(?<![a-z])ria money|mandat (?:cash|postal|compte)|bargeldtransfer|geldtransfer"),
+        (.crypto, "(?<![a-z])(?:bitcoins?|btc|usdt|ethereum|crypto(?:monnaies?|currency|wahrung|munten?|s)?|krypto(?:wahrung)?)(?![a-z])"),
+        (.newAccount, "(?:nouveau|autre|changement (?:de|du)|changer (?:de|le)) (?:rib|iban|compte)|(?:rib|iban|compte) (?:de|du|au nom de) (?:ma |mon |mes )?(?:femme|mari|frere|soeur|mere|pere|cousine?|amie?|comptable|associee?|collegue|patron)|(?:rib|iban)[^\\n]{0,20}(?:bloque|ne (?:marche|fonctionne))"
+            + "|(?:new|different|another|changed?(?: my| our)?) (?:bank )?(?:account|details|iban)|(?:account|iban) (?:is |has been )?(?:blocked|frozen|closed|changed)|(?:my|our) (?:wife|husband|brother|sister|mother|father|friend|accountant|partner|colleague)'?s (?:bank )?account"
+            + "|(?:neues?|anderes?|andere|neue|geanderte) (?:konto|bankverbindung|iban|kontonummer)|(?:konto|iban)[^\\n]{0,20}(?:gesperrt|geandert|funktioniert nicht)|konto (?:meiner|meines) (?:frau|mannes|bruders|schwester|mutter|vaters|freundes|freundin|partners)"
+            + "|(?:nieuwe?|andere?) (?:rekening|rekeningnummer|iban)|(?:rekening|iban)[^\\n]{0,20}(?:geblokkeerd|veranderd|werkt niet)|rekening van (?:mijn|m'n) (?:vrouw|man|broer|zus|moeder|vader|vriend(?:in)?|boekhouder)"),
         // « Je ne verse pas d'acompte » : c'est l'acheteur qui parle, souvent avec le message de Tacot.
-        (.deposit, "(?<!pas d')(?<!plus d')(?<!aucun )(?<!sans )(?<!ni )(?:acompte|arrhes)|(?:verse[zr]?|envoye[zr]?|vire[zr]?|bloque[zr]?)[^\\n]{0,40}pour (?:la |le |vous la |te la )?(?:garder|bloquer|reserver)"),
-        (.friends, "paypal[^\\n]{0,30}(?:proches?|amis?|famille)|entre proches"),
-        (.fees, "frais (?:de |d')?(?:livraison|transport|dossier|douane|reservation|transitaire|assurance)|transporteur[^\\n]{0,40}(?:payer|regler|virement)"),
-        (.link, "(?:clique[zr]?|appuye[zr]?) (?:sur )?(?:le|ce|ici|mon) ?lien|lien (?:de paiement|securise|pour (?:payer|recevoir))"),
+        (.deposit, "(?<!pas d')(?<!plus d')(?<!aucun )(?<!sans )(?<!ni )(?:acompte|arrhes)|(?:verse[zr]?|envoye[zr]?|vire[zr]?|bloque[zr]?)[^\\n]{0,40}pour (?:la |le |vous la |te la )?(?:garder|bloquer|reserver)"
+            + "|(?<!no )(?<!not pay a )(?<!not paying a )(?<!without a )(?<!any )(?<![a-z])(?:holding )?deposit(?![a-z])|(?:send|pay|transfer)[^\\n]{0,40}to (?:hold|reserve|secure)"
+            + "|(?<!keine )(?<!ohne )(?<![a-z])(?:anzahlung|vorkasse|vorauszahlung)(?![a-z])|(?:uberweis|uberweisen|zahl)[^\\n]{0,40}(?:zu reservieren|zur reservierung)"
+            + "|(?<!geen )(?<!zonder )(?<![a-z])(?:voorschot|aanbetaling)(?![a-z])|(?:betaal|stort|maak)[^\\n]{0,40}(?:te reserveren|vast te (?:houden|leggen))"),
+        (.friends, "paypal[^\\n]{0,30}(?:proches?|amis?|famille|friends|family|freunde|familie|vrienden)|entre proches|friends (?:and|&) family|(?:geld an )?freunde (?:und|&) familie|vrienden (?:en|&) familie"),
+        (.fees, "frais (?:de |d')?(?:livraison|transport|dossier|douane|reservation|transitaire|assurance)|transporteur[^\\n]{0,40}(?:payer|regler|virement)"
+            + "|(?<![a-z])(?:delivery|shipping|transport|courier|admin|customs|insurance) (?:fee|cost|charge)s?|(?:liefer|transport|versand|bearbeitungs|zoll|uberfuhrungs)(?:kosten|gebuhr(?:en)?)|(?:lever|transport|verzend|dossier|douane)(?:ings)?kosten|(?:spedition|transporteur|koerier)[^\\n]{0,40}(?:bezahlen|betalen|uberweisen)"),
+        (.link, "(?:clique[zr]?|appuye[zr]?) (?:sur )?(?:le|ce|ici|mon) ?lien|lien (?:de paiement|securise|pour (?:payer|recevoir))"
+            + "|click (?:on )?(?:the|this|my) link|(?:payment|secure|escrow) link|link to (?:pay|receive)|(?:klick|klicke|klicken)[^\\n]{0,20}link|(?:zahlungs|bezahl)link|(?:klik)[^\\n]{0,20}link|(?:betaal|betalings)(?:link|verzoek)"),
     ]
 }

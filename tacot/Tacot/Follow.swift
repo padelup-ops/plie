@@ -51,22 +51,22 @@ enum Follow {
     static func findings(_ ad: Listing, today: Day) -> [Finding] {
         var out: [Finding] = []
         let kms = ad.history.compactMap { s in s.km.map { (s.day, $0) } }
-        for (a, b) in zip(kms, kms.dropFirst()) where b.1 + 500 < a.1 {
-            out.append(Finding(id: "suivi-km", level: .alert, title: "Le kilométrage de l'annonce a baissé",
-                               detail: "\(Say.km(a.1)) le \(a.0.text), puis \(Say.km(b.1)) le \(b.0.text).",
-                               action: "Demandez une photo du compteur et le dernier contrôle technique. Gardez vos deux captures."))
+        for (a, b) in zip(kms, kms.dropFirst()) where b.1 + ad.land.slack < a.1 {
+            out.append(Finding(id: "suivi-km", level: .alert, title: tr("Le kilométrage de l'annonce a baissé"),
+                               detail: tr("{0} le {1}, puis {2} le {3}.", Say.distance(a.1, ad.land), a.0.text, Say.distance(b.1, ad.land), b.0.text),
+                               action: tr("Demandez une photo du compteur et le dernier contrôle technique. Gardez vos deux captures.")))
             break
         }
         let prices = ad.history.compactMap { s in s.price.map { (s.day, $0) } }
         if let first = prices.first, let last = prices.last, first.1 != last.1 {
-            let gap = Say.euros(abs(last.1 - first.1)), line = "\(Say.euros(first.1)) le \(first.0.text), puis \(Say.euros(last.1)) le \(last.0.text)."
+            let gap = Say.money(abs(last.1 - first.1), ad.land), line = tr("{0} le {1}, puis {2} le {3}.", Say.money(first.1, ad.land), first.0.text, Say.money(last.1, ad.land), last.0.text)
             out.append(last.1 < first.1
-                ? Finding(id: "suivi-prix", level: .info, title: "Le prix a baissé de \(gap)", detail: line, action: "Le vendeur veut vendre : c'est le moment de négocier, preuves en main.")
-                : Finding(id: "suivi-prix", level: .caution, title: "Le prix a monté de \(gap)", detail: line, action: "Demandez pourquoi, et rappelez le premier prix : vous en avez la capture."))
+                ? Finding(id: "suivi-prix", level: .info, title: tr("Le prix a baissé de {0}", gap), detail: line, action: tr("Le vendeur veut vendre : c'est le moment de négocier, preuves en main."))
+                : Finding(id: "suivi-prix", level: .caution, title: tr("Le prix a monté de {0}", gap), detail: line, action: tr("Demandez pourquoi, et rappelez le premier prix : vous en avez la capture.")))
         }
         if let first = ad.history.first?.day, let last = ad.history.last?.day, first.adding(months: 1) <= last {
-            out.append(Finding(id: "suivi-duree", level: .info, title: "En ligne depuis plus d'un mois", detail: "Vous l'avez capturée le \(first.text), et elle y était encore le \(last.text).",
-                               action: "Demandez pourquoi elle n'est pas vendue. C'est aussi un argument pour négocier."))
+            out.append(Finding(id: "suivi-duree", level: .info, title: tr("En ligne depuis plus d'un mois"), detail: tr("Vous l'avez capturée le {0}, et elle y était encore le {1}.", first.text, last.text),
+                               action: tr("Demandez pourquoi elle n'est pas vendue. C'est aussi un argument pour négocier.")))
         }
         return out
     }
@@ -74,12 +74,12 @@ enum Follow {
     /// La même voiture sous une autre annonce : même modèle, même année, même kilométrage.
     static func twins(_ ad: Listing, _ others: [Listing]) -> [Finding] {
         guard let model = ad.model, let year = ad.year, let km = ad.km else { return [] }
-        guard let twin = others.first(where: { $0.id != ad.id && $0.make == ad.make && $0.model == model && $0.year == year && abs(($0.km ?? -9999) - km) < 200 }) else { return [] }
+        guard let twin = others.first(where: { $0.id != ad.id && $0.land == ad.land && $0.make == ad.make && $0.model == model && $0.year == year && abs(($0.km ?? -9999) - km) < 200 }) else { return [] }
         let prices = [ad.price, twin.price].compactMap { $0 }
-        let gap = Set(prices).count == 2 ? " L'une est à \(Say.euros(prices.min()!)), l'autre à \(Say.euros(prices.max()!))." : ""
-        return [Finding(id: "jumelle", level: .caution, title: "Une autre de vos annonces lui ressemble beaucoup",
-                        detail: "Même modèle, même année, même kilométrage." + gap,
-                        action: "Comparez les photos. Si c'est la même voiture, demandez à chaque vendeur la photo de la carte grise.")]
+        let gap = Set(prices).count == 2 ? " " + tr("L'une est à {0}, l'autre à {1}.", Say.money(prices.min()!, ad.land), Say.money(prices.max()!, ad.land)) : ""
+        return [Finding(id: "jumelle", level: .caution, title: tr("Une autre de vos annonces lui ressemble beaucoup"),
+                        detail: tr("Même modèle, même année, même kilométrage.") + gap,
+                        action: tr("Comparez les photos. Si c'est la même voiture, demandez à chaque vendeur la photo de la carte grise."))]
     }
 }
 
@@ -88,6 +88,8 @@ extension Listing {
     mutating func keep(from old: Listing) {
         id = old.id
         added = old.added
+        land = old.land
+        tongue = old.tongue
         fixedYear = old.fixedYear
         fixedKm = old.fixedKm
         fixedPrice = old.fixedPrice

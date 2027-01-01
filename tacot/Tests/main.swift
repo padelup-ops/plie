@@ -89,7 +89,7 @@ same(read("SIRET 732 829 320 00074").siren, "732829320", "SIREN")
 same(read("Plaque AB-123-CD").plate, "AB-123-CD", "plaque")
 
 // MARK: L'annonce qui se contredit
-let samples = Samples.listings(today: today)
+let samples = Samples.listings(.fr, today: today)
 let captur = report(samples[0], samples)
 same(captur.listing.carName, "Renault Captur", "exemple 1")
 same(captur.verdict, .stop, "exemple 1 : ne payez rien")
@@ -134,7 +134,7 @@ b.seller = "Autre"
 check(report(a, [a, b]).finding("meme-vendeur") == nil, "vendeurs différents")
 
 // MARK: Les documents
-let ct = DocumentReader.read(Samples.inspection, today: today)
+let ct = DocumentReader.read(Samples.inspection(.fr), today: today)
 same(ct.kind, .inspection, "contrôle technique reconnu")
 same(ct.topKm, 131_450, "kilométrage du contrôle")
 same(ct.latest, Day(2026, 2, 14), "date du contrôle")
@@ -167,10 +167,10 @@ same(Day(2026, 8, 31).adding(months: 6), Day(2027, 2, 28), "six mois plus tard")
 // MARK: Les preuves et le message
 let asked = captur.proofs.map(\.id)
 for id in ["siret", "histovec", "ct", "carte-grise", "factures", "compteur", "video", "contrat-garantie", "credit"] { check(asked.contains(id), "preuve demandée : \(id)") }
-let text = Proofs.message(captur.listing, captur.proofs)
+let text = Proofs.message(captur.listing, captur.faults, today: today)
 check(text.contains("Est-elle essence ou diesel ?"), "le message pose la question du carburant")
 check(text.contains("Je ne verse pas d'acompte"), "le message refuse l'acompte")
-check(!Proofs.message(proved, checked.proofs).contains("dernier contrôle technique"), "une preuve reçue n'est plus demandée")
+check(!Proofs.message(proved, checked.faults, today: today).contains("dernier contrôle technique"), "une preuve reçue n'est plus demandée")
 check(!yaris.proofs.contains { $0.id == "siret" }, "pas de SIRET pour un particulier")
 var refused = samples[1]
 refused.proofs["ct"] = ProofRecord(state: .refused)
@@ -383,7 +383,7 @@ check(seen.wrong == 0 && seen.shapes > 100_000, "décor : \(seen.wrong) valeurs 
 
 // MARK: Vitesse
 let start = Date()
-for _ in 0..<50 { _ = report(Reader.read(Samples.ads[0], today: today), samples) }
+for _ in 0..<50 { _ = report(Reader.read(Samples.ads(.fr)[0], today: today), samples) }
 let each = Date().timeIntervalSince(start) / 50
 check(each < 0.25, "une analyse en \(Int(each * 1000)) ms")
 

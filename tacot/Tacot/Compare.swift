@@ -14,17 +14,17 @@ enum Compare {
     static func rank(_ reports: [Report]) -> Ranking {
         let sorted = reports.sorted { score($0).lexicographicallyPrecedes(score($1)) }
         guard sorted.count > 1, let first = sorted.first else {
-            return Ranking(reports: sorted, best: nil, title: "Ajoutez une deuxième voiture", detail: "Il en faut au moins deux pour comparer.")
+            return Ranking(reports: sorted, best: nil, title: tr("Ajoutez une deuxième voiture"), detail: tr("Il en faut au moins deux pour comparer."))
         }
         if first.verdict == .stop {
             let n = sorted.count
-            return Ranking(reports: sorted, best: nil, title: n == 2 ? "Aucune des deux" : "Aucune des \(words(n))",
-                           detail: "Chaque annonce a au moins deux alertes. Demandez les preuves, ou cherchez d'autres voitures.")
+            return Ranking(reports: sorted, best: nil, title: n == 2 ? tr("Aucune des deux") : tr("Aucune des {0}", words(n)),
+                           detail: tr("Chaque annonce a au moins deux alertes. Demandez les preuves, ou cherchez d'autres voitures."))
         }
         if score(sorted[1]) == score(first) {
-            return Ranking(reports: sorted, best: nil, title: "Pas d'écart net", detail: "Les preuves reçues feront la différence.")
+            return Ranking(reports: sorted, best: nil, title: tr("Pas d'écart net"), detail: tr("Les preuves reçues feront la différence."))
         }
-        return Ranking(reports: sorted, best: first.listing.id, title: "\(first.listing.carName), sur le papier", detail: reason(first, sorted[1]))
+        return Ranking(reports: sorted, best: first.listing.id, title: tr("{0}, sur le papier", first.listing.carName), detail: reason(first, sorted[1]))
     }
 
     /// Du moins risqué au plus risqué : verdict, alertes, preuves refusées, points à vérifier moins les preuves reçues, puis fiabilité du modèle.
@@ -34,29 +34,29 @@ enum Compare {
 
     private static func reason(_ a: Report, _ b: Report) -> String {
         var parts: [String] = []
-        if a.alerts < b.alerts { parts.append(a.alerts == 0 ? "aucune alerte" : "moins d'alertes") }
-        if a.received > b.received { parts.append("plus de preuves reçues") }
-        if a.cautions < b.cautions { parts.append("moins de points à vérifier") }
-        if let x = a.reliability.first?.index, let y = b.reliability.first?.index, x + 5 <= y { parts.append("un modèle avec moins d'échecs au contrôle technique") }
-        let why = parts.isEmpty ? "Elle passe légèrement devant." : Say.list(parts).capitalizedFirst + "."
-        return why + (a.received < a.proofs.count / 2 ? " Il manque encore la plupart des preuves." : "")
+        if a.alerts < b.alerts { parts.append(a.alerts == 0 ? tr("aucune alerte") : tr("moins d'alertes")) }
+        if a.received > b.received { parts.append(tr("plus de preuves reçues")) }
+        if a.cautions < b.cautions { parts.append(tr("moins de points à vérifier")) }
+        if let x = a.reliability.first?.index, let y = b.reliability.first?.index, x + 5 <= y { parts.append(tr("un modèle avec moins d'échecs au contrôle technique")) }
+        let why = parts.isEmpty ? tr("Elle passe légèrement devant.") : Say.list(parts).capitalizedFirst + "."
+        return why + (a.received < a.proofs.count / 2 ? " " + tr("Il manque encore la plupart des preuves.") : "")
     }
 
-    private static func words(_ n: Int) -> String { [3: "trois", 4: "quatre", 5: "cinq"][n] ?? String(n) }
+    private static func words(_ n: Int) -> String { [3: tr("trois"), 4: tr("quatre"), 5: tr("cinq")][n] ?? String(n) }
 }
 
 // MARK: - Les prix relevés sur une page de résultats
 
 enum PriceReader {
+    private static let aside = "/ ?mois|par mois|mensualite|acompte|livraison|frais|garantie|economisez|baisse|dont|per month|/ ?month|a month|pcm|deposit|delivery|warranty|save|reduced|was £|/ ?monat|monatlich|mtl|(?<![a-z])rate|anzahlung|lieferung|gebuhr|garantie|sparen|ersparnis|reduziert|/ ?maand|per maand|voorschot|aanbetaling|levering|kosten|waarborg|bespaar|verlaagd"
+
     /// Les prix de voitures lus sur une capture : ni mensualités, ni frais, ni kilométrages.
-    static func read(_ lines: [String]) -> [Int] {
+    static func read(_ lines: [String], _ land: Land = .fr) -> [Int] {
         var out: [Int] = []
         for line in lines {
             let f = Reader.fold(Reader.tidy(line))
-            if Reader.has("/ ?mois|par mois|mensualite|acompte|livraison|frais|garantie|economisez|baisse|dont", f) { continue }
-            for m in Reader.matches("(?<![\\d,.])" + Reader.amount + " ?(?:€|euros?\\b)", f) {
-                if let n = Reader.number(m[1]), (800...250_000).contains(n) { out.append(n) }
-            }
+            if Reader.has(aside, f) { continue }
+            out += Reader.sums(f, land).filter { (800...250_000).contains($0) }
         }
         return out
     }

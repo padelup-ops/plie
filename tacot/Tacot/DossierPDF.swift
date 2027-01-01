@@ -15,7 +15,7 @@ enum DossierPDF {
                 page += 1
                 UIColor(hex: 0x1B4F9C).setFill()
                 UIRectFill(CGRect(x: 0, y: 0, width: paper.width, height: 10))
-                NSAttributedString(string: "Tacot · page \(page)", attributes: [.font: UIFont.systemFont(ofSize: 8.5), .foregroundColor: UIColor(hex: 0x5B6672)])
+                NSAttributedString(string: tr("Tacot · page {0}", page), attributes: [.font: UIFont.systemFont(ofSize: 8.5), .foregroundColor: UIColor(hex: 0x5B6672)])
                     .draw(at: CGPoint(x: margin, y: paper.height - 36))
                 y = margin
             }

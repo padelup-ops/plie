@@ -9,11 +9,11 @@ enum Reader {
     /// Minuscules, sans accents ni symboles, espaces simples : la forme sous laquelle tout est comparé.
     static func fold(_ s: String) -> String {
         let plain = s.folding(options: [.diacriticInsensitive, .caseInsensitive, .widthInsensitive], locale: Locale(identifier: "fr_FR"))
-            .lowercased().replacingOccurrences(of: "œ", with: "oe").replacingOccurrences(of: "’", with: "'")
+            .lowercased().replacingOccurrences(of: "œ", with: "oe").replacingOccurrences(of: "ß", with: "ss").replacingOccurrences(of: "’", with: "'")
         var out = ""
         var gap = false
         for u in plain.unicodeScalars {
-            let keep = u.isASCII ? (u.value > 32) : u == "€"
+            let keep = u.isASCII ? (u.value > 32) : u == "€" || u == "£"
             if keep {
                 if gap && !out.isEmpty { out.append(" ") }
                 gap = false
@@ -72,129 +72,204 @@ enum Reader {
 
     // MARK: L'annonce
 
-    static let amount = "(\\d{1,3}(?:[ .]\\d{3})+|\\d{3,6})"
+    /// Un nombre à trois chiffres ou plus, séparé comme on l'écrit sur place.
+    static func amount(_ land: Land) -> String { land == .gb ? "(\\d{1,3}(?:,\\d{3})+|\\d{3,6})" : "(\\d{1,3}(?:[ .']\\d{3})+|\\d{3,6})" }
+    static func distanceUnit(_ land: Land) -> String { land.miles ? "(?:miles?\\b|mi\\b|mls\\b)" : "(?:kms?\\b|kilomet(?:re|er)s?)" }
 
-    static func read(_ lines: [String], today: Date = Date()) -> Listing {
+    /// Les montants d'une ligne : « 5 200 € », « £5,200 », « € 5.200 », « EUR 5.200 ».
+    static func sums(_ f: String, _ land: Land) -> [Int] {
+        let n = amount(land)
+        if land == .gb { return matches("(?<![a-z])(?:£|gbp) ?" + n + "(?![\\d,])|(?<![\\d,.£])" + n + " ?(?:pounds|gbp|quid)", f).compactMap { number($0[1].isEmpty ? $0[2] : $0[1]) } }
+        let after = matches(n + " ?(?:€|euros?\\b|eur\\b|e\\b|,-)", f)
+        let found = after.isEmpty ? matches("(?<![a-z])(?:€|eur) ?" + n + "(?!\\d| ?km)", f) : after
+        return found.compactMap { number($0[1]) }
+    }
+
+    /// Lit une annonce. `land` : le pays, s'il est déjà connu ; sinon il est cherché dans l'annonce, et à défaut c'est `home`.
+    static func read(_ lines: [String], land known: Land? = nil, home: Land = .home, today: Date = Date()) -> Listing {
         var ad = Listing()
         var shown = lines.map(tidy).filter { !$0.isEmpty }
+        let all = shown.map(fold).joined(separator: "\n")
+        let heard = tongues(all, home)
+        ad.tongue = heard[0]
+        ad.platform = platform(all)?.name
+        ad.land = known ?? self.land(all, tongue: heard[0], home: home)
+        let land = ad.land, words = heard.map(Words.of)
+        func any(_ part: (Words) -> String, _ f: String) -> Bool { words.contains { has(part($0), f) } }
         // Sous une annonce, les sites en montrent d'autres : elles ne parlent pas de cette voiture.
-        if let end = shown.firstIndex(where: { has("annonces (?:similaires|du vendeur|susceptibles)|vous aimerez aussi|pourraient? vous (?:interesser|plaire)", fold($0)) }), end > 2 {
-            shown.removeSubrange(end...)
-        }
+        if let end = shown.firstIndex(where: { any(\.others, fold($0)) }), end > 2 { shown.removeSubrange(end...) }
         ad.text = shown.joined(separator: "\n")
         let thisYear = Calendar(identifier: .gregorian).component(.year, from: today)
         let folded = shown.map(fold)
         let whole = folded.joined(separator: "\n")
 
-        ad.platform = platform(whole)
         (ad.make, ad.model) = car(whole)
 
-        var loneYears: [Mention<Int>] = []
+        var loneYears: [Mention<Int>] = [], oldKms: [Mention<Int>] = [], plateYear: Mention<Int>?
+        let amount = amount(land), unit = distanceUnit(land)
         for (line, f) in zip(shown, folded) {
-            let isDeposit = has("acompte|arrhes|reservation|reserver|caution", f)
+            let isDeposit = any(\.deposit, f), aside = any(\.notPrice, f)
             // Les montants
-            for m in matches(amount + " ?(?:€|euros?\\b|eur\\b|e\\b)", f) {
-                guard let n = number(m[1]) else { continue }
-                if isDeposit { add(&ad.deposits, n, line) }
-                else if has("/ ?mois|par mois|mensualite|frais|cote|neuf|au lieu", f) { continue }
+            for n in sums(f, land) {
+                if isDeposit { if !(aside && heard[0] != .fr) { add(&ad.deposits, n, line) } }
+                else if aside { continue }
                 else if (300...300_000).contains(n) { add(&ad.prices, n, line) }
             }
-            if ad.prices.isEmpty, !isDeposit, let m = matches("prix ?:? ?" + amount + "(?! ?km)", f).first, let n = number(m[1]), n >= 300 {
-                add(&ad.prices, n, line)
+            if ad.prices.isEmpty, !isDeposit, !aside {
+                for w in words {
+                    if let m = matches("(?<![a-z])" + w.priceLabel + " ?:? ?" + amount + "(?! ?(?:km|mi))", f).first, let n = number(m[1]), n >= 300 { add(&ad.prices, n, line); break }
+                }
             }
-            // Le kilométrage (« 10,7 km » est une distance : elle est écartée par sa virgule et sa taille)
-            for m in matches("(?<![\\d,.])" + amount + " ?(?:kms?\\b|kilometres)", f) {
-                if let n = number(m[1]), (500...999_999).contains(n) { add(&ad.kms, n, line) }
+            // La distance (« 10,7 km » est un trajet : il est écarté par sa virgule et sa taille)
+            for m in matches("(?<![\\d,.])" + amount + " ?" + unit, f) {
+                guard let n = number(m[1]), (500...999_999).contains(n) else { continue }
+                // « Distribution faite à 90 000 km » : ce n'est pas le compteur.
+                if words.contains(where: { has($0.past + " (?:env(?:iron|\\.)? |about |ca\\.? |ongeveer )?" + NSRegularExpression.escapedPattern(for: m[1]), f) }) { add(&oldKms, n, line) } else { add(&ad.kms, n, line) }
             }
-            if let m = matches("(?<![\\d,.])(\\d{2,3}) ?(?:k|mille) ?kms?\\b", f).first, let n = number(m[1]) { add(&ad.kms, n * 1000, line) }
-            if !has("km", f), let m = matches("kilometrage ?:? ?" + amount, f).first, let n = number(m[1]), n >= 500 { add(&ad.kms, n, line) }
+            if let m = matches("(?<![\\d,.£€])(\\d{2,3}) ?(?:k|mille|tkm|tsd\\.?|duizend) ?" + unit, f).first ?? matches("(?<![\\d,.£€])(\\d{2,3}) ?tkm", f).first, let n = number(m[1]) { add(&ad.kms, n * 1000, line) }
+            if !has(unit, f) || land.miles {
+                for w in words {
+                    if let m = matches("(?:" + w.distanceLabel + ") ?[:|]? ?" + amount + "(?! ?(?:€|£))", f).first, let n = number(m[1]), n >= 500, ad.kms.isEmpty { add(&ad.kms, n, line); break }
+                }
+            }
             // L'année
-            for m in matches("(?:annee|mise en circulation|1ere immat[a-z]*|mec|millesime)[^\\d\\n]{0,12}(?:\\d{1,2}[/.-]){0,2}((?:19|20)\\d\\d)", f) {
-                if let n = number(m[1]), (1970...thisYear + 1).contains(n) { add(&ad.years, n, line) }
+            for w in words {
+                for m in matches(w.yearLabel + "[^\\d\\n]{0,12}(?:\\d{1,2}[/.-]){0,2}((?:19|20)\\d\\d)(?!\\d)", f) {
+                    if let n = number(m[1]), (1970...thisYear + 1).contains(n) { add(&ad.years, n, line) }
+                }
+                // « EZ 03/18 »
+                if ad.years.isEmpty, let m = matches(w.yearLabel + " ?:? ?(?:0?[1-9]|1[0-2])[/.](\\d\\d)(?![\\d/.])", f).first, let n = number(m[1]), 2000 + n <= thisYear + 1 { add(&ad.years, 2000 + n, line) }
             }
-            for m in matches("(?<![\\d/.,-])((?:19|20)\\d\\d)(?![\\d€]| ?(?:€|km|euro))", f) {
-                if let n = number(m[1]), (1985...thisYear + 1).contains(n), String(n) != ad.model.map(fold) { loneYears.append(Mention(value: n, quote: line)) }
+            let inspected = words.contains { w in w.clues.contains { $0.0 == .inspection && has($0.1, f) } }
+            for m in matches("(?<![\\d/.,£€-])((?:19|20)\\d\\d)(?![\\d€,]| ?(?:€|km|miles|euro))", f) {
+                guard let n = number(m[1]), (1985...thisYear + 1).contains(n), String(n) != ad.model.map(fold) else { continue }
+                // « MOT until March 2027 » : c'est la date du prochain contrôle.
+                if inspected, n >= thisYear { continue }
+                loneYears.append(Mention(value: n, quote: line))
             }
+            // « 68 plate » : les plaques britanniques disent le semestre.
+            if land == .gb, plateYear == nil, let m = matches("(?<![\\d£])(\\d\\d)[ -]?(?:reg\\b|plate\\b)", f).first, let n = number(m[1]), let y = n > 50 ? 1950 + n : n > 1 ? 2000 + n : nil, y <= thisYear + 1 { plateYear = Mention(value: y, quote: line) }
             // Le carburant
-            for x in fuels(f) { add(&ad.fuels, x, line) }
+            for x in fuels(f, words) { add(&ad.fuels, x, line) }
             // La boîte
-            if !has("clim|feux|phare|essuie|frein|parking|allumage|coffre|hayon|portes?\\b", f) {
-                if has("(?<![a-z])(?:boite auto|b\\.?v\\.?a\\b|automatique|bva\\d?|eat ?[68]|e-?at8|dsg\\d?|s[- ]?tronic|edc\\b|x-?tronic|cvt\\b|powershift|tiptronic|ddct|dct\\d?)", f) { add(&ad.gearboxes, .automatique, line) }
-                if has("(?<![a-z])(?:boite man|manuelle|b\\.?v\\.?m\\b|bvm\\d?|boite mecanique)", f) { add(&ad.gearboxes, .manuelle, line) }
+            if !any(\.notBox, f) {
+                if any(\.automatic, f) { add(&ad.gearboxes, .automatique, line) }
+                if any(\.manual, f) { add(&ad.gearboxes, .manuelle, line) }
             }
             // La garantie
-            for m in matches("garantie[^\\d\\n]{0,14}(\\d{1,2}) ?(mois|ans?\\b)|(\\d{1,2}) ?(mois|ans?) (?:de )?garantie", f) {
-                let digits = m[1].isEmpty ? m[3] : m[1], unit = m[2].isEmpty ? m[4] : m[2]
-                if let n = number(digits) { add(&ad.warranties, unit.hasPrefix("an") ? n * 12 : n, line) }
+            for w in words {
+                for m in matches(w.warranty, f) {
+                    let digits = m[1].isEmpty ? m[3] : m[1], length = m[2].isEmpty ? m[4] : m[2]
+                    if let n = number(digits) { add(&ad.warranties, "ayj".contains(length.prefix(1)) ? n * 12 : n, line) }
+                }
+                // Les tournures
+                for (clue, pattern) in w.clues where !ad.clues.contains(where: { $0.clue == clue }) && has(pattern, f) {
+                    ad.clues.append(ClueHit(clue: clue, quote: line))
+                }
             }
-            // Les tournures
-            for (clue, pattern) in cluePatterns where !ad.clues.contains(where: { $0.clue == clue }) && has(pattern, f) {
-                ad.clues.append(ClueHit(clue: clue, quote: line))
-            }
-            if ad.siren == nil, let m = matches("(?:siret|siren|rcs)[^\\d]{0,20}(\\d{3} ?\\d{3} ?\\d{3})", f).first { ad.siren = m[1].filter(\.isASCIIDigit) }
-            if ad.plate == nil { ad.plate = plate(f) }
+            if ad.siren == nil { ad.siren = register(f, land) }
+            if ad.plate == nil { ad.plate = plate(f, land) }
         }
+        if ad.kms.isEmpty, Set(oldKms.map(\.value)).count == 1 { ad.kms = oldKms }
         // Sans « année : », une année isolée compte seulement si l'annonce n'en donne qu'une.
         if ad.years.isEmpty, Set(loneYears.map(\.value)).count == 1 { ad.years = [loneYears[0]] }
+        if ad.years.isEmpty, let plateYear { ad.years = [plateYear] }
         // « Hybride essence » n'est pas une contradiction.
         if ad.fuels.contains(where: { $0.value == .hybride }) { ad.fuels.removeAll { $0.value != .hybride && $0.value != .electrique } }
 
         ad.trim = trim(whole)
-        ad.seller = seller(shown, folded)
-        ad.sellerKind = sellerKind(whole, ad)
+        ad.seller = seller(shown, folded, words)
+        ad.sellerKind = sellerKind(whole, ad, words)
         return ad
     }
 
-    /// Une plaque française : AB-123-CD, ou l'ancien format « 1234 AB 75 » s'il suit le mot « immatriculation » ou « plaque ».
-    static func plate(_ f: String) -> String? {
-        if let m = matches("(?<![a-z0-9])([a-hj-np-tv-z]{2})[- ]?(\\d{3})[- ]?([a-hj-np-tv-z]{2})(?![a-z0-9])", f).first { return "\(m[1])-\(m[2])-\(m[3])".uppercased() }
-        if has("immat|plaque", f), let m = matches("(?<![a-z0-9])(\\d{1,4})[- ]?([a-hj-np-tv-z]{2,3})[- ]?(0[1-9]|[1-8]\\d|9[0-5]|2[ab]|97[1-6])(?![a-z0-9])", f).first {
-            return "\(m[1]) \(m[2]) \(m[3])".uppercased()
+    // MARK: La langue et le pays
+
+    /// La langue de l'annonce, puis une deuxième si elle y est assez présente : un site belge mélange souvent le français et le néerlandais.
+    static func tongues(_ whole: String, _ home: Land) -> [Lang] {
+        let score = Dictionary(uniqueKeysWithValues: Lang.allCases.map { ($0, matches("(?<![a-z])(?:" + Words.of($0).marks + ")(?![a-z])", whole).count) })
+        let usual = home.tongues.contains(Lang.app) ? Lang.app : home.tongues[0]
+        // À égalité, la langue du pays où l'on cherche.
+        let order = Lang.allCases.sorted { (score[$0]!, $0 == usual ? 1 : 0, home.tongues.contains($0) ? 1 : 0) > (score[$1]!, $1 == usual ? 1 : 0, home.tongues.contains($1) ? 1 : 0) }
+        let first = score[order[0]]! < 2 && score[order[0]]! == score[usual]! ? usual : order[0]
+        let second = order.first { $0 != first && score[$0]! >= 3 && score[$0]! * 4 >= score[first]! }
+        return [first] + (second.map { [$0] } ?? [])
+    }
+
+    static func land(_ whole: String, tongue: Lang, home: Land) -> Land {
+        if let site = platform(whole)?.land { return site }
+        if has("£|(?<![a-z])(?:dvla|v5c?|gbp)(?![a-z])", whole) { return .gb }
+        if has("car-?pass|(?:gekeurd|keuring) voor (?:de )?verkoop|controlee? pour la vente|(?<![a-z])(?:belgie|belgique)(?![a-z])", whole), tongue == .fr || tongue == .nl { return .be }
+        if home.tongues.contains(tongue) { return home }
+        switch tongue {
+        case .fr: return .fr
+        case .en: return .gb
+        case .de: return .de
+        case .nl: return .be
+        }
+    }
+
+    private static let sites: [(name: String, land: Land?, pattern: String)] = [
+        ("TikTok", nil, "son original|ajouter un commentaire|tiktok|trouver du contenu associe|original sound|add comment|originalton|kommentar hinzufugen|origineel geluid|opmerking toevoegen"),
+        ("Leboncoin", .fr, "leboncoin|le bon coin"), ("La Centrale", .fr, "la centrale|lacentrale"),
+        ("Auto Trader", .gb, "auto ?trader"), ("Gumtree", .gb, "gumtree"), ("Motors", .gb, "motors\\.co\\.uk"), ("PistonHeads", .gb, "pistonheads"),
+        ("mobile.de", .de, "(?<![a-z])mobile\\.de"), ("Kleinanzeigen", .de, "kleinanzeigen"),
+        ("2ememain", .be, "2 ?(?:eme|e) ?main|2dehands|2ehands"), ("Gocar", .be, "(?<![a-z])gocar"),
+        ("Facebook", nil, "marketplace|envoyer un message au vendeur|facebook"), ("AutoScout24", nil, "autoscout"),
+        ("Snapchat", nil, "snapchat"), ("Instagram", nil, "instagram"),
+    ]
+    static func platform(_ whole: String) -> (name: String, land: Land?)? { sites.first { has($0.pattern, whole) }.map { ($0.name, $0.land) } }
+
+    // MARK: Les numéros
+
+    /// Une plaque du pays. Les formats qui ressemblent à des mots courants ne sont lus qu'à côté de « immatriculation », « reg » ou « Kennzeichen ».
+    static func plate(_ f: String, _ land: Land = .fr) -> String? {
+        switch land {
+        case .fr:
+            if let m = matches("(?<![a-z0-9])([a-hj-np-tv-z]{2})[- ]?(\\d{3})[- ]?([a-hj-np-tv-z]{2})(?![a-z0-9])", f).first { return "\(m[1])-\(m[2])-\(m[3])".uppercased() }
+            if has("immat|plaque", f), let m = matches("(?<![a-z0-9])(\\d{1,4})[- ]?([a-hj-np-tv-z]{2,3})[- ]?(0[1-9]|[1-8]\\d|9[0-5]|2[ab]|97[1-6])(?![a-z0-9])", f).first {
+                return "\(m[1]) \(m[2]) \(m[3])".uppercased()
+            }
+        case .gb:
+            let near = has("(?<![a-z])(?:reg(?:istration)?|plate|vrm|vrn)(?![a-z])", f)
+            if let m = matches(near ? "(?<![a-z0-9])([a-hj-pr-y][a-hj-pr-y]\\d\\d) ?([a-hj-pr-z]{3})(?![a-z0-9])" : "^([a-hj-pr-y][a-hj-pr-y]\\d\\d) ?([a-hj-pr-z]{3})$", f).first { return "\(m[1]) \(m[2])".uppercased() }
+            if near, let m = matches("(?<![a-z0-9])([a-hj-np-tv-y]\\d{1,3}) ?([a-hj-pr-y]{3})(?![a-z0-9])", f).first { return "\(m[1]) \(m[2])".uppercased() }
+        case .de:
+            if has("kennzeichen", f), let m = matches("(?<![a-z0-9])([a-z]{1,3})[- ]([a-z]{1,2})[- ]?(\\d{1,4}[eh]?)(?![a-z0-9])", f).first { return "\(m[1])-\(m[2]) \(m[3])".uppercased() }
+        case .be:
+            if let m = matches("(?<![a-z0-9-])([1-9])-([a-z]{3})-(\\d{3})(?![a-z0-9])", f).first { return "\(m[1])-\(m[2])-\(m[3])".uppercased() }
+            if has("immat|plaque|nummerplaat|kenteken", f), let m = matches("(?<![a-z0-9])([1-9])[- ]?([a-z]{3})[- ]?(\\d{3})(?![a-z0-9])", f).first { return "\(m[1])-\(m[2])-\(m[3])".uppercased() }
         }
         return nil
+    }
+
+    /// Le numéro officiel de l'entreprise, s'il est écrit dans l'annonce.
+    static func register(_ f: String, _ land: Land) -> String? {
+        switch land {
+        case .fr: return matches("(?:siret|siren|rcs)[^\\d]{0,20}(\\d{3} ?\\d{3} ?\\d{3})", f).first.map { $0[1].filter(\.isASCIIDigit) }
+        case .gb: return matches("compan(?:y|ies)(?: house)?(?: reg(?:istration|istered)?)?(?: no\\.?| number| in england)?[^\\d\\n]{0,12}((?:sc|ni|oc)?\\d{6,8})(?!\\d)", f).first.map { $0[1].uppercased() }
+        case .de:
+            if let m = matches("(?<![a-z])(hr ?[ab]) ?:?(?: nr\\.?)? ?(\\d{2,6})(?!\\d)", f).first { return m[1].replacingOccurrences(of: " ", with: "").uppercased() + " " + m[2] }
+            return matches("(?<![a-z])de ?(\\d{3} ?\\d{3} ?\\d{3})(?!\\d)", f).first.map { "DE" + $0[1].filter(\.isASCIIDigit) }
+        case .be: return matches("(?:(?<![a-z])be ?|(?:btw|tva|kbo|bce|rpr|rpm|ondernemings?nummer|numero d'entreprise)[^\\d\\n]{0,12})([01]?\\d{3}[. ]?\\d{3}[. ]?\\d{3})(?!\\d)", f).first.map {
+            let n = $0[1].filter(\.isASCIIDigit)
+            return n.count == 9 ? "0" + n : n
+        }
+        }
     }
 
     private static func add<V>(_ list: inout [Mention<V>], _ value: V, _ quote: String) {
         if !list.contains(where: { $0.value == value }) { list.append(Mention(value: value, quote: quote)) }
     }
 
-    private static let cluePatterns: [(Clue, String)] = [
-        (.installments, "(?:plusieurs|\\d) ?(?:fois|versements|tranches)|en tranches|facilites? de paiement|\\d ?(?:a|-) ?\\d ?fois|paiement echelonne"),
-        (.onlyMessages, "message prive|en mp\\b|\\bpar mp\\b|\\binbox\\b|en dm\\b|telegram|uniquement (?:par |sur )?(?:whatsapp|message|sms)"),
-        (.urgency, "a saisir|urgent|ne (?:laissez|ratez|manquez) pas|premier arrive|vite vite|depechez|derniere chance|partira vite"),
-        (.noInspection, "sans (?:ct\\b|controle technique)|(?:ct|controle technique) (?:a faire|a prevoir|non fourni|a refaire|expire)|pas de (?:ct\\b|controle technique)"),
-        (.inspection, "controle technique|(?<![a-z])ct (?:ok|vierge|valide|neuf|recent|du|de|-|moins|\\d)"),
-        (.asIs, "vendue? en l'?etat|dans l'etat|pour pieces|non roulant|moteur (?:hs|casse|a refaire)|boite (?:hs|a refaire)|sans garantie"),
-        (.paperwork, "sans carte grise|carte grise (?:etrangere|en cours|perdue|bloquee)|certificat de vente seul|plaques? (?:ww|w garage)|procedure ve[ir]|veh?icule gage"),
-        (.export, "vendue? (?:a l'|pour l')?export|marchand (?:ou|et) export|export uniquement"),
-        (.imported, "(?<![a-z])(?<!peu |qu'|n')import(?:ee?s?|ation)?(?![a-z])|quitus|certificat de conformite|(?:provenance|origine|vient) (?:d'|de |du |des )?(?:allemagne|allemande|belgique|belge|espagne|italie|luxembourg|pays[- ]bas|hollande|suisse|pologne)"),
-        (.invoices, "factures?|carnet (?:d'entretien|a jour|complet)|entretien (?:a jour|suivi|complet|regulier|constructeur)|historique (?:complet|limpide|clair)"),
-        (.engineReplaced, "(?:moteur|boite|distribution|embrayage|courroie|chaine)[^\\n]{0,24}(?:neuf|neuve|refaite?|changee?|remplacee?|fait(?:e)?)\\b"),
-    ]
-
-    static func fuels(_ f: String) -> [Fuel] {
+    static func fuels(_ f: String, _ words: [Words]) -> [Fuel] {
         var out: [Fuel] = []
-        if has("hybride|hybrid\\b|phev|hev\\b|e-?tense|tce e-tech|rechargeable", f) { out.append(.hybride) }
-        if has("(?<![a-z])(?:diesel|gazole|gasoil|mazout|(?:blue)?hdi|dci|tdi|cdti|cdi|tdci|jtdm?|multijet|crdi|d-4d|bluehdi)(?![a-z])", f) { out.append(.diesel) }
-        if has("(?<![a-z])(?:essence|sans plomb|sp ?9[58]|puretech|vti|thp|tce|tsi|tfsi|ecoboost|dig-t|multiair|t-gdi|gdi)(?![a-z])", f) { out.append(.essence) }
-        if has("100 ?% ?elec|(?:voiture|vehicule|motorisation|moteur|energie|carburant) ?:? ?electrique|^electrique$", f) { out.append(.electrique) }
-        if has("(?<![a-z])(?:gpl|bicarburation)(?![a-z])", f) { out.append(.gpl) }
+        for w in words { for (fuel, pattern) in w.fuels where !out.contains(fuel) && has(pattern, f) { out.append(fuel) } }
         return out
     }
 
-    static func platform(_ whole: String) -> String? {
-        if has("son original|ajouter un commentaire|tiktok|trouver du contenu associe", whole) { return "TikTok" }
-        if has("marketplace|envoyer un message au vendeur|facebook", whole) { return "Facebook" }
-        if has("leboncoin|le bon coin", whole) { return "Leboncoin" }
-        if has("la centrale|lacentrale", whole) { return "La Centrale" }
-        if has("autoscout", whole) { return "AutoScout24" }
-        if has("snapchat", whole) { return "Snapchat" }
-        if has("instagram", whole) { return "Instagram" }
-        return nil
-    }
-
     static func car(_ whole: String) -> (String?, String?) {
-        func count(_ alias: String) -> Int { matches("(?<![a-z0-9])" + NSRegularExpression.escapedPattern(for: alias) + "(?![a-z0-9]| ?(?:€|km))", whole).count }
+        func count(_ alias: String) -> Int { matches("(?<![a-z0-9£€])(?<![£€] )" + NSRegularExpression.escapedPattern(for: alias) + "(?![a-z0-9]| ?(?:€|£|km|miles))", whole).count }
         // Les annonces des réseaux collent parfois les mots : #NissanQashqai.
         let glued = whole.replacingOccurrences(of: " ", with: "")
         var made: [String: Int] = [:]
@@ -210,7 +285,9 @@ enum Reader {
             if n == 0, m.loose, glued.contains("#" + fold(m.make) + m.aliases[0]) { n = 1 }
             guard n > 0 else { continue }
             // La marque citée à côté compte double ; à égalité, le nom le plus long gagne (« 500X » avant « 500 »).
-            let beside = has(NSRegularExpression.escapedPattern(for: Catalog.makes[m.make]![0]) + "[ :,-]{1,3}(?:" + m.aliases.map(NSRegularExpression.escapedPattern).joined(separator: "|") + ")(?![a-z0-9])", whole)
+            func near(_ before: [String]) -> Bool { has("(?<![a-z])(?:" + before.map(NSRegularExpression.escapedPattern).joined(separator: "|") + ")[ :|,-]{1,3}(?:" + m.aliases.map(NSRegularExpression.escapedPattern).joined(separator: "|") + ")(?![a-z0-9])", whole) }
+            let beside = near(Catalog.makes[m.make]!)
+            if Catalog.ordinary.contains(m.name), !beside, !near(["modele", "model", "modell"]) { continue }
             let score = n * 100 + (beside ? 1000 : 0) + (known > 0 ? 300 : 0) + m.name.count
             if score > (best?.score ?? 0) { best = (score, m) }
         }
@@ -222,36 +299,37 @@ enum Reader {
 
     /// La motorisation telle qu'écrite (« 1.2 puretech 130 »), utile pour savoir de quel moteur on parle.
     static func trim(_ whole: String) -> String? {
-        let p = "(?<![\\d.,])(\\d[.,]\\d) ?l? ?((?:puretech|bluehdi|hdi|dci|blue dci|tce|tdi|tsi|tfsi|dig-t|thp|vti|e-?hdi|multijet|multiair|jtdm?|cdti|crdi|ecoboost|tdci|sce|mpi|16v|d-4d|vvt-i|hybrid)[a-z-]*)?(?: ?(\\d{2,3}) ?(?:ch|cv)?(?![\\d.]| ?(?:000|€|km)))?"
+        let p = "(?<![\\d.,])(\\d[.,]\\d) ?l? ?((?:puretech|bluehdi|hdi|dci|blue dci|tce|tdi|tsi|tfsi|dig-t|thp|vti|e-?hdi|multijet|multiair|jtdm?|cdti|crdi|ecoboost|tdci|sce|mpi|16v|d-4d|vvt-i|hybrid)[a-z-]*)?(?: ?(\\d{2,3}) ?(?:ch|cv|b?hp|ps|pk)?(?![\\d.,]| ?(?:000|€|£|km|miles)))?"
         for m in matches(p, whole) where !m[2].isEmpty {
             return m[0].trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".")
         }
         return nil
     }
 
-    static func seller(_ shown: [String], _ folded: [String]) -> String? {
-        // Réseaux sociaux : « NOM DU COMPTE · Il y a 3 j »
+    static func seller(_ shown: [String], _ folded: [String], _ words: [Words]) -> String? {
+        // Réseaux sociaux : « NOM DU COMPTE · Il y a 3 j », « NAME · 3d », « NAME · vor 2 Tagen »
+        let ago = "[·•.\\-–] ?(?:(?:il|Il|ll|Il) y a \\d|[Vv]or \\d|\\d+ ?(?:min|h|d|w|Std\\.?|days?|hours?|weeks?|dagen|dag|uur|weken)\\b)"
         for line in shown {
-            if let r = line.range(of: "[·•.\\-–] ?(?:il|Il|ll|Il) y a \\d", options: .regularExpression) {
+            if let r = line.range(of: ago, options: .regularExpression) {
                 let name = tidy(String(line[..<r.lowerBound]))
                 if name.count > 2 { return name }
             }
         }
         for (line, f) in zip(shown, folded) where line.count <= 42 {
-            if has("^(?:vendeur|vendu par|garage|sarl|sas|auto(?:mobiles?)?) ?:? ?[a-z]", f), !has("garantie|automatique|€|\\d{4,}", f) {
-                let name = line.replacingOccurrences(of: "^(?:[Vv]endeur|[Vv]endu par) ?:? ?", with: "", options: .regularExpression)
-                if name.count > 3, !["particulier", "professionnel", "pro"].contains(fold(name)) { return name }
+            for w in words where has("^(?:" + w.sellerLabel + ") ?:? ?[a-z]", f) && !has("garantie|warranty|automati|€|£|\\d{4,}", f) {
+                let name = line.replacingOccurrences(of: "^(?:[Vv]endeur|[Vv]endu par|[Ss]eller|[Ss]old by|[Aa]nbieter|[Vv]erkäufer|[Vv]erkauft von|[Vv]erkoper|[Vv]erkocht door|[Aa]angeboden door) ?:? ?", with: "", options: .regularExpression)
+                let plain = fold(name)
+                if name.count > 3, !["particulier", "professionnel", "pro", "private", "trade", "privat", "privatanbieter", "handler", "handelaar", "garage"].contains(plain), !has("^(?:type|notes|details|info|seit|sinds|kind)", plain) { return name }
             }
         }
         return nil
     }
 
-    static func sellerKind(_ whole: String, _ ad: Listing) -> SellerKind {
+    static func sellerKind(_ whole: String, _ ad: Listing, _ words: [Words]) -> SellerKind {
         if ad.siren != nil { return .pro }
-        if has("particulier|(?:je|on) vends?|ma voiture|ma fille|mon fils|mon mari|ma femme|cause (?:double|changement|depart)", whole) { return .particulier }
+        if words.contains(where: { has($0.privately, whole) }) { return .particulier }
         let name = ad.seller.map(fold) ?? ""
-        if has("(?<![a-z])(?:garage|auto|automobiles?|motors?|cars?|concession|sarl|sasu?)(?![a-z])", name) { return .pro }
-        if has("(?<![a-z])(?:automobiles|motors|concession|sarl|sasu|professionnel|achats? et ventes?|mandataire|reprise possible|notre garage)(?![a-z])", whole) { return .pro }
+        if words.contains(where: { has("(?<![a-z])(?:" + $0.tradeName + ")(?![a-z])", name) || has("(?<![a-z])(?:" + $0.trade + ")(?![a-z])", whole) }) { return .pro }
         // Un particulier ne promet ni mois de garantie ni paiement en plusieurs fois.
         return ad.warranties.isEmpty && !ad.hasClue(.installments) ? .inconnu : .pro
     }

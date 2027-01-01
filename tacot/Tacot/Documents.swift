@@ -1,6 +1,6 @@
 import Foundation
 
-// Lit un document photographié (procès-verbal de contrôle technique, rapport HistoVec, facture, carte grise)
+// Lit un document photographié (contrôle technique, historique officiel, facture, carte grise), dans les quatre langues,
 // et le compare à l'annonce. Tacot dit ce qu'il a lu : il ne certifie pas qu'un document est authentique.
 
 /// Un jour du calendrier, sans heure ni fuseau.
@@ -13,7 +13,8 @@ struct Day: Codable, Hashable, Comparable {
         let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: date)
         self.init(c.year ?? 2000, c.month ?? 1, c.day ?? 1)
     }
-    var text: String { String(format: "%02d/%02d/%04d", d, m, y) }
+    /// « 03/12/2026 », ou « 03.12.2026 » en allemand.
+    var text: String { String(format: Lang.current == .de ? "%02d.%02d.%04d" : "%02d/%02d/%04d", d, m, y) }
     func adding(months: Int) -> Day {
         let t = y * 12 + (m - 1) + months
         return Day(t / 12, t % 12 + 1, min(d, 28))
@@ -22,13 +23,14 @@ struct Day: Codable, Hashable, Comparable {
 
 enum DocumentKind: String, Codable {
     case inspection, histovec, invoice, registration, other
-    var name: String {
+    /// Le nom du document, dans le pays de la voiture.
+    func name(in land: Land) -> String {
         switch self {
-        case .inspection: return "Contrôle technique"
-        case .histovec: return "Rapport HistoVec"
-        case .invoice: return "Facture"
-        case .registration: return "Carte grise"
-        case .other: return "Document"
+        case .inspection: return Law.of(land).inspectionName
+        case .histovec: return Law.of(land).historyName ?? tr("Historique du véhicule")
+        case .invoice: return tr("Facture")
+        case .registration: return Law.of(land).registrationName
+        case .other: return tr("Document")
         }
     }
 }
@@ -53,37 +55,38 @@ struct DocumentFacts: Codable, Equatable {
 }
 
 enum DocumentReader {
-    static func read(_ lines: [String], today: Date = Date()) -> DocumentFacts {
+    static func read(_ lines: [String], land: Land = .fr, today: Date = Date()) -> DocumentFacts {
         var out = DocumentFacts()
         let folded = lines.map { Reader.fold(Reader.tidy($0)) }.filter { !$0.isEmpty }
         let whole = folded.joined(separator: "\n")
         let limit = Day(today).adding(months: 1)
 
-        if Reader.has("histovec|historique du vehicule|situation administrative", whole) { out.kind = .histovec }
-        else if Reader.has("controle technique|proces[- ]verbal|contre[- ]visite|defaillances?", whole) { out.kind = .inspection }
-        else if Reader.has("facture|total ttc|t\\.?v\\.?a|main d'oeuvre", whole) { out.kind = .invoice }
-        else if Reader.has("certificat d'immatriculation|carte grise", whole) { out.kind = .registration }
+        for (kind, pattern) in kinds where Reader.has(pattern, whole) { out.kind = kind; break }
 
-        for f in folded {
-            var here: [Day] = []
-            for m in Reader.matches("(?<!\\d)(\\d{1,2})[/.-](\\d{1,2})[/.-]((?:19|20)\\d\\d)(?!\\d)", f) {
-                guard let d = Int(m[1]), let mo = Int(m[2]), let y = Int(m[3]), (1...31).contains(d), (1...12).contains(mo) else { continue }
-                let day = Day(y, mo, d)
-                if day <= limit { here.append(day) }
-            }
+        // « Mileage » et « Kilometerstand » sont parfois seuls sur leur ligne : le nombre est sur la suivante.
+        for (i, f) in folded.enumerated() {
+            let here = days(f).filter { $0 <= limit }
             for day in here where !out.days.contains(day) { out.days.append(day) }
-            for m in Reader.matches("(?<![\\d,.])" + Reader.amount + " ?(?:kms?\\b|kilometres)", f) {
+            let before = out.readings.count
+            for m in Reader.matches("(?<![\\d,.])" + Reader.amount(land) + " ?" + Reader.distanceUnit(land), f) {
                 if let n = Reader.number(m[1]), (500...999_999).contains(n) { note(&out, Reading(day: here.first, km: n)) }
             }
-            if !Reader.has("km", f), let m = Reader.matches("(?:kilometrage|compteur)[^\\d\\n]{0,20}" + Reader.amount, f).first, let n = Reader.number(m[1]), n >= 500 {
-                note(&out, Reading(day: here.first, km: n))
+            // Une voiture britannique importée compte parfois en kilomètres.
+            if land.miles {
+                for m in Reader.matches("(?<![\\d,.])" + Reader.amount(land) + " ?" + Reader.distanceUnit(.fr), f) {
+                    if let n = Reader.number(m[1]), (500...999_999).contains(n) { note(&out, Reading(day: here.first, km: Int((Double(n) / 1.609).rounded()))) }
+                }
             }
-            if out.plate == nil { out.plate = Reader.plate(f) }
+            if out.readings.count == before, Reader.has(counter, f) {
+                let found = Reader.matches("(?:" + counter + ")[^\\d\\n]{0,24}" + Reader.amount(land) + "(?![\\d/.-])", f).first ?? (i + 1 < folded.count ? Reader.matches("^" + Reader.amount(land) + "$", folded[i + 1]).first : nil)
+                if let n = found.flatMap({ Reader.number($0[1]) }), (500...999_999).contains(n) { note(&out, Reading(day: here.first, km: n)) }
+            }
+            if out.plate == nil { out.plate = Reader.plate(f, land) }
             if out.vin == nil, let m = Reader.matches("(?<![a-z0-9])([a-hj-npr-z0-9]{17})(?![a-z0-9])", f).first, m[1].contains(where: \.isLetter), m[1].contains(where: \.isASCIIDigit) {
                 out.vin = m[1].uppercased()
             }
-            if Reader.has("defaillances? critiques?", f), !Reader.has("(?:aucune|sans|0|neant)[^\\n]{0,12}defaillances? critiques?|critiques? ?:? ?(?:0|neant|aucune)", f) { out.critical = true }
-            if Reader.has("defaillances? majeures?", f), !Reader.has("(?:aucune|sans|0|neant)[^\\n]{0,12}defaillances? majeures?|majeures? ?:? ?(?:0|neant|aucune)", f) { out.major = true }
+            if Reader.has(critical, f), !Reader.has(none(critical), f) { out.critical = true }
+            if Reader.has(major, f), !Reader.has(none(major), f) { out.major = true }
             for (name, pattern) in works where !out.works.contains(name) && Reader.has(pattern, f) { out.works.append(name) }
         }
         // Un document à une seule date donne cette date à son kilométrage.
@@ -97,10 +100,53 @@ enum DocumentReader {
         if !out.readings.contains(r) { out.readings.append(r) }
     }
 
-    private static let works: [(String, String)] = [
-        ("courroie ou kit de distribution", "(?:courroie|kit|chaine)[^\\n]{0,16}distribution"), ("pompe à eau", "pompe a eau"),
-        ("vidange du moteur", "vidange(?![^\\n]{0,20}boite)|huile moteur"), ("vidange de la boîte", "vidange[^\\n]{0,20}boite|huile[^\\n]{0,8}boite"),
-        ("embrayage", "embrayage|volant (?:moteur|bi)"), ("freins", "plaquettes|disques? de frein"), ("pneus", "pneus?\\b|pneumatiques?"),
-        ("amortisseurs", "amortisseurs?"), ("batterie", "batterie"), ("turbo", "turbo"), ("injecteurs", "injecteurs?"), ("rotules", "rotules?|biellettes?"),
+    private static let kinds: [(DocumentKind, String)] = [
+        (.histovec, "histovec|historique du vehicule|situation administrative|car-?pass|mot history|check the mot history|mot test history"),
+        (.inspection, "controle technique|proces[- ]verbal|contre[- ]visite|defaillances?|mot test (?:certificate|number)|refusal of an mot|prufbericht|untersuchungsbericht|erhebliche mangel|technische keuring|keuringsbewijs|keuringsattest|autokeuring|certificat de visite"),
+        (.invoice, "facture|factuur|total ttc|t\\.?v\\.?a|main d'oeuvre|(?<![a-z])(?:invoice|vat|labour|rechnung|mwst|arbeitslohn|btw|werkuren)(?![a-z])"),
+        (.registration, "certificat d'immatriculation|carte grise|v5c|registration certificate|registered keeper|zulassungsbescheinigung|fahrzeugbrief|fahrzeugschein|kentekenbewijs|inschrijvingsbewijs"),
+        // Une facture de garage cite souvent le contrôle : ces mots seuls passent après les autres.
+        (.inspection, "hauptuntersuchung|(?<![a-z])(?:hu|tuv)(?![a-z])|mot (?:expiry|expires|valid|pass)"),
     ]
+    private static let counter = "kilometrage|compteur|mileage|odometer|kilometerstand|km-?stand|laufleistung|tellerstand"
+    /// Les défauts les plus graves : « critique », « dangerous », « gefährlicher Mangel », « code 2 ».
+    private static let critical = "defaillances? critiques?|dangerous defects?|(?:repair immediately|do not drive)|gefahrliche[rn]? mangel|verkehrsgefahrdende?[rn]? mangel|verkehrsunsicher|gevaarlijke gebreken"
+    private static let major = "defaillances? majeures?|major defects?|repair immediately \\(major|erhebliche[rn]? mangel|(?:grote|ernstige) gebreken"
+    private static func none(_ what: String) -> String {
+        "(?:aucune?|sans|0|neant|no|none|nil|keine?|ohne|geen|zonder)[^\\n]{0,12}(?:" + what + ")|(?:" + what + ")(?: \\([a-z ]+\\))? ?:? ?(?:0|neant|aucune?|none|nil|no|keine?|geen)(?![a-z])"
+    }
+
+    private static let months: [[String]] = [["jan"], ["feb", "fev"], ["mar", "mrt", "maa"], ["apr", "avr"], ["may", "mai", "mei"], ["jun", "juin"], ["jul", "juil"], ["aug", "aou"], ["sep"], ["oct", "okt"], ["nov"], ["dec", "dez"]]
+
+    /// Les dates d'une ligne : « 14/02/2026 », « 14.02.2026 », « 14 February 2026 », « 2026-02-14 ».
+    static func days(_ f: String) -> [Day] {
+        var out: [Day] = []
+        func add(_ y: Int?, _ m: Int?, _ d: Int?) {
+            guard let y, let m, let d, (1...12).contains(m), (1...31).contains(d) else { return }
+            out.append(Day(y, m, d))
+        }
+        for m in Reader.matches("(?<!\\d)(\\d{1,2})[/.-](\\d{1,2})[/.-]((?:19|20)\\d\\d)(?!\\d)", f) { add(Int(m[3]), Int(m[2]), Int(m[1])) }
+        for m in Reader.matches("(?<!\\d)((?:19|20)\\d\\d)-(\\d\\d)-(\\d\\d)(?!\\d)", f) { add(Int(m[1]), Int(m[2]), Int(m[3])) }
+        for m in Reader.matches("(?<!\\d)(\\d{1,2})(?:er|st|nd|rd|th)?\\.? ([a-z]{3,9})\\.? ((?:19|20)\\d\\d)(?!\\d)", f) { add(Int(m[3]), months.firstIndex { $0.contains { m[2].hasPrefix($0) } }.map { $0 + 1 }, Int(m[1])) }
+        return out
+    }
+
+    private static let works: [(String, String)] = [
+        ("courroie ou kit de distribution", "(?:courroie|kit|chaine)[^\\n]{0,16}distribution|(?:timing|cam) ?(?:belt|chain)|wet belt|zahnriemen|steuerkette|distributie"),
+        ("pompe à eau", "pompe a eau|water ?pump|wasserpumpe|waterpomp"),
+        ("vidange du moteur", "vidange(?![^\\n]{0,20}boite)|huile moteur|engine oil|oil (?:change|filter|service|and filter)|olwechsel|motorol|motorolie|olieverversing|oliefilter|olfilter"),
+        ("vidange de la boîte", "vidange[^\\n]{0,20}boite|huile[^\\n]{0,8}boite|(?:gearbox|transmission) (?:oil|fluid|service)|getriebeol|(?:versnellings)?bakolie"),
+        ("embrayage", "embrayage|volant (?:moteur|bi)|clutch|flywheel|kupplung|schwungrad|koppeling|vliegwiel"),
+        ("freins", "plaquettes|disques? de frein|brake (?:pads?|discs?)|bremsbelage|bremsscheiben?|remblokken|remschijven"),
+        ("pneus", "pneus?\\b|pneumatiques?|tyres?(?![a-z])|reifen|banden"),
+        ("amortisseurs", "amortisseurs?|shock absorbers?|stossdampfer|schokdempers?|schokbrekers?"),
+        ("batterie", "batterie|(?<![a-z])battery|accu(?![a-z])"), ("turbo", "turbo"),
+        ("injecteurs", "injecteurs?|injectors?|einspritzdusen?|injektor(?:en)?|verstuivers?"),
+        ("rotules", "rotules?|biellettes?|ball joints?|drop links?|traggelenke?|koppelstangen?|spurstangen?|fuseekogels?|draagarm"),
+    ]
+    /// Le nom des travaux, dans la langue courante. Les noms français sont gardés avec l'annonce.
+    static func work(_ name: String) -> String {
+        [works[0].0: tr("courroie ou kit de distribution"), works[1].0: tr("pompe à eau"), works[2].0: tr("vidange du moteur"), works[3].0: tr("vidange de la boîte"), works[4].0: tr("embrayage"), works[5].0: tr("freins"),
+         works[6].0: tr("pneus"), works[7].0: tr("amortisseurs"), works[8].0: tr("batterie"), works[9].0: tr("turbo"), works[10].0: tr("injecteurs"), works[11].0: tr("rotules")][name] ?? name
+    }
 }

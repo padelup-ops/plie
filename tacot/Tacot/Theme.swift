@@ -45,10 +45,10 @@ enum Theme {
     }
     static func word(_ level: Level) -> String {
         switch level {
-        case .alert: return "Alerte"
-        case .caution: return "À vérifier"
-        case .info: return "À savoir"
-        case .good: return "Bon signe"
+        case .alert: return tr("Alerte")
+        case .caution: return tr("À vérifier")
+        case .info: return tr("À savoir")
+        case .good: return tr("Bon signe")
         }
     }
 }
@@ -178,5 +178,17 @@ struct SoftButton: ButtonStyle {
             .background(Theme.blue.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
             .opacity(configuration.isPressed ? 0.7 : 1).scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(.spring(response: 0.25, dampingFraction: 0.65), value: configuration.isPressed)
+    }
+}
+
+/// Les cartes arrivent l'une après l'autre, une seule fois.
+struct Arrive: ViewModifier {
+    let order: Int
+    @Environment(\.accessibilityReduceMotion) private var calm
+    @State private var here = Launch.screen != nil
+
+    func body(content: Content) -> some View {
+        content.opacity(here || calm ? 1 : 0).offset(y: here || calm ? 0 : 22)
+            .onAppear { withAnimation(.spring(response: 0.45, dampingFraction: 0.82).delay(0.05 + Double(min(order, 7)) * 0.07)) { here = true } }
     }
 }

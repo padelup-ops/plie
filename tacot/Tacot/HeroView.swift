@@ -139,13 +139,13 @@ struct ReadingOverlay: View {
                     r.draw(&b)
                 }
                 .frame(height: 170)
-                Text("Lecture de l'annonce…").font(.headline).foregroundStyle(Theme.ink).padding(.vertical, 18)
+                Text(tr("Lecture de l'annonce…")).font(.headline).foregroundStyle(Theme.ink).padding(.vertical, 18)
             }
             .frame(width: 280)
             .background(Theme.card)
             .clipShape(RoundedRectangle(cornerRadius: 24))
             .shadow(color: .black.opacity(0.25), radius: 30)
         }
-        .accessibilityElement(children: .ignore).accessibilityLabel("Lecture de l'annonce")
+        .accessibilityElement(children: .ignore).accessibilityLabel(tr("Lecture de l'annonce"))
     }
 }

@@ -63,7 +63,7 @@ final class PassStore {
         defer { busy = false }
         await load()
         guard let product else {
-            message = "L'App Store ne répond pas pour l'instant. Réessayez dans un moment."
+            message = tr("L'App Store ne répond pas pour l'instant. Réessayez dans un moment.")
             return
         }
         do {
@@ -72,16 +72,16 @@ final class PassStore {
                 await t.finish()
                 await refresh()
             case .success(.unverified):
-                message = "L'achat n'a pas pu être vérifié. Vous n'avez rien perdu : touchez « Restaurer »."
+                message = tr("L'achat n'a pas pu être vérifié. Vous n'avez rien perdu : touchez « Restaurer ».")
             case .pending:
-                message = "L'achat attend une validation. Le Pass s'ouvrira tout seul."
+                message = tr("L'achat attend une validation. Le Pass s'ouvrira tout seul.")
             case .userCancelled:
                 break
             @unknown default:
                 break
             }
         } catch {
-            message = "L'achat n'a pas abouti. Réessayez dans un moment."
+            message = tr("L'achat n'a pas abouti. Réessayez dans un moment.")
         }
     }
 
@@ -91,6 +91,6 @@ final class PassStore {
         defer { busy = false }
         try? await AppStore.sync()
         await refresh()
-        if !bought { message = "Aucun Pass trouvé sur ce compte Apple." }
+        if !bought { message = tr("Aucun Pass trouvé sur ce compte Apple.") }
     }
 }

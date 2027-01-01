@@ -55,6 +55,12 @@ enum Launch {
         #endif
     }()
 
+    /// La langue de l'appli et le pays où l'on cherche, posés avant de lire la première annonce.
+    static func settle() {
+        Lang.app = Lang.from(Bundle.main.preferredLocalizations.first)
+        Land.home = UserDefaults.standard.string(forKey: "land").flatMap(Land.init) ?? Land.guess(region: Locale.current.region?.identifier, lang: Lang.app)
+    }
+
     /// `intro-2-230` : l'arrêt 2, figé à 2,30 secondes. `intro-film` : la présentation se déroule toute seule.
     static let intro: (page: Int, at: Double?, film: Bool)? = {
         guard let parts = screen?.split(separator: "-"), parts.first == "intro" else { return nil }

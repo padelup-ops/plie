@@ -193,7 +193,7 @@ struct Road {
             b.fill(.oval(-34, -5, 68, 10), .hex(0x000000, 0.18))
             b.fill(Outline(steps: [.move(Spot(-26, 0)), .line(Spot(-26, -50)), .curve(Spot(-26, -84), Spot(26, -84), Spot(26, -50)), .line(Spot(26, 0)), .close]), .fade([Tint(0xFFFFFF), Tint(0xDDE3E8, at: 1)], Spot(-26, 0), Spot(26, 0)))
             b.fill(Outline(steps: [.move(Spot(-26, -47)), .line(Spot(-26, -50)), .curve(Spot(-26, -84), Spot(26, -84), Spot(26, -50)), .line(Spot(26, -47)), .close]), .hex(0xFFC531))
-            b.text("KM", Spot(0, -35), 12, .hex(0x55616D))
+            b.text(Land.home.miles ? "MILES" : "KM", Spot(0, -35), 12, .hex(0x55616D))
             b.text("0", Spot(0, -17), 25, .hex(0x12181F))
         }
     }
@@ -224,12 +224,15 @@ struct Road {
         b.fill(.box(-45, -87, 90, 174, 14), .hex(0xFFFFFF))
         b.fill(.box(-37, -66, 74, 52, 6), .fade([Tint(0xA9CBEF), Tint(0xDDEBF8, at: 1)], Spot(0, -66), Spot(0, -14)))
         b.at(0, -20, scale: 0.6) { oldCar(&$0) }
-        b.text("5 200 €", Spot(-37, 1), 17, .hex(0xC4202E), width: 72, lead: true)
+        b.text(Say.money(5200, Land.home), Spot(-37, 1), 17, .hex(0xC4202E), width: 72, lead: true)
         for (k, w) in [70.0, 54, 64, 38].enumerated() { b.fill(.box(-37, 16 + Double(k) * 11, w, 5, 2.5), .hex(0xCBD3DB)) }
         b.fill(.box(-37, 64, 74, 15, 7.5), .hex(0x1B4F9C))
     }
 
     /// La voiture de l'annonce, vue de côté.
+    /// La voiture des annonces dessinées.
+    static func old<B: Brush>(_ b: inout B) { Road().oldCar(&b) }
+
     private func oldCar<B: Brush>(_ b: inout B) {
         b.fill(Outline(steps: [.move(Spot(-56, 0)), .curve(Spot(-60, -22), Spot(-44, -22), Spot(-36, -24)), .curve(Spot(-24, -44), Spot(18, -46), Spot(28, -25)), .curve(Spot(54, -22), Spot(58, -18), Spot(56, 0)), .close]), .hex(0x5C6B7A))
         b.fill(Outline(steps: [.move(Spot(-28, -25)), .curve(Spot(-20, -38), Spot(-10, -39), Spot(-3, -39)), .line(Spot(-3, -25)), .close, .move(Spot(1, -25)), .line(Spot(1, -39)), .curve(Spot(12, -39), Spot(17, -35), Spot(21, -25)), .close]), .hex(0xCFE0F0))
@@ -239,7 +242,9 @@ struct Road {
         }
     }
 
-    private static let lines: [(String, Int)] = [("Motorisation : essence", 1), ("82 000 km", 2), ("Garantie 12 mois", 0), ("MOTEUR DIESEL", 1), ("79 000 km", 2), ("Acompte : 600 €", 3)]
+    private static var lines: [(String, Int)] {
+        [(tr("Motorisation : essence"), 1), (Say.distance(82_000, Land.home), 2), (tr("Garantie 12 mois"), 0), (tr("MOTEUR DIESEL"), 1), (Say.distance(79_000, Land.home), 2), (tr("Acompte : {0}", Say.money(600, Land.home)), 3)]
+    }
 
     private func billboard<B: Brush>(_ b: inout B, _ t: Double) {
         let left = -92.0, wide = 196.0, high = 236.0, bottom = -106.0, topY = bottom - high
@@ -249,8 +254,8 @@ struct Road {
         // La photo de l'annonce
         b.fill(.box(left + 10, topY + 10, wide - 20, 66, 6), .fade([Tint(0xA9CBEF), Tint(0xDDEBF8, at: 1)], Spot(0, topY + 10), Spot(0, topY + 76)))
         b.at(left + wide / 2, topY + 68, scale: 0.92) { oldCar(&$0) }
-        b.text("À SAISIR !", Spot(left + 12, topY + 91), 17, .hex(0x12181F), width: 90, lead: true)
-        b.text("5 200 €", Spot(left + wide - 62, topY + 91), 17, .hex(0xC4202E), width: 60, lead: true)
+        b.text(tr("À SAISIR !"), Spot(left + 12, topY + 91), 17, .hex(0x12181F), width: 90, lead: true)
+        b.text(Say.money(5200, Land.home), Spot(left + wide - 62, topY + 91), 17, .hex(0xC4202E), width: 60, lead: true)
         // Le trait de lumière descend ; ce qui se contredit s'allume derrière lui
         let first = topY + 114, row = 20.5, beam = Move.between(topY + 6, topY + high - 4, Move.ease(Move.part(t, 0.55, 1.45)))
         for (i, line) in Self.lines.enumerated() {
@@ -287,7 +292,7 @@ struct Road {
         }
     }
 
-    private static let papers = ["Contrôle technique", "Factures", "Numéro SIRET"]
+    private static var papers: [String] { [Law.of(Land.home).inspectionName, tr("Factures"), Law.of(Land.home).companyNumber.capitalizedFirst] }
 
     private func toll<B: Brush>(_ b: inout B, _ t: Double) {
         let open = Move.spring(t - Self.gateOpens, 0.6), free = Move.part(t, Self.gateOpens, 0.2)
@@ -297,7 +302,7 @@ struct Road {
         b.fill(.box(82, -46, 74, 10), .hex(0x1B4F9C))
         b.fill(.box(76, -150, 86, 30, 7), .hex(0x1B4F9C))
         b.stroke(.box(79, -147, 80, 24, 5), .hex(0xFFFFFF), 1.6)
-        b.text("PÉAGE", Spot(119, -134.5), 18, .hex(0xFFFFFF), width: 66)
+        b.text(tr("PÉAGE"), Spot(119, -134.5), 18, .hex(0xFFFFFF), width: 66)
         // Le feu, rouge puis vert
         b.fill(.box(66, -112, 14, 30, 5), .hex(0x1F2730))
         b.fill(.disc(73, -104, 4.6), .hex(0xFF4B4B, 1 - 0.8 * free))

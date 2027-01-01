@@ -13,21 +13,21 @@ struct CompareView: View {
             VStack(alignment: .leading, spacing: 14) {
                 if garage.ads.count > 2 { chooser }
                 if ads.count < 2 {
-                    Card { Text("Choisissez au moins deux voitures.").font(.headline).foregroundStyle(Theme.ink) }
+                    Card { Text(tr("Choisissez au moins deux voitures.")).font(.headline).foregroundStyle(Theme.ink) }
                 } else if pass.owned || ads.allSatisfy(\.sample) {
                     result(Compare.rank(ads.map(garage.report)))
                 } else {
                     Card {
-                        Text("Laquelle choisir ?").font(.sign(.title2)).foregroundStyle(Theme.ink)
-                        Text("Le Pass met vos voitures côte à côte et dit laquelle tient le mieux la route. Ou qu'il vaut mieux n'en prendre aucune.").font(.subheadline).foregroundStyle(Theme.soft)
-                        Button("Voir le Pass") { selling = true }.buttonStyle(MainButton())
+                        Text(tr("Laquelle choisir ?")).font(.sign(.title2)).foregroundStyle(Theme.ink)
+                        Text(tr("Le Pass met vos voitures côte à côte et dit laquelle tient le mieux la route. Ou qu'il vaut mieux n'en prendre aucune.")).font(.subheadline).foregroundStyle(Theme.soft)
+                        Button(tr("Voir le Pass")) { selling = true }.buttonStyle(MainButton())
                     }
                 }
             }
             .padding(.horizontal, 16).padding(.bottom, 32)
         }
         .background(Theme.ground)
-        .navigationTitle("Comparer").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(tr("Comparer")).navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $selling) { PassView() }
         .onAppear {
             guard chosen.isEmpty else { return }
@@ -61,10 +61,10 @@ struct CompareView: View {
         // Côte à côte dès que la place le permet.
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 262), spacing: 14, alignment: .top)], spacing: 14) {
             ForEach(Array(r.reports.enumerated()), id: \.element.listing.id) { place, report in
-                Button { open(report.listing.id) } label: { CompareCard(place: place + 1, report: report, best: report.listing.id == r.best) }.buttonStyle(.plain)
+                Button { open(report.listing.id) } label: { CompareCard(place: place + 1, report: report, best: report.listing.id == r.best) }.buttonStyle(.plain).modifier(Arrive(order: place + 1))
             }
         }
-        Text("Classement : alertes d'abord, puis preuves refusées, points à vérifier, et fiabilité du modèle au contrôle technique. Il change dès qu'une preuve arrive.").font(.footnote).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
+        Text(tr("Classement : alertes d'abord, puis preuves refusées, points à vérifier, et fiabilité du modèle au contrôle technique. Il change dès qu'une preuve arrive.")).font(.footnote).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -88,13 +88,13 @@ struct CompareCard: View {
                     Plate(name: ad.carName, year: ad.year)
                 }
             }
-            Row("Verdict", report.verdict.title)
-            Row("Prix", price(ad))
-            Row("Kilométrage", ad.km.map(Say.km))
-            Row("Remarques", report.summary)
-            Row("Contrôle technique", report.reliability.first.map(technical))
-            Row("Pannes connues", report.faults.isEmpty ? "Aucune dans la base" : Say.plural(report.faults.count, "à surveiller", "à surveiller"))
-            Row("Preuves reçues", "\(report.received) sur \(report.proofs.count)")
+            Row(tr("Verdict"), report.verdict.title)
+            Row(tr("Prix"), price(ad))
+            Row(tr("Kilométrage"), ad.km.map { Say.distance($0, ad.land) })
+            Row(tr("Remarques"), report.summary)
+            Row(tr("Contrôle technique"), report.reliability.first.map(technical))
+            Row(tr("Pannes connues"), report.faults.isEmpty ? tr("Aucune dans la base") : Say.plural(report.faults.count, tr("à surveiller"), tr("à surveiller")))
+            Row(tr("Preuves reçues"), tr("{0} sur {1}", report.received, report.proofs.count))
         }
         .accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
     }
@@ -103,15 +103,15 @@ struct CompareCard: View {
 
     private func technical(_ r: ReliabilityRow) -> String {
         switch r.level {
-        case .better: return "\(100 - r.index) % d'échecs en moins"
-        case .average: return "Dans la moyenne"
-        case .worse: return "\(r.index - 100) % d'échecs en plus"
+        case .better: return tr("{0} % d'échecs en moins", 100 - r.index)
+        case .average: return tr("Dans la moyenne")
+        case .worse: return tr("{0} % d'échecs en plus", r.index - 100)
         }
     }
     private func price(_ ad: Listing) -> String? {
         guard let p = ad.price else { return nil }
-        guard ad.comparables.count >= 3 else { return Say.euros(p) }
+        guard ad.comparables.count >= 3 else { return Say.money(p, ad.land) }
         let mid = Rules.median(ad.comparables), gap = Int((Double(p - mid) / Double(max(mid, 1)) * 100).rounded())
-        return Say.euros(p) + (gap == 0 ? "" : gap < 0 ? " (−\(-gap) %)" : " (+\(gap) %)")
+        return Say.money(p, ad.land) + (gap == 0 ? "" : gap < 0 ? " (−\(-gap) %)" : " (+\(gap) %)")
     }
 }

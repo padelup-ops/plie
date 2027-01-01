@@ -15,30 +15,30 @@ struct WeakPoint: Equatable {
     var name: String { WeakPoint.texts[id]?.0 ?? id }
     var look: String { WeakPoint.texts[id]?.1 ?? "" }
 
-    static let texts: [String: (String, String)] = [
-        "feux_position": ("Feux de position en panne", "Allumez les feux de position et faites le tour de la voiture."),
-        "phares": ("Phares en panne", "Allumez codes et pleins phares, face à un mur."),
-        "plaquettes": ("Plaquettes de frein usées", "Demandez la date du dernier changement et la facture."),
-        "disques": ("Disques de frein usés", "Regardez le disque à travers la jante : un gros rebord sur le bord trahit l'usure."),
-        "frein_main": ("Frein de stationnement faible", "Serrez-le dans une pente : la voiture ne doit pas bouger."),
-        "freinage": ("Freinage insuffisant ou déséquilibré", "Freinez franchement en ligne droite, sur une route vide : la voiture ne doit pas tirer d'un côté."),
-        "tuyaux_frein": ("Tuyaux de frein abîmés", "Faites contrôler le dessous de la voiture sur un pont."),
-        "ressorts": ("Ressorts de suspension cassés", "Garez la voiture à plat : elle doit être à la même hauteur des deux côtés."),
-        "amortisseurs": ("Amortisseurs usés ou qui fuient", "Appuyez fort sur chaque aile : la voiture doit remonter une fois, sans rebondir."),
-        "rotules_direction": ("Rotules de direction abîmées", "Braquez à fond et éclairez derrière les roues avant : les capuchons de caoutchouc ne doivent être ni fendus ni gras."),
-        "rotules_suspension": ("Rotules de suspension usées", "Roulez doucement sur un dos d'âne, vitres ouvertes : aucun claquement à l'avant."),
-        "silentblocs": ("Silentblocs de suspension fatigués", "Sur route pavée ou abîmée, écoutez les cognements sourds à l'avant."),
-        "barre_stab": ("Biellettes de barre stabilisatrice usées", "Passez un dos d'âne une roue après l'autre : pas de petit « cloc »."),
-        "cardans": ("Soufflets de cardan percés", "Roues braquées, cherchez de la graisse projetée à l'intérieur des roues avant."),
-        "roulements": ("Roulements de roue bruyants", "Vers 80 km/h, radio coupée : pas de ronronnement qui change en virage."),
-        "voyant_moteur": ("Voyant moteur allumé", "Mettez le contact : le voyant doit s'allumer, puis s'éteindre moteur en marche."),
-        "pollution": ("Pollution au-dessus de la limite", "Lisez la mesure de pollution sur le contrôle technique."),
-        "echappement": ("Échappement percé ou qui fuit", "Au ralenti, moteur froid, écoutez un souffle sous la voiture."),
-        "voyant_airbag": ("Voyant airbag allumé", "Mettez le contact : le voyant airbag doit s'allumer, puis s'éteindre."),
-        "abs_esp": ("Voyant ABS ou ESP allumé", "Mettez le contact : les voyants ABS et ESP doivent s'allumer, puis s'éteindre."),
-        "corrosion": ("Rouille sur la structure", "Regardez les bas de caisse et le dessous : la rouille ne doit pas s'effriter."),
-        "fuite_huile": ("Fuites d'huile", "Regardez le sol à l'endroit où la voiture dort."),
-    ]
+    static var texts: [String: (String, String)] { [
+        "feux_position": (tr("Feux de position en panne"), tr("Allumez les feux de position et faites le tour de la voiture.")),
+        "phares": (tr("Phares en panne"), tr("Allumez codes et pleins phares, face à un mur.")),
+        "plaquettes": (tr("Plaquettes de frein usées"), tr("Demandez la date du dernier changement et la facture.")),
+        "disques": (tr("Disques de frein usés"), tr("Regardez le disque à travers la jante : un gros rebord sur le bord trahit l'usure.")),
+        "frein_main": (tr("Frein de stationnement faible"), tr("Serrez-le dans une pente : la voiture ne doit pas bouger.")),
+        "freinage": (tr("Freinage insuffisant ou déséquilibré"), tr("Freinez franchement en ligne droite, sur une route vide : la voiture ne doit pas tirer d'un côté.")),
+        "tuyaux_frein": (tr("Tuyaux de frein abîmés"), tr("Faites contrôler le dessous de la voiture sur un pont.")),
+        "ressorts": (tr("Ressorts de suspension cassés"), tr("Garez la voiture à plat : elle doit être à la même hauteur des deux côtés.")),
+        "amortisseurs": (tr("Amortisseurs usés ou qui fuient"), tr("Appuyez fort sur chaque aile : la voiture doit remonter une fois, sans rebondir.")),
+        "rotules_direction": (tr("Rotules de direction abîmées"), tr("Braquez à fond et éclairez derrière les roues avant : les capuchons de caoutchouc ne doivent être ni fendus ni gras.")),
+        "rotules_suspension": (tr("Rotules de suspension usées"), tr("Roulez doucement sur un dos d'âne, vitres ouvertes : aucun claquement à l'avant.")),
+        "silentblocs": (tr("Silentblocs de suspension fatigués"), tr("Sur route pavée ou abîmée, écoutez les cognements sourds à l'avant.")),
+        "barre_stab": (tr("Biellettes de barre stabilisatrice usées"), tr("Passez un dos d'âne une roue après l'autre : pas de petit « cloc ».")),
+        "cardans": (tr("Soufflets de cardan percés"), tr("Roues braquées, cherchez de la graisse projetée à l'intérieur des roues avant.")),
+        "roulements": (tr("Roulements de roue bruyants"), tr("Vers 80 km/h, radio coupée : pas de ronronnement qui change en virage.")),
+        "voyant_moteur": (tr("Voyant moteur allumé"), tr("Mettez le contact : le voyant doit s'allumer, puis s'éteindre moteur en marche.")),
+        "pollution": (tr("Pollution au-dessus de la limite"), tr("Lisez la mesure de pollution sur le contrôle technique.")),
+        "echappement": (tr("Échappement percé ou qui fuit"), tr("Au ralenti, moteur froid, écoutez un souffle sous la voiture.")),
+        "voyant_airbag": (tr("Voyant airbag allumé"), tr("Mettez le contact : le voyant airbag doit s'allumer, puis s'éteindre.")),
+        "abs_esp": (tr("Voyant ABS ou ESP allumé"), tr("Mettez le contact : les voyants ABS et ESP doivent s'allumer, puis s'éteindre.")),
+        "corrosion": (tr("Rouille sur la structure"), tr("Regardez les bas de caisse et le dessous : la rouille ne doit pas s'effriter.")),
+        "fuite_huile": (tr("Fuites d'huile"), tr("Regardez le sol à l'endroit où la voiture dort.")),
+    ] }
 }
 
 struct ReliabilityRow: Equatable {
@@ -57,9 +57,9 @@ struct ReliabilityRow: Equatable {
     var sentence: String {
         let gap = abs(index - 100)
         switch level {
-        case .better: return "\(gap) % d'échecs en moins que les voitures du même âge et du même kilométrage"
-        case .average: return "Dans la moyenne des voitures du même âge et du même kilométrage"
-        case .worse: return "\(gap) % d'échecs en plus que les voitures du même âge et du même kilométrage"
+        case .better: return tr("{0} % d'échecs en moins que les voitures du même âge et du même kilométrage", gap)
+        case .average: return tr("Dans la moyenne des voitures du même âge et du même kilométrage")
+        case .worse: return tr("{0} % d'échecs en plus que les voitures du même âge et du même kilométrage", gap)
         }
     }
 }
@@ -82,16 +82,29 @@ struct Source: Decodable, Equatable {
 
 struct Fault: Decodable, Identifiable {
     let id: String
-    let nom: String
     let type: String
     let gravite: String
-    let resume: String
-    let probleme: String
-    let a_demander: [String]
-    let a_verifier_sur_place: [String]
-    let prise_en_charge: String?
     let applications: [FaultUse]
     let sources: [Source]
+    // Les phrases sont en français dans le fichier : elles se lisent traduites.
+    private let name, summary, problem: String
+    private let asks, looks: [String]
+    private let help: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case id, type, gravite, applications, sources, name = "nom", summary = "resume", problem = "probleme", asks = "a_demander", looks = "a_verifier_sur_place", help = "prise_en_charge"
+    }
+
+    var nom: String { tr(name) }
+    var resume: String { tr(summary) }
+    var probleme: String { tr(problem) }
+    var a_demander: [String] { asks.map { tr($0) } }
+    var a_verifier_sur_place: [String] { looks.map { tr($0) } }
+    /// Ce que le constructeur a pris à sa charge. Ces accords valent pour la France : ailleurs, il faut demander.
+    func prise_en_charge(in land: Land) -> String? {
+        guard help != nil else { return nil }
+        return land == .fr ? help.map { tr($0) } : tr("Le constructeur a parfois payé cette réparation. Cela dépend du pays : demandez à un concessionnaire de la marque, avec le numéro de série.")
+    }
 }
 
 /// Une panne connue qui concerne, ou peut concerner, cette voiture.
@@ -181,7 +194,7 @@ final class Knowledge {
                 return true
             }
             guard let use = uses.first(where: named) ?? uses.first else { continue }
-            out.append(FaultMatch(fault: f, named: named(use), note: use.note))
+            out.append(FaultMatch(fault: f, named: named(use), note: use.note.map { tr($0) }))
         }
         // Le moteur est écrit dans l'annonce : les autres moteurs possibles n'ont plus à être montrés.
         if out.contains(where: { $0.named && $0.fault.type == "moteur" }) { out.removeAll { !$0.named && $0.fault.type == "moteur" } }

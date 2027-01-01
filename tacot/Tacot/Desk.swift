@@ -7,7 +7,17 @@ final class Desk {
     static let shared = Desk()
 
     enum Page: Hashable { case car(UUID), compare }
-    enum Tab: String, CaseIterable { case ad = "Annonce", reliability = "Fiabilité", proofs = "Preuves", visit = "Visite" }
+    enum Tab: String, CaseIterable {
+        case ad, reliability, proofs, visit
+        var name: String {
+            switch self {
+            case .ad: return tr("Annonce")
+            case .reliability: return tr("Fiabilité")
+            case .proofs: return tr("Preuves")
+            case .visit: return tr("Visite")
+            }
+        }
+    }
 
     /// La page de droite (iPhone Duo ouvert), ou la page ouverte par-dessus la liste (écran étroit).
     var page: Page?
@@ -20,6 +30,9 @@ final class Desk {
     var tabs: [UUID: Tab] = [:]
     /// Les verdicts déjà vus : leur panneau ne tombe qu'une fois.
     var stamped: Set<UUID> = []
+
+    /// Une capture est en train d'être lue depuis la fiche d'une voiture.
+    var busy = false
 
     /// Les images reçues d'une autre appli (Partager, puis Tacot), en attente de lecture.
     var incoming: [URL] = []
