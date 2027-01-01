@@ -1,0 +1,205 @@
+import SwiftUI
+
+// Le pacte : où l'on en est, la semaine, le plan de réduction sur 4 semaines (modifiable), puis l'objectif, le duo
+// et l'abonnement.
+
+struct PactView: View {
+    @Environment(PactStore.self) private var store
+    @State private var inner: Sheet?
+
+    private var now: Date { Clock.now }
+
+    var body: some View {
+        let s = store.state
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Day \(Int(s.elapsedDays(now)) + 1)")
+                            .font(.system(size: 28, weight: .semibold)).tracking(-0.7)
+                        Text(started(s)).font(.system(size: 15)).foregroundStyle(Look.grey)
+                    }
+                    Spacer()
+                    RoundButton(icon: "gearshape", label: "Settings", size: 44) { inner = .settings }
+                }
+                week(s).padding(.top, 26)
+                stats(s).padding(.top, 26)
+                plan(s).padding(.top, 30)
+                VStack(spacing: 10) {
+                    GreyRow(title: "Goal", detail: "\(s.goalName) · \(PactFormat.dollars(s.goalAmount))") { inner = .goal }
+                    GreyRow(title: "Duo", detail: s.partnerCode == nil ? "Invite a partner" : "Linked") { inner = .duo }
+                    GreyRow(title: "Widgets", detail: "Home and Lock Screen") { inner = .widgets }
+                    GreyRow(title: "\(Brand.name)+", detail: s.premiumPreview ? "Preview on" : "7 days free") { inner = .plus }
+                }
+                .padding(.top, 30)
+                Text("\(Brand.disclaimer) \(Brand.privacy)")
+                    .font(.system(size: 13)).foregroundStyle(Look.faint)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 22)
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 34)
+            .padding(.bottom, 30)
+            .frame(maxWidth: 620)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollIndicators(.hidden)
+        .background(Look.paper)
+        .foregroundStyle(Look.ink)
+        .sheet(item: $inner) { Sheets(sheet: $0) }
+    }
+
+    private func started(_ s: PactState) -> String {
+        guard let start = s.start else { return "" }
+        return "Started \(start.formatted(.dateTime.month(.abbreviated).day())) · \(s.daysOnPlan(now)) days on plan"
+    }
+
+    // MARK: La semaine
+
+    private func week(_ s: PactState) -> some View {
+        let lines = s.history(now, days: 7)
+        let cal = Calendar.current
+        return HStack(spacing: 0) {
+            ForEach(-6...0, id: \.self) { n in
+                let day = cal.date(byAdding: .day, value: n, to: cal.startOfDay(for: now)) ?? now
+                let line = lines.first { cal.isDate($0.day, inSameDayAs: day) }
+                VStack(spacing: 9) {
+                    DayDot(line: line)
+                    Text(day.formatted(.dateTime.weekday(.narrow)))
+                        .font(.system(size: 14, weight: n == 0 ? .bold : .regular))
+                        .foregroundStyle(n == 0 ? Look.ink : Look.grey)
+                }
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(label(day, line))
+            }
+        }
+    }
+
+    private func label(_ day: Date, _ line: DayLine?) -> String {
+        let name = day.formatted(.dateTime.weekday(.wide))
+        guard let line else { return "\(name): before your pact" }
+        return "\(name): \(line.used) used, limit \(line.limit)"
+    }
+
+    // MARK: Les chiffres
+
+    private func stats(_ s: PactState) -> some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 10) {
+                tile(PactFormat.money(s.saved(now)), "saved so far")
+                tile(PactFormat.grouped(s.avoided(now)), "pouches skipped")
+            }
+            HStack(spacing: 10) {
+                tile(PactFormat.span(s.bestPouchFreeSeconds(now)), "longest pouch-free")
+                tile("\(s.cravingsBeaten)", "cravings beaten")
+            }
+        }
+    }
+
+    private func tile(_ value: String, _ label: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(value)
+                .font(.system(size: 26, weight: .semibold)).tracking(-0.6).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.6)
+            Text(label).font(.system(size: 14)).foregroundStyle(Look.grey)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 18).padding(.vertical, 16)
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Look.hair, lineWidth: 1))
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: Le plan
+
+    private func plan(_ s: PactState) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Your plan").font(.system(size: 22, weight: .semibold)).tracking(-0.5)
+            HStack(spacing: 6) {
+                modeButton("Cold turkey", .coldTurkey, s)
+                modeButton("4-week taper", .taper, s)
+            }
+            .padding(5)
+            .background(Capsule().fill(Look.button))
+            .padding(.top, 14)
+
+            if s.mode == .taper {
+                VStack(spacing: 0) {
+                    ForEach(s.weekly.indices, id: \.self) { i in
+                        weekRow(i, s)
+                        if i < s.weekly.count - 1 { Rectangle().fill(Look.hair).frame(height: 1).padding(.leading, 20) }
+                    }
+                }
+                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Look.hair, lineWidth: 1))
+                .padding(.top, 12)
+                Text(planFoot(s))
+                    .font(.system(size: 14)).foregroundStyle(Look.grey)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 10)
+            } else {
+                Text("Zero pouches a day. A slip is logged in one tap: your streak restarts, your history and savings stay.")
+                    .font(.system(size: 15)).foregroundStyle(Look.grey)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 12)
+            }
+        }
+    }
+
+    private func modeButton(_ title: String, _ mode: QuitMode, _ s: PactState) -> some View {
+        Button {
+            Feel.press(0.5)
+            withAnimation(.smooth(duration: 0.25)) { store.update { $0.setMode(mode, Clock.now) } }
+        } label: {
+            Text(title)
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(s.mode == mode ? .white : Look.ink)
+                .frame(maxWidth: .infinity).frame(height: 42)
+                .background(Capsule().fill(s.mode == mode ? Look.ink : Color.clear))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(Press())
+        .accessibilityAddTraits(s.mode == mode ? .isSelected : [])
+    }
+
+    private func weekRow(_ i: Int, _ s: PactState) -> some View {
+        let current = s.planWeek(now) == i
+        let past = (s.planWeek(now) ?? s.weekly.count) > i
+        return HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 8) {
+                    Text("Week \(i + 1)").font(.system(size: 17, weight: .medium))
+                    if current { PouchBadge(text: "Now").scaleEffect(0.82, anchor: .leading) }
+                }
+                Text(past ? "Done" : "\(s.weekly[i]) a day or fewer").font(.system(size: 14)).foregroundStyle(Look.grey)
+            }
+            Spacer(minLength: 6)
+            RoundButton(icon: "minus", label: "Fewer in week \(i + 1)", size: 38) { change(i, -1) }
+                .disabled(past || s.weekly[i] <= 0).opacity(past || s.weekly[i] <= 0 ? 0.35 : 1)
+            Text("\(s.weekly[i])")
+                .font(.system(size: 22, weight: .semibold)).monospacedDigit()
+                .contentTransition(.numericText())
+                .frame(width: 34)
+            RoundButton(icon: "plus", label: "More in week \(i + 1)", size: 38) { change(i, 1) }
+                .disabled(past || s.weekly[i] >= s.pouchesPerDay).opacity(past || s.weekly[i] >= s.pouchesPerDay ? 0.35 : 1)
+        }
+        .padding(.leading, 20).padding(.trailing, 14)
+        .frame(height: 68)
+        .opacity(past ? 0.55 : 1)
+    }
+
+    private func change(_ i: Int, _ by: Int) {
+        Feel.press(0.4)
+        withAnimation(.smooth(duration: 0.2)) {
+            store.update {
+                $0.freezePast(Clock.now)
+                $0.setWeek(i, $0.weekly[i] + by)
+            }
+        }
+    }
+
+    private func planFoot(_ s: PactState) -> String {
+        guard let quit = s.quitDay() else { return "" }
+        if s.planWeek(now) == nil { return "The four weeks are done: zero pouches a day from here." }
+        return "Pouch-free from \(quit.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())). Use − and + to adjust any week still ahead; a later week is never higher than the one before."
+    }
+}
