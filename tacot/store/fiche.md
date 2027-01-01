@@ -15,7 +15,7 @@ Elle a été créée avant la version internationale : les textes ci-dessous rem
 | SKU | `tacot-001` |
 | Catégorie principale | Utilitaires |
 | Catégorie secondaire | Shopping |
-| Disponibilité | France, Belgique, Suisse, Luxembourg, et à ajouter : Royaume-Uni, Allemagne, Autriche, Irlande. Les règles affichées sont celles de la France, du Royaume-Uni, de l'Allemagne et de la Belgique. Monaco n'est pas proposé par Apple. |
+| Disponibilité | France, Belgique, Suisse, Luxembourg, Royaume-Uni, Allemagne (posés par `tools/release.py`). Autriche et Irlande attendent que leurs règles soient dans l'appli. Les règles affichées sont celles de la France, du Royaume-Uni, de l'Allemagne et de la Belgique. Monaco n'est pas proposé par Apple. |
 | Classification par âge | 4+, tout à « Non » |
 | Droits sur le contenu | L'app affiche des données publiques, citées dans Réglages > Sources et licences |
 | Chiffrement | Rien à déclarer, c'est déjà dans l'app |
