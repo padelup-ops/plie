@@ -105,17 +105,20 @@ struct ScanView: View {
 
     var body: some View {
         GeometryReader { g in
-            let wide = min(g.size.width - 48, 440), high = max(180, min(g.size.height * 0.44, 430))
+            // iPhone Duo ouvert : l'annonce à gauche, ce qui est trouvé à droite. Ailleurs, l'un sous l'autre.
+            // Dans les deux cas, il reste en bas la place de la voiture.
+            let open = g.size.width > 700, short = g.size.height < 700, car: CGFloat = short ? 150 : 190
+            let wide = open ? min((g.size.width - 72) / 2, 440) : min(g.size.width - 48, 440)
+            let high = open ? max(180, min(g.size.height - 36 - car, 430)) : max(170, min(g.size.height - 300 - car, g.size.height * 0.44, 430))
+            let pair = open ? AnyLayout(HStackLayout(alignment: .top, spacing: 24)) : AnyLayout(VStackLayout(spacing: 16))
             ZStack {
-                road(g)
-                VStack(spacing: 16) {
+                road(short)
+                pair {
                     sheet(CGSize(width: wide, height: high))
-                    sign.frame(width: wide)
-                    chips.frame(width: wide)
-                    Spacer(minLength: 0)
+                    VStack(spacing: 16) { sign; chips }.frame(width: wide)
                 }
-                .padding(.top, 22).frame(maxWidth: .infinity)
-                if !calm { hint }
+                .padding(.top, 22).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                if !calm { hint(aside: short && !open) }
             }
         }
         .background(Theme.ground)
@@ -133,10 +136,10 @@ struct ScanView: View {
 
     // MARK: La route
 
-    private func road(_ g: GeometryProxy) -> some View {
+    private func road(_ short: Bool) -> some View {
         Painted(paused: calm || (Launch.screen != nil && Launch.screen != "analyse-film")) { b, size, date in
             let t = date.timeIntervalSince(began) + 3
-            var r = Road(width: size.width, height: size.height, focus: 0...Double(min(size.width, 520)), ground: size.height - 112, top: size.height - 318)
+            var r = Road(width: size.width, height: size.height, focus: 0...Double(min(size.width, 520)), ground: size.height - (short ? 64 : 112), top: size.height - (short ? 270 : 318))
             r.scale = 0.74
             r.scenes = false
             r.travel = calm ? 0 : t * 210
@@ -251,7 +254,7 @@ struct ScanView: View {
                     Image(systemName: m.doubt ? "exclamationmark" : "checkmark").font(.footnote.weight(.black)).foregroundStyle(.white)
                         .frame(width: 26, height: 26).background(c, in: Circle())
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(m.label).font(.caption2.weight(.semibold)).foregroundStyle(Theme.soft).lineLimit(1)
+                        Text(m.label).font(.caption2.weight(.semibold)).foregroundStyle(Theme.soft).lineLimit(1).minimumScaleFactor(0.7)
                         Text(m.value).font(.subheadline.weight(.bold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.55)
                     }
                     Spacer(minLength: 0)
@@ -265,12 +268,14 @@ struct ScanView: View {
         }
     }
 
-    private var hint: some View {
+    /// Écran court : le mot se range à droite, pour ne pas cacher la voiture.
+    private func hint(aside: Bool) -> some View {
         VStack {
             Spacer()
             Text(tr("Touchez pour passer")).font(.footnote.weight(.semibold)).foregroundStyle(.white)
                 .padding(.horizontal, 14).padding(.vertical, 7).background(night.opacity(0.55), in: Capsule()).padding(.bottom, 6)
         }
+        .padding(.horizontal, 20).frame(maxWidth: .infinity, alignment: aside ? .trailing : .center)
     }
 }
 
