@@ -77,6 +77,65 @@ Pas de compte, pas de publicité. Vos captures sont lues sur votre iPhone. Elles
 Tacot est une aide à la décision. Il ne remplace ni la visite, ni un contrôle par un professionnel, et ne juge pas l'honnêteté d'un vendeur. Tacot n'est lié à aucun constructeur ni à aucun site d'annonces.
 ```
 
+## 2 bis. Textes en anglais (Royaume-Uni)
+
+L'App Store français montre aussi cette langue. L'app n'existe qu'en français : le texte le dit dès le début.
+
+| Champ | Texte |
+| --- | --- |
+| Nom | `Tacot: used car ad checker` |
+| Sous-titre | `Check before you pay` |
+| Texte promotionnel | Tempted by a used car ad in France? Take a screenshot: Tacot shows what does not add up and what to ask the seller, before you pay a single euro. |
+| Mots-clés | `vehicle,scam,seller,reliability,fault,compare,mileage,deposit,garage,IBAN,france,buy,inspection` |
+
+Description :
+
+```
+Buying a used car in France? Take a screenshot of the ad, wherever it is. Tacot reads it and shows what does not add up.
+
+The app is in French only. It is made for cars sold in France, and the rules it quotes are French.
+
+WHAT CONTRADICTS ITSELF
+Two fuels, two mileages, two warranties: Tacot shows the sentences that do not fit together.
+
+BEFORE YOU PAY A SINGLE EURO
+A deposit asked before the visit, a price that is too low, a garage with no company number: every alert says why, and what to do.
+
+THE MESSAGE TO THE SELLER
+It is ready, in French: inspection report, invoices, registration document, cold start on video. All you have to do is send it.
+
+BEFORE THE BANK TRANSFER, FREE
+Add the seller's bank details or messages. Tacot checks the IBAN, compares the name, and sees if the account changed along the way.
+
+THE PRICE OVER TIME
+Take another screenshot later: Tacot notes a lower price, a higher price, or a mileage that changed.
+
+RELIABILITY, WITH ITS SOURCES
+The weak points of more than 140 models, from more than 22 million British MOT tests, and known engine and gearbox faults. When Tacot does not know, it says so.
+
+DOCUMENTS
+Photo or PDF of the inspection, the HistoVec report or an invoice: Tacot compares the mileages, the dates and the plate with the ad.
+
+A FILE TO SHARE
+A clear PDF for a friend or a mechanic, without the seller's name or the plate.
+
+THE VISIT
+A checklist suited to the model, to tick in front of the car.
+
+WHICH ONE TO CHOOSE?
+Your cars side by side. Tacot is allowed to answer "none".
+
+MADE FOR IPHONE DUO
+Closed, one page at a time. Open, the list on one side and the car on the other, or your cars side by side.
+
+FREE, WITH ONE SINGLE PURCHASE IF YOU WANT EVERYTHING
+Checking your ads is free and unlimited, with the bank details check, price tracking, the message to the seller, the garage search, the PDF file and one car analysed in full. The Pass, a one-time purchase with no subscription, opens the full analysis of all your cars and the comparison.
+
+No account, no ads. Your screenshots are read on your iPhone. They are never sent to us.
+
+Tacot helps you decide. It does not replace a visit or a check by a professional, and does not judge a seller's honesty. Tacot is not linked to any car maker or ad website.
+```
+
 ## 3. L'achat
 
 « Tacot - achat » (GitHub Actions, à lancer à la main) crée le Pass : `com.padelup.tacot.pass`, non consommable, 2,99 €.
