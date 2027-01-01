@@ -53,7 +53,7 @@ async function render(w, h, html, file) {
   await page.setContent(html); await page.evaluate(() => document.fonts.ready);
   // Le titre prend la plus grande taille qui tient dans le panneau, sur deux lignes au plus.
   const size = await page.evaluate(() => { const p = document.querySelector('.sign p'); let s = parseFloat(getComputedStyle(p).fontSize) * 1.5; const t = p.firstElementChild;
-    for (; s > 40; s -= 2) { p.style.fontSize = s + 'px'; const c = getComputedStyle(p); if (t.scrollWidth <= p.clientWidth - 2 * parseFloat(c.paddingLeft) && t.offsetHeight <= Math.min(p.clientHeight * 0.86, s * 2.1)) break; } return s; });
+    for (; s > 40; s -= 2) { p.style.fontSize = s + 'px'; const c = getComputedStyle(p); if (t.scrollWidth <= p.clientWidth - 2 * parseFloat(c.paddingLeft) + 1 && t.offsetHeight <= Math.min(p.clientHeight * 0.86, s * 2.1)) break; } return s; });
   await page.screenshot({ path: file }); await page.close(); return size;
 }
 const jobs = [];
