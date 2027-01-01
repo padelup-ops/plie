@@ -1,0 +1,19 @@
+** BUILD SUCCEEDED **
+com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4 com.apple.CoreSimulator.SimDeviceType.iPhone-Duo
+0.0
+    • nativeSize: (2007.0, 2853.0)
+    • active: false
+Main display orientation: unknown, non-flat orientation: unknown, orientation not locked
+180.0
+    • nativeSize: (2007.0, 2853.0)
+    • active: true
+Main display orientation: landscapeRight, non-flat orientation: landscapeRight, orientation not locked
+0.0
+180.0
+0.0
+180.0
+0.0
+180.0
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+avconvert completed with error:0.
+
