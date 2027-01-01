@@ -164,7 +164,7 @@ def event():
 
 def aso():
     sys.path.insert(0, HERE)
-    from listing import KEYWORDS, PROMO, SUBTITLE
+    from listing import DESCRIPTION, KEYWORDS, SUBTITLE
     kw = {**KEYWORDS, **{x: KEYWORDS["en-US"] for x in ("en-GB", "en-AU", "en-CA")}}
     sub = {x: SUBTITLE["en-US"] for x in ("en-US", "en-GB", "en-AU", "en-CA")}
     ver = next(iter(call("GET", f"/v1/apps/{APP}/appStoreVersions?filter[appStoreState]=PREPARE_FOR_SUBMISSION&limit=1").get("data", [])), None)
@@ -178,9 +178,8 @@ def aso():
         if loc not in kw:
             continue
         attrs = {"keywords": kw[loc]}
-        q = PROMO.get(loc)
-        if q and q not in (cur.get("description") or "") and len(q) + 2 + len(cur["description"]) <= 4000:
-            attrs["description"] = q + "\n\n" + cur["description"]
+        if loc in DESCRIPTION and DESCRIPTION[loc].strip() != (cur.get("description") or "").strip():
+            attrs["description"] = DESCRIPTION[loc]
         ok(f"{loc} : {', '.join(attrs)}", call("PATCH", f"/v1/appStoreVersionLocalizations/{x['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": x["id"], "attributes": attrs}}))
     for x in call("GET", f"/v1/appInfos/{info['id']}/appInfoLocalizations?limit=50").get("data", []):
         loc = x["attributes"]["locale"]

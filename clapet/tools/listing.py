@@ -253,6 +253,17 @@ WHATS_NEW_103 = {
     "zh-Hans": "• Foldly 现已免费！Foldly+ 一次购买即可解锁全部功能。已购买 Foldly 1.0？你保留所有功能，无需再付费。\n• Foldly+：Game Center 排行榜，以及可自定义颜色的“我的主题”。\n• 全新“极光”主题、Apple Watch App、休息提醒、更丰富的桌面模式，外屏只显示重点。\n• 现已支持简体中文。",
 }
 
+# Les classements sont gratuits pour tous : la ligne passe de la liste Foldly+ à la fin de la liste gratuite.
+for _loc in DESCRIPTION:
+    _l = DESCRIPTION[_loc].split("\n")
+    _plus = next(k for k, x in enumerate(_l) if "Foldly+" in x)
+    _gc = [k for k, x in enumerate(_l) if k > _plus and "Game Center" in x and x.startswith("•")]
+    assert len(_gc) == 1, _loc
+    _row = _l.pop(_gc[0])
+    _free = max(k for k in range(_plus) if _l[k].startswith("•"))
+    _l.insert(_free + 1, _row)
+    DESCRIPTION[_loc] = "\n".join(_l)
+
 # La citation de presse (tools/meta/foldly-press.json) remplace le texte promotionnel et ouvre la description. Sans ça,
 # chaque mise en production remettait l'ancien texte dans ces langues (vu le 31/12 : 7 langues sans la citation).
 import json as _json  # noqa: E402
