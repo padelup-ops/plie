@@ -334,7 +334,8 @@ export async function draw(frame) {
   const held = Math.floor(frame + 1e-6) / FPS;
   if (held >= T.rise - 0.1) {
     const ending = held >= T.end;
-    put('f', lit(held, await picture('closed', ending ? MARKS.closed.frames : frameOf('closed', Math.max(held, T.land)))));
+    // Replié pour la fin, il montre le calendrier du début de la prise, avant que le doigt arrive.
+    put('f', lit(held, await picture('closed', ending ? 12 : frameOf('closed', Math.max(held, T.land)))));
     if (held >= T.fold - 0.1) put('o', await picture('open', frameOf('open', held)));
   }
   ground();
