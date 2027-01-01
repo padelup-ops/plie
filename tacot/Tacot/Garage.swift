@@ -30,6 +30,7 @@ final class Garage {
     /// Appelé au départ, puis à chaque retour dans l'appli.
     func load() {
         guard !loaded else { return }
+        var damaged = false
         if Launch.screen != nil {
             ads = Launch.screen == "vide" ? [] : Samples.listings()
         } else if FileManager.default.fileExists(atPath: file.path) {
@@ -37,9 +38,12 @@ final class Garage {
             let read = Archive.ads(from: stored)
             ads += read?.ads ?? []
             // Un fichier abîmé, même en partie, est mis de côté : jamais écrasé.
-            if read.map({ $0.lost > 0 }) ?? true { try? FileManager.default.copyItem(at: file, to: folder.appendingPathComponent("annonces-\(Int(Date().timeIntervalSince1970)).json")) }
+            damaged = read.map { $0.lost > 0 } ?? true
+            if damaged { try? FileManager.default.copyItem(at: file, to: folder.appendingPathComponent("annonces-\(Int(Date().timeIntervalSince1970)).json")) }
         }
         loaded = true
+        // Une seule copie : le fichier est réécrit avec ce qui a pu être lu.
+        if damaged { save() }
     }
 
     // MARK: Lire et écrire
@@ -67,6 +71,8 @@ final class Garage {
 
     func deleteAll() {
         for ad in ads { delete(ad.id) }
+        // Les copies de fichiers abîmés partent aussi.
+        for file in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [] where file.lastPathComponent.hasPrefix("annonces-") { try? FileManager.default.removeItem(at: file) }
     }
 
     func addSamples() {
