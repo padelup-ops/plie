@@ -54,9 +54,9 @@ python3 tools/icon.py                          # régénère l'icône
 - **`PouchPact - captures`** (`.github/workflows/pouchpact-shots.yml`) : à chaque envoi sur une branche `claude/**`,
   essais du cœur, compilation pour le simulateur, captures des écrans listés dans `ci.txt` (branche
   `ci-pouchpact-shots`), puis compilation pour un vrai iPhone. Ne signe rien.
-- **`PouchPact - TestFlight`** (`.github/workflows/pouchpact-testflight.yml`) : à chaque envoi sur `main` (ou à la
-  main), archive, signe et envoie sur TestFlight avec les secrets du dépôt (`ASC_KEY_ID`, `ASC_ISSUER_ID`,
-  `ASC_PRIVATE_KEY`, `APPLE_TEAM_ID`). Aucun secret dans le code.
+- **`PouchPact - TestFlight`** (`.github/workflows/pouchpact-testflight.yml`) : à chaque envoi sur `main`, ou lancé à
+  la main (depuis `main` ou une branche `claude/**`), archive, signe et envoie sur TestFlight avec les secrets du
+  dépôt (`ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY`, `APPLE_TEAM_ID`). Aucun secret dans le code.
   La fiche de l'appli doit d'abord être créée à la main sur App Store Connect (nom et identifiant ci-dessus) :
   tant qu'elle n'existe pas, le build est signé mais pas envoyé.
 

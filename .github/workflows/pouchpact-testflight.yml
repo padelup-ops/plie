@@ -10,20 +10,25 @@ name: PouchPact - TestFlight
 
 on:
   push:
-    branches: [main]
+    branches: [main, "claude/**"]
     paths:
       - "pouchpact/PouchPact/**"
       - "pouchpact/PouchPactWidget/**"
       - "pouchpact/Shared/**"
       - "pouchpact/project.yml"
+      - ".github/workflows/pouchpact-testflight.yml"
   workflow_dispatch:
 
 concurrency:
-  group: pouchpact-testflight
+  group: pouchpact-testflight-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
+    # Sur main, ou lancé à la main : compile, signe et envoie. Un envoi vers une branche claude/** ne fait rien ici
+    # (« PouchPact - captures » y compile déjà l'appli) : il sert seulement à ce que ce flux puisse être lancé à la
+    # main depuis la branche, sans occuper de Mac ni toucher au compte Apple.
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     runs-on: xcode-27
     timeout-minutes: 45
     permissions:
