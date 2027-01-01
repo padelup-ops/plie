@@ -2139,5 +2139,17 @@ enum EnglishStrings {
         "Auto suit le mode clair ou sombre de l'iPhone. Les jeux restent toujours dans la nuit.": "Auto follows your iPhone's light or dark mode. Games always stay in the dark.",
         "Classements": "Leaderboards",
         "Les classements passent par Game Center. Connecte-toi dans Réglages de l'iPhone, puis Game Center, et reviens ici.": "Leaderboards use Game Center. Sign in from your iPhone's Settings, then Game Center, and come back here.",
+        "Sisyphe se joue à l'horizontale : il pousse son rocher d'un bout à l'autre de l'écran, par-dessus la charnière.": "Sisyphus plays sideways: he pushes his boulder from one end of the screen to the other, across the hinge.",
+        "Plie le téléphone : tu es la colline": "Fold the phone: you are the hill",
+        "Glisse le doigt vers le haut : tu es la colline": "Slide your finger up: you are the hill",
+        "Sisyphe pousse son rocher sur la colline": "Sisyphus pushes his boulder up the hill",
+        "SISYPHE": "SISYPHUS",
+        "Tu es la colline": "You are the hill",
+        "Tiens le téléphone à l'horizontale. Le bonhomme pousse son rocher d'un bord à l'autre, tout seul.": "Hold the phone sideways. The little man pushes his boulder from one edge to the other, all by himself.",
+        "Tu es la colline : relève la moitié droite du Duo. Si la pente est assez forte, le rocher repart en arrière et le renverse.": "You are the hill: lift the right half of the Duo. If the slope is steep enough, the boulder rolls back and knocks him over.",
+        "Tu es la colline : glisse le doigt vers le haut pour relever la moitié droite. Si la pente est assez forte, le rocher repart en arrière et le renverse.": "You are the hill: slide your finger up to lift the right half. If the slope is steep enough, the boulder rolls back and knocks him over.",
+        "Remets à plat : il se relève et recommence, un peu plus fort et plus rapide à chaque chute.": "Lay it flat again: he gets up and starts over, a little stronger and faster after every fall.",
+        "S'il arrive au bout, il a gagné, et tout repart du début.": "If he reaches the end, he wins, and it all starts over.",
+        "Un jouet sans fin": "An endless toy",
     ]
 }

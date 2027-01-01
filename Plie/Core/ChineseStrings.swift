@@ -2139,6 +2139,18 @@ enum ChineseStrings {
         "Auto suit le mode clair ou sombre de l'iPhone. Les jeux restent toujours dans la nuit.": "自动会跟随 iPhone 的浅色或深色模式。游戏画面始终保持深色。",
         "Classements": "排行榜",
         "Les classements passent par Game Center. Connecte-toi dans Réglages de l'iPhone, puis Game Center, et reviens ici.": "排行榜使用 Game Center。请在 iPhone 的设置中登录 Game Center，然后回到这里。",
+        "Sisyphe se joue à l'horizontale : il pousse son rocher d'un bout à l'autre de l'écran, par-dessus la charnière.": "西西弗斯要横着玩：他把石头从屏幕一端推到另一端，越过铰链。",
+        "Plie le téléphone : tu es la colline": "折起手机：你就是山坡",
+        "Glisse le doigt vers le haut : tu es la colline": "向上滑动手指：你就是山坡",
+        "Sisyphe pousse son rocher sur la colline": "西西弗斯正把石头推上山坡",
+        "SISYPHE": "西西弗斯",
+        "Tu es la colline": "你就是山坡",
+        "Tiens le téléphone à l'horizontale. Le bonhomme pousse son rocher d'un bord à l'autre, tout seul.": "把手机横过来拿。小人会自己把石头从一边推到另一边。",
+        "Tu es la colline : relève la moitié droite du Duo. Si la pente est assez forte, le rocher repart en arrière et le renverse.": "你就是山坡：抬起 Duo 的右半边。坡够陡的话，石头会滚回来把他撞倒。",
+        "Tu es la colline : glisse le doigt vers le haut pour relever la moitié droite. Si la pente est assez forte, le rocher repart en arrière et le renverse.": "你就是山坡：向上滑动手指抬起右半边。坡够陡的话，石头会滚回来把他撞倒。",
+        "Remets à plat : il se relève et recommence, un peu plus fort et plus rapide à chaque chute.": "重新放平：他会爬起来重新开始，每摔一次就更强、更快一点。",
+        "S'il arrive au bout, il a gagné, et tout repart du début.": "他要是到了尽头就赢了，然后一切从头再来。",
+        "Un jouet sans fin": "没有尽头的玩具",
     ]
 
     /// Mots des jeux (clé = mot anglais).

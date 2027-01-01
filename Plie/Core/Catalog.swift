@@ -77,7 +77,7 @@ struct HowToStep: Identifiable {
 enum GameID: String, CaseIterable, Identifiable {
     case tape, duels, mots, chifoumi, doigts, sourire
     case boite, croco, bonneteau, coupDoeil, bombe, dessine, pliou, luciole
-    case briques, morpion, puissance, rayon, bascule, billard, airHockey, filet, chess, draughts, ecole, piano, soleil, ferme, cascade, bataille, carres, mines, peche, golf, comete
+    case briques, morpion, puissance, rayon, bascule, billard, airHockey, filet, chess, draughts, ecole, piano, soleil, ferme, cascade, bataille, carres, mines, peche, golf, comete, sisyphe
 
     var id: String { rawValue }
 
@@ -118,6 +118,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .peche: return L("PÊCHE")
         case .golf: return L("MINIGOLF")
         case .comete: return L("COMÈTE")
+        case .sisyphe: return L("SISYPHE")
         }
     }
 
@@ -159,6 +160,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .peche: return L("La charnière est la ligne de l'eau")
         case .golf: return L("Plie le Duo : le terrain penche")
         case .comete: return L("Plie à moitié : bombe !")
+        case .sisyphe: return L("Tu es la colline")
         }
     }
 
@@ -199,6 +201,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .peche: return Theme.peche
         case .golf: return Theme.golf
         case .comete: return Theme.comete
+        case .sisyphe: return Theme.sisyphe
         }
     }
 
@@ -239,6 +242,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .peche: return "fish.fill"
         case .golf: return "figure.golf"
         case .comete: return "moon.stars.fill"
+        case .sisyphe: return "mountain.2.fill"
         }
     }
 
@@ -249,7 +253,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .mots: return .book
         case .coupDoeil, .bombe, .pliou, .luciole: return .openClose
         case .dessine, .bonneteau, .chifoumi, .doigts, .sourire: return .book
-        case .rayon, .bascule, .mines, .golf, .comete: return .fold
+        case .rayon, .bascule, .mines, .golf, .comete, .sisyphe: return .fold
         case .bataille: return .openClose
         case .filet, .ecole, .piano, .puissance, .briques, .cascade, .peche: return .lShape
         case .airHockey, .billard, .chess, .draughts, .morpion, .carres: return .flat
@@ -260,7 +264,7 @@ enum GameID: String, CaseIterable, Identifiable {
 
     var players: String {
         switch self {
-        case .boite, .coupDoeil, .pliou, .rayon, .bascule, .luciole, .piano, .ferme, .briques, .cascade, .mines, .peche, .comete: return L("Seul")
+        case .boite, .coupDoeil, .pliou, .rayon, .bascule, .luciole, .piano, .ferme, .briques, .cascade, .mines, .peche, .comete, .sisyphe: return L("Seul")
         case .croco: return L("1 à 6 joueurs")
         case .duels, .tape: return L("2 joueurs")
         case .chifoumi: return L("1 ou 2 joueurs")
@@ -294,6 +298,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .peche: return [.twoScreens, .solo, .kids]
         case .golf: return [.solo, .duo, .family, .kids]
         case .comete: return [.solo]
+        case .sisyphe: return [.solo, .kids]
         case .bombe, .dessine: return [.twoScreens, .family]
         case .luciole: return [.twoScreens, .solo, .kids]
         case .rayon, .bascule: return [.solo, .kids]
@@ -312,7 +317,7 @@ enum GameID: String, CaseIterable, Identifiable {
     /// (il reste jouable au doigt partout).
     var playsEverywhere: Bool {
         switch self {
-        case .boite, .coupDoeil, .pliou, .luciole, .ferme, .rayon, .bascule: return false
+        case .boite, .coupDoeil, .pliou, .luciole, .ferme, .rayon, .bascule, .sisyphe: return false
         default: return true
         }
     }
@@ -354,6 +359,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .peche: return .peche
         case .golf: return .golf
         case .comete: return .comete
+        case .sisyphe: return .sisyphe
         }
     }
 
@@ -396,6 +402,7 @@ enum GameID: String, CaseIterable, Identifiable {
         case .peche: return .peche
         case .golf: return .golf
         case .comete: return .comete
+        case .sisyphe: return .sisyphe
         }
     }
 
@@ -681,6 +688,14 @@ enum GameID: String, CaseIterable, Identifiable {
                     : HowToStep(symbol: "burst.fill", text: L("Touche BOMBE pour effacer tous les tirs et frapper tous les ennemis.")),
                 HowToStep(symbol: "star.fill", text: L("Attrape les bonus : tir plus puissant, bouclier, bombe en plus.")),
                 HowToStep(symbol: "exclamationmark.triangle.fill", text: L("Toutes les 5 vagues, un vaisseau mère. Tu as 3 vies."))
+            ]
+        case .sisyphe:
+            return [
+                HowToStep(symbol: "rotate.right.fill", text: L("Tiens le téléphone à l'horizontale. Le bonhomme pousse son rocher d'un bord à l'autre, tout seul.")),
+                duo ? HowToStep(symbol: "laptopcomputer", text: L("Tu es la colline : relève la moitié droite du Duo. Si la pente est assez forte, le rocher repart en arrière et le renverse."))
+                    : HowToStep(symbol: "hand.draw.fill", text: L("Tu es la colline : glisse le doigt vers le haut pour relever la moitié droite. Si la pente est assez forte, le rocher repart en arrière et le renverse.")),
+                HowToStep(symbol: "arrow.uturn.backward", text: L("Remets à plat : il se relève et recommence, un peu plus fort et plus rapide à chaque chute.")),
+                HowToStep(symbol: "flag.fill", text: L("S'il arrive au bout, il a gagné, et tout repart du début."))
             ]
         case .cascade:
             return [

@@ -40,6 +40,7 @@ enum Route: Equatable {
     case peche
     case golf
     case comete
+    case sisyphe
 }
 
 /// Navigation, réglages et progression des joueurs (sauvegardés sur l'appareil).
@@ -192,6 +193,7 @@ final class AppState {
         case "peche": route = .peche
         case "golf": route = .golf
         case "comete": route = .comete
+        case "sisyphe": route = .sisyphe
         case "billard": route = .billard
         case "luciole": route = .luciole
         case "ecole": route = .ecole
@@ -233,7 +235,7 @@ final class AppState {
     @ObservationIgnored private var trialStart: Date?
 
     /// Jeux sans fin de partie : l'essai dure 3 minutes. Les autres : une partie (8 minutes au plus).
-    static let endlessGames: Set<GameID> = [.cascade, .peche, .pliou, .ferme, .piano, .luciole, .ecole, .rayon, .bascule]
+    static let endlessGames: Set<GameID> = [.cascade, .peche, .pliou, .ferme, .piano, .luciole, .ecole, .rayon, .bascule, .sisyphe]
 
     func canTry(_ game: GameID) -> Bool { !triedGames.contains(game.rawValue) }
 
