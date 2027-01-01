@@ -1,4 +1,6 @@
 {
   "price": "0",
+  "release": "auto",
+  "build": "",
   "submit": false
 }

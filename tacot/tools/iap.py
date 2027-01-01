@@ -20,7 +20,10 @@ NOTE = ("The Tacot Pass is the only purchase in the app. Without it, checking an
         "or from Compare. Restore purchases is on the same screen.")
 PRODUCTS = [
     {"id": "com.padelup.tacot.pass", "name": "Pass Tacot", "price": PRICE_EUR,
-     "locales": {"fr-FR": ("Pass Tacot", "Toutes vos voitures en entier, pour toujours")},
+     "locales": {"fr-FR": ("Pass Tacot", "Toutes vos voitures en entier, pour toujours"),
+                 "en-GB": ("Tacot Pass", "All your cars in full, for good"),
+                 "de-DE": ("Tacot Pass", "Alle Ihre Autos vollständig, für immer"),
+                 "nl-NL": ("Tacot Pass", "Al je auto's volledig, voor altijd")},
      "note": NOTE},
 ]
 token = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time()) + 1200,

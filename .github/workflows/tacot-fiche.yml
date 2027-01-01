@@ -1,0 +1,55 @@
+# TACOT : remplit la fiche App Store (tools/iap.py puis tools/release.py). N'envoie la version à Apple que si tacot/store/release.json
+# dit "submit": true. Rapport : branche ci-tacot-fiche, sans nom de personne, adresse ni téléphone.
+name: Tacot - fiche
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "tacot/store/**"
+      - "tacot/tools/release.py"
+      - "tacot/tools/listing.py"
+      - "tacot/tools/iap.py"
+      - ".github/workflows/tacot-fiche.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: tacot-fiche
+  cancel-in-progress: false
+
+jobs:
+  fiche:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      BUNDLE_ID: ${{ secrets.BUNDLE_ID }}
+      # « lecture » : ne fait que lire la fiche.
+      MODE: "lecture"
+    steps:
+      - uses: actions/checkout@v5
+      - name: Remplir la fiche
+        run: |
+          set -o pipefail
+          python3 -m pip install --quiet pyjwt cryptography
+          python3 tacot/store/verifier.py
+          result=0
+          [ "$MODE" = lecture ] || python3 tacot/tools/iap.py 2>&1 | tee iap.txt || result=1
+          python3 tacot/tools/release.py 2>&1 | tee release.txt || result=1
+          exit $result
+      - name: Publier le rapport
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/r" && cp iap.txt release.txt "$RUNNER_TEMP/r/" 2>/dev/null || true
+          cd "$RUNNER_TEMP/r" && echo "commit ${{ github.sha }} - $(date -u)" > run.txt
+          git init -q -b ci-tacot-fiche
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Rapport de la fiche Tacot"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-tacot-fiche
