@@ -36,6 +36,7 @@ struct TacotApp: App {
             .environment(pass)
             .environment(desk)
             .tint(Theme.blue)
+            .onAppear { Launch.note("premier écran") }
             .task { pass.start() }
             .onOpenURL { if $0.isFileURL { desk.incoming.append($0) } }
             .onChange(of: phase) { _, now in if now == .active { garage.load() } }
@@ -54,6 +55,20 @@ enum Launch {
         return nil
         #endif
     }()
+
+    /// Le temps passé depuis le lancement, noté pendant les captures seulement.
+    static func note(_ step: String) {
+        #if DEBUG
+        guard screen != nil else { return }
+        var info = kinfo_proc(), size = MemoryLayout<kinfo_proc>.stride, name: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
+        guard sysctl(&name, 4, &info, &size, nil, 0) == 0 else { return }
+        let start = info.kp_proc.p_un.__p_starttime
+        let spent = Date().timeIntervalSince1970 - Double(start.tv_sec) - Double(start.tv_usec) / 1_000_000
+        let file = URL.documentsDirectory.appendingPathComponent("depart.txt")
+        let old = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+        try? (old + "\(screen ?? "") \(step) : \(Int(spent * 1000)) ms\n").write(to: file, atomically: true, encoding: .utf8)
+        #endif
+    }
 
     /// La langue de l'appli et le pays où l'on cherche, posés avant de lire la première annonce.
     static func settle() {

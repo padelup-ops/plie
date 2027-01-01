@@ -136,7 +136,7 @@ struct ScanView: View {
     private func road(_ g: GeometryProxy) -> some View {
         Painted(paused: calm || (Launch.screen != nil && Launch.screen != "analyse-film")) { b, size, date in
             let t = date.timeIntervalSince(began) + 3
-            var r = Road(width: size.width, height: size.height, focus: 0...Double(min(size.width, 520)), ground: size.height - 54, top: size.height - 260)
+            var r = Road(width: size.width, height: size.height, focus: 0...Double(min(size.width, 520)), ground: size.height - 112, top: size.height - 318)
             r.scale = 0.74
             r.scenes = false
             r.travel = calm ? 0 : t * 210
@@ -165,6 +165,8 @@ struct ScanView: View {
                     }
                 }
                 .frame(width: size.width, height: tall, alignment: .topLeading)
+                // Un cadre qui apparaît pendant que la capture défile bouge avec elle.
+                .geometryGroup()
                 .offset(y: slide(free, size.height, tall))
                 .frame(width: size.width, height: size.height, alignment: .top)
                 .id(ObjectIdentifier(image))
@@ -321,7 +323,7 @@ struct SampleAd: View {
         let renderer = ImageRenderer(content: SampleAd(lines: lines).environment(\.colorScheme, .light))
         renderer.scale = 2
         return (renderer.uiImage, lines.enumerated().map { i, text in
-            TextReading.Line(text: text, box: CGRect(x: 18 / wide, y: (photo + Double(i) * row + 5) / high, width: min(0.9, Double(text.count) * 8.6 / wide), height: (row - 10) / high))
+            TextReading.Line(text: text, box: CGRect(x: 18 / wide, y: (photo + Double(i) * row + 5) / high, width: min(0.9, Double(text.count) * (text == text.uppercased() ? 10.8 : 8.6) / wide), height: (row - 10) / high))
         })
     }
 }

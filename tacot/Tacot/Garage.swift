@@ -18,6 +18,7 @@ final class Garage {
     private(set) var home: Land
 
     private init() {
+        Launch.note("début")
         Launch.settle()
         home = Land.home
         func data(_ name: String) -> Data { Bundle.main.url(forResource: name, withExtension: "json").flatMap { try? Data(contentsOf: $0) } ?? Data() }
@@ -27,6 +28,7 @@ final class Garage {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         freeCar = UserDefaults.standard.string(forKey: "freeCar").flatMap(UUID.init)
         load()
+        Launch.note("annonces prêtes")
     }
 
     /// Faux tant que le fichier existe mais ne s'ouvre pas (iPhone encore verrouillé) : rien n'est alors écrit par-dessus.
