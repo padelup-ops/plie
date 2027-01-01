@@ -1,0 +1,4 @@
+2027-01-01 04:43:13.283 xcodebuild[6875:22988] [MT] IDEDistribution: -[IDEDistributionLogging _createLoggingBundleAtPath:]: Created bundle at path "/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/Tacot_2027-01-01_04-43-13.276.xcdistributionlogs".
+Exported Tacot to: /Users/runner/work/_temp/local
+** EXPORT SUCCEEDED **
+

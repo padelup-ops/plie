@@ -1,0 +1,5 @@
+BUNDLE_APP com.padelup.tacot
+ok     identifiant déjà là : com.padelup.tacot
+FICHE  ok 6854938804
+GROUPE Tacot interne | interne | reçoit tous les builds | testeurs : 1
+ok     le titulaire du compte est déjà testeur
