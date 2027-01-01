@@ -9,6 +9,7 @@ import os
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 import jwt
@@ -62,3 +63,23 @@ if not any(g["attributes"].get("isInternalGroup") for g in groups):
                                                                                         "hasAccessToAllBuilds": True},
                                                  "relationships": {"app": {"data": {"type": "apps", "id": cid}}}}})
     print("ok     groupe interne créé" if "data" in r else "ÉCHEC  groupe interne " + json.dumps(r)[:400])
+    groups = call("GET", f"/v1/apps/{cid}/betaGroups?limit=50").get("data", [])
+
+# Le titulaire du compte reçoit le build. Personne d'autre n'est ajouté ici, et aucune adresse n'est écrite : ce journal est public.
+internal = next((g for g in groups if g["attributes"].get("isInternalGroup")), None)
+owner = next((u for u in call("GET", "/v1/users?limit=200").get("data", []) if "ACCOUNT_HOLDER" in (u["attributes"].get("roles") or [])), None)
+if internal and owner:
+    mail, link = owner["attributes"].get("username") or "", f"/v1/betaGroups/{internal['id']}/relationships/betaTesters"
+    there = {(t["attributes"].get("email") or "").lower() for t in call("GET", f"/v1/betaGroups/{internal['id']}/betaTesters?limit=200").get("data", [])}
+    if mail.lower() in there:
+        print("ok     le titulaire du compte est déjà testeur")
+    else:
+        found = call("GET", "/v1/betaTesters?limit=5&filter[email]=" + urllib.parse.quote(mail)).get("data", [])
+        r = call("POST", link, {"data": [{"type": "betaTesters", "id": found[0]["id"]}]}) if found else {"error": 404}
+        if "error" in r:
+            r = call("POST", "/v1/betaTesters", {"data": {"type": "betaTesters", "attributes": {
+                "email": mail, "firstName": owner["attributes"].get("firstName"), "lastName": owner["attributes"].get("lastName")},
+                "relationships": {"betaGroups": {"data": [{"type": "betaGroups", "id": internal["id"]}]}}}})
+        print("ok     le titulaire du compte est testeur" if "error" not in r else f"ÉCHEC  testeur, erreur {r['error']}")
+else:
+    print("ÉCHEC  groupe interne ou titulaire du compte introuvable")
