@@ -1,0 +1,90 @@
+accueil début : 4126 ms
+accueil annonces prêtes : 4228 ms
+accueil premier écran : 5274 ms
+intro-0-220 début : 6881 ms
+intro-0-220 annonces prêtes : 6977 ms
+intro-0-220 premier écran : 7408 ms
+intro-1-150 début : 3781 ms
+intro-1-150 annonces prêtes : 3824 ms
+intro-1-150 premier écran : 3943 ms
+intro-1-400 début : 5313 ms
+intro-1-400 annonces prêtes : 5373 ms
+intro-1-400 premier écran : 5526 ms
+intro-2-400 début : 3682 ms
+intro-2-400 annonces prêtes : 3729 ms
+intro-2-400 premier écran : 3886 ms
+intro-3-400 début : 3795 ms
+intro-3-400 annonces prêtes : 3846 ms
+intro-3-400 premier écran : 4015 ms
+accueil début : 3999 ms
+accueil annonces prêtes : 4052 ms
+accueil premier écran : 4423 ms
+vide début : 4759 ms
+vide annonces prêtes : 4779 ms
+vide premier écran : 5141 ms
+analyse-1 début : 5659 ms
+analyse-1 annonces prêtes : 5743 ms
+analyse-1 premier écran : 7191 ms
+analyse-2 début : 4387 ms
+analyse-2 annonces prêtes : 4437 ms
+analyse-2 premier écran : 4795 ms
+analyse-3 début : 4744 ms
+analyse-3 annonces prêtes : 4837 ms
+analyse-3 premier écran : 5427 ms
+analyse-2 début : 2912 ms
+analyse-2 annonces prêtes : 2974 ms
+analyse-2 premier écran : 3341 ms
+annonce début : 4231 ms
+annonce annonces prêtes : 4300 ms
+annonce premier écran : 4644 ms
+annonce-bas début : 3633 ms
+annonce-bas annonces prêtes : 3690 ms
+annonce-bas premier écran : 4042 ms
+annonce-ok début : 2872 ms
+annonce-ok annonces prêtes : 2919 ms
+annonce-ok premier écran : 3225 ms
+fiabilite début : 4115 ms
+fiabilite annonces prêtes : 4192 ms
+fiabilite premier écran : 4750 ms
+fiabilite-ok début : 4352 ms
+fiabilite-ok annonces prêtes : 4427 ms
+fiabilite-ok premier écran : 4842 ms
+preuves début : 5337 ms
+preuves annonces prêtes : 5400 ms
+preuves premier écran : 5735 ms
+visite début : 3902 ms
+visite annonces prêtes : 3970 ms
+visite premier écran : 4329 ms
+comparer début : 4265 ms
+comparer annonces prêtes : 4361 ms
+comparer premier écran : 4779 ms
+pass début : 3675 ms
+pass annonces prêtes : 3725 ms
+pass premier écran : 4113 ms
+reglages début : 5184 ms
+reglages annonces prêtes : 5278 ms
+reglages premier écran : 5744 ms
+paiement début : 4160 ms
+paiement annonces prêtes : 4253 ms
+paiement premier écran : 4934 ms
+suivi début : 3057 ms
+suivi annonces prêtes : 3116 ms
+suivi premier écran : 3522 ms
+dossier début : 4371 ms
+dossier annonces prêtes : 4421 ms
+dossier premier écran : 4765 ms
+accueil début : 3667 ms
+accueil annonces prêtes : 3729 ms
+accueil premier écran : 4085 ms
+annonce début : 5561 ms
+annonce annonces prêtes : 5643 ms
+annonce premier écran : 6090 ms
+fiabilite début : 2749 ms
+fiabilite annonces prêtes : 2793 ms
+fiabilite premier écran : 3204 ms
+annonce début : 3530 ms
+annonce annonces prêtes : 3586 ms
+annonce premier écran : 4058 ms
+comparer début : 4171 ms
+comparer annonces prêtes : 4225 ms
+comparer premier écran : 4603 ms

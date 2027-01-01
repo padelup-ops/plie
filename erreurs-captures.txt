@@ -1,0 +1,199 @@
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/01-intro-0-220.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/02-intro-1-150.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/03-intro-1-400.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/04-intro-2-400.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/05-intro-3-400.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/06-accueil.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/07-vide.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/08-analyse-1.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/09-analyse-2.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/10-analyse-3.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/11-nuit-analyse-2.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/12-annonce.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/13-annonce-bas.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/14-annonce-ok.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/15-fiabilite.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/16-fiabilite-ok.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/17-preuves.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/18-visite.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/19-comparer.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/20-pass.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/21-reglages.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/22-paiement.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/23-suivi.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/24-dossier.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/25-nuit-accueil.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/26-nuit-annonce.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/27-nuit-fiabilite.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/28-grand-annonce.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/29-grand-comparer.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/en-intro-1-400.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/en-accueil.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/en-analyse-2.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/en-analyse-3.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/en-annonce.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/en-fiabilite.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/en-preuves.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/en-visite.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/en-comparer.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/en-pass.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/en-paiement.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/en-reglages.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/de-intro-1-400.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/de-accueil.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/de-analyse-2.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/de-analyse-3.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/de-annonce.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/de-fiabilite.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/de-preuves.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/de-visite.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/de-comparer.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/de-pass.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/de-paiement.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/de-reglages.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/nl-intro-1-400.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/nl-accueil.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/nl-analyse-2.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/nl-analyse-3.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/nl-annonce.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/nl-fiabilite.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/nl-preuves.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/nl-visite.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/nl-comparer.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/nl-pass.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/nl-paiement.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/nl-reglages.png
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Recording started
+Note: No display specified. Defaulting to display: 429A4C83-C69B-40C8-8CE9-6FFC72D5C8AA (screenID: 1, name: LCD)
+Recording started
