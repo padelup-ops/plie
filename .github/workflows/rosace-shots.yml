@@ -270,6 +270,25 @@ jobs:
           for f in /tmp/rosace-gestes/*.png; do [ -f "$f" ] && cp "$f" "shots/geste-$(basename "$f")"; done
           cat shots/gestes.txt
           grep -q "TEST SUCCEEDED" shots/gestes.txt
+      - name: Le Pass payé du doigt sur l'iPhone simulé
+        # Comme une personne : « Débloquer », la feuille de paiement d'Apple, puis l'appli rouverte (rosace/Gestes/PaiementTests.swift).
+        if: success() || failure()
+        timeout-minutes: 15
+        run: |
+          if [ ! -s "$RUNNER_TEMP/iphone.id" ]; then echo "Pas d'iPhone simulé demandé dans ci.txt : essai non fait"; exit 0; fi
+          cd rosace && xcodegen generate --spec gestes.yml && cd ..
+          mkdir -p /tmp/rosace-gestes && rm -f /tmp/rosace-gestes/paiement*
+          xcodebuild test -project rosace/Rosace.xcodeproj -scheme Gestes -configuration Debug -derivedDataPath build \
+            -only-testing:RosaceGestes/PaiementTests -collect-test-diagnostics never \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 300 \
+            -destination "id=$(cat "$RUNNER_TEMP/iphone.id")" CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/paiement.log" 2>&1 || true
+          grep -E "^ETAPE|error:|Test Case .*(passed|failed)|TEST (SUCCEEDED|FAILED)|BUILD FAILED" "$RUNNER_TEMP/paiement.log" \
+            | sed "s#$PWD/##" | cut -c1-500 > shots/paiement.txt || true
+          tail -n 60 "$RUNNER_TEMP/paiement.log" | cut -c1-400 > shots/paiement-fin.txt || true
+          cp /tmp/rosace-gestes/paiement.txt shots/paiement-feuille.txt 2>/dev/null || true
+          for f in /tmp/rosace-gestes/paiement*.png; do [ -f "$f" ] && cp "$f" "shots/$(basename "$f")"; done
+          cat shots/paiement.txt
+          grep -q "TEST SUCCEEDED" shots/paiement.txt
       - name: Essais de l'achat sur l'iPhone simulé
         # Le Pass acheté, retrouvé et remboursé dans la boutique d'essai d'Apple (rosace/Achat, rosace/Rosace.storekit).
         # Un essai qui ne finit pas échoue au bout de deux minutes, et le reste du passage est publié.
@@ -278,9 +297,14 @@ jobs:
         run: |
           if [ ! -s "$RUNNER_TEMP/iphone.id" ]; then echo "Pas d'iPhone simulé demandé dans ci.txt : essais non faits"; exit 0; fi
           cd rosace && xcodegen generate --spec gestes.yml && cd ..
+          # Ce que montre l'écran pendant ces essais : une image toutes les 8 secondes, une fois l'appli lancée.
+          ( for N in $(seq -w 1 40); do sleep 8; xcrun simctl io "$(cat "$RUNNER_TEMP/iphone.id")" screenshot --type=jpeg "$RUNNER_TEMP/achat-$N.jpg" > /dev/null 2>&1 || true; done ) &
+          WATCH=$!
           xcodebuild test -project rosace/Rosace.xcodeproj -scheme Gestes -configuration Debug -derivedDataPath build \
-            -only-testing:RosaceAchat -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 120 \
+            -only-testing:RosaceAchat -collect-test-diagnostics never -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 120 \
             -destination "id=$(cat "$RUNNER_TEMP/iphone.id")" CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/achat.log" 2>&1 || true
+          kill $WATCH 2>/dev/null || true
+          cp "$RUNNER_TEMP"/achat-*.jpg shots/ 2>/dev/null || true
           grep -E "^ETAPE|error:|Test Case .*(passed|failed)|TEST (SUCCEEDED|FAILED)|BUILD FAILED" "$RUNNER_TEMP/achat.log" \
             | sed "s#$PWD/##" | cut -c1-500 > shots/achat.txt || true
           { sed -n "/Test Suite .* started/,\$p" "$RUNNER_TEMP/achat.log" | head -n 400; echo "[...]"; tail -n 40 "$RUNNER_TEMP/achat.log"; } | cut -c1-400 > shots/achat-fin.txt || true

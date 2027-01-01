@@ -58,8 +58,10 @@ enum Launch {
             Clock.fixed = Cal.date(2026, 12, 28, 9, 41)
             store.loadSamples()
             ui.anchor = Cal.today
-            // `+gratuit` : l'appli sans le Pass. Partout ailleurs, les captures et les essais l'ont.
-            Pass.shared.pretend(owned: !shot.contains("+gratuit"))
+            // `+gratuit` : l'appli sans le Pass. `+boutique` : la vraie boutique (celle d'essai, sur un simulateur).
+            // Partout ailleurs, les captures et les essais ont le Pass.
+            if shot.contains("+boutique") { Task { await Pass.shared.start() } }
+            else { Pass.shared.pretend(owned: !shot.contains("+gratuit")) }
             configure(shot)
             if trial == nil { DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) { writeAreas(shot) } }
         } else {

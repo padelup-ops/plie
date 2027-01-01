@@ -36,5 +36,8 @@ schemes:
         Rosace: all
         RosaceGestes: [test]
         RosaceAchat: [test]
+    run:
+      storeKitConfiguration: Rosace.storekit
     test:
+      storeKitConfiguration: Rosace.storekit
       targets: [RosaceGestes, RosaceAchat]

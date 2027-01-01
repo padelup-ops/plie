@@ -85,6 +85,22 @@ final class AchatTests: XCTestCase {
     /// Le même, plus tard, quand tout est réveillé.
     func testEncoreAcheterPuisRetrouver() async throws { try await buyThenFind() }
 
+    /// Le même achat, demandé à Apple en lui donnant l'écran où poser sa feuille de paiement.
+    func testAcheterDepuisUnEcran() async throws {
+        guard #available(iOS 18.2, *) else { return }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first { $0.activationState == .foregroundActive })
+        let found = try await Product.products(for: [Pass.product]).first
+        let item = try XCTUnwrap(found)
+        try await step("acheter depuis l'écran") {
+            do {
+                let answer = try await item.purchase(confirmIn: scene)
+                print("ETAPE réponse : " + String(describing: answer).prefix(60))
+            } catch {
+                print("ETAPE erreur : \(error)")
+            }
+        }
+    }
+
     /// Acheté ailleurs, sans passer par l'écran de Rosace : seul « retrouver » est essayé.
     func testRetrouverSeul() async throws {
         _ = try await session.buyProduct(identifier: Pass.product)
@@ -96,7 +112,7 @@ final class AchatTests: XCTestCase {
 
     func testRembourser() async throws {
         let pass = Pass(memory: memory)
-        _ = await pass.buy()
+        try await step("acheter, pour rembourser") { _ = await pass.buy() }
         XCTAssertTrue(pass.owned)
         let sale = try XCTUnwrap(session.allTransactions().first)
         try session.refundTransaction(identifier: sale.identifier)
