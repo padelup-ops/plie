@@ -30,7 +30,7 @@ concurrency:
 jobs:
   shots:
     runs-on: xcode-27
-    timeout-minutes: 80
+    timeout-minutes: 55
     permissions:
       contents: write
     env:
@@ -67,16 +67,26 @@ jobs:
           rm -f shots/build.log
           grep -q "BUILD SUCCEEDED" shots/fin-build.txt
       - name: Captures sur les simulateurs
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           BID=com.padelup.duonavy
           APP=$(find build -name "FoldNavy.app" -path "*iphonesimulator*" | head -1)
           DEVICES="${IN_DEVICES:-duo iphone ipad}"
           ROUTES="${IN_ROUTES:-pose combat fin pass menu duel}"
           echo "appareils=$DEVICES ; positions=$ROUTES" | tee shots/simulateur.txt
-          # Une capture prend près d'une minute sur ce Mac : passé ce temps, on s'arrête et on publie ce qui est fait,
-          # plutôt que de tout perdre quand le job est coupé. Le Duo passe en premier.
-          T0=$SECONDS; LIMIT=2700
+          # Une capture prend près d'une minute, et le Mac de GitHub est repris au bout de 55 minutes environ (« lost
+          # communication »), sans laisser l'étape de publication se faire. Donc : le Duo d'abord, un temps limite après
+          # lequel on s'arrête, et une publication après chaque série, pour ne jamais tout perdre.
+          T0=$SECONDS; LIMIT=2040
           late() { [ $((SECONDS - T0)) -gt $LIMIT ]; }
+          publish() {
+            ( cd shots && echo "commit $GITHUB_SHA - $(date -u) - captures en cours" > commit.txt && rm -rf .git \
+              && git init -q -b ci-foldnavy-shots && git config user.name "github-actions" \
+              && git config user.email "github-actions@users.noreply.github.com" && git add -A && git commit -qm "Captures FoldNavy (en cours)" \
+              && git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-foldnavy-shots ) > /dev/null 2>&1 || true
+            rm -rf shots/.git
+          }
           for KIND in $DEVICES; do
             case "$KIND" in duo|iphone|ipad) ;; *) continue ;; esac
             if late; then echo "$KIND : temps imparti dépassé, pas de captures" | tee -a shots/simulateur.txt; continue; fi
@@ -115,6 +125,7 @@ jobs:
               sleep 3
             fi
             shoot() {  # nom du fichier, sans extension
+              echo "  $((SECONDS - T0)) s : $1" >> shots/simulateur.txt
               for TRY in 1 2 3 4; do
                 if [ "$KIND" = duo ]; then
                   # Le Duo a deux écrans : « primary-1 » est l'écran intérieur (celui qu'on voit, téléphone déplié).
@@ -146,6 +157,7 @@ jobs:
                 shoot "$F"
                 if [ -f "$F.png" ]; then sips -r 270 "$F.png" > /dev/null 2>&1 || true; fi
               done
+              publish
               # La vérification de la pliure. D'abord telle que l'app la vit : aucun angle imposé, c'est la charnière du
               # simulateur (déplié, à plat) qui est lue ; l'écran doit demander de relever la moitié du haut. Puis avec
               # un angle imposé (-check) : trop ouvert, pas assez, bon.
@@ -160,6 +172,7 @@ jobs:
                 shoot "$F"
                 if [ -f "$F.png" ]; then sips -r 270 "$F.png" > /dev/null 2>&1 || true; fi
               done
+              publish
             fi
             # L'accueil de l'écran extérieur, montré ici sur l'écran de l'appareil : le modèle 3D doit s'y charger.
             if ! late; then
@@ -172,6 +185,7 @@ jobs:
               DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" close 2>&1 | tail -3 >> shots/simulateur.txt || true
               sleep 4
               outer() {  # nom du fichier, sans extension
+                echo "  $((SECONDS - T0)) s : $1" >> shots/simulateur.txt
                 for TRY in 1 2 3; do
                   xcrun simctl io "$UDID" screenshot --display=primary --mask=black "$1.png" 2>>shots/erreurs-captures.txt || true
                   if [ -f "$1.png" ] && [ "$(wc -c < "$1.png")" -gt 100000 ]; then break; fi
@@ -191,6 +205,7 @@ jobs:
                 show 12 -AppleLanguages "(en)" -intro 3
                 outer "shots/ferme-07-accueil-3-en"
               fi
+              publish
               DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" open 2>&1 | tail -3 >> shots/simulateur.txt || true
               sleep 3
             fi
@@ -201,8 +216,10 @@ jobs:
               show 10 -AppleLanguages "(fr)" -shot "$R"
               shoot "shots/$KIND-$(printf %02d $N)-$R"
             done
-            late && echo "$KIND : temps imparti dépassé, captures incomplètes" | tee -a shots/simulateur.txt
+            if late; then echo "$KIND : temps imparti dépassé, captures incomplètes" | tee -a shots/simulateur.txt; fi
+            publish
             xcrun simctl shutdown "$UDID" || true
+            xcrun simctl delete "$UDID" || true
           done
       - name: Vérifier que l'app compile aussi pour un vrai appareil
         # Sans signature ni envoi : seulement la preuve que la version destinée aux iPhone et aux iPad se construit.
