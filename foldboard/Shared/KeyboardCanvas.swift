@@ -314,7 +314,9 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         for (i, t) in tail.enumerated() where t.ch != w[i] { _ = i; return }
         let two = !layoutMode.isOneHand
         for t in tail {
-            guard let c = cells.first(where: { if case .char(let s) = $0.view.spec.kind { return s.lowercased().first == t.ch && s.count == 1 }; return false }),
+            // Une lettre présente des deux côtés du clavier coupé (G, V) : la touche la plus proche du doigt.
+            let same = cells.filter { if case .char(let s) = $0.view.spec.kind { return s.lowercased().first == t.ch && s.count == 1 }; return false }
+            guard let c = same.min(by: { hypot($0.frame.midX - t.p.x, $0.frame.midY - t.p.y) < hypot($1.frame.midX - t.p.x, $1.frame.midY - t.p.y) }),
                   c.frame.width > 0, c.frame.height > 0 else { continue }
             tapMap.add(key: String(t.ch), dx: Double((t.p.x - c.frame.midX) / c.frame.width),
                        dy: Double((t.p.y - c.frame.midY) / c.frame.height), twoHands: two)
@@ -2125,6 +2127,50 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         return ok
     }
 
+    /// Banc d'essai : le clavier coupé, sur les cinq dispositions, avec et sans rangée de chiffres. La lettre du milieu
+    /// de la rangée du centre et celle de la dernière rangée sont des deux côtés, les autres une seule fois ; rien ne se
+    /// chevauche ni ne sort de sa moitié, et un doigt au milieu d'une touche trouve bien cette touche.
+    static func verifySplitMiddle() -> Bool {
+        let host = UIView(frame: CGRect(x: 0, y: 0, width: 669, height: 420))
+        let c = install(in: host)
+        NSLayoutConstraint.deactivate(c.hostPins)
+        c.hostPins.removeAll()
+        c.translatesAutoresizingMaskIntoConstraints = true
+        c.demoContext = "open-portrait"
+        c.frame = CGRect(x: 0, y: 0, width: 669, height: 360)
+        var ok = true
+        let wanted: [(KBLayout, Set<String>)] = [(.qwerty, ["g", "v"]), (.azerty, ["g", "v"]), (.qwertz, ["h", "v"]),
+                                                 (.swedish, ["h", "v"]), (.spanish, ["g", "v"])]
+        for (layout, both) in wanted {
+            for numbers in [false, true] {
+                var s = KBSettings()
+                s.layout = layout
+                s.mode = .split
+                s.numberRow = numbers
+                c.configure(settings: s, pro: true)
+                c.appearedAt = 0
+                c.appeared()
+                c.builtFor = .zero
+                c.layoutIfNeeded()
+                var sides: [String: [Bool]] = [:]
+                var placed = c.blocks.count == 2
+                for (i, cell) in c.cells.enumerated() {
+                    let right = cell.frame.midX > c.bounds.midX
+                    if case .char(let ch) = cell.view.spec.kind { sides[ch, default: []].append(right) }
+                    if placed, !c.blocks[right ? 1 : 0].insetBy(dx: -0.5, dy: -0.5).contains(cell.frame) { placed = false }
+                    for other in c.cells[(i + 1)...] where cell.frame.insetBy(dx: 0.5, dy: 0.5).intersects(other.frame) { placed = false }
+                    if c.cellIndex(at: CGPoint(x: cell.frame.midX, y: cell.frame.midY + 4)) != i { placed = false }
+                }
+                let doubled = Set(sides.filter { $0.value.count > 1 }.keys)
+                let good = doubled == both && both.allSatisfy { sides[$0] == [false, true] } && placed
+                print("RESULT splitmiddle \(layout.rawValue) chiffres=\(numbers) doubles=\(doubled.sorted().joined()) place=\(placed) \(good ? "yes" : "no")")
+                if !good { ok = false }
+            }
+        }
+        c.disappeared()
+        return ok
+    }
+
     /// Le filet mémoire : les paliers, et le dernier recours (les listes de mots rendues, puis rechargées à
     /// l'apparition suivante) sans que le clavier s'arrête d'écrire.
     /// Banc d'essai : un nouvel hôte arrive d'abord à une taille provisoire (étroite), puis à sa vraie largeur. Le
@@ -3877,6 +3923,14 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
             // Chiffres et symboles aussi : le « ? » du milieu de la dernière rangée reste à portée des deux pouces
             // (il avait disparu de la moitié droite).
             if left.count == rows.count - 1, let edge = lk.last, case .char = edge.kind { rk.insert(edge, at: 0) }
+            // La lettre du milieu de la rangée du centre aussi (le G ; le H en allemand et en suédois, où il est à
+            // gauche). La rangée ne dépasse jamais celle du dessous (5,5 touches) : en AZERTY et en espagnol, ses six
+            // lettres se resserrent un peu, les autres rangées gardent leur taille.
+            if page == .letters, left.count == rows.count - 2, let edge = lk.last, case .char = edge.kind {
+                rk.insert(edge, at: 0)
+                let w = rk.reduce(0) { $0 + $1.width }
+                if w > 5.5 { for i in rk.indices { rk[i].width *= 5.5 / w } }
+            }
             left.append(KeyRow(keys: lk))
             right.append(KeyRow(keys: rk))
         }
