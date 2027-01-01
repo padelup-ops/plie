@@ -10,6 +10,7 @@ on:
       - "foldnavy/FoldNavy/**"
       - "foldnavy/Web/**"
       - "foldnavy/project.yml"
+      - "foldnavy/tools/model.py"
       - ".github/workflows/foldnavy-shots.yml"
   workflow_dispatch:
     inputs:
@@ -18,9 +19,9 @@ on:
         required: false
         default: "duo iphone ipad"
       routes:
-        description: "Positions à capturer (pose combat fin)"
+        description: "Positions à capturer (pose combat fin pass)"
         required: false
-        default: "pose combat fin"
+        default: "pose combat fin pass"
 
 concurrency:
   group: foldnavy-shots-${{ github.ref }}
@@ -42,6 +43,11 @@ jobs:
           XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
           sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
           xcodebuild -version
+      - name: Préparer le modèle 3D de l'iPhone Duo
+        # Le modèle de l'accueil n'est pas dans main : le script va le chercher dans sa branche et l'allège.
+        run: |
+          python3 foldnavy/tools/model.py
+          test -s foldnavy/Web/models/duo.glb
       - name: Générer et compiler pour le simulateur
         run: |
           mkdir -p shots
@@ -62,10 +68,10 @@ jobs:
           grep -q "BUILD SUCCEEDED" shots/fin-build.txt
       - name: Captures sur les simulateurs
         run: |
-          BID=com.padelup.foldnavy
+          BID=com.padelup.duonavy
           APP=$(find build -name "FoldNavy.app" -path "*iphonesimulator*" | head -1)
           DEVICES="${IN_DEVICES:-duo iphone ipad}"
-          ROUTES="${IN_ROUTES:-pose combat fin}"
+          ROUTES="${IN_ROUTES:-pose combat fin pass}"
           echo "appareils=$DEVICES ; positions=$ROUTES" | tee shots/simulateur.txt
           for KIND in $DEVICES; do
             case "$KIND" in duo|iphone|ipad) ;; *) continue ;; esac
@@ -138,6 +144,38 @@ jobs:
                 shoot "$F"
                 if [ -f "$F.png" ]; then sips -r 270 "$F.png" > /dev/null 2>&1 || true; fi
               done
+            fi
+            # L'accueil de l'écran extérieur, montré ici sur l'écran de l'appareil : le modèle 3D doit s'y charger.
+            N=$((N+1))
+            xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+            xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -intro 3 > /dev/null 2>&1 || true
+            sleep 12
+            shoot "shots/$KIND-$(printf %02d $N)-accueil"
+            if [ "$KIND" = duo ]; then
+              # Le téléphone fermé : l'app doit montrer d'elle-même l'accueil sur l'écran extérieur (« primary »).
+              DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" close 2>&1 | tail -3 >> shots/simulateur.txt || true
+              sleep 4
+              outer() {  # nom du fichier, sans extension
+                for TRY in 1 2 3; do
+                  xcrun simctl io "$UDID" screenshot --display=primary --mask=black "$1.png" 2>>shots/erreurs-captures.txt || true
+                  if [ -f "$1.png" ] && [ "$(wc -c < "$1.png")" -gt 100000 ]; then break; fi
+                  sleep 6
+                done
+              }
+              xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+              xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" > /dev/null 2>&1 || true
+              sleep 12
+              outer "shots/ferme-00-sans-argument"
+              for P in 0 1 2 3 4; do
+                xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+                xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -intro $P > /dev/null 2>&1 || true
+                sleep 12
+                outer "shots/ferme-0$((P+1))-accueil-$P"
+              done
+              xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+              xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" -intro 3 > /dev/null 2>&1 || true
+              sleep 12
+              outer "shots/ferme-07-accueil-3-en"
             fi
             xcrun simctl shutdown "$UDID" || true
           done

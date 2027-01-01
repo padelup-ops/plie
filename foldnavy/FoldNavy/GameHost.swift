@@ -5,11 +5,15 @@ import simd
 
 /// Tient la page du jeu et fait le lien entre elle et l'appareil.
 ///
-/// Vers la page : `FoldNavy.setPose(état, angle)` quand la charnière bouge, `FoldNavy.setEye(x, y, z)` quand la tête bouge.
-/// Depuis la page (messages « foldnavy ») : `ready` quand elle est prête, `haptic` pour une vibration.
+/// Vers la page : `FoldNavy.setPose(état, angle)` quand la charnière bouge, `FoldNavy.setEye(x, y, z)` quand la tête
+/// bouge, `FoldNavy.setPass(…)` quand la boutique change.
+/// Depuis la page (messages « foldnavy ») : `ready` quand elle est prête, `haptic` pour une vibration, `pass` pour
+/// acheter ou restaurer le Pass.
+@MainActor
 final class GameHost: NSObject, ObservableObject, WKScriptMessageHandler, WKNavigationDelegate {
     let webView: WKWebView
     private let tracker = HeadTracker()
+    private let shop: Shop
     private var ready = false
     private var active = true
     private var tracking = false
@@ -23,10 +27,15 @@ final class GameHost: NSObject, ObservableObject, WKScriptMessageHandler, WKNavi
         let config = WKWebViewConfiguration()
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
-        // Ce que demandent les arguments de lancement, donné à la page avant qu'elle ne démarre.
-        var launch: [String: Any] = [:]
+        // La page et ses fichiers (le modèle 3D du téléphone) sont servis depuis le dossier Web de l'app.
+        config.setURLSchemeHandler(BundleFiles(root: Bundle.main.url(forResource: "Web", withExtension: nil)), forURLScheme: BundleFiles.scheme)
+        // Ce que demandent les arguments de lancement et ce qu'on sait déjà du Pass, donnés à la page avant qu'elle ne démarre.
+        let shop = Shop()
+        self.shop = shop
+        var launch: [String: Any] = ["pass": shop.owned]
         if let shot = Launch.shot { launch["shot"] = shot }
         if let fold = Launch.fold { launch["fold"] = fold }
+        if let intro = Launch.intro { launch["intro"] = intro }
         if let data = try? JSONSerialization.data(withJSONObject: launch), let json = String(data: data, encoding: .utf8) {
             config.userContentController.addUserScript(WKUserScript(source: "window.FoldNavyLaunch = \(json);", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
@@ -46,13 +55,14 @@ final class GameHost: NSObject, ObservableObject, WKScriptMessageHandler, WKNavi
         #endif
         if Launch.fold != nil { status = "partial"; angle = Launch.fold }
         tracker.onEye = { [weak self] eye in self?.send(eye: eye) }
+        shop.onChange = { [weak self] in self?.sendPass() }
         load()
     }
 
     private func load() {
-        guard let folder = Bundle.main.url(forResource: "Web", withExtension: nil) else { return }
+        guard let page = URL(string: BundleFiles.scheme + "://app/index.html") else { return }
         ready = false
-        webView.loadFileURL(folder.appendingPathComponent("index.html"), allowingReadAccessTo: folder)
+        webView.load(URLRequest(url: page))
     }
 
     // MARK: La charnière
@@ -81,7 +91,7 @@ final class GameHost: NSObject, ObservableObject, WKScriptMessageHandler, WKNavi
     /// La caméra ne sert que sur un écran qui se plie, ouvert : c'est là que la perspective suit le regard.
     /// Ailleurs elle n'est jamais allumée, et l'autorisation jamais demandée.
     private func updateTracking() {
-        let wanted = ready && active && Launch.shot == nil && Launch.fold == nil && (status == "partial" || status == "open")
+        let wanted = ready && active && Launch.shot == nil && Launch.fold == nil && Launch.intro == nil && (status == "partial" || status == "open")
         guard wanted != tracking else { return }
         tracking = wanted
         if wanted { tracker.start() } else { tracker.stop() }
@@ -106,6 +116,17 @@ final class GameHost: NSObject, ObservableObject, WKScriptMessageHandler, WKNavi
         updateTracking()
     }
 
+    // MARK: Le Pass
+
+    private func sendPass() {
+        guard ready else { return }
+        var state: [String: Any] = ["owned": shop.owned, "busy": shop.working]
+        if let price = shop.price { state["price"] = price } else { state["price"] = NSNull() }
+        if let message = shop.message { state["message"] = message } else { state["message"] = NSNull() }
+        guard let data = try? JSONSerialization.data(withJSONObject: state), let json = String(data: data, encoding: .utf8) else { return }
+        webView.evaluateJavaScript("window.FoldNavy && FoldNavy.setPass(\(json));", completionHandler: nil)
+    }
+
     // MARK: Les messages de la page
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -117,8 +138,13 @@ final class GameHost: NSObject, ObservableObject, WKScriptMessageHandler, WKNavi
             sentAngle = nil
             sendPose()
             updateTracking()
+            sendPass()
+            Task { await shop.start() }
         case "haptic":
             if let kind = body["kind"] as? String { Haptics.play(kind) }
+        case "pass":
+            let restore = (body["action"] as? String) == "restore"
+            Task { if restore { await shop.restore() } else { await shop.buy() } }
         default:
             break
         }
@@ -139,4 +165,41 @@ private final class Relay: NSObject, WKScriptMessageHandler {
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         target?.userContentController(controller, didReceive: message)
     }
+}
+
+/// Sert le dossier Web de l'app à la page, sous `foldnavy://app/…`. Une page ouverte comme un simple fichier n'a pas
+/// le droit de lire d'autres fichiers (le modèle 3D) ; servie ainsi, elle le peut. Rien ne sort de l'app.
+private final class BundleFiles: NSObject, WKURLSchemeHandler {
+    static let scheme = "foldnavy"
+    private static let types = [
+        "html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8",
+        "json": "application/json", "glb": "model/gltf-binary", "png": "image/png", "jpg": "image/jpeg", "svg": "image/svg+xml"
+    ]
+    private let root: URL?
+
+    init(root: URL?) { self.root = root?.standardizedFileURL }
+
+    func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
+        guard let url = task.request.url, let root else {
+            task.didFailWithError(URLError(.fileDoesNotExist))
+            return
+        }
+        let path = url.path.isEmpty || url.path == "/" ? "/index.html" : url.path
+        let file = root.appendingPathComponent(String(path.dropFirst())).standardizedFileURL
+        // Jamais rien en dehors du dossier Web.
+        guard file.path.hasPrefix(root.path + "/"), let data = try? Data(contentsOf: file),
+              let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: [
+                  "Content-Type": BundleFiles.types[file.pathExtension.lowercased()] ?? "application/octet-stream",
+                  "Content-Length": String(data.count),
+                  "Cache-Control": "no-cache"
+              ]) else {
+            task.didFailWithError(URLError(.fileDoesNotExist))
+            return
+        }
+        task.didReceive(response)
+        task.didReceive(data)
+        task.didFinish()
+    }
+
+    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
 }

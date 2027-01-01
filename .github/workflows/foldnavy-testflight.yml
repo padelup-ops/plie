@@ -14,6 +14,7 @@ on:
       - "foldnavy/Web/**"
       - "foldnavy/project.yml"
       - "foldnavy/tools/setup.py"
+      - "foldnavy/tools/model.py"
       - ".github/workflows/foldnavy-testflight.yml"
   workflow_dispatch:
 
@@ -48,6 +49,12 @@ jobs:
           if [ -z "$XCODE" ]; then XCODE=/Applications/Xcode.app; echo "::warning::Xcode 27.1 introuvable"; fi
           sudo xcode-select -s "$XCODE"
           xcodebuild -version
+
+      - name: Préparer le modèle 3D de l'iPhone Duo
+        # Le modèle de l'accueil n'est pas dans main : le script va le chercher dans sa branche et l'allège.
+        run: |
+          python3 foldnavy/tools/model.py
+          test -s foldnavy/Web/models/duo.glb
 
       - name: Installer XcodeGen et générer le projet
         run: |

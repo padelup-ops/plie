@@ -6,7 +6,7 @@
 <title>FoldNavy</title>
 <style>
 :root{
-  /* layout: the 3D board fills the screen; the only HTML drawn over it is the end-of-game card */
+  /* layout: the 3D board fills the screen; the HTML drawn over it is the end-of-game card and the cover of the closed phone */
   --bg:#0b0806;
   --ink:#f6f1e7;
   --ink-dim:#cfc6b6;
@@ -40,8 +40,50 @@ body.fold .overlay{bottom:50%;padding:12px}
 .stats dd{margin:6px 0 0;font-size:22px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
 .btn{min-height:52px;padding:0 40px;border-radius:14px;border:0;background:var(--gold);color:#1c1504;cursor:pointer;font-size:18px;font-weight:700;letter-spacing:.02em}
 .btn:active{filter:brightness(.92)}
+.btn[disabled]{opacity:.55}
+.card .note{font-size:14px;color:var(--ink-dim)}
+.card .note[hidden],.card .btn[hidden]{display:none}
+#passCard h2{font-size:30px;color:var(--gold);text-transform:none;letter-spacing:0}
+#passCard .btn{width:100%;padding:0 16px}
+.ghost{min-height:40px;border:0;background:none;color:var(--ink-dim);font-size:15px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.3)}
+body.covered .overlay{display:none}
 .fatal{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:var(--bg)}
 .fatal[hidden]{display:none}
+
+/* ---- the cover: what the closed iPhone Duo shows on its outer screen ---- */
+.cover{position:fixed;inset:0;z-index:3;display:grid;grid-template:"top" auto "stage" minmax(0,1fr) "copy" auto "foot" auto / minmax(0,1fr);
+  padding:max(14px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));
+  touch-action:none;--accent:var(--gold)}
+.cover[hidden],.cover [hidden]{display:none}
+.cv-top{grid-area:top;display:flex;align-items:center;justify-content:space-between;min-height:36px}
+.cv-mark{font-size:13px;font-weight:800;letter-spacing:.22em;text-transform:uppercase}
+.cv-skip{min-height:36px;padding:0 0 0 14px;border:0;background:none;color:var(--ink-dim);font-size:15px;font-weight:600;cursor:pointer}
+.cv-stage{grid-area:stage}
+.cv-copy{grid-area:copy;transition:opacity .16s ease,transform .16s ease}
+.cv-copy.out{opacity:0;transform:translateY(6px)}
+.cv-step{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);transition:color .3s ease}
+.cv-copy h1{margin:0;font-size:30px;line-height:1.06;font-weight:800;letter-spacing:-.01em;text-wrap:balance}
+.cv-body{margin:9px 0 0;min-height:4.14em;font-size:16px;line-height:1.38;color:var(--ink-dim);text-wrap:pretty}
+.cv-foot{grid-area:foot;display:flex;flex-direction:column;align-items:stretch;gap:10px;padding-top:12px}
+.cv-dots{display:flex;gap:7px}
+.cv-dots i{width:7px;height:7px;border-radius:4px;background:rgba(255,255,255,.22);transition:width .25s ease,background .25s ease}
+.cv-dots i.on{width:22px;background:var(--accent)}
+.cv-next{width:100%;padding:0 20px}
+.cv-open{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border-radius:14px;border:1.5px solid var(--accent);color:var(--accent);font-size:17px;font-weight:700}
+.cv-open svg{animation:cvLift 1.6s ease-in-out infinite}
+@keyframes cvLift{0%,100%{transform:translateY(2px)}50%{transform:translateY(-3px)}}
+.cv-link{min-height:40px;border:0;background:none;color:var(--ink-dim);font-size:15px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.3)}
+.cv-tag{position:fixed;left:0;top:0;padding:3px 8px;border-radius:999px;font-size:11px;line-height:1.3;font-weight:800;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;pointer-events:none;opacity:0;will-change:transform,opacity}
+.cv-foe{background:#ff3b43;color:#fff}
+.cv-you{background:#3d6bff;color:#fff}
+.cv-deg{background:rgba(8,14,26,.82);border:1px solid rgba(143,211,255,.6);color:#cfeaff;font-size:13px;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+@media (orientation:landscape) and (max-height:560px){
+  .cover{grid-template:"stage top" auto "stage copy" minmax(0,1fr) "stage foot" auto / minmax(0,52%) minmax(0,1fr);column-gap:20px}
+  .cv-copy{align-self:center}
+  .cv-copy h1{font-size:26px}
+  .cv-body{min-height:0;font-size:15px}
+}
+@media (prefers-reduced-motion:reduce){.cv-open svg{animation:none}.cv-copy,.cv-dots i{transition:none}}
 </style>
 </head>
 <body>
@@ -56,35 +98,107 @@ body.fold .overlay{bottom:50%;padding:12px}
       <div><dt id="lbAcc"></dt><dd id="stAcc">0 %</dd></div>
       <div><dt id="lbLost"></dt><dd id="stLost">0</dd></div>
     </dl>
+    <p class="note" id="endFree" hidden></p>
     <button class="btn" id="btnAgain" type="button"></button>
   </div>
+</section>
+
+<section class="overlay" id="pass" hidden>
+  <div class="card" id="passCard">
+    <h2 id="passTitle"></h2>
+    <p id="passText"></p>
+    <p class="note" id="passPerk"></p>
+    <button class="btn" id="btnPass" type="button"></button>
+    <button class="ghost" id="btnRestore" type="button"></button>
+    <p class="note" id="passMsg" role="status" hidden></p>
+  </div>
+</section>
+
+<section class="cover" id="cover" hidden>
+  <header class="cv-top"><span class="cv-mark">FoldNavy</span><button class="cv-skip" id="cvSkip" type="button"></button></header>
+  <div class="cv-stage" id="cvStage"></div>
+  <div class="cv-copy" id="cvCopy" aria-live="polite">
+    <p class="cv-step" id="cvStep"></p>
+    <h1 id="cvTitle"></h1>
+    <p class="cv-body" id="cvBody"></p>
+  </div>
+  <footer class="cv-foot">
+    <div class="cv-dots" id="cvDots" aria-hidden="true"></div>
+    <button class="btn cv-next" id="cvNext" type="button"></button>
+    <div class="cv-open" id="cvOpen" role="status" hidden><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 12.5 10 6.5l6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="cvOpenText"></span></div>
+    <button class="cv-link" id="cvHere" type="button" hidden></button>
+  </footer>
+  <span class="cv-tag cv-foe" id="cvFoe" aria-hidden="true"></span><span class="cv-tag cv-you" id="cvYou" aria-hidden="true"></span><span class="cv-tag cv-deg" id="cvDeg" aria-hidden="true"></span>
 </section>
 
 <div class="fatal" id="fatal" hidden><p id="fatalText"></p></div>
 
 <script src="three.min.js"></script>
+<script src="GLTFLoader.js"></script>
 <script>
 (function () {
 'use strict';
 const $ = (id) => document.getElementById(id);
 const FRENCH = (navigator.language || 'fr').toLowerCase().indexOf('fr') === 0;
+const FREE_BATTLES = 3;       // battles offered before the Pass is needed
 const TXT = FRENCH ? {
   board: 'Plateau de jeu FoldNavy', win: 'Victoire', lose: 'Défaite',
   winText: 'Toute la flotte ennemie repose au fond.',
   loseText: "L'ennemi a coulé tous vos navires. Ses positions sont révélées sur la grille rouge.",
   shots: 'Tirs', acc: 'Précision', lost: 'Navires perdus', again: 'Rejouer',
-  fatal: 'Ce jeu a besoin de WebGL pour afficher la scène 3D.'
+  fatal: 'Ce jeu a besoin de WebGL pour afficher la scène 3D.',
+  pass: {
+    title: 'Pass FoldNavy',
+    text: 'Vos ' + FREE_BATTLES + ' batailles offertes sont jouées. Le Pass débloque tout le jeu : des batailles sans limite, pour toujours.',
+    perk: 'Un seul achat. Pas d’abonnement.', buy: 'Débloquer', restore: 'Restaurer mes achats', sample: '1,99 €',
+    thanks: 'Merci ! Le Pass est à vous.', failed: 'L’achat n’a pas abouti.', pending: 'L’achat attend une validation.',
+    nothing: 'Rien à restaurer sur ce compte.', offline: 'La boutique ne répond pas. Vérifiez votre connexion et réessayez.',
+    left: (n) => (n > 1 ? 'Encore ' + n + ' batailles offertes.' : n === 1 ? 'Encore 1 bataille offerte.' : 'C’était votre dernière bataille offerte.')
+  },
+  cover: {
+    label: 'Présentation de FoldNavy', skip: 'Passer', replay: 'Revoir', start: 'Découvrir', next: 'Continuer',
+    here: 'Jouer sur cet écran', open: 'Ouvrez votre iPhone Duo', foe: 'Ennemi', you: 'Vous',
+    pages: [
+      ['Conçu pour l’iPhone Duo', 'La bataille navale sort de l’écran', 'Des navires, des missiles et des explosions qui flottent au-dessus de la pliure.'],
+      ['Étape 1 sur 3', 'Ouvrez-le à moitié', 'Comme un ordinateur portable : une moitié à plat, l’autre relevée.'],
+      ['Étape 2 sur 3', 'Posez-le devant vous', 'La mer ennemie se dresse face à vous. La vôtre reste à plat, sous vos doigts.'],
+      ['Étape 3 sur 3', 'Regardez, ça flotte', 'La caméra avant suit votre regard pour donner le relief. Aucune image n’est enregistrée ni envoyée.'],
+      ['À vous de jouer', 'Ouvrez pour jouer', 'Posez vos cinq navires, puis touchez la mer rouge pour tirer. Touché ? Rejouez.']
+    ],
+    paused: ['Partie en pause', 'Votre bataille vous attend', 'Rouvrez votre iPhone Duo à moitié et posez-le pour reprendre là où vous en étiez.']
+  }
 } : {
   board: 'FoldNavy game board', win: 'Victory', lose: 'Defeat',
   winText: 'The whole enemy fleet lies on the seabed.',
   loseText: 'The enemy sank all your ships. Its positions are revealed on the red grid.',
   shots: 'Shots', acc: 'Accuracy', lost: 'Ships lost', again: 'Play again',
-  fatal: 'This game needs WebGL to draw the 3D scene.'
+  fatal: 'This game needs WebGL to draw the 3D scene.',
+  pass: {
+    title: 'FoldNavy Pass',
+    text: 'Your ' + FREE_BATTLES + ' free battles are played. The Pass unlocks the whole game: unlimited battles, forever.',
+    perk: 'One purchase. No subscription.', buy: 'Unlock', restore: 'Restore purchases', sample: '$1.99',
+    thanks: 'Thank you! The Pass is yours.', failed: 'The purchase didn’t go through.', pending: 'The purchase is waiting for approval.',
+    nothing: 'Nothing to restore on this account.', offline: 'The store isn’t responding. Check your connection and try again.',
+    left: (n) => (n > 1 ? n + ' free battles left.' : n === 1 ? '1 free battle left.' : 'That was your last free battle.')
+  },
+  cover: {
+    label: 'Introduction to FoldNavy', skip: 'Skip', replay: 'Replay', start: 'Show me', next: 'Continue',
+    here: 'Play on this screen', open: 'Open your iPhone Duo', foe: 'Enemy', you: 'You',
+    pages: [
+      ['Made for iPhone Duo', 'Sea battle, out of the screen', 'Ships, missiles and explosions that float above the fold.'],
+      ['Step 1 of 3', 'Open it halfway', 'Like a laptop: one half flat, the other upright.'],
+      ['Step 2 of 3', 'Set it down in front of you', 'The enemy sea rises to face you. Yours stays flat, under your fingers.'],
+      ['Step 3 of 3', 'Look, it floats', 'The front camera follows your eyes to give depth. No image is recorded or sent.'],
+      ['Your turn', 'Open to play', 'Place your five ships, then tap the red sea to fire. A hit? Fire again.']
+    ],
+    paused: ['Game paused', 'Your battle is waiting', 'Open your iPhone Duo halfway and set it down to pick up where you left off.']
+  }
 };
 document.documentElement.lang = FRENCH ? 'fr' : 'en';
 $('c').setAttribute('aria-label', TXT.board);
 $('lbShots').textContent = TXT.shots; $('lbAcc').textContent = TXT.acc; $('lbLost').textContent = TXT.lost;
 $('btnAgain').textContent = TXT.again; $('fatalText').textContent = TXT.fatal;
+$('passTitle').textContent = TXT.pass.title; $('passText').textContent = TXT.pass.text; $('passPerk').textContent = TXT.pass.perk; $('btnRestore').textContent = TXT.pass.restore;
 if (!window.THREE) { $('fatal').hidden = false; return; }
 const T = THREE;
 const Q = new URLSearchParams(location.search);
@@ -660,7 +774,7 @@ const particles = (() => {
   points.frustumCulled = false; points.renderOrder = 20;
   scene.add(points);
   return {
-    mat,
+    mat, points,
     clear() { list.length = 0; },
     spawn(p, v, o) {
       if (list.length >= MAX) return;
@@ -719,9 +833,11 @@ const easeOutBack = (k) => { const c = 1.9; return 1 + (c + 1) * Math.pow(k - 1,
 /* =====================================================================
    Sound (synthesised)
    ===================================================================== */
-function feel(kind) {   // haptics when the page runs inside the native app shell; does nothing in a browser
-  try { window.webkit.messageHandlers.foldnavy.postMessage({ type: 'haptic', kind: kind }); } catch (e) { /* not in the app */ }
+const NATIVE = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.foldnavy);
+function tell(message) {   // a word for the app around the page; does nothing in a browser
+  try { window.webkit.messageHandlers.foldnavy.postMessage(message); } catch (e) { /* not in the app */ }
 }
+function feel(kind) { tell({ type: 'haptic', kind: kind }); }   // haptics
 const Snd = (() => {
   let ctx = null, master = null, on = true, nbuf = null;
   function ensure() {
@@ -1442,8 +1558,41 @@ function resetAll() {
   foot.visible = false;
   hint.hide(); holo.hide();
 }
+/* ---- the Pass: the first battles are free, then one purchase opens the game for good. The app holds the shop
+        (FoldNavy.setPass); in a browser there is no shop and nothing is locked. ---- */
+const PLAYED_KEY = 'foldnavy.battles.v1';
+const pass = { owned: Q.has('pass') ? /^(1|true)$/.test(Q.get('pass')) : !NATIVE, price: null, busy: false, message: null, played: 0, timer: 0 };
+try { pass.played = parseInt(localStorage.getItem(PLAYED_KEY), 10) || 0; } catch (e) { /* private mode */ }
+const locked = () => !DEMO && !pass.owned && pass.played >= FREE_BATTLES;
+function paintPass() {
+  const price = pass.price || (DEMO ? TXT.pass.sample : null);
+  $('btnPass').textContent = price ? TXT.pass.buy + ' · ' + price : TXT.pass.buy;
+  $('btnPass').disabled = $('btnRestore').disabled = pass.busy;
+  $('btnPass').hidden = $('btnRestore').hidden = pass.owned;
+  $('passMsg').hidden = !pass.message; $('passMsg').textContent = pass.message ? TXT.pass[pass.message] || '' : '';
+}
+function showPass() { paintPass(); $('pass').hidden = false; $('btnPass').focus({ preventScroll: true }); }
+function countBattle() {
+  pass.played++;
+  try { localStorage.setItem(PLAYED_KEY, String(pass.played)); } catch (e) { /* private mode */ }
+}
+function setPass(st) {
+  const was = pass.owned;
+  pass.owned = !!st.owned; pass.busy = !!st.busy; pass.message = st.message || null;
+  if (st.price !== undefined) pass.price = st.price || null;
+  paintPass();
+  if (pass.owned && !was && !$('pass').hidden) {       // just bought or restored: a word of thanks, then a new game
+    clearTimeout(pass.timer);
+    pass.timer = setTimeout(() => { if (!$('pass').hidden) newGame(); }, pass.message ? 1500 : 0);
+  }
+}
+$('btnPass').addEventListener('click', () => { Snd.unlock(); Snd.blip(); if (NATIVE) tell({ type: 'pass', action: 'buy' }); else setPass({ owned: true, message: 'thanks' }); });
+$('btnRestore').addEventListener('click', () => { Snd.unlock(); Snd.blip(); if (NATIVE) tell({ type: 'pass', action: 'restore' }); else setPass({ owned: false, message: 'nothing' }); });
+
 function newGame() {
   resetAll();
+  $('pass').hidden = true;
+  if (locked()) { button.set('restart'); showPass(); return; }     // the free battles are played
   randomFleet(game.boards.enemy, [0, 1, 2, 3, 4]);     // decided now, shown never
   game.place.queue = [0, 1, 2, 3, 4];
   rack.build('player', [0, 1, 2, 3, 4]); rack.build('enemy', [0, 1, 2, 3, 4]);
@@ -1502,6 +1651,7 @@ async function beginBattle(gid) {
   holo.hide(); jet.visible = false; foot.visible = false;
   rack.clear('player'); rack.clear('enemy');
   bars.build(); button.set('restart');
+  countBattle();
   save();
   radar(views.enemy); Snd.radar();
   await wait(1.2); if (gid !== game.id) return;
@@ -1602,6 +1752,8 @@ function endGame(win, silent) {
   $('stShots').textContent = st.shots;
   $('stAcc').textContent = (st.shots ? Math.round(100 * st.hits / st.shots) : 0) + ' %';
   $('stLost').textContent = 5 - alive(game.boards.player);
+  $('endFree').hidden = pass.owned || DEMO;
+  $('endFree').textContent = TXT.pass.left(Math.max(0, FREE_BATTLES - pass.played));
   save();
   if (!silent) { if (win) Snd.win(); else Snd.lose(); }
   const gid = game.id;
@@ -1639,7 +1791,8 @@ function restore(d) {
     return true;
   } catch (err) { return false; }
 }
-function demo(route) {              // fixed positions for screenshots: ?shot=pose | combat | fin
+function demo(route) {              // fixed positions for screenshots: ?shot=pose | combat | fin | pass
+  if (route === 'pass') { demo('combat'); pass.owned = false; showPass(); return; }
   if (route !== 'combat' && route !== 'fin') { newGame(); return; }
   const P = makeBoard(), E = makeBoard();
   randomFleet(P, [0, 1, 2, 3, 4]); randomFleet(E, [0, 1, 2, 3, 4]);
@@ -1741,6 +1894,7 @@ function orbitPos(out, target, d, az, elv) {
 function fitCamera() {
   const w = window.innerWidth, h = window.innerHeight;
   renderer.setSize(w, h, false);
+  cover.sync();
   evalMode();
   if (fold.on) return;
   camera.aspect = w / h;
@@ -1884,6 +2038,7 @@ canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
 window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLButtonElement && (e.key === 'Enter' || e.key === ' ')) return;
+  if (cover.on) { cover.key(e); return; }
   const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }, P = game.place, a = game.aim;
   if (game.phase === 'placing' && P.ready) {
     if (e.key === 'r' || e.key === 'R') { P.horiz = !P.horiz; P.shown = true; refreshFoot(); e.preventDefault(); }
@@ -1899,14 +2054,496 @@ $('btnAgain').addEventListener('click', () => { Snd.unlock(); Snd.blip(); newGam
 window.addEventListener('resize', fitCamera);
 
 /* =====================================================================
+   The cover: what the closed iPhone Duo shows on its small outer screen.
+   The game needs the phone open and half folded, so the outer screen teaches exactly that, on a model of the phone
+   itself: open it halfway, set it down, watch the ships float. It is its own scene, drawn by the same renderer; the
+   game waits underneath and takes over as soon as the phone opens.
+   ===================================================================== */
+const cover = (() => {
+  const LAST = 4, SEEN_KEY = 'foldnavy.intro.v1', C = TXT.cover, HALF = 105;
+  const FONT = 'ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif';
+  const el = {
+    root: $('cover'), stage: $('cvStage'), copy: $('cvCopy'), step: $('cvStep'), title: $('cvTitle'), body: $('cvBody'), dots: $('cvDots'),
+    next: $('cvNext'), open: $('cvOpen'), here: $('cvHere'), skip: $('cvSkip'), foe: $('cvFoe'), you: $('cvYou'), deg: $('cvDeg')
+  };
+  el.root.setAttribute('aria-label', C.label);
+  el.foe.textContent = C.foe; el.you.textContent = C.you; el.here.textContent = C.here; $('cvOpenText').textContent = C.open;
+  for (let i = 0; i <= LAST; i++) el.dots.appendChild(document.createElement('i'));
+  const forced = Q.has('intro');
+  let on = false, page = 0, skip = false, seen = false, paused = false, built = false, clock = 0, swap = 0;
+  try { seen = localStorage.getItem(SEEN_KEY) === '1'; } catch (e) { /* private mode */ }
+
+  /* ---- the stage ---- */
+  const S = new T.Scene(), cam2 = new T.PerspectiveCamera(30, 1, 1, 400);
+  S.background = new T.Color(0x05080f);
+  const phone = new T.Group(), shift = new T.Group(), tilt = new T.Group(), lid = new T.Group();
+  tilt.matrixAutoUpdate = false; lid.matrixAutoUpdate = false;
+  S.add(phone); phone.add(shift); shift.add(tilt, lid);
+  // held in the hand: the outer screen faces the player, the hinge on the left. On the table: the half that carries the
+  // outer screen lies flat and comes towards the player, the other half is the lid.
+  const qHeld = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(V3(0, -1, 0), V3(0, 0, -1), V3(1, 0, 0)));
+  const qTable = new T.Quaternion(), qYaw = new T.Quaternion(), Y_AXIS = V3(0, 1, 0);
+  const FLOOR = 0.55;                    // the glass of the flat half above the table
+  const ARC_X = -PW / 2 - 0.5;           // the near end of the hinge, where its angle is drawn
+  // what each page shows. open = hinge angle; fw, fh = what has to fit in the stage; ty, tz = where the camera looks
+  const SHOW = [
+    { lay: 0, open: 0,    fleet: 0, holo: 0, az: 0,     el: 0.05, fw: 12,   fh: 13.6, ty: 7.4, tz: 0,   glow: 0xffb43f, accent: '#ffd23f' },
+    { lay: 1, open: HALF, fleet: 0, holo: 0, az: -0.92, el: 0.26, fw: 17,   fh: 12,   ty: 3.3, tz: 0.4, glow: 0x4aa8ff, accent: '#8fd3ff' },
+    { lay: 1, open: HALF, fleet: 1, holo: 0, az: 0,     el: 0.6,  fw: 15.5, fh: 16.5, ty: 3.0, tz: 1.4, glow: 0x6a7cff, accent: '#a9b8ff' },
+    { lay: 1, open: HALF, fleet: 1, holo: 1, az: 0.2,   el: 0.42, fw: 15.5, fh: 15.5, ty: 4.2, tz: 1.0, glow: 0x7fd0ff, accent: '#8fd3ff' },
+    { lay: 1, open: HALF, fleet: 1, holo: 1, az: -0.16, el: 0.5,  fw: 16,   fh: 16.5, ty: 4.1, tz: 1.2, glow: 0xffc24a, accent: '#ffd23f' }
+  ];
+  const now = { lay: 0, open: 0, fleet: 0, holo: 0, az: 0, el: 0.05, dist: 0, ty: 7.4, tz: 0, arc: 0, tags: 0, appear: 0, glow: new T.Color(0xffb43f) };
+  const toward = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
+  const tgt = V3(), tmp = V3(), tmp2 = V3(), glowC = new T.Color();
+
+  /* ---- the phone: the 3D model, or two plain slabs when the model is not there ---- */
+  const rig = { ok: false, model: false, last: -1, pose: null, light: null };
+  function roundRect(x, l, t, w, h, r) {
+    x.beginPath(); x.moveTo(l + r, t); x.lineTo(l + w - r, t); x.arcTo(l + w, t, l + w, t + r, r); x.lineTo(l + w, t + h - r); x.arcTo(l + w, t + h, l + w - r, t + h, r);
+    x.lineTo(l + r, t + h); x.arcTo(l, t + h, l, t + h - r, r); x.lineTo(l, t + r); x.arcTo(l, t, l + r, t, r); x.closePath();
+  }
+  function shipShape(x, cx, cy, w) {       // a small ship seen from the side
+    const h = w * 0.13;
+    x.beginPath(); x.moveTo(cx - w / 2, cy - h); x.lineTo(cx + w / 2, cy - h); x.lineTo(cx + w * 0.42, cy + h); x.lineTo(cx - w * 0.44, cy + h); x.closePath(); x.fill();
+    x.fillRect(cx - w * 0.16, cy - h * 2.5, w * 0.26, h * 1.6); x.fillRect(cx - w * 0.06, cy - h * 3.7, w * 0.1, h * 1.3);
+    x.fillRect(cx + w * 0.2, cy - h * 1.7, w * 0.12, h * 0.8); x.fillRect(cx - w * 0.36, cy - h * 1.7, w * 0.12, h * 0.8);
+  }
+  // the inner screen as the game lays it out: the red tray on the upright half, the blue tray on the flat half
+  function drawBoard() {
+    const K = 1.5, W = Math.round(669 * K), H = Math.round(951 * K), c = makeCanvas(W, H), x = c.getContext('2d');
+    const half = H / 2, cs = W * CELL / PW, side = cs * N, sx = (W - side) / 2;
+    let seed = 41; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const tray = (y0, a, b, deep, line) => {
+      const g = x.createLinearGradient(0, y0, 0, y0 + half); g.addColorStop(0, a); g.addColorStop(1, b);
+      x.fillStyle = g; x.fillRect(0, y0, W, half);
+      const sy = y0 + (half - side) / 2;
+      x.fillStyle = deep;
+      roundRect(x, 9 * K, sy, sx - 18 * K, side, 12 * K); x.fill();
+      roundRect(x, sx + side + 9 * K, sy, sx - 18 * K, side, 12 * K); x.fill();
+      x.fillRect(sx, sy, side, side);
+      x.strokeStyle = line; x.lineWidth = 1.3 * K; x.beginPath();
+      for (let i = 0; i <= N; i++) { x.moveTo(sx + i * cs, sy); x.lineTo(sx + i * cs, sy + side); x.moveTo(sx, sy + i * cs); x.lineTo(sx + side, sy + i * cs); }
+      x.stroke();
+      return sy;
+    };
+    const pegs = (l, t, w, h, count, colours) => {
+      for (let k = 0; k < count; k++) {
+        x.fillStyle = colours[Math.floor(rnd() * colours.length)];
+        x.beginPath(); x.arc(l + 8 * K + rnd() * (w - 16 * K), t + 8 * K + rnd() * (h - 16 * K), 4.4 * K, 0, 7); x.fill();
+      }
+    };
+    const ty = tray(0, '#dc2c38', '#b81c28', '#8c1521', 'rgba(255,196,204,.6)');
+    const by = tray(half, '#3a5cea', '#2643c8', '#1b30a2', 'rgba(214,236,255,.62)');
+    const well = sx - 18 * K;
+    pegs(9 * K, ty, well, side, 150, ['#ffffff', '#ffffff', '#ff5a64']);
+    pegs(sx + side + 9 * K, by, well, side, 170, ['#ffffff', '#eef3ff']);
+    // the enemy fleet, as bars in the right well of the red tray
+    x.fillStyle = '#ffffff';
+    [5, 4, 3, 3, 2].forEach((len, k) => { roundRect(x, sx + side + 9 * K + well / 2 - 5 * K, ty + 26 * K + k * 74 * K, 10 * K, len * 12 * K, 5 * K); x.fill(); });
+    // the round button of the blue tray
+    x.fillStyle = '#f4f7ff'; x.beginPath(); x.arc(9 * K + well / 2, by + 44 * K, 26 * K, 0, 7); x.fill();
+    x.strokeStyle = '#2643c8'; x.lineWidth = 4 * K; x.beginPath(); x.arc(9 * K + well / 2, by + 44 * K, 12 * K, 0.6, 5.6); x.stroke();
+    // a battle under way on the red sea: misses, then two hits in a row
+    const cell = (i, j) => [sx + (i + 0.5) * cs, ty + (j + 0.5) * cs];
+    x.strokeStyle = '#ffffff'; x.lineWidth = 3.2 * K; x.lineCap = 'round';
+    [[2, 3], [7, 1], [8, 6], [1, 7], [4, 8]].forEach(([i, j]) => { const [px, py] = cell(i, j), r = cs * 0.22; x.beginPath(); x.moveTo(px - r, py - r); x.lineTo(px + r, py + r); x.moveTo(px + r, py - r); x.lineTo(px - r, py + r); x.stroke(); });
+    [[5, 4], [6, 4]].forEach(([i, j]) => { const [px, py] = cell(i, j); x.fillStyle = '#ffffff'; x.beginPath(); x.arc(px, py, cs * 0.34, 0, 7); x.fill(); x.fillStyle = '#ff7a1a'; x.beginPath(); x.arc(px, py, cs * 0.23, 0, 7); x.fill(); });
+    x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(0, half - K, W, 2 * K);
+    return c;
+  }
+  // the outer screen of the model: the game's name, as on the cover of a box
+  function drawOuter() {
+    const K = 2, W = 466 * K, H = 678 * K, c = makeCanvas(W, H), x = c.getContext('2d');
+    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0d1a36'); g.addColorStop(1, '#05080f'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    const bw = W * 0.6, bx = (W - bw) / 2, bh = bw * 0.5, by = H * 0.2;
+    const panel = (t, fill, line) => {
+      roundRect(x, bx, t, bw, bh, 16 * K); x.fillStyle = fill; x.fill();
+      x.save(); x.clip(); x.strokeStyle = line; x.lineWidth = 1.2 * K; x.beginPath();
+      for (let i = 1; i < 8; i++) { x.moveTo(bx + bw * i / 8, t); x.lineTo(bx + bw * i / 8, t + bh); }
+      for (let j = 1; j < 4; j++) { x.moveTo(bx, t + bh * j / 4); x.lineTo(bx + bw, t + bh * j / 4); }
+      x.stroke(); x.restore();
+    };
+    panel(by, '#d62a35', 'rgba(255,200,208,.4)');
+    panel(by + bh + 5 * K, '#3557e6', 'rgba(214,236,255,.42)');
+    x.save(); x.shadowColor = '#9fd4ff'; x.shadowBlur = 26 * K; x.fillStyle = '#eaf6ff';
+    shipShape(x, W / 2, by + bh + 2 * K, bw * 0.62); x.restore();
+    x.textAlign = 'center'; x.fillStyle = '#f6f1e7'; x.font = '800 ' + 58 * K + 'px ' + FONT; x.fillText('FoldNavy', W / 2, H * 0.745);
+    x.fillStyle = '#ffd23f'; x.font = '700 ' + 14 * K + 'px ' + FONT;
+    const word = '3D BATTLESHIP', gap = 5 * K; let total = 0; for (const ch of word) total += x.measureText(ch).width + gap;
+    let px = W / 2 - (total - gap) / 2; x.textAlign = 'left';
+    for (const ch of word) { x.fillText(ch, px, H * 0.8); px += x.measureText(ch).width + gap; }
+    return c;
+  }
+  function texture(c, flip) {
+    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.flipY = flip; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    return t;
+  }
+  let board = null, outer = null;
+
+  function adopt(g) {                    // the model: two rigid halves on an armature; its animation folds it, 0 = flat, 2.25 s = closed
+    const CLOSED = 2.25, root = g.scene, base = new T.Group();
+    const low = root.getObjectByName('right_screen'), up = root.getObjectByName('left_screen'), glass = root.getObjectByName('screen_lg_screen');
+    const clip = g.animations[0];
+    if (!low || !up || !glass || !clip) throw new Error('model');
+    // the model lies with its screen towards +z and its hinge along y; on the table the screen looks up and the hinge runs left to right
+    base.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(V3(0, 0, -1), V3(-1, 0, 0), V3(0, 1, 0)));
+    base.scale.setScalar(UNITS_PER_M);
+    glass.geometry.computeBoundingBox();
+    const bb = glass.geometry.boundingBox;
+    base.position.set((bb.min.x + bb.max.x) / 2, (bb.min.y + bb.max.y) / 2, bb.max.z).multiplyScalar(-UNITS_PER_M).applyQuaternion(base.quaternion);
+    base.add(root); tilt.add(base);
+    const land = texture((() => { const c = makeCanvas(board.height, board.width), x = c.getContext('2d'); x.translate(c.width, 0); x.rotate(Math.PI / 2); x.drawImage(board, 0, 0); return c; })(), false);
+    let inner = null, cover2 = null;
+    root.traverse((o) => {
+      if (!o.isMesh) return;
+      o.frustumCulled = false;
+      if (o.material.name === 'screen_lg_screen') inner = o.material; else if (o.material.name.indexOf('screen_screen') === 0) cover2 = o.material;
+    });
+    if (!inner || !cover2) throw new Error('model');
+    [[inner, land], [cover2, texture(outer, false)]].forEach(([m, t]) => { m.emissiveMap = t; m.emissive.setRGB(1, 1, 1); m.toneMapped = false; m.needsUpdate = true; });
+    const mixer = new T.AnimationMixer(root);
+    mixer.clipAction(clip).play();
+    const mA = new T.Matrix4(), mB = new T.Matrix4(), inv = new T.Matrix4(), A0 = new T.Matrix4(), B0i = new T.Matrix4(), q = new T.Quaternion();
+    const rel = (node, out) => out.copy(inv.copy(shift.matrixWorld).invert()).multiply(node.matrixWorld);
+    const at = (t) => {                  // fold the model, then hold its lower half where it lies and note where the lid went
+      tilt.matrix.identity(); mixer.setTime(t); shift.updateMatrixWorld(true);
+      rel(low, mA); rel(up, mB);
+      tilt.matrix.copy(A0).multiply(mA.invert());
+      lid.matrix.copy(tilt.matrix).multiply(mB).multiply(B0i);
+    };
+    tilt.matrix.identity(); mixer.setTime(0); shift.updateMatrixWorld(true);
+    rel(low, A0); rel(up, mB); B0i.copy(mB).invert();
+    const lift = [];                     // how far the lid has turned at each moment of the animation
+    for (let k = 0; k <= 60; k++) { at(CLOSED * k / 60); q.setFromRotationMatrix(lid.matrix); lift.push(2 * Math.acos(Math.min(1, Math.abs(q.w)))); }
+    rig.pose = (rad) => {
+      let k = 0; while (k < 59 && lift[k + 1] < rad) k++;
+      at(CLOSED * (k + clamp((rad - lift[k]) / Math.max(1e-6, lift[k + 1] - lift[k]), 0, 1)) / 60);
+    };
+    rig.light = (a, b) => { inner.emissiveIntensity = a; cover2.emissiveIntensity = b; };
+    rig.ok = true; rig.model = true; rig.last = -1;
+  }
+  function plain() {                     // no model: two white slabs and a hinge
+    if (rig.ok) return;
+    const body = new T.MeshStandardMaterial({ color: lin(0xe4e7ec), metalness: 0.35, roughness: 0.42 });
+    const slab = () => new T.Mesh(new T.BoxGeometry(PW, 0.5, PH), body);
+    const a = slab(), b = slab(), pin = new T.Mesh(new T.CylinderGeometry(0.27, 0.27, PW, 20), body);
+    a.position.set(0, -0.25, PH / 2); b.position.set(0, -0.25, -PH / 2); pin.rotation.z = Math.PI / 2; pin.position.y = -0.25;
+    const halfScreen = (off) => { const t = texture(board, true); t.repeat.set(1, 0.5); t.offset.set(0, off); const m = new T.Mesh(new T.PlaneGeometry(PW - 0.3, PH - 0.15), new T.MeshBasicMaterial({ map: t })); m.rotation.x = -Math.PI / 2; return m; };
+    const sa = halfScreen(0), sb = halfScreen(0.5);
+    sa.position.set(0, 0.006, PH / 2 - 0.02); sb.position.set(0, 0.006, -PH / 2 + 0.02);
+    const so = new T.Mesh(new T.PlaneGeometry(PH - 0.5, PW - 0.5), new T.MeshBasicMaterial({ map: texture(outer, true) }));
+    so.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(V3(0, 0, 1), V3(-1, 0, 0), V3(0, -1, 0)));
+    so.position.set(0, -0.506, PH / 2);
+    tilt.matrix.identity(); tilt.add(a, pin, sa, so); lid.add(b, sb);
+    rig.pose = (rad) => lid.matrix.makeRotationX(rad);
+    rig.light = (x, y) => { sa.material.color.setScalar(x); sb.material.color.setScalar(x); so.material.color.setScalar(y); };
+    rig.ok = true; rig.last = -1;
+  }
+
+  /* ---- what plays on and above the phone ---- */
+  const FLEET = [['carrier', 2, 7, true], ['battleship', 8, 1, false], ['destroyer', 1, 2, true], ['submarine', 4, 4, true], ['patrol', 0, 5, false]];
+  const ships = [], corners = [], dots = [];
+  const holder = new T.Group(), holoMat = holoMaterial(HOLO_BLUE), holoShip = new T.Mesh(shipGeo.carrier, holoMat);
+  const fp = new Float32Array(36), lp = new Float32Array(48), ld = new Float32Array(16);
+  const fanGeo = new T.BufferGeometry(), lineGeo = new T.BufferGeometry();
+  const fan = new T.Mesh(fanGeo, new T.MeshBasicMaterial({ color: 0x8fc8ff, transparent: true, opacity: 0, blending: T.AdditiveBlending, side: T.DoubleSide, depthWrite: false }));
+  const rays = new T.LineSegments(lineGeo, new T.LineDashedMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0, dashSize: 0.14, gapSize: 0.12, blending: T.AdditiveBlending, depthWrite: false }));
+  const ARC = 48, arcPos = new Float32Array((ARC + 1) * 6), arcGeo = new T.BufferGeometry();
+  const arc = new T.Mesh(arcGeo, new T.MeshBasicMaterial({ color: 0x9fdcff, transparent: true, opacity: 0, depthTest: false, depthWrite: false, side: T.DoubleSide }));
+  const arcEnd = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: 0xd8f1ff, blending: T.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true, opacity: 0 }));
+  const holoGlow = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: 0x6fb8ff, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
+  const eyeDot = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: 0x4dff7a, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
+  const rocket = new T.Mesh(missile.geometry, missile.material), fire = new T.Sprite(flame.material.clone());
+  const shadow = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: glowTex, color: 0x000000, transparent: true, opacity: 0.5, depthWrite: false }));
+  const halo = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: 0xffb43f, blending: T.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true, opacity: 0.3 }));
+  const shot = { wait: 1.2, k: -1, n: 0, curve: null, prev: V3(), hit: V3(), normal: V3() };
+  const TARGETS = [[3, 6], [6, 2], [7, 7], [2, 2]];
+
+  function build() {
+    built = true;
+    S.add(new T.HemisphereLight(0xe6eeff, 0x1a2234, 0.42));
+    const sun = new T.DirectionalLight(0xffffff, 0.62); sun.position.set(-12, 30, 24); S.add(sun);
+    const back = new T.DirectionalLight(0x86b4ff, 0.42); back.position.set(16, 12, -22); S.add(back);
+    // a small studio for the metal of the phone to reflect
+    const room = new T.Scene(); room.background = new T.Color(0x0c1018);
+    [[0, 9, 0, 14, 0.4, 14, 2.6], [-12, 3, 4, 0.4, 9, 10, 1.5], [12, 3, -3, 0.4, 9, 10, 1.0], [0, 3, 13, 10, 7, 0.4, 1.2]].forEach(([px, py, pz, w, h, d, i]) => {
+      const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshBasicMaterial({ color: new T.Color(i, i, i) })); m.position.set(px, py, pz); room.add(m);
+    });
+    const pm = new T.PMREMGenerator(renderer); S.environment = pm.fromScene(room, 0.04).texture; pm.dispose();
+    // the table: a pool of light that fades into the dark, and the shadow of the phone
+    const fc = makeCanvas(512, 512), fx = fc.getContext('2d'), fg = fx.createRadialGradient(256, 256, 0, 256, 256, 256);
+    fg.addColorStop(0, 'rgba(70,104,170,.5)'); fg.addColorStop(0.45, 'rgba(38,60,110,.24)'); fg.addColorStop(1, 'rgba(20,30,60,0)');
+    fx.fillStyle = fg; fx.fillRect(0, 0, 512, 512);
+    const floor = new T.Mesh(new T.PlaneGeometry(70, 70), new T.MeshBasicMaterial({ map: new T.CanvasTexture(fc), transparent: true, depthWrite: false }));
+    floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 2); floor.renderOrder = -2; S.add(floor);
+    shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.02; shadow.renderOrder = -1; S.add(shadow);
+    halo.renderOrder = -3; S.add(halo);
+    board = drawBoard(); outer = drawOuter();
+    // the player's fleet on the blue sea
+    const fleetMat = playerShipMat.clone();
+    FLEET.forEach(([id, x, y, h]) => {
+      const len = SHIPS.find((s) => s.id === id).len, m = new T.Mesh(shipGeo[id], fleetMat);
+      m.position.set(((h ? x + (len - 1) / 2 : x) - 4.5) * CELL, 0.02, PH / 2 + ((h ? y : y + (len - 1) / 2) - 4.5) * CELL);
+      m.rotation.set(-Math.PI / 2, 0, h ? 0 : -Math.PI / 2);
+      m.visible = false; shift.add(m); ships.push(m);
+    });
+    // the hologram and the beams that carry it, from the corners of the blue sea
+    holoShip.rotation.x = -Math.PI / 2; holoGlow.scale.set(5.2, 2.6, 1); holoGlow.renderOrder = 1; holoShip.renderOrder = 2;
+    holder.add(holoGlow, holoShip); holder.position.set(0, 3.5, 1.5); holder.visible = false; shift.add(holder);
+    fanGeo.setAttribute('position', new T.BufferAttribute(fp, 3));
+    lineGeo.setAttribute('position', new T.BufferAttribute(lp, 3)); lineGeo.setAttribute('lineDistance', new T.BufferAttribute(ld, 1));
+    fan.frustumCulled = rays.frustumCulled = false; fan.visible = rays.visible = false; shift.add(fan, rays);
+    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b]) => {
+      const p = V3(a * GS / 2, 0.05, PH / 2 + b * GS / 2); corners.push(p);
+      const s = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: 0xbfe0ff, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
+      s.position.copy(p); shift.add(s); dots.push(s);
+    });
+    // the angle of the hinge, drawn at the near end of the fold
+    arcGeo.setAttribute('position', new T.BufferAttribute(arcPos, 3));
+    const quads = []; for (let i = 0; i < ARC; i++) quads.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+    arcGeo.setIndex(quads); arc.frustumCulled = false; arc.renderOrder = 8; arcEnd.renderOrder = 9; arcEnd.scale.setScalar(0.9); shift.add(arc, arcEnd);
+    // the front camera, on the left edge of the upright half
+    eyeDot.position.set(-PW / 2 + 0.34, 0.05, -PH / 2); eyeDot.scale.setScalar(0.9); lid.add(eyeDot);
+    rocket.visible = false; rocket.scale.setScalar(1.35); fire.visible = false; S.add(rocket, fire);
+    if (T.GLTFLoader && Q.get('model') !== '0') {
+      new T.GLTFLoader().load('models/duo.glb', (g) => { try { adopt(g); } catch (e) { while (tilt.children.length) tilt.remove(tilt.children[0]); plain(); } }, undefined, () => plain());
+    } else plain();
+  }
+
+  /* ---- the pages ---- */
+  function texts() {
+    const t = paused && page === LAST ? C.paused : C.pages[page];
+    el.step.textContent = t[0]; el.title.textContent = t[1]; el.body.textContent = t[2];
+  }
+  function show(n, quiet) {
+    page = clamp(n, 0, LAST);
+    if (page < LAST) paused = false;
+    el.root.style.setProperty('--accent', SHOW[page].accent);
+    Array.from(el.dots.children).forEach((d, i) => d.classList.toggle('on', i === page));
+    el.next.hidden = page === LAST; el.open.hidden = page !== LAST; el.here.hidden = page !== LAST;
+    el.next.textContent = page === 0 ? C.start : C.next;
+    el.skip.textContent = page === LAST ? C.replay : C.skip;
+    clearTimeout(swap);
+    if (quiet || REDUCED) { el.copy.classList.remove('out'); texts(); }
+    else { el.copy.classList.add('out'); swap = setTimeout(() => { texts(); el.copy.classList.remove('out'); }, 170); }
+    if (page === LAST) markSeen();
+    if (!quiet) Snd.blip();
+  }
+  function markSeen() {
+    if (seen || forced) return;
+    seen = true;
+    try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) { /* private mode */ }
+  }
+  function targets(out) {                // where the page wants things, one step at a time: lie down, then open; close, then stand up
+    const p = SHOW[page];
+    out.lay = p.lay ? 1 : (now.open < 12 ? 0 : 1);
+    out.open = p.lay ? (now.lay > 0.9 ? p.open : 0) : 0;
+    out.fleet = p.fleet && now.open > HALF - 12 ? 1 : 0;
+    out.holo = p.holo && now.fleet > 0.8 ? 1 : 0;
+    return out;
+  }
+  const want = { lay: 0, open: 0, fleet: 0, holo: 0 };
+  function fitDist(p) {
+    const r = el.stage.getBoundingClientRect(), h = window.innerHeight, tanF = Math.tan(cam2.fov * Math.PI / 360);
+    return Math.max(p.fh * h / (2 * tanF * Math.max(60, r.height)), p.fw * h / (2 * tanF * Math.max(60, r.width)));
+  }
+  function snap() {                      // arrive on a page with everything in place
+    const p = SHOW[page];
+    now.lay = p.lay; now.open = p.open; now.fleet = p.fleet; now.holo = p.holo; now.az = p.az; now.el = p.el; now.ty = p.ty; now.tz = p.tz;
+    now.dist = fitDist(p); now.arc = page === 1 ? 1 : 0; now.tags = page === 2 ? 1 : 0; now.glow.setHex(p.glow);
+  }
+
+  function enter() {
+    on = true;
+    if (!built) build();
+    paused = seen && !forced && game.phase === 'battle';
+    document.body.classList.add('covered');
+    el.root.hidden = false;
+    show(forced ? (parseInt(Q.get('intro'), 10) || 0) : (seen ? LAST : 0), true);
+    snap();
+    particles.clear(); S.add(particles.points);
+    shot.k = -1; shot.wait = 1.2; rocket.visible = fire.visible = false;
+  }
+  function leave() {
+    on = false;
+    el.root.hidden = true;
+    document.body.classList.remove('covered');
+    particles.clear(); scene.add(particles.points);
+    if (pose.status !== 'closed') markSeen();       // the phone was opened: the lesson is learnt
+  }
+  function sync() {
+    const w = forced ? !skip : (!DEMO && !Q.has('fold') && pose.status === 'closed' && !skip);
+    if (w && !on) enter(); else if (!w && on) leave();
+  }
+
+  function boom(p, n) {
+    for (let k = 0; k < 14; k++)
+      particles.spawn(p, n.clone().multiplyScalar(rand(0.6, 2)).add(rnd3(0.6)), { acc: n.clone().multiplyScalar(0.9), life: rand(1.2, 2.2), delay: rand(0, 0.12), s0: 0.5, s1: 2.1, c0: SMOKE_D, c1: SMOKE_L, a: 0.55, drag: 1, fin: 0.3 });
+    particles.spawn(p.clone().addScaledVector(n, 0.2), V3(), { life: 0.2, s0: 2.2, s1: 3.4, c0: [1, 0.9, 0.62], a: 1, add: 1, fin: 0.02 });
+    for (let k = 0; k < 20; k++)
+      particles.spawn(p, n.clone().multiplyScalar(rand(0.8, 2.8)).add(rnd3(1.2)), { life: rand(0.4, 0.9), s0: 0.6, s1: 1.4, c0: [1, 0.74, 0.25], c1: [0.9, 0.14, 0.02], a: 0.9, add: 1, drag: 2 });
+    for (let k = 0; k < 12; k++)
+      particles.spawn(p, n.clone().multiplyScalar(rand(2.5, 5.5)).add(rnd3(2.4)), { acc: n.clone().multiplyScalar(-9), life: rand(0.5, 0.9), s0: 0.1, s1: 0.03, c0: [1, 0.85, 0.5], a: 1, add: 1 });
+  }
+  function fly(dt) {                     // a missile leaves the blue tray and strikes the red sea, again and again
+    if (shot.k < 0) {
+      if (now.holo < 0.95 || REDUCED) return;
+      shot.wait -= dt;
+      if (shot.wait > 0) return;
+      const [i, j] = TARGETS[shot.n++ % TARGETS.length];
+      const p0 = shift.localToWorld(V3(PW / 2 - 1.1, 0.1, PH / 2 + 1.2));
+      shot.hit.set((i - 4.5) * CELL, 0.06, -PH / 2 + (j - 4.5) * CELL).applyMatrix4(lid.matrix); shift.localToWorld(shot.hit);
+      shot.normal.set(0, 1, 0).transformDirection(lid.matrix).transformDirection(shift.matrixWorld);
+      shot.curve = new T.CubicBezierCurve3(p0.clone(), p0.clone().add(V3(0, 4.3, 0)), shot.hit.clone().addScaledVector(shot.normal, 4.6), shot.hit.clone());
+      shot.prev.copy(p0); shot.k = 0; rocket.visible = fire.visible = true;
+      for (let k = 0; k < 10; k++) particles.spawn(p0, rnd3(0.7).add(V3(0, 0.5, 0)), { life: rand(0.6, 1.1), s0: 0.3, s1: 1, c0: WHITE, c1: MIST, a: 0.5, drag: 1 });
+    }
+    shot.k = Math.min(1, shot.k + dt / 1.3);
+    const k = Math.pow(shot.k, 1.6);
+    shot.curve.getPoint(k, tmp); shot.curve.getTangent(Math.min(0.999, k + 0.001), tmp2);
+    rocket.position.copy(tmp); rocket.quaternion.setFromUnitVectors(X_AXIS, tmp2);
+    const tail = tmp.clone().addScaledVector(tmp2, -1);
+    fire.position.copy(tail); fire.scale.setScalar(rand(0.8, 1.25));
+    const steps = Math.min(14, Math.max(1, Math.ceil(shot.prev.distanceTo(tail) / 0.15)));
+    for (let s = 1; s <= steps; s++) particles.spawn(shot.prev.clone().lerp(tail, s / steps), rnd3(0.14), { life: rand(1.2, 2), s0: 0.24, s1: rand(0.7, 1.05), c0: WHITE, c1: [0.8, 0.84, 0.9], a: 0.66, drag: 0.6 });
+    particles.spawn(tail, tmp2.clone().multiplyScalar(-1.2).add(rnd3(0.2)), { life: 0.24, s0: 0.5, s1: 0.14, c0: [1, 0.8, 0.35], c1: [1, 0.3, 0.05], a: 0.9, add: 1 });
+    shot.prev.copy(tail);
+    if (shot.k >= 1) { boom(shot.hit, shot.normal); rocket.visible = fire.visible = false; shot.k = -1; shot.wait = 3.1; }
+  }
+  function tag(node, p, alpha, dy) {     // a label pinned to a point of the phone
+    if (alpha < 0.02) { node.style.opacity = 0; return; }
+    tmp.copy(p); shift.localToWorld(tmp).project(cam2);
+    node.style.opacity = alpha;
+    node.style.transform = 'translate(' + ((tmp.x + 1) / 2 * window.innerWidth).toFixed(1) + 'px,' + ((1 - tmp.y) / 2 * window.innerHeight + (dy || 0)).toFixed(1) + 'px) translate(-50%,-50%)';
+  }
+
+  function frame(dt) {
+    const p = SHOW[page], w = window.innerWidth, h = window.innerHeight, still = REDUCED;
+    clock += dt;
+    targets(want);
+    now.lay = toward(now.lay, want.lay, 3.4, dt); now.open = toward(now.open, want.open, 2.6, dt);
+    now.fleet = toward(now.fleet, want.fleet, 3, dt); now.holo = toward(now.holo, want.holo, 2.4, dt);
+    now.arc = toward(now.arc, page === 1 ? 1 : 0, 4, dt); now.tags = toward(now.tags, page === 2 && now.open > HALF - 6 ? 1 : 0, 4, dt);
+    now.appear = toward(now.appear, rig.ok ? 1 : 0, 5, dt);
+    const sway = still ? 0 : page === 3 ? 0.44 * Math.sin(clock * 0.62) : page === 4 ? 0.3 * Math.sin(clock * 0.4) : page === 0 ? 0 : 0.05 * Math.sin(clock * 0.5);
+    now.az = toward(now.az, p.az + sway, 2.6, dt); now.el = toward(now.el, p.el, 2.6, dt);
+    now.ty = toward(now.ty, p.ty, 2.6, dt); now.tz = toward(now.tz, p.tz, 2.6, dt);
+    now.dist = toward(now.dist || fitDist(p), fitDist(p), 2.6, dt);
+    now.glow.lerp(glowC.setHex(p.glow), 1 - Math.exp(-3 * dt));
+
+    // the phone
+    const lay = now.lay * now.lay * (3 - 2 * now.lay);
+    qYaw.setFromAxisAngle(Y_AXIS, still ? -0.32 : (1 - lay) * (-0.12 + 0.42 * Math.sin(clock * 0.75)));
+    phone.quaternion.copy(qHeld).slerp(qTable, lay).premultiply(qYaw);
+    phone.position.set(0, FLOOR + (1 - lay) * (7.4 - FLOOR + (still ? 0 : 0.16 * Math.sin(clock * 1.2))), 0);
+    shift.position.set(0, 0, -(1 - lay) * PH / 2);
+    phone.scale.setScalar(0.86 + 0.14 * now.appear);
+    phone.visible = now.appear > 0.01;
+    if (rig.ok) {
+      const rad = (180 - now.open) * Math.PI / 180;
+      if (Math.abs(rad - rig.last) > 0.0008) { rig.pose(rad); rig.last = rad; }
+      rig.light(smooth(25, 85, now.open) * now.appear, (1 - smooth(6, 40, now.open)) * now.appear);
+    }
+    shadow.position.set(0, 0.02, lay * PH * 0.35);
+    shadow.scale.set(12 + 12 * lay, 9 + 15 * lay, 1); shadow.material.opacity = (0.28 + 0.34 * lay) * now.appear;
+
+    // the fleet, the hologram, its beams
+    ships.forEach((m, i) => { const k = clamp(now.fleet * 1.8 - i * 0.2, 0, 1); m.visible = k > 0.01; m.scale.setScalar(k * (2 - k)); });
+    const ho = now.holo;
+    holder.visible = fan.visible = rays.visible = ho > 0.01;
+    if (holder.visible) {
+      holder.rotation.y = clock * 0.6;
+      holder.position.y = 1.2 + 2.7 * ho * (2 - ho) + (still ? 0 : 0.1 * Math.sin(clock * 1.7));
+      holder.scale.setScalar(1.85 * (0.5 + 0.5 * ho));
+      holoMat.uniforms.uAlpha.value = ho; holoGlow.material.opacity = 0.5 * ho;
+      const dx = 2.7 * Math.cos(holder.rotation.y), dz = -2.7 * Math.sin(holder.rotation.y), c = holder.position, off = -clock * 1.6;
+      const a = tmp.set(c.x + dx, c.y - 0.1, c.z + dz), b = tmp2.set(c.x - dx, c.y - 0.1, c.z - dz);
+      corners.forEach((q, i) => {
+        fp.set([q.x, q.y, q.z, a.x, a.y, a.z, b.x, b.y, b.z], i * 9);
+        lp.set([q.x, q.y, q.z, a.x, a.y, a.z, q.x, q.y, q.z, b.x, b.y, b.z], i * 12);
+        ld.set([off, off + q.distanceTo(a), off, off + q.distanceTo(b)], i * 4);
+        dots[i].scale.setScalar(0.55 + 0.2 * Math.sin(clock * 6 + i));
+      });
+      fanGeo.attributes.position.needsUpdate = lineGeo.attributes.position.needsUpdate = lineGeo.attributes.lineDistance.needsUpdate = true;
+      fan.material.opacity = 0.09 * ho; rays.material.opacity = 0.62 * ho;
+    }
+    dots.forEach((d) => { d.material.opacity = ho; });
+    eyeDot.material.opacity = ho * (0.65 + 0.35 * Math.sin(clock * 4));
+    fly(dt);
+
+    // the angle of the hinge
+    arc.visible = arcEnd.visible = now.arc > 0.02;
+    if (arc.visible) {
+      const a1 = now.open * Math.PI / 180;
+      for (let i = 0; i <= ARC; i++) {
+        const a = a1 * i / ARC, sn = Math.sin(a), cs = Math.cos(a);
+        arcPos.set([ARC_X, 3.02 * sn, 3.02 * cs, ARC_X, 3.2 * sn, 3.2 * cs], i * 6);
+      }
+      arcGeo.attributes.position.needsUpdate = true; arc.material.opacity = 0.95 * now.arc;
+      arcEnd.position.set(ARC_X, 3.11 * Math.sin(a1), 3.11 * Math.cos(a1)); arcEnd.material.opacity = now.arc;
+      el.deg.textContent = Math.round(now.open) + '°';
+    }
+
+    // the camera: the phone sits in the middle of the stage, above the words
+    const r = el.stage.getBoundingClientRect();
+    cam2.aspect = w / h;
+    cam2.setViewOffset(w, h, w / 2 - (r.left + r.width / 2), h / 2 - (r.top + r.height / 2), w, h);
+    tgt.set(0, now.ty, now.tz);
+    orbitPos(cam2.position, tgt, now.dist, now.az, now.el);
+    cam2.lookAt(tgt); cam2.updateMatrixWorld(true);
+    halo.position.copy(tgt).addScaledVector(tmp.subVectors(tgt, cam2.position).normalize(), 14);
+    halo.scale.setScalar(now.dist * 0.72); halo.material.color.copy(now.glow); halo.material.opacity = 0.34;
+    S.updateMatrixWorld(true);
+    const half = a1mid(now.open);
+    tag(el.deg, tmp2.set(ARC_X, 4.5 * Math.sin(half), 4.5 * Math.cos(half)), now.arc, 0);
+    tag(el.foe, tmp2.set(0, 0.1, -PH + 0.2).applyMatrix4(lid.matrix), now.tags, -12);
+    tag(el.you, tmp2.set(0, 0.1, PH - 0.2), now.tags, 14);
+    particles.mat.uniforms.uScale.value = renderer.getDrawingBufferSize(new T.Vector2()).y * 0.5 / Math.tan(cam2.fov * Math.PI / 360);
+    renderer.setScissorTest(false);
+    renderer.setViewport(0, 0, w, h);
+    renderer.render(S, cam2);
+  }
+  const a1mid = (deg) => deg * Math.PI / 360;
+
+  /* ---- hands ---- */
+  let down = null;
+  el.root.addEventListener('pointerdown', (e) => { Snd.unlock(); down = { x: e.clientX, y: e.clientY }; });
+  el.root.addEventListener('pointerup', (e) => {
+    if (!down) return;
+    const dx = e.clientX - down.x, dy = e.clientY - down.y; down = null;
+    if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.4) { const n = clamp(page + (dx < 0 ? 1 : -1), 0, LAST); if (n !== page) show(n); }
+  });
+  el.root.addEventListener('pointercancel', () => { down = null; });
+  el.next.addEventListener('click', () => show(page + 1));
+  el.skip.addEventListener('click', () => show(page === LAST ? 0 : LAST));
+  el.here.addEventListener('click', () => { skip = true; markSeen(); Snd.blip(); fitCamera(); canvas.focus({ preventScroll: true }); });
+
+  return {
+    get on() { return on; }, get page() { return page; }, get model() { return rig.model; }, get ready() { return rig.ok; },
+    state: now, sync, frame, show,
+    rearm() { skip = false; },
+    key(e) {
+      if (e.key === 'ArrowRight' && page < LAST) show(page + 1);
+      else if (e.key === 'ArrowLeft' && page > 0) show(page - 1);
+      else if (e.key === 'Escape') show(LAST);
+    }
+  };
+})();
+
+/* =====================================================================
    The app around the page: hinge angle and eye position come in, haptics go out
    ===================================================================== */
 window.FoldNavy = {
-  setPose(status, angle) { pose.status = String(status); pose.angle = typeof angle === 'number' && isFinite(angle) ? angle : null; fitCamera(); },
+  setPose(status, angle) {
+    if (String(status) === 'closed' && pose.status !== 'closed') cover.rearm();     // closed again: the cover comes back
+    pose.status = String(status); pose.angle = typeof angle === 'number' && isFinite(angle) ? angle : null; fitCamera();
+  },
   setEye(x, y, z) {                 // where the eyes are, in metres: right and up from where they first were, then distance to the upper half
     fold.tracked = typeof x === 'number' && isFinite(x + y + z);
     if (fold.tracked) fold.off.set(clamp(x, -0.4, 0.4), clamp(y, -0.35, 0.35), clamp(z, 0, 0.9));
   },
+  setPass(state) { if (state) setPass(state); },     // the shop: { owned, price, busy, message }
   sound(v) { Snd.set(!!v); }
 };
 
@@ -1925,6 +2562,7 @@ function start() {
     const dt = Math.min(0.05, (now - last) / 1000) * window.__dn.speed;
     last = now;
     time += dt; timeU.value = time;
+    if (cover.on) { particles.update(dt); cover.frame(dt); return; }     // the game waits while the phone is closed
     updateTweens(dt);
     holo.update(dt);
     updateJet(dt);
@@ -1935,12 +2573,12 @@ function start() {
     if (fold.on) { updateEye(dt); renderFold(); } else renderClassic(dt);
   }
   requestAnimationFrame(frame);
-  try { window.webkit.messageHandlers.foldnavy.postMessage({ type: 'ready' }); } catch (e) { /* not in the app */ }
+  tell({ type: 'ready' });
 }
 
 // test helpers
 window.__dn = {
-  game, fold, pose, speed: parseFloat(Q.get('speed')) || 1, now: () => time,
+  game, fold, pose, cover, pass, speed: parseFloat(Q.get('speed')) || 1, now: () => time,
   cellScreen(side, i, j) { return worldToScreen(views[side].cellWorld(i, j, 0), side); },
   buttonScreen() { return worldToScreen(button.world(), 'player'); }
 };

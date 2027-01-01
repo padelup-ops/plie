@@ -32,7 +32,7 @@ def call(method, path, body=None):
 
 
 base = os.environ["BUNDLE_ID"].rsplit(".", 1)[0]
-app_id = base + ".foldnavy"
+app_id = base + ".duonavy"      # l'identifiant de la fiche, créée avant que le jeu ne prenne son nom
 print("BUNDLE_APP", app_id)
 
 existing = {b["attributes"]["identifier"]: b["id"] for b in call("GET", "/v1/bundleIds?limit=200&filter[platform]=IOS").get("data", [])}

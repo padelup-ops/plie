@@ -44,7 +44,8 @@ targets:
         NSCameraUsageDescription: The front camera follows the position of your head so the ships seem to float above the fold. No image is recorded or sent.
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.padelup.foldnavy
+        # L'identifiant de la fiche App Store Connect (créée avant que le jeu ne prenne son nom).
+        PRODUCT_BUNDLE_IDENTIFIER: com.padelup.duonavy
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DUO_SDK"
