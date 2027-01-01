@@ -44,6 +44,12 @@ private struct DemoHandView: View {
     }
 }
 
+/// Cette fenêtre est au-dessus de l'appli : sans cela, iOS y remettrait son heure et son wifi, que Rosace masque.
+private final class DemoHost: UIHostingController<DemoHandView> {
+    override var prefersStatusBarHidden: Bool { true }
+    override var prefersHomeIndicatorAutoHidden: Bool { true }
+}
+
 @MainActor
 enum Demo {
     private static var window: UIWindow?
@@ -60,7 +66,7 @@ enum Demo {
             let top = UIWindow(windowScene: scene)
             top.windowLevel = .alert + 1
             top.isUserInteractionEnabled = false
-            let host = UIHostingController(rootView: DemoHandView())
+            let host = DemoHost(rootView: DemoHandView())
             host.view.backgroundColor = .clear
             top.rootViewController = host
             top.isHidden = false
