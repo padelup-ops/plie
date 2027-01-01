@@ -29,7 +29,7 @@ jobs:
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
       BUNDLE_ID: ${{ secrets.BUNDLE_ID }}
       # « lecture » : ne fait que lire la fiche.
-      MODE: "lecture"
+      MODE: "remplir"
     steps:
       - uses: actions/checkout@v5
       - name: Remplir la fiche
