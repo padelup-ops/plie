@@ -14,6 +14,7 @@ on:
       - "foldnavy/Web/**"
       - "foldnavy/project.yml"
       - "foldnavy/tools/setup.py"
+      - "foldnavy/tools/gamecenter.py"
       - "foldnavy/tools/model.py"
       - ".github/workflows/foldnavy-testflight.yml"
   workflow_dispatch:
@@ -97,6 +98,9 @@ jobs:
           python3 foldnavy/tools/setup.py 2>&1 | tee fiche.txt || true
           if grep -q "^FICHE  ok" fiche.txt; then
             echo "record=true" >> "$GITHUB_OUTPUT"
+            # Game Center pour l'app et le classement des parties classées (sans effet s'ils existent déjà).
+            python3 foldnavy/tools/gamecenter.py 2>&1 | tee gamecenter.txt || true
+            grep -q "GAME CENTER PRÊT" gamecenter.txt || echo "::warning::Game Center n'est pas entièrement prêt sur App Store Connect : voir gamecenter.txt dans la branche ci-foldnavy-logs."
           else
             echo "record=false" >> "$GITHUB_OUTPUT"
             echo "::warning::La fiche FoldNavy n'existe pas encore sur App Store Connect : le build est signé mais pas envoyé."
@@ -116,6 +120,11 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" 2>&1 | tee ../archive.log | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" || true
           grep -q "ARCHIVE SUCCEEDED" ../archive.log
+          # L'archive n'est pas signée : on y inscrit les autorisations (Game Center) avec une signature
+          # provisoire ; l'export les reprend en signant pour l'App Store.
+          APP=$(ls -d "$RUNNER_TEMP/FoldNavy.xcarchive/Products/Applications/"*.app | head -1)
+          /usr/bin/codesign --force --sign - --entitlements FoldNavy/FoldNavy.entitlements --timestamp=none "$APP"
+          /usr/bin/codesign -d --entitlements - "$APP" 2>/dev/null | grep -q "game-center" && echo "Game Center inscrit"
 
       - name: Signer pour l'App Store (sans envoyer)
         if: env.SEND == 'true'
@@ -143,6 +152,10 @@ jobs:
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee export-local.log
           grep -q "EXPORT SUCCEEDED" export-local.log
+          # Sans cette autorisation dans l'app signée, le jeu à deux et le classement ne marchent pas.
+          mkdir -p "$RUNNER_TEMP/ipa" && unzip -q -o "$RUNNER_TEMP/local/"*.ipa -d "$RUNNER_TEMP/ipa"
+          /usr/bin/codesign -d --entitlements - "$RUNNER_TEMP/ipa/Payload/"*.app 2>/dev/null | grep -q "game-center" \
+            || { echo "::error::l'app signée n'a pas l'autorisation Game Center"; exit 1; }
 
       - name: Envoyer sur App Store Connect (TestFlight)
         if: env.SEND == 'true' && steps.asc.outputs.record == 'true'
@@ -186,7 +199,7 @@ jobs:
           git init -q -b ci-foldnavy-logs
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          for f in fiche.txt; do [ -f "$GITHUB_WORKSPACE/$f" ] && cp "$GITHUB_WORKSPACE/$f" .; done
+          for f in fiche.txt gamecenter.txt; do [ -f "$GITHUB_WORKSPACE/$f" ] && cp "$GITHUB_WORKSPACE/$f" .; done
           for f in build.log archive.log export-local.log export.log; do
             if [ -f "$GITHUB_WORKSPACE/$f" ]; then
               grep -n -B2 -A6 -E "error:" "$GITHUB_WORKSPACE/$f" | head -1500 > "erreurs-${f%.log}.txt" || true

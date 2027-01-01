@@ -20,7 +20,10 @@ struct FoldNavyApp: App {
                 .statusBarHidden(true)
                 .persistentSystemOverlays(.hidden)
                 .preferredColorScheme(.dark)
-                .onChange(of: phase) { _, now in host.setActive(now == .active) }
+                .onChange(of: phase) { _, now in
+                    host.setActive(now == .active)
+                    host.setAway(now == .background)
+                }
         }
     }
 }

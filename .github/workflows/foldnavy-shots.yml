@@ -19,9 +19,9 @@ on:
         required: false
         default: "duo iphone ipad"
       routes:
-        description: "Positions à capturer (pose combat fin pass)"
+        description: "Positions à capturer (pose combat fin pass menu duel)"
         required: false
-        default: "pose combat fin pass"
+        default: "pose combat fin pass menu duel"
 
 concurrency:
   group: foldnavy-shots-${{ github.ref }}
@@ -30,7 +30,7 @@ concurrency:
 jobs:
   shots:
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 80
     permissions:
       contents: write
     env:
@@ -71,10 +71,15 @@ jobs:
           BID=com.padelup.duonavy
           APP=$(find build -name "FoldNavy.app" -path "*iphonesimulator*" | head -1)
           DEVICES="${IN_DEVICES:-duo iphone ipad}"
-          ROUTES="${IN_ROUTES:-pose combat fin pass}"
+          ROUTES="${IN_ROUTES:-pose combat fin pass menu duel}"
           echo "appareils=$DEVICES ; positions=$ROUTES" | tee shots/simulateur.txt
+          # Une capture prend près d'une minute sur ce Mac : passé ce temps, on s'arrête et on publie ce qui est fait,
+          # plutôt que de tout perdre quand le job est coupé. Le Duo passe en premier.
+          T0=$SECONDS; LIMIT=2700
+          late() { [ $((SECONDS - T0)) -gt $LIMIT ]; }
           for KIND in $DEVICES; do
             case "$KIND" in duo|iphone|ipad) ;; *) continue ;; esac
+            if late; then echo "$KIND : temps imparti dépassé, pas de captures" | tee -a shots/simulateur.txt; continue; fi
             PICK=$(xcrun simctl list -j runtimes devicetypes | KIND=$KIND python3 -c "
           import json, os, re, sys
           data = json.load(sys.stdin)
@@ -123,24 +128,21 @@ jobs:
                 sleep 6
               done
             }
-            N=0
-            for R in $ROUTES; do
-              N=$((N+1))
+            show() {  # secondes d'attente, puis les arguments de lancement : relance l'app et lui laisse le temps de se dessiner
+              local WAIT=$1; shift
               xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
-              xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -shot "$R" > /dev/null 2>&1 || true
-              sleep 10
-              shoot "shots/$KIND-$(printf %02d $N)-$R"
-            done
+              xcrun simctl launch "$UDID" "$BID" "$@" > /dev/null 2>&1 || true
+              sleep "$WAIT"
+            }
+            N=0
             if [ "$KIND" = duo ]; then
-              # Le téléphone posé à demi plié. Le simulateur reste couché, pliure verticale, et ne se plie pas à moitié :
-              # l'app se dessine tournée d'un quart de tour (-orient tourne) avec un angle imposé (-fold), puis la capture
-              # est redressée ici.
+              # Le téléphone posé à demi plié, d'abord : c'est le jeu tel qu'il se joue. Le simulateur reste couché, pliure
+              # verticale, et ne se plie pas à moitié : l'app se dessine tournée d'un quart de tour (-orient tourne) avec un
+              # angle imposé (-fold), puis la capture est redressée ici.
               for R in $ROUTES; do
-                N=$((N+1))
-                xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
-                xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -orient tourne -fold 105 -shot "$R" > /dev/null 2>&1 || true
-                sleep 10
-                F="shots/$KIND-$(printf %02d $N)-$R-plie"
+                late && break
+                N=$((N+1)); F="shots/$KIND-$(printf %02d $N)-$R-plie"
+                show 10 -AppleLanguages "(fr)" -orient tourne -fold 105 -shot "$R"
                 shoot "$F"
                 if [ -f "$F.png" ]; then sips -r 270 "$F.png" > /dev/null 2>&1 || true; fi
               done
@@ -148,25 +150,23 @@ jobs:
               # simulateur (déplié, à plat) qui est lue ; l'écran doit demander de relever la moitié du haut. Puis avec
               # un angle imposé (-check) : trop ouvert, pas assez, bon.
               for C in reelle 150 60 105; do
-                N=$((N+1))
-                xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+                late && break
+                N=$((N+1)); F="shots/$KIND-$(printf %02d $N)-pliure-$C"
                 if [ "$C" = reelle ]; then
-                  xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -orient tourne > /dev/null 2>&1 || true
+                  show 12 -AppleLanguages "(fr)" -orient tourne
                 else
-                  xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -orient tourne -check "$C" > /dev/null 2>&1 || true
+                  show 12 -AppleLanguages "(fr)" -orient tourne -check "$C"
                 fi
-                sleep 12
-                F="shots/$KIND-$(printf %02d $N)-pliure-$C"
                 shoot "$F"
                 if [ -f "$F.png" ]; then sips -r 270 "$F.png" > /dev/null 2>&1 || true; fi
               done
             fi
             # L'accueil de l'écran extérieur, montré ici sur l'écran de l'appareil : le modèle 3D doit s'y charger.
-            N=$((N+1))
-            xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
-            xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -intro 3 > /dev/null 2>&1 || true
-            sleep 12
-            shoot "shots/$KIND-$(printf %02d $N)-accueil"
+            if ! late; then
+              N=$((N+1))
+              show 14 -AppleLanguages "(fr)" -intro 3
+              shoot "shots/$KIND-$(printf %02d $N)-accueil"
+            fi
             if [ "$KIND" = duo ]; then
               # Le téléphone fermé : l'app doit montrer d'elle-même l'accueil sur l'écran extérieur (« primary »).
               DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" close 2>&1 | tail -3 >> shots/simulateur.txt || true
@@ -178,21 +178,30 @@ jobs:
                   sleep 6
                 done
               }
-              xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
-              xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" > /dev/null 2>&1 || true
-              sleep 12
-              outer "shots/ferme-00-sans-argument"
+              if ! late; then
+                show 12 -AppleLanguages "(fr)"
+                outer "shots/ferme-00-sans-argument"
+              fi
               for P in 0 1 2 3 4; do
-                xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
-                xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -intro $P > /dev/null 2>&1 || true
-                sleep 12
+                late && break
+                show 12 -AppleLanguages "(fr)" -intro $P
                 outer "shots/ferme-0$((P+1))-accueil-$P"
               done
-              xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
-              xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" -intro 3 > /dev/null 2>&1 || true
-              sleep 12
-              outer "shots/ferme-07-accueil-3-en"
+              if ! late; then
+                show 12 -AppleLanguages "(en)" -intro 3
+                outer "shots/ferme-07-accueil-3-en"
+              fi
+              DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" open 2>&1 | tail -3 >> shots/simulateur.txt || true
+              sleep 3
             fi
+            # L'écran à plat (le Duo déplié, un iPhone, un iPad) : le téléphone plié posé sur une table.
+            for R in $ROUTES; do
+              late && break
+              N=$((N+1))
+              show 10 -AppleLanguages "(fr)" -shot "$R"
+              shoot "shots/$KIND-$(printf %02d $N)-$R"
+            done
+            late && echo "$KIND : temps imparti dépassé, captures incomplètes" | tee -a shots/simulateur.txt
             xcrun simctl shutdown "$UDID" || true
           done
       - name: Vérifier que l'app compile aussi pour un vrai appareil

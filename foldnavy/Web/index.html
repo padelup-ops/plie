@@ -47,6 +47,36 @@ body.fold .overlay{bottom:50%;padding:12px}
 .card .note[hidden],.card .btn[hidden]{display:none}
 #passCard h2{font-size:30px;color:var(--gold);text-transform:none;letter-spacing:0}
 #passCard .btn{width:100%;padding:0 16px}
+/* the modes, and what the game says while two players are being brought together */
+#menuCard{gap:10px;width:min(92vw,430px);padding:18px 18px 10px}
+#menuCard h2{font-size:24px;letter-spacing:.16em}
+.modes{width:100%;display:flex;flex-direction:column;gap:8px}
+.mode{width:100%;min-height:58px;padding:8px 16px;border-radius:14px;border:1px solid var(--edge);background:rgba(255,255,255,.06);text-align:left;cursor:pointer;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px}
+.mode b{grid-column:1;font-size:18px;line-height:1.15;font-weight:800}
+.mode span{grid-column:1;font-size:13.5px;line-height:1.25;color:var(--ink-dim)}
+.mode em{grid-column:2;grid-row:1 / 3;font-style:normal;font-size:14px;line-height:1.25;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums;text-align:right;white-space:pre-line}
+.mode.first{background:var(--gold);border-color:var(--gold);color:#1c1504}
+.mode.first span{color:#4a3a08}
+.mode:active{filter:brightness(.92)}
+.links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 18px}
+.links .ghost{min-height:36px;font-size:14px}
+.links .ghost[hidden]{display:none}
+.links #mdBack{flex-basis:100%}
+#dlgCard h2{font-size:26px;text-transform:none;letter-spacing:0}
+#dlgCard .btn{width:100%;padding:0 16px}
+.spin{width:30px;height:30px;border-radius:50%;border:3px solid rgba(255,255,255,.16);border-top-color:var(--gold);animation:spin .9s linear infinite}
+.spin[hidden]{display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.chip{position:fixed;left:50%;bottom:max(4px,calc(var(--sab) - 16px));transform:translateX(-50%);z-index:2;display:flex;align-items:center;gap:8px;max-width:94vw;
+  padding:4px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(8,14,26,.84);font-size:12.5px;line-height:1.3;font-weight:700;white-space:nowrap;pointer-events:none}
+.chip[hidden],body.covered .chip{display:none}
+.chip[data-mine="1"]{border-color:var(--gold)}
+.chip b{overflow:hidden;text-overflow:ellipsis}
+.chip span{color:var(--ink-dim);font-weight:600}
+.chip i{min-width:1.5em;font-style:normal;color:var(--gold);font-variant-numeric:tabular-nums;text-align:right}
+.chip i:empty{display:none}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
 .ghost{min-height:40px;border:0;background:none;color:var(--ink-dim);font-size:15px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.3)}
 body.covered .overlay{display:none}
 .fatal{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:var(--bg)}
@@ -132,10 +162,42 @@ body.covered .overlay{display:none}
       <div><dt id="lbAcc"></dt><dd id="stAcc">0 %</dd></div>
       <div><dt id="lbLost"></dt><dd id="stLost">0</dd></div>
     </dl>
+    <p class="note" id="endRank" hidden></p>
     <p class="note" id="endFree" hidden></p>
     <button class="btn" id="btnAgain" type="button"></button>
+    <button class="ghost" id="btnMenu" type="button"></button>
   </div>
 </section>
+
+<section class="overlay" id="menu" hidden>
+  <div class="card" id="menuCard">
+    <h2>FoldNavy</h2>
+    <div class="modes">
+      <button class="mode first" id="mdSolo" type="button"><b id="mdSoloT"></b><span id="mdSoloS"></span></button>
+      <button class="mode" id="mdOnline" type="button"><b id="mdOnlineT"></b><span id="mdOnlineS"></span></button>
+      <button class="mode" id="mdRanked" type="button"><b id="mdRankedT"></b><span id="mdRankedS"></span><em id="mdRating"></em></button>
+    </div>
+    <div class="links">
+      <button class="ghost" id="mdBack" type="button" hidden></button>
+      <button class="ghost" id="mdInvite" type="button"></button>
+      <button class="ghost" id="mdAdd" type="button"></button>
+      <button class="ghost" id="mdBoard" type="button"></button>
+    </div>
+    <p class="note" id="menuMsg" role="status" hidden></p>
+  </div>
+</section>
+
+<section class="overlay" id="dlg" hidden>
+  <div class="card" id="dlgCard">
+    <h2 id="dlgTitle"></h2>
+    <p id="dlgText" role="status"></p>
+    <i class="spin" id="dlgSpin" aria-hidden="true" hidden></i>
+    <button class="btn" id="dlgYes" type="button" hidden></button>
+    <button class="ghost" id="dlgNo" type="button"></button>
+  </div>
+</section>
+
+<div class="chip" id="chip" hidden><b id="chipWho"></b><span id="chipSay"></span><i id="chipSec"></i></div>
 
 <section class="overlay" id="pass" hidden>
   <div class="card" id="passCard">
@@ -187,6 +249,30 @@ const TXT = FRENCH ? {
   loseText: "L'ennemi a coulé tous vos navires. Ses positions sont révélées sur la grille rouge.",
   shots: 'Tirs', acc: 'Précision', lost: 'Navires perdus', again: 'Rejouer',
   fatal: 'Ce jeu a besoin de WebGL pour afficher la scène 3D.',
+  menu: 'Menu',
+  net: {
+    solo: ['Solo', 'Contre l’ordinateur'],
+    casual: ['En ligne', 'Partie amicale contre un autre joueur'],
+    ranked: ['Classé', 'Gagnez des points, montez en grade'],
+    invite: 'Inviter un ami', add: 'Ajouter un ami', board: 'Classement', back: 'Reprendre la partie',
+    tiers: ['Mousse', 'Matelot', 'Enseigne', 'Lieutenant', 'Capitaine', 'Amiral'],
+    seek: 'Recherche…', seekCasual: 'Recherche d’un adversaire.', seekRanked: 'Recherche d’un adversaire classé.', seekFriend: 'Choisissez un ami à inviter.',
+    cancel: 'Annuler', foe: 'Adversaire', ok: 'D’accord',
+    place: 'Placez votre flotte', waiting: 'L’adversaire place sa flotte…', yours: 'À vous de tirer', theirs: 'Tir adverse…',
+    quitTitle: 'Abandonner ?', quitText: 'La partie sera perdue.', quitRanked: 'La partie sera perdue, et des points avec elle.', quitYes: 'Abandonner', quitNo: 'Continuer',
+    won: (n) => 'Toute la flotte de ' + n + ' repose au fond.', lost: (n) => n + ' a coulé tous vos navires. Ses positions sont révélées sur la grille rouge.',
+    left: 'L’adversaire a quitté la partie : victoire par forfait.', early: 'L’adversaire a quitté la partie avant le premier tir : elle ne compte pas.',
+    silent: 'L’adversaire ne répond plus : victoire par forfait.', quit: 'Vous avez abandonné la partie.',
+    away: 'Vous avez quitté le jeu trop longtemps : la partie est perdue.',
+    foul: 'L’adversaire a envoyé un coup impossible : victoire par forfait.', fake: 'La flotte adverse ne correspond pas à ce qui était annoncé : la partie ne compte pas.',
+    rank: (r, d, t) => 'Classement : ' + r + ' (' + (d < 0 ? '−' + (-d) : '+' + d) + ') · ' + t,
+    gone: ['Adversaire parti', 'L’autre joueur a quitté avant le début. Relancez une recherche.'],
+    version: ['Versions différentes', 'Votre adversaire n’a pas la même version du jeu. Mettez FoldNavy à jour.'],
+    app: 'Le jeu en ligne se joue dans l’app FoldNavy, avec Game Center.',
+    signin: 'Connectez-vous à Game Center dans Réglages pour jouer en ligne.',
+    failed: 'Aucun adversaire pour l’instant. Réessayez dans un moment.',
+    offline: 'Pas de connexion. Vérifiez le réseau et réessayez.'
+  },
   pass: {
     title: 'Pass FoldNavy',
     text: 'Vos ' + FREE_BATTLES + ' batailles offertes sont jouées. Le Pass débloque tout le jeu : des batailles sans limite, pour toujours.',
@@ -221,6 +307,30 @@ const TXT = FRENCH ? {
   loseText: 'The enemy sank all your ships. Its positions are revealed on the red grid.',
   shots: 'Shots', acc: 'Accuracy', lost: 'Ships lost', again: 'Play again',
   fatal: 'This game needs WebGL to draw the 3D scene.',
+  menu: 'Menu',
+  net: {
+    solo: ['Solo', 'Against the computer'],
+    casual: ['Online', 'A friendly game against another player'],
+    ranked: ['Ranked', 'Win points, climb the ranks'],
+    invite: 'Invite a friend', add: 'Add a friend', board: 'Leaderboard', back: 'Back to the game',
+    tiers: ['Cadet', 'Sailor', 'Ensign', 'Lieutenant', 'Captain', 'Admiral'],
+    seek: 'Searching…', seekCasual: 'Looking for an opponent.', seekRanked: 'Looking for a ranked opponent.', seekFriend: 'Choose a friend to invite.',
+    cancel: 'Cancel', foe: 'Opponent', ok: 'OK',
+    place: 'Place your fleet', waiting: 'Your opponent is placing their fleet…', yours: 'Your shot', theirs: 'Incoming shot…',
+    quitTitle: 'Give up?', quitText: 'The game will be lost.', quitRanked: 'The game will be lost, and points with it.', quitYes: 'Give up', quitNo: 'Keep playing',
+    won: (n) => 'The whole fleet of ' + n + ' lies on the seabed.', lost: (n) => n + ' sank all your ships. Their positions are revealed on the red grid.',
+    left: 'Your opponent left the game: you win by forfeit.', early: 'Your opponent left before the first shot: the game doesn’t count.',
+    silent: 'Your opponent stopped answering: you win by forfeit.', quit: 'You gave up the game.',
+    away: 'You left the game for too long: the battle is lost.',
+    foul: 'Your opponent sent an impossible move: you win by forfeit.', fake: 'The enemy fleet doesn’t match what was announced: the game doesn’t count.',
+    rank: (r, d, t) => 'Rating: ' + r + ' (' + (d < 0 ? '−' + (-d) : '+' + d) + ') · ' + t,
+    gone: ['Opponent left', 'The other player left before the start. Search again.'],
+    version: ['Different versions', 'Your opponent doesn’t have the same version of the game. Update FoldNavy.'],
+    app: 'Online play is in the FoldNavy app, with Game Center.',
+    signin: 'Sign in to Game Center in Settings to play online.',
+    failed: 'No opponent right now. Try again in a moment.',
+    offline: 'No connection. Check the network and try again.'
+  },
   pass: {
     title: 'FoldNavy Pass',
     text: 'Your ' + FREE_BATTLES + ' free battles are played. The Pass unlocks the whole game: unlimited battles, forever.',
@@ -253,7 +363,9 @@ const TXT = FRENCH ? {
 document.documentElement.lang = FRENCH ? 'fr' : 'en';
 $('c').setAttribute('aria-label', TXT.board);
 $('lbShots').textContent = TXT.shots; $('lbAcc').textContent = TXT.acc; $('lbLost').textContent = TXT.lost;
-$('btnAgain').textContent = TXT.again; $('fatalText').textContent = TXT.fatal;
+$('btnAgain').textContent = TXT.again; $('btnMenu').textContent = TXT.menu; $('fatalText').textContent = TXT.fatal;
+[['mdSolo', TXT.net.solo], ['mdOnline', TXT.net.casual], ['mdRanked', TXT.net.ranked]].forEach(([id, w]) => { $(id + 'T').textContent = w[0]; $(id + 'S').textContent = w[1]; });
+$('mdBack').textContent = TXT.net.back; $('mdInvite').textContent = TXT.net.invite; $('mdAdd').textContent = TXT.net.add; $('mdBoard').textContent = TXT.net.board;
 $('passTitle').textContent = TXT.pass.title; $('passText').textContent = TXT.pass.text; $('passPerk').textContent = TXT.pass.perk; $('btnRestore').textContent = TXT.pass.restore;
 if (!window.THREE) { $('fatal').hidden = false; return; }
 const T = THREE;
@@ -1599,7 +1711,7 @@ function snapshot() {
   return { v: 2, phase: game.phase, turn: game.turn, stats: game.stats,
     queue: (P.cur >= 0 ? [P.cur] : []).concat(P.queue), p: pack(game.boards.player), e: pack(game.boards.enemy) };
 }
-function save() { if (DEMO) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot())); } catch (e) { /* private mode */ } }
+function save() { if (DEMO || net.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot())); } catch (e) { /* private mode */ } }
 
 function resetAll() {
   game.id++;
@@ -1653,11 +1765,323 @@ function setPass(st) {
 $('btnPass').addEventListener('click', () => { Snd.unlock(); Snd.blip(); if (NATIVE) tell({ type: 'pass', action: 'buy' }); else setPass({ owned: true, message: 'thanks' }); });
 $('btnRestore').addEventListener('click', () => { Snd.unlock(); Snd.blip(); if (NATIVE) tell({ type: 'pass', action: 'restore' }); else setPass({ owned: false, message: 'nothing' }); });
 
-function newGame() {
+/* =====================================================================
+   Two players. The app carries the words (Game Center finds the other player and passes the messages);
+   this page plays the game. Nobody sends a fleet: each side answers for its own sea, after promising its
+   fleet with a fingerprint that the end of the game checks. In a browser, ?net=loop lets two pages of the
+   same browser play each other (for the tests).
+   ===================================================================== */
+const NET_V = 1;                       // two apps must speak the same version
+const RATING_KEY = 'foldnavy.rating.v1', PENDING_KEY = 'foldnavy.ranked.pending';
+const CLOCK = { place: 90, shot: 30, grace: 45, away: 20, hello: 20 };    // seconds: to place a fleet, to fire, how long a silent player is waited for, how long the app may be left, how long the first word may take
+const TIERS = [0, 900, 1050, 1200, 1350, 1500];      // where each rank starts
+const LOOP = Q.get('net') === 'loop' && typeof BroadcastChannel === 'function';
+const CAN_NET = NATIVE || LOOP;
+const net = { on: false, mode: 'solo', stage: 'idle', me: { name: '', rating: 1000, games: 0, known: false }, foe: { name: '', rating: 1000 } };
+const menu = { open: false };
+function netReset() {
+  Object.assign(net, { roll: 0, foeRoll: null, helloSent: false, first: false, theirs: false, began: false, won: false, layout: '', salt: '', foeCommit: null, foeEnd: null,
+    readyWait: null, asked: -1, results: new Map(), resultWait: null, shots: [], shotWait: null, sunk: 0, clock: 0, clockFor: null, due: 0, shown: -1,
+    delta: 0, counted: false, fake: false });
+}
+netReset();
+try { const r = JSON.parse(localStorage.getItem(RATING_KEY)); if (r && isFinite(r.r)) { net.me.rating = r.r; net.me.games = r.n | 0; net.me.known = true; } } catch (e) { /* first time */ }
+const tier = (r) => TXT.net.tiers[TIERS.reduce((k, from, n) => (r >= from ? n : k), 0)];
+const points = (r) => Math.round(r).toLocaleString(FRENCH ? 'fr-FR' : 'en-US');
+
+function sha256(text) {                // the fingerprint of a fleet (crypto.subtle is not there in every web view)
+  const K = [], H = [], w = new Int32Array(64), rot = (x, n) => (x >>> n) | (x << (32 - n)), frac = (x) => ((x - Math.floor(x)) * 4294967296) | 0;
+  for (let n = 2, i = 0; i < 64; n++) {
+    let prime = true;
+    for (let d = 2; d * d <= n; d++) if (n % d === 0) { prime = false; break; }
+    if (prime) { if (i < 8) H[i] = frac(Math.pow(n, 1 / 2)); K[i++] = frac(Math.pow(n, 1 / 3)); }
+  }
+  const bytes = Array.from(new TextEncoder().encode(text)), bits = bytes.length * 8;
+  bytes.push(128); while (bytes.length % 64 !== 56) bytes.push(0);
+  for (let i = 7; i >= 0; i--) bytes.push(i > 3 ? 0 : (bits >>> (i * 8)) & 255);
+  for (let o = 0; o < bytes.length; o += 64) {
+    for (let i = 0; i < 16; i++) w[i] = (bytes[o + 4 * i] << 24) | (bytes[o + 4 * i + 1] << 16) | (bytes[o + 4 * i + 2] << 8) | bytes[o + 4 * i + 3];
+    for (let i = 16; i < 64; i++) { const a = w[i - 15], b = w[i - 2]; w[i] = (w[i - 16] + (rot(a, 7) ^ rot(a, 18) ^ (a >>> 3)) + w[i - 7] + (rot(b, 17) ^ rot(b, 19) ^ (b >>> 10))) | 0; }
+    let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (let i = 0; i < 64; i++) {
+      const t1 = (h + (rot(e, 6) ^ rot(e, 11) ^ rot(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0, t2 = ((rot(a, 2) ^ rot(a, 13) ^ rot(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    [a, b, c, d, e, f, g, h].forEach((x, i) => { H[i] = (H[i] + x) | 0; });
+  }
+  return H.map((x) => (x >>> 0).toString(16).padStart(8, '0')).join('');
+}
+
+/* ---- the wire ---- */
+const loop = LOOP ? (() => {           // stands in for Game Center: the first two pages that look for the same kind of game meet
+  const ch = new BroadcastChannel('foldnavy'), id = Math.random().toString(36).slice(2), name = Q.get('name') || 'Joueur ' + id.slice(0, 3).toUpperCase();
+  let peer = null, want = null;
+  ch.onmessage = (e) => {
+    const m = e.data || {};
+    if (m.k === 'seek' && want && want === m.mode && !peer) { peer = m.from; want = null; ch.postMessage({ k: 'pair', from: id, to: peer, name: name }); onlineEvent({ type: 'matched', name: m.name }); }
+    else if (m.k === 'pair' && m.to === id && want && !peer) { peer = m.from; want = null; onlineEvent({ type: 'matched', name: m.name }); }
+    else if (m.k === 'data' && m.to === id && m.from === peer) onlineEvent({ type: 'data', text: m.text });
+    else if (m.k === 'left' && m.from === peer) { peer = null; onlineEvent({ type: 'left' }); }
+  };
+  const bye = () => { if (peer) ch.postMessage({ k: 'left', from: id }); peer = null; };
+  addEventListener('pagehide', bye);
+  setTimeout(() => onlineEvent({ type: 'player', name: name }), 0);
+  return (action, a) => {
+    if (action === 'find' || action === 'invite') { bye(); want = a.mode === 'ranked' ? 'ranked' : 'casual'; ch.postMessage({ k: 'seek', from: id, mode: want, name: name }); }
+    else if (action === 'send') { if (peer) ch.postMessage({ k: 'data', from: id, to: peer, text: a.text }); }
+    else if (action === 'cancel') want = null;
+    else if (action === 'leave') { bye(); want = null; }
+  };
+})() : null;
+function netAct(action, a) { if (loop) loop(action, a || {}); else tell(Object.assign({ type: 'online', action: action }, a || {})); }
+const netSend = (m) => netAct('send', { text: JSON.stringify(m) });
+
+/* ---- the rating: Elo, kept here and sent to the leaderboard ---- */
+function keepRating() {
+  net.me.known = true;
+  try { localStorage.setItem(RATING_KEY, JSON.stringify({ r: net.me.rating, n: net.me.games })); } catch (e) { /* private mode */ }
+  netAct('score', { rating: net.me.rating });
+  paintMenu();
+}
+function settle(win, foeRating) {      // the first ten games move faster
+  const k = net.me.games < 10 ? 40 : 24, d = Math.round(k * ((win ? 1 : 0) - 1 / (1 + Math.pow(10, (foeRating - net.me.rating) / 400))));
+  net.me.rating = Math.max(100, net.me.rating + d); net.me.games++;
+  keepRating();
+  return d;
+}
+
+/* ---- the cards: the modes, and one card for every question and every wait ---- */
+const dlg = { yes: null, no: null };
+function ask(o) {
+  $('dlgTitle').textContent = o.title; $('dlgText').textContent = o.text || '';
+  $('dlgSpin').hidden = !o.spin;
+  $('dlgYes').hidden = !o.yes; $('dlgYes').textContent = o.yes || '';
+  $('dlgNo').textContent = o.no || TXT.net.ok;
+  dlg.yes = o.onYes || null; dlg.no = o.onNo || null;
+  $('dlg').hidden = false; $(o.yes ? 'dlgYes' : 'dlgNo').focus({ preventScroll: true });
+}
+function closeAsk() { $('dlg').hidden = true; dlg.yes = dlg.no = null; }
+$('dlgYes').addEventListener('click', () => { Snd.unlock(); Snd.blip(); const f = dlg.yes; closeAsk(); if (f) f(); });
+$('dlgNo').addEventListener('click', () => { Snd.unlock(); Snd.blip(); const f = dlg.no; closeAsk(); if (f) f(); });
+function paintMenu() { $('mdRating').textContent = points(net.me.rating) + '\n' + tier(net.me.rating); }
+function showMenu(back, why) {         // back: a game is going on behind the card, and can be gone back to
+  leaveNet();
+  menu.open = true;
+  $('end').hidden = true; $('pass').hidden = true; closeAsk();
+  $('mdBack').hidden = !back;
+  $('menuMsg').hidden = !why; $('menuMsg').textContent = why ? TXT.net[why] || '' : '';
+  paintMenu();
+  $('menu').hidden = false; $('mdSolo').focus({ preventScroll: true });
+}
+function hideMenu() { menu.open = false; $('menu').hidden = true; }
+$('mdSolo').addEventListener('click', () => { Snd.unlock(); Snd.blip(); hideMenu(); newGame(); canvas.focus({ preventScroll: true }); });
+$('mdBack').addEventListener('click', () => { Snd.unlock(); Snd.blip(); hideMenu(); canvas.focus({ preventScroll: true }); });
+$('mdOnline').addEventListener('click', () => goOnline('casual'));
+$('mdRanked').addEventListener('click', () => goOnline('ranked'));
+$('mdInvite').addEventListener('click', () => goOnline('friend'));
+$('mdAdd').addEventListener('click', () => { Snd.unlock(); Snd.blip(); if (CAN_NET) netAct('addFriend'); else showMenu(!$('mdBack').hidden, 'app'); });
+$('mdBoard').addEventListener('click', () => { Snd.unlock(); Snd.blip(); if (CAN_NET) netAct('board'); else showMenu(!$('mdBack').hidden, 'app'); });
+$('btnMenu').addEventListener('click', () => { Snd.unlock(); Snd.blip(); showMenu(false); });
+function paintChip() {                 // who is facing me, whose turn it is, how long is left
+  const c = $('chip'), live = net.on && (net.stage === 'placing' || net.stage === 'waiting' || net.stage === 'battle');
+  c.hidden = !live;
+  if (!live) return;
+  const mine = net.stage === 'placing' || (net.stage === 'battle' && game.turn === 'player');
+  c.dataset.mine = mine ? '1' : '0';
+  $('chipWho').textContent = net.foe.name + (net.mode === 'ranked' ? ' · ' + points(net.foe.rating) : '');
+  $('chipSay').textContent = net.stage === 'placing' ? TXT.net.place : net.stage === 'waiting' ? TXT.net.waiting : mine ? TXT.net.yours : TXT.net.theirs;
+  $('chipSec').textContent = net.clockFor ? String(Math.max(0, Math.ceil(net.clock))) : '';
+}
+
+/* ---- finding the other player ---- */
+function goOnline(mode) {              // 'casual', 'ranked', or 'friend' (an invitation)
+  Snd.unlock(); Snd.blip();
+  if (!CAN_NET) { showMenu(!$('mdBack').hidden, 'app'); return; }
+  if (locked()) { hideMenu(); $('end').hidden = true; showPass(); return; }
+  leaveNet(); netReset();
+  net.mode = mode; net.stage = 'seeking';
+  hideMenu(); $('end').hidden = true;
+  ask({ title: TXT.net.seek, text: mode === 'ranked' ? TXT.net.seekRanked : mode === 'friend' ? TXT.net.seekFriend : TXT.net.seekCasual, spin: true, no: TXT.net.cancel,
+    onNo: () => { netAct('cancel'); net.stage = 'idle'; showMenu(false); } });
+  netAct(mode === 'friend' ? 'invite' : 'find', { mode: mode });
+}
+function leaveNet(quiet) {            // quiet: the app has already left that game (an invitation was accepted)
+  if (!net.on && net.stage === 'idle') return;
+  const live = net.on && (net.stage === 'placing' || net.stage === 'waiting' || net.stage === 'battle');
+  if (live && net.mode === 'ranked' && net.began) {      // a ranked battle left without its end: a defeat
+    try { localStorage.removeItem(PENDING_KEY); } catch (e) { /* private mode */ }
+    settle(false, net.foe.rating);
+  }
+  if (!quiet) { if (live) netSend({ t: 'quit' }); netAct(net.stage === 'seeking' ? 'cancel' : 'leave'); }
+  net.on = false; net.stage = 'idle'; net.clockFor = null; net.due = 0;
+  $('chip').hidden = true;
+}
+function onlineEvent(ev) {             // what the app (or the loop) says: who I am, a player found, a word from them, their leaving
+  if (!ev) return;
+  if (ev.type === 'player') {
+    if (ev.name) net.me.name = String(ev.name).slice(0, 24);
+    if (typeof ev.rating === 'number' && isFinite(ev.rating) && !net.me.known) { net.me.rating = clamp(Math.round(ev.rating), 100, 4000); net.me.known = true; paintMenu(); }
+  } else if (ev.type === 'matched') {
+    if (net.stage !== 'seeking') {     // an invitation accepted outside the menu
+      leaveNet(true);
+      if (locked()) { netAct('leave'); hideMenu(); $('end').hidden = true; closeAsk(); showPass(); return; }     // the free battles are played
+      netReset(); net.mode = 'friend'; hideMenu(); $('end').hidden = true; $('pass').hidden = true;
+    }
+    net.on = true; net.stage = 'hello'; net.due = CLOCK.hello;
+    net.foe = { name: String(ev.name || TXT.net.foe).slice(0, 24), rating: 1000 };
+    net.roll = Math.floor(Math.random() * 1e9);
+    netSend({ t: 'hello', v: NET_V, m: net.mode, r: net.me.rating, n: net.me.name, k: net.roll });
+    net.helloSent = true;
+    if (net.foeRoll !== null) opened();
+  } else if (ev.type === 'data') {
+    let m = null;
+    try { m = JSON.parse(ev.text); } catch (e) { /* not for us */ }
+    if (m && net.on) heard(m);
+  } else if (ev.type === 'left') foeGone('left');
+  else if (ev.type === 'back') {       // the app was left and is back: too long away from a game is a defeat
+    if (net.on && +ev.away > CLOCK.away && (net.stage === 'placing' || net.stage === 'waiting' || net.stage === 'battle')) { closeAsk(); endGame(false, false, 'away'); }
+  }
+  else if (ev.type === 'stopped' && net.stage === 'seeking') { net.stage = 'idle'; showMenu(false, ev.reason === 'cancelled' ? null : ev.reason || 'failed'); }
+}
+function heard(m) {                    // a word from the other player
+  const cell = Number.isInteger(m.i) && Number.isInteger(m.j) && m.i >= 0 && m.j >= 0 && m.i < N && m.j < N ? m.j * N + m.i : -1;
+  if (m.t === 'hello') {
+    if (net.stage !== 'hello' || net.foeRoll !== null) return;
+    if (m.v !== NET_V) { leaveNet(); ask({ title: TXT.net.version[0], text: TXT.net.version[1], onNo: () => showMenu(false) }); return; }
+    net.foe.rating = clamp(Math.round(+m.r) || 1000, 100, 4000);
+    if (net.foe.name === TXT.net.foe && m.n) net.foe.name = String(m.n).slice(0, 24);
+    if (net.mode === 'ranked' && m.m !== 'ranked') net.mode = 'casual';      // ranked only when both asked for it
+    net.foeRoll = +m.k || 0;
+    if (net.helloSent) opened();
+  } else if (m.t === 'ready') {
+    if (typeof m.c !== 'string' || net.foeCommit || (net.stage !== 'placing' && net.stage !== 'waiting')) return;
+    net.foeCommit = m.c.slice(0, 64); net.due = 0;
+    if (net.readyWait) { const go = net.readyWait; net.readyWait = null; go(); }
+  } else if (m.t === 'shot') {
+    const b = game.boards.player;
+    if (net.stage !== 'battle' || game.phase !== 'battle') return;
+    if (!net.theirs || cell < 0 || b.shots[cell]) { foul(); return; }
+    const r = resolveShot('player', m.i, m.j), s = r.ship;                 // my sea answers at once; the missile is shown after
+    netSend(r.res === 'sunk' ? { t: 'res', i: m.i, j: m.j, r: 'sunk', di: s.di, x: s.x, y: s.y, h: s.h ? 1 : 0 } : { t: 'res', i: m.i, j: m.j, r: r.res });
+    net.theirs = r.res !== 'miss' && alive(b) > 0;
+    net.due = net.theirs ? CLOCK.shot + CLOCK.grace : 0;
+    net.shots.push({ i: m.i, j: m.j, r: r });
+    if (net.shotWait) { const go = net.shotWait; net.shotWait = null; go(); }
+  } else if (m.t === 'res') {
+    if (cell < 0 || cell !== net.asked) return;
+    net.asked = -1; net.results.set(cell, m);
+    net.theirs = m.r === 'miss'; net.due = net.theirs ? CLOCK.shot + CLOCK.grace : 0;
+    if (net.resultWait && net.resultWait.key === cell) { const w = net.resultWait; net.resultWait = null; w.take(); }
+  } else if (m.t === 'quit') foeGone('quit');
+  else if (m.t === 'end') { net.foeEnd = m; if (net.stage === 'over') checkFleet(); }
+}
+function opened() {                    // both said hello: the game starts, each places a fleet
+  net.first = net.roll > net.foeRoll || (net.roll === net.foeRoll && net.me.name > net.foe.name);
+  closeAsk(); hideMenu();
+  newGame(true);
+  net.stage = 'placing'; net.clock = CLOCK.place; net.clockFor = 'place'; net.due = CLOCK.place + CLOCK.grace;
+  paintChip();
+}
+async function netReady(gid) {         // my fleet is placed: promise it, then wait for the other one
+  net.layout = game.boards.player.ships.slice().sort((p, q) => p.di - q.di).map((s) => [s.di, s.x, s.y, s.h ? 1 : 0].join('.')).join('/');
+  net.salt = Array.from({ length: 4 }, () => Math.floor(Math.random() * 4294967296).toString(16)).join('');
+  netSend({ t: 'ready', c: sha256(net.layout + '|' + net.salt) });
+  net.stage = 'waiting'; net.clockFor = null;
+  button.set('restart'); paintChip();
+  if (!net.foeCommit) await new Promise((go) => { net.readyWait = go; });
+  if (gid !== game.id || game.phase !== 'placing') return;
+  beginBattle(gid);
+}
+function netResult(i, j, gid) {        // what my shot did, as the other sea tells it
+  const key = j * N + i;
+  return new Promise((done) => {
+    const take = () => { const a = net.results.get(key); net.results.delete(key); done(gid === game.id && game.phase === 'battle' ? readResult(a, i, j) : null); };
+    if (net.results.has(key)) take(); else net.resultWait = { key: key, take: take };
+  });
+}
+function readResult(a, i, j) {
+  const foe = game.boards.enemy, idx = j * N + i;
+  if (a.r === 'miss') { foe.shots[idx] = 1; return { res: 'miss' }; }
+  foe.shots[idx] = 2;
+  if (a.r !== 'sunk') return { res: 'hit' };
+  const def = SHIPS[a.di], h = !!a.h;
+  const fits = def && Number.isInteger(a.x) && Number.isInteger(a.y) && a.x >= 0 && a.y >= 0 && (h ? a.x + def.len <= N && a.y < N : a.y + def.len <= N && a.x < N);
+  const cells = fits ? cellsOf(def.len, a.x, a.y, h) : [];
+  if (!fits || foe.ships.some((s) => s.di === a.di) || cells.indexOf(idx) < 0 || !cells.every((c) => foe.shots[c] === 2 && foe.grid[c] < 0)) { foul(); return null; }
+  const s = addShip(foe, a.di, a.x, a.y, h);                               // a sunk ship is the only one that shows where it was
+  s.hits = def.len; s.sunk = true; net.sunk++;
+  return { res: 'sunk', ship: s };
+}
+function netShot() {                   // the next shot of the other player, already answered
+  if (net.shots.length) return Promise.resolve(net.shots.shift());
+  return new Promise((go) => { net.shotWait = () => go(net.shots.shift()); });
+}
+function foeGone(why) {                // the other player left, gave up or went silent
+  if (!net.on) return;
+  if (net.stage === 'hello') { leaveNet(); ask({ title: TXT.net.gone[0], text: TXT.net.gone[1], onNo: () => showMenu(false) }); return; }
+  if (net.stage === 'placing' || net.stage === 'waiting' || net.stage === 'battle') endGame(true, false, !net.began ? 'early' : why === 'silent' ? 'silent' : 'left');
+}
+function foul() { if (net.on && net.stage === 'battle') endGame(true, false, 'foul'); }
+function netTick(dt) {                 // the clocks: mine (placing, firing) and the patience left for the other player
+  if (!net.on) return;
+  if (net.clockFor) {
+    net.clock -= dt;
+    if (net.clock <= 0 && net.clockFor === 'place') { if (game.phase === 'placing' && game.place.ready) { net.clockFor = null; autoPlace(); } }
+    else if (net.clock <= 0 && game.phase === 'battle' && game.turn === 'player' && !game.busy) {      // out of time: the shot goes anywhere
+      const free = [];
+      for (let c = 0; c < N * N; c++) if (!game.boards.enemy.shots[c]) free.push(c);
+      const c = free[Math.floor(Math.random() * free.length)];
+      clearAim(); playerShoot(c % N, Math.floor(c / N));
+    }
+    const sec = Math.max(0, Math.ceil(net.clock));
+    if (sec !== net.shown) { net.shown = sec; paintChip(); }
+  }
+  if (net.due > 0) { net.due -= dt; if (net.due <= 0) foeGone('silent'); }
+}
+function endOnline(win, why) {         // the words of the end card; the rating moves if the game was ranked and a shot was fired
+  net.stage = 'over'; net.clockFor = null; net.due = 0; net.won = win;
+  holo.hide(); jet.visible = false; foot.visible = false;
+  if (why === 'quit' || why === 'away') netSend({ t: 'quit' });
+  if (net.layout) netSend({ t: 'end', l: net.layout, s: net.salt });
+  try { localStorage.removeItem(PENDING_KEY); } catch (e) { /* private mode */ }
+  net.counted = net.mode === 'ranked' && net.began; net.delta = net.counted ? settle(win, net.foe.rating) : 0;
+  paintChip(); paintRank();
+  if (net.foeEnd) checkFleet();
+  return why ? TXT.net[why] : win ? TXT.net.won(net.foe.name) : TXT.net.lost(net.foe.name);
+}
+function paintRank() {
+  const on = net.on && (net.fake || net.counted);
+  $('endRank').hidden = !on;
+  $('endRank').textContent = !on ? '' : net.fake ? TXT.net.fake : TXT.net.rank(points(net.me.rating), net.delta, tier(net.me.rating));
+}
+function checkFleet() {                // the other fleet, shown at the end: is it the one promised, and did it answer truly?
+  const m = net.foeEnd, foe = game.boards.enemy, b = makeBoard();
+  net.foeEnd = null;
+  if (!net.foeCommit || !m) return;
+  const parts = String(m.l || '').split('/').map((t) => t.split('.').map(Number));
+  let ok = sha256(m.l + '|' + m.s) === net.foeCommit && parts.length === 5;
+  if (ok) for (const a of parts) {
+    if (!SHIPS[a[0]] || b.ships.some((s) => s.di === a[0]) || !canPlace(b, SHIPS[a[0]].len, a[1], a[2], !!a[3])) { ok = false; break; }
+    addShip(b, a[0], a[1], a[2], !!a[3]);
+  }
+  for (let c = 0; ok && c < N * N; c++) if (foe.shots[c] && (foe.shots[c] === 2) !== (b.grid[c] >= 0)) ok = false;
+  if (ok) ok = foe.ships.every((s) => b.ships.some((t) => t.di === s.di && t.x === s.x && t.y === s.y && t.h === s.h));
+  if (!ok) {                           // a fleet that moved or lied: a defeat against it doesn't count
+    if (net.won) return;
+    net.fake = true;
+    if (net.counted) { net.me.rating -= net.delta; net.me.games--; net.counted = false; keepRating(); }
+    paintRank();
+    return;
+  }
+  b.ships.forEach((t) => { if (!foe.ships.some((s) => s.di === t.di)) spawnShipMesh(views.enemy, addShip(foe, t.di, t.x, t.y, t.h), revealFoeMat); });
+}
+
+function newGame(online) {           // online: the other fleet is another player's, and stays unknown
+  if (!online) leaveNet();
   resetAll();
-  $('pass').hidden = true;
+  $('pass').hidden = true; hideMenu();
   if (locked()) { button.set('restart'); showPass(); return; }     // the free battles are played
-  randomFleet(game.boards.enemy, [0, 1, 2, 3, 4]);     // decided now, shown never
+  if (!online) randomFleet(game.boards.enemy, [0, 1, 2, 3, 4]);     // decided now, shown never
   game.place.queue = [0, 1, 2, 3, 4];
   rack.build('player', [0, 1, 2, 3, 4]); rack.build('enemy', [0, 1, 2, 3, 4]);
   button.set('dice');
@@ -1665,7 +2089,8 @@ function newGame() {
 }
 async function presentNext(gid) {    // the next ship rises from its rack and waits above the fold
   const P = game.place;
-  if (!P.queue.length) { P.cur = -1; return beginBattle(gid); }
+  if (game.phase !== 'placing') return;
+  if (!P.queue.length) { P.cur = -1; return net.on ? netReady(gid) : beginBattle(gid); }
   P.cur = P.queue.shift(); P.ready = false; P.shown = false;
   save();
   holo.show(SHIPS[P.cur].id, HOLO_BLUE, rack.take('player', P.cur));
@@ -1707,22 +2132,28 @@ async function autoPlace() {         // the dice: the rest of the fleet goes whe
     foeDrop(FOE_ORDER[b.ships.length - 1], gid, true);
     await wait(0.24); if (gid !== game.id) return;
   }
-  await wait(0.7); if (gid !== game.id) return;
-  beginBattle(gid);
+  await wait(0.7); if (gid !== game.id || game.phase !== 'placing') return;
+  if (net.on) netReady(gid); else beginBattle(gid);
 }
 async function beginBattle(gid) {
-  game.phase = 'battle'; game.turn = 'player'; game.busy = true;
+  game.phase = 'battle'; game.turn = net.on && !net.first ? 'enemy' : 'player'; game.busy = true;
   holo.hide(); jet.visible = false; foot.visible = false;
   rack.clear('player'); rack.clear('enemy');
   bars.build(); button.set('restart');
   countBattle();
+  if (net.on) {                        // a ranked game left from here on is a defeat, even if the app is closed
+    net.stage = 'battle'; net.began = true; net.theirs = !net.first; net.due = net.theirs ? CLOCK.shot + CLOCK.grace : 0;
+    if (net.mode === 'ranked') try { localStorage.setItem(PENDING_KEY, String(net.foe.rating)); } catch (e) { /* private mode */ }
+    paintChip();
+  }
   save();
   radar(views.enemy); Snd.radar();
-  await wait(1.2); if (gid !== game.id) return;
-  playerReady();
+  await wait(1.2); if (gid !== game.id || game.phase !== 'battle') return;
+  if (game.turn === 'enemy') enemyTurn(gid); else playerReady();
 }
 function playerReady() {
   game.turn = 'player'; game.busy = false;
+  if (net.on) { net.clock = CLOCK.shot; net.clockFor = 'shot'; net.shown = -1; paintChip(); }
   save();
   hint.arm('fire');
 }
@@ -1768,34 +2199,43 @@ async function playerShoot(i, j) {
   if (foe.shots[j * N + i]) { Snd.error(); return; }
   game.busy = true; game.aim.on = false;
   hint.hide();
+  if (net.on) { net.clockFor = null; net.asked = j * N + i; net.due = CLOCK.grace; netSend({ t: 'shot', i: i, j: j }); paintChip(); }
   views.enemy.u.uSel.value.set(i, j, 1);
   Snd.blip();
   await wait(0.2); if (gid !== game.id) return;
   await flyMissile(binPoint('player'), views.player.normal, views.enemy.cellWorld(i, j, 0.05), views.enemy.normal);
   if (gid !== game.id) return;
-  const r = resolveShot('enemy', i, j);
+  const r = net.on ? await netResult(i, j, gid) : resolveShot('enemy', i, j);     // online, the other sea says what the shot did
+  if (!r || gid !== game.id || game.phase !== 'battle') return;
   game.stats.shots++; if (r.res !== 'miss') game.stats.hits++;
   views.enemy.u.uSel.value.z = 0;
   showResult('enemy', i, j, r, true);
   save();
   await wait(r.res === 'miss' ? 0.75 : 0.9); if (gid !== game.id) return;
-  if (r.res === 'sunk') { await sunkShow(r.ship, gid); if (gid !== game.id) return; }
-  if (alive(foe) === 0) return endGame(true);
+  if (r.res === 'sunk') { await sunkShow(r.ship, gid); if (gid !== game.id || game.phase !== 'battle') return; }
+  if (net.on ? net.sunk >= 5 : alive(foe) === 0) return endGame(true);
   if (r.res === 'miss') { game.turn = 'enemy'; enemyTurn(gid); }
   else playerReady();                 // a hit earns another shot
 }
 async function enemyTurn(gid) {
   game.busy = true; game.turn = 'enemy';
+  if (net.on) paintChip();
   save();
   for (;;) {
-    await wait(0.65); if (gid !== game.id) return;
-    const c = aiChoose(), i = c % N, j = Math.floor(c / N);
+    let i, j, r = null;
+    if (net.on) {                      // the other player's shot: my sea has already answered, the missile is shown now
+      const shot = await netShot(); if (gid !== game.id || game.phase !== 'battle') return;
+      i = shot.i; j = shot.j; r = shot.r;
+    } else {
+      await wait(0.65); if (gid !== game.id) return;
+      const c = aiChoose(); i = c % N; j = Math.floor(c / N);
+    }
     views.player.u.uSel.value.set(i, j, 1);
     Snd.blip();
-    await wait(0.5); if (gid !== game.id) return;
+    await wait(net.on ? 0.3 : 0.5); if (gid !== game.id) return;
     await flyMissile(binPoint('enemy'), views.enemy.normal, views.player.cellWorld(i, j, 0.05), views.player.normal);
-    if (gid !== game.id) return;
-    const r = resolveShot('player', i, j);
+    if (gid !== game.id || game.phase !== 'battle') return;
+    if (!r) r = resolveShot('player', i, j);
     views.player.u.uSel.value.z = 0;
     showResult('player', i, j, r, true);
     save();
@@ -1805,23 +2245,25 @@ async function enemyTurn(gid) {
   }
   playerReady();
 }
-function endGame(win, silent) {
+function endGame(win, silent, why) {   // why: an online game that ended another way (the other player left, a forfeit…)
   game.phase = 'over'; game.busy = true;
   hint.hide();
+  views.player.u.uSel.value.z = 0; views.enemy.u.uSel.value.z = 0;
   if (!win) game.boards.enemy.ships.forEach((s) => { if (!s.sunk && !s.mesh) spawnShipMesh(views.enemy, s, revealFoeMat); });
   const st = game.stats;
   $('endCard').dataset.win = win ? '1' : '0';
   $('endTitle').textContent = win ? TXT.win : TXT.lose;
-  $('endText').textContent = win ? TXT.winText : TXT.loseText;
+  $('endRank').hidden = true;
+  $('endText').textContent = net.on ? endOnline(win, why) : win ? TXT.winText : TXT.loseText;
   $('stShots').textContent = st.shots;
   $('stAcc').textContent = (st.shots ? Math.round(100 * st.hits / st.shots) : 0) + ' %';
-  $('stLost').textContent = 5 - alive(game.boards.player);
+  $('stLost').textContent = game.boards.player.ships.filter((s) => s.sunk).length;
   $('endFree').hidden = pass.owned || DEMO;
   $('endFree').textContent = TXT.pass.left(Math.max(0, FREE_BATTLES - pass.played));
   save();
   if (!silent) { if (win) Snd.win(); else Snd.lose(); }
   const gid = game.id;
-  (silent ? Promise.resolve() : wait(1.4)).then(() => { if (gid === game.id) { $('end').hidden = false; $('btnAgain').focus({ preventScroll: true }); } });
+  (silent ? Promise.resolve() : wait(1.4)).then(() => { if (gid === game.id && !menu.open) { $('end').hidden = false; $('btnAgain').focus({ preventScroll: true }); } });
 }
 function restore(d) {
   try {
@@ -1855,8 +2297,15 @@ function restore(d) {
     return true;
   } catch (err) { return false; }
 }
-function demo(route) {              // fixed positions for screenshots: ?shot=pose | combat | fin | pass
+function demo(route) {              // fixed positions for screenshots: ?shot=pose | combat | fin | pass | menu | duel
   if (route === 'pass') { demo('combat'); pass.owned = false; showPass(); return; }
+  if (route === 'menu') { demo('combat'); net.me.rating = 1236; showMenu(true); return; }      // the card of modes, over a battle
+  if (route === 'duel') {              // a ranked battle against another player, my turn
+    demo('combat');
+    Object.assign(net, { on: true, mode: 'ranked', stage: 'battle', began: true, foe: { name: 'Nemo_74', rating: 1188 }, clock: 24, clockFor: 'shot' });
+    paintChip(); net.clockFor = null;
+    return;
+  }
   if (route !== 'combat' && route !== 'fin') { newGame(); return; }
   const P = makeBoard(), E = makeBoard();
   randomFleet(P, [0, 1, 2, 3, 4]); randomFleet(E, [0, 1, 2, 3, 4]);
@@ -2057,7 +2506,13 @@ function setAim(i, j) { game.aim.i = i; game.aim.j = j; game.aim.on = true; view
 function clearAim() { game.aim.on = false; if (!game.busy) views.enemy.u.uSel.value.z = 0; }
 function pressButton() {
   if (button.kind === 'dice') { if (game.phase === 'placing' && game.place.ready) { Snd.blip(); autoPlace(); } return; }
-  if (button.armed > time) { Snd.blip(); newGame(); return; }      // second touch: start over
+  if (net.on && net.stage !== 'over') {        // online, the button gives the game up
+    Snd.rotate();
+    ask({ title: TXT.net.quitTitle, text: net.mode === 'ranked' && net.began ? TXT.net.quitRanked : TXT.net.quitText, yes: TXT.net.quitYes, no: TXT.net.quitNo,
+      onYes: () => { if (net.on && net.stage !== 'over') endGame(false, false, 'quit'); } });
+    return;
+  }
+  if (button.armed > time) { Snd.blip(); showMenu(game.phase !== 'over'); return; }      // second touch: the modes (a new game, or another player)
   button.armed = time + 2.6; Snd.rotate();
 }
 
@@ -2141,7 +2596,7 @@ window.addEventListener('keydown', (e) => {
     else if ((e.key === 'Enter' || e.key === ' ') && a.on) { playerShoot(a.i, a.j); e.preventDefault(); }
   }
 });
-$('btnAgain').addEventListener('click', () => { Snd.unlock(); Snd.blip(); newGame(); canvas.focus({ preventScroll: true }); });
+$('btnAgain').addEventListener('click', () => { Snd.unlock(); if (net.on) { goOnline(net.mode); return; } Snd.blip(); newGame(); canvas.focus({ preventScroll: true }); });
 window.addEventListener('resize', fitCamera);
 
 /* =====================================================================
@@ -2768,6 +3223,7 @@ window.FoldNavy = {
     if (fold.tracked) fold.off.set(clamp(x, -0.4, 0.4), clamp(y, -0.35, 0.35), clamp(z, 0, 0.9));
   },
   setPass(state) { if (state) setPass(state); },     // the shop: { owned, price, busy, message }
+  online(event) { onlineEvent(event); },             // Game Center: { type: 'player' | 'matched' | 'data' | 'left' | 'stopped' | 'back', … }
   sound(v) { Snd.set(!!v); }
 };
 
@@ -2778,18 +3234,28 @@ function start() {
   fitCamera();
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { /* nothing saved */ }
+  const direct = FILM || Q.get('menu') === '0';        // straight into a solo game, without the card of modes
   if (DEMO) demo(Q.get('shot'));
-  else if (!restore(saved)) newGame();
+  else if (restore(saved)) { if (game.phase === 'over' && !direct) showMenu(false); }     // a battle going on is gone back to at once
+  else if (direct) newGame();
+  else showMenu(false);
+  try {                                // a ranked game that was left is a defeat
+    const left = parseFloat(localStorage.getItem(PENDING_KEY));
+    if (isFinite(left)) { localStorage.removeItem(PENDING_KEY); settle(false, left); }
+  } catch (e) { /* private mode */ }
   let last = performance.now();
   function step(dt, draw) {
     time += dt; timeU.value = time;
     cover.watch(dt);
     if (cover.on && !FILM) { particles.update(dt); cover.frame(dt); return; }     // the game waits while the phone is closed, or not folded yet
-    updateTweens(dt);
-    holo.update(dt);
-    updateJet(dt);
-    updateEmitters(dt);
-    hint.update(dt);
+    if (!menu.open) {                  // behind the card of modes, the game waits
+      updateTweens(dt);
+      holo.update(dt);
+      updateJet(dt);
+      updateEmitters(dt);
+      hint.update(dt);
+      netTick(dt);
+    }
     button.update();
     particles.update(dt);
     if (FILM) { shake *= Math.exp(-dt * 7); cover.frame(dt, draw); }
@@ -2812,7 +3278,7 @@ function start() {
 
 // test helpers
 window.__dn = {
-  game, fold, pose, cover, pass, speed: parseFloat(Q.get('speed')) || 1, now: () => time,
+  game, fold, pose, cover, pass, net, menu, sha256, speed: parseFloat(Q.get('speed')) || 1, now: () => time,
   cellScreen(side, i, j) { return worldToScreen(views[side].cellWorld(i, j, 0), side); },
   buttonScreen() { return worldToScreen(button.world(), 'player'); }
 };

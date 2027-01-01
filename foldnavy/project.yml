@@ -48,5 +48,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.padelup.duonavy
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # Game Center : les adversaires en ligne, les invitations entre amis et le classement.
+        CODE_SIGN_ENTITLEMENTS: FoldNavy/FoldNavy.entitlements
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DUO_SDK"
     scheme: {}

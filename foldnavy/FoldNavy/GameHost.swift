@@ -9,12 +9,14 @@ import simd
 /// bouge, `FoldNavy.setPass(…)` quand la boutique change. C'est la page qui vérifie la pliure : tant que l'angle reçu
 /// n'est pas celui d'un téléphone à demi plié, elle montre comment le plier au lieu de la bataille.
 /// Depuis la page (messages « foldnavy ») : `ready` quand elle est prête, `stage` pour dire ce qu'elle montre (l'accueil,
-/// la vérification de la pliure ou le jeu), `haptic` pour une vibration, `pass` pour acheter ou restaurer le Pass.
+/// la vérification de la pliure ou le jeu), `haptic` pour une vibration, `pass` pour acheter ou restaurer le Pass,
+/// `online` pour le jeu à deux (voir `Online`), dont les nouvelles repartent vers la page par `FoldNavy.online(…)`.
 @MainActor
 final class GameHost: NSObject, ObservableObject, WKScriptMessageHandler, WKNavigationDelegate {
     let webView: WKWebView
     private let tracker = HeadTracker()
     private let shop: Shop
+    private let online = Online()
     private var ready = false
     /// Ce que la page montre : « intro », « check » ou « game ». Inconnu tant qu'elle n'a pas reçu la charnière.
     private var stage: String?
@@ -60,6 +62,7 @@ final class GameHost: NSObject, ObservableObject, WKScriptMessageHandler, WKNavi
         if Launch.fold != nil { status = "partial"; angle = Launch.fold }
         tracker.onEye = { [weak self] eye in self?.send(eye: eye) }
         shop.onChange = { [weak self] in self?.sendPass() }
+        online.onEvent = { [weak self] event in self?.send(online: event) }
         load()
     }
 
@@ -121,6 +124,18 @@ final class GameHost: NSObject, ObservableObject, WKScriptMessageHandler, WKNavi
         updateTracking()
     }
 
+    // MARK: Le jeu à deux
+
+    /// L'app passe à l'arrière-plan ou en revient : une partie en ligne quittée trop longtemps est perdue.
+    func setAway(_ away: Bool) {
+        online.setAway(away)
+    }
+
+    private func send(online event: [String: Any]) {
+        guard ready, let data = try? JSONSerialization.data(withJSONObject: event), let json = String(data: data, encoding: .utf8) else { return }
+        webView.evaluateJavaScript("window.FoldNavy && FoldNavy.online(\(json));", completionHandler: nil)
+    }
+
     // MARK: Le Pass
 
     private func sendPass() {
@@ -146,6 +161,10 @@ final class GameHost: NSObject, ObservableObject, WKScriptMessageHandler, WKNavi
             updateTracking()
             sendPass()
             Task { await shop.start() }
+            // Une page qui redémarre n'a plus de partie : celle que Game Center tenait est quittée.
+            online.handle("leave", [:])
+            // Game Center : pas pendant les captures automatiques, qui n'ont personne contre qui jouer.
+            if Launch.shot == nil && Launch.intro == nil && Launch.check == nil { online.start() }
         case "stage":
             stage = body["name"] as? String
             updateTracking()
@@ -154,6 +173,8 @@ final class GameHost: NSObject, ObservableObject, WKScriptMessageHandler, WKNavi
         case "pass":
             let restore = (body["action"] as? String) == "restore"
             Task { if restore { await shop.restore() } else { await shop.buy() } }
+        case "online":
+            if let action = body["action"] as? String { online.handle(action, body) }
         default:
             break
         }

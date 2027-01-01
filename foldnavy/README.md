@@ -45,15 +45,43 @@ Le jeu est gratuit : trois batailles sont offertes (`FREE_BATTLES` dans la page)
 FoldNavy (`com.padelup.duonavy.pass`), débloque les batailles sans limite. La carte d'achat est dans la page ;
 `Shop.swift` parle à l'App Store (achat, restauration, achats faits ailleurs).
 
+## Jouer à deux : en ligne, classé, entre amis
+
+Au lancement (et au second toucher du bouton rond), une carte propose les modes : **Solo** contre l'ordinateur,
+**En ligne** (partie amicale contre un autre joueur), **Classé** (des points et des grades), puis « Inviter un ami »,
+« Ajouter un ami » et « Classement ».
+
+Il n'y a pas de serveur à nous : Game Center met les deux joueurs en relation, transporte leurs messages, tient la
+liste d'amis et le classement (`Online.swift`). Les règles sont dans la page :
+
+- chacun place sa flotte (90 s, sinon elle est placée au hasard) puis tire à son tour (30 s, sinon le tir part au hasard) ;
+  un tir qui touche donne droit à un autre ;
+- personne n'envoie sa flotte : chaque mer répond elle-même aux tirs, après avoir promis sa flotte par une empreinte
+  (SHA-256 des positions et d'un sel) que la fin de partie vérifie. Une flotte qui a bougé ou menti annule la défaite ;
+- quitter la partie, abandonner, ne plus répondre (45 s de patience) ou laisser l'app à l'arrière-plan plus de 20 s
+  donne la victoire à l'autre ; avant le premier tir, la partie ne compte pas ;
+- le classement est un Elo : 1 000 points au départ, 40 points d'enjeu pendant les dix premières parties puis 24,
+  six grades (Mousse, Matelot, Enseigne, Lieutenant, Capitaine, Amiral). Il est calculé par l'app de chaque joueur et
+  envoyé au classement Game Center `foldnavy.rating` (dernier score envoyé) : un joueur qui modifierait son app
+  pourrait donc le fausser.
+
+Les batailles en ligne comptent comme les autres dans les trois batailles offertes.
+
+Côté Apple : la capacité Game Center sur l'identifiant (`tools/setup.py`), Game Center activé pour l'app et le
+classement créé avec ses textes (`tools/gamecenter.py`, lancé par le workflow TestFlight ; `VERSION=1.0` le lie à la
+version avant la soumission).
+
 ## Comment c'est fait
 
 | Dossier | Contenu |
 |---|---|
 | `Web/` | Le jeu : une page WebGL autonome (`index.html`, three.js r128 sous licence MIT). S'ouvre aussi dans un navigateur. |
 | `Web/` (suite) | `GLTFLoader.js` (three.js, licence MIT) lit le modèle 3D ; `models/duo.glb` est préparé au moment du build. |
-| `FoldNavy/` | L'app : une vue web plein écran, la lecture de la charnière (`onHingeChange`, derrière `DUO_SDK`), le suivi de la tête (`HeadTracker.swift`, repris de Peekaclaw), les vibrations, la boutique (`Shop.swift`). |
+| `FoldNavy/` | L'app : une vue web plein écran, la lecture de la charnière (`onHingeChange`, derrière `DUO_SDK`), le suivi de la tête (`HeadTracker.swift`, repris de Peekaclaw), les vibrations, la boutique (`Shop.swift`), le jeu à deux par Game Center (`Online.swift`). |
 | `tools/model.py` | Va chercher le modèle 3D de l'iPhone Duo dans sa branche et l'allège. |
-| `tools/setup.py` | Prépare App Store Connect (identifiant, groupe de testeurs). La fiche se crée à la main. |
+| `tools/setup.py` | Prépare App Store Connect (identifiant, capacité Game Center, groupe de testeurs). La fiche se crée à la main. |
+| `tools/gamecenter.py` | Active Game Center pour l'app et crée le classement des parties classées. |
+| `film/` | Le film de présentation (Cinetic Studio) : la page du film rejoue une vraie partie sur le modèle 3D de l'iPhone Duo. |
 
 L'app sert le dossier `Web` à la page sous `foldnavy://app/` (une page ouverte comme un simple fichier ne pourrait pas
 lire le modèle 3D). Elle lui parle avec `FoldNavy.setPose(état, angle)`, `FoldNavy.setEye(x, y, z)` et
@@ -71,7 +99,9 @@ La caméra avant ne s'allume que sur l'écran intérieur de l'iPhone Duo, ouvert
 Servir le dossier `Web` (`python3 -m http.server` dedans) et ouvrir la page. Paramètres utiles :
 
 - `?fold=105` : l'écran à demi plié (fenêtre en 669 × 951), avec un angle de charnière de 105° ;
-- `?shot=pose`, `?shot=combat`, `?shot=fin`, `?shot=pass` : une position fixe, pour les captures ;
+- `?shot=pose`, `?shot=combat`, `?shot=fin`, `?shot=pass`, `?shot=menu`, `?shot=duel` : une position fixe, pour les captures ;
+- `?menu=0` : directement une partie solo, sans la carte des modes ;
+- `?net=loop` : le jeu à deux sans Game Center, entre deux onglets du même navigateur (`&name=Alice` donne un pseudo) ;
 - `?intro=0` à `?intro=4` : l'accueil de l'écran extérieur, à cette page (fenêtre en 466 × 678) ;
 - `?check=150` : la vérification de la pliure, comme si la charnière était à cet angle (fenêtre en 669 × 951) ;
 - `?pass=0` : sans le Pass, pour voir la carte d'achat après trois batailles ;
@@ -84,4 +114,13 @@ Les mêmes existent en arguments de lancement de l'app : `-fold 105`, `-shot com
 - `.github/workflows/foldnavy-shots.yml` : compile pour le simulateur et pour un vrai appareil, capture les écrans sur
   iPhone Duo (ouvert, à demi plié, fermé), iPhone et iPad (branche `ci-foldnavy-shots`). Se lance à chaque envoi sur
   une branche `claude/**`.
-- `.github/workflows/foldnavy-testflight.yml` : signe et envoie sur TestFlight, sur `main` ou lancé à la main.
+- `.github/workflows/foldnavy-testflight.yml` : signe et envoie sur TestFlight, sur `main` ou lancé à la main. Il
+  prépare aussi Game Center sur App Store Connect et vérifie que l'app signée en porte l'autorisation.
+
+## Le film
+
+`film/build.sh` rend le film de 26 secondes (1080 × 1350, 60 images par seconde, en anglais) avec Cinetic Studio :
+`CINETIC=<dossier scripts de Cinetic Studio> PY=<python> film/build.sh`. La page du film (`film/index.html`,
+`film/film.js`) fait tourner le jeu en « mode film » (`?film`) : une vraie partie, toujours la même, dessinée sur le
+modèle 3D de l'iPhone Duo et filmée par une caméra qui tourne autour. `film/cues.py` relève ce qui sonne dans la
+partie, `film/sound.py` compose la bande-son. Le résultat est `film/out/foldnavy-en-x-reddit.mp4`.

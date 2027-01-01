@@ -1,4 +1,4 @@
-"""FOLDNAVY : prépare App Store Connect (identifiant de l'app, fiche, groupe de testeurs).
+"""FOLDNAVY : prépare App Store Connect (identifiant de l'app et sa capacité Game Center, fiche, groupe de testeurs).
 
 Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY, BUNDLE_ID (celui d'Origamo, pour trouver le préfixe).
 Écrit le rapport sur la sortie standard. N'invente rien : la fiche de l'app doit être créée à la main
@@ -42,6 +42,19 @@ for ident, name in [(app_id, "FoldNavy")]:
         continue
     r = call("POST", "/v1/bundleIds", {"data": {"type": "bundleIds", "attributes": {"identifier": ident, "name": name, "platform": "IOS"}}})
     print("ok     identifiant créé :" if "data" in r else "ÉCHEC  identifiant :", ident, "" if "data" in r else r)
+
+# La capacité Game Center sur l'identifiant (le jeu à deux, le classement) : sans elle, la signature du build échoue.
+bundle = next((b for b in call("GET", f"/v1/bundleIds?filter[identifier]={app_id}").get("data", []) if b["attributes"]["identifier"] == app_id), None)
+if bundle:
+    caps = call("GET", f"/v1/bundleIds/{bundle['id']}/bundleIdCapabilities").get("data", [])
+    if any(c["attributes"].get("capabilityType") == "GAME_CENTER" for c in caps):
+        print("ok     capacité Game Center déjà active")
+    else:
+        r = call("POST", "/v1/bundleIdCapabilities", {"data": {"type": "bundleIdCapabilities", "attributes": {"capabilityType": "GAME_CENTER"},
+                                                              "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": bundle["id"]}}}}})
+        print("ok     capacité Game Center activée" if "data" in r else "ÉCHEC  capacité Game Center " + json.dumps(r)[:400])
+else:
+    print("ÉCHEC  identifiant introuvable, capacité Game Center non vérifiée")
 
 apps = call("GET", f"/v1/apps?filter[bundleId]={app_id}&limit=5").get("data", [])
 mine = [a for a in apps if a["attributes"]["bundleId"] == app_id]
