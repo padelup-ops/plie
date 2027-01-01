@@ -57,6 +57,16 @@ struct HomeView: View {
         .onChange(of: across, initial: true) { _, now in
             // Deux pages : celle de droite montre tout de suite une voiture.
             if now == .regular, desk.page == nil, let ad = garage.ads.first { desk.page = .car(ad.id) }
+            // Redépliée pendant une comparaison : elle reprend toute la largeur, une fois l'écran posé.
+            if now == .regular, desk.page == .compare {
+                Task {
+                    try? await Task.sleep(for: .seconds(0.5))
+                    guard desk.page == .compare else { return }
+                    desk.columns = .doubleColumn
+                    try? await Task.sleep(for: .seconds(0.1))
+                    withAnimation { desk.columns = .detailOnly }
+                }
+            }
         }
     }
 
