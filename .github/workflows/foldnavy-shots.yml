@@ -1,0 +1,166 @@
+# FOLDNAVY (dossier foldnavy) : compile l'app pour le simulateur et capture ses écrans sur iPhone Duo, iPhone et iPad
+# (branche ci-foldnavy-shots). Ne touche ni à la signature ni à App Store Connect. Se lance aussi à chaque envoi sur une
+# branche claude/** qui modifie l'app : c'est la vérification de compilation des sessions de travail.
+name: FoldNavy - captures
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "foldnavy/FoldNavy/**"
+      - "foldnavy/Web/**"
+      - "foldnavy/project.yml"
+      - ".github/workflows/foldnavy-shots.yml"
+  workflow_dispatch:
+    inputs:
+      devices:
+        description: "Appareils, séparés par un espace (duo iphone ipad), ou aucun"
+        required: false
+        default: "duo iphone ipad"
+      routes:
+        description: "Positions à capturer (pose combat fin)"
+        required: false
+        default: "pose combat fin"
+
+concurrency:
+  group: foldnavy-shots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      IN_DEVICES: ${{ inputs.devices }}
+      IN_ROUTES: ${{ inputs.routes }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Choisir Xcode 27.1
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
+          sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
+          xcodebuild -version
+      - name: Générer et compiler pour le simulateur
+        run: |
+          mkdir -p shots
+          echo "commit ${{ github.sha }} - $(date -u)" > shots/build.txt
+          command -v xcodegen >/dev/null || brew install xcodegen >/dev/null 2>&1
+          cd foldnavy && xcodegen generate && cd ..
+          set -o pipefail
+          xcodebuild build -project foldnavy/FoldNavy.xcodeproj -scheme FoldNavy -configuration Debug -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
+            -IDEBuildingContinueBuildingAfterErrors=YES 2>&1 | tee shots/build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          # D'abord chaque erreur une seule fois, puis les mêmes avec leur contexte.
+          grep -E "error:" shots/build.log | sed "s#$PWD/##" | sort -u | cut -c1-400 | head -300 > shots/erreurs.txt || true
+          echo "----- avec le contexte -----" >> shots/erreurs.txt
+          grep -n -B2 -A8 -E "error:" shots/build.log | cut -c1-500 | head -700 >> shots/erreurs.txt || true
+          grep -n -E "warning:" shots/build.log | grep "foldnavy/FoldNavy" | sort -u | cut -c1-400 | head -120 > shots/avertissements.txt || true
+          tail -n 60 shots/build.log > shots/fin-build.txt
+          rm -f shots/build.log
+          grep -q "BUILD SUCCEEDED" shots/fin-build.txt
+      - name: Captures sur les simulateurs
+        run: |
+          BID=com.padelup.foldnavy
+          APP=$(find build -name "FoldNavy.app" -path "*iphonesimulator*" | head -1)
+          DEVICES="${IN_DEVICES:-duo iphone ipad}"
+          ROUTES="${IN_ROUTES:-pose combat fin}"
+          echo "appareils=$DEVICES ; positions=$ROUTES" | tee shots/simulateur.txt
+          for KIND in $DEVICES; do
+            case "$KIND" in duo|iphone|ipad) ;; *) continue ;; esac
+            PICK=$(xcrun simctl list -j runtimes devicetypes | KIND=$KIND python3 -c "
+          import json, os, re, sys
+          data = json.load(sys.stdin)
+          kind = os.environ['KIND']
+          def fits(d):
+              name = d.get('name', '')
+              if kind == 'duo': return 'Duo' in name
+              if kind == 'ipad': return name.startswith('iPad Pro') and ('13' in name or '12.9' in name)
+              return name.startswith('iPhone') and 'Duo' not in name and name.endswith(' Pro Max')
+          def rank(d):  # le modèle le plus récent
+              name = d.get('name', '')
+              return ('13-inch' in name, max([int(n) for n in re.findall(r'\d+', name.replace('12.9', '').replace('13-inch', ''))] or [0]))
+          runtimes = [r for r in data['runtimes'] if r.get('platform') == 'iOS' and r.get('isAvailable')]
+          for runtime in reversed(runtimes):
+              found = sorted([d for d in runtime.get('supportedDeviceTypes', []) if fits(d)], key=rank)
+              if found:
+                  print(runtime['identifier'], found[-1]['identifier'])
+                  break
+          else:
+              print('')") || PICK=""
+            if [ -z "$PICK" ]; then echo "$KIND : aucun simulateur" | tee -a shots/simulateur.txt; continue; fi
+            RUNTIME=${PICK% *}; DT=${PICK#* }
+            echo "$KIND : runtime=$RUNTIME device=$DT" | tee -a shots/simulateur.txt
+            UDID=$(xcrun simctl create "FoldNavy $KIND" "$DT" "$RUNTIME") || continue
+            xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b || continue
+            xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
+            xcrun simctl install "$UDID" "$APP" || continue
+            xcrun simctl privacy "$UDID" grant camera "$BID" 2>/dev/null || true
+            if [ "$KIND" = duo ]; then
+              # Déplier le simulateur (outil libre duo-hinge, récupéré au moment du job, jamais copié dans le dépôt)
+              [ -d "$RUNNER_TEMP/hinge" ] || git clone -q --depth 1 https://github.com/BugenZhao/duo-hinge-skill "$RUNNER_TEMP/hinge" || true
+              DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" open 2>&1 | tail -3 >> shots/simulateur.txt || true
+              sleep 3
+            fi
+            shoot() {  # nom du fichier, sans extension
+              for TRY in 1 2 3 4; do
+                if [ "$KIND" = duo ]; then
+                  # Le Duo a deux écrans : « primary-1 » est l'écran intérieur (celui qu'on voit, téléphone déplié).
+                  xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "$1.png" 2>>shots/erreurs-captures.txt \
+                    || xcrun simctl io "$UDID" screenshot --display=primary --mask=black "$1.png" 2>>shots/erreurs-captures.txt || true
+                else
+                  xcrun simctl io "$UDID" screenshot "$1.png" 2>>shots/erreurs-captures.txt || true
+                fi
+                # Une image presque unie : l'app n'avait pas fini de s'ouvrir. On attend un peu et on recommence.
+                if [ -f "$1.png" ] && [ "$(wc -c < "$1.png")" -gt 150000 ]; then break; fi
+                sleep 6
+              done
+            }
+            N=0
+            for R in $ROUTES; do
+              N=$((N+1))
+              xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+              xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -shot "$R" > /dev/null 2>&1 || true
+              sleep 10
+              shoot "shots/$KIND-$(printf %02d $N)-$R"
+            done
+            if [ "$KIND" = duo ]; then
+              # Le téléphone posé à demi plié. Le simulateur reste couché, pliure verticale, et ne se plie pas à moitié :
+              # l'app se dessine tournée d'un quart de tour (-orient tourne) avec un angle imposé (-fold), puis la capture
+              # est redressée ici.
+              for R in $ROUTES; do
+                N=$((N+1))
+                xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+                xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -orient tourne -fold 105 -shot "$R" > /dev/null 2>&1 || true
+                sleep 10
+                F="shots/$KIND-$(printf %02d $N)-$R-plie"
+                shoot "$F"
+                if [ -f "$F.png" ]; then sips -r 270 "$F.png" > /dev/null 2>&1 || true; fi
+              done
+            fi
+            xcrun simctl shutdown "$UDID" || true
+          done
+      - name: Vérifier que l'app compile aussi pour un vrai appareil
+        # Sans signature ni envoi : seulement la preuve que la version destinée aux iPhone et aux iPad se construit.
+        run: |
+          set -o pipefail
+          xcodebuild build -project foldnavy/FoldNavy.xcodeproj -scheme FoldNavy -configuration Release \
+            -destination "generic/platform=iOS" -derivedDataPath build-appareil CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee "$RUNNER_TEMP/appareil.log" | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          { grep -E "error:" "$RUNNER_TEMP/appareil.log" | sed "s#$PWD/##" | sort -u | cut -c1-400 | head -100;
+            grep -E "BUILD (SUCCEEDED|FAILED)" "$RUNNER_TEMP/appareil.log"; } > shots/appareil.txt || true
+          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/appareil.log"
+      - name: Publier
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p shots && cd shots
+          rm -f build.log
+          echo "commit ${{ github.sha }} - $(date -u)" > commit.txt
+          git init -q -b ci-foldnavy-shots
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Captures FoldNavy"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-foldnavy-shots
