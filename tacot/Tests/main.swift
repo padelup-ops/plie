@@ -478,6 +478,11 @@ check(Register.of(.be)?.url("BE 0403.170.701")?.absoluteString.contains("toonond
 check(Register.of(.be)?.url("Garage Exemple")?.absoluteString.contains("searchWord=Garage%20Exemple") == true, "recherche BCE par le nom")
 check(Register.of(.be)?.wrong("0403.170.702") != nil && Register.of(.be)?.wrong("Auto 2000") == nil, "numéro belge faux signalé")
 
+same(Scan.oneUnit(["82 000 km", "79 000 km"]), ["82 000", "79 000 km"], "unité écrite une fois")
+same(Scan.oneUnit(["12 mois", "6 mois"]), ["12", "6 mois"], "durée écrite une fois")
+same(Scan.oneUnit(["£4,300", "£4,500"]), ["£4,300", "£4,500"], "livres inchangées")
+same(Scan.oneUnit(["Essence", "Hybride rechargeable"]), ["Essence", "Hybride rechargeable"], "carburants inchangés")
+
 // MARK: Les règles allemandes
 let hu = DocumentReader.read(["Bericht über die Hauptuntersuchung", "Amtliches Kennzeichen: B-XY 123", "Datum der HU: 14.02.2026", "Stand des Wegstreckenzählers: 131.450 km", "Der Kilometerstand ist nicht plausibel", "Ergebnis: erhebliche Mängel",
                               "Nächste HU: 28.02.2028"], land: .de, today: today)

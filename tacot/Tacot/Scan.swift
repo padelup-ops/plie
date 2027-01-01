@@ -21,7 +21,7 @@ enum Scan {
         func add<V: Hashable>(_ id: String, _ icon: String, _ label: String, _ list: [Mention<V>], _ text: (V) -> String) {
             guard let first = list.first else { return }
             let doubt = Set(list.map(\.value)).count > 1
-            out.append(Mark(id: id, icon: icon, label: label, value: doubt ? Say.list(list.map { text($0.value) }, tr("ou")) : text(first.value), doubt: doubt, quotes: list.map(\.quote)))
+            out.append(Mark(id: id, icon: icon, label: label, value: doubt ? Say.list(oneUnit(list.map { text($0.value) }), tr("ou")) : text(first.value), doubt: doubt, quotes: list.map(\.quote)))
         }
         add("prix", "tag.fill", tr("Prix"), ad.prices) { Say.money($0, ad.land) }
         add("km", "gauge.with.needle.fill", tr("Kilométrage"), ad.kms) { Say.distance($0, ad.land) }
@@ -35,6 +35,13 @@ enum Scan {
         // Ce qui cloche ne doit jamais manquer.
         while out.count > 6 { out.remove(at: out.lastIndex { !$0.doubt } ?? out.count - 1) }
         return out
+    }
+
+    /// « 82 000 ou 79 000 km » : l'unité n'est écrite qu'une fois, pour rester lisible dans une petite case.
+    static func oneUnit(_ texts: [String]) -> [String] {
+        let cut = texts.map { t in t.lastIndex(where: \.isWhitespace).map { (t[..<$0], t[t.index(after: $0)...]) } }
+        guard let unit = cut.last??.1, cut.allSatisfy({ $0?.1 == unit && $0?.0.last?.isNumber == true }), !unit.contains(where: \.isNumber) else { return texts }
+        return cut.dropLast().map { String($0!.0) } + texts.suffix(1)
     }
 
     /// Range les captures par voiture : une page qui continue l'annonce précédente la rejoint, une autre voiture en ouvre une nouvelle.
