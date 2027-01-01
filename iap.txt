@@ -1,0 +1,14 @@
+APP_ID 6854938804
+
+== com.padelup.tacot.pass
+ok     achat déjà créé, état READY_TO_SUBMIT
+ok     textes fr-FR
+ok     textes en-GB
+ok     textes de-DE
+ok     textes nl-NL
+ok     prix 2.99 € (base France)
+ok     disponibilité (175 pays)
+ok     capture déjà envoyée
+achat com.padelup.tacot.pass | Pass Tacot | état READY_TO_SUBMIT
+
+TOUT EST OK
