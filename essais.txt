@@ -1,0 +1,1 @@
+OK : 861 essais, 6 ms par analyse

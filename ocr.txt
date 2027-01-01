@@ -1,0 +1,209 @@
+== iPhone simulé
+réglage full : 21 morceaux
+réglage plain : 21 morceaux
+réglage processor : 21 morceaux
+--- video
+RENAULT CAPTUR
+ANNÉE 2018
+BOITE AUTO (
+MOTEUR DIESEL
+79.000KM
+GARANTIE 6MOIS
+412
+AUTO EXEMPLE 75 • Il y a 2j
+& À SAISIR ! RENAULT CAPTUR
+AUTOMATIQUE
+iz Année : 2018
+• Motorisation : Essence | 38
+Kilométrage : 82 000 km
+• Garantie : 12 mois
+§ Prix : 5 200 €
+A Acompte : 600 € pour réserver
+V Paiement en 3 fois possible
+127
+Contactez-nous en message privé
+Ajouter un commentaire...
+--- fiche
+Peugeot 208 1.2 PureTech 82 ch
+9 490 €
+Année modèle | Kilométrage
+2018 | 71 300 km
+Carburant | Boîte de vitesse
+Essence | Manuelle
+Je vends ma voiture, première main. Contrôle
+technique OK, factures à l'appui. Vitres
+électriques, climatisation automatique.
+--- prix
+Renault Captur TCe 120 EDC
+11 900 €
+2018 • 84 000 km • 199 €/mois
+Renault Captur Intens
+12 490 €
+2018 • 71200 km
+Renault Captur TCe 120
+11 500 €
+2017 • 92 400 km
+Renault Captur Initiale
+12 990 €
+2018 • 65 000 km
+--- ct
+PROCÈS-VERBAL DE CONTRÔLE
+TECHNIQUE
+Nature du contrôle : visite technique périodique
+Date du contrôle : 14/02/2026
+Immatriculation : AB-123-CD
+N° de série : VF15RABCD12345678
+Kilométrage relevé : 131 450 km
+Défaillances mineures : 1
+7.1.1 Ceinture de sécurité : usure
+Défaillances majeures : néant
+Défaillances critiques : néant
+Résultat : favorable
+--- rib
+RELEVÉ D'IDENTITÉ BANCAIRE
+Titulaire du compte : M. PAUL MODELE
+Domiciliation : BANQUE D'EXEMPLE
+Banque | Guichet | N° de compte | Clé
+30006 | 00001 | 12345678901 | 89
+IBAN : FR76 3000 6000 0112 3456 7890 189
+BIC : EXEMFRPPXXX
+--- message
+Bonjour, oui la voiture est toujours
+disponible
+Je peux passer la voir samedi ?
+Oui mais il me faut un acompte pour
+la garder. Mon compte est bloqué,
+prenez cet autre RIB
+LT12 1000 0111 0100 1000
+Il faut aussi régler les frais de
+livraison
+--- en-video
+RENAULT CAPTUR
+YEAR 2018
+AUTOMATIC V
+DIESEL ENGINE
+47,000 MILES
+6 MONTHS WARRANTY
+412
+EXAMPLE MOTORS LONDON • 2 d
+• BARGAIN! RENAULT CAPTUR AUTOMATIC
+17 Year: 2018 | 38
+!! Fuel type: Petrol
+*R Mileage: 51,000 miles
+• 12 months warranty
+6 Price: £4,300
+A Deposit £500 to reserve
+127
+Pay in 3 instalments
+--- en-fiche
+Peugeot 208 1.2 PureTech 82
+£7,490
+Mileage | Registration
+44,300 miles | 2018(18 reg)
+Gearbox | Fuel type
+Manual | Petrol
+Seller type | Doors
+Private | 5dr
+I'm selling my car, one owner from new. MOT until
+November 2027. Electric windows, climate
+control.
+--- de-video
+RENAULT CAPTUR
+BAUJAHR 2018
+AUTOMATIK V
+DIESELMOTOR
+79.000KM
+6 MONATE GARANTIE
+412
+AUTO BEISPIEL BERLIN • vor 2 Tagen
+, SCHNÄPPCHEN! RENAULT CAPTUR
+AUTOMATIK
+17 Baujahr: 2018 | 38
+8! Kraftstoff: Benzin
+*& Kilometerstand: 82.000 km
+/ Garantie: 12 Monate
+§ Preis: 5.200 €
+& Anzahlung: 600 € zur Reservierung
+127
+Ratenzahlung möglich
+--- de-fiche
+Peugeot 208 1.2 PureTech 82
+9.490 €
+Kilometerstand | Erstzulassung
+71.300 km | 03/2018
+Getriebe | Kraftstoffart
+Schaltgetriebe | Benzin
+Leistung | Fahrzeughalter
+60 KW (82 PS) | 1
+Ich verkaufe mein Auto, 1. Hand,
+scheckheftgepflegt. HU bis 11/2027.
+Klimaautomatik, Sitzheizung. Privatanbieter.
+--- nl-video
+RENAULT CAPTUR
+BOUWJAAR 2018
+AUTOMAAT
+DIESELMOTOR
+79.000KM
+6 MAANDEN GARANTIE
+412
+AUTO VOORBEELD GENT • 2 d
+& KOOPJE! RENAULT CAPTUR AUTOMAAT
+# Bouwjaar: 2018 | 38
+•! Brandstof: Benzine
+& Kilometerstand: 82.000 km
+• Garantie: 12 maanden
+6 Prijs: 5.200 €
+A Voorschot: 600 € om te reserveren
+127
+= Betaling in 3 keer mogelijk
+--- nl-fiche
+Peugeot 208 1.2 PureTech 82 pk
+9.490 €
+Kilometerstand | Bouwjaar
+71.300 km | 2018
+Transmissie | Brandstof
+Manueel | Benzine
+Carrosserie | Aantal deuren
+Hatchback | 5
+Ik verkoop mijn auto, eerste eigenaar. Gekeurd
+voor verkoop, Car-Pass aanwezig. Automatische
+airco. Particuliere verkoper.
+--- mot
+MOT test certificate
+Vehicle identification number | Registration number
+VF3CCHNZTJW123456 | AB18 CDE
+Make and model | Mileage
+PEUGEOT 208 | 44,120 miles
+Date of the test | Expiry date
+13.11.2026 | 14.11.2027
+Mileage history
+49,300 miles 10.11.2025
+38,200 miles 12.11.2024
+Pass
+Monitor and repair if necessary (advisories):
+Nearside front tyre worn close to legal limit
+--- hu
+Bericht über die Hauptuntersuchung
+Amtliches Kennzeichen: B-XY 123
+Fahrzeug-Ident.-Nr.: WVWZZZ1KZ8W123456
+Erstzulassung: 03/2018
+Datum der Untersuchung: 14.10.2026
+Stand des Wegstreckenzählers: 131.450 km
+Ergebnis der Untersuchung: geringe Mängel
+Bremsleitung hinten leicht korrodiert
+Nächste Hauptuntersuchung: 10/2028
+Plakette zugeteilt
+--- carpass
+CAR-PASS
+Numéro du document: | 1122-1113-4776
+Valable jusqu'au: | 10/02/2027
+Numéro de châssis: | VF3CCHNZTJW123456
+Marque/Modèle: | PEUGEOT 208
+Carburant: | Essence
+Première mise en circulation: | 14/05/2018
+Contrôle après accident nécessaire: | Non
+Km | Date
+71 250 | 10/12/2026
+58 400 | 03/09/2025
+31 020 | 11/06/2022
+OK : lecture des images

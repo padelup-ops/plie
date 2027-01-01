@@ -1,0 +1,3 @@
+----- avertissements -----
+** BUILD SUCCEEDED **
+5.6M	build-iphone/Build/Products/Release-iphoneos/Tacot.app
