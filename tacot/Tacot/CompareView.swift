@@ -112,6 +112,7 @@ struct CompareCard: View {
         guard let p = ad.price else { return nil }
         guard ad.comparables.count >= 3 else { return Say.money(p, ad.land) }
         let mid = Rules.median(ad.comparables), gap = Int((Double(p - mid) / Double(max(mid, 1)) * 100).rounded())
-        return Say.money(p, ad.land) + (gap == 0 ? "" : gap < 0 ? " (−\(-gap) %)" : " (+\(gap) %)")
+        let sign = Lang.current == .en || Lang.current == .nl ? "%" : "\u{00A0}%"
+        return Say.money(p, ad.land) + (gap == 0 ? "" : " (\(gap < 0 ? "−" : "+")\(abs(gap))\(sign))")
     }
 }

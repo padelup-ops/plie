@@ -107,7 +107,7 @@ struct ScanView: View {
         GeometryReader { g in
             // iPhone Duo ouvert : l'annonce à gauche, ce qui est trouvé à droite. Ailleurs, l'un sous l'autre.
             // Dans les deux cas, il reste en bas la place de la voiture.
-            let open = g.size.width > 700, short = g.size.height < 700, car: CGFloat = short ? 150 : 190
+            let open = g.size.width > 700, short = g.size.height < 700, car: CGFloat = short ? 175 : 205
             let wide = open ? min((g.size.width - 72) / 2, 440) : min(g.size.width - 48, 440)
             let high = open ? max(180, min(g.size.height - 36 - car, 430)) : max(170, min(g.size.height - 300 - car, g.size.height * 0.44, 430))
             let pair = open ? AnyLayout(HStackLayout(alignment: .top, spacing: 24)) : AnyLayout(VStackLayout(spacing: 16))
@@ -161,10 +161,11 @@ struct ScanView: View {
                     Image(uiImage: image).resizable().frame(width: size.width, height: tall)
                     ForEach(scanner.spots) { s in
                         let c = s.doubt ? Color(UIColor(hex: 0xE5354A)) : Color(UIColor(hex: 0x2BB673))
+                        let w = s.box.width * size.width + 14, h = s.box.height * tall + 10, x = s.box.minX * size.width - 7, y = s.box.minY * tall - 5
                         RoundedRectangle(cornerRadius: 6).fill(c.opacity(0.2)).overlay(RoundedRectangle(cornerRadius: 6).stroke(c, lineWidth: 2.5))
-                            .frame(width: s.box.width * size.width + 14, height: s.box.height * tall + 10)
-                            .offset(x: s.box.minX * size.width - 7, y: s.box.minY * tall - 5)
-                            .transition(.scale(scale: 1.25).combined(with: .opacity))
+                            .frame(width: w, height: h).offset(x: x, y: y)
+                            // Le cadre se resserre autour de sa ligne, pas autour du coin de la capture.
+                            .transition(.scale(scale: 1.25, anchor: UnitPoint(x: x / w + 0.5, y: y / h + 0.5)).combined(with: .opacity))
                     }
                 }
                 .frame(width: size.width, height: tall, alignment: .topLeading)
