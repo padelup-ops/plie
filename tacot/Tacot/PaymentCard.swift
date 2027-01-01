@@ -13,7 +13,7 @@ struct PaymentCard: View {
                         tr("Un nouveau message ou un autre RIB ? Ajoutez-le : Tacot voit si le compte a changé."))
                     .font(.subheadline).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
                 if let p {
-                    ForEach(p.accounts, id: \.self) { Row(tr("Compte"), "\($0.text) · \(PaymentReader.countries[$0.country] ?? $0.country)") }
+                    ForEach(p.accounts, id: \.self) { Row(tr("Compte"), "\($0.text) · \(PaymentReader.country($0.country))") }
                     if let holder = p.holder { Row(tr("Au nom de"), holder) }
                     if p.isEmpty { Text(tr("Ni IBAN ni demande inhabituelle dans ce que Tacot a lu.")).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink) }
                 }

@@ -48,24 +48,18 @@ enum LegalPage: String, CaseIterable, Identifiable {
             return [
                 LegalBlock(title: tr("Vous avez déjà versé de l'argent"), text: tr("Appelez votre banque tout de suite et demandez si le paiement peut être bloqué ou rappelé. Gardez tout : l'annonce, les messages, le nom du compte, la preuve du paiement. Ne versez rien de plus, même si l'on vous promet un remboursement.")),
                 LegalBlock(title: tr("Avant un virement"), text: Law.of(land).payee + " " + tr("Tapez le nom exact du vendeur. Si votre banque signale une différence, ne validez pas, même si le vendeur insiste."), link: Law.of(land).payeeLink, linkName: Law.of(land).payeeName),
-                LegalBlock(title: tr("Vous ne savez pas par où commencer"), text: tr("17Cyber vous oriente, gratuitement, à toute heure."), link: "https://17cyber.gouv.fr", linkName: tr("Ouvrir 17Cyber")),
-                LegalBlock(title: tr("Le vendeur en ligne ne répond plus"), text: tr("THESEE permet de signaler, ou de porter plainte en ligne, pour une fraude liée à un achat sur internet."), link: "https://www.service-public.gouv.fr/particuliers/vosdroits/F34000", linkName: tr("THESEE : comment faire")),
-                LegalBlock(title: tr("Un paiement par carte que vous n'avez pas fait"), text: tr("Faites opposition, puis signalez-le sur Perceval. Ce service ne sert pas pour un virement que vous avez envoyé vous-même."), link: "https://www.masecurite.interieur.gouv.fr/fr/demarches-en-ligne/signaler-fraude-carte-bancaire-perceval", linkName: tr("Ouvrir Perceval")),
-                LegalBlock(title: tr("Un problème avec un garage"), text: tr("SignalConso transmet votre signalement à la répression des fraudes. Il ne sert pas contre un vendeur particulier."), link: "https://signal.conso.gouv.fr/fr", linkName: tr("Ouvrir SignalConso")),
-                LegalBlock(title: tr("Une annonce illicite"), text: tr("PHAROS reçoit les signalements de contenus illicites. Un signalement n'est pas une plainte."), link: "https://www.internet-signalement.gouv.fr", linkName: tr("Ouvrir PHAROS")),
-                LegalBlock(title: tr("Danger immédiat"), text: tr("Appelez le 17 ou le 112. Par SMS : 114.")),
-            ]
+            ] + Self.contacts(land)
         case .privacy:
             return [
                 LegalBlock(text: tr("Mise à jour : {0}.", Self.updated)),
                 LegalBlock(title: tr("En bref"), text: tr("Pas de compte, pas de publicité, pas de mesure d'audience, pas de serveur à nous. Vos captures et vos annonces restent sur votre iPhone.")),
                 LegalBlock(title: tr("Vos captures et vos documents"), text: tr("Vous choisissez les images avec le sélecteur de photos d'Apple : Tacot ne voit pas le reste de votre photothèque. Le texte est lu sur l'iPhone, avec l'outil d'Apple. Les images et le texte sont gardés dans le dossier de l'appli, protégé par le code de votre iPhone. Ils peuvent faire partie de votre sauvegarde iCloud, si vous l'avez activée.")),
-                LegalBlock(title: tr("Un RIB ou un message du vendeur"), text: tr("Il est lu sur l'iPhone. Tacot garde le nom du titulaire, et seulement les quatre premiers et les quatre derniers caractères de l'IBAN. L'image n'est pas gardée.")),
+                LegalBlock(title: tr("Un compte bancaire ou un message du vendeur"), text: tr("Il est lu sur l'iPhone. Tacot garde le nom du titulaire, et seulement les quatre premiers et les quatre derniers caractères du compte. L'image n'est pas gardée.")),
                 LegalBlock(title: tr("Le dossier et la sauvegarde"), text: tr("Ces fichiers sont créés quand vous le demandez, et vont où vous le décidez. Le dossier PDF ne reprend ni le nom du vendeur, ni la plaque, ni le compte bancaire. La sauvegarde contient tout : gardez-la pour vous.")),
-                LegalBlock(title: tr("La seule chose qui sort"), text: tr("Quand vous appuyez sur « Chercher » pour vérifier un garage, le nom ou le numéro tapé est envoyé à l'Annuaire des Entreprises de l'État (recherche-entreprises.api.gouv.fr). Comme pour tout site, votre adresse IP lui est visible. Rien d'autre n'est envoyé : ni l'annonce, ni l'image."), link: "https://annuaire-entreprises.data.gouv.fr/vie-privee", linkName: tr("Confidentialité de l'Annuaire des Entreprises")),
+                LegalBlock(title: tr("La seule chose qui sort"), text: tr("Quand vous appuyez sur « Chercher » pour vérifier un garage français, le nom ou le numéro tapé est envoyé à l'Annuaire des Entreprises de l'État (recherche-entreprises.api.gouv.fr). Comme pour tout site, votre adresse IP lui est visible. Dans les autres pays, Tacot ouvre le registre officiel dans votre navigateur, avec ce que vous avez tapé. Rien d'autre n'est envoyé : ni l'annonce, ni l'image."), link: "https://annuaire-entreprises.data.gouv.fr/vie-privee", linkName: tr("Confidentialité de l'Annuaire des Entreprises")),
                 LegalBlock(title: tr("L'achat"), text: tr("Apple gère le paiement. Nous ne recevons ni votre nom, ni votre carte.")),
                 LegalBlock(title: tr("Effacer"), text: tr("Supprimez une annonce, ou tout, dans Réglages. Supprimer l'appli efface aussi tout ce qu'elle contient.")),
-                LegalBlock(title: tr("Vos droits"), text: tr("Nous ne détenons aucune donnée sur vous. Pour toute question : {0}. Vous pouvez aussi saisir la CNIL.", Publisher.email), link: "https://www.cnil.fr", linkName: tr("Site de la CNIL")),
+                LegalBlock(title: tr("Vos droits"), text: tr("Nous ne détenons aucune donnée sur vous. Pour toute question : {0}. Vous pouvez aussi saisir l'autorité de votre pays : {1}.", Publisher.email, Self.authority(land).name), link: Self.authority(land).link, linkName: tr("Site de l'autorité")),
             ]
         case .terms:
             return [
@@ -91,8 +85,49 @@ enum LegalPage: String, CaseIterable, Identifiable {
                 LegalBlock(text: tr("Pour chaque modèle, Tacot compare les échecs au premier passage à ceux de toutes les voitures du même âge et du même kilométrage. Il n'affiche rien sous 600 voitures contrôlées."), link: "https://open.data.dvsa.gov.uk/mot-anonymised/index.html", linkName: tr("Données de la DVSA")),
                 LegalBlock(title: tr("Pannes connues"), text: tr("Chaque fiche donne ses sources, à ouvrir dans l'onglet Fiabilité. Une panne connue ne touche pas toutes les voitures du modèle.")),
                 LegalBlock(title: tr("Entreprises"), text: tr("Annuaire des Entreprises et base Sirene (Insee), consultés en direct. Licence Ouverte 2.0."), link: "https://annuaire-entreprises.data.gouv.fr", linkName: tr("Annuaire des Entreprises")),
-                LegalBlock(title: tr("Règles de droit"), text: tr("service-public.gouv.fr et Code de la consommation, consultés le {0}. La fiche officielle est liée sous les règles principales.", Self.updated)),
+                LegalBlock(title: tr("Règles de droit"), text: tr("{0}. Consultés le {1}. La page officielle est liée sous les règles principales.", Self.rules(land), Self.updated)),
             ]
+        }
+    }
+
+    // MARK: Ce qui change d'un pays à l'autre
+
+    /// À qui s'adresser en cas de problème.
+    private static func contacts(_ land: Land) -> [LegalBlock] {
+        switch land {
+        case .fr, .de, .be:
+            return [
+                LegalBlock(title: tr("Vous ne savez pas par où commencer"), text: tr("17Cyber vous oriente, gratuitement, à toute heure."), link: "https://17cyber.gouv.fr", linkName: tr("Ouvrir 17Cyber")),
+                LegalBlock(title: tr("Le vendeur en ligne ne répond plus"), text: tr("THESEE permet de signaler, ou de porter plainte en ligne, pour une fraude liée à un achat sur internet."), link: "https://www.service-public.gouv.fr/particuliers/vosdroits/F34000", linkName: tr("THESEE : comment faire")),
+                LegalBlock(title: tr("Un paiement par carte que vous n'avez pas fait"), text: tr("Faites opposition, puis signalez-le sur Perceval. Ce service ne sert pas pour un virement que vous avez envoyé vous-même."), link: "https://www.masecurite.interieur.gouv.fr/fr/demarches-en-ligne/signaler-fraude-carte-bancaire-perceval", linkName: tr("Ouvrir Perceval")),
+                LegalBlock(title: tr("Un problème avec un garage"), text: tr("SignalConso transmet votre signalement à la répression des fraudes. Il ne sert pas contre un vendeur particulier."), link: "https://signal.conso.gouv.fr/fr", linkName: tr("Ouvrir SignalConso")),
+                LegalBlock(title: tr("Une annonce illicite"), text: tr("PHAROS reçoit les signalements de contenus illicites. Un signalement n'est pas une plainte."), link: "https://www.internet-signalement.gouv.fr", linkName: tr("Ouvrir PHAROS")),
+                LegalBlock(title: tr("Danger immédiat"), text: tr("Appelez le 17 ou le 112. Par SMS : 114.")),
+            ]
+        case .gb:
+            return [
+                LegalBlock(title: tr("Joindre votre vraie banque"), text: tr("Composez le 159. Ce numéro vous met en relation avec votre banque, sans passer par un numéro reçu dans un message."), link: "https://stopscamsuk.org.uk/our-programmes/159-phone-number/", linkName: tr("En savoir plus sur le 159")),
+                LegalBlock(title: tr("Se faire rembourser un virement"), text: tr("Si l'on vous a trompé, votre banque doit souvent vous rembourser, jusqu'à 85 000 £. Signalez-le au plus tard 13 mois après le virement. Cela ne couvre pas un désaccord avec un vrai vendeur, ni un virement à l'étranger."), link: "https://www.psr.org.uk/information-for-consumers/app-fraud-reimbursement-protections/", linkName: tr("Lire la règle")),
+                LegalBlock(title: tr("Signaler la fraude"), text: tr("Angleterre, pays de Galles et Irlande du Nord : Report Fraud, 0300 123 2040. Écosse : la police, au 101."), link: "https://www.reportfraud.police.uk/", linkName: tr("Ouvrir Report Fraud")),
+                LegalBlock(title: tr("Un problème avec un garage"), text: tr("Angleterre et pays de Galles : Citizens Advice, 0808 223 1133. Écosse : Advice Direct Scotland, 0808 164 6000. Irlande du Nord : Consumerline, 0300 123 6262."), link: "https://www.gov.uk/consumer-protection-rights", linkName: tr("Vos droits sur GOV.UK")),
+                LegalBlock(title: tr("Danger immédiat"), text: tr("Appelez le 999. Pour joindre la police sans urgence : 101.")),
+            ]
+        }
+    }
+
+    /// L'autorité de protection des données.
+    private static func authority(_ land: Land) -> (name: String, link: String) {
+        switch land {
+        case .fr, .de, .be: return ("CNIL", "https://www.cnil.fr")
+        case .gb: return ("Information Commission (ICO)", "https://ico.org.uk")
+        }
+    }
+
+    /// Où les règles ont été lues.
+    private static func rules(_ land: Land) -> String {
+        switch land {
+        case .fr, .de, .be: return tr("service-public.gouv.fr et Code de la consommation")
+        case .gb: return tr("GOV.UK, Citizens Advice, FCA, PSR et Trading Standards")
         }
     }
 }
