@@ -109,10 +109,15 @@ jobs:
           for R in $SCREENS; do
             N=$((N+1))
             if [ $(( $(date +%s) - BEGAN )) -gt 1300 ]; then note "arrêté à $R, trop long"; break; fi
-            LIMIT 30 xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
             WAS=$(lines)
-            LIMIT 60 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" -AppleLocale en_US -shot "$R" > /dev/null 2>&1 || true
-            for _ in $(seq 1 30); do [ "$(lines)" -gt "$WAS" ] && break; sleep 1; done
+            # Si l'écran n'est pas en place après 15 secondes (l'appli d'avant pas encore fermée), on relance une fois.
+            for TRY in 1 2; do
+              LIMIT 30 xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+              sleep 1
+              LIMIT 60 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" -AppleLocale en_US -shot "$R" > /dev/null 2>&1 || true
+              for _ in $(seq 1 15); do [ "$(lines)" -gt "$WAS" ] && break 2; sleep 1; done
+              note "$R : pas prêt après 15 s (essai $TRY)"
+            done
             clean
             LIMIT 40 xcrun simctl io "$UDID" screenshot "shots/$(printf %02d $N)-$(echo "$R" | tr '+@' '__').png" > /dev/null 2>>shots/erreurs-captures.txt || true
           done

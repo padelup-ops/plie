@@ -81,9 +81,11 @@ struct OnboardingView: View {
             Button(step == 0 ? "Get started" : step == last ? "Start my pact" : "Continue") { next() }
                 .buttonStyle(BlackCapsule(width: 260))
                 .disabled(!ready)
-            Text(step == last ? Brand.shortDisclaimer : step == 0 ? Brand.privacy : " ")
-                .font(.system(size: 13)).foregroundStyle(Look.faint)
+            // La mention est là dès le premier écran, sans avoir à faire défiler.
+            Text(step == 0 ? "\(Brand.shortDisclaimer)\n\(Brand.privacy)" : step == last ? Brand.shortDisclaimer : " ")
+                .font(.system(size: 13)).foregroundStyle(step == 0 ? Look.grey : Look.faint)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 24)
         .padding(.top, 10)
@@ -145,24 +147,17 @@ struct OnboardingView: View {
 
     private func welcome(_ width: CGFloat) -> some View {
         VStack(spacing: 0) {
-            PurseStill(cents: 18_743, top: 20, full: 22, width: min(Double(width) - 120, 250))
-                .padding(.top, 4)
+            PurseStill(cents: 18_743, top: 20, full: 22, width: min(Double(width) - 170, 200))
+                .padding(.top, -8)
             title("Quit pouches.\nWatch the money pile up.",
-                  "Every pouch you skip drops real money into your purse, toward something you actually want. Go solo or make a pact with a friend.")
-                .padding(.top, 6)
-            VStack(alignment: .leading, spacing: 14) {
+                  "Every pouch you skip drops real money into your purse, toward something you actually want.")
+            VStack(alignment: .leading, spacing: 13) {
                 point("dollarsign.circle", "Your savings, counted live to the cent")
                 point("wind", "A 60-second SOS when a craving hits")
-                point("person.2", "A duo pact by invite code")
+                point("person.2", "Solo, or a duo pact by invite code")
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, 24)
-            Text(Brand.disclaimer)
-                .font(.system(size: 13)).foregroundStyle(Look.grey)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(16)
-                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Look.button))
-                .padding(.top, 24)
+            .padding(.top, 22)
         }
     }
 
@@ -253,7 +248,7 @@ struct OnboardingView: View {
                     Image(systemName: g.icon).font(.system(size: 19, weight: .medium)).frame(width: 30)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(g.name).font(.system(size: 17, weight: .medium))
-                        Text(reach(g.amount)).font(.system(size: 14)).foregroundStyle(Look.grey)
+                        Text(reach(g.amount)).font(.system(size: 14)).foregroundStyle(Look.grey).lineLimit(1).minimumScaleFactor(0.8)
                     }
                     Spacer(minLength: 6)
                     Text(PactFormat.dollars(g.amount)).font(.system(size: 17, weight: .medium)).monospacedDigit()
@@ -284,10 +279,10 @@ struct OnboardingView: View {
         }
     }
 
-    /// « about 5 weeks » : le temps pour y arriver sans aucun sachet. Un calcul d'argent, pas une promesse.
+    /// « ≈ 5 weeks pouch-free » : le temps pour y arriver sans aucun sachet. Un calcul d'argent, pas une promesse.
     private func reach(_ amount: Double) -> String {
         guard draft.dailySpend > 0 else { return "" }
-        return "about " + Self.duration(amount / draft.dailySpend) + " pouch-free"
+        return "≈ " + Self.duration(amount / draft.dailySpend) + " pouch-free"
     }
 
     static func duration(_ days: Double) -> String {

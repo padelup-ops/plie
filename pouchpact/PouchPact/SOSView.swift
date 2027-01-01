@@ -58,7 +58,7 @@ struct SOSView: View {
                     Circle().fill(Look.button)
                         .frame(width: 120 + 130 * b.level, height: 120 + 130 * b.level)
                     MoneyView(bill: false, value: 100, scale: reduceMotion ? 3.2 : 2.3 + 2.1 * b.level,
-                              axes: Axes(0.16 * sin(t * 0.9), 0.22 * cos(t * 0.7), t * 0.12))
+                              axes: Axes(0.16 * sin(t * 0.9), 0.22 * cos(t * 0.7), 0.06 * sin(t * 0.5)))
                         .shadow(color: .black.opacity(0.16), radius: 14, y: 10)
                 }
                 .frame(width: 286, height: 286)
