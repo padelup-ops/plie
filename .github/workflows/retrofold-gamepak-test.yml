@@ -422,6 +422,12 @@ jobs:
                 xcrun simctl spawn "$UDID" defaults delete "$BID" compatTest > /dev/null 2>&1
               fi
               jeu lot-jeu 11 -gamepakTouchPad YES -gamePak.fps YES $COUCHE
+              # Lot 14 : le titre au-dessus de la grille et des tranches (lot-grille, lot-tranches) ; les jeux d'une
+              # console en grille, le « + » en pastille large au-dessus ; les réglages d'un jeu (les valeurs sans
+              # flèches dans la colonne des autres).
+              vue lot-console-grille 10 -AppleLanguages "(en)" -coverPlay YES -shot switchpak -switchPakGuideSeen YES -gamepakListView NO $COUCHE
+              xcrun simctl spawn "$UDID" defaults delete "$BID" gamePak.libraryList > /dev/null 2>&1
+              jeu lot-reglages 19 -gamepakTouchPad YES -gamepakOptions YES $COUCHE
               continue
             fi
             for L in en fr; do
