@@ -131,7 +131,7 @@ struct RegisterCard: View {
             TextField(register.field, text: $query).autocorrectionDisabled().textInputAutocapitalization(.characters)
                 .padding(.horizontal, 12).frame(minHeight: 46).background(Theme.ground, in: RoundedRectangle(cornerRadius: 12))
             if let wrong { Text(wrong).font(.footnote).foregroundStyle(Theme.red).fixedSize(horizontal: false, vertical: true) }
-            Button { if register.paste != nil { UIPasteboard.general.string = text }; if let url = register.url(text) { openURL(url) } } label: { Label(register.button, systemImage: "arrow.up.right.square") }.buttonStyle(SoftButton())
+            Button { if register.paste != nil, !text.isEmpty { UIPasteboard.general.string = text }; if let url = register.url(text) { openURL(url) } } label: { Label(register.button, systemImage: "arrow.up.right.square") }.buttonStyle(SoftButton())
             if let paste = register.paste { Text(paste).font(.footnote).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true) }
             Text(register.look).font(.footnote).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
         }
