@@ -260,10 +260,14 @@ const T = THREE;
 const Q = new URLSearchParams(location.search);
 if (window.FoldNavyLaunch) for (const k in window.FoldNavyLaunch) Q.set(k, String(window.FoldNavyLaunch[k]));   // launch arguments of the app
 const DEMO = Q.has('shot');
+const FILM = Q.has('film');        // the film: nothing moves by itself, each image is asked for (see ../film)
 if (Q.has('safe')) Q.get('safe').split(',').forEach((v, i) => document.documentElement.style.setProperty(['--sat', '--sar', '--sab', '--sal'][i], (parseFloat(v) || 0) + 'px'));   // the margins of a real screen, to try in a browser
+let random = Math.random, reseed = () => {};      // the game's own chance: three.js draws from Math.random when it paints, and must not shift it
 if (DEMO || Q.has('seed')) {       // repeatable screenshots
-  let s = (parseInt(Q.get('seed'), 10) || 7) >>> 0;
-  Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const first = (parseInt(Q.get('seed'), 10) || 7) >>> 0;
+  let s = first;
+  reseed = () => { s = first; };
+  random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
 /* =====================================================================
@@ -287,10 +291,10 @@ const SHIPS = [
 const FOE_ORDER = [3, 4, 2, 1, 0];       // the order in which the enemy drops its ships: the carrier last
 const SHIP_SCALE = CELL / 0.66;          // the ship models were drawn for 0.66 cells
 const HOLO_BLUE = 0xa8d4ff, HOLO_RED = 0xff5040;
-const REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const REDUCED = !Q.has('film') && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const COARSE = window.matchMedia && matchMedia('(pointer: coarse)').matches;
 
-const rand = (a, b) => a + Math.random() * (b - a);
+const rand = (a, b) => a + random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
 const lin = (hex) => new T.Color(hex).convertSRGBToLinear();
@@ -348,7 +352,7 @@ function woodTexture() {
     g.fillRect(0, p * ph, s, ph);
     for (let i = 0; i < 230; i++) {
       const y = p * ph + rand(0, ph), a = rand(0.03, 0.13), amp = rand(0.5, 5), f = rand(0.004, 0.014), ph0 = rand(0, 6.28);
-      g.strokeStyle = Math.random() < 0.7 ? 'rgba(88,58,30,' + a + ')' : 'rgba(235,205,160,' + a + ')';
+      g.strokeStyle = random() < 0.7 ? 'rgba(88,58,30,' + a + ')' : 'rgba(235,205,160,' + a + ')';
       g.lineWidth = rand(0.5, 2.2);
       g.beginPath();
       for (let x = 0; x <= s; x += 32) {
@@ -395,7 +399,7 @@ function glowTexture() {
 function wakeTexture() {
   const w = 256, h = 96, cv = makeCanvas(w, h), g = cv.getContext('2d');
   for (let i = 0; i < 420; i++) {
-    const u = Math.random(), side = Math.random() < 0.5 ? -1 : 1;
+    const u = random(), side = random() < 0.5 ? -1 : 1;
     const x = u * w;
     const spread = 0.2 + 0.26 * (1 - u);           // wider toward the stern (left)
     const y = h / 2 + side * (spread + rand(-0.09, 0.09)) * h;
@@ -869,6 +873,7 @@ const particles = (() => {
 /* =====================================================================
    Tweens
    ===================================================================== */
+const cues = [];
 const tweens = [];
 function tween(dur, fn, ease) {
   return new Promise((res) => { tweens.push({ t: 0, dur, fn, ease: ease || ((x) => x), res }); });
@@ -906,7 +911,7 @@ const Snd = (() => {
       master = ctx.createGain(); master.gain.value = on ? 0.55 : 0; master.connect(ctx.destination);
       nbuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
       const d = nbuf.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      for (let i = 0; i < d.length; i++) d[i] = random() * 2 - 1;
       return true;
     } catch (e) { ctx = null; return false; }
   }
@@ -918,7 +923,7 @@ const Snd = (() => {
     f.frequency.setValueAtTime(o.f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(20, o.f1 || o.f0), t + dur);
     a.gain.setValueAtTime(0.0001, t); a.gain.linearRampToValueAtTime(o.g, t + (o.attack || 0.01)); a.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(f); f.connect(a); a.connect(master);
-    s.start(t, Math.random()); s.stop(t + dur + 0.05);
+    s.start(t, random()); s.stop(t + dur + 0.05);
   }
   function tone(dur, o) {
     if (!ctx || !on) return;
@@ -949,6 +954,7 @@ const Snd = (() => {
     lose() { feel('lose'); [392, 330, 262, 196].forEach((f, i) => tone(0.48, { type: 'triangle', f0: f, g: 0.18, delay: i * 0.2 })); }
   };
 })();
+if (FILM) Object.keys(Snd).forEach((k) => { if (typeof Object.getOwnPropertyDescriptor(Snd, k).value === 'function' && k !== 'set' && k !== 'unlock') Snd[k] = () => { cues.push([Math.round(time * 1000) / 1000, k]); }; });   // the film makes no sound: it notes what would have sounded, and when
 
 /* =====================================================================
    Effects
@@ -1210,7 +1216,7 @@ function regrid(b) { b.grid.fill(-1); b.ships.forEach((s, k) => cellsOf(s.def.le
 function randomFleet(b, list) {
   for (const di of list) {
     for (let tries = 0; tries < 500; tries++) {
-      const h = Math.random() < 0.5, len = SHIPS[di].len;
+      const h = random() < 0.5, len = SHIPS[di].len;
       const x = Math.floor(rand(0, h ? N - len + 1 : N)), y = Math.floor(rand(0, h ? N : N - len + 1));
       if (canPlace(b, len, x, y, h)) { addShip(b, di, x, y, h); break; }
     }
@@ -1237,7 +1243,7 @@ function aiChoose() {
     if (score.size) {
       const top = Math.max.apply(null, Array.from(score.values()));
       const pool = Array.from(score.keys()).filter((c) => score.get(c) === top);
-      return pool[Math.floor(Math.random() * pool.length)];
+      return pool[Math.floor(random() * pool.length)];
     }
   }
   // hunt: count how many ways the remaining ships can cover each cell
@@ -1256,7 +1262,7 @@ function aiChoose() {
   for (let c = 0; c < N * N; c++) if (!b.shots[c]) max = Math.max(max, dens[c]);
   const pool = [];
   for (let c = 0; c < N * N; c++) if (!b.shots[c] && dens[c] >= max * 0.62) pool.push(c);
-  return pool[Math.floor(Math.random() * pool.length)];
+  return pool[Math.floor(random() * pool.length)];
 }
 
 const game = {
@@ -1510,19 +1516,20 @@ const hint = (() => {
     if (mode === 'fire') {
       const b = game.boards.enemy, free = [];
       for (let c = 0; c < N * N; c++) if (!b.shots[c]) free.push(c);
-      const c = free[Math.floor(Math.random() * free.length)] || 0;
+      const c = free[Math.floor(random() * free.length)] || 0;
       to.copy(views.enemy.cellLocal(c % N, Math.floor(c / N), Z)); slide.set(0, 0, 0);
     } else {
       const P = game.place, len = SHIPS[P.cur].len, b = game.boards.player, spots = [];
-      const h = Math.random() < 0.5;
+      const h = random() < 0.5;
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (canPlace(b, len, x, y, h)) spots.push([x, y]);
-      const sp = spots[Math.floor(Math.random() * spots.length)] || [2, 4];
+      const sp = spots[Math.floor(random() * spots.length)] || [2, 4];
       to.copy(views.player.cellLocal(sp[0], sp[1], Z));
       slide.set(h ? (len - 1) * CELL : 0, h ? 0 : -(len - 1) * CELL, 0);
     }
   }
   return {
-    arm(m) {                       // 'place' on the blue sea or 'fire' on the red sea, after a short wait
+    arm(m) { if (FILM) return;     // no hand in the film
+                            // 'place' on the blue sea or 'fire' on the red sea, after a short wait
       const view = m === 'fire' ? views.enemy : views.player;
       if (grp.parent !== view.fx) view.fx.add(grp);
       if (mode !== m) grp.position.set(0, 0, Z);
@@ -1856,7 +1863,7 @@ function demo(route) {              // fixed positions for screenshots: ?shot=po
   const fire = (b, sunk, hits, misses) => {
     const shots = new Array(N * N).fill('0');
     b.ships.forEach((s) => { const cs = cellsOf(s.def.len, s.x, s.y, s.h); (sunk.indexOf(s.di) >= 0 ? cs : hits.indexOf(s.di) >= 0 ? cs.slice(0, 2) : []).forEach((c) => { shots[c] = '2'; }); });
-    for (let n = 0; n < misses; ) { const c = Math.floor(Math.random() * N * N); if (shots[c] === '0' && b.grid[c] < 0) { shots[c] = '1'; n++; } }
+    for (let n = 0; n < misses; ) { const c = Math.floor(random() * N * N); if (shots[c] === '0' && b.grid[c] < 0) { shots[c] = '1'; n++; } }
     return shots.join('');
   };
   const pack = (b, shots) => ({ ships: b.ships.map((s) => [s.di, s.x, s.y, s.h ? 1 : 0]), shots });
@@ -1936,6 +1943,33 @@ function renderFold() {
     particles.mat.uniforms.uScale.value = near / (t - b) * hh * renderer.getPixelRatio();
     renderer.render(scene, camera);
   });
+}
+
+function foldTo(t) {                 // the film folds the phone itself, to the exact angle of each image
+  if (t === fold.t) return;
+  fold.t = t; setFold(t); layoutFold();
+}
+function renderFoldTo(target, E, paint) {   // the same two halves as the eye E sees them, into a texture laid out like the screen held upright
+  const w = target.width, hh = target.height / 2, near = 1;
+  renderer.shadowMap.needsUpdate = true;
+  target.scissorTest = true;
+  fold.frames.forEach((f, n) => {
+    va.subVectors(f.pa, E); vb.subVectors(f.pb, E); vc.subVectors(f.pc, E);
+    const d = -va.dot(f.vn);
+    if (d < 2) return;               // the eye is behind this half
+    const k = near / d, l = f.vr.dot(va) * k, r = f.vr.dot(vb) * k, b = f.vu.dot(va) * k, t = f.vu.dot(vc) * k;
+    camera.projectionMatrix.makePerspective(l, r, t, b, near, 300);
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    camera.position.copy(E);
+    camera.quaternion.setFromRotationMatrix(rot.makeBasis(f.vr, f.vu, f.vn));
+    camera.updateMatrixWorld(true);
+    target.viewport.set(0, n === 0 ? hh : 0, w, hh); target.scissor.copy(target.viewport);
+    if (!paint) return;                // the camera is placed all the same: what follows must not depend on what was painted before
+    renderer.setRenderTarget(target);
+    particles.mat.uniforms.uScale.value = near / (t - b) * hh;
+    renderer.render(scene, camera);
+  });
+  renderer.setRenderTarget(null);
 }
 
 const cam = { az: -0.2, el: 0.8, az0: -0.2, el0: 0.8, dist: 26, zoom: 1, target: V3(0, 2.6, 1.2), base: V3(0, 2.6, 1.2), pAz: 0, pEl: 0, pAzT: 0, pElT: 0 };
@@ -2129,7 +2163,11 @@ const cover = (() => {
   const CHECK = { min: 85, max: 125, keepMin: 68, keepMax: 142, hold: 0.9, done: 0.7, lost: 1.6, late: 8, lo: 40, hi: 180 };
   const GREEN = '#5ee08a', AMBER = '#ffd23f', forcedCheck = Q.has('check');
   const chk = { ok: false, flat: false, hold: 0, out: 0, wait: 0, done: 0, state: '', deg: -1 };
-  let mode = 'intro';                    // 'intro' on the outer screen, 'check' on the inner one
+  let mode = 'intro';                    // 'intro' on the outer screen, 'check' on the inner one, 'film' for the film
+  // the film: the phone and the camera are placed from outside, image by image; the inner screen of the model shows the
+  // game as this camera sees it, each half with its own perspective, the way a real folded screen does
+  const shotNow = { lay: 1, open: HALF, fleet: 0, holo: 0, az: 0, el: 0.6, dist: 60, ty: 3, tz: 1, yaw: 0, lit: 1, outer: 0, game: 1, glow: 0x4aa8ff };
+  let filmRT = null;
   el.zone.textContent = C.check.zone(CHECK.min, CHECK.max); el.flat.textContent = C.check.skip;
   $('cvEndA').textContent = C.check.closed; $('cvEndB').textContent = C.check.flat;
   el.zoneBar.style.left = ((CHECK.min - CHECK.lo) / (CHECK.hi - CHECK.lo) * 100) + '%';
@@ -2162,7 +2200,7 @@ const cover = (() => {
     { lay: 1, open: HALF, fleet: 1, holo: 1, az: -0.16, el: 0.5,  fw: 16,   fh: 16.5, ty: 4.1, tz: 1.2, glow: 0xffc24a, accent: '#ffd23f' }
   ];
   const CHECK_SHOW = { lay: 1, open: HALF, fleet: 0, holo: 0, az: -0.86, el: 0.28, fw: 19.5, fh: 12.5, ty: 3.1, tz: 2, glow: 0x4aa8ff, accent: AMBER };
-  const view = () => (mode === 'check' ? CHECK_SHOW : SHOW[page]);
+  const view = () => (mode === 'film' ? shotNow : mode === 'check' ? CHECK_SHOW : SHOW[page]);
   const now = { lay: 0, open: 0, fleet: 0, holo: 0, az: 0, el: 0.05, dist: 0, ty: 7.4, tz: 0, arc: 0, tags: 0, zone: 0, appear: 0, glow: new T.Color(0xffb43f) };
   const toward = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
   const tgt = V3(), tmp = V3(), tmp2 = V3(), glowC = new T.Color();
@@ -2291,6 +2329,7 @@ const cover = (() => {
       at(CLOSED * (k + clamp((rad - lift[k]) / Math.max(1e-6, lift[k + 1] - lift[k]), 0, 1)) / 60);
     };
     rig.light = (a, b) => { inner.emissiveIntensity = a; cover2.emissiveIntensity = b; };
+    rig.screen = inner;
     rig.ok = true; rig.model = true; rig.last = -1;
   }
   function plain() {                     // no model: two white slabs and a hinge
@@ -2428,6 +2467,7 @@ const cover = (() => {
   }
   function targets(out) {                // where the page wants things, one step at a time: lie down, then open; close, then stand up
     if (mode === 'check') { out.lay = 1; out.open = now.lay > 0.9 ? live() : 0; out.fleet = 0; out.holo = 0; return out; }   // the model follows the real hinge
+    if (mode === 'film') { out.lay = shotNow.lay; out.open = shotNow.open; out.fleet = shotNow.fleet; out.holo = shotNow.holo; return out; }
     const p = SHOW[page];
     out.lay = p.lay ? 1 : (now.open < 12 ? 0 : 1);
     out.open = p.lay ? (now.lay > 0.9 ? p.open : 0) : 0;
@@ -2480,6 +2520,7 @@ const cover = (() => {
   }
 
   function wanted() {                    // what the screen should show instead of the game, if anything
+    if (FILM) return 'film';
     if (forced) return skip ? '' : 'intro';
     if (forcedCheck) return chk.flat ? '' : 'check';
     if (DEMO || Q.has('fold')) return '';
@@ -2492,6 +2533,7 @@ const cover = (() => {
     on = true; mode = m;
     if (!built) build();
     el.root.classList.toggle('check', m === 'check');
+    if (m === 'film') return;            // nothing of the page shows: only the stage, drawn when asked
     if (first) { document.body.classList.add('covered'); el.root.hidden = false; particles.clear(); S.add(particles.points); }
     shot.k = -1; shot.wait = 1.2; rocket.visible = fire.visible = false;
     if (m === 'check') {
@@ -2562,10 +2604,14 @@ const cover = (() => {
     node.style.transform = 'translate(' + ((tmp.x + 1) / 2 * window.innerWidth).toFixed(1) + 'px,' + ((1 - tmp.y) / 2 * window.innerHeight + (dy || 0)).toFixed(1) + 'px) translate(-50%,-50%)';
   }
 
-  function frame(dt) {
-    const check = mode === 'check';
+  function frame(dt, draw) {
+    const check = mode === 'check', film = mode === 'film';
     if (check) { checkStep(dt); if (!on) return; }
-    const p = view(), pg = check ? -1 : page, w = window.innerWidth, h = window.innerHeight, still = REDUCED;
+    const p = view(), pg = check || film ? -1 : page, w = window.innerWidth, h = window.innerHeight, still = REDUCED;
+    if (film) {                            // no easing of its own: the film says where everything is
+      now.lay = p.lay; now.open = p.open; now.fleet = p.fleet; now.holo = p.holo; now.az = p.az; now.el = p.el; now.ty = p.ty; now.tz = p.tz; now.dist = p.dist;
+      now.arc = now.tags = now.zone = 0;
+    }
     const good = check && (chk.state === 'hold' || chk.state === 'ok');
     clock += dt;
     targets(want);
@@ -2574,7 +2620,7 @@ const cover = (() => {
     now.arc = toward(now.arc, check || pg === 1 ? 1 : 0, 4, dt); now.tags = toward(now.tags, pg === 2 && now.open > HALF - 6 ? 1 : 0, 4, dt);
     now.zone = toward(now.zone, check ? 1 : 0, 5, dt);
     now.appear = toward(now.appear, rig.ok ? 1 : 0, 5, dt);
-    const sway = still ? 0 : pg === 3 ? 0.44 * Math.sin(clock * 0.62) : pg === 4 ? 0.3 * Math.sin(clock * 0.4) : pg === 0 ? 0 : 0.05 * Math.sin(clock * 0.5);
+    const sway = still || film ? 0 : pg === 3 ? 0.44 * Math.sin(clock * 0.62) : pg === 4 ? 0.3 * Math.sin(clock * 0.4) : pg === 0 ? 0 : 0.05 * Math.sin(clock * 0.5);
     now.az = toward(now.az, p.az + sway, 2.6, dt); now.el = toward(now.el, p.el, 2.6, dt);
     let ty = p.ty, tz = p.tz;
     if (check) {                           // the phone stays in the middle of its stage, whatever its angle
@@ -2582,21 +2628,21 @@ const cover = (() => {
       ty = 2.2 + 1.2 * Math.sin(a); tz = 0.55 * (PH + Math.min(0, PH * Math.cos(a))) / 2 + 0.55 * Math.max(0, PH * Math.cos(a)) / 2 - 0.2;
     }
     now.ty = toward(now.ty, ty, check ? 5 : 2.6, dt); now.tz = toward(now.tz, tz, check ? 5 : 2.6, dt);
-    now.dist = toward(now.dist || fitDist(p), fitDist(p), 2.6, dt);
+    if (!film) now.dist = toward(now.dist || fitDist(p), fitDist(p), 2.6, dt);
     now.glow.lerp(glowC.setHex(good ? 0x3fd07a : p.glow), 1 - Math.exp(-3 * dt));
 
     // the phone
     const lay = now.lay * now.lay * (3 - 2 * now.lay);
-    qYaw.setFromAxisAngle(Y_AXIS, still ? -0.32 : (1 - lay) * (-0.12 + 0.42 * Math.sin(clock * 0.75)));
+    qYaw.setFromAxisAngle(Y_AXIS, film ? p.yaw : still ? -0.32 : (1 - lay) * (-0.12 + 0.42 * Math.sin(clock * 0.75)));
     phone.quaternion.copy(qHeld).slerp(qTable, lay).premultiply(qYaw);
-    phone.position.set(0, FLOOR + (1 - lay) * (7.4 - FLOOR + (still ? 0 : 0.16 * Math.sin(clock * 1.2))), 0);
+    phone.position.set(0, FLOOR + (1 - lay) * (7.4 - FLOOR + (still || film ? 0 : 0.16 * Math.sin(clock * 1.2))), 0);
     shift.position.set(0, 0, -(1 - lay) * PH / 2);
     phone.scale.setScalar(0.86 + 0.14 * now.appear);
     phone.visible = now.appear > 0.01;
     if (rig.ok) {
       const rad = (180 - now.open) * Math.PI / 180;
       if (Math.abs(rad - rig.last) > 0.0008) { rig.pose(rad); rig.last = rad; }
-      rig.light(smooth(25, 85, now.open) * now.appear, (1 - smooth(6, 40, now.open)) * now.appear);
+      if (film) rig.light(p.lit, p.outer); else rig.light(smooth(25, 85, now.open) * now.appear, (1 - smooth(6, 40, now.open)) * now.appear);
     }
     shadow.position.set(0, 0.02, lay * PH * 0.35);
     shadow.scale.set(12 + 12 * lay, 9 + 15 * lay, 1); shadow.material.opacity = (0.28 + 0.34 * lay) * now.appear;
@@ -2648,7 +2694,7 @@ const cover = (() => {
     }
 
     // the camera: the phone sits in the middle of the stage, above the words
-    const r = el.stage.getBoundingClientRect();
+    const r = film ? { left: 0, top: 0, width: w, height: h } : el.stage.getBoundingClientRect();
     cam2.aspect = w / h;
     cam2.setViewOffset(w, h, w / 2 - (r.left + r.width / 2), h / 2 - (r.top + r.height / 2), w, h);
     tgt.set(0, now.ty, now.tz);
@@ -2661,7 +2707,20 @@ const cover = (() => {
     tag(el.deg, tmp2.set(ARC_X, 4.5 * Math.sin(half), 4.5 * Math.cos(half)), now.arc, 0);
     tag(el.foe, tmp2.set(0, 0.1, -PH + 0.2).applyMatrix4(lid.matrix), now.tags, -12);
     tag(el.you, tmp2.set(0, 0.1, PH - 0.2), now.tags, 14);
-    particles.mat.uniforms.uScale.value = renderer.getDrawingBufferSize(new T.Vector2()).y * 0.5 / Math.tan(cam2.fov * Math.PI / 360);
+    if (film) {
+      if (p.game && rig.screen) {          // the game on the glass, for the eye of this camera
+        if (!filmRT) {
+          filmRT = new T.WebGLRenderTarget(1338, 1902, { depthBuffer: true });
+          const t = filmRT.texture; t.encoding = T.sRGBEncoding; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+          t.center.set(0.5, 0.5); t.rotation = Math.PI / 2; t.repeat.set(1, -1);      // the screen of the model is drawn lying on its side
+          rig.screen.map = null; rig.screen.color.setRGB(0, 0, 0); rig.screen.emissiveMap = t; rig.screen.needsUpdate = true;
+        }
+        foldTo((180 - now.open) * Math.PI / 180);
+        shift.worldToLocal(tmp.copy(cam2.position)); tmp.y += HY;
+        renderFoldTo(filmRT, tmp, draw !== false);
+      }
+      if (draw === false) return;          // a step nobody looks at: the game and the camera moved all the same, nothing is painted
+    } else particles.mat.uniforms.uScale.value = renderer.getDrawingBufferSize(new T.Vector2()).y * 0.5 / Math.tan(cam2.fov * Math.PI / 360);
     renderer.setScissorTest(false);
     renderer.setViewport(0, 0, w, h);
     renderer.render(S, cam2);
@@ -2684,7 +2743,7 @@ const cover = (() => {
 
   return {
     get on() { return on; }, get page() { return page; }, get model() { return rig.model; }, get ready() { return rig.ok; },
-    get mode() { return mode; }, state: now, check: chk, sync, frame, show, watch,
+    get mode() { return mode; }, state: now, check: chk, shot: shotNow, sync, frame, show, watch,
     rearm() { skip = false; chk.ok = false; chk.flat = false; },     // closed: the pages come back, and the fold is checked again at the next opening
     key(e) {
       if (mode !== 'intro') return;
@@ -2722,13 +2781,10 @@ function start() {
   if (DEMO) demo(Q.get('shot'));
   else if (!restore(saved)) newGame();
   let last = performance.now();
-  function frame(now) {
-    requestAnimationFrame(frame);
-    const dt = Math.min(0.05, (now - last) / 1000) * window.__dn.speed;
-    last = now;
+  function step(dt, draw) {
     time += dt; timeU.value = time;
     cover.watch(dt);
-    if (cover.on) { particles.update(dt); cover.frame(dt); return; }     // the game waits while the phone is closed, or not folded yet
+    if (cover.on && !FILM) { particles.update(dt); cover.frame(dt); return; }     // the game waits while the phone is closed, or not folded yet
     updateTweens(dt);
     holo.update(dt);
     updateJet(dt);
@@ -2736,9 +2792,21 @@ function start() {
     hint.update(dt);
     button.update();
     particles.update(dt);
-    if (fold.on) { updateEye(dt); renderFold(); } else renderClassic(dt);
+    if (FILM) { shake *= Math.exp(-dt * 7); cover.frame(dt, draw); }
+    else if (fold.on) { updateEye(dt); renderFold(); } else renderClassic(dt);
   }
-  requestAnimationFrame(frame);
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(0.05, (now - last) / 1000) * window.__dn.speed;
+    last = now;
+    step(dt);
+  }
+  if (FILM) {        // the film asks for each image itself, and plays the game through `act`
+    window.__dn.film = {
+      step, cues, reseed, shot: cover.shot, get ready() { return cover.ready; }, get shake() { return shake; },
+      act: { place(x, y, horiz) { const P = game.place; P.cell = { x: x, y: y }; P.horiz = !!horiz; P.shown = true; return commitPlace(); }, shoot: playerShoot, dice: autoPlace, restart: newGame }
+    };
+  } else requestAnimationFrame(frame);
   tell({ type: 'ready' });
 }
 

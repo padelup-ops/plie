@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FoldNavy: the film</title>
+<style>
+  body { margin: 0; background: #1a1a1a; overflow: hidden; }
+  #film { position: relative; height: 100vh; display: block; margin: 0 auto; }
+  #game { position: fixed; left: 0; top: 0; width: 1080px; height: 1350px; border: 0; z-index: -1; }   /* le jeu, derrière l'image du film */
+</style>
+</head>
+<body>
+<!-- Rendu image par image (film/build.sh). La page se fabrique avec film/page.py, qui pose le jeu à côté (game.html). -->
+<canvas id="film"></canvas>
+<iframe id="game" title="FoldNavy"></iframe>
+<script src="film.js"></script>
+</body>
+</html>
