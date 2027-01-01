@@ -1,0 +1,30 @@
+# TACOT : dit quand le dernier build est installable dans TestFlight. Lecture seule.
+name: Tacot - état TestFlight
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "tacot/tools/etat.py"
+      - ".github/workflows/tacot-etat.yml"
+  workflow_dispatch:
+
+jobs:
+  etat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      contents: read
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      BUNDLE_ID: ${{ secrets.BUNDLE_ID }}
+      # Le numéro de build attendu (ou plus récent).
+      BUILD: "1"
+      MINUTES: "70"
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          pip install --quiet pyjwt cryptography
+          python3 tacot/tools/etat.py
