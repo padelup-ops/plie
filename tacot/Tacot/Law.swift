@@ -142,7 +142,43 @@ struct Law {
             importedLink: "https://www.gov.uk/importing-vehicles-into-the-uk")
     }
 
-    private static var germany: Law { france }
+    // MARK: Allemagne (docs/pays/de.md)
+
+    private static var germany: Law {
+        let adac = "https://www.adac.de/rund-ums-fahrzeug/"
+        return Law(
+            official: tr("Lire la source"),
+            inspectionName: tr("HU (TÜV)"),
+            inspection: tr("Une voiture passe la HU, que tout le monde appelle « TÜV », 3 ans après sa première immatriculation, puis tous les 2 ans. Nous n'avons trouvé aucune règle qui oblige le vendeur à la refaire avant la vente : c'est un point à négocier."),
+            inspectionLink: adac + "reparatur-pflege-wartung/hu-und-au/hu-und-au/",
+            inspectionAsk: tr("Demandez le rapport complet. Depuis le 25 novembre 2025, il se vérifie en ligne au KBA, avec les codes du rapport."),
+            inspectionFrom: 3, inspectionMonths: 24,
+            companyNumber: tr("numéro de registre"),
+            companyMissing: tr("Pas de numéro de registre dans l'annonce"),
+            company: tr("Un professionnel doit afficher ses mentions légales (Impressum) : nom, adresse et, s'il en a un, numéro au registre du commerce ou de TVA. Un petit commerce peut ne pas être au registre."),
+            warranty: tr("Elle s'ajoute à la garantie légale (Gewährleistung) : 2 ans chez un professionnel, que le contrat peut réduire à 1 an si vous en êtes informé à part. Un défaut apparu dans l'année est présumé exister dès l'achat."),
+            warrantyLink: adac + "auto-kaufen-verkaufen/gebrauchtwagenkauf/fahrzeugmaengel/",
+            noWarranty: tr("Un professionnel ne peut pas supprimer la garantie légale, même avec les mots « gekauft wie gesehen »."),
+            noWarrantyPrivate: tr("Entre particuliers, cette phrase est permise et courante. Elle ne protège pas un vendeur qui a caché un défaut ou promis une qualité."),
+            deposit: tr("En Allemagne, un acompte ne donne pas le droit de changer d'avis. Si vous renoncez, le garage peut vous demander une indemnité."),
+            depositPrivate: tr("En Allemagne, même un accord par message peut vous engager. L'ADAC conseille de ne verser aucun acompte : l'argent contre la voiture."),
+            depositLink: adac + "auto-kaufen-verkaufen/kauftipps/auto-sicher-bezahlen/",
+            installments: tr("Avec un garage, payer en plusieurs fois est un crédit, même à 0 % : vous avez 14 jours pour changer d'avis. Seule exception : un délai gratuit de 50 jours au plus, accordé par le garage lui-même."),
+            installmentsLink: "https://www.bundesregierung.de/breg-de/aktuelles/schutz-kreditvertraege-2382528",
+            finance: tr("Pendant un crédit, la banque garde souvent la Teil II, le papier qu'il vous faut pour acheter."),
+            payee: tr("Depuis le 9 octobre 2025, votre banque compare le nom que vous tapez à celui du compte, à chaque virement. Si elle signale un écart et que vous validez, le risque est pour vous."),
+            payeeLink: "https://www.bundesbank.de/de/aufgaben/unbarer-zahlungsverkehr/veroeffentlichungen/fragen-und-antworten-zu-echtzeitueberweisungen-und-empfaengerueberpruefung-963980",
+            payeeName: tr("Lire l'explication de la Bundesbank"),
+            asIs: tr("« Bastlerfahrzeug » désigne une voiture à réparer ou pour pièces. Chez un professionnel, ce mot ne suffit pas à écarter la garantie légale, selon la cour d'appel de Celle (février 2026)."),
+            damaged: tr("Faites écrire l'accident et sa réparation dans le contrat. Un vendeur qui connaît un dommage important doit vous le dire, même sans question."),
+            damagedLink: adac + "auto-kaufen-verkaufen/gebrauchtwagenkauf/gebrauchtwagen-kauf/",
+            registrationName: tr("Zulassungsbescheinigung"),
+            papers: tr("Il faut voir les deux originaux : Teil I (Fahrzeugschein) et Teil II (Fahrzeugbrief). Sans la Teil II, vous risquez de ne pas devenir propriétaire."),
+            papersAsk: tr("N'achetez pas avant d'avoir vu l'original de la Teil II."),
+            version: tr("Demandez les codes HSN et TSN (cases 2.1 et 2.2) ou le nom complet de la version."),
+            imported: tr("Une importation n'est pas un défaut. Demandez si la voiture a déjà une Teil II allemande, son certificat de conformité (COC), et quand la garantie du constructeur a commencé."),
+            importedLink: adac + "auto-kaufen-verkaufen/import-export/reimport/")
+    }
 
     // MARK: Belgique (docs/pays/be.md)
 

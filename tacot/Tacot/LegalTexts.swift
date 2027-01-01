@@ -95,7 +95,7 @@ enum LegalPage: String, CaseIterable, Identifiable {
     /// À qui s'adresser en cas de problème.
     private static func contacts(_ land: Land) -> [LegalBlock] {
         switch land {
-        case .fr, .de:
+        case .fr:
             return [
                 LegalBlock(title: tr("Vous ne savez pas par où commencer"), text: tr("17Cyber vous oriente, gratuitement, à toute heure."), link: "https://17cyber.gouv.fr", linkName: tr("Ouvrir 17Cyber")),
                 LegalBlock(title: tr("Le vendeur en ligne ne répond plus"), text: tr("THESEE permet de signaler, ou de porter plainte en ligne, pour une fraude liée à un achat sur internet."), link: "https://www.service-public.gouv.fr/particuliers/vosdroits/F34000", linkName: tr("THESEE : comment faire")),
@@ -103,6 +103,14 @@ enum LegalPage: String, CaseIterable, Identifiable {
                 LegalBlock(title: tr("Un problème avec un garage"), text: tr("SignalConso transmet votre signalement à la répression des fraudes. Il ne sert pas contre un vendeur particulier."), link: "https://signal.conso.gouv.fr/fr", linkName: tr("Ouvrir SignalConso")),
                 LegalBlock(title: tr("Une annonce illicite"), text: tr("PHAROS reçoit les signalements de contenus illicites. Un signalement n'est pas une plainte."), link: "https://www.internet-signalement.gouv.fr", linkName: tr("Ouvrir PHAROS")),
                 LegalBlock(title: tr("Danger immédiat"), text: tr("Appelez le 17 ou le 112. Par SMS : 114.")),
+            ]
+        case .de:
+            return [
+                LegalBlock(title: tr("Appeler votre banque"), text: tr("Faites-le tout de suite et demandez si le virement peut encore être arrêté. Gardez les messages et les captures."), link: "https://www.polizei-beratung.de/themen-und-tipps/sicherer-autokauf/hilfe-und-kontaktadressen/geld-ueberwiesen/", linkName: tr("Lire les conseils de la police")),
+                LegalBlock(title: tr("Bloquer une carte ou un accès bancaire"), text: tr("Appelez le 116 116, jour et nuit. Depuis l'étranger : +49 116 116."), link: "https://www.sperr-notruf.de/", linkName: tr("Ouvrir le Sperr-Notruf")),
+                LegalBlock(title: tr("Porter plainte"), text: tr("Au poste de police, ou en ligne auprès de la police de votre Land."), link: "https://www.polizei.de/Polizei/DE/Einrichtungen/Onlinewache/onlinewache_node.html", linkName: tr("Ouvrir la police en ligne")),
+                LegalBlock(title: tr("Un litige avec un garage"), text: tr("La Verbraucherzentrale de votre Land conseille les consommateurs. Si le garage est dans un autre pays de l'Union européenne, voyez le Centre européen des consommateurs."), link: "https://www.verbraucherzentrale.de/", linkName: tr("Ouvrir la Verbraucherzentrale")),
+                LegalBlock(title: tr("Danger immédiat"), text: tr("Appelez le 110 pour la police, le 112 pour une ambulance ou les pompiers.")),
             ]
         case .be:
             let nl = Lang.current == .nl
@@ -129,7 +137,8 @@ enum LegalPage: String, CaseIterable, Identifiable {
     private static func authority(_ land: Land) -> (name: String, link: String) {
         switch land {
         case .be: return Lang.current == .nl ? ("Gegevensbeschermingsautoriteit (GBA)", "https://www.gegevensbeschermingsautoriteit.be/burger") : ("Autorité de protection des données (APD)", "https://www.autoriteprotectiondonnees.be/citoyen")
-        case .fr, .de: return ("CNIL", "https://www.cnil.fr")
+        case .de: return (tr("celle de votre Land"), "https://www.bfdi.bund.de/DE/Service/Anschriften/Laender/Laender-node.html")
+        case .fr: return ("CNIL", "https://www.cnil.fr")
         case .gb: return ("Information Commission (ICO)", "https://ico.org.uk")
         }
     }
@@ -138,7 +147,8 @@ enum LegalPage: String, CaseIterable, Identifiable {
     private static func rules(_ land: Land) -> String {
         switch land {
         case .be: return tr("SPF Économie, SPF Mobilité, Car-Pass, GOCA Vlaanderen, Autosécurité et Bruxelles")
-        case .fr, .de: return tr("service-public.gouv.fr et Code de la consommation")
+        case .de: return tr("KBA, ADAC, Deutsche Bundesbank, conseils de la police (polizei-beratung.de), Verbraucherzentrale et lois fédérales (BGB, StVZO, FZV)")
+        case .fr: return tr("service-public.gouv.fr et Code de la consommation")
         case .gb: return tr("GOV.UK, Citizens Advice, FCA, PSR et Trading Standards")
         }
     }

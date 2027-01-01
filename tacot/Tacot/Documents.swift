@@ -56,6 +56,8 @@ struct DocumentFacts: Codable, Equatable {
     /// Le Car-Pass belge dit si un contrôle après accident reste à faire, et si la voiture a été importée d'occasion.
     var accidentCheck: Bool?
     var imported: Bool?
+    /// Le rapport allemand note un compteur « nicht plausibel ».
+    var counterDoubt: Bool?
 
     var latest: Day? { tested ?? days.max() }
     var topKm: Int? { readings.map(\.km).max() }
@@ -96,6 +98,7 @@ enum DocumentReader {
             }
             if land == .be, let m = Reader.matches("(?:controle apres accident|keuring na ongeval)[^\\n:]*:? ?\\|? ?(oui|ja|non|nee|neen)(?![a-z])", f + " " + below).first { out.accidentCheck = ["oui", "ja"].contains(m[1]) }
             if land == .be, Reader.has("importe d'occasion|(?:als )?tweedehands(?:voertuig)? ingevoerd|tweedehands geimporteerd", f) { out.imported = true }
+            if land == .de, Reader.has("nicht plausibel|unplausibel", f) { out.counterDoubt = true }
             // Une voiture britannique importée compte parfois en kilomètres.
             if land.miles {
                 for m in Reader.matches("(?<![\\d,.])" + Reader.amount(land) + " ?" + Reader.distanceUnit(.fr), f) {
@@ -136,7 +139,7 @@ enum DocumentReader {
         // Une facture de garage cite souvent le contrôle : ces mots seuls passent après les autres.
         (.inspection, "hauptuntersuchung|(?<![a-z])(?:hu|tuv)(?![a-z])|mot (?:expiry|expires|valid|pass)"),
     ]
-    private static let testDate = "date (?:du controle|de la visite|of (?:the )?test|tested)|test date|datum der (?:haupt)?untersuchung|prufdatum|untersucht am|datum van de (?:keuring|controle)|keuringsdatum"
+    private static let testDate = "date (?:du controle|de la visite|of (?:the )?test|tested)|test date|datum der (?:haupt)?untersuchung|prufdatum|untersucht am|(?:datum|tag) der hu|datum van de (?:keuring|controle)|keuringsdatum"
     /// Une échéance n'est pas le jour du contrôle.
     private static let dueDate = "expir|valable|validite|limite|prochaine?|gultig|geldig|verval|(?<![a-z])(?:next|due|until)(?![a-z])|nachste|volgende"
     private static let validity = "expiry date|valid until|mot expires|valable jusqu|limite de validite|gultig bis|geldig tot|nachste hauptuntersuchung|nachste hu"

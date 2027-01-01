@@ -41,7 +41,7 @@ struct Mention<Value: Codable & Equatable>: Codable, Equatable {
 
 /// Ce que l'annonce dit sans chiffre : une tournure repérée, avec sa phrase.
 enum Clue: String, Codable, CaseIterable {
-    case installments, onlyMessages, urgency, inspection, noInspection, asIs, paperwork, export, invoices, engineReplaced, imported, damaged, onBehalf, noWarranty, finance
+    case installments, onlyMessages, urgency, inspection, noInspection, asIs, paperwork, export, invoices, engineReplaced, imported, damaged, onBehalf, noWarranty, finance, deposit
 }
 
 struct ClueHit: Codable, Equatable {

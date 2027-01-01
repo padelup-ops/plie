@@ -137,6 +137,11 @@ enum Rules {
                                detail: tr("Dans les fausses ventes, c'est souvent l'acompte qui est perdu.") + " " + (ad.sellerKind == .pro ? law.deposit : law.depositPrivate),
                                action: tr("Ne versez rien avant d'avoir vu et essayé la voiture, et vérifié ses papiers."), quotes: ad.deposits.map(\.quote),
                                link: law.depositLink, linkName: law.official))
+        } else if let quote = ad.quote(.deposit) {
+            out.append(Finding(id: "acompte", level: .alert, title: tr("Un acompte est demandé"),
+                               detail: tr("Dans les fausses ventes, c'est souvent l'acompte qui est perdu.") + " " + (ad.sellerKind == .pro ? law.deposit : law.depositPrivate),
+                               action: tr("Ne versez rien avant d'avoir vu et essayé la voiture, et vérifié ses papiers."), quotes: [quote],
+                               link: law.depositLink, linkName: law.official))
         }
         if let price = ad.price {
             if ad.comparables.count >= 3 {
@@ -367,6 +372,9 @@ enum Rules {
             }
         }
         for doc in docs where doc.kind == .inspection || (ad.land == .gb && doc.kind == .histovec) {
+            if doc.counterDoubt == true {
+                out.append(Finding(id: "doc-compteur", level: .alert, title: tr("Le rapport doute du compteur"), detail: tr("« Nicht plausibel » : le kilométrage relevé ne colle pas avec le contrôle d'avant."), action: tr("Demandez les rapports précédents et une explication écrite.")))
+            }
             if doc.critical {
                 out.append(Finding(id: "doc-critique", level: .alert, title: tr("{0} : défaillance critique", law.inspectionName), detail: tr("Le document mentionne une défaillance critique."), action: tr("Lisez laquelle, et demandez la facture de réparation.")))
             } else if doc.major {

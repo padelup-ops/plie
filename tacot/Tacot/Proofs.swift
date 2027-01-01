@@ -99,7 +99,35 @@ struct Papers {
             questions: [tr("Y a-t-il un crédit en cours sur la voiture ? A-t-elle déjà été classée en épave par une assurance ?")])
     }
 
-    private static var germany: Papers { france }
+    private static var germany: Papers {
+        Papers(
+            company: ProofItem(id: "siret", title: tr("Les mentions légales du garage"), ask: tr("le nom exact et l'adresse du garage, avec son numéro de registre ou de TVA s'il en a un"),
+                               why: tr("Elles disent quelle entreprise vend vraiment la voiture."),
+                               look: tr("Cherchez-la dans « Vérifier le garage ». Un petit commerce peut ne pas être au registre : comparez alors son nom et son adresse."), readable: false),
+            history: nil,
+            imported: ProofItem(id: "import", title: tr("Les papiers d'importation"), ask: tr("le certificat de conformité (COC), la Teil II allemande et les contrôles techniques du pays d'origine"),
+                                why: tr("Une voiture importée a une première vie que les papiers allemands ne racontent pas."),
+                                look: tr("Le kilométrage du dernier contrôle étranger doit être inférieur à celui de l'annonce.")),
+            inspection: ProofItem(id: "ct", title: tr("Le dernier rapport HU (TÜV)"), ask: tr("la photo de toutes les pages du dernier rapport HU (TÜV)"),
+                                  why: tr("Il donne le kilométrage à une date sûre et la liste des défauts."),
+                                  look: tr("« Nicht plausibel » veut dire que le compteur ne colle pas avec le contrôle d'avant. Une HU faite depuis le 25 novembre 2025 se vérifie en ligne, avec les codes du rapport."),
+                                  link: "https://www.kba-online.de/dub/", linkName: tr("Vérifier le rapport au KBA")),
+            registration: ProofItem(id: "carte-grise", title: tr("La Zulassungsbescheinigung"), ask: tr("la photo de la Zulassungsbescheinigung Teil I, nom et adresse cachés, et la confirmation que vous avez l'original de la Teil II"),
+                                    why: tr("La Teil I décrit la voiture. La Teil II dit combien de personnes l'ont eue avant."),
+                                    look: tr("Case B : première immatriculation. Case D.3 : modèle. Case P.3 : carburant. Cases 2.1 et 2.2 : codes de la version.")),
+            arrival: [
+                VisitItem(id: "vin", title: tr("Numéro de série"), how: tr("Le numéro gravé sur la voiture doit être celui des deux papiers, case E.")),
+                VisitItem(id: "nom", title: tr("Nom du vendeur"), how: tr("Le nom sur la Teil II doit être celui de sa carte d'identité. Sinon, demandez une procuration écrite. Un garage doit prouver qu'il a acheté la voiture.")),
+                VisitItem(id: "franchise", title: tr("Avant l'essai"), how: tr("Demandez si la voiture est assurée, et écrivez qui paie la franchise en cas d'accident.")),
+            ],
+            handover: [
+                VisitItem(id: "gage", title: tr("Crédit, vol, compteur"), how: tr("Un particulier peut obtenir gratuitement le relevé de sa voiture au KBA et vous le montrer. Ne payez jamais un rapport par un lien reçu.")),
+                VisitItem(id: "remis", title: tr("Papiers remis"), how: tr("Contrat signé, Teil I et Teil II originales, rapport HU avec ses codes, toutes les clés, carnet et factures.")),
+                VisitItem(id: "taxe", title: tr("Immatriculation et assurance"), how: tr("Demandez un numéro eVB à votre assureur et immatriculez la voiture à votre nom dans la semaine. Si elle est déjà désimmatriculée, il faut une plaque provisoire pour rouler.")),
+                VisitItem(id: "somme", title: tr("Paiement"), how: tr("Payez sur place, contre les clés et les papiers. Un virement instantané ne s'annule pas : vérifiez votre plafond la veille.")),
+            ],
+            questions: [tr("Y a-t-il un crédit en cours sur la voiture ? A-t-elle déjà eu un accident ?")])
+    }
 
     private static var belgium: Papers {
         Papers(

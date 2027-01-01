@@ -478,6 +478,40 @@ check(Register.of(.be)?.url("BE 0403.170.701")?.absoluteString.contains("toonond
 check(Register.of(.be)?.url("Garage Exemple")?.absoluteString.contains("searchWord=Garage%20Exemple") == true, "recherche BCE par le nom")
 check(Register.of(.be)?.wrong("0403.170.702") != nil && Register.of(.be)?.wrong("Auto 2000") == nil, "numéro belge faux signalé")
 
+// MARK: Les règles allemandes
+let hu = DocumentReader.read(["Bericht über die Hauptuntersuchung", "Amtliches Kennzeichen: B-XY 123", "Datum der HU: 14.02.2026", "Stand des Wegstreckenzählers: 131.450 km", "Der Kilometerstand ist nicht plausibel", "Ergebnis: erhebliche Mängel",
+                              "Nächste HU: 28.02.2028"], land: .de, today: today)
+same(hu.kind, .inspection, "rapport HU reconnu")
+same(hu.latest, Day(2026, 2, 14), "HU : jour du contrôle")
+same(hu.readings, [Reading(day: Day(2026, 2, 14), km: 131_450)], "HU : compteur")
+check(hu.major && hu.counterDoubt == true, "HU : défauts et compteur douteux")
+do {
+    var ad = Samples.listings(.de, today: today)[1]
+    ad.proofs["ct"] = ProofRecord(state: .received, facts: hu)
+    let ids = Set(report(ad).findings.map(\.id))
+    check(ids.isSuperset(of: ["doc-compteur", "doc-majeure"]), "HU : le compteur douteux est une alerte")
+    check(!report(ad).proofs.contains { $0.id == "histovec" }, "Allemagne : aucun rapport HistoVec demandé")
+    check(!Proofs.message(ad, report(ad).faults, today: today).localizedCaseInsensitiveContains("siret"), "Allemagne : aucun SIRET demandé")
+}
+func clues(_ lines: String...) -> Set<Clue> { Set(Reader.read(["VW Golf", "9.500 €", "EZ 03/2018", "120.000 km", "Schaltgetriebe", "Benzin"] + lines, today: today).clues.map(\.clue)) }
+check(clues("Ohne Anzahlung keine Termine").contains(.deposit), "acompte exigé sans montant")
+check(clues("Nur mit Anzahlung zu reservieren").contains(.deposit), "réservation contre acompte")
+check(!clues("Finanzierung mit und ohne Anzahlung möglich").contains(.deposit), "un apport de crédit n'est pas un acompte demandé")
+check(!clues("Kein Notverkauf").contains(.urgency), "« Kein Notverkauf »")
+check(!clues("Ein Scheckheft ist nicht vorhanden").contains(.invoices), "carnet absent")
+check(clues("Kein gültiger TÜV vorhanden").contains(.noInspection), "pas de TÜV")
+check(!clues("Deutsches Fahrzeug, kein Import").contains(.imported), "« kein Import »")
+check(clues("Unfallschaden, der fachgerecht repariert wurde").contains(.damaged), "accident réparé annoncé")
+check(clues("im Kundenauftrag verkauft").contains(.onBehalf), "vente pour un client")
+check(Register.of(.de)?.wrong("DE 136695977") != nil && Register.of(.de)?.wrong("DE 136695976") == nil && Register.of(.de)?.wrong("Autohaus Beispiel 2000") == nil, "numéro de TVA allemand faux signalé")
+for land in Land.allCases where land != .fr {
+    let other = Law.of(land), home = Law.of(.fr)
+    check(other.inspection != home.inspection && other.papers != home.papers && other.deposit != home.deposit && other.warrantyLink != home.warrantyLink, "\(land) a ses propres règles")
+    check(!LegalPage.help.blocks(land).contains { b in b.link.map { $0.contains("gouv.fr") } ?? false }, "\(land) a ses propres secours")
+}
+check(Set(read("Peugeot 208", "9 490 €", "Sans acompte, pas de visite").clues.map(\.clue)).contains(.deposit), "acompte exigé, en français")
+check(Set(read("Renault Clio", "£4,300", "2018", "51,000 miles", "Deposit required to hold the car").clues.map(\.clue)).contains(.deposit), "acompte exigé, en anglais")
+
 // MARK: L'animation d'analyse
 let marks = Scan.marks(captur.listing)
 check(marks.count <= 6 && marks.count >= 4, "l'analyse montre de 4 à 6 informations")

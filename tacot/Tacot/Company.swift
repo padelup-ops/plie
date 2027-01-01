@@ -89,13 +89,15 @@ struct Register {
     let url: (String) -> URL?
     /// Ce qui ne va pas dans ce numéro ; rien si c'est un nom ou un numéro plausible.
     let wrong: (String) -> String?
+    /// Le site ne prend pas le nom dans son adresse : on le copie, et on dit où le coller.
+    var paste: String? = nil
 
     static func of(_ land: Land) -> Register? {
         switch land {
         case .fr: return nil
         case .gb: return britain
         case .be: return belgium
-        case .de: return nil
+        case .de: return germany
         }
     }
 
@@ -115,6 +117,19 @@ struct Register {
                 let bare = text.filter { !$0.isWhitespace }
                 return bare.allSatisfy(\.isASCIIDigit) && bare.count > 8 ? tr("Ce numéro est trop long : un numéro Companies House a 8 caractères.") : nil
             })
+    }
+
+    private static var germany: Register {
+        Register(
+            how: tr("Cherchez le nom du garage dans le registre du commerce allemand. C'est gratuit et sans compte."),
+            field: tr("Nom du garage"), button: tr("Copier le nom et ouvrir le registre"),
+            look: tr("Comparez le nom et l'adresse à ceux de l'annonce. Un petit commerce peut ne pas y être, et le site est parfois surchargé. Appelez ensuite un numéro trouvé ailleurs que dans l'annonce."),
+            url: { _ in URL(string: "https://www.handelsregister.de/rp_web/normalesuche/welcome.xhtml") },
+            wrong: { text in
+                let digits = text.filter(\.isASCIIDigit)
+                return text.uppercased().filter(\.isLetter) == "DE" && digits.count >= 7 && !german(text) ? tr("Ce numéro de TVA est faux : sa clé de contrôle ne correspond pas. Vérifiez la saisie, puis demandez au vendeur.") : nil
+            },
+            paste: tr("Collez le nom dans « Firma oder Schlagwörter »."))
     }
 
     private static var belgium: Register {

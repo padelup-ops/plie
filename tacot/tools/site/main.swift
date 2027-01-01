@@ -24,6 +24,8 @@ for e in editions {
     let out = folder.appendingPathComponent(String(e.path.dropFirst()))
     try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
 
+    let colon = e.lang == .fr ? " : " : ": "
+
     func page(_ title: String, _ file: String, _ body: String) throws {
         let links = LegalPage.allCases.map { "<a href=\"\(e.path)\(names[$0]!).html\">\(html($0.title))</a>" }.joined(separator: "\n")
         let others = editions.filter { $0.lang != e.lang }.map { "<a hreflang=\"\($0.lang.rawValue)\" lang=\"\($0.lang.rawValue)\" href=\"\($0.path)\(file)\">\($0.own)</a>" }.joined(separator: "\n")
@@ -45,10 +47,10 @@ for e in editions {
     }
 
     for p in LegalPage.allCases {
-        try page("Tacot : \(p.title.mid)", names[p]! + ".html", "<h1>\(html(p.title))</h1>\n" + p.blocks(e.land).map(block).joined(separator: "\n"))
+        try page("Tacot" + colon + p.title.mid, names[p]! + ".html", "<h1>\(html(p.title))</h1>\n" + p.blocks(e.land).map(block).joined(separator: "\n"))
     }
     let mail = "<a href=\"mailto:\(Publisher.email)\">\(Publisher.email)</a>"
-    try page("Tacot : " + tr("Cette annonce de voiture est-elle fiable ?").mid, "", """
+    try page("Tacot" + colon + tr("Cette annonce de voiture est-elle fiable ?").mid, "", """
     <h1>\(html(tr("Cette annonce de voiture est-elle fiable ?")))</h1>
     <p>\(html(tr("Faites une capture d'écran de l'annonce, où qu'elle soit. Tacot la lit sur votre iPhone et vous dit ce qui cloche, ce qu'il faut demander au vendeur, et laquelle de vos voitures tient le mieux la route.")))</p>
     <h2>\(html(tr("Assistance")))</h2>

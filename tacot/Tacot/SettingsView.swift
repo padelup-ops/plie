@@ -18,7 +18,7 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    Button { selling = true } label: { LabeledContent("Pass Tacot") { Text(pass.owned ? tr("Ouvert") : pass.price ?? tr("Voir")) } }
+                    Button { selling = true } label: { LabeledContent(tr("Pass Tacot")) { Text(pass.owned ? tr("Ouvert") : pass.price ?? tr("Voir")) } }
                     Button(tr("Restaurer un achat")) { Task { await pass.restore() } }
                     if pass.isTestBuild { Toggle(tr("Simuler le Pass (version de test)"), isOn: $pass.simulated) }
                 } footer: { if let m = pass.message { Text(m) } }
