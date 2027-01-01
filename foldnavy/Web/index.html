@@ -1778,7 +1778,7 @@ const TIERS = [0, 900, 1050, 1200, 1350, 1500];      // where each rank starts
 const LOOP = Q.get('net') === 'loop' && typeof BroadcastChannel === 'function';
 const CAN_NET = NATIVE || LOOP;
 const net = { on: false, mode: 'solo', stage: 'idle', me: { name: '', rating: 1000, games: 0, known: false }, foe: { name: '', rating: 1000 } };
-const menu = { open: false };
+const menu = { open: false, back: false };     // back: a game is going on behind the card
 function netReset() {
   Object.assign(net, { roll: 0, foeRoll: null, helloSent: false, first: false, theirs: false, began: false, won: false, layout: '', salt: '', foeCommit: null, foeEnd: null,
     readyWait: null, asked: -1, results: new Map(), resultWait: null, shots: [], shotWait: null, sunk: 0, clock: 0, clockFor: null, due: 0, shown: -1,
@@ -1866,7 +1866,7 @@ $('dlgNo').addEventListener('click', () => { Snd.unlock(); Snd.blip(); const f =
 function paintMenu() { $('mdRating').textContent = points(net.me.rating) + '\n' + tier(net.me.rating); }
 function showMenu(back, why) {         // back: a game is going on behind the card, and can be gone back to
   leaveNet();
-  menu.open = true;
+  menu.open = true; menu.back = !!back;
   $('end').hidden = true; $('pass').hidden = true; closeAsk();
   $('mdBack').hidden = !back;
   $('menuMsg').hidden = !why; $('menuMsg').textContent = why ? TXT.net[why] || '' : '';
@@ -1879,8 +1879,8 @@ $('mdBack').addEventListener('click', () => { Snd.unlock(); Snd.blip(); hideMenu
 $('mdOnline').addEventListener('click', () => goOnline('casual'));
 $('mdRanked').addEventListener('click', () => goOnline('ranked'));
 $('mdInvite').addEventListener('click', () => goOnline('friend'));
-$('mdAdd').addEventListener('click', () => { Snd.unlock(); Snd.blip(); if (CAN_NET) netAct('addFriend'); else showMenu(!$('mdBack').hidden, 'app'); });
-$('mdBoard').addEventListener('click', () => { Snd.unlock(); Snd.blip(); if (CAN_NET) netAct('board'); else showMenu(!$('mdBack').hidden, 'app'); });
+$('mdAdd').addEventListener('click', () => { Snd.unlock(); Snd.blip(); if (CAN_NET) netAct('addFriend'); else showMenu(menu.back, 'app'); });
+$('mdBoard').addEventListener('click', () => { Snd.unlock(); Snd.blip(); if (CAN_NET) netAct('board'); else showMenu(menu.back, 'app'); });
 $('btnMenu').addEventListener('click', () => { Snd.unlock(); Snd.blip(); showMenu(false); });
 function paintChip() {                 // who is facing me, whose turn it is, how long is left
   const c = $('chip'), live = net.on && (net.stage === 'placing' || net.stage === 'waiting' || net.stage === 'battle');
@@ -1896,13 +1896,14 @@ function paintChip() {                 // who is facing me, whose turn it is, ho
 /* ---- finding the other player ---- */
 function goOnline(mode) {              // 'casual', 'ranked', or 'friend' (an invitation)
   Snd.unlock(); Snd.blip();
-  if (!CAN_NET) { showMenu(!$('mdBack').hidden, 'app'); return; }
+  if (!CAN_NET) { showMenu(menu.back, 'app'); return; }
   if (locked()) { hideMenu(); $('end').hidden = true; showPass(); return; }
+  const back = menu.open && menu.back;       // a game waiting behind the card of modes stays there while a player is looked for
   leaveNet(); netReset();
   net.mode = mode; net.stage = 'seeking';
-  hideMenu(); $('end').hidden = true;
+  hideMenu(); menu.back = back; $('end').hidden = true;
   ask({ title: TXT.net.seek, text: mode === 'ranked' ? TXT.net.seekRanked : mode === 'friend' ? TXT.net.seekFriend : TXT.net.seekCasual, spin: true, no: TXT.net.cancel,
-    onNo: () => { netAct('cancel'); net.stage = 'idle'; showMenu(false); } });
+    onNo: () => { netAct('cancel'); net.stage = 'idle'; showMenu(menu.back); } });     // the game left behind the card is still there
   netAct(mode === 'friend' ? 'invite' : 'find', { mode: mode });
 }
 function leaveNet(quiet) {            // quiet: the app has already left that game (an invitation was accepted)
@@ -1941,7 +1942,10 @@ function onlineEvent(ev) {             // what the app (or the loop) says: who I
   else if (ev.type === 'back') {       // the app was left and is back: too long away from a game is a defeat
     if (net.on && +ev.away > CLOCK.away && (net.stage === 'placing' || net.stage === 'waiting' || net.stage === 'battle')) { closeAsk(); endGame(false, false, 'away'); }
   }
-  else if (ev.type === 'stopped' && net.stage === 'seeking') { net.stage = 'idle'; showMenu(false, ev.reason === 'cancelled' ? null : ev.reason || 'failed'); }
+  else if (ev.type === 'stopped') {    // no player found, or Game Center isn't signed in
+    if (net.stage === 'seeking') { net.stage = 'idle'; showMenu(menu.back, ev.reason === 'cancelled' ? null : ev.reason || 'failed'); }
+    else if (ev.reason === 'signin' && menu.open) showMenu(menu.back, 'signin');
+  }
 }
 function heard(m) {                    // a word from the other player
   const cell = Number.isInteger(m.i) && Number.isInteger(m.j) && m.i >= 0 && m.j >= 0 && m.i < N && m.j < N ? m.j * N + m.i : -1;
@@ -1977,7 +1981,7 @@ function heard(m) {                    // a word from the other player
 }
 function opened() {                    // both said hello: the game starts, each places a fleet
   net.first = net.roll > net.foeRoll || (net.roll === net.foeRoll && net.me.name > net.foe.name);
-  closeAsk(); hideMenu();
+  closeAsk(); hideMenu(); menu.back = false;
   newGame(true);
   net.stage = 'placing'; net.clock = CLOCK.place; net.clockFor = 'place'; net.due = CLOCK.place + CLOCK.grace;
   paintChip();
@@ -3248,7 +3252,7 @@ function start() {
     time += dt; timeU.value = time;
     cover.watch(dt);
     if (cover.on && !FILM) { particles.update(dt); cover.frame(dt); return; }     // the game waits while the phone is closed, or not folded yet
-    if (!menu.open) {                  // behind the card of modes, the game waits
+    if (!menu.open && net.stage !== 'seeking') {     // behind the card of modes, and while a player is looked for, the game waits
       updateTweens(dt);
       holo.update(dt);
       updateJet(dt);
