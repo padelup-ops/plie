@@ -21,7 +21,7 @@ jobs:
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
       BUNDLE_ID: ${{ secrets.BUNDLE_ID }}
       # Le numéro de build attendu (ou plus récent).
-      BUILD: "1"
+      BUILD: "2"
       MINUTES: "70"
     steps:
       - uses: actions/checkout@v5
