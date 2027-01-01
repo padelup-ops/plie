@@ -14,7 +14,8 @@ Peut être relancé sans risque. Le rapport est public : il ne contient ni nom d
 
 Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY ; BUNDLE_ID (une autre app du compte, pour reprendre
 le copyright et les coordonnées de vérification) ; RELEASE_BUILD, SUBMIT, WITHDRAW pour forcer store/release.json ;
-STATUS=1 pour seulement lire où en sont la version, la vérification et les builds (rien n'est modifié).
+STATUS=1 pour seulement lire où en sont la version, la vérification et les builds (rien n'est modifié) ;
+PRICE=1 pour poser le prix de store/release.json, même par-dessus un autre, et rien d'autre.
 """
 import json
 import os
@@ -37,6 +38,7 @@ BUILD = (os.environ.get("RELEASE_BUILD") or str(PLAN.get("build") or "")).strip(
 SUBMIT = (os.environ.get("SUBMIT") or ("1" if PLAN.get("submit") else "0")) == "1"
 WITHDRAW = (os.environ.get("WITHDRAW") or ("1" if PLAN.get("withdraw") else "0")) == "1"
 STATUS = (os.environ.get("STATUS") or "0") == "1"
+PRICE_ONLY = (os.environ.get("PRICE") or "0") == "1"
 # "manual" : la version approuvée attend que tu appuies sur « Publier ». "auto" : elle sort dès l'accord d'Apple.
 RELEASE_TYPE = "AFTER_APPROVAL" if PLAN.get("release") == "auto" else "MANUAL"
 EDITABLE = ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY")
@@ -167,6 +169,59 @@ if STATUS:
         print("BUILD  ", a.get("version"), "|", a.get("processingState"), "| reçu le", a.get("uploadedDate"), "| expiré" if a.get("expired") else "")
     sys.exit(0)
 
+# Prix du téléchargement, en euros pour la France, dans store/release.json (« 0 » : gratuit) ; Apple calcule les autres pays.
+# Tant qu'il est vide, rien ne part en vérification. Un prix payant déjà posé n'est remplacé que par le mode PRICE=1.
+def listed_prices():
+    manual = call("GET", f"/v1/appPriceSchedules/{app_id}/manualPrices?include=appPricePoint&limit=50")
+    if "error" in manual:
+        print("       prix illisible : HTTP", manual["error"])
+    return [float(x["attributes"].get("customerPrice") or 0) for x in manual.get("included", []) if x["type"] == "appPricePoints"]
+
+
+def set_price(wanted, replace=False):
+    known = listed_prices()
+    now = max(known, default=0.0)
+    if not wanted:
+        problems.append("prix à choisir")
+        print(f"       prix à choisir : la fiche porte {now:.2f} EUR")
+        return
+    goal = float(wanted.replace(",", "."))
+    if known and abs(now - goal) < 0.001:
+        print(f"ok     prix déjà en place : {now:.2f} EUR (France)")
+        return
+    if now > 0 and not replace:
+        problems.append("prix")
+        print(f"ÉCHEC  la fiche porte déjà un autre prix payant ({now:.2f} EUR, demandé {goal:.2f}) : laissé tel quel")
+        return
+    point, url = None, f"/v1/apps/{app_id}/appPricePoints?filter[territory]=FRA&limit=200"
+    while url and not point:
+        page = call("GET", url)
+        point = next((x for x in page.get("data", []) if abs(float(x["attributes"].get("customerPrice") or -1) - goal) < 0.001), None)
+        url = (page.get("links", {}).get("next") or "").replace(API, "") or None
+    if not point:
+        problems.append("prix")
+        print(f"ÉCHEC  aucun palier d'Apple à {goal:.2f} EUR")
+        return
+    step(f"prix : {goal:.2f} EUR (France), équivalents ailleurs", call("POST", "/v1/appPriceSchedules", {
+        "data": {"type": "appPriceSchedules", "relationships": {
+            "app": {"data": {"type": "apps", "id": app_id}},
+            "baseTerritory": {"data": {"type": "territories", "id": "FRA"}},
+            "manualPrices": {"data": [{"type": "appPrices", "id": "${prix}"}]}}},
+        "included": [{"type": "appPrices", "id": "${prix}", "attributes": {"startDate": None},
+                      "relationships": {"appPricePoint": {"data": {"type": "appPricePoints", "id": point["id"]}}}}]}))
+
+
+if PRICE_ONLY:
+    print("PRIX   avant :", ", ".join(f"{x:.2f} EUR" for x in listed_prices()) or "aucun")
+    set_price(str(PLAN.get("price") or "").strip(), replace=True)
+    for _ in range(6):
+        time.sleep(4)
+        after = listed_prices()
+        if after == [float(PLAN["price"])]:
+            break
+    print("PRIX   après :", ", ".join(f"{x:.2f} EUR" for x in after) or "aucun")
+    sys.exit(1 if problems or after != [float(PLAN["price"])] else 0)
+
 # ---------------------------------------------------------------- retrait de la vérification
 if WITHDRAW:
     found = False
@@ -210,42 +265,6 @@ else:
         rel["secondaryCategory"] = {"data": {"type": "appCategories", "id": CATEGORIES[1]}}
     step("catégories " + " / ".join(CATEGORIES), call("PATCH", f"/v1/appInfos/{info_id}",
          {"data": {"type": "appInfos", "id": info_id, "relationships": rel}}))
-
-# Prix : l'app est payante. Le prix, en euros pour la France, est dans store/release.json ; Apple calcule les autres pays.
-# Tant qu'il est vide, rien ne part en vérification. Un autre prix payant déjà posé sur la fiche n'est pas changé.
-def set_price(wanted):
-    manual = call("GET", f"/v1/appPriceSchedules/{app_id}/manualPrices?include=appPricePoint&limit=50")
-    known = [float(x["attributes"].get("customerPrice") or 0) for x in manual.get("included", []) if x["type"] == "appPricePoints"]
-    now = max(known, default=0.0)
-    if not wanted:
-        problems.append("prix à choisir")
-        print(f"       prix à choisir : l'app est prévue payante, la fiche porte {now:.2f} EUR")
-        return
-    goal = float(wanted.replace(",", "."))
-    if known and abs(now - goal) < 0.001:
-        print(f"ok     prix déjà en place : {now:.2f} EUR (France)")
-        return
-    if now > 0:
-        problems.append("prix")
-        print(f"ÉCHEC  la fiche porte déjà un autre prix payant ({now:.2f} EUR, demandé {goal:.2f}) : laissé tel quel")
-        return
-    point, url = None, f"/v1/apps/{app_id}/appPricePoints?filter[territory]=FRA&limit=200"
-    while url and not point:
-        page = call("GET", url)
-        point = next((x for x in page.get("data", []) if abs(float(x["attributes"].get("customerPrice") or -1) - goal) < 0.001), None)
-        url = (page.get("links", {}).get("next") or "").replace(API, "") or None
-    if not point:
-        problems.append("prix")
-        print(f"ÉCHEC  aucun palier d'Apple à {goal:.2f} EUR")
-        return
-    step(f"prix : {goal:.2f} EUR (France), équivalents ailleurs", call("POST", "/v1/appPriceSchedules", {
-        "data": {"type": "appPriceSchedules", "relationships": {
-            "app": {"data": {"type": "apps", "id": app_id}},
-            "baseTerritory": {"data": {"type": "territories", "id": "FRA"}},
-            "manualPrices": {"data": [{"type": "appPrices", "id": "${prix}"}]}}},
-        "included": [{"type": "appPrices", "id": "${prix}", "attributes": {"startDate": None},
-                      "relationships": {"appPricePoint": {"data": {"type": "appPricePoints", "id": point["id"]}}}}]}))
-
 
 set_price(str(PLAN.get("price") or "").strip())
 

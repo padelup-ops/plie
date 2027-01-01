@@ -40,6 +40,10 @@ on:
         description: "1 = seulement lire où en sont la fiche, la vérification et les builds (rien n'est modifié)"
         required: false
         default: ""
+      price:
+        description: "1 = poser le prix de rosace/store/release.json (rien d'autre)"
+        required: false
+        default: ""
 
 concurrency:
   group: rosace-fiche
@@ -60,6 +64,7 @@ jobs:
       SUBMIT: ${{ inputs.submit }}
       WITHDRAW: ${{ inputs.withdraw }}
       STATUS: ${{ inputs.status }}
+      PRICE: ${{ inputs.price }}
     steps:
       - uses: actions/checkout@v5
       - name: Compléter la fiche
@@ -68,14 +73,14 @@ jobs:
           python3 -m pip install --quiet pyjwt cryptography
           python3 rosace/tools/listing.py
           result=0
-          if [ "$STATUS" != "1" ] && [ "$WITHDRAW" != "1" ]; then
+          if [ "$STATUS" != "1" ] && [ "$WITHDRAW" != "1" ] && [ "$PRICE" != "1" ]; then
             python3 rosace/tools/setup.py 2>&1 | tee setup.txt || result=1
             if grep -q "^FICHE  ok" setup.txt; then
               python3 rosace/tools/links.py 2>&1 | tee links.txt || result=1
               python3 rosace/tools/captures.py 2>&1 | tee captures.txt || result=1
             fi
           fi
-          if [ "$STATUS" = "1" ] || [ "$WITHDRAW" = "1" ] || grep -q "^FICHE  ok" setup.txt; then
+          if [ "$STATUS" = "1" ] || [ "$WITHDRAW" = "1" ] || [ "$PRICE" = "1" ] || grep -q "^FICHE  ok" setup.txt; then
             python3 rosace/tools/release.py 2>&1 | tee release.txt || result=1
           else
             echo "La fiche n'existe pas encore : rien d'autre à faire." | tee release.txt
