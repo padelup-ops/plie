@@ -68,6 +68,8 @@ La mise en page suit la taille de l'écran (`AyahDuo/Layout.swift`), pas le nom 
 | iPhone Duo ouvert (951 × 669) | les onglets en colonne à gauche et deux pages de part et d'autre de la pliure : aujourd'hui et le chemin, le titre du Ramadan et ses lanternes, la liste des sourates et celle qu'on lit. Pendant la séance, la lanterne et sa consigne à gauche, le verset et les boutons à droite. Rien ne reste à cheval sur la pliure : le premier lancement et l'espace parent tiennent sur la page de droite (les lanternes à gauche), l'abonnement a une page de chaque côté |
 | iPad debout | les onglets en colonne, deux pages pour l'accueil, le Ramadan et la lecture ; l'espace parent dans une colonne au milieu. Le premier lancement, la séance et la question posée au parent sont dessinés pour 760 points de petit côté puis agrandis d'un bloc (jusqu'à 1,4 fois sur un iPad 13 pouces) |
 | iPad couché | comme l'iPhone Duo ouvert, la séance agrandie de la même façon. Non capturé en CI : le simulateur de la CI ne tourne pas l'iPad |
+| iPad de 11 pouces tenu droit | comme le 13 pouces, avec une page de gauche plus étroite : le bouton des parents n'y garde que son cadenas, pour que le prénom reste entier |
+| iPad mini tenu droit (744 points) | trop étroit pour deux pages : la colonne unique d'un iPhone |
 
 On peut plier et déplier l'iPhone Duo pendant une séance : où l'on en est et l'enregistrement en cours sont gardés
 par l'écran de la séance, au-dessus des pages. Un iPhone classique reste droit ; l'iPhone Duo et l'iPad suivent

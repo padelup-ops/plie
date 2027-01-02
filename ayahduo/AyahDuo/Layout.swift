@@ -15,8 +15,9 @@ struct Screen: Equatable {
     /// L'appareil photo qui mord sur l'écran (iPhone Duo fermé), dans les coordonnées de l'écran.
     var camera: CGRect?
 
-    /// Assez large pour deux pages et la colonne des onglets (iPhone Duo ouvert, iPad).
-    var wide: Bool { size.width >= 700 && size.height >= 480 }
+    /// Assez large pour deux pages et la colonne des onglets (iPhone Duo ouvert, iPad). Un iPad mini tenu droit
+    /// (744 points) ne l'est pas : il garde la colonne unique d'un iPhone.
+    var wide: Bool { size.width >= 780 && size.height >= 480 }
     /// Large et couché : un livre ouvert, deux pages de part et d'autre du milieu.
     var book: Bool { wide && size.width > size.height }
     /// Peu de hauteur (iPhone Duo, petits iPhone) : les images se font plus petites.
@@ -49,7 +50,10 @@ struct Screen: Equatable {
     var leftPage: CGFloat {
         guard wide else { return 0 }
         if duo { return size.width / 2 - rail }
-        return min(440, (size.width - rail) * 0.42)
+        // Un iPad de 11 pouces tenu droit : la page de gauche prend ce qu'il faut à l'en-tête, tant que le chemin
+        // garde ses 380 points (la lanterne à côté du nœud du moment).
+        let room = size.width - rail
+        return min(440, max(room * 0.42, min(360, room - 380)))
     }
 
     /// Sur l'iPhone Duo l'appli prend tout l'écran : la première rangée commence ici, à la hauteur de l'appareil photo.

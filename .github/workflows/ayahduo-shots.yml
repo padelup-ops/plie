@@ -75,7 +75,7 @@ jobs:
           note() { echo "$(date -u +%H:%M:%S) $*" >> shots/simulateur.txt; }
           BEGAN=$(date +%s)
           for KIND in $DEVICES; do
-            case "$KIND" in duo|iphone|ipad) ;; *) continue ;; esac
+            case "$KIND" in duo|iphone|ipad|ipad11) ;; *) continue ;; esac
             PICK=$(xcrun simctl list -j runtimes devicetypes | KIND=$KIND python3 -c "
           import json, os, re, sys
           data = json.load(sys.stdin)
@@ -84,6 +84,7 @@ jobs:
               name = d.get('name', '')
               if kind == 'duo': return 'Duo' in name
               if kind == 'ipad': return name.startswith('iPad Pro') and '13' in name
+              if kind == 'ipad11': return name.startswith('iPad Pro') and '11' in name
               return name.startswith('iPhone') and 'Duo' not in name and name.endswith(' Pro')
           def rank(d):
               return max([int(n) for n in re.findall(r'\d+', d.get('name', ''))] or [0])
@@ -163,6 +164,8 @@ jobs:
               done
             elif [ "$KIND" = ipad ]; then
               run ipad- "" $(conf ipad)
+            elif [ "$KIND" = ipad11 ]; then
+              run ipad11- "" $(conf ipad11)
             else
               run "" "" $(conf iphone)
             fi
@@ -198,6 +201,28 @@ jobs:
           mkdir -p shots && cd shots
           rm -f build.log
           echo "commit ${{ github.sha }} - $(date -u)" > commit.txt
+          # Un appareil que cette série n'a pas capturé garde ses captures de la série d'avant : la branche porte
+          # toujours le dernier jeu de chaque appareil. origine.txt dit de quel commit vient chacun.
+          DEVICES="$(grep '^devices=' ../ayahduo/ci.txt | head -1 | cut -d= -f2-)"; [ -z "$DEVICES" ] && DEVICES=iphone
+          OLD="$RUNNER_TEMP/avant"; rm -rf "$OLD"
+          git clone -q --depth 1 --branch ci-ayahduo-shots "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$OLD" 2>/dev/null || true
+          keep() { cp "$OLD"/$1 . 2>/dev/null || true; }
+          : > origine.txt
+          for KIND in iphone ipad ipad11 duo; do
+            if echo " $DEVICES " | grep -q " $KIND "; then
+              echo "$KIND : ${{ github.sha }}" >> origine.txt
+            elif [ -d "$OLD" ]; then
+              case "$KIND" in
+                iphone) keep '[0-9][0-9]-*.png'; keep sonde.txt ;;
+                ipad) keep 'ipad-*.png'; keep sonde-ipad.txt ;;
+                ipad11) keep 'ipad11-*.png'; keep sonde-ipad11.txt ;;
+                duo) keep 'duo-*.png'; keep 'pli-*.png'; keep sonde-duo.txt; keep ecrans-duo.txt ;;
+              esac
+              FROM=$(grep "^$KIND : " "$OLD/origine.txt" 2>/dev/null | head -1 | cut -d: -f2- | sed 's/^ *//')
+              [ -z "$FROM" ] && FROM=$(cut -d' ' -f2 "$OLD/commit.txt" 2>/dev/null)
+              echo "$KIND : ${FROM:-inconnu}" >> origine.txt
+            fi
+          done
           git init -q -b ci-ayahduo-shots
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"

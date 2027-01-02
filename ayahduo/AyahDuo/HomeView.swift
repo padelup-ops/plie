@@ -89,7 +89,12 @@ private struct WeekCard: View {
 struct HomeHeader: View {
     @Environment(FamilyStore.self) private var store
     @Environment(Nav.self) private var nav
+    @Environment(\.screen) private var screen
     var child: Child
+
+    /// Une page de gauche étroite (iPad de 11 pouces tenu droit) : le bouton des parents ne garde que son cadenas,
+    /// pour que le prénom reste entier.
+    private var snug: Bool { screen.wide && screen.leftPage < 374 }
 
     private var label: some View {
         HStack(spacing: 10) {
@@ -139,12 +144,12 @@ struct HomeHeader: View {
                 nav.parent = .home
             } label: {
                 HStack(spacing: 5) {
-                    Image(systemName: "lock.fill").font(.system(size: 11, weight: .heavy))
-                    Text(tr("Parents", "Parents").uppercased()).font(Look.caps(12)).tracking(0.6)
+                    Image(systemName: "lock.fill").font(.system(size: snug ? 13 : 11, weight: .heavy))
+                    if !snug { Text(tr("Parents", "Parents").uppercased()).font(Look.caps(12)).tracking(0.6) }
                 }
                 .foregroundStyle(Look.ash)
-                .padding(.horizontal, 10)
-                .frame(height: 36)
+                .padding(.horizontal, snug ? 0 : 10)
+                .frame(width: snug ? 40 : nil, height: 36)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Look.white))
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Look.line, lineWidth: 2))
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Look.line).offset(y: 3))
@@ -152,6 +157,7 @@ struct HomeHeader: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(Press())
+            .accessibilityLabel(tr("Parents", "Parents"))
         }
     }
 }
