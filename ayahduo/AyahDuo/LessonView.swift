@@ -888,7 +888,7 @@ struct LessonView: View {
 // MARK: - Les morceaux de l'écran
 
 /// Le numéro d'un verset, dans une étoile au trait.
-private struct VerseMark: View {
+private struct VerseNumber: View {
     var number: Int
     var color: Color = Look.woodDeep
     var size: CGFloat = 34
@@ -909,7 +909,7 @@ private struct BoardTop: View {
 
     var body: some View {
         HStack {
-            VerseMark(number: number)
+            VerseNumber(number: number)
             Spacer()
             Image(systemName: playing ? "speaker.wave.3.fill" : "speaker.wave.2.fill")
                 .font(.system(size: 18, weight: .bold))
@@ -935,7 +935,7 @@ private struct BoardVerse: View {
     var body: some View {
         VStack(spacing: 4) {
             HStack(alignment: .top, spacing: 6) {
-                VerseMark(number: verse.n, size: 28)
+                VerseNumber(number: verse.n, size: 28)
                 ArabicText(text: verse.ar, size: size, color: Look.soot)
                 // Un vide de la largeur du numéro : le texte reste au milieu de la planche.
                 Color.clear.frame(width: 28, height: 28)
