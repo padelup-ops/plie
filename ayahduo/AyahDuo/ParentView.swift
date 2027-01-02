@@ -5,8 +5,8 @@ import UserNotifications
 // séances, les dates du Ramadan, le lien entre deux appareils, l'abonnement, les sources et la confidentialité.
 // Tout achat, tout lien vers l'extérieur et tout réglage de l'appli se trouvent ici, et nulle part ailleurs.
 //
-// C'est le monde du parent : un plâtre clair et calme. Des titres en grand, des groupes annoncés en petites
-// capitales, des lignes séparées par un filet ; les panneaux blancs sont réservés à ce qui se règle ou s'écoute.
+// C'est le côté du parent : un fond clair et calme. Des titres en grand, des groupes annoncés en petites capitales,
+// des cartes blanches cernées dont les lignes sont séparées par un filet.
 
 struct ParentArea: View {
     @Environment(Nav.self) private var nav
@@ -26,39 +26,44 @@ struct ParentArea: View {
     }
 }
 
-/// L'en-tête d'une page de l'espace parent : un carreau pour revenir, puis le titre en grand. La première page n'a
-/// rien à gauche : on la quitte par « Terminé », à droite.
+/// L'en-tête d'une page de l'espace parent. La première page porte son titre et « Terminé » sur la même ligne ; les
+/// autres, un bouton pour revenir, puis le titre en grand.
 struct ParentHeader: View {
     @Environment(\.dismiss) private var dismiss
     var title: String
     var done: (() -> Void)?
 
+    private var heading: some View {
+        Text(title)
+            .font(Look.display(32))
+            .foregroundStyle(Look.ink)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .accessibilityAddTraits(.isHeader)
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                if done == nil {
-                    IconTile(icon: "chevron.left", label: tr("Back", "Retour"), size: 46) { dismiss() }
-                }
+        if let done {
+            HStack(spacing: 8) {
+                heading
                 Spacer(minLength: 0)
-                if let done {
-                    Button(tr("Done", "Terminé"), action: done)
-                        .buttonStyle(Quiet(color: Look.cobalt))
-                        .padding(.trailing, -14)
-                }
+                Button(tr("Done", "Terminé"), action: done)
+                    .buttonStyle(Quiet())
+                    .padding(.trailing, -14)
             }
-            .frame(height: 46)
-            Text(title)
-                .font(Look.display(38))
-                .foregroundStyle(Look.ink)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .accessibilityAddTraits(.isHeader)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 6)
+        } else {
+            VStack(alignment: .leading, spacing: 12) {
+                IconTile(icon: "chevron.left", label: tr("Back", "Retour"), size: 44) { dismiss() }
+                heading
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-/// Une page de l'espace parent : son en-tête, puis ce qu'elle contient, sur le plâtre.
+/// Une page de l'espace parent : son en-tête, puis ce qu'elle contient, sur le fond clair.
 struct ParentPageFrame<Content: View>: View {
     var title: String
     var spacing: CGFloat = 16
@@ -75,18 +80,19 @@ struct ParentPageFrame<Content: View>: View {
             .padding(.top, 8)
             .padding(.bottom, 24)
         }
-        .plaster()
+        .backdrop(Look.snow)
         .toolbar(.hidden, for: .navigationBar)
     }
 }
 
-/// Un choix parmi quelques valeurs : des carreaux côte à côte, celui qui est pris en cobalt.
+/// Un choix parmi quelques valeurs : des boutons côte à côte, celui qui est pris en bleu.
 struct ChoiceTiles<Value: Hashable>: View {
     var options: [(value: Value, label: String)]
     @Binding var selection: Value
 
     var body: some View {
-        HStack(spacing: 6) {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        HStack(spacing: 8) {
             ForEach(options.indices, id: \.self) { i in
                 let on = options[i].value == selection
                 Button {
@@ -101,7 +107,10 @@ struct ChoiceTiles<Value: Hashable>: View {
                         .padding(.horizontal, 4)
                         .frame(maxWidth: .infinity)
                         .frame(height: 40)
-                        .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(on ? Look.cobalt : Look.plaster))
+                        .background(shape.fill(on ? Look.sky : Look.white))
+                        .overlay { if !on { shape.strokeBorder(Look.line, lineWidth: 2) } }
+                        .background(shape.fill(on ? Look.skyDeep : Look.line).offset(y: 3))
+                        .padding(.bottom, 3)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(Press())
@@ -135,7 +144,7 @@ struct ParentView: View {
     var body: some View {
         NavigationStack(path: $path) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 26) {
+                VStack(alignment: .leading, spacing: 24) {
                     ParentHeader(title: tr("Parents", "Espace parent")) { nav.parent = nil }
                         .padding(.bottom, -6)
                     ListenSection()
@@ -145,10 +154,10 @@ struct ParentView: View {
                     SettingsSection()
                     VStack(spacing: 4) {
                         Button(tr("Erase everything", "Tout effacer"), role: .destructive) { erasing = true }
-                            .buttonStyle(Quiet(color: Look.brick))
+                            .buttonStyle(Quiet(color: Look.coral))
                         Text(Brand.privacy)
                             .font(Look.font(12, .medium))
-                            .foregroundStyle(Look.faint)
+                            .foregroundStyle(Look.ash)
                             .multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity)
@@ -157,7 +166,7 @@ struct ParentView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 24)
             }
-            .plaster()
+            .backdrop(Look.snow)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Route.self) { route in
                 switch route {
@@ -170,7 +179,7 @@ struct ParentView: View {
                 }
             }
         }
-        .tint(Look.cobalt)
+        .tint(Look.sky)
         .sheet(isPresented: $paywall) { PaywallView().environment(\.colorScheme, .light) }
         .confirmationDialog(tr("Erase everything on this device?", "Tout effacer sur cet appareil ?"), isPresented: $erasing, titleVisibility: .visible) {
             Button(tr("Erase children, progress and recordings", "Effacer les enfants, la progression et les enregistrements"), role: .destructive) {
@@ -184,65 +193,75 @@ struct ParentView: View {
         }
     }
 
-    /// Les pages de l'espace parent : des lignes, séparées par un filet.
+    /// Les pages de l'espace parent : une carte, une ligne par page.
     private var menu: some View {
-        VStack(spacing: 0) {
-            NavigationLink(value: Route.children) {
-                MenuRow(icon: "figure.and.child.holdinghands", title: tr("Children", "Enfants"),
-                        detail: store.state.kids.map(\.name).joined(separator: ", "), glaze: .emerald)
+        Card(padding: 0) {
+            VStack(spacing: 0) {
+                NavigationLink(value: Route.children) {
+                    MenuRow(icon: "figure.and.child.holdinghands", title: tr("Children", "Enfants"),
+                            detail: store.state.kids.map(\.name).joined(separator: ", "), glaze: .mint)
+                }
+                Hairline()
+                NavigationLink(value: Route.report) {
+                    MenuRow(icon: "chart.bar.fill", title: tr("Progress", "Progression"), detail: tr("Surahs, stars, practice days", "Sourates, étoiles, jours de pratique"),
+                            glaze: .violet)
+                }
+                Hairline()
+                NavigationLink(value: Route.ramadan) {
+                    MenuRow(icon: "moon.stars.fill", title: "Ramadan", detail: tr("Dates and calendar", "Dates et calendrier"), glaze: .gold)
+                }
+                Hairline()
+                NavigationLink(value: Route.family) {
+                    MenuRow(icon: "person.2.fill", title: tr("Family link", "Lien familial"),
+                            detail: store.state.duo == nil ? tr("Use a second device", "Utiliser un deuxième appareil")
+                                : count(store.state.duo?.members.count ?? 0, "other device", "autre appareil", ens: "other devices", frs: "autres appareils"),
+                            glaze: .coral)
+                }
+                Hairline()
+                Button {
+                    paywall = true
+                } label: {
+                    MenuRow(icon: "heart.fill", title: Brand.family,
+                            detail: store.state.premium ? tr("Active", "Actif") : tr("7-day free trial", "7 jours d'essai gratuit"), glaze: .pink)
+                }
+                Hairline()
+                NavigationLink(value: Route.sources) {
+                    MenuRow(icon: "books.vertical.fill", title: tr("Sources", "Sources"), detail: tr("Text, translations, recitation", "Texte, traductions, récitation"), glaze: .sky)
+                }
+                Hairline()
+                NavigationLink(value: Route.privacy) {
+                    MenuRow(icon: "lock.shield.fill", title: tr("Privacy", "Confidentialité"), detail: tr("Nothing is collected", "Rien n'est collecté"), glaze: .green)
+                }
             }
-            NavigationLink(value: Route.report) {
-                MenuRow(icon: "chart.bar.fill", title: tr("Progress", "Progression"), detail: tr("Surahs, stars, practice days", "Sourates, étoiles, jours de pratique"))
-            }
-            NavigationLink(value: Route.ramadan) {
-                MenuRow(icon: "moon.stars.fill", title: "Ramadan", detail: tr("Dates and calendar", "Dates et calendrier"), glaze: .saffron)
-            }
-            NavigationLink(value: Route.family) {
-                MenuRow(icon: "person.2.fill", title: tr("Family link", "Lien familial"),
-                        detail: store.state.duo == nil ? tr("Use a second device", "Utiliser un deuxième appareil")
-                            : count(store.state.duo?.members.count ?? 0, "other device", "autre appareil", ens: "other devices", frs: "autres appareils"),
-                        glaze: .brick)
-            }
-            Button {
-                paywall = true
-            } label: {
-                MenuRow(icon: "heart.fill", title: Brand.family,
-                        detail: store.state.premium ? tr("Active", "Actif") : tr("7-day free trial", "7 jours d'essai gratuit"), glaze: .saffron)
-            }
-            NavigationLink(value: Route.sources) {
-                MenuRow(icon: "books.vertical.fill", title: tr("Sources", "Sources"), detail: tr("Text, translations, recitation", "Texte, traductions, récitation"), glaze: .emerald)
-            }
-            NavigationLink(value: Route.privacy) {
-                MenuRow(icon: "lock.shield.fill", title: tr("Privacy", "Confidentialité"), detail: tr("Nothing is collected", "Rien n'est collecté"), glaze: .ink)
-            }
+            .buttonStyle(Press())
         }
-        .buttonStyle(Press())
     }
 }
 
-/// Une ligne du menu : une image sur un petit carreau émaillé, deux lignes de texte, un chevron, un filet dessous.
+/// Une ligne de menu : une image blanche sur un carré de couleur, deux lignes de texte, un chevron. Elle se range dans
+/// une carte, séparée de ses voisines par un filet.
 struct MenuRow: View {
     var icon: String
     var title: String
     var detail: String
-    var glaze: Tile.Glaze = .cobalt
+    var glaze: Hue = .sky
 
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 12) {
             Image(systemName: icon)
                 .font(.system(size: 17, weight: .bold))
-                .foregroundStyle(glaze.ink)
-                .frame(width: 40, height: 40)
+                .foregroundStyle(.white)
+                .frame(width: 38, height: 38)
                 .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(glaze.face))
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(Look.font(17, .heavy)).foregroundStyle(Look.ink)
                 Text(detail).font(Look.font(14, .medium)).foregroundStyle(Look.ash).lineLimit(1).minimumScaleFactor(0.7)
             }
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.system(size: 14, weight: .heavy)).foregroundStyle(Look.faint)
+            Image(systemName: "chevron.right").font(.system(size: 14, weight: .heavy)).foregroundStyle(Look.mute)
         }
-        .padding(.vertical, 11)
-        .overlay(alignment: .bottom) { Hairline() }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
         .contentShape(Rectangle())
     }
 }
@@ -257,12 +276,14 @@ struct ListenSection: View {
         VStack(alignment: .leading, spacing: 10) {
             Eyebrow(text: tr("To listen", "À écouter"))
             if waiting.isEmpty {
-                HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: "checkmark.circle.fill").font(.system(size: 17, weight: .bold)).foregroundStyle(Look.emerald)
-                    Text(tr("Nothing is waiting. Recordings appear here after each session.", "Rien n'attend. Les enregistrements arrivent ici après chaque séance."))
-                        .font(Look.font(15, .semibold)).foregroundStyle(Look.ash).fixedSize(horizontal: false, vertical: true)
+                Card(padding: 14) {
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: "checkmark.circle.fill").font(.system(size: 18, weight: .bold)).foregroundStyle(Look.green)
+                        Text(tr("Nothing is waiting. Recordings appear here after each session.", "Rien n'attend. Les enregistrements arrivent ici après chaque séance."))
+                            .font(Look.font(15, .medium)).foregroundStyle(Look.ash).fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                    }
                 }
-                .padding(.vertical, 4)
             } else {
                 ForEach(waiting) { clip in PendingRow(clip: clip) }
             }
@@ -292,11 +313,11 @@ struct PendingRow: View {
         let kind = clip.review ? tr("Review", "Révision") + " · " : ""
         let length = here || Launch.shot != nil ? " · " + Say.clock(clip.seconds) : ""
         let when = kind + Say.ago(clip.at, Clock.now) + length
-        Card {
-            VStack(alignment: .leading, spacing: 14) {
+        Card(padding: 14) {
+            VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
-                    EmblemView(emblem: child?.emblem ?? 0, tint: child?.tint ?? 0, size: 46)
-                    VStack(alignment: .leading, spacing: 4) {
+                    EmblemView(emblem: child?.emblem ?? 0, tint: child?.tint ?? 0, size: 44)
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(title).font(Look.font(18, .heavy)).foregroundStyle(Look.ink).lineLimit(1).minimumScaleFactor(0.7)
                         Text(when).font(Look.font(14, .medium)).foregroundStyle(Look.ash)
                     }
@@ -306,14 +327,15 @@ struct PendingRow: View {
                     Text(missing)
                         .font(Look.font(13, .medium)).foregroundStyle(Look.ash)
                 }
+                // Écouter, en bleu ; donner l'étoile, en or.
                 HStack(spacing: 10) {
                     if here || Launch.shot != nil {
                         Button {
                             if sound.playing == clip.id { sound.stop() } else { Task { await sound.play(Tapes.url(clip), tag: clip.id) } }
                         } label: {
-                            Image(systemName: sound.playing == clip.id ? "stop.fill" : "play.fill").frame(width: 22)
+                            Image(systemName: sound.playing == clip.id ? "stop.fill" : "play.fill").font(.system(size: 18, weight: .heavy)).frame(width: 20)
                         }
-                        .buttonStyle(Tile(glaze: .ink, height: 52, radius: 14, wide: false))
+                        .buttonStyle(Tile(glaze: .sky, height: 52, radius: 14, wide: false))
                         .accessibilityLabel(tr("Listen", "Écouter"))
                     }
                     Button {
@@ -323,24 +345,20 @@ struct PendingRow: View {
                         if store.state.has(.reports) { Tapes.keep(clip) } else { Tapes.drop(clip) }
                     } label: {
                         HStack(spacing: 8) {
-                            Image(systemName: "star.fill")
+                            Image(systemName: "star.fill").font(.system(size: 16, weight: .heavy))
                             Text(tr("Star", "Étoile"))
                         }
-                        .frame(minWidth: 84)
                     }
-                    .buttonStyle(Tile(glaze: .saffron, height: 52, radius: 14, wide: false))
-                    Spacer(minLength: 0)
-                    Button(tr("Once more", "Encore une fois")) {
-                        sound.stop()
-                        store.update { $0.again(clip.id, Clock.now) }
-                        Tapes.drop(clip)
-                    }
-                    .buttonStyle(Quiet(color: Look.cobalt))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .padding(.trailing, -10)
-                    .padding(.bottom, 6)
+                    .buttonStyle(Tile(glaze: .gold, height: 52, radius: 14))
                 }
+                Button(tr("Once more", "Encore une fois")) {
+                    sound.stop()
+                    store.update { $0.again(clip.id, Clock.now) }
+                    Tapes.drop(clip)
+                }
+                .buttonStyle(Quiet())
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, -4)
             }
         }
     }
@@ -349,6 +367,9 @@ struct PendingRow: View {
 /// Un encouragement tout fait pour l'enfant : quatre phrases au choix, rien à écrire.
 struct CheerSection: View {
     @Environment(FamilyStore.self) private var store
+
+    /// Chaque phrase a sa couleur.
+    private static let inks = [Look.goldDeep, Look.coral, Look.violet, Look.sky]
 
     var body: some View {
         if let child = store.child {
@@ -361,18 +382,23 @@ struct CheerSection: View {
                             Feel.success()
                             store.update { $0.cheer(kind: i, from: $0.companion, to: child.id, Clock.now) }
                         } label: {
-                            HStack(spacing: 9) {
-                                // Chaque phrase a son émail.
-                                Khatam().fill(Look.glaze(i)).frame(width: 18, height: 18)
+                            // Un bouton blanc, cerné, sur son chant.
+                            HStack(spacing: 8) {
+                                Image(systemName: Cheer.kinds[i].icon)
+                                    .font(.system(size: 15, weight: .bold))
+                                    .foregroundStyle(Self.inks[i % Self.inks.count])
+                                    .frame(width: 20)
                                 Text(tr(Cheer.kinds[i].en, Cheer.kinds[i].fr)).font(Look.font(15, .bold)).foregroundStyle(Look.ink)
                                     .lineLimit(1).minimumScaleFactor(0.6)
                                 Spacer(minLength: 0)
                             }
-                            .padding(.horizontal, 13)
+                            .padding(.horizontal, 12)
                             .frame(maxWidth: .infinity)
-                            .frame(height: 50)
+                            .frame(height: 48)
                             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Look.white))
-                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Look.line, lineWidth: 1.5))
+                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Look.line, lineWidth: 2))
+                            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Look.line).offset(y: 3))
+                            .padding(.bottom, 3)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(Press())
@@ -392,31 +418,34 @@ struct TimeSection: View {
 
     var body: some View {
         let now = Clock.now
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 10) {
             Eyebrow(text: tr("Today", "Aujourd'hui"))
-            VStack(spacing: 0) {
-                ForEach(store.state.kids) { kid in
-                    let used = store.state.secondsToday(kid.id, now)
-                    let left = store.state.timeLeft(kid.id, now)
-                    HStack(spacing: 12) {
-                        EmblemView(emblem: kid.emblem, tint: kid.tint, size: 40)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(kid.name).font(Look.font(17, .heavy)).foregroundStyle(Look.ink)
-                            Text(Say.minutes(used) + (left.map { " · " + tr("\(Say.minutes($0)) left", "reste \(Say.minutes($0))") } ?? ""))
-                                .font(Look.font(14, .medium)).foregroundStyle(left == 0 ? Look.brick : Look.ash)
-                        }
-                        Spacer(minLength: 0)
-                        if left != nil {
-                            Button("+5 min") {
-                                Feel.tick()
-                                store.update { $0.grant(minutes: 5, child: kid.id, Clock.now) }
+            Card(padding: 0) {
+                VStack(spacing: 0) {
+                    ForEach(store.state.kids) { kid in
+                        let used = store.state.secondsToday(kid.id, now)
+                        let left = store.state.timeLeft(kid.id, now)
+                        if kid.id != store.state.kids.first?.id { Hairline() }
+                        HStack(spacing: 12) {
+                            EmblemView(emblem: kid.emblem, tint: kid.tint, size: 40)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(kid.name).font(Look.font(17, .heavy)).foregroundStyle(Look.ink)
+                                Text(Say.minutes(used) + (left.map { " · " + tr("\(Say.minutes($0)) left", "reste \(Say.minutes($0))") } ?? ""))
+                                    .font(Look.font(14, .medium)).foregroundStyle(left == 0 ? Look.coral : Look.ash)
                             }
-                            .buttonStyle(Quiet(color: Look.cobalt))
-                            .padding(.trailing, -14)
+                            Spacer(minLength: 0)
+                            if left != nil {
+                                Button("+5 min") {
+                                    Feel.tick()
+                                    store.update { $0.grant(minutes: 5, child: kid.id, Clock.now) }
+                                }
+                                .buttonStyle(Quiet())
+                                .padding(.trailing, -10)
+                            }
                         }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
                     }
-                    .padding(.vertical, 11)
-                    .overlay(alignment: .bottom) { Hairline() }
                 }
             }
         }
@@ -495,7 +524,7 @@ struct SettingsSection: View {
                         ChoiceTiles(options: tongues, selection: tongue)
                     }
                 }
-                .tint(Look.cobalt)
+                .tint(Look.sky)
             }
         }
     }
@@ -548,37 +577,40 @@ struct ChildrenPage: View {
 
     var body: some View {
         ParentPageFrame(title: tr("Children", "Enfants")) {
-            VStack(spacing: 0) {
-                ForEach(store.state.kids) { kid in
-                    Button {
-                        editing = Editing(child: kid.id)
-                    } label: {
-                        HStack(spacing: 14) {
-                            EmblemView(emblem: kid.emblem, tint: kid.tint, size: 50)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(kid.name).font(Look.font(19, .heavy)).foregroundStyle(Look.ink)
-                                Text(count(kid.age, "year", "an") + " · " + count(store.state.track(kid.id).stars, "star", "étoile"))
-                                    .font(Look.font(14, .medium)).foregroundStyle(Look.ash)
+            Card(padding: 0) {
+                VStack(spacing: 0) {
+                    ForEach(store.state.kids) { kid in
+                        if kid.id != store.state.kids.first?.id { Hairline() }
+                        Button {
+                            editing = Editing(child: kid.id)
+                        } label: {
+                            HStack(spacing: 12) {
+                                EmblemView(emblem: kid.emblem, tint: kid.tint, size: 48)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(kid.name).font(Look.font(19, .heavy)).foregroundStyle(Look.ink)
+                                    Text(count(kid.age, "year", "an") + " · " + count(store.state.track(kid.id).stars, "star", "étoile"))
+                                        .font(Look.font(14, .medium)).foregroundStyle(Look.ash)
+                                }
+                                Spacer(minLength: 0)
+                                Image(systemName: "pencil").font(.system(size: 16, weight: .heavy)).foregroundStyle(Look.mute)
                             }
-                            Spacer(minLength: 0)
-                            Image(systemName: "pencil").font(.system(size: 16, weight: .bold)).foregroundStyle(Look.faint)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 12)
+                            .contentShape(Rectangle())
                         }
-                        .padding(.vertical, 12)
-                        .overlay(alignment: .bottom) { Hairline() }
-                        .contentShape(Rectangle())
+                        .buttonStyle(Press())
                     }
-                    .buttonStyle(Press())
                 }
             }
             Button {
                 if store.state.canAddChild { editing = Editing(child: nil) } else { paywall = true }
             } label: {
                 HStack(spacing: 10) {
-                    Image(systemName: store.state.canAddChild ? "plus" : "lock.fill")
+                    Image(systemName: store.state.canAddChild ? "plus" : "lock.fill").font(.system(size: 16, weight: .heavy))
                     Text(tr("Add a child", "Ajouter un enfant"))
                 }
             }
-            .buttonStyle(Tile(glaze: .cobalt, height: 56))
+            .buttonStyle(Tile(glaze: .gold))
             .disabled(store.state.kids.count >= FamilyState.childLimit)
             .padding(.top, 6)
             Text(store.state.has(.children) ? tr("Up to 4 children, each with their own path.", "Jusqu'à 4 enfants, chacun son parcours.")
@@ -608,7 +640,7 @@ struct ChildEditor: View {
             HStack {
                 Text(target.child == nil ? tr("New child", "Nouvel enfant") : tr("Edit", "Modifier")).font(Look.display(28)).foregroundStyle(Look.ink)
                 Spacer()
-                IconTile(icon: "xmark", label: tr("Close", "Fermer"), size: 44) { dismiss() }
+                IconTile(icon: "xmark", label: tr("Close", "Fermer"), size: 40, glaze: .ghost) { dismiss() }
             }
             .padding(.horizontal, 20)
             .padding(.top, 20)
@@ -618,7 +650,7 @@ struct ChildEditor: View {
                     ChildForm(name: $name, age: $age, emblem: $emblem, tint: $tint)
                     if let id = target.child, store.state.kids.count > 1 {
                         Button(tr("Remove \(name)", "Retirer \(name)"), role: .destructive) { removing = true }
-                            .buttonStyle(Quiet(color: Look.brick))
+                            .buttonStyle(Quiet(color: Look.coral))
                             .confirmationDialog(tr("Remove this child and their progress?", "Retirer cet enfant et sa progression ?"), isPresented: $removing, titleVisibility: .visible) {
                                 Button(tr("Remove", "Retirer"), role: .destructive) {
                                     var gone: [Clip] = []
@@ -643,12 +675,12 @@ struct ChildEditor: View {
                 }
                 dismiss()
             }
-            .buttonStyle(Tile(glaze: .cobalt))
+            .buttonStyle(Tile(glaze: .gold))
             .disabled(FamilyState.clean(name).isEmpty)
             .padding(.horizontal, 20)
             .padding(.bottom, 14)
         }
-        .plaster()
+        .backdrop(Look.snow)
         .onAppear {
             if let id = target.child, let kid = store.state.kid(id) {
                 name = kid.name
@@ -673,6 +705,7 @@ struct ReportPage: View {
 
     var body: some View {
         let kid = store.state.kid(chosen ?? "") ?? store.child
+        let chip = RoundedRectangle(cornerRadius: 12, style: .continuous)
         ParentPageFrame(title: tr("Progress", "Progression")) {
             if store.state.kids.count > 1 {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -684,10 +717,10 @@ struct ReportPage: View {
                             } label: {
                                 Text(k.name).font(Look.font(15, .bold)).foregroundStyle(on ? Look.tintInk(k.tint) : Look.ink)
                                     .padding(.horizontal, 16).frame(height: 40)
-                                    .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(on ? Look.tint(k.tint) : Look.white))
-                                    .overlay {
-                                        if !on { RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(Look.line, lineWidth: 1.5) }
-                                    }
+                                    .background(chip.fill(on ? Look.tint(k.tint) : Look.white))
+                                    .overlay { if !on { chip.strokeBorder(Look.line, lineWidth: 2) } }
+                                    .background(chip.fill(on ? Look.hue(k.tint).edge : Look.line).offset(y: 3))
+                                    .padding(.bottom, 3)
                             }
                             .buttonStyle(Press())
                             .accessibilityAddTraits(on ? .isSelected : [])
@@ -698,53 +731,41 @@ struct ReportPage: View {
             if let kid {
                 let track = store.state.track(kid.id)
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                    StatTile(value: "\(store.state.surahsDone(kid.id))/\(Journey.path.count)", label: tr("surahs known", "sourates sues"), icon: "book.fill", tint: Look.cobalt)
-                    StatTile(value: "\(track.stars)", label: tr("stars", "étoiles"), icon: "star.fill", tint: Look.saffronDeep)
-                    StatTile(value: "\(track.practiceDays)", label: tr("days of practice", "jours de pratique"), icon: "calendar", tint: Look.emerald)
-                    StatTile(value: "\(track.together.count)", label: tr("days together", "jours ensemble"), icon: "heart.fill", tint: Look.brick)
+                    StatTile(title: tr("surahs known", "sourates sues"), value: "\(store.state.surahsDone(kid.id))/\(Journey.path.count)", icon: "book.fill", hue: .sky)
+                    StatTile(title: tr("stars", "étoiles"), value: "\(track.stars)", icon: "star.fill", hue: .gold)
+                    StatTile(title: tr("days of practice", "jours de pratique"), value: "\(track.practiceDays)", icon: "calendar", hue: .mint)
+                    StatTile(title: tr("days together", "jours ensemble"), value: "\(track.together.count)", icon: "heart.fill", hue: .coral)
                 }
                 if store.state.has(.reports) {
                     WeekBars(track: track)
                     Eyebrow(text: tr("Surah by surah", "Sourate par sourate"))
                         .padding(.top, 8)
-                    VStack(spacing: 0) {
-                        ForEach(Journey.path.filter { store.state.progress($0, kid.id) > 0 }, id: \.self) { id in
-                            SurahReport(surah: id, child: kid)
+                    let begun = Journey.path.filter { store.state.progress($0, kid.id) > 0 }
+                    if !begun.isEmpty {
+                        Card(padding: 0) {
+                            VStack(spacing: 0) {
+                                ForEach(begun, id: \.self) { id in
+                                    if id != begun.first { Hairline() }
+                                    SurahReport(surah: id, child: kid)
+                                }
+                            }
                         }
                     }
                 } else {
-                    Button {
-                        paywall = true
-                    } label: {
-                        MenuRow(icon: "chart.bar.fill", title: tr("Detailed reports", "Rapports détaillés"),
-                                detail: tr("Week by week, and kept recordings, with \(Brand.family)", "Semaine par semaine, et enregistrements gardés, avec \(Brand.family)"))
+                    Card(padding: 0) {
+                        Button {
+                            paywall = true
+                        } label: {
+                            MenuRow(icon: "chart.bar.fill", title: tr("Detailed reports", "Rapports détaillés"),
+                                    detail: tr("Week by week, and kept recordings, with \(Brand.family)", "Semaine par semaine, et enregistrements gardés, avec \(Brand.family)"),
+                                    glaze: .violet)
+                        }
+                        .buttonStyle(Press())
                     }
-                    .buttonStyle(Press())
                 }
             }
         }
         .onDisappear { sound.stop() }
-    }
-}
-
-/// Un chiffre de la progression : un panneau blanc cerné d'un filet.
-struct StatTile: View {
-    var value: String
-    var label: String
-    var icon: String
-    var tint: Color = Look.saffronDeep
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: icon).font(.system(size: 15, weight: .bold)).foregroundStyle(tint)
-            Text(value).font(Look.display(32)).foregroundStyle(Look.ink).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-            Text(label).font(Look.font(14, .medium)).foregroundStyle(Look.ash)
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Look.white))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Look.line, lineWidth: 1.5))
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -764,10 +785,10 @@ struct WeekBars: View {
                 HStack(alignment: .bottom, spacing: 8) {
                     ForEach(days.indices, id: \.self) { i in
                         VStack(spacing: 5) {
-                            RoundedRectangle(cornerRadius: 5, style: .continuous)
-                                .fill(seconds[i] > 0 ? Look.cobalt : Look.biscuit)
-                                .frame(height: max(6, 70 * CGFloat(seconds[i]) / CGFloat(top)))
-                            Text(String(Say.weekday(days[i]).prefix(1)).uppercased()).font(Look.font(12, .bold)).foregroundStyle(Look.ash)
+                            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                .fill(seconds[i] > 0 ? Look.sky : Look.line)
+                                .frame(height: max(8, 70 * CGFloat(seconds[i]) / CGFloat(top)))
+                            Text(String(Say.weekday(days[i]).prefix(1)).uppercased()).font(Look.caps(12)).foregroundStyle(Look.ash)
                         }
                         .frame(maxWidth: .infinity)
                     }
@@ -779,7 +800,7 @@ struct WeekBars: View {
     }
 }
 
-/// Une sourate dans le rapport : sa frise de mosaïque, un carreau par verset, et les enregistrements gardés.
+/// Une sourate dans le rapport : une étoile par verset, la part déjà récitée, et les enregistrements gardés.
 struct SurahReport: View {
     @Environment(FamilyStore.self) private var store
     @Environment(Sound.self) private var sound
@@ -800,8 +821,9 @@ struct SurahReport: View {
         let tapes = self.kept
         VStack(alignment: .leading, spacing: 8) {
             Text(store.name(surah)).font(Look.font(17, .heavy)).foregroundStyle(Look.ink)
-            // Un carreau par verset, émaillé quand il a son étoile.
-            MosaicStrip(total: total, got: store.state.stars(surah, child.id), seed: surah, size: total > 16 ? 9 : 12)
+            // Une étoile par verset, en or quand le parent l'a donnée.
+            StarRow(earned: store.state.stars(surah, child.id), total: total, size: total > 16 ? 10 : 13)
+            ProgressTrack(value: store.state.progress(surah, child.id), color: Look.sky)
             Text(tr("\(known) of \(total) verses recited", "\(known) versets récités sur \(total)")).font(Look.font(14, .medium)).foregroundStyle(Look.ash)
             ForEach(tapes, id: \.self) { portion in
                 let tag = "kept-\(portion.surah)-\(portion.from)-\(portion.to)"
@@ -809,18 +831,18 @@ struct SurahReport: View {
                     if sound.playing == tag { sound.stop() } else { Task { await sound.play(Tapes.kept(portion, child: child.id), tag: tag) } }
                 } label: {
                     HStack(spacing: 8) {
-                        Image(systemName: sound.playing == tag ? "stop.fill" : "play.fill").font(.system(size: 12, weight: .bold))
+                        Image(systemName: sound.playing == tag ? "stop.fill" : "play.fill").font(.system(size: 12, weight: .heavy))
                         Text(store.label(portion)).font(Look.font(14, .bold))
                     }
-                    .foregroundStyle(Look.cobalt)
+                    .foregroundStyle(Look.sky)
                     .padding(.vertical, 3)
                 }
                 .buttonStyle(Press())
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 14)
         .padding(.vertical, 13)
-        .overlay(alignment: .bottom) { Hairline() }
     }
 }
 
@@ -847,7 +869,7 @@ struct RamadanPage: View {
                     SettingLabel(title: tr("Ramadan calendar", "Calendrier du Ramadan"),
                                  detail: tr("30 lanterns, one a day, with a good deed.", "30 lanternes, une par jour, avec une bonne action."))
                 }
-                .tint(Look.cobalt)
+                .tint(Look.sky)
             }
             Card {
                 VStack(alignment: .leading, spacing: 14) {
@@ -870,11 +892,11 @@ struct RamadanPage: View {
                         Button(tr("Back to the calculated dates", "Revenir aux dates calculées")) {
                             store.update { $0.setRamadan(start: nil, days: nil, year: season.year, Clock.now) }
                         }
-                        .buttonStyle(Quiet(color: Look.cobalt))
+                        .buttonStyle(Quiet())
                         .padding(.leading, -14)
                     }
                 }
-                .tint(Look.cobalt)
+                .tint(Look.sky)
             }
             Text(tr("The start of Ramadan depends on the sighting of the moon and can differ by a day from one country to another. Set it to the announcement your family follows.",
                     "Le début du Ramadan dépend de l'observation de la lune et peut varier d'un jour selon les pays. Réglez-le sur l'annonce que suit votre famille."))
@@ -903,29 +925,34 @@ struct SourcesPage: View {
             Source(title: tr("Transliteration", "Translittération"), detail: "quran-json · CC BY-SA 4.0", link: "https://github.com/risan/quran-json"),
             Source(title: tr("Recitation", "Récitation"), detail: Recitation.reciter + " · Quran data provided by Quran Foundation.", link: "https://quran.foundation"),
             Source(title: tr("Arabic typeface", "Police arabe"), detail: "Amiri Quran · SIL Open Font License 1.1", link: "https://www.amirifont.org"),
-            Source(title: tr("Interface typeface", "Police de l'interface"), detail: "Bricolage Grotesque · Mathieu Triay · SIL Open Font License 1.1", link: "https://github.com/ateliertriay/bricolage"),
+            Source(title: tr("Interface typefaces", "Polices de l'interface"), detail: "Nunito · The Nunito Project Authors · SIL Open Font License 1.1", link: "https://github.com/googlefonts/nunito"),
+            Source(title: tr("Title typeface", "Police des titres"), detail: "Fredoka · The Fredoka Project Authors · SIL Open Font License 1.1", link: "https://github.com/hafontia/Fredoka-One"),
         ]
     }
 
     var body: some View {
+        let all = sources
         ParentPageFrame(title: tr("Sources", "Sources"), spacing: 12) {
             Text(tr("Nothing here is generated or rewritten by \(Brand.name): the Arabic text, the translations and the recitation come as they are from these sources.",
                     "Rien ici n'est généré ni réécrit par \(Brand.name) : le texte arabe, les traductions et la récitation viennent tels quels de ces sources."))
                 .font(Look.font(15, .medium)).foregroundStyle(Look.ash).fixedSize(horizontal: false, vertical: true)
-            VStack(spacing: 0) {
-                ForEach(sources) { source in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(source.title).font(Look.font(17, .heavy)).foregroundStyle(Look.ink)
-                        Text(source.detail).font(Look.font(14, .medium)).foregroundStyle(Look.ash).fixedSize(horizontal: false, vertical: true)
-                        if let url = URL(string: source.link) {
-                            Link(source.link.replacingOccurrences(of: "https://", with: ""), destination: url)
-                                .font(Look.font(14, .bold))
-                                .foregroundStyle(Look.cobalt)
+            Card(padding: 0) {
+                VStack(spacing: 0) {
+                    ForEach(all) { source in
+                        if source.id != all.first?.id { Hairline() }
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(source.title).font(Look.font(17, .heavy)).foregroundStyle(Look.ink)
+                            Text(source.detail).font(Look.font(14, .medium)).foregroundStyle(Look.ash).fixedSize(horizontal: false, vertical: true)
+                            if let url = URL(string: source.link) {
+                                Link(source.link.replacingOccurrences(of: "https://", with: ""), destination: url)
+                                    .font(Look.font(14, .bold))
+                                    .foregroundStyle(Look.sky)
+                            }
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 12)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 13)
-                    .overlay(alignment: .bottom) { Hairline() }
                 }
             }
             Text(tr("The recitations are not stored in the app: they play from Quran Foundation's servers, and a copy is kept on the device for at most seven days.",
@@ -964,22 +991,29 @@ struct PrivacyPage: View {
     }
 
     var body: some View {
-        ParentPageFrame(title: tr("Privacy", "Confidentialité"), spacing: 0) {
-            ForEach(points, id: \.1) { point in
-                HStack(alignment: .top, spacing: 14) {
-                    Image(systemName: point.0)
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 34, height: 34)
-                        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Look.cobalt))
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(point.1).font(Look.font(17, .heavy)).foregroundStyle(Look.ink)
-                        Text(point.2).font(Look.font(14, .medium)).foregroundStyle(Look.ash).fixedSize(horizontal: false, vertical: true)
+        let all = points
+        ParentPageFrame(title: tr("Privacy", "Confidentialité")) {
+            Card(padding: 0) {
+                VStack(spacing: 0) {
+                    ForEach(all.indices, id: \.self) { i in
+                        let point = all[i]
+                        if i > 0 { Hairline() }
+                        HStack(alignment: .top, spacing: 12) {
+                            Image(systemName: point.0)
+                                .font(.system(size: 16, weight: .bold))
+                                .foregroundStyle(.white)
+                                .frame(width: 38, height: 38)
+                                .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Look.bright(i)))
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(point.1).font(Look.font(17, .heavy)).foregroundStyle(Look.ink)
+                                Text(point.2).font(Look.font(14, .medium)).foregroundStyle(Look.ash).fixedSize(horizontal: false, vertical: true)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 14)
                     }
-                    Spacer(minLength: 0)
                 }
-                .padding(.vertical, 14)
-                .overlay(alignment: .bottom) { Hairline() }
             }
         }
     }

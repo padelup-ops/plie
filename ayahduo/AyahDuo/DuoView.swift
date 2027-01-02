@@ -67,7 +67,7 @@ struct FamilyPage: View {
         }
     }
 
-    /// Ce qui ne va pas, ou ce qui vient de changer : un panneau teinté de brique.
+    /// Ce qui ne va pas, ou ce qui vient de changer : un panneau corail pâle.
     private func notice(_ text: String, _ detail: String?) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(text).font(Look.font(15, .semibold)).foregroundStyle(Look.ink).fixedSize(horizontal: false, vertical: true)
@@ -75,19 +75,15 @@ struct FamilyPage: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Look.brick.opacity(0.14)))
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Look.coralSoft))
     }
 
     // MARK: Pas encore relié
 
     private var intro: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 12) {
-                Image(systemName: "iphone").font(.system(size: 30, weight: .semibold)).foregroundStyle(Look.cobalt)
-                Image(systemName: "arrow.left.arrow.right").font(.system(size: 16, weight: .bold)).foregroundStyle(Look.faint)
-                Image(systemName: "ipad").font(.system(size: 34, weight: .semibold)).foregroundStyle(Look.cobalt)
-            }
-            .accessibilityHidden(true)
+            // Les deux lanternes : deux appareils, une seule famille.
+            Duo(size: 96)
             Text(tr("Two devices, one family", "Deux appareils, une seule famille")).font(Look.display(24)).foregroundStyle(Look.ink)
             Text(tr("Your child recites on one device. You listen and give the star from yours, even from another room.",
                     "Votre enfant récite sur un appareil. Vous écoutez et donnez l'étoile depuis le vôtre, même depuis une autre pièce."))
@@ -102,15 +98,15 @@ struct FamilyPage: View {
             if can { duo.invite() } else { paywall = true }
         } label: {
             if duo.busy {
-                ProgressView().tint(.white)
+                ProgressView().tint(Look.ink)
             } else {
                 HStack(spacing: 10) {
-                    Image(systemName: can ? "link" : "lock.fill")
+                    Image(systemName: can ? "link" : "lock.fill").font(.system(size: 16, weight: .heavy))
                     Text(tr("Create the family link", "Créer le lien de famille"))
                 }
             }
         }
-        .buttonStyle(Tile(glaze: .cobalt))
+        .buttonStyle(Tile(glaze: .gold))
         .disabled(duo.busy || duo.mode == .off)
         if !can {
             Text(tr("Linking a second device is part of \(Brand.family). Learning side by side on one device stays free.",
@@ -124,7 +120,7 @@ struct FamilyPage: View {
             Eyebrow(text: tr("Or join with a link", "Ou rejoindre avec un lien"))
             Field(title: tr("Paste the family link", "Collez le lien de famille"), text: $pasted)
             Button(tr("Join", "Rejoindre")) { replacing = true }
-                .buttonStyle(Tile(glaze: .ink, height: 54))
+                .buttonStyle(Tile(glaze: .white))
                 .disabled(pasted.isEmpty || duo.busy || duo.mode == .off)
         }
         .padding(.top, 8)
@@ -132,7 +128,7 @@ struct FamilyPage: View {
 
     /// Un lien vient d'être ouvert depuis Messages : rien n'est relié tant que le parent n'a pas dit oui.
     private func offer(_ url: URL) -> some View {
-        Card(color: Look.saffron.opacity(0.18)) {
+        Card(color: Look.goldSoft) {
             VStack(alignment: .leading, spacing: 10) {
                 Text(tr("A family link was opened", "Un lien de famille vient d'être ouvert")).font(Look.font(19, .heavy)).foregroundStyle(Look.ink)
                 Text(DuoInvite.short(url.absoluteString)).font(Look.font(14, .medium)).foregroundStyle(Look.ash)
@@ -143,10 +139,10 @@ struct FamilyPage: View {
                         pasted = url.absoluteString
                         replacing = true
                     }
-                    .buttonStyle(Tile(glaze: .cobalt, height: 52, radius: 14, wide: false))
+                    .buttonStyle(Tile(glaze: .white, height: 52, radius: 14, wide: false))
                     Button(tr("Ignore", "Ignorer")) { duo.decline() }
                         .buttonStyle(Quiet(color: Look.ash))
-                        .padding(.bottom, 6)
+                        .padding(.bottom, 5)
                 }
             }
         }
@@ -161,21 +157,24 @@ struct FamilyPage: View {
 
     @ViewBuilder private func linked(_ link: DuoLink) -> some View {
         let members = link.members.sorted { $0.value < $1.value }
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 Image(systemName: members.isEmpty ? "hourglass" : "checkmark.circle.fill")
-                    .font(.system(size: 22, weight: .bold)).foregroundStyle(members.isEmpty ? Look.saffronDeep : Look.emerald)
+                    .font(.system(size: 22, weight: .bold)).foregroundStyle(members.isEmpty ? Look.goldDeep : Look.green)
                 Text(members.isEmpty ? tr("Waiting for the other device", "En attente de l'autre appareil") : tr("Your devices are linked", "Vos appareils sont reliés"))
                     .font(Look.font(20, .heavy)).foregroundStyle(Look.ink).lineLimit(1).minimumScaleFactor(0.7)
             }
-            .padding(.bottom, 8)
             // Les appareils de la famille : une ligne chacun.
-            row(icon: "iphone", name: store.state.companion.isEmpty ? tr("This device", "Cet appareil") : store.state.companion, detail: tr("This device", "Cet appareil"))
-            ForEach(members, id: \.key) { member in
-                row(icon: "iphone.gen2", name: member.value.isEmpty ? tr("Another device", "Un autre appareil") : member.value, detail: tr("Linked", "Relié"))
+            Card(padding: 0) {
+                VStack(spacing: 0) {
+                    row(icon: "iphone", name: store.state.companion.isEmpty ? tr("This device", "Cet appareil") : store.state.companion, detail: tr("This device", "Cet appareil"))
+                    ForEach(members, id: \.key) { member in
+                        Hairline()
+                        row(icon: "iphone.gen2", name: member.value.isEmpty ? tr("Another device", "Un autre appareil") : member.value, detail: tr("Linked", "Relié"))
+                    }
+                }
             }
             Text(status).font(Look.font(13, .medium)).foregroundStyle(Look.ash)
-                .padding(.top, 10)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         if link.host {
@@ -183,7 +182,7 @@ struct FamilyPage: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(members.isEmpty ? tr("Send this link to your other device", "Envoyez ce lien à votre autre appareil") : tr("Add another device", "Ajouter un autre appareil"))
                         .font(Look.font(18, .heavy)).foregroundStyle(Look.ink)
-                    Text(DuoInvite.short(link.invite)).font(Look.font(15, .semibold)).foregroundStyle(Look.cobalt)
+                    Text(DuoInvite.short(link.invite)).font(Look.font(15, .semibold)).foregroundStyle(Look.sky)
                     Text(tr("Open it on the other device, with \(Brand.name) installed. Only send it to yourself or to the other parent.",
                             "Ouvrez-le sur l'autre appareil, où \(Brand.name) est installé. Ne l'envoyez qu'à vous-même ou à l'autre parent."))
                         .font(Look.font(14, .medium)).foregroundStyle(Look.ash).fixedSize(horizontal: false, vertical: true)
@@ -191,37 +190,41 @@ struct FamilyPage: View {
                         HStack(spacing: 6) {
                             ShareLink(item: url, message: Text(tr("Our family link for \(Brand.name). Open it on the other device.", "Notre lien de famille pour \(Brand.name). À ouvrir sur l'autre appareil."))) {
                                 HStack(spacing: 10) {
-                                    Image(systemName: "square.and.arrow.up")
+                                    Image(systemName: "square.and.arrow.up").font(.system(size: 16, weight: .heavy))
                                     Text(tr("Send", "Envoyer"))
                                 }
                             }
-                            .buttonStyle(Tile(glaze: .cobalt, height: 56))
+                            .buttonStyle(Tile(glaze: .sky, height: 52))
                             Button(copied ? tr("Copied", "Copié") : tr("Copy", "Copier")) {
                                 UIPasteboard.general.string = link.invite
                                 Feel.tick()
                                 copied = true
                             }
-                            .buttonStyle(Quiet(color: Look.cobalt))
-                            .padding(.bottom, 6)
+                            .buttonStyle(Quiet())
+                            .padding(.bottom, 5)
                         }
                     }
                 }
             }
         }
         Button(link.host ? tr("Close the family link", "Fermer le lien familial") : tr("Leave this family", "Quitter cette famille"), role: .destructive) { leaving = true }
-            .buttonStyle(Quiet(color: Look.brick))
+            .buttonStyle(Quiet(color: Look.coral))
             .padding(.leading, -14)
     }
 
     private func row(icon: String, name: String, detail: String) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: icon).font(.system(size: 18, weight: .bold)).foregroundStyle(Look.cobalt).frame(width: 30)
-            Text(name).font(Look.font(17, .heavy)).foregroundStyle(Look.ink)
+            Image(systemName: icon)
+                .font(.system(size: 17, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 38, height: 38)
+                .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Look.sky))
+            Text(name).font(Look.font(17, .heavy)).foregroundStyle(Look.ink).lineLimit(1).minimumScaleFactor(0.7)
             Spacer(minLength: 0)
             Text(detail).font(Look.font(13, .medium)).foregroundStyle(Look.ash)
         }
-        .padding(.vertical, 12)
-        .overlay(alignment: .bottom) { Hairline() }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
     }
 
     private var status: String {

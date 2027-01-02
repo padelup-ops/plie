@@ -145,7 +145,7 @@ enum Launch {
         let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("sonde.txt")
         let before = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
         let s = store.state
-        let faces = ["AmiriQuran-Regular", "BricolageGrotesque-TextRegular", "BricolageGrotesque-TextMedium", "BricolageGrotesque-TextSemiBold", "BricolageGrotesque-TextBold", "BricolageGrotesque-Display"]
+        let faces = ["AmiriQuran-Regular", "Nunito-SemiBold", "Nunito-Bold", "Nunito-ExtraBold", "Nunito-Black", "Fredoka-SemiBold"]
         let fonts = faces.map { UIFont(name: $0, size: 12) == nil ? "MANQUE " + $0 : "ok" }.joined(separator: ",")
         let line = "\(shot) : \(store.library.surahs.count) sourates, police [\(fonts)], \(s.kids.count) enfant(s), onglet \(nav.tab.rawValue), "
             + "séance \(nav.lesson?.id ?? "aucune"), parent \(nav.parent?.rawValue ?? "fermé"), lien \(s.duo == nil ? "non" : "\(s.duo?.members.count ?? 0) appareil(s)"), "
@@ -379,10 +379,8 @@ struct RootView: View {
     @Environment(Nav.self) private var nav
     @Environment(\.scenePhase) private var phase
 
-    /// L'écran du moment est-il sur le champ cobalt ou sur la nuit (et non sur le plâtre) ?
-    private var onField: Bool {
-        store.state.onboarded ? nav.tab != .read : nav.onboarding == 0
-    }
+    /// L'écran du moment est-il sur la nuit du Ramadan (et non sur le blanc du jour) ?
+    private var onNight: Bool { store.state.onboarded && nav.tab == .ramadan }
 
     var body: some View {
         @Bindable var nav = nav
@@ -394,7 +392,7 @@ struct RootView: View {
                 OnboardingView().id(store.state.lang).transition(.opacity)
             }
         }
-        .background(Look.plaster.ignoresSafeArea())
+        .background(Look.white.ignoresSafeArea())
         .animation(.smooth(duration: 0.4), value: store.state.onboarded)
         .fullScreenCover(item: $nav.lesson) { plan in
             LessonView(plan: plan).environment(\.colorScheme, .light)
@@ -453,9 +451,9 @@ struct RootView: View {
             }
         }
         // Les pièces de l'appli ont leurs propres couleurs, toujours claires. Seule l'heure en haut de l'écran suit le
-        // fond : blanche sur le champ cobalt et sur la nuit, sombre sur le plâtre.
+        // fond : blanche sur la nuit du Ramadan, sombre partout ailleurs.
         .environment(\.colorScheme, .light)
-        .preferredColorScheme(onField ? .dark : .light)
+        .preferredColorScheme(onNight ? .dark : .light)
         .environment(\.locale, Locale(identifier: store.state.lang == .fr ? "fr_FR" : "en_US"))
     }
 }
@@ -481,8 +479,8 @@ struct TabBar: View {
 
     private func item(_ tab: Tab) -> (icon: String, text: String) {
         switch tab {
-        case .home: return ("house.fill", tr("Today", "Aujourd'hui"))
-        case .ramadan: return ("moon.stars.fill", "Ramadan")
+        case .home: return ("map.fill", tr("Path", "Chemin"))
+        case .ramadan: return ("moon.fill", "Ramadan")
         case .read: return ("book.fill", tr("Read", "Lire"))
         }
     }
@@ -492,25 +490,26 @@ struct TabBar: View {
         HStack(spacing: 0) {
             ForEach(Tab.allCases, id: \.self) { tab in
                 let on = nav.tab == tab, look = item(tab)
-                let quiet = night ? Color.white.opacity(0.6) : Look.ash
+                let quiet = night ? Look.nightMute : Look.mute
+                let lit = night ? Look.gold : Look.skyDeep
                 Button {
                     Feel.press(0.5)
                     if tab == .read, nav.tab == .read { nav.reading = nil }
                     nav.lanternDay = nil
                     nav.tab = tab
                 } label: {
-                    VStack(spacing: 3) {
-                        // L'onglet où l'on est : son image posée sur une étoile safran.
-                        Image(systemName: look.icon)
-                            .font(.system(size: 21, weight: .bold))
-                            .foregroundStyle(on ? Look.ink : quiet)
-                            .frame(width: 46, height: 46)
-                            .background { if on { Khatam().fill(Look.saffron) } }
-                        Text(look.text)
-                            .font(Look.font(12, .bold))
-                            .foregroundStyle(on ? (night ? Color.white : Look.ink) : quiet)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
+                    // L'onglet où l'on est : posé sur un cartouche cerné.
+                    VStack(spacing: 2) {
+                        Image(systemName: look.icon).font(.system(size: 22, weight: .bold))
+                        Text(look.text.uppercased()).font(Look.caps(11)).tracking(0.6).lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                    .foregroundStyle(on ? lit : quiet)
+                    .frame(width: 96, height: 54)
+                    .background {
+                        if on {
+                            RoundedRectangle(cornerRadius: 14, style: .continuous).fill(night ? Look.nightLift : Look.skySoft)
+                            RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(night ? Look.gold : Color(hex: 0x8CCBFF), lineWidth: 2)
+                        }
                     }
                     .frame(maxWidth: .infinity)
                     .contentShape(Rectangle())
@@ -520,11 +519,11 @@ struct TabBar: View {
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
+        .padding(.horizontal, 14)
+        .padding(.top, 10)
         .padding(.bottom, 2)
-        .background((night ? Look.night : Look.plaster).ignoresSafeArea(edges: .bottom))
-        .overlay(alignment: .top) { Hairline(color: night ? Color.white.opacity(0.12) : Look.line) }
+        .background((night ? Look.night : Look.white).ignoresSafeArea(edges: .bottom))
+        .overlay(alignment: .top) { Hairline(color: night ? Look.nightLine : Look.line) }
     }
 }
 
@@ -541,8 +540,8 @@ struct NewsBanner: View {
                 Image(systemName: look.icon)
                     .font(.system(size: 18, weight: .bold))
                     .foregroundStyle(Look.ink)
-                    .frame(width: 46, height: 46)
-                    .background(Khatam().fill(Look.saffron))
+                    .frame(width: 44, height: 44)
+                    .background(Circle().fill(Look.gold))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(look.title).font(Look.font(17, .heavy)).foregroundStyle(Look.ink)
                     Text(look.detail).font(Look.font(14, .medium)).foregroundStyle(Look.ash)
@@ -553,7 +552,8 @@ struct NewsBanner: View {
             }
             .padding(12)
             .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Look.white))
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Look.ink.opacity(0.28)).offset(y: 5))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Look.gold, lineWidth: 2))
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Look.goldDeep).offset(y: 4))
         }
         .buttonStyle(Press())
     }

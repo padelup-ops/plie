@@ -2,12 +2,12 @@ import SwiftUI
 
 // Les couleurs, les lettres et les pièces communes.
 //
-// Deux mondes. Celui de l'enfant est un champ cobalt semé de zellige, où l'on apprend sur une planche de bois (la
-// louha des écoles coraniques) ; celui du parent est un plâtre clair et calme, où l'on lit et où l'on règle. Le safran
-// est la lumière des lanternes : c'est la couleur de ce qu'on touche pour avancer.
+// Un monde de jeu : du blanc, des couleurs franches, de gros boutons en relief qui s'enfoncent quand on appuie, un
+// chemin de leçons à parcourir, et deux lanternes pour compagnes (Mascot.swift), une grande et une petite, comme le
+// parent et l'enfant. L'or est la lumière des lanternes : c'est la couleur de ce qu'on touche pour avancer, et de ce
+// qui est su. La nuit est réservée au Ramadan.
 //
-// Aucun visage, aucun personnage : des carreaux, une planche, des lanternes. L'appli est pensée pour des enfants de
-// 5 à 10 ans : de gros carreaux à toucher, des images plutôt que des phrases.
+// L'appli est pensée pour des enfants de 5 à 10 ans : de gros boutons, des images plutôt que des phrases.
 
 extension Color {
     init(hex: UInt32) {
@@ -15,265 +15,170 @@ extension Color {
     }
 }
 
-enum Look {
-    // Le champ de l'enfant.
-    static let cobalt = Color(hex: 0x1F45B5)
-    static let cobaltDeep = Color(hex: 0x152F85)
-    /// Les étoiles et les croix du zellige, ton sur ton.
-    static let cobaltLift = Color(hex: 0x2450C2)
-    static let cobaltLow = Color(hex: 0x1B3FA8)
-    // La nuit du Ramadan.
-    static let night = Color(hex: 0x0B1846)
-    static let nightLift = Color(hex: 0x0F1F58)
-    static let nightLow = Color(hex: 0x0A1640)
-    /// Le verre éteint d'une lanterne.
-    static let nightGlass = Color(hex: 0x33438F)
-    // Les émaux.
-    static let saffron = Color(hex: 0xF5B530)
-    static let saffronDeep = Color(hex: 0xC4840F)
-    /// Le verre d'une lanterne allumée.
-    static let glow = Color(hex: 0xFFD66E)
-    static let emerald = Color(hex: 0x1D8A5B)
-    static let brick = Color(hex: 0xC9472F)
-    // Le plâtre du parent.
-    static let plaster = Color(hex: 0xF3F1EB)
-    static let white = Color.white
-    static let ink = Color(hex: 0x14172B)
-    static let ash = Color(hex: 0x6A6F80)
-    static let faint = Color(hex: 0xB9B5AA)
-    static let line = Color(hex: 0xDDD9CE)
-    /// Un carreau pas encore émaillé.
-    static let biscuit = Color(hex: 0xE3DFD4)
-    // La planche : le bois, l'argile blanche qui la couvre, l'encre de suie.
-    static let wood = Color(hex: 0xCB8D4B)
-    static let woodDeep = Color(hex: 0x9C632E)
-    static let clay = Color(hex: 0xF8F0DC)
-    static let soot = Color(hex: 0x2B1B12)
+/// Une couleur du monde : sa face, son chant (le bord du dessous, plus sombre), sa version pâle, et ce qui s'écrit
+/// dessus.
+struct Hue: Equatable {
+    var face: Color
+    var edge: Color
+    var soft: Color
+    var ink: Color = .white
 
-    /// Les émaux proposés pour l'emblème d'un enfant.
-    static let tints: [Color] = [emerald, saffron, brick, Color(hex: 0x8E5BD9), Color(hex: 0x2BB3C0), Color(hex: 0xE9739A)]
+    static let gold = Hue(face: Look.gold, edge: Look.goldDeep, soft: Look.goldSoft, ink: Look.ink)
+    static let sky = Hue(face: Look.sky, edge: Look.skyDeep, soft: Look.skySoft)
+    static let mint = Hue(face: Look.mint, edge: Look.mintDeep, soft: Look.mintSoft)
+    static let violet = Hue(face: Look.violet, edge: Look.violetDeep, soft: Look.violetSoft)
+    static let coral = Hue(face: Look.coral, edge: Look.coralDeep, soft: Look.coralSoft)
+    static let orange = Hue(face: Look.orange, edge: Look.orangeDeep, soft: Color(hex: 0xFFE9D2))
+    static let pink = Hue(face: Look.pink, edge: Look.pinkDeep, soft: Color(hex: 0xFFE3F0))
+    static let green = Hue(face: Look.green, edge: Look.greenDeep, soft: Look.greenSoft)
+    /// Ce qui n'est pas encore ouvert.
+    static let grey = Hue(face: Look.line, edge: Look.edge, soft: Look.snow, ink: Look.mute)
+}
+
+enum Look {
+    // Le jour.
+    static let white = Color.white
+    /// Le fond calme de l'espace parent.
+    static let snow = Color(hex: 0xF6F8FC)
+    static let line = Color(hex: 0xE3E7F1)
+    /// Le chant d'une pièce blanche.
+    static let edge = Color(hex: 0xCBD2E2)
+    static let ink = Color(hex: 0x1B2250)
+    static let ash = Color(hex: 0x6F789A)
+    static let mute = Color(hex: 0xA9B1C9)
+    // Les couleurs.
+    static let gold = Color(hex: 0xFFC629)
+    static let goldDeep = Color(hex: 0xE5A300)
+    static let goldSoft = Color(hex: 0xFFF1C2)
+    /// Le reflet sur le verre d'une lanterne.
+    static let glow = Color(hex: 0xFFE589)
+    static let sky = Color(hex: 0x2E9BFF)
+    static let skyDeep = Color(hex: 0x1A7ADB)
+    static let skySoft = Color(hex: 0xE1F1FF)
+    static let mint = Color(hex: 0x17C3A6)
+    static let mintDeep = Color(hex: 0x0E9C85)
+    static let mintSoft = Color(hex: 0xD8F6F0)
+    static let violet = Color(hex: 0x7C5CFF)
+    static let violetDeep = Color(hex: 0x5C3FE0)
+    static let violetSoft = Color(hex: 0xECE7FF)
+    static let coral = Color(hex: 0xFF5E57)
+    static let coralDeep = Color(hex: 0xD93F39)
+    static let coralSoft = Color(hex: 0xFFE4E2)
+    static let orange = Color(hex: 0xFF9330)
+    static let orangeDeep = Color(hex: 0xDE7410)
+    static let pink = Color(hex: 0xFF6FB1)
+    static let pinkDeep = Color(hex: 0xDE4C91)
+    static let green = Color(hex: 0x2FC45A)
+    static let greenDeep = Color(hex: 0x1F9F45)
+    static let greenSoft = Color(hex: 0xDDF7E4)
+    // La nuit du Ramadan.
+    static let night = Color(hex: 0x141A4A)
+    static let nightLift = Color(hex: 0x1D2665)
+    static let nightLine = Color(hex: 0x2F3B8A)
+    static let nightEdge = Color(hex: 0x10153F)
+    static let nightText = Color(hex: 0xB4BDF2)
+    static let nightMute = Color(hex: 0x7682C9)
+
+    /// Les deux lanternes ont des yeux et un sourire. Pour des lanternes sans visage, mettre `false` : rien d'autre
+    /// ne change.
+    static let faces = true
+
+    /// Les couleurs proposées pour l'emblème d'un enfant.
+    static let tints: [Hue] = [.mint, .gold, .coral, .violet, .sky, .pink]
     /// Les emblèmes proposés : jamais un visage.
     static let emblems = ["moon.stars.fill", "star.fill", "sun.max.fill", "leaf.fill", "cloud.fill", "bird.fill", "fish.fill", "tortoise.fill", "hare.fill", "ladybug.fill", "paperplane.fill", "mountain.2.fill"]
+    /// Les couleurs des sourates, le long du chemin.
+    static let units: [Hue] = [.sky, .mint, .violet, .coral, .orange, .pink]
 
     private static func wrap(_ i: Int, _ n: Int) -> Int { ((i % n) + n) % n }
-    static func tint(_ i: Int) -> Color { tints[wrap(i, tints.count)] }
-    /// Ce qui s'écrit sur l'émail d'un enfant : de l'encre sur le safran, du blanc ailleurs.
-    static func tintInk(_ i: Int) -> Color { wrap(i, tints.count) == 1 ? ink : white }
+    static func hue(_ i: Int) -> Hue { tints[wrap(i, tints.count)] }
+    static func tint(_ i: Int) -> Color { hue(i).face }
+    /// Ce qui s'écrit sur la couleur d'un enfant.
+    static func tintInk(_ i: Int) -> Color { hue(i).ink }
     static func emblem(_ i: Int) -> String { emblems[wrap(i, emblems.count)] }
-    /// Les émaux d'une mosaïque, dans l'ordre où ils se posent.
-    static func glaze(_ i: Int, onField: Bool = false) -> Color {
-        let all = onField ? [saffron, white, glow, Color(hex: 0x8FD3B4)] : [cobalt, saffron, emerald, brick]
+    /// La couleur de la sourate qui est à ce rang du chemin.
+    static func unit(_ i: Int) -> Hue { units[wrap(i, units.count)] }
+    /// Des couleurs à la suite, pour une liste de puces ou des confettis.
+    static func bright(_ i: Int) -> Color {
+        let all = [sky, gold, coral, mint, violet, pink]
         return all[wrap(i, all.count)]
     }
 
-    /// Les lettres de l'interface : Bricolage Grotesque (licence SIL Open Font), embarquée dans l'appli. Les titres
-    /// prennent son dessin de grande taille, plus serré.
-    static func font(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font {
+    /// Les lettres de l'interface : Nunito, et Fredoka pour les titres (licence SIL Open Font), embarquées dans
+    /// l'appli. Tout est écrit gras : c'est un monde pour des enfants.
+    static func font(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font {
         let name: String
         switch weight {
-        case .ultraLight, .thin, .light, .regular: name = "BricolageGrotesque-TextRegular"
-        case .medium: name = "BricolageGrotesque-TextMedium"
-        case .semibold: name = "BricolageGrotesque-TextSemiBold"
-        case .heavy, .black: name = size >= 19 ? "BricolageGrotesque-Display" : "BricolageGrotesque-TextBold"
-        default: name = size >= 24 ? "BricolageGrotesque-Display" : "BricolageGrotesque-TextBold"
+        case .ultraLight, .thin, .light, .regular: name = "Nunito-SemiBold"
+        case .medium: name = "Nunito-Bold"
+        case .semibold, .bold: name = "Nunito-ExtraBold"
+        default: name = size >= 22 ? "Fredoka-SemiBold" : "Nunito-Black"
         }
         return .custom(name, fixedSize: size)
     }
     /// Un titre.
-    static func display(_ size: CGFloat) -> Font { .custom("BricolageGrotesque-Display", fixedSize: size) }
+    static func display(_ size: CGFloat) -> Font { .custom("Fredoka-SemiBold", fixedSize: size) }
+    /// Une étiquette en capitales (à écrire avec `.tracking(0.9)`).
+    static func caps(_ size: CGFloat = 13) -> Font { .custom("Nunito-Black", fixedSize: size) }
     /// Le Coran : Amiri Quran (licence SIL Open Font), embarquée dans l'appli.
     static func arabic(_ size: CGFloat) -> Font { .custom("AmiriQuran-Regular", fixedSize: size) }
 }
 
-// MARK: - Le zellige
-
-/// Le khatam : l'étoile à huit branches du zellige, deux carrés croisés.
-struct Khatam: Shape {
-    /// Le rapport entre le creux et la pointe.
-    static let inner: CGFloat = 0.76537
-
-    static func points(_ cx: CGFloat, _ cy: CGFloat, _ radius: CGFloat) -> [CGPoint] {
-        (0..<16).map { i in
-            let a = CGFloat(i) * .pi / 8, r = i % 2 == 0 ? radius : radius * inner
-            return CGPoint(x: cx + r * cos(a), y: cy + r * sin(a))
-        }
-    }
-
-    func path(in rect: CGRect) -> Path {
-        var p = Path()
-        p.addLines(Self.points(rect.midX, rect.midY, min(rect.width, rect.height) / 2))
-        p.closeSubpath()
-        return p
-    }
-}
-
-/// Un semis de zellige : des étoiles à huit branches et, entre elles, des croix.
-struct Zellige: View {
-    enum Glaze {
-        /// Le champ cobalt de l'enfant, ton sur ton.
-        case field
-        /// La nuit du Ramadan, ton sur ton.
-        case night
-        /// Les émaux en pleines couleurs : safran, blanc, cobalt, émeraude.
-        case bright
-    }
-
-    var glaze: Glaze = .field
-    /// Le nombre d'étoiles dans la largeur.
-    var columns: CGFloat = 6
-    /// Une étoile tombe au milieu de la largeur (sinon, entre deux).
-    var centered = false
-
-    /// La croix qui remplit l'espace entre quatre étoiles voisines.
-    private static func cross(_ cx: CGFloat, _ cy: CGFloat, _ radius: CGFloat, _ scale: CGFloat) -> Path {
-        let corners: [(CGFloat, CGFloat, CGFloat)] = [(-1, -1, 0), (-1, 1, 270), (1, 1, 180), (1, -1, 90)]
-        var points: [CGPoint] = []
-        for (sx, sy, start) in corners {
-            for j in 0..<4 {
-                let a = (start + CGFloat(j) * 22.5) * .pi / 180, r = j % 2 == 0 ? radius : radius * Khatam.inner
-                points.append(CGPoint(x: cx + (sx * radius + r * cos(a)) * scale, y: cy + (sy * radius + r * sin(a)) * scale))
-            }
-        }
-        var p = Path()
-        p.addLines(points)
-        p.closeSubpath()
-        return p
-    }
-
-    private static func star(_ cx: CGFloat, _ cy: CGFloat, _ radius: CGFloat) -> Path {
-        var p = Path()
-        p.addLines(Khatam.points(cx, cy, radius))
-        p.closeSubpath()
-        return p
-    }
-
-    var body: some View {
-        Canvas { context, size in
-            let palette: (stars: [Color], crosses: [Color], grout: Color)
-            switch glaze {
-            case .field: palette = ([Look.cobaltLift], [Look.cobaltLow], Look.cobalt)
-            case .night: palette = ([Look.nightLift], [Look.nightLow], Look.night)
-            case .bright: palette = ([Look.saffron, Look.white], [Look.cobalt, Look.emerald], Look.plaster)
-            }
-            let stars = palette.stars, crosses = palette.crosses, grout = palette.grout
-            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(grout))
-            let cell = max(24, size.width / max(1, columns)), radius = cell / 2
-            // Un joint sépare les carreaux : chacun est posé un peu plus petit que sa place.
-            let scale: CGFloat = 0.9
-            let start = centered ? size.width / 2 - cell * (size.width / 2 / cell).rounded(.up) : 0
-            let across = Int(size.width / cell) + 2, down = Int(size.height / cell) + 2
-            for j in -1...down {
-                for i in -1...across {
-                    let cx = start + CGFloat(i) * cell, cy = CGFloat(j) * cell
-                    context.fill(Self.star(cx, cy, radius * scale), with: .color(stars[abs(i + j) % stars.count]))
-                    context.fill(Self.cross(cx + radius, cy + radius, radius, scale), with: .color(crosses[abs(i - j) % crosses.count]))
-                }
-            }
-        }
-        .accessibilityHidden(true)
-    }
-}
-
 extension View {
-    /// Le fond du parent, et de tout ce qui se lit : un plâtre clair.
-    func plaster() -> some View { background(Look.plaster.ignoresSafeArea()) }
-    /// Le fond de l'enfant : le champ cobalt et son zellige discret.
-    func field() -> some View { background(Zellige(glaze: .field).ignoresSafeArea()) }
-}
-
-// MARK: - La planche
-
-/// La silhouette d'une planche : un corps aux coins ronds, une poignée percée d'un trou pour la suspendre.
-struct LawhShape: Shape {
-    static let handle: CGFloat = 42
-
-    func path(in rect: CGRect) -> Path {
-        let body = Path(roundedRect: CGRect(x: rect.minX, y: rect.minY + Self.handle, width: rect.width, height: rect.height - Self.handle), cornerRadius: 26, style: .continuous)
-        let grip = Path(roundedRect: CGRect(x: rect.midX - 54, y: rect.minY, width: 108, height: Self.handle + 26), cornerRadius: 16, style: .continuous)
-        let hole = Path(ellipseIn: CGRect(x: rect.midX - 8, y: rect.minY + 11, width: 16, height: 16))
-        return body.union(grip).subtracting(hole)
+    /// Le fond d'un écran, jusque sous l'heure et la barre du bas.
+    func backdrop(_ color: Color = Look.white) -> some View {
+        background(color.ignoresSafeArea())
     }
 }
 
-/// La planche de bois sur laquelle on apprend (la louha) : une face d'argile claire, où l'on écrit à l'encre.
-struct Lawh<Content: View>: View {
-    /// L'épaisseur de la planche, dans la couleur du fond assombri.
-    var shade: Color = Look.cobaltDeep
-    var padding: CGFloat = 16
-    @ViewBuilder var content: Content
+// MARK: - Les boutons
 
-    var body: some View {
-        content
-            .padding(padding)
-            .frame(maxWidth: .infinity)
-            .padding(EdgeInsets(top: LawhShape.handle + 13, leading: 13, bottom: 13, trailing: 13))
-            .background {
-                ZStack {
-                    LawhShape().fill(shade).offset(y: 8)
-                    LawhShape().fill(Look.wood)
-                    // Le fil du bois.
-                    GeometryReader { geo in
-                        Path { p in
-                            let h = geo.size.height, w = geo.size.width
-                            p.move(to: CGPoint(x: 6, y: h * 0.32))
-                            p.addQuadCurve(to: CGPoint(x: 7, y: h * 0.88), control: CGPoint(x: 3, y: h * 0.6))
-                            p.move(to: CGPoint(x: w - 6, y: h * 0.27))
-                            p.addQuadCurve(to: CGPoint(x: w - 7, y: h * 0.9), control: CGPoint(x: w - 3, y: h * 0.56))
-                        }
-                        .stroke(Look.woodDeep.opacity(0.55), lineWidth: 1.5)
-                    }
-                    RoundedRectangle(cornerRadius: 15, style: .continuous)
-                        .fill(Look.clay)
-                        .padding(EdgeInsets(top: LawhShape.handle + 13, leading: 13, bottom: 13, trailing: 13))
-                }
-            }
-            .padding(.bottom, 8)
-    }
-}
-
-// MARK: - Les carreaux à toucher
-
-/// Un carreau émaillé : plat, avec son épaisseur en dessous. Il s'enfonce quand on appuie.
+/// Le bouton du monde : une face de couleur sur son chant. Il s'enfonce quand on appuie. Ce qu'il porte s'écrit en
+/// capitales.
 struct Tile: ButtonStyle {
     enum Glaze {
-        case saffron, cobalt, ink, brick, emerald, white
-        /// Un carreau de verre, pour le champ cobalt et la nuit.
+        case gold, sky, green, coral, violet
+        /// Blanc, cerné : le second choix.
+        case white
+        /// Sans face ni chant : une image ou des lettres seules.
         case ghost
 
         var face: Color {
             switch self {
-            case .saffron: return Look.saffron
-            case .cobalt: return Look.cobalt
-            case .ink: return Look.ink
-            case .brick: return Look.brick
-            case .emerald: return Look.emerald
+            case .gold: return Look.gold
+            case .sky: return Look.sky
+            case .green: return Look.green
+            case .coral: return Look.coral
+            case .violet: return Look.violet
             case .white: return Look.white
-            case .ghost: return Color.white.opacity(0.14)
+            case .ghost: return .clear
             }
         }
 
         var edge: Color {
             switch self {
-            case .saffron: return Look.saffronDeep
-            case .cobalt: return Look.cobaltDeep
-            case .ink: return .black
-            case .brick: return Color(hex: 0x8F2D1B)
-            case .emerald: return Color(hex: 0x125C3C)
-            case .white: return Color(hex: 0xCFCABD)
+            case .gold: return Look.goldDeep
+            case .sky: return Look.skyDeep
+            case .green: return Look.greenDeep
+            case .coral: return Look.coralDeep
+            case .violet: return Look.violetDeep
+            case .white: return Look.line
             case .ghost: return .clear
             }
         }
 
         var ink: Color {
             switch self {
-            case .saffron, .white: return Look.ink
+            case .gold: return Look.ink
+            case .white: return Look.sky
+            case .ghost: return Look.mute
             default: return .white
             }
         }
     }
 
-    var glaze: Glaze = .saffron
-    var height: CGFloat = 62
+    var glaze: Glaze = .gold
+    var height: CGFloat = 56
     var radius: CGFloat = 16
     /// Prend toute la largeur (sinon, celle de ce qu'il porte).
     var wide = true
@@ -291,46 +196,50 @@ struct Tile: ButtonStyle {
         @Environment(\.isEnabled) private var enabled
 
         var body: some View {
-            let down = configuration.isPressed, depth: CGFloat = glaze == .ghost ? 0 : 6
+            let down = configuration.isPressed, depth: CGFloat = glaze == .ghost ? 0 : 5
+            let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
             configuration.label
-                .font(Look.font(height >= 58 ? 20 : 17, .heavy))
-                .foregroundStyle(enabled ? glaze.ink : Color.white)
+                .font(Look.caps(height >= 56 ? 16 : 15))
+                .textCase(.uppercase)
+                .tracking(0.9)
+                .foregroundStyle(enabled ? glaze.ink : Look.mute)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-                .padding(.horizontal, 20)
+                .padding(.horizontal, 18)
                 .frame(maxWidth: wide ? .infinity : nil)
                 .frame(height: height)
-                .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(enabled ? glaze.face : Look.faint))
-                .offset(y: down ? depth - 2 : 0)
-                .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(enabled ? glaze.edge : Look.faint.opacity(0.6)).offset(y: depth))
+                .background(shape.fill(enabled ? glaze.face : Look.line))
+                .overlay { if glaze == .white { shape.strokeBorder(Look.line, lineWidth: 2) } }
+                .offset(y: down ? depth - 1 : 0)
+                .background(shape.fill(enabled ? glaze.edge : Look.edge).offset(y: depth))
                 .padding(.bottom, depth)
-                .opacity(glaze == .ghost && down ? 0.6 : 1)
+                .opacity(glaze == .ghost && down ? 0.5 : 1)
                 .contentShape(Rectangle())
-                .animation(.spring(duration: 0.18), value: down)
+                .animation(.spring(duration: 0.16), value: down)
         }
     }
 }
 
-/// Un petit carreau avec une image : écouter, recommencer, fermer.
+/// Un bouton carré avec une image : écouter, recommencer, fermer.
 struct IconTile: View {
     var icon: String
     var label: String
-    var size: CGFloat = 64
+    var size: CGFloat = 56
     var glaze: Tile.Glaze = .white
     var action: () -> Void
 
     var body: some View {
+        let depth: CGFloat = glaze == .ghost ? 0 : 4
+        let shape = RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: size * 0.36, weight: .bold))
+                .font(.system(size: size * (glaze == .ghost ? 0.44 : 0.38), weight: .heavy))
                 .foregroundStyle(glaze.ink)
-                .frame(width: size, height: size)
-                .background(RoundedRectangle(cornerRadius: size * 0.28, style: .continuous).fill(glaze.face))
-                .overlay {
-                    if glaze == .white {
-                        RoundedRectangle(cornerRadius: size * 0.28, style: .continuous).strokeBorder(Look.line, lineWidth: 1.5)
-                    }
-                }
+                .frame(width: size, height: size - depth)
+                .background(shape.fill(glaze.face))
+                .overlay { if glaze == .white { shape.strokeBorder(Look.line, lineWidth: 2) } }
+                .background(shape.fill(glaze.edge).offset(y: depth))
+                .padding(.bottom, depth)
                 .contentShape(Rectangle())
         }
         .buttonStyle(Press())
@@ -342,19 +251,22 @@ struct IconTile: View {
 struct Press: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.93 : 1)
+            .scaleEffect(configuration.isPressed ? 0.94 : 1)
             .opacity(configuration.isPressed ? 0.8 : 1)
-            .animation(.spring(duration: 0.22), value: configuration.isPressed)
+            .animation(.spring(duration: 0.2), value: configuration.isPressed)
     }
 }
 
-/// Un bouton discret, en lettres.
+/// Un bouton discret : des lettres en capitales, sans fond.
 struct Quiet: ButtonStyle {
-    var color: Color = Look.ash
+    var color: Color = Look.sky
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(Look.font(16, .bold))
+            .font(Look.caps(15))
+            .textCase(.uppercase)
+            .tracking(0.9)
             .foregroundStyle(color)
+            .multilineTextAlignment(.center)
             .padding(.vertical, 10)
             .padding(.horizontal, 14)
             .contentShape(Rectangle())
@@ -364,50 +276,120 @@ struct Quiet: ButtonStyle {
 
 // MARK: - Les pièces
 
-/// Un panneau sur le plâtre : blanc, cerné d'un filet. Teinté, il se passe de filet.
+/// Une carte : blanche, cernée, avec son chant en dessous. Teintée, elle se passe de filet.
 struct Card<Content: View>: View {
     var padding: CGFloat = 16
     var color: Color = Look.white
     @ViewBuilder var content: Content
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(color))
-            .overlay {
-                if color == Look.white {
-                    RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Look.line, lineWidth: 1.5)
+            .background(shape.fill(color))
+            .overlay { if color == Look.white { shape.strokeBorder(Look.line, lineWidth: 2) } }
+            .background { if color == Look.white { shape.fill(Look.line).offset(y: 3) } }
+            .padding(.bottom, color == Look.white ? 3 : 0)
+    }
+}
+
+/// Le tableau où s'écrit un verset : une carte, ce qu'elle porte au milieu.
+struct Board<Content: View>: View {
+    var padding: CGFloat = 16
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        content
+            .padding(padding)
+            .frame(maxWidth: .infinity)
+            .background(shape.fill(Look.white))
+            .overlay(shape.strokeBorder(Look.line, lineWidth: 2))
+            .background(shape.fill(Look.line).offset(y: 3))
+            .padding(.bottom, 3)
+    }
+}
+
+/// Ce que dit une lanterne : une bulle cernée, avec sa pointe vers elle.
+struct Speech<Content: View>: View {
+    enum Tail { case leading, bottom, none }
+    var tail: Tail = .leading
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        content
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(shape.fill(Look.white))
+            .overlay(shape.strokeBorder(Look.line, lineWidth: 2))
+            .overlay(alignment: tail == .bottom ? .bottom : .bottomLeading) {
+                if tail != .none {
+                    // La pointe : un carré tourné, dont la bulle cache la moitié.
+                    Rectangle()
+                        .fill(Look.white)
+                        .frame(width: 12, height: 12)
+                        .overlay(alignment: .bottomLeading) {
+                            ZStack(alignment: .bottomLeading) {
+                                Rectangle().fill(Look.line).frame(width: 12, height: 2)
+                                Rectangle().fill(Look.line).frame(width: 2, height: 12)
+                            }
+                        }
+                        .rotationEffect(.degrees(tail == .bottom ? -45 : 45))
+                        .offset(x: tail == .bottom ? 0 : -5, y: tail == .bottom ? 5 : -22)
                 }
             }
     }
 }
 
-/// L'emblème d'un enfant : une image sur une étoile de son émail.
+/// Un nœud du chemin : un gros bouton rond sur son chant.
+struct NodeFace: View {
+    var hue: Hue
+    var icon: String
+    var size: CGFloat = 72
+
+    var body: some View {
+        Image(systemName: icon)
+            .font(.system(size: size * 0.38, weight: .heavy))
+            .foregroundStyle(hue.ink)
+            .frame(width: size, height: size * 0.88)
+            .background(Ellipse().fill(hue.face))
+            .background(Ellipse().fill(hue.edge).offset(y: size * 0.11))
+            .padding(.bottom, size * 0.11)
+    }
+}
+
+/// L'emblème d'un enfant : une image sur un rond de sa couleur.
 struct EmblemView: View {
     var emblem: Int
     var tint: Int
     var size: CGFloat = 44
 
     var body: some View {
+        let hue = Look.hue(tint)
         Image(systemName: Look.emblem(emblem))
-            .font(.system(size: size * 0.40, weight: .bold))
-            .foregroundStyle(Look.tintInk(tint))
+            .font(.system(size: size * 0.42, weight: .bold))
+            .foregroundStyle(hue.ink)
             .frame(width: size, height: size)
-            .background(Khatam().fill(Look.tint(tint)))
+            .background(Circle().fill(hue.face))
+            .background(Circle().fill(hue.edge).offset(y: size * 0.07))
+            .padding(.bottom, size * 0.07)
             .accessibilityHidden(true)
     }
 }
 
-/// Celui qui accompagne : un cœur sur une étoile safran.
+/// Celui qui accompagne : un cœur sur un rond corail.
 struct CompanionBadge: View {
     var size: CGFloat = 44
     var body: some View {
         Image(systemName: "heart.fill")
-            .font(.system(size: size * 0.38, weight: .bold))
-            .foregroundStyle(Look.ink)
+            .font(.system(size: size * 0.40, weight: .bold))
+            .foregroundStyle(.white)
             .frame(width: size, height: size)
-            .background(Khatam().fill(Look.saffron))
+            .background(Circle().fill(Look.coral))
+            .background(Circle().fill(Look.coralDeep).offset(y: size * 0.07))
+            .padding(.bottom, size * 0.07)
             .accessibilityHidden(true)
     }
 }
@@ -416,113 +398,111 @@ struct CompanionBadge: View {
 struct Pill: View {
     var icon: String
     var text: String
-    var color: Color = Look.saffron
+    var color: Color = Look.gold
     var ink: Color = Look.ink
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: icon).font(.system(size: 13, weight: .bold)).foregroundStyle(color)
-            Text(text).font(Look.font(14, .bold)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.7)
+            Image(systemName: icon).font(.system(size: 12, weight: .heavy))
+            Text(text.uppercased()).font(Look.caps(12)).tracking(0.7).lineLimit(1).minimumScaleFactor(0.7)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
-        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(color.opacity(0.18)))
+        .foregroundStyle(ink)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 6)
+        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(color))
     }
 }
 
-/// Les sept derniers jours : une étoile pleine quand l'enfant a pratiqué. Un jour vide reste simplement vide.
-struct WeekDots: View {
-    var days: [Bool]
-    var color: Color = Look.cobalt
-    var size: CGFloat = 16
-    /// Le contour des jours vides.
-    var off: Color = Look.faint
+/// Un chiffre dans sa case de couleur : « Étoiles 5 ».
+struct StatTile: View {
+    var title: String
+    var value: String
+    var icon: String?
+    var hue: Hue
 
     var body: some View {
-        HStack(spacing: size * 0.42) {
+        VStack(spacing: 0) {
+            Text(title.uppercased())
+                .font(Look.caps(12)).tracking(0.8)
+                .foregroundStyle(hue.ink)
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .padding(.horizontal, 4)
+                .frame(height: 26)
+            HStack(spacing: 6) {
+                if let icon { Image(systemName: icon).font(.system(size: 18, weight: .heavy)) }
+                Text(value).font(Look.font(21, .black)).lineLimit(1).minimumScaleFactor(0.6)
+            }
+            .foregroundStyle(hue == .gold ? Look.goldDeep : hue.edge)
+            .frame(maxWidth: .infinity)
+            .frame(height: 54)
+            .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Look.white))
+        }
+        .padding(3)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(hue.face))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Les sept derniers jours : un rond plein quand l'enfant a pratiqué. Un jour vide reste simplement vide.
+struct WeekDots: View {
+    var days: [Bool]
+    var color: Color = Look.gold
+    var size: CGFloat = 16
+    /// Les jours vides.
+    var off: Color = Look.line
+
+    var body: some View {
+        HStack(spacing: size * 0.4) {
             ForEach(Array(days.enumerated()), id: \.offset) { _, on in
-                ZStack {
-                    if on { Khatam().fill(color) } else { Khatam().stroke(off, lineWidth: 1.5).padding(1) }
-                }
-                .frame(width: size, height: size)
+                Circle().fill(on ? color : off).frame(width: size, height: size)
             }
         }
         .accessibilityHidden(true)
     }
 }
 
-/// Une frise de mosaïque : un petit carreau par verset, émaillé quand il est su.
-struct MosaicStrip: View {
-    var total: Int
-    var got: Int
-    /// Décale l'ordre des émaux, pour que deux frises voisines ne se ressemblent pas.
-    var seed = 0
-    var size: CGFloat = 12
-    var onField = false
-
-    var body: some View {
-        HStack(spacing: size * 0.56) {
-            ForEach(0..<max(total, 0), id: \.self) { i in
-                RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
-                    .fill(i < got ? Look.glaze(i + seed, onField: onField) : (onField ? Color.white.opacity(0.22) : Look.biscuit))
-                    .frame(width: size, height: size)
-                    .rotationEffect(.degrees(45))
-            }
-        }
-        .padding(.horizontal, size * 0.21)
-        .padding(.vertical, size * 0.21)
-        .accessibilityLabel(tr("\(got) of \(total) verses", "\(got) versets sur \(total)"))
-    }
-}
-
-/// Des étoiles : celles gagnées en safran, les autres en creux.
+/// Des étoiles : celles gagnées en or, les autres en gris.
 struct StarRow: View {
     var earned: Int
     var total: Int
     var size: CGFloat = 14
+    var off: Color = Look.line
 
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: size * 0.14) {
             ForEach(0..<max(total, 0), id: \.self) { i in
-                Image(systemName: i < earned ? "star.fill" : "star")
+                Image(systemName: "star.fill")
                     .font(.system(size: size, weight: .bold))
-                    .foregroundStyle(i < earned ? Look.saffron : Look.faint)
+                    .foregroundStyle(i < earned ? Look.gold : off)
             }
         }
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(tr("\(earned) of \(total) stars", "\(earned) étoiles sur \(total)"))
     }
 }
 
-/// Les temps d'une séance : une étoile par temps, celle où l'on est en safran.
-struct StepStars: View {
-    var at: Int
-    var count = 4
-    /// Sur le plâtre du parent, les mêmes étoiles s'écrivent à l'encre cobalt.
-    var onPlaster = false
+/// Où l'on en est : une barre épaisse qui se remplit d'or.
+struct ProgressTrack: View {
+    /// De 0 à 1.
+    var value: Double
+    var color: Color = Look.gold
+    var back: Color = Look.line
 
     var body: some View {
-        let done = onPlaster ? Look.cobalt : Color.white
-        let ahead = onPlaster ? Look.faint : Color.white.opacity(0.55)
-        let thread = onPlaster ? Look.line : Color.white.opacity(0.3)
-        HStack(spacing: 0) {
-            ForEach(0..<count, id: \.self) { i in
-                ZStack {
-                    if i < at {
-                        Khatam().fill(done)
-                    } else if i == at {
-                        Khatam().fill(Look.saffron)
-                    } else {
-                        Khatam().stroke(ahead, lineWidth: 1.5).padding(1)
+        GeometryReader { geo in
+            let width = max(geo.size.height, geo.size.width * min(1, max(0, value)))
+            ZStack(alignment: .leading) {
+                Capsule().fill(back)
+                Capsule().fill(color)
+                    .frame(width: width)
+                    .overlay(alignment: .top) {
+                        // Le reflet.
+                        Capsule().fill(Color.white.opacity(0.4)).frame(height: 4).padding(.horizontal, 8).padding(.top, 4)
                     }
-                }
-                .frame(width: i == at ? 34 : 22, height: i == at ? 34 : 22)
-                if i < count - 1 {
-                    Rectangle().fill(thread).frame(height: 2).frame(maxWidth: .infinity)
-                }
             }
         }
-        .frame(height: 34)
-        .animation(.smooth(duration: 0.3), value: at)
+        .frame(height: 16)
+        .animation(.spring(duration: 0.45), value: value)
         .accessibilityHidden(true)
     }
 }
@@ -546,8 +526,8 @@ struct Eyebrow: View {
     var color: Color = Look.ash
     var body: some View {
         Text(text.uppercased())
-            .font(Look.font(12, .bold))
-            .tracking(1.6)
+            .font(Look.caps(13))
+            .tracking(1.0)
             .foregroundStyle(color)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -556,40 +536,7 @@ struct Eyebrow: View {
 /// Un filet.
 struct Hairline: View {
     var color: Color = Look.line
-    var body: some View { Rectangle().fill(color).frame(height: 1.5) }
-}
-
-/// Une arche outrepassée, celle des portes : deux montants, un arc un peu plus large qu'eux.
-struct Arch: Shape {
-    func path(in rect: CGRect) -> Path {
-        let half = rect.width / 2, radius = half * 1.024
-        let rise = (radius * radius - half * half).squareRoot(), cy = rect.minY + radius
-        let tilt = asin(rise / radius)
-        var p = Path()
-        p.move(to: CGPoint(x: rect.minX, y: rect.maxY))
-        p.addLine(to: CGPoint(x: rect.minX, y: cy + rise))
-        p.addRelativeArc(center: CGPoint(x: rect.midX, y: cy), radius: radius, startAngle: .radians(.pi - tilt), delta: .radians(.pi + 2 * tilt))
-        p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-        p.closeSubpath()
-        return p
-    }
-}
-
-/// Le cartouche d'un titre de sourate, comme en tête de page dans un mushaf : un bandeau aux deux bouts en pointe.
-struct Cartouche: Shape {
-    func path(in rect: CGRect) -> Path {
-        let e = min(26, rect.width / 6), h = rect.height
-        var p = Path()
-        p.move(to: CGPoint(x: rect.minX + e, y: rect.minY))
-        p.addLine(to: CGPoint(x: rect.maxX - e, y: rect.minY))
-        p.addQuadCurve(to: CGPoint(x: rect.maxX, y: rect.midY), control: CGPoint(x: rect.maxX - e * 0.7, y: rect.minY + h * 0.24))
-        p.addQuadCurve(to: CGPoint(x: rect.maxX - e, y: rect.maxY), control: CGPoint(x: rect.maxX - e * 0.7, y: rect.maxY - h * 0.24))
-        p.addLine(to: CGPoint(x: rect.minX + e, y: rect.maxY))
-        p.addQuadCurve(to: CGPoint(x: rect.minX, y: rect.midY), control: CGPoint(x: rect.minX + e * 0.7, y: rect.maxY - h * 0.24))
-        p.addQuadCurve(to: CGPoint(x: rect.minX + e, y: rect.minY), control: CGPoint(x: rect.minX + e * 0.7, y: rect.minY + h * 0.24))
-        p.closeSubpath()
-        return p
-    }
+    var body: some View { Rectangle().fill(color).frame(height: 2) }
 }
 
 /// Une mise en page qui range ses pièces en lignes, de droite à gauche pour l'arabe, et passe à la ligne quand il faut.

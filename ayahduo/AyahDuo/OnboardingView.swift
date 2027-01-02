@@ -4,8 +4,7 @@ import SwiftUI
 // comment se passe une séance. Aucun compte, aucune adresse : un prénom suffit, et il ne quitte pas l'appareil.
 // Un deuxième appareil de la famille peut aussi entrer ici avec le lien reçu du premier.
 //
-// L'accueil est une porte : un mur de zellige, une arche, et dans la nuit de l'arche une lanterne allumée. Les étapes
-// qui suivent sont pour le parent, sur le plâtre clair.
+// Tout se passe sur le blanc du monde : les deux lanternes accueillent, puis la grande pose les questions dans sa bulle.
 
 struct OnboardingView: View {
     @Environment(FamilyStore.self) private var store
@@ -30,7 +29,7 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack {
-            if step == 0 { Look.cobalt.ignoresSafeArea() } else { Look.plaster.ignoresSafeArea() }
+            Look.white.ignoresSafeArea()
             switch step {
             case 0: welcome
             case 1: who
@@ -57,103 +56,122 @@ struct OnboardingView: View {
 
     // MARK: Bienvenue
 
+    /// Le bouton de langue : petit, blanc, cerné.
     private var language: some View {
-        Button {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        return Button {
             store.update { $0.lang = Lang.app == .fr ? .en : .fr }
         } label: {
-            Label(Lang.app == .fr ? "English" : "Français", systemImage: "globe")
-                .font(Look.font(14, .bold))
-                .foregroundStyle(Look.ink)
-                .padding(.horizontal, 13)
-                .frame(height: 38)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Look.white))
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Look.night.opacity(0.35)).offset(y: 4))
+            HStack(spacing: 6) {
+                Image(systemName: "globe").font(.system(size: 13, weight: .heavy))
+                Text(Lang.app == .fr ? "English" : "Français").font(Look.caps(12)).textCase(.uppercase).tracking(0.8)
+            }
+            .foregroundStyle(Look.ash)
+            .padding(.horizontal, 11)
+            .frame(height: 36)
+            .background(shape.fill(Look.white))
+            .overlay(shape.strokeBorder(Look.line, lineWidth: 2))
+            .background(shape.fill(Look.line).offset(y: 3))
+            .padding(.bottom, 3)
+            .contentShape(Rectangle())
         }
         .buttonStyle(Press())
     }
 
     private var welcome: some View {
         GeometryReader { geo in
-            let top = geo.safeAreaInsets.top
-            let full = geo.size.height + top + geo.safeAreaInsets.bottom
-            // Le mur de zellige prend le haut de l'écran ; sur un petit écran, il laisse la place aux mots.
-            let band = max(230, min(full * 0.58, full - geo.safeAreaInsets.bottom - 340))
-            ZStack(alignment: .top) {
-                Doorway()
-                    .frame(width: geo.size.width, height: band)
-                    // L'heure reste lisible : elle se pose sur une bande du même cobalt que le bas de l'écran.
-                    .overlay(alignment: .top) { Look.cobalt.frame(height: top) }
-                    .offset(y: -top)
-                VStack(alignment: .leading, spacing: 0) {
-                    Color.clear
-                        .frame(height: max(0, band - top))
-                        .overlay(alignment: .topTrailing) { language.padding(.top, 10).padding(.trailing, 20) }
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(Brand.name)
-                            .font(Look.display(56))
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                        Text(tr("A parent and a child memorize the short surahs together, five minutes a day.",
-                                "Un parent et son enfant mémorisent ensemble les sourates courtes, cinq minutes par jour."))
-                            .font(Look.font(20, .medium))
-                            .foregroundStyle(Color.white.opacity(0.88))
-                            .lineSpacing(3)
-                            .minimumScaleFactor(0.8)
-                            .padding(.top, 8)
-                            .padding(.trailing, 12)
-                        Spacer(minLength: 10)
-                        Text(tr("This part is for the parent.", "Cette partie est pour le parent."))
-                            .font(Look.font(14, .bold))
-                            .foregroundStyle(Look.saffron)
-                            .padding(.bottom, 10)
-                        Button(tr("Get started", "Commencer")) {
-                            joining = false
-                            go(1)
-                        }
-                        .buttonStyle(Tile(glaze: .saffron))
-                        Button(tr("I have a family link", "J'ai un lien de famille")) {
-                            joining = true
-                            go(1)
-                        }
-                        .buttonStyle(Quiet(color: Color.white.opacity(0.85)))
-                        .frame(maxWidth: .infinity)
-                    }
-                    .padding(.horizontal, 24)
-                    .padding(.top, 22)
-                    .padding(.bottom, 6)
+            // Sur un petit écran, les lanternes rapetissent pour laisser la place aux mots.
+            let size = min(170, max(104, geo.size.height * 0.26))
+            VStack(spacing: 0) {
+                HStack {
+                    Spacer()
+                    language
                 }
+                .padding(.top, 8)
+                Spacer(minLength: 10)
+                Duo(pose: .wave, glow: true, size: size)
+                Text(Brand.name)
+                    .font(Look.display(44))
+                    .foregroundStyle(Look.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .padding(.top, 22)
+                Text(tr("A parent and a child memorize the short surahs together, five minutes a day.",
+                        "Un parent et son enfant mémorisent ensemble les sourates courtes, cinq minutes par jour."))
+                    .font(Look.font(18, .bold))
+                    .foregroundStyle(Look.ash)
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(2)
+                    .minimumScaleFactor(0.8)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 6)
+                    .padding(.horizontal, 16)
+                Spacer(minLength: 12)
+                Text(tr("This part is for the parent.", "Cette partie est pour le parent."))
+                    .font(Look.caps(12))
+                    .textCase(.uppercase)
+                    .tracking(0.9)
+                    .foregroundStyle(Look.goldDeep)
+                    .padding(.bottom, 12)
+                Button(tr("Get started", "Commencer")) {
+                    joining = false
+                    go(1)
+                }
+                .buttonStyle(Tile(glaze: .gold))
+                Button(tr("I have a family link", "J'ai un lien de famille")) {
+                    joining = true
+                    go(1)
+                }
+                .buttonStyle(Quiet())
+                .frame(maxWidth: .infinity)
             }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 6)
+            .frame(width: geo.size.width, height: geo.size.height)
         }
     }
 
     // MARK: Les étapes du parent
 
-    private func page<Content: View>(_ title: String, _ text: String, back: Int, next: String, ready: Bool, action: @escaping () -> Void,
-                                     @ViewBuilder content: () -> Content) -> some View {
+    /// Une étape : le retour et la barre d'avancée, la grande lanterne qui pose la question dans sa bulle, puis de
+    /// quoi répondre, et le bouton pour continuer.
+    private func page<Content: View>(_ title: String, _ text: String, back: Int, at: Double, pose: Mascot.Pose = .idle, next: String, ready: Bool,
+                                     action: @escaping () -> Void, @ViewBuilder content: () -> Content) -> some View {
         VStack(spacing: 0) {
-            HStack {
-                IconTile(icon: "chevron.left", label: tr("Back", "Retour"), size: 46) { go(back) }
-                Spacer()
+            HStack(spacing: 10) {
+                IconTile(icon: "chevron.left", label: tr("Back", "Retour"), size: 40, glaze: .ghost) { go(back) }
+                ProgressTrack(value: at)
             }
-            .padding(.horizontal, 20)
+            .padding(.leading, 10)
+            .padding(.trailing, 20)
             .padding(.top, 8)
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(title).font(Look.display(32)).foregroundStyle(Look.ink).fixedSize(horizontal: false, vertical: true)
-                        Text(text).font(Look.font(16, .medium)).foregroundStyle(Look.ash).fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(alignment: .bottom, spacing: 8) {
+                            Mascot(hue: .sky, pose: pose).frame(width: 74)
+                            Speech {
+                                Text(title)
+                                    .font(Look.font(18, .heavy))
+                                    .foregroundStyle(Look.ink)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .accessibilityAddTraits(.isHeader)
+                            }
+                            .padding(.bottom, 18)
+                        }
+                        Text(text).font(Look.font(15, .medium)).foregroundStyle(Look.ash).fixedSize(horizontal: false, vertical: true)
                     }
                     content()
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 24)
-                .padding(.top, 18)
+                .padding(.horizontal, 20)
+                .padding(.top, 14)
                 .padding(.bottom, 22)
             }
             .scrollDismissesKeyboard(.interactively)
             Button(next, action: action)
-                .buttonStyle(Tile(glaze: .cobalt))
+                .buttonStyle(Tile(glaze: .gold))
                 .disabled(!ready)
                 .padding(.horizontal, 20)
                 .padding(.bottom, 14)
@@ -164,7 +182,7 @@ struct OnboardingView: View {
         let choices = Lang.app == .fr ? ["Maman", "Papa", "Mamie", "Papi"] : ["Mom", "Dad", "Grandma", "Grandpa"]
         return page(tr("Who is learning with the child?", "Qui accompagne l'enfant ?"),
                     tr("This name signs the stars and the encouragements.", "Ce nom signe les étoiles et les encouragements."),
-                    back: 0, next: tr("Next", "Suivant"), ready: !FamilyState.clean(companion).isEmpty) {
+                    back: 0, at: 0.25, pose: .wave, next: tr("Next", "Suivant"), ready: !FamilyState.clean(companion).isEmpty) {
             store.update { $0.companion = FamilyState.clean(companion) }
             go(joining ? 9 : 2)
         } content: {
@@ -175,13 +193,17 @@ struct OnboardingView: View {
                         Feel.tick()
                         companion = choice
                     } label: {
+                        // Une carte cernée sur son chant ; la choisie passe au bleu ciel.
                         Text(choice)
-                            .font(Look.font(18, .bold))
-                            .foregroundStyle(on ? Color.white : Look.ink)
+                            .font(Look.font(17, .bold))
+                            .foregroundStyle(on ? Look.skyDeep : Look.ink)
                             .frame(maxWidth: .infinity)
-                            .frame(height: 56)
-                            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(on ? Look.cobalt : Look.white))
-                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(on ? Look.cobalt : Look.line, lineWidth: 1.5))
+                            .frame(height: 54)
+                            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(on ? Look.skySoft : Look.white))
+                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(on ? Look.sky : Look.line, lineWidth: 2))
+                            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(on ? Look.sky : Look.line).offset(y: 3))
+                            .padding(.bottom, 3)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(Press())
                     .accessibilityAddTraits(on ? .isSelected : [])
@@ -194,7 +216,7 @@ struct OnboardingView: View {
     private var child: some View {
         page(tr("Your child", "Votre enfant"),
              tr("A first name and an age are enough. They stay on this device.", "Un prénom et un âge suffisent. Ils restent sur cet appareil."),
-             back: 1, next: tr("Next", "Suivant"), ready: !FamilyState.clean(name).isEmpty) {
+             back: 1, at: 0.55, next: tr("Next", "Suivant"), ready: !FamilyState.clean(name).isEmpty) {
             go(3)
         } content: {
             ChildForm(name: $name, age: $age, emblem: $emblem, tint: $tint)
@@ -202,28 +224,30 @@ struct OnboardingView: View {
     }
 
     private var how: some View {
-        let steps: [(String, String, String)] = [
-            ("ear.fill", tr("Listen", "Écouter"), tr("The verse is recited, slowly.", "Le verset est récité, lentement.")),
-            ("text.word.spacing", tr("Repeat", "Répéter"), tr("Word by word, each word on its own.", "Mot à mot, chaque mot à part.")),
-            ("mic.fill", tr("Recite", "Réciter"), tr("Your child records their recitation.", "Votre enfant enregistre sa récitation.")),
-            ("star.fill", tr("The star", "L'étoile"), tr("You listen and you give the star. You are the judge.", "Vous écoutez et vous donnez l'étoile. Vous êtes le juge.")),
+        // Écouter en bleu ciel, répéter en menthe, réciter en corail comme le bouton du micro, et l'étoile en or.
+        let steps: [(String, String, String, Hue)] = [
+            ("ear.fill", tr("Listen", "Écouter"), tr("The verse is recited, slowly.", "Le verset est récité, lentement."), .sky),
+            ("text.word.spacing", tr("Repeat", "Répéter"), tr("Word by word, each word on its own.", "Mot à mot, chaque mot à part."), .mint),
+            ("mic.fill", tr("Recite", "Réciter"), tr("Your child records their recitation.", "Votre enfant enregistre sa récitation."), .coral),
+            ("star.fill", tr("The star", "L'étoile"), tr("You listen and you give the star. You are the judge.", "Vous écoutez et vous donnez l'étoile. Vous êtes le juge."), .gold),
         ]
         let typed = FamilyState.clean(name)
         let who = typed.isEmpty ? tr("your child", "votre enfant") : typed
         return page(tr("Five minutes, together", "Cinq minutes, ensemble"),
                     tr("Sit next to \(who). Each session has four steps.", "Installez-vous à côté de \(who). Chaque séance a quatre temps."),
-                    back: 2, next: tr("Let's go", "C'est parti"), ready: true) {
+                    back: 2, at: 0.85, next: tr("Let's go", "C'est parti"), ready: true) {
             finish()
         } content: {
-            // Les quatre temps : chacun sur son étoile safran.
             VStack(spacing: 0) {
                 ForEach(Array(steps.enumerated()), id: \.offset) { i, item in
                     HStack(spacing: 14) {
                         Image(systemName: item.0)
                             .font(.system(size: 18, weight: .bold))
-                            .foregroundStyle(Look.ink)
+                            .foregroundStyle(item.3.ink)
                             .frame(width: 46, height: 46)
-                            .background(Khatam().fill(Look.saffron))
+                            .background(Circle().fill(item.3.face))
+                            .background(Circle().fill(item.3.edge).offset(y: 3))
+                            .padding(.bottom, 3)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(item.1).font(Look.font(18, .bold)).foregroundStyle(Look.ink)
@@ -236,10 +260,11 @@ struct OnboardingView: View {
                 }
             }
             VStack(alignment: .leading, spacing: 8) {
-                Label(Brand.privacy, systemImage: "lock.shield.fill")
-                    .font(Look.font(15, .bold))
-                    .foregroundStyle(Color(hex: 0x125C3C))
-                    .fixedSize(horizontal: false, vertical: true)
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: "lock.shield.fill").font(.system(size: 15, weight: .bold))
+                    Text(Brand.privacy).font(Look.font(15, .bold)).fixedSize(horizontal: false, vertical: true)
+                }
+                .foregroundStyle(Look.greenDeep)
                 Text(Brand.storage).font(Look.font(14, .medium)).foregroundStyle(Look.ash).fixedSize(horizontal: false, vertical: true)
                 Text(tr("The recitations play from the internet (Quran Foundation): a connection is needed to listen. The microphone is only used when your child records.",
                         "Les récitations s'écoutent par internet (Quran Foundation) : il faut une connexion pour écouter. Le micro ne sert que lorsque votre enfant s'enregistre."))
@@ -247,7 +272,11 @@ struct OnboardingView: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Look.emerald.opacity(0.12)))
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Look.greenSoft))
+            // Les deux lanternes, prêtes à partir.
+            Duo(pose: .cheer, eyes: .happy, size: 84)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 2)
         }
     }
 
@@ -267,73 +296,20 @@ struct OnboardingView: View {
         page(tr("Join your family", "Rejoindre votre famille"),
              tr("On the first device, open Parents, then Family link, and send yourself the link. Paste it here.",
                 "Sur le premier appareil, ouvrez Parents, puis Lien familial, et envoyez-vous le lien. Collez-le ici."),
-             back: 1, next: duo.busy ? tr("Joining…", "Connexion…") : tr("Join", "Rejoindre"), ready: !link.isEmpty && !duo.busy && duo.mode != .off) {
+             back: 1, at: 0.6, next: duo.busy ? tr("Joining…", "Connexion…") : tr("Join", "Rejoindre"), ready: !link.isEmpty && !duo.busy && duo.mode != .off) {
             duo.join(link)
         } content: {
             Field(title: tr("The family link", "Le lien de famille"), text: $link)
             if duo.mode == .off {
                 Text(tr("iCloud isn't available on this device, so it can't join a family.", "iCloud n'est pas disponible sur cet appareil : il ne peut pas rejoindre une famille."))
-                    .font(Look.font(14, .semibold)).foregroundStyle(Look.brick).fixedSize(horizontal: false, vertical: true)
+                    .font(Look.font(14, .semibold)).foregroundStyle(Look.coral).fixedSize(horizontal: false, vertical: true)
             }
             if let fault = duo.fault {
-                Text(fault.message).font(Look.font(14, .semibold)).foregroundStyle(Look.brick).fixedSize(horizontal: false, vertical: true)
+                Text(fault.message).font(Look.font(14, .semibold)).foregroundStyle(Look.coral).fixedSize(horizontal: false, vertical: true)
                 if let detail = fault.detail { Text(detail).font(Look.font(12, .medium)).foregroundStyle(Look.ash).fixedSize(horizontal: false, vertical: true) }
             }
             Text(tr("Only join a link that you sent yourself from your other device.", "Ne rejoignez qu'un lien que vous avez envoyé vous-même depuis votre autre appareil."))
                 .font(Look.font(14, .medium)).foregroundStyle(Look.ash).fixedSize(horizontal: false, vertical: true)
-        }
-    }
-}
-
-/// La porte de l'accueil : un mur de zellige en pleines couleurs, une arche cernée de plâtre et, dans la nuit de
-/// l'arche, une lanterne allumée au bout de sa ficelle.
-private struct Doorway: View {
-    /// Quelques étoiles, toujours aux mêmes places (en parts de la largeur et de la hauteur de l'arche).
-    private static let stars: [(x: CGFloat, y: CGFloat, r: CGFloat)] = [
-        (0.24, 0.20, 1.6), (0.79, 0.15, 2.0), (0.70, 0.47, 1.4), (0.17, 0.55, 1.8),
-        (0.84, 0.68, 1.5), (0.33, 0.82, 1.3), (0.76, 0.90, 1.8), (0.15, 0.93, 1.2),
-    ]
-
-    var body: some View {
-        GeometryReader { geo in
-            let width = min(250, geo.size.width * 0.64), height = min(geo.size.height * 0.80, width * 1.72)
-            ZStack(alignment: .bottom) {
-                Zellige(glaze: .bright, centered: true)
-                ZStack(alignment: .bottom) {
-                    // Le cadre de plâtre, puis la nuit, en retrait.
-                    Arch().fill(Look.plaster)
-                    Arch()
-                        .fill(Look.night)
-                        .overlay { night.clipShape(Arch()) }
-                        .padding(.horizontal, 12)
-                        .padding(.top, 12)
-                }
-                .frame(width: width, height: height)
-            }
-            .frame(width: geo.size.width, height: geo.size.height, alignment: .bottom)
-        }
-        .accessibilityHidden(true)
-    }
-
-    /// Ce qu'on voit par la porte : des étoiles, la ficelle, la lanterne.
-    private var night: some View {
-        GeometryReader { geo in
-            let tall = min(120 / 0.62, geo.size.height * 0.52), wide = tall * 0.62
-            let hang = geo.size.height * 0.27
-            ForEach(Self.stars.indices, id: \.self) { i in
-                let star = Self.stars[i]
-                Circle()
-                    .fill(Color.white.opacity(0.9))
-                    .frame(width: star.r * 2, height: star.r * 2)
-                    .position(x: geo.size.width * star.x, y: geo.size.height * star.y)
-            }
-            Rectangle()
-                .fill(Look.saffron)
-                .frame(width: 2.5, height: hang + 4)
-                .position(x: geo.size.width / 2, y: (hang + 4) / 2)
-            LanternView(lit: true)
-                .frame(width: wide, height: tall)
-                .position(x: geo.size.width / 2, y: hang + tall / 2)
         }
     }
 }
@@ -353,7 +329,7 @@ struct Field: View {
             .padding(.horizontal, 16)
             .frame(height: 56)
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Look.white))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Look.line, lineWidth: 1.5))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Look.line, lineWidth: 2))
     }
 }
 
@@ -367,11 +343,11 @@ struct ChildForm: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(spacing: 14) {
-                // L'emblème choisi, sur l'étoile à sa couleur.
-                EmblemView(emblem: emblem, tint: tint, size: 64)
+                // L'emblème choisi, sur le rond de sa couleur.
+                EmblemView(emblem: emblem, tint: tint, size: 60)
                 Field(title: tr("First name", "Prénom"), text: $name)
             }
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 Text(tr("Age", "Âge")).font(Look.font(18, .bold)).foregroundStyle(Look.ink)
                 Spacer()
                 IconTile(icon: "minus", label: tr("Younger", "Plus jeune"), size: 46) {
@@ -382,40 +358,51 @@ struct ChildForm: View {
                     if age < Child.ages.upperBound { age += 1 }
                 }
             }
-            // Les emblèmes : des carreaux blancs, celui qu'on choisit prend l'émail de l'enfant.
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 6), spacing: 8) {
+            // Les emblèmes : des ronds ; celui qu'on choisit prend la couleur de l'enfant et se cercle de bleu ciel.
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 6), spacing: 8) {
                 ForEach(Look.emblems.indices, id: \.self) { i in
                     let on = emblem == i
                     Button {
                         Feel.tick()
                         emblem = i
                     } label: {
-                        Image(systemName: Look.emblems[i])
-                            .font(.system(size: 19, weight: .bold))
-                            .foregroundStyle(on ? Look.tintInk(tint) : Look.ash)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 48)
-                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(on ? Look.tint(tint) : Look.white))
-                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(on ? Look.tint(tint) : Look.line, lineWidth: 1.5))
+                        ZStack {
+                            if on {
+                                EmblemView(emblem: i, tint: tint, size: 40)
+                            } else {
+                                Image(systemName: Look.emblems[i])
+                                    .font(.system(size: 17, weight: .bold))
+                                    .foregroundStyle(Look.ash)
+                                    .frame(width: 40, height: 40)
+                                    .background(Circle().fill(Look.snow))
+                                    .overlay(Circle().strokeBorder(Look.line, lineWidth: 2))
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 52)
+                        .overlay { if on { Circle().stroke(Look.sky, lineWidth: 3).frame(width: 50, height: 50) } }
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(Press())
                     .accessibilityLabel(tr("Picture \(i + 1)", "Image \(i + 1)"))
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
-            // Les émaux : de petites étoiles pleines, celle qu'on choisit est cernée d'encre.
-            HStack(spacing: 6) {
+            // Les couleurs : des ronds pleins sur leur chant, le choisi cerclé de bleu ciel.
+            HStack(spacing: 0) {
                 ForEach(Look.tints.indices, id: \.self) { i in
                     let on = tint == i
                     Button {
                         Feel.tick()
                         tint = i
                     } label: {
-                        Khatam()
-                            .fill(Look.tints[i])
+                        Circle()
+                            .fill(Look.tints[i].face)
                             .frame(width: 34, height: 34)
-                            .frame(width: 48, height: 48)
-                            .overlay { if on { Khatam().stroke(Look.ink, lineWidth: 2.5).padding(1.5) } }
+                            .background(Circle().fill(Look.tints[i].edge).offset(y: 3))
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 52)
+                            .overlay { if on { Circle().stroke(Look.sky, lineWidth: 3).frame(width: 46, height: 46).offset(y: 1.5) } }
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(Press())

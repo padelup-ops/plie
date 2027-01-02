@@ -5,7 +5,8 @@ import SwiftUI
 // écrit en clair, ce qui sera facturé, quand cela se renouvelle et comment l'arrêter. Cet écran ne s'ouvre que depuis
 // l'espace parent. Le texte du Coran n'est jamais payant, et c'est écrit ici aussi.
 //
-// Sur le plâtre du parent, sous une frise de zellige en pleines couleurs : chaque avantage a son petit carreau.
+// En haut, la nuit et les deux lanternes en fête ; dessous, sur le blanc, chaque avantage avec sa coche verte et les
+// formules en cartes cernées.
 
 struct PaywallView: View {
     @Environment(FamilyStore.self) private var store
@@ -21,43 +22,33 @@ struct PaywallView: View {
         let active = store.state.plus
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                frieze
+                header(active: active)
                 VStack(alignment: .leading, spacing: 0) {
-                    HStack(alignment: .center, spacing: 10) {
-                        Text(Brand.family)
-                            .font(Look.display(34))
-                            .foregroundStyle(Look.ink)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                        if active { Pill(icon: "checkmark", text: tr("Active", "Actif"), color: Look.emerald, ink: .white) }
-                        Spacer(minLength: 0)
-                    }
                     Text(active ? tr("Thank you. Everything below is open for your family.", "Merci. Tout ce qui suit est ouvert pour votre famille.")
                                 : tr("Al-Fatiha, three short surahs, side-by-side duo and the first 7 lanterns stay free. Family adds:",
                                      "Al-Fatiha, trois sourates courtes, le duo côte à côte et les 7 premières lanternes restent gratuits. Famille ajoute :"))
                         .font(Look.font(15, .medium)).foregroundStyle(Look.ash)
                         .lineSpacing(2)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 8)
 
-                    // Ce que Famille ajoute : un petit carreau par avantage, dans l'ordre des émaux.
-                    VStack(alignment: .leading, spacing: 13) {
-                        ForEach(Array(Perk.sold.enumerated()), id: \.offset) { i, perk in
+                    // Ce que Famille ajoute : une coche verte par avantage.
+                    VStack(alignment: .leading, spacing: 11) {
+                        ForEach(Array(Perk.sold.enumerated()), id: \.offset) { _, perk in
                             HStack(alignment: .top, spacing: 12) {
-                                ZStack {
-                                    Khatam().fill(active ? Look.emerald : Look.glaze(i))
-                                    if active {
-                                        Image(systemName: "checkmark").font(.system(size: 9, weight: .heavy)).foregroundStyle(.white)
-                                    }
-                                }
-                                .frame(width: 20, height: 20)
-                                .padding(.top, 1)
-                                .accessibilityHidden(true)
-                                Text(perk.title).font(Look.font(16, .bold)).foregroundStyle(Look.ink).fixedSize(horizontal: false, vertical: true)
+                                Image(systemName: "checkmark")
+                                    .font(.system(size: 12, weight: .heavy))
+                                    .foregroundStyle(.white)
+                                    .frame(width: 26, height: 26)
+                                    .background(Circle().fill(Look.green))
+                                    .accessibilityHidden(true)
+                                Text(perk.title)
+                                    .font(Look.font(16, .bold)).foregroundStyle(Look.ink)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .padding(.top, 2)
                             }
                         }
                     }
-                    .padding(.top, 20)
+                    .padding(.top, 16)
 
                     if active { subscribed } else { plans }
 
@@ -67,60 +58,72 @@ struct PaywallView: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(14)
-                            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Look.saffron.opacity(0.18)))
+                            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Look.goldSoft))
                             .padding(.top, 16)
                     }
 
                     footer.padding(.top, 20)
                 }
                 .padding(.horizontal, 22)
-                .padding(.top, 24)
+                .padding(.top, 20)
                 .padding(.bottom, 30)
             }
         }
         .scrollIndicators(.hidden)
         .ignoresSafeArea(edges: .top)
-        .background(Look.plaster.ignoresSafeArea())
+        .backdrop()
         .task { if shop.offers.isEmpty { await shop.load() } }
         .onDisappear { shop.message = nil }
         .manageSubscriptionsSheet(isPresented: $managing)
     }
 
-    /// La frise de zellige, tout en haut, et le carreau pour fermer.
-    private var frieze: some View {
-        Zellige(glaze: .bright, columns: 8)
-            .frame(height: 140)
-            .frame(maxWidth: .infinity)
-            .clipped()
-            .overlay(alignment: .topTrailing) {
-                IconTile(icon: "xmark", label: tr("Close", "Fermer"), size: 44) { dismiss() }
-                    .background(RoundedRectangle(cornerRadius: 44 * 0.28, style: .continuous).fill(Look.night.opacity(0.3)).offset(y: 4))
-                    .padding(.top, 18)
-                    .padding(.trailing, 18)
-            }
+    /// Le nom de la formule, « Famille » en or.
+    private var title: AttributedString {
+        var text = AttributedString(Brand.family)
+        text.foregroundColor = Color.white
+        if Brand.family.hasPrefix(Brand.name), let range = text.range(of: String(Brand.family.dropFirst(Brand.name.count))) {
+            text[range].foregroundColor = Look.gold
+        }
+        return text
     }
 
-    /// Un panneau blanc cerné d'un filet, comme ceux des formules.
-    private func panel<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        content()
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Look.white))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Look.line, lineWidth: 1.5))
-            .padding(.top, 24)
+    /// Le haut de nuit : les deux lanternes en fête, le nom de la formule, et de quoi fermer. Il défile avec la page.
+    private func header(active: Bool) -> some View {
+        VStack(spacing: 10) {
+            Duo(pose: .cheer, eyes: .happy, glow: true, size: 112)
+            Text(title)
+                .font(Look.display(28))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .accessibilityAddTraits(.isHeader)
+            if active { Pill(icon: "checkmark", text: tr("Active", "Actif"), color: Look.green, ink: .white) }
+        }
+        .padding(.horizontal, 22)
+        .padding(.top, 46)
+        .padding(.bottom, 24)
+        .frame(maxWidth: .infinity)
+        .background { NightSky(moon: false) }
+        .clipped()
+        // Quand on tire la page vers le bas, la nuit continue au-dessus.
+        .background(alignment: .top) { Look.night.frame(height: 500).offset(y: -500) }
+        .overlay(alignment: .topTrailing) {
+            IconTile(icon: "xmark", label: tr("Close", "Fermer"), size: 40, glaze: .ghost) { dismiss() }
+                .padding(.top, 14)
+                .padding(.trailing, 12)
+        }
     }
 
     // MARK: Pas encore abonné
 
     @ViewBuilder private var plans: some View {
         if shop.offers.isEmpty {
-            panel {
+            Card {
                 VStack(alignment: .leading, spacing: 12) {
                     if shop.unavailable {
                         Text(tr("The App Store can't be reached right now, so the plans can't be shown.", "L'App Store ne répond pas pour l'instant : les formules ne peuvent pas être affichées."))
                             .font(Look.font(15, .semibold)).foregroundStyle(Look.ink).fixedSize(horizontal: false, vertical: true)
                         Button(tr("Try again", "Réessayer")) { Task { await shop.load() } }
-                            .buttonStyle(Tile(glaze: .cobalt, height: 52))
+                            .buttonStyle(Tile(glaze: .sky, height: 52))
                             .disabled(shop.loading)
                     } else {
                         HStack(spacing: 10) {
@@ -130,6 +133,7 @@ struct PaywallView: View {
                     }
                 }
             }
+            .padding(.top, 22)
         } else {
             let chosen = shop.offer(plan) ?? shop.offers[0]
             VStack(spacing: 10) {
@@ -143,17 +147,18 @@ struct PaywallView: View {
                     .buttonStyle(Press())
                 }
             }
-            .padding(.top, 24)
+            .padding(.top, 22)
 
             Button {
                 Task { await shop.buy(chosen.plan) }
             } label: {
-                if shop.working { ProgressView().tint(.white) } else { Text(chosen.trial == nil ? tr("Subscribe", "S'abonner") : tr("Start the free trial", "Commencer l'essai gratuit")) }
+                if shop.working { ProgressView().tint(Look.ink) } else { Text(chosen.trial == nil ? tr("Subscribe", "S'abonner") : tr("Start the free trial", "Commencer l'essai gratuit")) }
             }
-            .buttonStyle(Tile(glaze: .cobalt))
+            .buttonStyle(Tile(glaze: .gold))
             .disabled(shop.working)
             .padding(.top, 16)
 
+            // Ce qui sera facturé reste écrit en gris lisible.
             Text(terms(chosen))
                 .font(Look.font(12, .medium)).foregroundStyle(Look.ash)
                 .lineSpacing(2)
@@ -176,7 +181,7 @@ struct PaywallView: View {
     // MARK: Abonné
 
     private var subscribed: some View {
-        panel {
+        Card {
             VStack(alignment: .leading, spacing: 8) {
                 if let status = shop.status {
                     Text(status.plan.title).font(Look.font(19, .heavy)).foregroundStyle(Look.ink)
@@ -189,28 +194,49 @@ struct PaywallView: View {
                         .font(Look.font(15, .medium)).foregroundStyle(Look.ash)
                 }
                 Button(tr("Manage the subscription", "Gérer l'abonnement")) { managing = true }
-                    .buttonStyle(Quiet(color: Look.cobalt))
+                    .buttonStyle(Quiet())
                     .padding(.leading, -14)
             }
         }
+        .padding(.top, 22)
+    }
+
+    /// Un lien de bas de page : de petites capitales bleu ciel.
+    private func link(_ title: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(Look.caps(12))
+                .textCase(.uppercase)
+                .tracking(0.8)
+                .foregroundStyle(Look.sky)
+                .padding(.vertical, 6)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(Press())
     }
 
     private var footer: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(Brand.freeText).font(Look.font(12, .medium)).foregroundStyle(Look.ash).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 18) {
-                Button(tr("Restore purchases", "Restaurer les achats")) { Task { await shop.restore() } }
-                    .disabled(shop.working)
-                Button(tr("Terms of use", "Conditions d'utilisation")) { if let url = Self.terms { openURL(url) } }
+        let restore = link(tr("Restore purchases", "Restaurer les achats")) { Task { await shop.restore() } }.disabled(shop.working)
+        let conditions = link(tr("Terms of use", "Conditions d'utilisation")) { if let url = Self.terms { openURL(url) } }
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(Brand.freeText).font(Look.font(12, .medium)).foregroundStyle(Look.mute).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
+            // Côte à côte s'ils tiennent, sinon l'un sous l'autre.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 18) {
+                    restore
+                    conditions
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    restore
+                    conditions
+                }
             }
-            .font(Look.font(14, .bold))
-            .foregroundStyle(Look.cobalt)
-            Text(Brand.privacy).font(Look.font(12, .medium)).foregroundStyle(Look.ash)
+            Text(Brand.privacy).font(Look.font(12, .medium)).foregroundStyle(Look.mute).fixedSize(horizontal: false, vertical: true)
         }
     }
 }
 
-/// Une formule : un panneau blanc ; celle qu'on choisit est cernée de cobalt et porte une étoile pleine.
+/// Une formule : une carte cernée sur son chant ; celle qu'on choisit passe au bleu ciel et son rond se remplit.
 struct PlanCard: View {
     var offer: Shop.Offer
     var chosen: Bool
@@ -224,31 +250,48 @@ struct PlanCard: View {
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(spacing: 8) {
-                    Text(offer.plan.title).font(Look.font(19, .heavy)).foregroundStyle(Look.ink)
-                    if let saving {
-                        Text(tr("Save \(saving)%", "−\(saving) %")).font(Look.font(12, .heavy)).foregroundStyle(Look.ink)
-                            .padding(.horizontal, 7).padding(.vertical, 3)
-                            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Look.saffron))
-                    }
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        HStack(alignment: .center, spacing: 12) {
+            // Le rond du choix.
+            ZStack {
+                if chosen {
+                    Circle().fill(Look.white)
+                    Circle().strokeBorder(Look.sky, lineWidth: 7)
+                } else {
+                    Circle().fill(Look.white)
+                    Circle().strokeBorder(Look.edge, lineWidth: 2)
                 }
-                Text(line).font(Look.font(15, .medium)).foregroundStyle(Look.ash).fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(width: 24, height: 24)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(offer.plan.title).font(Look.font(18, .heavy)).foregroundStyle(Look.ink)
+                Text(line).font(Look.font(14, .medium)).foregroundStyle(Look.ash).fixedSize(horizontal: false, vertical: true)
                 if let perMonth = offer.perMonth {
                     Text(tr("That is \(perMonth) a month", "Soit \(perMonth) par mois")).font(Look.font(13, .medium)).foregroundStyle(Look.ash)
                 }
             }
             Spacer(minLength: 0)
-            ZStack {
-                if chosen { Khatam().fill(Look.cobalt) } else { Khatam().stroke(Look.faint, lineWidth: 1.6).padding(1) }
+            if let saving {
+                // L'économie : une étiquette verte, comme une `Pill` sans image.
+                Text(tr("Save \(saving)%", "−\(saving) %"))
+                    .font(Look.caps(12))
+                    .textCase(.uppercase)
+                    .tracking(0.7)
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Look.green))
             }
-            .frame(width: 24, height: 24)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Look.white))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(chosen ? Look.cobalt : Look.line, lineWidth: chosen ? 2.5 : 1.5))
+        .padding(.horizontal, 14)
+        .padding(.vertical, 13)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(shape.fill(chosen ? Look.skySoft : Look.white))
+        .overlay(shape.strokeBorder(chosen ? Look.sky : Look.line, lineWidth: 2))
+        .background(shape.fill(chosen ? Look.sky : Look.line).offset(y: 3))
+        .padding(.bottom, 3)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(chosen ? .isSelected : [])
     }

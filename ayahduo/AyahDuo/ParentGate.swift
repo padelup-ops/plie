@@ -2,7 +2,7 @@ import SwiftUI
 
 // La porte des parents : avant tout achat, tout lien vers l'extérieur et tout réglage, une question qu'un jeune
 // enfant ne sait pas résoudre. Rien n'est retenu : la porte se referme dès qu'on quitte l'espace parent.
-// Elle est déjà du côté du parent : un plâtre clair, un cadenas sur une étoile cobalt, des touches en carreaux.
+// C'est la grande lanterne qui pose la question, dans sa bulle ; les touches sont de gros boutons blancs.
 
 struct ParentGate: View {
     var reason: String
@@ -40,42 +40,48 @@ struct ParentGate: View {
         // La question s'écrit telle quelle : des chiffres, jamais mis en forme par la langue de l'appareil.
         let question = String(a) + " × " + String(b) + " = " + (typed.isEmpty ? "?" : typed)
         ZStack {
-            Look.plaster.ignoresSafeArea()
-            VStack(spacing: 16) {
+            Look.white.ignoresSafeArea()
+            VStack(spacing: 14) {
                 HStack {
-                    IconTile(icon: "xmark", label: tr("Close", "Fermer"), size: 46, action: cancel)
+                    IconTile(icon: "xmark", label: tr("Close", "Fermer"), size: 40, glaze: .ghost, action: cancel)
                     Spacer()
                 }
                 Spacer(minLength: 0)
-                Image(systemName: "lock.fill")
-                    .font(.system(size: 32, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 92, height: 92)
-                    .background(Khatam().fill(Look.cobalt))
-                    .accessibilityHidden(true)
-                Text(reason).font(Look.display(24)).foregroundStyle(Look.ink).multilineTextAlignment(.center)
-                Text(tr("To continue, answer this:", "Pour continuer, répondez :")).font(Look.font(16, .medium)).foregroundStyle(Look.ash)
+                // La grande lanterne dit pourquoi la porte est là, et ce qu'il faut faire.
+                HStack(alignment: .bottom, spacing: 6) {
+                    Mascot(hue: .sky).frame(width: 96)
+                    Speech(tail: .leading) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(reason).font(Look.font(18, .heavy)).foregroundStyle(Look.ink).fixedSize(horizontal: false, vertical: true)
+                            Text(tr("To continue, answer this:", "Pour continuer, répondez :")).font(Look.font(15, .medium)).foregroundStyle(Look.ash)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(.bottom, 26)
+                }
+                .frame(maxWidth: 340)
                 Text(question)
                     .font(Look.display(40))
                     .monospacedDigit()
-                    .foregroundStyle(wrong ? Look.brick : Look.ink)
+                    .foregroundStyle(wrong ? Look.coral : Look.ink)
                     .accessibilityLabel(tr("\(a) times \(b)", "\(a) fois \(b)"))
-                    .padding(.bottom, 4)
+                    .padding(.vertical, 4)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 10) {
                     ForEach(["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"], id: \.self) { key in
                         if key.isEmpty {
-                            Color.clear.frame(height: 70)
+                            Color.clear.frame(height: 65)
                         } else {
                             Button {
                                 press(key)
                             } label: {
                                 if key == "⌫" {
-                                    Image(systemName: "delete.left.fill").font(.system(size: 22, weight: .bold))
+                                    Image(systemName: "delete.left.fill").font(.system(size: 22, weight: .bold)).foregroundStyle(Look.ash)
                                 } else {
-                                    Text(key).font(Look.display(26))
+                                    Text(key).font(Look.font(22, .black)).foregroundStyle(Look.ink)
                                 }
                             }
-                            .buttonStyle(Tile(glaze: .white, height: 64))
+                            .buttonStyle(Tile(glaze: .white, height: 60))
                             .accessibilityLabel(key == "⌫" ? tr("Delete", "Effacer") : key)
                         }
                     }

@@ -1,77 +1,66 @@
 import SwiftUI
+import UIKit
 
-// L'accueil de l'enfant. En haut, sur le champ cobalt, la planche du jour : ce qu'on apprend aujourd'hui, et un gros
-// carreau pour commencer. En dessous, sur une feuille de plâtre, sa mosaïque : un petit carreau par verset, émaillé
-// quand il est su. Un jour sans pratique ne change rien ici : aucun compteur ne retombe, aucun reproche ne s'affiche.
+// L'accueil de l'enfant : le chemin. En haut, ce qu'on fait aujourd'hui, dans la couleur de la sourate, avec un gros
+// bouton pour commencer. En dessous, tout le parcours : un nœud par morceau, doré quand il a son étoile, et les deux
+// lanternes qui attendent à l'endroit où l'on en est. Un jour sans pratique ne change rien ici : aucun compteur ne
+// retombe, aucun reproche ne s'affiche.
 
 struct HomeView: View {
     @Environment(FamilyStore.self) private var store
-    @Environment(Nav.self) private var nav
 
     var body: some View {
-        ScrollView {
+        VStack(spacing: 0) {
             if let child = store.child {
-                VStack(spacing: 0) {
-                    VStack(spacing: 18) {
-                        HomeHeader(child: child)
-                        CheerCards(child: child)
-                        TodayCards(child: child)
-                        WaitingChip(child: child)
-                        HStack {
-                            Text(tr("This week", "Cette semaine")).font(Look.font(15, .semibold)).foregroundStyle(Color.white.opacity(0.8))
-                            Spacer()
-                            WeekDots(days: store.week(child.id), color: .white, size: 22, off: Color.white.opacity(0.45))
-                        }
-                        .padding(.horizontal, 2)
-                    }
-                    .padding(.horizontal, 24)
-                    .padding(.top, 8)
-                    .padding(.bottom, 26)
-                    PathList(child: child)
-                        .padding(.horizontal, 24)
-                        .padding(.top, 22)
-                        .padding(.bottom, 24)
-                        .background(UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30, style: .continuous).fill(Look.plaster))
+                HomeHeader(child: child)
+                    .padding(.horizontal, 18)
+                    .padding(.top, 6)
+                    .padding(.bottom, 10)
+                VStack(spacing: 10) {
+                    CheerCards(child: child)
+                    TodayCards(child: child)
+                    WaitingChip(child: child)
                 }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 6)
+                JourneyPath(child: child)
             }
         }
-        // Le champ derrière le haut de l'écran, le plâtre derrière le bas : la feuille ne laisse rien voir en fin de course.
-        .background {
-            VStack(spacing: 0) {
-                Zellige(glaze: .field)
-                Look.plaster.frame(height: 90)
-            }
-            .ignoresSafeArea()
-        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .backdrop()
     }
 }
 
-/// L'enfant à l'écran (on en change en appuyant, s'il y en a plusieurs) et l'entrée de l'espace parent.
+/// L'enfant à l'écran (on en change en appuyant, s'il y en a plusieurs), ses étoiles, ses jours de la semaine, et
+/// l'entrée de l'espace parent.
 struct HomeHeader: View {
     @Environment(FamilyStore.self) private var store
     @Environment(Nav.self) private var nav
     var child: Child
 
     private var label: some View {
-        HStack(spacing: 12) {
-            EmblemView(emblem: child.emblem, tint: child.tint, size: 56)
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 7) {
-                    Text(child.name).font(Look.display(30)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
-                    if store.state.kids.count > 1 {
-                        Image(systemName: "chevron.down").font(.system(size: 13, weight: .heavy)).foregroundStyle(Color.white.opacity(0.7))
-                    }
-                }
-                HStack(spacing: 6) {
-                    Image(systemName: "star.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(Look.saffron)
-                    Text(String(store.state.track(child.id).stars)).font(Look.font(15, .bold)).foregroundStyle(Color.white.opacity(0.85))
-                }
+        HStack(spacing: 10) {
+            EmblemView(emblem: child.emblem, tint: child.tint, size: 42)
+            Text(child.name).font(Look.display(22)).foregroundStyle(Look.ink).lineLimit(1).minimumScaleFactor(0.6)
+            if store.state.kids.count > 1 {
+                Image(systemName: "chevron.down").font(.system(size: 12, weight: .heavy)).foregroundStyle(Look.mute)
             }
         }
     }
 
+    private func stat(_ icon: String, _ value: Int, _ color: Color, _ ink: Color, _ label: String) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: icon).font(.system(size: 18, weight: .bold)).foregroundStyle(value > 0 ? color : Look.edge)
+            Text(String(value)).font(Look.font(17, .black)).foregroundStyle(value > 0 ? ink : Look.mute)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+    }
+
     var body: some View {
-        HStack(spacing: 10) {
+        let stars = store.state.track(child.id).stars
+        let days = store.week(child.id).filter { $0 }.count
+        HStack(spacing: 12) {
             if store.state.kids.count > 1 {
                 Menu {
                     ForEach(store.state.kids) { kid in
@@ -88,19 +77,25 @@ struct HomeHeader: View {
             } else {
                 label
             }
-            Spacer(minLength: 8)
+            Spacer(minLength: 4)
+            stat("star.fill", stars, Look.gold, Look.goldDeep, count(stars, "star", "étoile", ens: "stars", frs: "étoiles"))
+            // Les jours de pratique de la semaine : ils s'ajoutent, ils ne se perdent pas.
+            stat("flame.fill", days, Look.coral, Look.coralDeep, count(days, "day this week", "jour cette semaine", ens: "days this week", frs: "jours cette semaine"))
             Button {
                 Feel.press(0.5)
                 nav.parent = .home
             } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "lock.fill").font(.system(size: 12, weight: .bold))
-                    Text(tr("Parents", "Parents")).font(Look.font(14, .bold))
+                HStack(spacing: 5) {
+                    Image(systemName: "lock.fill").font(.system(size: 11, weight: .heavy))
+                    Text(tr("Parents", "Parents").uppercased()).font(Look.caps(12)).tracking(0.6)
                 }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 13)
-                .frame(height: 40)
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.white.opacity(0.45), lineWidth: 1.5))
+                .foregroundStyle(Look.ash)
+                .padding(.horizontal, 10)
+                .frame(height: 36)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Look.white))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Look.line, lineWidth: 2))
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Look.line).offset(y: 3))
+                .padding(.bottom, 3)
                 .contentShape(Rectangle())
             }
             .buttonStyle(Press())
@@ -108,7 +103,7 @@ struct HomeHeader: View {
     }
 }
 
-/// Les encouragements arrivés pour cet enfant : un carreau safran, posé en haut.
+/// Les encouragements arrivés pour cet enfant.
 struct CheerCards: View {
     @Environment(FamilyStore.self) private var store
     var child: Child
@@ -118,26 +113,25 @@ struct CheerCards: View {
         if let cheer = fresh.last {
             HStack(spacing: 12) {
                 Image(systemName: cheer.icon)
-                    .font(.system(size: 18, weight: .bold))
+                    .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(Look.ink)
-                    .frame(width: 46, height: 46)
-                    .background(Khatam().fill(Color.white))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(cheer.text).font(Look.font(19, .heavy)).foregroundStyle(Look.ink)
+                    .frame(width: 42, height: 42)
+                    .background(Circle().fill(Look.gold))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(cheer.text).font(Look.font(17, .heavy)).foregroundStyle(Look.ink)
                     if !cheer.from.isEmpty {
-                        Text(tr("From \(cheer.from)", "De la part de \(cheer.from)")).font(Look.font(14, .semibold)).foregroundStyle(Look.ink.opacity(0.7))
+                        Text(tr("From \(cheer.from)", "De la part de \(cheer.from)")).font(Look.font(14, .medium)).foregroundStyle(Look.ash)
                     }
                 }
                 Spacer(minLength: 0)
-                IconTile(icon: "heart.fill", label: tr("Thank you", "Merci"), size: 44, glaze: .white) {
+                IconTile(icon: "heart.fill", label: tr("Thank you", "Merci"), size: 44, glaze: .coral) {
                     Feel.success()
                     withAnimation(.smooth) { store.update { $0.sawCheers(fresh.map(\.id)) } }
                 }
             }
-            .padding(12)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Look.saffron))
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Look.saffronDeep).offset(y: 5))
-            .padding(.bottom, 5)
+            .padding(10)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Look.goldSoft))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Look.gold, lineWidth: 2))
         }
     }
 }
@@ -159,7 +153,7 @@ struct TodayCards: View {
         let left = store.state.timeLeft(child.id, now)
         if left == 0 {
             // Le temps de séance du jour est passé : c'est le parent qui décide d'en ajouter.
-            PlainCard(icon: "moon.zzz.fill", glaze: Look.cobalt, title: tr("That's all for today", "C'est tout pour aujourd'hui"),
+            PlainCard(eyes: .sleep, title: tr("That's all for today", "C'est tout pour aujourd'hui"),
                       text: tr("You practised well. See you tomorrow!", "Tu as bien travaillé. À demain !"),
                       button: tr("Ask a parent for more time", "Demander plus de temps à un parent")) {
                 nav.parent = .time
@@ -196,17 +190,17 @@ struct TodayCards: View {
             SurahCard(surah: s, eyebrow: tr("Review", "Révision"), detail: tr("Recite the whole surah", "Réciter toute la sourate"),
                       button: tr("Recite", "Réciter")) { start(Journey.whole(s), review: true) }
         case .locked(let s):
-            PlainCard(icon: "map.fill", glaze: Look.cobalt, title: tr("The path continues", "Le parcours continue"),
+            PlainCard(eyes: .open, title: tr("The path continues", "Le parcours continue"),
                       text: tr("\(store.name(s)) and the next surahs are guided with \(Brand.family). Their text stays free in Read.",
                                "\(store.name(s)) et les sourates suivantes sont guidées avec \(Brand.family). Leur texte reste gratuit dans Lire."),
                       button: tr("Ask a parent", "Demander à un parent")) { nav.parent = .paywall }
         case .rest:
-            PlainCard(icon: "checkmark", glaze: Look.emerald, title: tr("Well done! Today is done", "Bravo ! C'est fait pour aujourd'hui"),
+            PlainCard(eyes: .happy, title: tr("Well done! Today is done", "Bravo ! C'est fait pour aujourd'hui"),
                       text: rest(today), button: more(child).map { _ in tr("A little more?", "Encore un peu ?") }) {
                 if let next = more(child) { begin(next) }
             }
         case .finished:
-            PlainCard(icon: "star.fill", glaze: Look.saffron, title: tr("You know the whole path!", "Tu connais tout le parcours !"),
+            PlainCard(eyes: .happy, title: tr("You know the whole path!", "Tu connais tout le parcours !"),
                       text: tr("Keep them alive: read and recite them whenever you like.", "Garde-les vivantes : lis-les et récite-les quand tu veux."),
                       button: tr("Read", "Lire")) { nav.tab = .read }
         case .lantern, .lanternLocked:
@@ -246,11 +240,32 @@ struct TodayCards: View {
     }
 }
 
-/// L'encre adoucie, pour les petites lignes écrites sur la planche.
-private let softSoot = Color(hex: 0x7B6552)
+/// Le bouton blanc d'un bandeau de couleur : il s'enfonce comme les autres.
+private struct BannerTile: ButtonStyle {
+    var ink: Color
 
-/// La planche du jour : le nom de la sourate à apprendre ou à réviser, et le carreau pour commencer, à cheval sur
-/// son bord.
+    func makeBody(configuration: Configuration) -> some View {
+        let down = configuration.isPressed
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        configuration.label
+            .font(Look.caps(16))
+            .textCase(.uppercase)
+            .tracking(0.9)
+            .foregroundStyle(ink)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .frame(maxWidth: .infinity)
+            .frame(height: 50)
+            .background(shape.fill(Color.white))
+            .offset(y: down ? 3 : 0)
+            .background(shape.fill(Color.black.opacity(0.18)).offset(y: 4))
+            .padding(.bottom, 4)
+            .contentShape(Rectangle())
+            .animation(.spring(duration: 0.16), value: down)
+    }
+}
+
+/// Le bandeau du jour : la sourate à apprendre ou à réviser, dans sa couleur, et le bouton pour commencer.
 struct SurahCard: View {
     @Environment(FamilyStore.self) private var store
     var surah: Int
@@ -261,66 +276,65 @@ struct SurahCard: View {
 
     var body: some View {
         let s = store.surah(surah)
-        VStack(spacing: -40) {
-            Lawh {
-                VStack(spacing: 6) {
-                    Text(eyebrow.uppercased()).font(Look.font(12, .bold)).tracking(1.6).foregroundStyle(Look.woodDeep)
-                    Text(s?.ar ?? "")
-                        .font(Look.arabic(60))
-                        .foregroundStyle(Look.soot)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
-                        .padding(.vertical, 2)
-                        .accessibilityHidden(true)
-                    Text(s?.name ?? "").font(Look.display(32)).foregroundStyle(Look.soot).lineLimit(1).minimumScaleFactor(0.6)
-                    Text(detail).font(Look.font(16, .medium)).foregroundStyle(softSoot)
+        let hue = Look.unit(Journey.path.firstIndex(of: surah) ?? 0)
+        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center, spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(eyebrow.uppercased()).font(Look.caps(13)).tracking(0.9).foregroundStyle(Color.white.opacity(0.85))
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                    Text(s?.name ?? "").font(Look.display(30)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(detail).font(Look.font(15, .bold)).foregroundStyle(Color.white.opacity(0.92)).lineLimit(1).minimumScaleFactor(0.7)
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.top, 6)
-                .padding(.bottom, 36)
+                Spacer(minLength: 0)
+                Text(s?.ar ?? "").font(Look.arabic(32)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.5).accessibilityHidden(true)
             }
             Button(action: action) {
-                HStack(spacing: 10) {
-                    Image(systemName: "play.fill").font(.system(size: 16, weight: .bold))
+                HStack(spacing: 8) {
+                    Image(systemName: "play.fill").font(.system(size: 14, weight: .bold))
                     Text(button)
                 }
             }
-            .buttonStyle(Tile(glaze: .saffron))
-            .padding(.horizontal, 34)
+            .buttonStyle(BannerTile(ink: hue.edge))
         }
+        .padding(.horizontal, 16)
+        .padding(.top, 14)
+        .padding(.bottom, 12)
+        .background(shape.fill(hue.face))
+        .background(shape.fill(hue.edge).offset(y: 5))
+        .padding(.bottom, 5)
     }
 }
 
-/// Une planche sans verset : une image, deux phrases, et de quoi demander la suite.
+/// Une carte sans verset : la grande lanterne, deux phrases, et de quoi demander la suite.
 struct PlainCard: View {
-    var icon: String
-    var glaze: Color
+    var eyes: Mascot.Eyes
     var title: String
     var text: String
     var button: String?
     var action: () -> Void
 
     var body: some View {
-        Lawh {
-            VStack(spacing: 10) {
-                Image(systemName: icon)
-                    .font(.system(size: 26, weight: .heavy))
-                    .foregroundStyle(glaze == Look.saffron ? Look.ink : Color.white)
-                    .frame(width: 72, height: 72)
-                    .background(Khatam().fill(glaze))
-                Text(title).font(Look.display(24)).foregroundStyle(Look.soot).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                Text(text).font(Look.font(16, .medium)).foregroundStyle(softSoot).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                if let button {
-                    Button(button, action: action).buttonStyle(Quiet(color: Look.cobalt))
+        Card(padding: 14) {
+            HStack(alignment: .center, spacing: 12) {
+                Mascot(hue: .sky, pose: eyes == .happy ? .cheer : .idle, eyes: eyes).frame(width: 62)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(Look.font(18, .heavy)).foregroundStyle(Look.ink).fixedSize(horizontal: false, vertical: true)
+                    Text(text).font(Look.font(15, .medium)).foregroundStyle(Look.ash).fixedSize(horizontal: false, vertical: true)
+                    if let button {
+                        Button(button, action: action)
+                            .buttonStyle(Quiet())
+                            .padding(.leading, -14)
+                            .padding(.bottom, -8)
+                    }
                 }
+                Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 8)
         }
     }
 }
 
-/// La lanterne du jour, suspendue dans sa nuit.
+/// La lanterne du jour, dans sa nuit.
 struct LanternCard: View {
     var day: Int
     var locked: Bool
@@ -328,35 +342,32 @@ struct LanternCard: View {
     var action: () -> Void
 
     var body: some View {
-        VStack(spacing: -34) {
-            VStack(spacing: 10) {
-                // La ficelle qui la tient.
-                Rectangle().fill(Color.white.opacity(0.28)).frame(width: 1.6, height: 26)
-                LanternView(lit: false, number: day, today: !locked, locked: locked)
-                    .frame(height: 124)
-                    .padding(.top, -10)
-                Text(tr("RAMADAN · DAY \(day)", "RAMADAN · JOUR \(day)")).font(Look.font(12, .bold)).tracking(1.6).foregroundStyle(Look.saffron)
-                Text(locked ? tr("Today's lantern", "La lanterne du jour") : tr("Light today's lantern", "Allume la lanterne du jour"))
-                    .font(Look.display(25)).foregroundStyle(.white).multilineTextAlignment(.center)
-                Text(text).font(Look.font(16, .medium)).foregroundStyle(Color.white.opacity(0.78)).multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        VStack(spacing: 12) {
+            HStack(alignment: .center, spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(tr("RAMADAN · DAY \(day)", "RAMADAN · JOUR \(day)")).font(Look.caps(13)).tracking(0.9).foregroundStyle(Look.gold)
+                    Text(locked ? tr("Today's lantern", "La lanterne du jour") : tr("Light today's lantern", "Allume la lanterne du jour"))
+                        .font(Look.display(23)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
+                    Text(text).font(Look.font(15, .bold)).foregroundStyle(Look.nightText).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                LanternView(lit: false, number: day, today: !locked, locked: locked).frame(width: 66)
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 56)
-            .frame(maxWidth: .infinity)
-            .background(NightSky(moon: false))
-            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-            .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Look.cobaltDeep).offset(y: 8))
-            .padding(.bottom, 8)
             Button(action: action) {
-                HStack(spacing: 10) {
-                    Image(systemName: locked ? "lock.fill" : "flame.fill").font(.system(size: 16, weight: .bold))
+                HStack(spacing: 8) {
+                    Image(systemName: locked ? "lock.fill" : "flame.fill").font(.system(size: 14, weight: .bold))
                     Text(locked ? tr("Ask a parent", "Demander à un parent") : tr("Start", "Commencer"))
                 }
             }
-            .buttonStyle(Tile(glaze: .saffron))
-            .padding(.horizontal, 34)
+            .buttonStyle(Tile(glaze: .gold, height: 50, radius: 14))
         }
+        .padding(.horizontal, 16)
+        .padding(.top, 14)
+        .padding(.bottom, 12)
+        .background(shape.fill(Look.night))
+        .background(shape.fill(Look.nightEdge).offset(y: 5))
+        .padding(.bottom, 5)
     }
 }
 
@@ -373,95 +384,234 @@ struct WaitingChip: View {
                 Feel.press(0.5)
                 nav.parent = .listen
             } label: {
-                HStack(spacing: 12) {
+                HStack(spacing: 10) {
                     Image(systemName: "ear.fill")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(Look.ink)
-                        .frame(width: 40, height: 40)
-                        .background(Khatam().fill(Look.saffron))
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 32, height: 32)
+                        .background(Circle().fill(Look.sky))
                     Text(count(waiting, "recitation is waiting for a parent", "récitation attend un parent", ens: "recitations are waiting for a parent", frs: "récitations attendent un parent"))
-                        .font(Look.font(16, .bold)).foregroundStyle(.white).multilineTextAlignment(.leading)
+                        .font(Look.font(15, .bold)).foregroundStyle(Look.ink).multilineTextAlignment(.leading)
+                        .lineLimit(2).minimumScaleFactor(0.8)
                     Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .heavy)).foregroundStyle(Color.white.opacity(0.6))
+                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .heavy)).foregroundStyle(Look.mute)
                 }
-                .padding(12)
-                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(0.14)))
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Look.white))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Look.line, lineWidth: 2))
+                .contentShape(Rectangle())
             }
             .buttonStyle(Press())
         }
     }
 }
 
-/// La mosaïque : les sourates, dans l'ordre où on les apprend.
-struct PathList: View {
+// MARK: - Le chemin
+
+/// Le chemin : les sourates dans l'ordre où on les apprend, un nœud par morceau.
+struct JourneyPath: View {
     @Environment(FamilyStore.self) private var store
     @Environment(Nav.self) private var nav
     var child: Child
 
+    /// Un nœud : un morceau d'une sourate, à son rang sur le chemin.
+    struct Step: Identifiable {
+        var id: String
+        /// Le rang de la sourate sur le chemin : il donne sa couleur.
+        var unit: Int
+        var portion: Portion
+        /// Le rang du nœud sur tout le chemin : il donne son écart à l'axe.
+        var index: Int
+    }
+
+    /// Tous les nœuds, une fois pour toutes.
+    static let steps: [[Step]] = {
+        var index = 0
+        return Journey.path.enumerated().map { unit, surah in
+            Journey.portions(surah).map { portion in
+                defer { index += 1 }
+                return Step(id: "\(surah):\(portion.from)", unit: unit, portion: portion, index: index)
+            }
+        }
+    }()
+
+    /// Le chemin serpente : l'écart de chaque nœud à l'axe.
+    static let wave: [CGFloat] = [0, 44, 70, 44, 0, -44, -70, -44]
+
+    /// Ce que le nœud du moment lance, s'il y en a un aujourd'hui.
+    private func current(_ today: Today, _ now: Date) -> (id: String, main: Today.Main)? {
+        guard store.state.timeLeft(child.id, now) != 0 else { return nil }
+        switch today.main {
+        case .new(let p), .redo(let p):
+            let steps = Self.steps.joined()
+            return steps.first { $0.portion == p }.map { ($0.id, today.main) }
+                ?? steps.first { $0.portion.surah == p.surah && $0.portion.from == p.from }.map { ($0.id, today.main) }
+        case .review(let s):
+            return Self.steps.joined().last { $0.portion.surah == s }.map { ($0.id, today.main) }
+        default:
+            return nil
+        }
+    }
+
+    /// Là où les lanternes attendent : le nœud du moment, sinon le premier qui n'a pas encore été appris.
+    private func anchor(_ now: String?) -> String? {
+        if let now { return now }
+        let steps = Self.steps.joined()
+        return (steps.first { !store.state.isDone($0.portion, child.id) } ?? steps.last)?.id
+    }
+
+    private func begin(_ main: Today.Main) {
+        Feel.press()
+        switch main {
+        case .new(let p), .redo(let p): nav.lesson = LessonPlan(child: child.id, portion: p)
+        case .review(let s): nav.lesson = LessonPlan(child: child.id, portion: Journey.whole(s), review: true)
+        default: break
+        }
+    }
+
+    private func read(_ surah: Int) {
+        Feel.press(0.4)
+        nav.reading = surah
+        nav.tab = .read
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SectionTitle(text: tr("My mosaic", "Ma mosaïque"))
-                .padding(.bottom, 6)
-            ForEach(Journey.path, id: \.self) { id in
-                if let surah = store.surah(id) {
-                    Button {
-                        Feel.press(0.4)
-                        nav.reading = id
-                        nav.tab = .read
-                    } label: {
-                        PathRow(surah: surah, stage: store.state.stage(id, child.id), stars: store.state.stars(id, child.id))
+        let now = Clock.now
+        let today = store.state.today(child.id, now)
+        let live = current(today, now)
+        let spot = anchor(live?.id)
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(Array(Journey.path.enumerated()), id: \.element) { unit, surah in
+                        UnitHeader(surah: surah, hue: Look.unit(unit), stage: store.state.stage(surah, child.id)) { read(surah) }
+                        ForEach(Self.steps[unit]) { step in
+                            PathStep(step: step, child: child, live: live?.id == step.id, companions: spot == step.id,
+                                     asleep: live == nil, review: today.main == .review(surah)) {
+                                if let live, live.id == step.id { begin(live.main) } else { read(surah) }
+                            }
+                            .id(step.id)
+                            .zIndex(live?.id == step.id ? 2 : (spot == step.id ? 1 : 0))
+                        }
                     }
-                    .buttonStyle(Press())
-                    Hairline()
                 }
+                .padding(.top, 4)
+                .padding(.bottom, 30)
+            }
+            .onAppear {
+                // Le chemin s'ouvre là où l'on en est.
+                guard let spot else { return }
+                DispatchQueue.main.async { proxy.scrollTo(spot, anchor: .center) }
+            }
+            .onChange(of: spot) { _, next in
+                guard let next else { return }
+                withAnimation(.smooth(duration: 0.5)) { proxy.scrollTo(next, anchor: .center) }
             }
         }
     }
 }
 
-struct PathRow: View {
-    var surah: Surah
+/// L'entrée d'une sourate sur le chemin : son nom entre deux filets. On la touche pour la lire.
+private struct UnitHeader: View {
+    @Environment(FamilyStore.self) private var store
+    var surah: Int
+    var hue: Hue
     var stage: Stage
-    var stars: Int
+    var action: () -> Void
 
-    /// L'étoile de la sourate : safran quand elle est sue, cobalt quand on y est, en creux quand elle attend.
-    private var badge: some View {
-        ZStack {
-            switch stage {
-            case .starred:
-                Khatam().fill(Look.saffron)
-                Image(systemName: "star.fill").font(.system(size: 17, weight: .bold)).foregroundStyle(Look.ink)
-            case .done:
-                Khatam().fill(Look.emerald)
-                Image(systemName: "checkmark").font(.system(size: 16, weight: .heavy)).foregroundStyle(.white)
-            case .started:
-                Khatam().fill(Look.cobalt)
-                Image(systemName: "play.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
-            case .open:
-                Khatam().stroke(Look.cobalt, lineWidth: 1.8).padding(1)
-                Image(systemName: "play.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(Look.cobalt)
-            case .locked:
-                Khatam().fill(Look.biscuit)
-                Image(systemName: "lock.fill").font(.system(size: 14, weight: .bold)).foregroundStyle(Look.ash)
+    var body: some View {
+        let reached = stage == .started || stage == .done || stage == .starred
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Rectangle().fill(Look.line).frame(height: 2)
+                HStack(spacing: 6) {
+                    if stage == .locked { Image(systemName: "lock.fill").font(.system(size: 11, weight: .heavy)) }
+                    Text(store.name(surah)).font(Look.font(15, .black))
+                    Text(store.surah(surah)?.ar ?? "").font(Look.arabic(17)).accessibilityHidden(true)
+                }
+                .foregroundStyle(reached ? hue.edge : Look.mute)
+                .fixedSize()
+                Rectangle().fill(Look.line).frame(height: 2)
             }
+            .padding(.horizontal, 18)
+            .padding(.top, 16)
+            .padding(.bottom, 12)
+            .contentShape(Rectangle())
         }
-        .frame(width: 46, height: 46)
+        .buttonStyle(Press())
+        .accessibilityLabel(tr("Read \(store.name(surah))", "Lire \(store.name(surah))"))
+    }
+}
+
+/// Un nœud du chemin, à sa place.
+private struct PathStep: View {
+    @Environment(FamilyStore.self) private var store
+    var step: JourneyPath.Step
+    var child: Child
+    /// C'est le nœud du moment : il lance la séance.
+    var live: Bool
+    /// Les lanternes attendent ici.
+    var companions: Bool
+    /// La séance du jour est faite : les lanternes dorment.
+    var asleep: Bool
+    /// Le nœud du moment est une révision de toute la sourate.
+    var review: Bool
+    var action: () -> Void
+
+    @State private var hop = false
+
+    /// L'or de ce qui est su : une étoile blanche sur un nœud doré.
+    private static let won = Hue(face: Look.gold, edge: Look.goldDeep, soft: Look.goldSoft, ink: .white)
+
+    private var look: (hue: Hue, icon: String, state: String) {
+        let p = step.portion, state = store.state
+        if live { return (Look.unit(step.unit), review ? "star.fill" : "play.fill", tr("today", "aujourd'hui")) }
+        if state.isStarred(p, child.id) { return (Self.won, "star.fill", tr("star earned", "étoile gagnée")) }
+        if state.needsRedo(p, child.id) { return (Look.unit(step.unit), "arrow.counterclockwise", tr("once more", "encore une fois")) }
+        if state.isDone(p, child.id) { return (Look.unit(step.unit), "checkmark", tr("waiting for a star", "attend son étoile")) }
+        if !state.canLearn(p.surah) { return (.grey, "lock.fill", tr("with the family plan", "avec la formule famille")) }
+        return (.grey, "star.fill", tr("not yet", "pas encore"))
     }
 
     var body: some View {
-        HStack(spacing: 14) {
-            badge
-            VStack(alignment: .leading, spacing: 4) {
-                Text(surah.name).font(Look.font(19, .heavy)).foregroundStyle(Look.ink).lineLimit(1).minimumScaleFactor(0.7)
-                Text(surah.title(Lang.app)).font(Look.font(14, .medium)).foregroundStyle(Look.ash).lineLimit(1).minimumScaleFactor(0.7)
-                MosaicStrip(total: surah.verses.count, got: stars, seed: surah.id, size: surah.verses.count > 12 ? 9 : 12)
-                    .padding(.top, 3)
-            }
-            Spacer(minLength: 6)
-            Text(surah.ar).font(Look.arabic(24)).foregroundStyle(Look.ink).lineLimit(1).accessibilityHidden(true)
+        let face = look
+        let dx = JourneyPath.wave[step.index % JourneyPath.wave.count]
+        Button(action: action) {
+            NodeFace(hue: face.hue, icon: face.icon)
+                .background {
+                    // L'anneau du nœud du moment.
+                    if live { Ellipse().stroke(Look.line, lineWidth: 6).padding(.horizontal, -11).padding(.top, -11).padding(.bottom, -5) }
+                }
         }
-        .padding(.vertical, 12)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
+        .buttonStyle(Press())
+        .accessibilityLabel(store.label(step.portion) + ", " + face.state)
+        .overlay(alignment: .top) {
+            if live {
+                Speech(tail: .bottom) {
+                    Text((review ? tr("Recite", "Réciter") : tr("Start", "Commencer")).uppercased())
+                        .font(Look.caps(14)).tracking(0.9).foregroundStyle(face.hue.edge)
+                }
+                .fixedSize()
+                .offset(y: hop ? -62 : -56)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+        }
+        .offset(x: dx)
+        .frame(maxWidth: .infinity)
+        .frame(height: 92)
+        .overlay(alignment: dx > 0 ? .leading : .trailing) {
+            if companions {
+                Duo(pose: asleep ? .idle : .wave, eyes: asleep ? .sleep : .open, size: 76)
+                    .padding(.horizontal, 30)
+                    .offset(y: -6)
+                    .allowsHitTesting(false)
+            }
+        }
+        .onAppear {
+            guard live, Launch.shot == nil, !UIAccessibility.isReduceMotionEnabled else { return }
+            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { hop = true }
+        }
     }
 }
