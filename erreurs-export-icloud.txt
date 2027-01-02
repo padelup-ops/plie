@@ -1,0 +1,9 @@
+1-2027-01-02 04:47:59.942 xcodebuild[6019:22185] [MT] IDEDistribution: -[IDEDistributionLogging _createLoggingBundleAtPath:]: Created bundle at path "/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/PouchPact_2027-01-02_04-47-59.940.xcdistributionlogs".
+2:error: exportArchive Authentication failed
+3-  Make sure a bearer token was provided, it is properly configured and signed, and it has not expired.
+4-
+5:error: exportArchive No profiles for 'com.padelup.pouchpact' were found
+6-  Xcode couldn't find any iOS App Store provisioning profiles matching 'com.padelup.pouchpact'.
+7-
+8-** EXPORT FAILED **
+9-

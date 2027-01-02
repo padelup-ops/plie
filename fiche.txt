@@ -1,0 +1,7 @@
+BUNDLE_APP com.padelup.pouchpact
+ok     identifiant déjà là : com.padelup.pouchpact
+ok     identifiant déjà là : com.padelup.pouchpact.widget
+ok     capacité déjà là : ICLOUD
+ok     capacité déjà là : PUSH_NOTIFICATIONS
+FICHE  ok 6855248604
+GROUPE PouchPact interne | interne | reçoit tous les builds | testeurs : 1
