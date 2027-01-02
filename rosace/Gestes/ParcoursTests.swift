@@ -590,7 +590,8 @@ final class ParcoursTests: XCTestCase {
         sleep(1)
         XCTAssertEqual(sounds.value as? String, "1", "les sons doivent revenir")
 
-        // La rosace s'ouvre du même côté, tout entière à l'écran.
+        // La rosace s'ouvre du même côté, tout entière à l'écran. Ouverte, elle couvre le bouton : on retient sa place.
+        let rest = round.frame
         round.tap()
         sleep(1)
         picture("gaucher-2-rosace")
@@ -601,7 +602,7 @@ final class ParcoursTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(frame.minX, 0, "« \(name) » dépasse à gauche")
         }
         guard let week = sector("Semaine"), let month = sector("Mois") else { return }
-        let aim = CGVector(dx: week.frame.midX - round.frame.midX, dy: week.frame.midY - round.frame.midY)
+        let aim = CGVector(dx: week.frame.midX - rest.midX, dy: week.frame.midY - rest.midY)
         month.tap()
         sleep(1)
         XCTAssertTrue(app.buttons["Choisir le mois"].exists, "« Mois » doit mener au calendrier")
@@ -651,6 +652,42 @@ final class ParcoursTests: XCTestCase {
         app.buttons["Fermer le pavé"].tap()
         XCTAssertTrue(gone(pad, 5), "le pavé doit se fermer")
         XCTAssertLessThan(round.frame.midX, 60, "le bouton rond revient à gauche")
+    }
+
+    /// Dans la présentation, « Main gauche » et « Main droite » répondent au premier toucher, où que l'on en soit du dessin.
+    func testMainDansLaPresentation() {
+        open("reglages")
+        guard touch(app.buttons["Revoir la présentation"], "Revoir la présentation") else { return }
+        let next = app.buttons["Continuer"]
+        guard next.waitForExistence(timeout: 8) else { XCTFail("la présentation doit s'ouvrir"); return }
+        sleep(1)
+        next.tap()
+        sleep(1)
+        next.tap()
+        sleep(2)
+        let left = app.buttons["Main gauche"].firstMatch, right = app.buttons["Main droite"].firstMatch
+        for turn in 1...3 {
+            for (choice, name) in [(left, "gauche"), (right, "droite")] {
+                let frame = choice.frame, reach = choice.isHittable
+                // Une fois sur deux à sa place sur l'écran, comme un doigt ; sinon par l'outil d'Apple.
+                if turn % 2 == 1 || !reach {
+                    app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
+                } else { choice.tap() }
+                sleep(1)
+                print("NOTE \(kind) main \(name) \(turn) : atteignable \(reach), cadre \(frame), choisie \(choice.isSelected)")
+                picture("main-\(turn)-\(name)")
+                XCTAssertTrue(choice.isSelected, "« Main \(name) » doit être choisie au toucher \(turn)")
+            }
+            usleep(useconds_t(700_000 * turn))
+        }
+        left.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        sleep(1)
+        next.tap()
+        sleep(1)
+        touch(app.buttons["C’est parti"], "C’est parti")
+        sleep(2)
+        XCTAssertLessThan(app.buttons["Ouvrir la rosace"].frame.midX, 60, "le bouton rond doit être du côté choisi")
+        picture("main-4-fin")
     }
 
     /// Le pavé de dates mène au jour tapé, dans la liste comme dans le mois.

@@ -102,7 +102,9 @@ if [ "${1:-}" = recueillir ]; then
   exit 0
 fi
 if [ -z "$POSES" ]; then echo "Pas de tour demandé dans ci.txt"; exit 0; fi
-ONLY=$(conf essais)
+# `essais-<écran>` ne vaut que pour cet écran ; sinon `essais`, pour tous.
+ONLY=$(conf "essais-$POSES")
+[ -n "$ONLY" ] || ONLY=$(conf essais)
 mkdir -p shots
 
 (cd rosace && xcodegen generate --spec gestes.yml > /dev/null) || exit 1

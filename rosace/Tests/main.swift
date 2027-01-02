@@ -3,6 +3,9 @@ import Foundation
 // Essais du cœur de Rosace (dates, répétitions, saisie rapide, jours fériés), sans interface.
 // Sur Linux ou macOS : swiftc Rosace/{Model,Dates,Planner,Parser,Store,PhoneImport,Samples,Strings,WheelGeometry}.swift Tests/main.swift -o /tmp/rosace-tests && /tmp/rosace-tests
 
+/// Les bruitages restent dans l'appli (Sound.swift) : ici, le magasin n'a besoin que de leur interrupteur.
+enum Sound { static var on = true }
+
 var failures = 0
 func check(_ ok: Bool, _ what: String, file: String = #file, line: Int = #line) {
     if !ok { failures += 1; print("ÉCHEC ligne \(line) : \(what)") }

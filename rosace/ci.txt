@@ -8,16 +8,19 @@
 # intro-2-265 : la présentation arrêtée dans la scène 2 (la première est 0), à 2,65 secondes.
 # Avec un iPhone classique dans devices, les essais de gestes (dossier Gestes) tournent aussi (sauf avec gestes=non).
 # parcours : le tour complet de l'appli (Gestes/ParcoursTests.swift) sur duo-ouvert, duo-ferme, iphone, ipad. Vide : aucun.
-# essais : seulement ces essais du tour (testTrajet testSelection…). Vide : tous.
+# essais : seulement ces essais du tour (testTrajet testSelection…). Vide : tous. essais-duo-ouvert, essais-ipad… : pour cet écran seulement.
 devices=duo iphone ipad
 langs=fr
-closed=mois+gauche roue+gauche accueil+gauche intro-2-260+gauche intro-2-260
-open=mois+gauche roue+gauche detail+gauche intro-2-260+gauche+en
-iphone=liste+gauche roue+gauche intro-2-260+gauche intro-2-260+ja
-ipad=detail+gauche roue+gauche+en
+closed=intro-2-260+gauche
+open=
+iphone=
+ipad=
 fold=
 film=
 films=
-gestes=
+gestes=non
 parcours=duo-ouvert duo-ferme iphone ipad
 essais=
+essais-duo-ouvert=testMainDansLaPresentation testModeGaucher testPremierLancementEtMemoire testFenetresDuSysteme
+essais-iphone=testModeGaucher testMainDansLaPresentation
+essais-ipad=testModeGaucher testMainDansLaPresentation
