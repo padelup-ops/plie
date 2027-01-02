@@ -641,7 +641,8 @@ jobs:
           kill $LP 2>/dev/null
           true
       - name: 3DS Pak (bibliothèque, puis un homebrew libre)
-        if: always() && inputs.ipad != 'seul' && inputs.court != '1' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.plie != 'lot' && inputs.libre != 'seul' && inputs.tranches != 'seul' && inputs.tranches != 'lent' && !startsWith(inputs.tranches, 'apercu')
+        timeout-minutes: 25
+        if: always() && inputs.ipad != 'seul' && inputs.court != '1' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.libre != 'seul' && inputs.tranches != 'seul' && inputs.tranches != 'lent' && !startsWith(inputs.tranches, 'apercu')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
