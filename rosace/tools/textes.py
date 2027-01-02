@@ -33,6 +33,12 @@ for key, (en, ja) in have.items():
     for text in (en, ja, german.get(key, key)):
         if sorted(re.findall(r"%[@d]", key)) != sorted(re.findall(r"%[@d]", text)):
             bad.append(key)
+# Les exemples et les jours fériés portent leurs langues à l'appel : il en faut quatre (fr, en, ja, de).
+literal = r'"(?:[^"\\]|\\.)*"'
+for path in sorted(root.glob("*.swift")):
+    for match in re.finditer(r'\b(?:s|pick)\((' + literal + r'(?:\s*,\s*' + literal + r')*)\)', path.read_text(encoding="utf-8")):
+        if len(re.findall(literal, match.group(1))) != 4:
+            bad.append(path.name + " : " + match.group(1))
 print(f"{len(keys)} textes dans le code, {len(have)} traduits")
 for key in missing:
     print("MANQUE  ", key, " (", keys[key], ")")

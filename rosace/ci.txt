@@ -11,9 +11,9 @@
 # essais : seulement ces essais du tour (testTrajet testSelection…). Vide : tous. essais-duo-ouvert, essais-ipad… : pour cet écran seulement.
 devices=duo iphone ipad
 langs=de
-closed=mois roue pave liste image vide mois-vide
-open=accueil detail jour
-iphone=accueil roue mois liste detail
+closed=mois roue pave liste image vide mois-vide intro-0-400 intro-1-400 intro-2-400 intro-3-400
+open=accueil detail jour intro-0-400 intro-1-400 intro-2-400 intro-3-400
+iphone=accueil roue mois liste detail intro-0-400 intro-1-400 intro-2-400 intro-3-400
 ipad=detail jour roue liste
 fold=
 film=

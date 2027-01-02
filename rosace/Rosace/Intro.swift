@@ -773,8 +773,8 @@ private struct IntroMonth: View, Equatable {
             }
             // Le bas de l'écran, visible quand le calendrier devient un téléphone.
             VStack(spacing: 0) {
-                row("09:30", Samples.s("Aquarium en famille", "Family trip to the aquarium", "家族で水族館"), Theme.tagColors[0])
-                row("17:00", Samples.s("Léa – piano", "Lily – piano", "ゆい ピアノ"), Theme.tagColors[3])
+                row("09:30", Samples.s("Aquarium en famille", "Family trip to the aquarium", "家族で水族館", "Familienausflug ins Aquarium"), Theme.tagColors[0])
+                row("17:00", Samples.s("Léa – piano", "Lily – piano", "ゆい ピアノ", "Lena – Klavier"), Theme.tagColors[3])
             }
             .padding(.horizontal, 14 * u)
             .padding(.top, 278 * u)
@@ -821,14 +821,14 @@ private struct IntroList: View {
                 .foregroundStyle(Theme.ink)
                 .padding(.leading, 18 * u)
                 .frame(height: IntroList.top * u)
-            line("09:30", Samples.s("Aquarium en famille", "Family trip to the aquarium", "家族で水族館"),
-                 Samples.s("Aquarium du Port", "Harbor Aquarium", "みなと水族館"), "calendar", Theme.accent)
+            line("09:30", Samples.s("Aquarium en famille", "Family trip to the aquarium", "家族で水族館", "Familienausflug ins Aquarium"),
+                 Samples.s("Aquarium du Port", "Harbor Aquarium", "みなと水族館", "Hafen-Aquarium"), "calendar", Theme.accent)
                 .background(RoundedRectangle(cornerRadius: 13 * u, style: .continuous).fill(Theme.accentSoft.opacity(picked)).padding(.horizontal, 8 * u))
-            line("13:30", Samples.s("Hugo – vaccin", "Noah – vaccination", "そうた 予防接種"),
-                 Samples.s("Cabinet des Tilleuls", "Greenleaf Pediatrics", "みどり小児科"), "calendar", Theme.tagColors[3])
-            line("15:00", Samples.s("Poster le colis", "Mail the parcel", "荷物を発送"), nil, "checklist", Theme.orange)
-            line("17:00", Samples.s("Léa – piano", "Lily – piano", "ゆい ピアノ"), nil, "calendar", Theme.tagColors[1])
-            line("", Samples.s("Idées de cadeaux", "Gift ideas", "プレゼントの候補"), nil, "note.text", Theme.tagColors[0])
+            line("13:30", Samples.s("Hugo – vaccin", "Noah – vaccination", "そうた 予防接種", "Ben – Impfung"),
+                 Samples.s("Cabinet des Tilleuls", "Greenleaf Pediatrics", "みどり小児科", "Praxis Lindenhof"), "calendar", Theme.tagColors[3])
+            line("15:00", Samples.s("Poster le colis", "Mail the parcel", "荷物を発送", "Paket abschicken"), nil, "checklist", Theme.orange)
+            line("17:00", Samples.s("Léa – piano", "Lily – piano", "ゆい ピアノ", "Lena – Klavier"), nil, "calendar", Theme.tagColors[1])
+            line("", Samples.s("Idées de cadeaux", "Gift ideas", "プレゼントの候補", "Geschenkideen"), nil, "note.text", Theme.tagColors[0])
         }
         .frame(width: IntroStage.pageWidth * u, height: IntroStage.phoneHeight * u, alignment: .topLeading)
     }
@@ -861,14 +861,14 @@ private struct IntroDetail: View {
             VStack(alignment: .leading, spacing: 0) {
                 IntroChip(icon: "calendar", color: Theme.accent, side: 44 * u, lift: 0)
                     .modifier(IntroArrival(u: u, p: Ease.part(time, 0, 0.35)))
-                Text(Samples.s("Aquarium en famille", "Family trip to the aquarium", "家族で水族館"))
+                Text(Samples.s("Aquarium en famille", "Family trip to the aquarium", "家族で水族館", "Familienausflug ins Aquarium"))
                     .font(.system(size: 19 * u, weight: .bold))
                     .foregroundStyle(Theme.ink)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 12 * u)
                     .modifier(IntroArrival(u: u, p: Ease.part(time, 0.07, 0.35)))
-                Text(verbatim: "09:30 – 12:30 · " + Samples.s("Aquarium du Port", "Harbor Aquarium", "みなと水族館"))
+                Text(verbatim: "09:30 – 12:30 · " + Samples.s("Aquarium du Port", "Harbor Aquarium", "みなと水族館", "Hafen-Aquarium"))
                     .font(.system(size: 12 * u, weight: .medium))
                     .foregroundStyle(Theme.ink2)
                     .lineLimit(1)
@@ -940,10 +940,10 @@ private struct IntroBanner: View {
                 .frame(width: 36 * u, height: 36 * u)
                 .overlay { mark }
             VStack(alignment: .leading, spacing: 1.5 * u) {
-                Text(Samples.s("Aquarium en famille", "Family trip to the aquarium", "家族で水族館"))
+                Text(Samples.s("Aquarium en famille", "Family trip to the aquarium", "家族で水族館", "Familienausflug ins Aquarium"))
                     .font(.system(size: 13 * u, weight: .semibold))
                     .foregroundStyle(Theme.ink)
-                Text(verbatim: "09:30 · " + Samples.s("Aquarium du Port", "Harbor Aquarium", "みなと水族館"))
+                Text(verbatim: "09:30 · " + Samples.s("Aquarium du Port", "Harbor Aquarium", "みなと水族館", "Hafen-Aquarium"))
                     .font(.system(size: 12 * u))
                     .foregroundStyle(Theme.ink2)
             }
