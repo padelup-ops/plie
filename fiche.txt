@@ -1,0 +1,50 @@
+CAPTURES iphone : 82cfc20470329101d0f140add8e26d962282b790
+CAPTURES ipad : f9f4b22594bcf6a4b10bf4eb2118a2c975062005
+CAPTURES ipad11 : 24e6e5d6ecdb400634a862ead5bc529a170dbda3
+CAPTURES duo : 82cfc20470329101d0f140add8e26d962282b790
+IMAGES  32 faites
+MODE    apply | images : oui
+APPLI   6855352312 | AyahDuo | langue principale en-US | identifiant com.padelup.ayahduo
+        droits sur le contenu tiers : USES_THIRD_PARTY_CONTENT
+
+=== Informations de l'appli ===
+INFO    état PREPARE_FOR_SUBMISSION | âge FOUR_PLUS | tranche enfants None | catégories EDUCATION / REFERENCE
+        classification d'âge : 29 réponse(s) données
+        en-US : nom « AyahDuo » | sous-titre « Learn short surahs together » | confidentialité https://ayahduo.netlify.app/en/privacy.html
+        fr-FR : nom « AyahDuo » | sous-titre « Les sourates courtes, à deux » | confidentialité https://ayahduo.netlify.app/fr/privacy.html
+
+=== Version ===
+VERSION 1.0 | IOS | état PREPARE_FOR_SUBMISSION | copyright rempli | sortie AFTER_APPROVAL
+        build rattaché : 5
+fait    build 7 rattaché à la version, à la place du build 5
+        vérification : prénom rempli | nom rempli | téléphone rempli | courriel rempli | notes 1343 caractères | compte de démo demandé : False
+        fr-FR : description 2833 caractères | mots-clés « coran,enfant,sourate,hifz,mémoriser,ramadan,juz amma,islam,musulman,arabe,lanterne,famille,fatiha » | texte promotionnel 166 | assistance https://ayahduo.netlify.app/fr/ | site vide
+           captures APP_IPAD_PRO_3GEN_129 : 8 | états ['COMPLETE']
+           captures APP_IPHONE_67 : 8 | états ['COMPLETE']
+        en-US : description 2535 caractères | mots-clés « quran,kids,surah,hifz,memorize,ramadan,juz amma,islam,muslim,children,arabic,lantern,family,fatiha » | texte promotionnel 153 | assistance https://ayahduo.netlify.app/en/ | site vide
+           captures APP_IPHONE_67 : 8 | états ['COMPLETE']
+           captures APP_IPAD_PRO_3GEN_129 : 8 | états ['COMPLETE']
+
+=== Builds ===
+BUILD   7 | VALID | envoyé 2027-01-02T10:27 | expiré False | chiffrement non exempté False
+BUILD   5 | VALID | envoyé 2027-01-02T07:57 | expiré False | chiffrement non exempté False
+BUILD   4 | VALID | envoyé 2027-01-02T06:25 | expiré False | chiffrement non exempté False
+BUILD   2 | VALID | envoyé 2027-01-02T03:27 | expiré False | chiffrement non exempté False
+
+=== TestFlight ===
+GROUPE  AyahDuo interne | interne | testeurs : 1
+
+=== Prix et pays ===
+PRIX    défini | pays de référence USA | 1 prix posé(s)
+PAYS    nouveaux pays inclus d'office : True | 50 pays ouverts sur les 50 premiers lus
+
+=== Abonnements ===
+ABO     com.padelup.ayahduo.family.monthly | READY_TO_SUBMIT | partage familial False
+ABO     com.padelup.ayahduo.family.yearly | READY_TO_SUBMIT | partage familial False
+
+=== Ce que l'API ne montre pas ===
+- l'étiquette de confidentialité (« Données non collectées ») : à vérifier dans App Store Connect ;
+- la case « Conçu pour les enfants » : voir « tranche enfants » plus haut (None = non cochée).
+
+BILAN  1 chose(s) faite(s), rien ne manque
+Rien n'a été soumis à Apple.
