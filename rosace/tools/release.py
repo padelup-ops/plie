@@ -150,7 +150,8 @@ if STATUS:
             for s_ in call("GET", f"/v1/appStoreVersionLocalizations/{l['id']}/appScreenshotSets").get("data", []):
                 shots += len(call("GET", f"/v1/appScreenshotSets/{s_['id']}/appScreenshots?limit=20").get("data", []))
             print("        ", la.get("locale"), "| description", len(la.get("description") or ""), "| mots-clés", len(la.get("keywords") or ""),
-                  "| promo", len(la.get("promotionalText") or ""), "| captures", shots)
+                  "| promo", len(la.get("promotionalText") or ""), "| captures", shots,
+                  "| nouveautés « %s »" % (la.get("whatsNew") or "").strip().split("\n")[0][:70])
     for i in call("GET", f"/v1/apps/{app_id}/appInfos?include=primaryCategory,secondaryCategory").get("data", []):
         r = i.get("relationships", {})
         print("INFOS  ", i["attributes"].get("appStoreState") or i["attributes"].get("state"),
@@ -331,6 +332,9 @@ for loc, m in LOCALES.items():
             tolerate=("already exists", "DUPLICATE"))
 have_i = {l["attributes"]["locale"]: l for l in get_all(f"/v1/appInfos/{info_id}/appInfoLocalizations?limit=50")}
 have_v = {l["attributes"]["locale"]: l for l in get_all(f"/v1/appStoreVersions/{vid}/appStoreVersionLocalizations?limit=50")}
+sold = next((v for v in all_versions if v["attributes"].get("appStoreState") in ("READY_FOR_SALE", "READY_FOR_DISTRIBUTION")), None)
+SOLD_NEWS = {l["attributes"]["locale"]: (l["attributes"].get("whatsNew") or "").strip() for l in
+             get_all(f"/v1/appStoreVersions/{sold['id']}/appStoreVersionLocalizations?limit=50")} if sold else {}
 main_loc = app_attrs.get("primaryLocale") or "fr-FR"
 FIELDS_V = (("description", "description", "description"), ("keywords", "keywords", "mots-clés"),
             ("promotionalText", "promo", "texte promotionnel"))
@@ -371,8 +375,12 @@ for loc in sorted(set(have_i) | set(have_v)):
                     attrs_v[key] = more
             else:
                 attrs_v[key] = m[mine]
-        if UPDATE and not (have_v[loc]["attributes"].get("whatsNew") or "").strip():
+        news = (have_v[loc]["attributes"].get("whatsNew") or "").strip()
+        # En ouvrant une version, Apple recopie aussi les « nouveautés » de la précédente : celles-là sont à remplacer.
+        if UPDATE and (not news or news == SOLD_NEWS.get(loc)):
             attrs_v["whatsNew"] = NEWS.get(loc) or next(v for k, v in NEWS.items() if k[:2] == loc[:2])
+        elif UPDATE:
+            kept.append("nouveautés")
         if attrs_v:
             r = call("PATCH", f"/v1/appStoreVersionLocalizations/{have_v[loc]['id']}", {"data": {
                 "type": "appStoreVersionLocalizations", "id": have_v[loc]["id"], "attributes": attrs_v}})
