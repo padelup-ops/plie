@@ -6,8 +6,6 @@ The engine had one pad (texel_switch_input). texel_switch_players(count) says ho
 texel_switch_input). Players 2 to 4 are Pro Controllers; NpadDevices.Remap connects them when the game takes that
 many players and that kind of controller. The count can change during a game.
 ---
-diff --git a/src/Ryujinx.HLE/HOS/Services/Hid/HidDevices/NpadDevices.cs b/src/Ryujinx.HLE/HOS/Services/Hid/HidDevices/NpadDevices.cs
-index b3abdc9..7d0e452 100644
 --- a/src/Ryujinx.HLE/HOS/Services/Hid/HidDevices/NpadDevices.cs
 +++ b/src/Ryujinx.HLE/HOS/Services/Hid/HidDevices/NpadDevices.cs
 @@ -159,6 +159,18 @@ namespace Ryujinx.HLE.HOS.Services.Hid
@@ -29,11 +27,9 @@ index b3abdc9..7d0e452 100644
          public void Update(IList<GamepadInput> states)
          {
              Remap();
-diff --git a/src/Texel.Switch/Core.cs b/src/Texel.Switch/Core.cs
-index f870e4f..b9513d8 100644
 --- a/src/Texel.Switch/Core.cs
 +++ b/src/Texel.Switch/Core.cs
-@@ -34,6 +34,9 @@ namespace Texel.SwitchCore
+@@ -65,6 +65,9 @@ namespace Texel.SwitchCore
          private static volatile bool _stop;
          private static bool _paused;
          private static GamepadInput _pad;
@@ -43,7 +39,7 @@ index f870e4f..b9513d8 100644
          private static VirtualFileSystem _fs;
          private static LibHacHorizonManager _horizon;
          private static AccountManager _accounts;
-@@ -128,6 +131,7 @@ namespace Texel.SwitchCore
+@@ -161,6 +164,7 @@ namespace Texel.SwitchCore
                  _reserved = false;
                  _active = true;
                  _pad = new GamepadInput { PlayerId = PlayerIndex.Player1 };
@@ -51,9 +47,9 @@ index f870e4f..b9513d8 100644
                  Interlocked.Exchange(ref _frames, 0);
              }
              try
-@@ -233,7 +237,9 @@ namespace Texel.SwitchCore
-                     device.Gpu.SetGpuThread();
-                     device.Gpu.InitializeShaderCache(CancellationToken.None);
+@@ -337,7 +341,9 @@ namespace Texel.SwitchCore
+                           $"{System.Diagnostics.Stopwatch.GetElapsedTime(shaderCacheStart).TotalSeconds:F1} s."
+                         : "Kestrel shader cache: off for this game (shaders are built while it plays, every session).");
                      bool paused = false;
 -                    GamepadInput[] samples = new GamepadInput[1];
 +                    // One array per number of players: Npads.Update unplugs every player it isn't given.
@@ -62,7 +58,7 @@ index f870e4f..b9513d8 100644
                      TouchPoint[] touches = new TouchPoint[_touches.Length];
                      TouchPoint[] lastTouches = new TouchPoint[_touches.Length];
                      int lastTouchCount = 0;
-@@ -242,18 +248,25 @@ namespace Texel.SwitchCore
+@@ -346,11 +352,16 @@ namespace Texel.SwitchCore
                      {
                          bool requestedPause;
                          float volume = -1f;
@@ -79,9 +75,10 @@ index f870e4f..b9513d8 100644
                              requestedPause = _paused;
                              if (_volumeChanged) { volume = _volume; _volumeChanged = false; }
                          }
-                         if (volume >= 0f) device.SetVolume(volume);
-                         if (requestedPause != paused) device.System.TogglePauseEmulation(paused = requestedPause);
-                         if (paused) { Thread.Sleep(8); continue; }
+@@ -381,7 +392,9 @@ namespace Texel.SwitchCore
+                                 rumbling = left > 0f || right > 0f;
+                             }
+                         }
 -                        samples[0].Buttons |= device.Hid.UpdateStickButtons(samples[0].LStick, samples[0].RStick);
 +                        if (players != connectedPlayers) device.Hid.Npads.TexelSetExtraPlayers((connectedPlayers = players) - 1);
 +                        for (int i = 0; i < players; i++)
@@ -89,7 +86,7 @@ index f870e4f..b9513d8 100644
                          device.Hid.Npads.Update(samples);
                          // Touch screen: a new finger starts (Start), stays (None) and lifts (End) as on hardware.
                          int touchCount;
-@@ -445,5 +458,26 @@ namespace Texel.SwitchCore
+@@ -578,5 +591,26 @@ namespace Texel.SwitchCore
                  _pad.RStick = new JoystickPosition { Dx = rx, Dy = ry };
              }
          }

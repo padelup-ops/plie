@@ -13,6 +13,18 @@
 #define A64_MUSTTAIL
 #endif
 
+// Handlers use clang's preserve_none convention where the compiler has it: no register is callee-saved, so a handler
+// that calls out (a slow path, a helper) saves nothing for its caller, and every handler and slow path that is reached
+// by a tail call shares the convention. a64_run and the other ordinary C callers save what they need around the call.
+#if defined(__clang__) && defined(__has_attribute)
+#if __has_attribute(preserve_none) && !defined(A64_NO_PRESERVE_NONE)
+#define A64_CC __attribute__((preserve_none))
+#endif
+#endif
+#ifndef A64_CC
+#define A64_CC
+#endif
+
 // Register index conventions inside A64State.x[34]:
 //   0..30 : X0..X30
 //   31    : XZR (always 0, read-only)
@@ -34,6 +46,19 @@ static inline uint8_t a64_rn_sp(uint32_t r) { return r == 31u ? A64_REG_SP : (ui
 #define A64_TLB_SIZE (1u << A64_TLB_BITS)
 #define A64_TLB_MASK (A64_TLB_SIZE - 1u)
 
+// Per-thread table of guessed host offsets for loads, one slot per 16 bytes of the op arena (so every record, 16 or 32
+// bytes, has a slot of its own within any 128 KiB of records): 8,192 slots of 4 bytes, 32 KiB per guest thread, the
+// same memory as the 4,096 eight-byte slots before. A slot holds the offset divided by 1,024 (offsets are page
+// aligned, so nothing is lost) with a back-off count in its low two bits. With 4,096 slots (indexed >>5 for 32-byte
+// records and >>4 for 16-byte ones, so the two kinds also collided), Mario Kart 8 Deluxe's tens of thousands of hot
+// load records shared slots, and the wrong-guess path held about 6% of guest-thread samples (build 66). In the lab,
+// 4,096, 8,192 and 16,384 four-byte slots all measured the same as before (bigcode included); see a64_pred_read_hit.
+#ifndef A64_PRED_BITS
+#define A64_PRED_BITS 13u
+#endif
+#define A64_PRED_SIZE (1u << A64_PRED_BITS)
+#define A64_PRED_MASK (A64_PRED_SIZE - 1u)
+
 typedef struct {
     uint64_t tag;
     uintptr_t host;
@@ -54,7 +79,8 @@ typedef struct A64Block A64Block;
 typedef struct A64BlockCache A64BlockCache;
 typedef struct A64State A64State;
 
-typedef void (*A64Handler)(A64State *s, const A64Op *op);
+typedef A64_CC void A64HandlerFn(A64State *s, const A64Op *op);
+typedef A64HandlerFn *A64Handler;
 
 // 32-byte pre-decoded instruction record (pure read-write data, zero generated code).
 struct A64Op {
@@ -75,26 +101,38 @@ _Static_assert(sizeof(A64Op) == 32, "A64Op must be 32 bytes");
 // (see A64_BRANCH_IF in a64_exec.c).
 #define A64_AUX_EXIT_SHIFT 24u
 
-// A block's records sit together in the op arena: one header record, then the instructions.
-//   ops[-1]: header. imm = the block's first guest PC, aux = its instruction count. Never executed.
+// A block's records sit together in the op arena: a 16-byte header (A64Head), then the instructions.
+//   A64_HEAD(ops): the block's first guest PC, its instruction count and the cache epoch it was decoded in.
 //   ops[0..]: one record per instruction, and a64_op_block_end last if the block stops without a branch.
 // A jump between blocks needs only this header and ops[0], which are neighbours in memory.
+typedef struct {
+    uint32_t count; // instructions in the block
+    uint32_t epoch; // cache epoch it was decoded in (the diagnostic build's guard)
+    uint64_t pc;    // the block's first guest PC: what every jump through the branch-target table compares
+} A64Head;
+_Static_assert(sizeof(A64Head) == 16, "A64Head must be 16 bytes");
+#define A64_HEAD(ops) ((const A64Head *)(const void *)((const char *)(ops) - sizeof(A64Head)))
+
 struct A64Block {
     uint64_t start_pc;
     uint32_t insn_count;
     uint32_t epoch;
-    A64Op *ops; // points into A64BlockCache op arena (ops[-1] is the header)
+    A64Op *ops; // points into A64BlockCache op arena (A64_HEAD(ops) is the header)
 #ifdef A64_PROFILE
     uint32_t op_total; // records in ops[], including a trailing a64_op_block_end
 #endif
 };
 
 // ---- Process-shared block cache (a64_decode.c) ----
-#define A64_CACHE_HT_BITS   18u // 262,144 block slots (~4 MiB hash table)
+// Sized for big games: Hogwarts Legacy filled the old 1M-record arena (about 54,000 blocks) six times a second, and
+// each emptying stops every guest thread and decodes everything again. 4M records brought that to once every 19 s,
+// but Hogwarts then closed after 75 s, possibly at iOS's memory limit (a full arena is resident), so 2M: 64 MiB.
+// The arrays are calloc'd, so pages a game never reaches cost no memory.
+#define A64_CACHE_HT_BITS   19u // 524,288 block slots (4 MiB hash table)
 #define A64_CACHE_HT_SIZE   (1u << A64_CACHE_HT_BITS)
 #define A64_CACHE_HT_MASK   (A64_CACHE_HT_SIZE - 1u)
-#define A64_CACHE_MAX_BLOCKS (1u << 17) // 131,072 blocks (~3 MiB)
-#define A64_CACHE_MAX_OPS    (1u << 20) // 1,048,576 ops = 32 MiB
+#define A64_CACHE_MAX_BLOCKS (1u << 18) // 262,144 blocks (6 MiB)
+#define A64_CACHE_MAX_OPS    (1u << 21) // 2,097,152 ops = 64 MiB
 
 struct A64BlockCache {
     const uint64_t *page_table;
@@ -107,6 +145,7 @@ struct A64BlockCache {
     uint32_t epoch;
     int64_t flushed_mapping; // newest guest mapping/code generations already covered by a reset
     int64_t flushed_code;
+    uint64_t seen_code_changes; // g_code_changes (a64_decode.c) when the cache was last emptied for a mapping change
     uint32_t block_used;
     uint32_t op_used;
     A64Block *blocks;
@@ -221,6 +260,9 @@ struct A64State {
     A64TlbEntry tlb_w[A64_TLB_SIZE];
     // Branch-target table: first record of the block last entered at a PC with this index, or the empty block.
     const A64Op *btb[A64_BTB_SIZE];
+    // Guessed host offsets of loads (a64_pred_read_hit). In the state itself, not behind a pointer, so a guess is one
+    // load away from the instruction record: the data load's address doesn't wait for a pointer to the table first.
+    int32_t pred[A64_PRED_SIZE];
 };
 
 // Condition check lookup table: bit i set iff cond passes for (nzcv >> 28) == i.
@@ -513,6 +555,13 @@ void a64_btb_flush(A64State *s);
 // Logs a change to guest pages [first_page, first_page + page_count), starts a new memory epoch and bumps the
 // attention counter. page_count = UINT64_MAX: everything.
 void a64_memory_changed(uint64_t first_page, uint64_t page_count);
+// Called by a64_memory_changed: when the changed pages may hold decoded code, the next mapping-generation flush
+// (a64_cache_invalidate_generation) empties the block cache; otherwise it keeps it (see a64_decode.c).
+void a64_code_note_change(uint64_t first_page, uint64_t page_count);
+uint64_t a64_cache_mapping_resets(void);
+uint64_t a64_cache_mapping_kept(void);
+int a64_cache_format_counts(char *buf, int cap);
+uint64_t a64_single_steps(void);
 void a64_memory_sync(A64State *s, uint32_t epoch);
 static inline void a64_check_memory_epoch(A64State *s) {
     uint32_t epoch = __atomic_load_n(&g_a64_memory_epoch, __ATOMIC_ACQUIRE);
@@ -568,142 +617,143 @@ void a64_dump_fallback_stats(void);
 
 // ---- Handler declarations (implemented in a64_exec.c) ----
 // Control / Block end
-void a64_op_nop(A64State *s, const A64Op *op);
-void a64_op_block_end(A64State *s, const A64Op *op);
-void a64_op_b(A64State *s, const A64Op *op);
-void a64_op_bl(A64State *s, const A64Op *op);
-void a64_op_br(A64State *s, const A64Op *op);
-void a64_op_blr(A64State *s, const A64Op *op);
-void a64_op_ret(A64State *s, const A64Op *op);
-void a64_op_b_cond(A64State *s, const A64Op *op);
-void a64_op_cbz64(A64State *s, const A64Op *op);
-void a64_op_cbnz64(A64State *s, const A64Op *op);
-void a64_op_cbz32(A64State *s, const A64Op *op);
-void a64_op_cbnz32(A64State *s, const A64Op *op);
-void a64_op_tbz(A64State *s, const A64Op *op);
-void a64_op_tbnz(A64State *s, const A64Op *op);
-void a64_op_svc(A64State *s, const A64Op *op);
-void a64_op_fallback(A64State *s, const A64Op *op);
+A64_CC void a64_op_nop(A64State *s, const A64Op *op);
+A64_CC void a64_op_block_end(A64State *s, const A64Op *op);
+A64_CC void a64_op_b(A64State *s, const A64Op *op);
+A64_CC void a64_op_bl(A64State *s, const A64Op *op);
+A64_CC void a64_op_br(A64State *s, const A64Op *op);
+A64_CC void a64_op_blr(A64State *s, const A64Op *op);
+A64_CC void a64_op_ret(A64State *s, const A64Op *op);
+A64_CC void a64_op_b_cond(A64State *s, const A64Op *op);
+A64_CC void a64_op_cbz64(A64State *s, const A64Op *op);
+A64_CC void a64_op_cbnz64(A64State *s, const A64Op *op);
+A64_CC void a64_op_cbz32(A64State *s, const A64Op *op);
+A64_CC void a64_op_cbnz32(A64State *s, const A64Op *op);
+A64_CC void a64_op_tbz(A64State *s, const A64Op *op);
+A64_CC void a64_op_tbnz(A64State *s, const A64Op *op);
+A64_CC void a64_op_svc(A64State *s, const A64Op *op);
+A64_CC void a64_op_fallback(A64State *s, const A64Op *op);
 
 // Moves & PC-relative
-void a64_op_movi64(A64State *s, const A64Op *op); // rd = imm (ADRP, ADR, MOVZ, MOVN, ORR #imm, etc.)
-void a64_op_movk64(A64State *s, const A64Op *op);
-void a64_op_movk32(A64State *s, const A64Op *op);
-void a64_op_mov_reg64(A64State *s, const A64Op *op);
-void a64_op_mov_reg32(A64State *s, const A64Op *op);
+A64_CC void a64_op_movi64(A64State *s, const A64Op *op); // rd = imm (ADRP, ADR, MOVZ, MOVN, ORR #imm, etc.)
+A64_CC void a64_op_plt_stub(A64State *s, const A64Op *op); // ADRP; LDR; ADD; BR through a GOT entry (a64_fuse_plt_stubs)
+A64_CC void a64_op_movk64(A64State *s, const A64Op *op);
+A64_CC void a64_op_movk32(A64State *s, const A64Op *op);
+A64_CC void a64_op_mov_reg64(A64State *s, const A64Op *op);
+A64_CC void a64_op_mov_reg32(A64State *s, const A64Op *op);
 
 // Integer Arithmetic (Immediate)
-void a64_op_add64_imm(A64State *s, const A64Op *op);
-void a64_op_adds64_imm(A64State *s, const A64Op *op);
-void a64_op_sub64_imm(A64State *s, const A64Op *op);
-void a64_op_subs64_imm(A64State *s, const A64Op *op);
-void a64_op_add32_imm(A64State *s, const A64Op *op);
-void a64_op_adds32_imm(A64State *s, const A64Op *op);
-void a64_op_sub32_imm(A64State *s, const A64Op *op);
-void a64_op_subs32_imm(A64State *s, const A64Op *op);
+A64_CC void a64_op_add64_imm(A64State *s, const A64Op *op);
+A64_CC void a64_op_adds64_imm(A64State *s, const A64Op *op);
+A64_CC void a64_op_sub64_imm(A64State *s, const A64Op *op);
+A64_CC void a64_op_subs64_imm(A64State *s, const A64Op *op);
+A64_CC void a64_op_add32_imm(A64State *s, const A64Op *op);
+A64_CC void a64_op_adds32_imm(A64State *s, const A64Op *op);
+A64_CC void a64_op_sub32_imm(A64State *s, const A64Op *op);
+A64_CC void a64_op_subs32_imm(A64State *s, const A64Op *op);
 
 // Integer Arithmetic (Shifted / Extended Register)
-void a64_op_add64_reg(A64State *s, const A64Op *op);
-void a64_op_adds64_reg(A64State *s, const A64Op *op);
-void a64_op_sub64_reg(A64State *s, const A64Op *op);
-void a64_op_subs64_reg(A64State *s, const A64Op *op);
-void a64_op_add32_reg(A64State *s, const A64Op *op);
-void a64_op_adds32_reg(A64State *s, const A64Op *op);
-void a64_op_sub32_reg(A64State *s, const A64Op *op);
-void a64_op_subs32_reg(A64State *s, const A64Op *op);
-void a64_op_cmp64_imm_bcond(A64State *s, const A64Op *op);
-void a64_op_cmp32_imm_bcond(A64State *s, const A64Op *op);
-void a64_op_cmp64_reg_bcond(A64State *s, const A64Op *op);
-void a64_op_cmp32_reg_bcond(A64State *s, const A64Op *op);
-void a64_op_addsub64_ext(A64State *s, const A64Op *op);
-void a64_op_addsub32_ext(A64State *s, const A64Op *op);
-void a64_op_adc_sbc(A64State *s, const A64Op *op);
+A64_CC void a64_op_add64_reg(A64State *s, const A64Op *op);
+A64_CC void a64_op_adds64_reg(A64State *s, const A64Op *op);
+A64_CC void a64_op_sub64_reg(A64State *s, const A64Op *op);
+A64_CC void a64_op_subs64_reg(A64State *s, const A64Op *op);
+A64_CC void a64_op_add32_reg(A64State *s, const A64Op *op);
+A64_CC void a64_op_adds32_reg(A64State *s, const A64Op *op);
+A64_CC void a64_op_sub32_reg(A64State *s, const A64Op *op);
+A64_CC void a64_op_subs32_reg(A64State *s, const A64Op *op);
+A64_CC void a64_op_cmp64_imm_bcond(A64State *s, const A64Op *op);
+A64_CC void a64_op_cmp32_imm_bcond(A64State *s, const A64Op *op);
+A64_CC void a64_op_cmp64_reg_bcond(A64State *s, const A64Op *op);
+A64_CC void a64_op_cmp32_reg_bcond(A64State *s, const A64Op *op);
+A64_CC void a64_op_addsub64_ext(A64State *s, const A64Op *op);
+A64_CC void a64_op_addsub32_ext(A64State *s, const A64Op *op);
+A64_CC void a64_op_adc_sbc(A64State *s, const A64Op *op);
 
 // Logical (Immediate & Shifted Register)
-void a64_op_and64_imm(A64State *s, const A64Op *op);
-void a64_op_ands64_imm(A64State *s, const A64Op *op);
-void a64_op_orr64_imm(A64State *s, const A64Op *op);
-void a64_op_eor64_imm(A64State *s, const A64Op *op);
-void a64_op_and32_imm(A64State *s, const A64Op *op);
-void a64_op_ands32_imm(A64State *s, const A64Op *op);
-void a64_op_orr32_imm(A64State *s, const A64Op *op);
-void a64_op_eor32_imm(A64State *s, const A64Op *op);
-void a64_op_logic64_reg(A64State *s, const A64Op *op);
-void a64_op_logic32_reg(A64State *s, const A64Op *op);
+A64_CC void a64_op_and64_imm(A64State *s, const A64Op *op);
+A64_CC void a64_op_ands64_imm(A64State *s, const A64Op *op);
+A64_CC void a64_op_orr64_imm(A64State *s, const A64Op *op);
+A64_CC void a64_op_eor64_imm(A64State *s, const A64Op *op);
+A64_CC void a64_op_and32_imm(A64State *s, const A64Op *op);
+A64_CC void a64_op_ands32_imm(A64State *s, const A64Op *op);
+A64_CC void a64_op_orr32_imm(A64State *s, const A64Op *op);
+A64_CC void a64_op_eor32_imm(A64State *s, const A64Op *op);
+A64_CC void a64_op_logic64_reg(A64State *s, const A64Op *op);
+A64_CC void a64_op_logic32_reg(A64State *s, const A64Op *op);
 
 // Shifts, Bitfield, Extract, Misc Data Processing
-void a64_op_shift64(A64State *s, const A64Op *op);
-void a64_op_crc32(A64State *s, const A64Op *op);
-void a64_op_shift32(A64State *s, const A64Op *op);
-void a64_op_bfm64(A64State *s, const A64Op *op);
-void a64_op_bfm32(A64State *s, const A64Op *op);
-void a64_op_extr64(A64State *s, const A64Op *op);
-void a64_op_extr32(A64State *s, const A64Op *op);
-void a64_op_mul_div(A64State *s, const A64Op *op);
-void a64_op_csel64(A64State *s, const A64Op *op);
-void a64_op_csel32(A64State *s, const A64Op *op);
-void a64_op_ccmp(A64State *s, const A64Op *op);
-void a64_op_bitops(A64State *s, const A64Op *op);
+A64_CC void a64_op_shift64(A64State *s, const A64Op *op);
+A64_CC void a64_op_crc32(A64State *s, const A64Op *op);
+A64_CC void a64_op_shift32(A64State *s, const A64Op *op);
+A64_CC void a64_op_bfm64(A64State *s, const A64Op *op);
+A64_CC void a64_op_bfm32(A64State *s, const A64Op *op);
+A64_CC void a64_op_extr64(A64State *s, const A64Op *op);
+A64_CC void a64_op_extr32(A64State *s, const A64Op *op);
+A64_CC void a64_op_mul_div(A64State *s, const A64Op *op);
+A64_CC void a64_op_csel64(A64State *s, const A64Op *op);
+A64_CC void a64_op_csel32(A64State *s, const A64Op *op);
+A64_CC void a64_op_ccmp(A64State *s, const A64Op *op);
+A64_CC void a64_op_bitops(A64State *s, const A64Op *op);
 
 // Loads & Stores (GPR)
-void a64_op_ldr64_uimm(A64State *s, const A64Op *op);
-void a64_op_ldr32_uimm(A64State *s, const A64Op *op);
-void a64_op_str64_uimm(A64State *s, const A64Op *op);
-void a64_op_str32_uimm(A64State *s, const A64Op *op);
-void a64_op_ldrb_uimm(A64State *s, const A64Op *op);
-void a64_op_strb_uimm(A64State *s, const A64Op *op);
-void a64_op_ldrsw_uimm(A64State *s, const A64Op *op);
-void a64_op_ldst_gpr(A64State *s, const A64Op *op);
-void a64_op_ldst_gpr_reg(A64State *s, const A64Op *op);
-void a64_op_ldp64(A64State *s, const A64Op *op);
-void a64_op_stp64(A64State *s, const A64Op *op);
-void a64_op_ldst_pair(A64State *s, const A64Op *op);
-void a64_op_ldr_lit(A64State *s, const A64Op *op);
+A64_CC void a64_op_ldr64_uimm(A64State *s, const A64Op *op);
+A64_CC void a64_op_ldr32_uimm(A64State *s, const A64Op *op);
+A64_CC void a64_op_str64_uimm(A64State *s, const A64Op *op);
+A64_CC void a64_op_str32_uimm(A64State *s, const A64Op *op);
+A64_CC void a64_op_ldrb_uimm(A64State *s, const A64Op *op);
+A64_CC void a64_op_strb_uimm(A64State *s, const A64Op *op);
+A64_CC void a64_op_ldrsw_uimm(A64State *s, const A64Op *op);
+A64_CC void a64_op_ldst_gpr(A64State *s, const A64Op *op);
+A64_CC void a64_op_ldst_gpr_reg(A64State *s, const A64Op *op);
+A64_CC void a64_op_ldp64(A64State *s, const A64Op *op);
+A64_CC void a64_op_stp64(A64State *s, const A64Op *op);
+A64_CC void a64_op_ldst_pair(A64State *s, const A64Op *op);
+A64_CC void a64_op_ldr_lit(A64State *s, const A64Op *op);
 
 // Loads & Stores (FP/SIMD)
-void a64_op_ldr_s_uimm(A64State *s, const A64Op *op);
-void a64_op_str_s_uimm(A64State *s, const A64Op *op);
-void a64_op_ldr_d_uimm(A64State *s, const A64Op *op);
-void a64_op_str_d_uimm(A64State *s, const A64Op *op);
-void a64_op_ldr_q_uimm(A64State *s, const A64Op *op);
-void a64_op_str_q_uimm(A64State *s, const A64Op *op);
-void a64_op_ldst_vec(A64State *s, const A64Op *op);
-void a64_op_ldst_vec_reg(A64State *s, const A64Op *op);
-void a64_op_ldr_s_reg(A64State *s, const A64Op *op);
-void a64_op_str_s_reg(A64State *s, const A64Op *op);
-void a64_op_ldr_d_reg(A64State *s, const A64Op *op);
-void a64_op_str_d_reg(A64State *s, const A64Op *op);
-void a64_op_ldr_q_reg(A64State *s, const A64Op *op);
-void a64_op_str_q_reg(A64State *s, const A64Op *op);
-void a64_op_ldst_vec_pair(A64State *s, const A64Op *op);
-void a64_op_ldr_vec_lit(A64State *s, const A64Op *op);
+A64_CC void a64_op_ldr_s_uimm(A64State *s, const A64Op *op);
+A64_CC void a64_op_str_s_uimm(A64State *s, const A64Op *op);
+A64_CC void a64_op_ldr_d_uimm(A64State *s, const A64Op *op);
+A64_CC void a64_op_str_d_uimm(A64State *s, const A64Op *op);
+A64_CC void a64_op_ldr_q_uimm(A64State *s, const A64Op *op);
+A64_CC void a64_op_str_q_uimm(A64State *s, const A64Op *op);
+A64_CC void a64_op_ldst_vec(A64State *s, const A64Op *op);
+A64_CC void a64_op_ldst_vec_reg(A64State *s, const A64Op *op);
+A64_CC void a64_op_ldr_s_reg(A64State *s, const A64Op *op);
+A64_CC void a64_op_str_s_reg(A64State *s, const A64Op *op);
+A64_CC void a64_op_ldr_d_reg(A64State *s, const A64Op *op);
+A64_CC void a64_op_str_d_reg(A64State *s, const A64Op *op);
+A64_CC void a64_op_ldr_q_reg(A64State *s, const A64Op *op);
+A64_CC void a64_op_str_q_reg(A64State *s, const A64Op *op);
+A64_CC void a64_op_ldst_vec_pair(A64State *s, const A64Op *op);
+A64_CC void a64_op_ldr_vec_lit(A64State *s, const A64Op *op);
 
 // Atomics & Barriers
-void a64_op_atomic_excl(A64State *s, const A64Op *op);
-void a64_op_atomic_ord(A64State *s, const A64Op *op);
-void a64_op_atomic_lse(A64State *s, const A64Op *op);
-void a64_op_barrier(A64State *s, const A64Op *op);
+A64_CC void a64_op_atomic_excl(A64State *s, const A64Op *op);
+A64_CC void a64_op_atomic_ord(A64State *s, const A64Op *op);
+A64_CC void a64_op_atomic_lse(A64State *s, const A64Op *op);
+A64_CC void a64_op_barrier(A64State *s, const A64Op *op);
 
 // System
-void a64_op_mrs(A64State *s, const A64Op *op);
-void a64_op_msr(A64State *s, const A64Op *op);
-void a64_op_dczva(A64State *s, const A64Op *op);
+A64_CC void a64_op_mrs(A64State *s, const A64Op *op);
+A64_CC void a64_op_msr(A64State *s, const A64Op *op);
+A64_CC void a64_op_dczva(A64State *s, const A64Op *op);
 
 // Scalar Floating-Point
-void a64_op_fadd_s(A64State *s, const A64Op *op);
-void a64_op_fsub_s(A64State *s, const A64Op *op);
-void a64_op_fmul_s(A64State *s, const A64Op *op);
-void a64_op_fdiv_s(A64State *s, const A64Op *op);
-void a64_op_fp_arith_s(A64State *s, const A64Op *op);
-void a64_op_fp_arith_d(A64State *s, const A64Op *op);
-void a64_op_fp_fma_s(A64State *s, const A64Op *op);
-void a64_op_fp_fma_d(A64State *s, const A64Op *op);
-void a64_op_fp_cmp(A64State *s, const A64Op *op);
-void a64_op_fp_cmp_bcond(A64State *s, const A64Op *op);
-void a64_op_fp_csel(A64State *s, const A64Op *op);
-void a64_op_fp_cvt(A64State *s, const A64Op *op);
-void a64_op_fp_mov_imm(A64State *s, const A64Op *op);
-void a64_op_fp_gpr(A64State *s, const A64Op *op);
+A64_CC void a64_op_fadd_s(A64State *s, const A64Op *op);
+A64_CC void a64_op_fsub_s(A64State *s, const A64Op *op);
+A64_CC void a64_op_fmul_s(A64State *s, const A64Op *op);
+A64_CC void a64_op_fdiv_s(A64State *s, const A64Op *op);
+A64_CC void a64_op_fp_arith_s(A64State *s, const A64Op *op);
+A64_CC void a64_op_fp_arith_d(A64State *s, const A64Op *op);
+A64_CC void a64_op_fp_fma_s(A64State *s, const A64Op *op);
+A64_CC void a64_op_fp_fma_d(A64State *s, const A64Op *op);
+A64_CC void a64_op_fp_cmp(A64State *s, const A64Op *op);
+A64_CC void a64_op_fp_cmp_bcond(A64State *s, const A64Op *op);
+A64_CC void a64_op_fp_csel(A64State *s, const A64Op *op);
+A64_CC void a64_op_fp_cvt(A64State *s, const A64Op *op);
+A64_CC void a64_op_fp_mov_imm(A64State *s, const A64Op *op);
+A64_CC void a64_op_fp_gpr(A64State *s, const A64Op *op);
 
 // Specialised forms (end of a64_exec.c)
 #define A64_SPECIALISED_HANDLERS(X) \
@@ -728,7 +778,7 @@ void a64_op_fp_gpr(A64State *s, const A64Op *op);
     X(ldr64_reg_sw) X(ldr32_reg_sw) X(ldrsw_reg_sw) X(ldrh_reg_sw) X(ldrb_reg_sw) X(str64_reg_sw) X(str32_reg_sw) X(strh_reg_sw) X(strb_reg_sw) \
     X(ldr64_reg_uw) X(ldr32_reg_uw) X(ldrsw_reg_uw) X(ldrh_reg_uw) X(ldrb_reg_uw) X(str64_reg_uw) X(str32_reg_uw) X(strh_reg_uw) X(strb_reg_uw) \
     X(ldp_s) X(stp_s) X(ldr_s_idx) X(str_s_idx) X(ldp_d) X(stp_d) X(ldr_d_idx) X(str_d_idx) X(ldp_q) X(stp_q) X(ldr_q_idx) X(str_q_idx)
-#define A64_DECLARE_HANDLER(name) void a64_op_##name(A64State *s, const A64Op *op);
+#define A64_DECLARE_HANDLER(name) A64_CC void a64_op_##name(A64State *s, const A64Op *op);
 A64_SPECIALISED_HANDLERS(A64_DECLARE_HANDLER)
 
 // Pairs of instructions that run in one handler when they follow each other (end of a64_exec.c). The list comes
@@ -748,11 +798,107 @@ A64_SPECIALISED_HANDLERS(A64_DECLARE_HANDLER)
     X(ldp_s, fsub_s) X(ldp_s, fmul_s) X(fmul_s, fmov_w_to_s) X(fmov_w_to_s, fadd_s) \
     X(fadd_s, fadd_s) X(fadd_s, fsub_s) X(fsub_s, fadd_s) X(fsub_s, fmul_s) \
     X(fmul_s, fadd_s) X(fmul_s, fmul_s) X(subs32_imm, fmul_s) X(fmul_s, str_s_idx) \
-    X(str_s_idx, b_cond) X(ldr_s_idx, subs32_imm)
-#define A64_DECLARE_PAIR(first, second) void a64_op_##first##_then_##second(A64State *s, const A64Op *op);
+    X(str_s_idx, b_cond) X(ldr_s_idx, subs32_imm) \
+    X(ldr64_uimm, mov_reg64) X(mov_reg64, blr) X(movi64, movk32) X(ldrb_uimm, strb_uimm) \
+    X(strb_uimm, ldrb_uimm) X(ldr32_uimm, str32_uimm) X(str32_uimm, ldr32_uimm) X(add64_imm, mov_reg64) \
+    X(mov_reg64, add64_imm) X(mov_reg32, sub32_imm) X(sub32_imm, cbz32) X(cbz32, add64_imm) \
+    X(add64_rr, ldrb_uimm)     X(and32_rr, and32_imm) X(and32_imm, cbnz32) X(add64_imm, cmp32_imm_bcond) X(movk64, movk64)     X(madd64, madd64) X(ubfm32, mov_reg32) X(mov_reg32, ubfm32) X(ldrb_uimm, cmp32_rr_bcond)     X(sub32_imm, mov_reg32) X(ldr64_uimm, add64_rr) X(add64_rr, cmp64_rr_bcond) X(movk32, madd64) \
+    X(add64_imm, br) X(ldr64_uimm, blr) X(mov_reg64, mov_reg32) X(add64_imm, add64_rr) \
+    X(add64_imm, bl) X(add64_rr, ldr64_uimm) X(ldr64_uimm, ldrsw_uimm) X(ldrsw_uimm, add64_rr) \
+    X(add32_imm, cbnz32) X(strb_uimm, ret) X(ldrb_uimm, ldrb_uimm) X(ldrb_uimm, sub32_imm) X(movi64, movk64)
+#define A64_DECLARE_PAIR(first, second) A64_CC void a64_op_##first##_then_##second(A64State *s, const A64Op *op);
 A64_FUSED_PAIRS(A64_DECLARE_PAIR)
+// Runs of three, from Mario Kart 8 Deluxe: tried before pairs at each position (a64_fuse_pairs).
+#define A64_FUSED_TRIPLES(X) \
+    X(movi64, ldr64_uimm, ldr64_uimm) X(ldr64_uimm, ldr64_uimm, ldr64_uimm) X(ldp64, ldp64, ldp64) \
+    X(stp64, stp64, stp64) X(mov_reg64, mov_reg64, mov_reg64) X(add64_imm, add64_imm, add64_imm) \
+    X(stp64, add64_imm, add64_imm) X(and32_imm, ldrb_uimm, cbz32)
+#define A64_DECLARE_TRIPLE(a, b, c) A64_CC void a64_op_##a##_then_##b##_then_##c(A64State *s, const A64Op *op);
+A64_FUSED_TRIPLES(A64_DECLARE_TRIPLE)
 #endif
 uint64_t a64_fused_pairs(void);
+
+// ---- 16-byte records (a64_compact_block in a64_decode.c, handlers at the end of a64_exec.c) ----
+// A record whose handler needs only the first half of struct A64Op (handler, rd, rn, rm, ra, aux) is stored in 16
+// bytes instead of 32, so a block's records take fewer cache lines. Each handler knows its own record's size: the
+// 16-byte twins (a64_op_c16_<name>) go on to the record 16 bytes further on, everything else 32 bytes on. Records
+// that another handler reads (the second and third of a fused pair or triple) stay 32 bytes.
+//   PLAIN: the handler uses no imm/imm2: the twin is the same code with the 16-byte step.
+//   IMM:   imm fits a sign-extended 32-bit value, kept in aux.
+//   MEM:   loads and stores: aux = the offset (sign-extended 16 bits) | the instruction's word offset in its 4 KiB
+//          page << 16. The page is the block's (a block never leaves its page), found from the record's address on a
+//          fault (a64_cache_page_of), which is the only use of the instruction's PC.
+//   SAME:  block ends that use only rn and never step to a next record: the same handler, in 16 bytes.
+#if defined(__aarch64__) && !defined(A64_PROFILE) && !defined(A64_NO_COMPACT)
+#define A64_COMPACT 1
+#define A64_C16_PLAIN(X) \
+    X(mov_reg64) X(mov_reg32) \
+    X(add64_rr) X(sub64_rr) X(adds64_rr) X(subs64_rr) X(add32_rr) X(sub32_rr) X(adds32_rr) X(subs32_rr) \
+    X(and64_rr) X(bic64_rr) X(orr64_rr) X(orn64_rr) X(eor64_rr) X(eon64_rr) X(ands64_rr) X(bics64_rr) \
+    X(and32_rr) X(bic32_rr) X(orr32_rr) X(orn32_rr) X(eor32_rr) X(eon32_rr) X(ands32_rr) X(bics32_rr) \
+    X(ubfm64) X(sbfm64) X(ubfm32) X(sbfm32) \
+    X(csel64_plain) X(csinc64) X(csinv64) X(csneg64) X(csel32_plain) X(csinc32) X(csinv32) X(csneg32) \
+    X(madd64) X(msub64) X(madd32) X(msub32) X(smaddl) X(smsubl) X(umaddl) X(umsubl) X(smulh) X(umulh) \
+    X(udiv64) X(udiv32) X(sdiv64) X(sdiv32) \
+    X(fadd_s) X(fsub_s) X(fmul_s) X(fdiv_s) \
+    X(fmadd_s) X(fmsub_s) X(fnmadd_s) X(fnmsub_s) X(fmadd_d) X(fmsub_d) X(fnmadd_d) X(fnmsub_d) \
+    X(fnmul_s) X(fmul_d) X(fdiv_d) X(fadd_d) X(fsub_d) X(fnmul_d) X(fcsel_s) X(fcsel_d) \
+    X(fmov_s) X(fabs_s) X(fneg_s) X(fmov_d) X(fabs_d) X(fneg_d) X(fcvt_s_to_d) X(fcvt_d_to_s) \
+    X(fmov_w_to_s) X(fmov_x_to_d) X(fmov_s_to_w) X(fmov_d_to_x) \
+    X(scvtf_s_w) X(scvtf_s_x) X(scvtf_d_w) X(scvtf_d_x) X(ucvtf_s_w) X(ucvtf_s_x) X(ucvtf_d_w) X(ucvtf_d_x) \
+    X(fcmp_s) X(fcmp_s_zero) X(fcmp_d) X(fcmp_d_zero)
+#define A64_C16_IMM(X) \
+    X(movi64) X(add64_imm) X(adds64_imm) X(sub64_imm) X(subs64_imm) X(add32_imm) X(adds32_imm) X(sub32_imm) \
+    X(subs32_imm) X(and64_imm) X(orr64_imm) X(eor64_imm) X(and32_imm) X(orr32_imm) X(eor32_imm)
+#define A64_C16_MEM(X) \
+    X(ldr64_uimm) X(ldr32_uimm) X(ldrb_uimm) X(ldrsw_uimm) X(ldrh_uimm) \
+    X(str64_uimm) X(str32_uimm) X(strb_uimm) X(strh_uimm) X(ldp64) X(stp64)
+#define A64_C16_SAME(X) X(ret) X(br)
+#define A64_DECLARE_C16(name) A64_CC void a64_op_c16_##name(A64State *s, const A64Op *op);
+A64_C16_PLAIN(A64_DECLARE_C16)
+A64_C16_IMM(A64_DECLARE_C16)
+A64_C16_MEM(A64_DECLARE_C16)
+// The 4 KiB guest page of the block whose records contain op (current epoch; the caller runs guest code).
+uint64_t a64_cache_page_of(A64BlockCache *cache, uint32_t epoch, const A64Op *op);
+
+// ---- Pairs of 16-byte records (a64_fuse_p16 in a64_decode.c, handlers at the end of a64_exec.c) ----
+// Every instruction of the first list followed by any of the second runs in one handler, a64_op_p16_<a>__<b>: the
+// whole cross product, not a list of pairs seen in one game, because game code has a flat profile (Mario Kart 8
+// Deluxe's most frequent pair is under 2% of its instructions) while these few dozen kinds make up most of it. Both
+// records keep their 16-byte form (the second, if a branch of the third list, its 32-byte one) and the second keeps
+// its own handler, which a slow path in the first continues with. One dispatch for two instructions.
+#define A64_P16_FIRST(X) \
+    X(ldr64_uimm) X(ldr32_uimm) X(ldrb_uimm) X(ldrsw_uimm) X(str64_uimm) X(str32_uimm) X(strb_uimm) \
+    X(ldp64) X(stp64) X(movi64) X(add64_imm) X(sub64_imm) X(add32_imm) X(sub32_imm) X(and32_imm) \
+    X(mov_reg64) X(mov_reg32) X(add64_rr) X(sub32_rr) X(and32_rr) X(madd64) X(sbfm64) X(ubfm32) \
+    X(ldrh_uimm) X(and64_imm) X(orr32_imm) X(subs32_imm) X(csel64_plain) X(ubfm64) X(sub64_rr) X(add32_rr)
+#define A64_P16_SECOND(X, a) \
+    X(a, ldr64_uimm) X(a, ldr32_uimm) X(a, ldrb_uimm) X(a, ldrsw_uimm) X(a, str64_uimm) X(a, str32_uimm) \
+    X(a, strb_uimm) X(a, ldp64) X(a, stp64) X(a, movi64) X(a, add64_imm) X(a, sub64_imm) X(a, add32_imm) \
+    X(a, sub32_imm) X(a, and32_imm) X(a, mov_reg64) X(a, mov_reg32) X(a, add64_rr) X(a, sub32_rr) \
+    X(a, and32_rr) X(a, madd64) X(a, sbfm64) X(a, ubfm32) X(a, ret) X(a, br) \
+    X(a, ldrh_uimm) X(a, and64_imm) X(a, orr32_imm) X(a, subs32_imm) X(a, csel64_plain) X(a, ubfm64) \
+    X(a, sub64_rr) X(a, add32_rr) X(a, b_cond) \
+    X(a, cbz32) X(a, cbnz32) X(a, cbz64) X(a, cbnz64) X(a, tbz) X(a, tbnz) X(a, cmp32_imm_bcond) \
+    X(a, cmp32_rr_bcond) X(a, cmp64_rr_bcond) X(a, bl) X(a, blr)
+#define A64_DECLARE_P16_2(a, b) A64_CC void a64_op_p16_##a##__##b(A64State *s, const A64Op *op);
+#define A64_DECLARE_P16_1(a) A64_P16_SECOND(A64_DECLARE_P16_2, a)
+A64_P16_FIRST(A64_DECLARE_P16_1)
+// A conditional branch (its 32-byte record) followed by one of the 16-byte instructions above, run when the branch
+// isn't taken: a64_op_w16_<branch>__<b>.
+#define A64_W16_FIRST(X) \
+    X(cbz32) X(cbnz32) X(cbz64) X(cbnz64) X(tbz) X(tbnz) X(cmp32_imm_bcond) X(cmp32_rr_bcond) X(cmp64_rr_bcond)
+#define A64_W16_SECOND(X, a) \
+    X(a, ldr64_uimm) X(a, ldr32_uimm) X(a, ldrb_uimm) X(a, ldrsw_uimm) X(a, str64_uimm) X(a, str32_uimm) \
+    X(a, strb_uimm) X(a, ldp64) X(a, stp64) X(a, movi64) X(a, add64_imm) X(a, sub64_imm) X(a, add32_imm) \
+    X(a, sub32_imm) X(a, and32_imm) X(a, mov_reg64) X(a, mov_reg32) X(a, add64_rr) X(a, sub32_rr) \
+    X(a, and32_rr) X(a, madd64) X(a, sbfm64) X(a, ubfm32) X(a, ret) X(a, br) \
+    X(a, ldrh_uimm) X(a, and64_imm) X(a, orr32_imm) X(a, subs32_imm) X(a, csel64_plain) X(a, ubfm64) \
+    X(a, sub64_rr) X(a, add32_rr)
+#define A64_DECLARE_W16_2(a, b) A64_CC void a64_op_w16_##a##__##b(A64State *s, const A64Op *op);
+#define A64_DECLARE_W16_1(a) A64_W16_SECOND(A64_DECLARE_W16_2, a)
+A64_W16_FIRST(A64_DECLARE_W16_1)
+#endif
 
 // NEON / Advanced SIMD + fixed-point FP
 bool a64_decode_neon(uint32_t insn, A64Op *op);

@@ -6,19 +6,18 @@ gyroscope (degrees a second), in the axes MeloNX gives its gamepads. The run loo
 six-axis state the way Ryujinx does for a gamepad (NpadController, MotionInput, MotionSensorFilter) and writes it
 every 8 ms. Nothing is written until the app sends samples; switched off, the sensor goes back to rest once.
 ---
-diff --git a/src/Texel.Switch/Core.cs b/src/Texel.Switch/Core.cs
-index b9513d8..1937908 100644
 --- a/src/Texel.Switch/Core.cs
 +++ b/src/Texel.Switch/Core.cs
-@@ -1,5 +1,7 @@
+@@ -1,6 +1,8 @@
  using System;
+ using System.Collections.Concurrent;
 +using System.Collections.Generic;
  using System.IO;
 +using System.Numerics;
  using System.Runtime.CompilerServices;
  using System.Runtime.InteropServices;
  using System.Threading;
-@@ -37,6 +39,10 @@ namespace Texel.SwitchCore
+@@ -68,6 +70,10 @@ namespace Texel.SwitchCore
          // Players 2 to 4 (texel_switch_input_player) and how many players hold a controller (texel_switch_players).
          private static readonly GamepadInput[] _extraPads = new GamepadInput[3];
          private static int _players = 1;
@@ -29,7 +28,7 @@ index b9513d8..1937908 100644
          private static VirtualFileSystem _fs;
          private static LibHacHorizonManager _horizon;
          private static AccountManager _accounts;
-@@ -244,6 +250,8 @@ namespace Texel.SwitchCore
+@@ -348,6 +354,8 @@ namespace Texel.SwitchCore
                      TouchPoint[] lastTouches = new TouchPoint[_touches.Length];
                      int lastTouchCount = 0;
                      long lastTouchSample = 0;
@@ -38,7 +37,7 @@ index b9513d8..1937908 100644
                      while (!_stop && !device.ApplicationExited(applicationPid))
                      {
                          bool requestedPause;
-@@ -300,6 +308,35 @@ namespace Texel.SwitchCore
+@@ -428,6 +436,35 @@ namespace Texel.SwitchCore
                              }
                              Array.Copy(touches, lastTouches, touchCount);
                              lastTouchCount = touchCount;
@@ -74,7 +73,7 @@ index b9513d8..1937908 100644
                          }
                          if (device.WaitFifo()) device.ProcessFrame();
                          while (!_stop && device.ConsumeFrameAvailable())
-@@ -479,5 +516,87 @@ namespace Texel.SwitchCore
+@@ -612,5 +649,87 @@ namespace Texel.SwitchCore
                  pad.RStick = new JoystickPosition { Dx = rx, Dy = ry };
              }
          }

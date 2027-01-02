@@ -6,29 +6,27 @@ texel_switch_firmware_version(dataPath, vulkanPath, buffer, capacity) writes the
 It sets the storage up as a game does (the same InitializeStorage, under a lock a starting game waits for) and asks
 MeloNX's ContentManager.GetCurrentFirmwareVersion.
 ---
-diff --git a/src/Texel.Switch/Core.cs b/src/Texel.Switch/Core.cs
-index 1937908..75d1347 100644
 --- a/src/Texel.Switch/Core.cs
 +++ b/src/Texel.Switch/Core.cs
-@@ -31,6 +31,8 @@ namespace Texel.SwitchCore
-     public static unsafe class Core
-     {
-         private static readonly object Sync = new();
+@@ -62,6 +62,8 @@ namespace Texel.SwitchCore
+             return Path.Combine(AppDataManager.BaseDirPath, "cache", "vulkan", baseId.ToString("x16"), "shader" + Ryujinx.Common.KestrelGfxTest.CacheSuffix);
+         }
+ 
 +        // Held while the storage is set up for a game, and while texel_switch_firmware_version reads it.
 +        private static readonly object StorageSync = new();
          private static bool _active;
          private static bool _reserved;
          private static volatile bool _stop;
-@@ -150,7 +152,7 @@ namespace Texel.SwitchCore
-                 Logger.SetEnable(LogLevel.Debug, verbose);
-                 Logger.SetEnable(LogLevel.Stub, verbose);
-                 Logger.SetEnable(LogLevel.Guest, true); // the game's own log messages (lm service), a few per second
+@@ -187,7 +189,7 @@ namespace Texel.SwitchCore
+                 // Kestrel Lab (0051): graphics experiment switches (KESTREL_SWITCH_GFX_TEST), read before the renderer and
+                 // the shader cache path below, which use them.
+                 Ryujinx.Common.KestrelGfxTest.Load();
 -                InitializeStorage(Marshal.PtrToStringUTF8(dataPath), vulkanLibrary);
 +                lock (StorageSync) InitializeStorage(Marshal.PtrToStringUTF8(dataPath), vulkanLibrary);
-                 GraphicsConfig.EnableShaderCache = false;
-                 // Texel's performance profile: TEXEL_SWITCH_RES_SCALE renders the game's targets at this fraction of
-                 // the console's 720p (0.5 to 2). Below 1 trades sharpness for GPU time and memory.
-@@ -517,6 +519,34 @@ namespace Texel.SwitchCore
+                 // Kestrel Lab: the disk shader cache. Without it every session translates each shader again on the GPU
+                 // thread the first time it is drawn, so a new effect (Mario Kart's lightning, say) stutters once per
+                 // session. With it, shaders seen before are loaded and their pipelines built while the game starts.
+@@ -650,6 +652,34 @@ namespace Texel.SwitchCore
              }
          }
  

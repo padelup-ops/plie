@@ -1,5 +1,6 @@
 #include "a64_internal.h"
 #include <sched.h>
+#include <stdio.h>
 #include <stdlib.h>
 #ifdef A64_DIAG
 void a64_diag_log(const char *fmt, ...);
@@ -12,6 +13,10 @@ void a64_diag_log(const char *fmt, ...);
 #define A64_MAX_PROCESS_CACHES 16
 static pthread_mutex_t g_registry_lock = PTHREAD_MUTEX_INITIALIZER;
 static A64BlockCache *g_registry[A64_MAX_PROCESS_CACHES];
+
+// Counters for the sampler report (a64_cache_format_counts) and tests.
+static uint64_t g_mapping_resets, g_mapping_kept, g_code_resets, g_full_resets, g_other_resets;
+static uint64_t g_decoded_blocks_all, g_decoded_insns_all, g_reset_blocks_all;
 
 static inline uint32_t a64_hash_pc(uint64_t pc) {
     uint64_t h = (pc >> 2) * UINT64_C(0x9E3779B97F4A7C15);
@@ -116,6 +121,7 @@ static void a64_cache_reset_locked(A64BlockCache *cache, bool caller_is_reader) 
     a64_prof_fold_locked(cache);
     a64_prof_cache_reset(cache->block_used, cache->op_used);
 #endif
+    g_reset_blocks_all += cache->block_used;
     memset(cache->ht, 0, A64_CACHE_HT_SIZE * sizeof(A64Block *));
     cache->block_used = 0;
     cache->op_used = 0;
@@ -127,9 +133,74 @@ static void a64_cache_reset_locked(A64BlockCache *cache, bool caller_is_reader) 
 void a64_cache_invalidate(A64BlockCache *cache) {
     if (!cache) return;
     pthread_mutex_lock(&cache->lock);
+    g_other_resets++;
     a64_cache_reset_locked(cache, false);
     pthread_mutex_unlock(&cache->lock);
 }
+
+// ---- Which guest memory holds decoded code ----
+// Every guest map or unmap advances the mapping generation, and that used to empty the whole block cache: Zorro
+// reaches epoch 489 in its first 20 s, and on the device decoding was ~7% of guest-thread time (build 24 sampler).
+// Most of those changes are data (heaps, buffers, thread stacks). So the decoder marks each 2 MiB granule of guest
+// address space it has fetched code from (marks are never cleared), a64_memory_changed counts the changes that touch a
+// marked granule, and a mapping-generation flush empties the cache only when that count moved. A code-generation
+// change (the guest wrote code) still always empties it.
+//
+// Order: the guest side writes the page table, then calls a64_memory_changed, then advances the generation. The
+// decoder marks a granule, then fetches. Both have a full fence between their two steps, so either the change sees
+// the mark (and the cache will be emptied), or the decoder's fetch sees the new page table (the block is current).
+#define A64_CODE_GRANULE_SHIFT 21u
+#define A64_CODE_GRANULE_BITS 18u // 2^18 granules of 2 MiB = 512 GiB of address space; anything above is one flag
+static uint64_t g_code_granules[(1u << A64_CODE_GRANULE_BITS) / 64u];
+static uint32_t g_code_high;      // code decoded above the covered range
+static uint32_t g_code_any;       // any code decoded at all
+static uint64_t g_code_changes;   // changes that touched marked granules
+
+static void a64_code_mark(uint64_t va) {
+    uint64_t g = va >> A64_CODE_GRANULE_SHIFT;
+    if (!__atomic_load_n(&g_code_any, __ATOMIC_RELAXED)) __atomic_store_n(&g_code_any, 1u, __ATOMIC_SEQ_CST);
+    if (g >= (1u << A64_CODE_GRANULE_BITS)) {
+        if (!__atomic_load_n(&g_code_high, __ATOMIC_RELAXED)) __atomic_store_n(&g_code_high, 1u, __ATOMIC_SEQ_CST);
+    } else {
+        uint64_t bit = UINT64_C(1) << (g & 63u);
+        if (!(__atomic_load_n(&g_code_granules[g >> 6], __ATOMIC_RELAXED) & bit))
+            __atomic_fetch_or(&g_code_granules[g >> 6], bit, __ATOMIC_SEQ_CST);
+    }
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+}
+
+void a64_code_note_change(uint64_t first_page, uint64_t page_count) {
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+    const uint64_t limit = UINT64_C(1) << A64_CODE_GRANULE_BITS;
+    bool touched;
+    if (page_count == 0u) return;
+    if (page_count > (limit << (A64_CODE_GRANULE_SHIFT - 12u))) {
+        touched = __atomic_load_n(&g_code_any, __ATOMIC_SEQ_CST) != 0u; // everything, or more than the covered range
+    } else {
+        uint64_t g0 = first_page >> (A64_CODE_GRANULE_SHIFT - 12u);
+        uint64_t g1 = (first_page + page_count - 1u) >> (A64_CODE_GRANULE_SHIFT - 12u);
+        touched = g1 >= limit && __atomic_load_n(&g_code_high, __ATOMIC_SEQ_CST);
+        if (g1 >= limit) g1 = limit - 1u;
+        for (uint64_t g = g0; !touched && g <= g1; g++)
+            touched = (__atomic_load_n(&g_code_granules[g >> 6], __ATOMIC_SEQ_CST) >> (g & 63u)) & 1u;
+    }
+    if (touched) __atomic_fetch_add(&g_code_changes, 1u, __ATOMIC_SEQ_CST);
+}
+
+// How often a mapping change emptied the cache and how often it was kept (tests, the overlay's stats), and what
+// else emptied it or made the decoder work (the sampler's report: a64_cache_format_counts).
+int a64_cache_format_counts(char *buf, int cap) {
+    return snprintf(buf, (size_t)cap,
+                    "decoded %llu blocks (%llu instructions); cache emptied: %llu full, %llu code change, %llu mapping change "
+                    "(%llu mapping changes kept it), %llu other; %.0f blocks held per emptying",
+                    (unsigned long long)__atomic_load_n(&g_decoded_blocks_all, __ATOMIC_RELAXED),
+                    (unsigned long long)__atomic_load_n(&g_decoded_insns_all, __ATOMIC_RELAXED),
+                    (unsigned long long)g_full_resets, (unsigned long long)g_code_resets, (unsigned long long)g_mapping_resets,
+                    (unsigned long long)g_mapping_kept, (unsigned long long)g_other_resets,
+                    (double)g_reset_blocks_all / (double)((g_full_resets + g_code_resets + g_mapping_resets + g_other_resets) ? (g_full_resets + g_code_resets + g_mapping_resets + g_other_resets) : 1u));
+}
+uint64_t a64_cache_mapping_resets(void) { return __atomic_load_n(&g_mapping_resets, __ATOMIC_RELAXED); }
+uint64_t a64_cache_mapping_kept(void) { return __atomic_load_n(&g_mapping_kept, __ATOMIC_RELAXED); }
 
 // Resets the shared cache once per guest mapping/code generation. Every guest thread of the process reports the
 // same generation change; the first reset covers them all. A later caller waits on the lock until that reset is
@@ -138,7 +209,14 @@ void a64_cache_invalidate_generation(A64BlockCache *cache, int64_t mapping, int6
     if (!cache) return;
     pthread_mutex_lock(&cache->lock);
     if (mapping > cache->flushed_mapping || code > cache->flushed_code) {
-        a64_cache_reset_locked(cache, false);
+        uint64_t changes = __atomic_load_n(&g_code_changes, __ATOMIC_SEQ_CST);
+        if (code > cache->flushed_code || changes != cache->seen_code_changes) {
+            a64_cache_reset_locked(cache, false);
+            cache->seen_code_changes = changes;
+            __atomic_fetch_add(code <= cache->flushed_code ? &g_mapping_resets : &g_code_resets, 1u, __ATOMIC_RELAXED);
+        } else {
+            __atomic_fetch_add(&g_mapping_kept, 1u, __ATOMIC_RELAXED);
+        }
         if (mapping > cache->flushed_mapping) cache->flushed_mapping = mapping;
         if (code > cache->flushed_code) cache->flushed_code = code;
     }
@@ -1201,6 +1279,24 @@ static bool a64_is_cond_branch(A64Handler h) {
            h == a64_op_tbz || h == a64_op_tbnz;
 }
 
+// A constant built in a register over several instructions becomes one record: MOVZ/MOVN/ORR/ADR/ADRP (a64_op_movi64)
+// followed by MOVK, or by ADD/SUB of an immediate to the same register, leaves a value known when decoding, so the
+// first record takes that value and the next instruction needs no record (like a NOP, it still counts). 64-bit
+// constants take up to four instructions (MOVZ and three MOVK), addresses two (ADRP and ADD). Returns true when rec
+// was folded into prev.
+static bool a64_fold_constant(A64Op *prev, const A64Op *rec) {
+    if (prev->handler != a64_op_movi64 || prev->rd >= 31u || rec->rd != prev->rd) return false;
+    A64Handler h = rec->handler;
+    if (h == a64_op_movk64) prev->imm = (prev->imm & rec->imm2) | rec->imm;
+    else if (h == a64_op_movk32) prev->imm = (uint32_t)((prev->imm & rec->imm2) | rec->imm);
+    else if (h == a64_op_add64_imm && rec->rn == prev->rd) prev->imm = prev->imm + rec->imm;
+    else if (h == a64_op_sub64_imm && rec->rn == prev->rd) prev->imm = prev->imm - rec->imm;
+    else if (h == a64_op_add32_imm && rec->rn == prev->rd) prev->imm = (uint32_t)((uint32_t)prev->imm + (uint32_t)rec->imm);
+    else if (h == a64_op_sub32_imm && rec->rn == prev->rd) prev->imm = (uint32_t)((uint32_t)prev->imm - (uint32_t)rec->imm);
+    else return false;
+    return true;
+}
+
 // "CMP (SUBS to the zero register); B.cond" and "FCMP; B.cond" run in one handler: the compare's record becomes the
 // fused one and takes the branch's condition and target. Returns true when cmp and br were fused.
 static bool a64_fuse_compare_branch(A64Op *cmp, const A64Op *br) {
@@ -1233,24 +1329,111 @@ static bool a64_fuse_compare_branch(A64Op *cmp, const A64Op *br) {
     return true;
 }
 
+// A block that ends with an import stub (ADRP xA; LDR xB, [xA, #o]; ADD xA, xA, #o; BR xB, the call through the
+// GOT that every cross-module call goes through) gets one record for all four: see a64_op_plt_stub. The four
+// records must be the block's last, and A and B two different ordinary registers.
+static void a64_fuse_plt_stub(A64Op *ops, uint32_t count) {
+    if (count < 4u) return;
+    A64Op *adrp = &ops[count - 4u];
+    const A64Op *ldr = adrp + 1, *add = adrp + 2, *br = adrp + 3;
+    if (adrp->handler != a64_op_movi64 || ldr->handler != a64_op_ldr64_uimm || add->handler != a64_op_add64_imm ||
+        br->handler != a64_op_br)
+        return;
+    uint8_t a = adrp->rd, b = ldr->rd;
+    if (a >= 31u || b >= 31u || a == b || ldr->rn != a || add->rd != a || add->rn != a || br->rn != b) return;
+    if (ldr->imm != add->imm || ldr->imm > 0xFFFFFFFFu) return;
+    adrp->handler = a64_op_plt_stub;
+    adrp->rm = b;
+    adrp->aux = (uint32_t)ldr->imm;
+}
+
 // Frequent pairs get one handler for both instructions (A64_FUSED_PAIRS). The first record takes the pair's handler;
 // the second keeps its own, which the first instruction's slow path continues with.
 static uint64_t g_a64_fused_pairs;
 uint64_t a64_fused_pairs(void) {
     return __atomic_load_n(&g_a64_fused_pairs, __ATOMIC_RELAXED);
 }
-static void a64_fuse_pairs(A64Op *ops, uint32_t count) {
+// The pair table is looked up for every adjacent pair of every block decoded, and some games decode a lot (the
+// whole cache is emptied on each guest map/unmap). A scan of the 60-odd rows cost more than the rest of decoding
+// together on the device, so the rows go into a small open-addressed hash table, keyed on both handlers, once.
 #if defined(__aarch64__)
-    static const struct { A64Handler first, second, both; } pairs[] = {
+#define A64_PAIR_HASH_BITS 9u
+#define A64_PAIR_HASH_SIZE (1u << A64_PAIR_HASH_BITS)
+typedef struct { A64Handler first, second, both; } A64PairRow;
+static A64PairRow g_pair_hash[A64_PAIR_HASH_SIZE];
+static pthread_once_t g_pair_hash_once = PTHREAD_ONCE_INIT;
+
+static inline uint32_t a64_pair_slot(A64Handler a, A64Handler b) {
+    uint64_t k = (uint64_t)(uintptr_t)a * UINT64_C(0x9E3779B97F4A7C15) ^ (uint64_t)(uintptr_t)b * UINT64_C(0xC2B2AE3D27D4EB4F);
+    return (uint32_t)(k >> (64u - A64_PAIR_HASH_BITS));
+}
+
+static void a64_pair_hash_build(void) {
+    static const A64PairRow pairs[] = {
 #define A64_PAIR_ROW(a, b) { a64_op_##a, a64_op_##b, a64_op_##a##_then_##b },
         A64_FUSED_PAIRS(A64_PAIR_ROW)
 #undef A64_PAIR_ROW
     };
+    _Static_assert(sizeof(pairs) / sizeof(pairs[0]) * 4u <= A64_PAIR_HASH_SIZE, "pair hash table too small");
+    for (uint32_t k = 0; k < sizeof(pairs) / sizeof(pairs[0]); k++) {
+        uint32_t i = a64_pair_slot(pairs[k].first, pairs[k].second);
+        while (g_pair_hash[i].first) i = (i + 1u) & (A64_PAIR_HASH_SIZE - 1u);
+        g_pair_hash[i] = pairs[k];
+    }
+}
+#endif
+
+#ifdef A64_COMPACT
+static A64Handler a64_p16_match(const A64Op *first, const A64Op *second, uint64_t page);
+#endif
+
+// consumed[i] is set for the records a fused head reads as its second or third part: 1 for the pairs and triples
+// above (those records stay 32 bytes), 2 for the second of a 16-byte pair (A64_P16_FIRST), whose head's handler is
+// then p16[i] (the head keeps its own handler until a64_compact_block packs it). At each record, a triple is tried
+// first, then a 16-byte pair, then a pair of the list above.
+static void a64_fuse_pairs(A64Op *ops, uint32_t count, uint8_t *consumed, A64Handler *p16, uint64_t page) {
+    (void)p16; (void)page;
+#if defined(__aarch64__)
+    pthread_once(&g_pair_hash_once, a64_pair_hash_build);
+    static const struct { A64Handler a, b, c, all; } triples[] = {
+#define A64_TRIPLE_ROW(a, b, c) { a64_op_##a, a64_op_##b, a64_op_##c, a64_op_##a##_then_##b##_then_##c },
+        A64_FUSED_TRIPLES(A64_TRIPLE_ROW)
+#undef A64_TRIPLE_ROW
+    };
     uint32_t fused = 0;
     for (uint32_t i = 0; i + 1u < count; i++) {
-        for (uint32_t k = 0; k < sizeof(pairs) / sizeof(pairs[0]); k++) {
-            if (ops[i].handler == pairs[k].first && ops[i + 1u].handler == pairs[k].second) {
-                ops[i].handler = pairs[k].both;
+        A64Handler a = ops[i].handler, b = ops[i + 1u].handler;
+        if (i + 2u < count) {
+            A64Handler c = ops[i + 2u].handler;
+            bool taken = false;
+            for (uint32_t t = 0; t < sizeof(triples) / sizeof(triples[0]); t++) {
+                if (triples[t].a == a && triples[t].b == b && triples[t].c == c) {
+                    ops[i].handler = triples[t].all;
+                    consumed[i + 1u] = consumed[i + 2u] = 1u;
+                    fused++;
+                    i += 2u; // both following instructions are taken
+                    taken = true;
+                    break;
+                }
+            }
+            if (taken) continue;
+        }
+#ifdef A64_COMPACT
+        A64Handler both16 = a64_p16_match(&ops[i], &ops[i + 1u], page);
+        if (both16) {
+            p16[i] = both16;
+            consumed[i + 1u] = 2u;
+            fused++;
+            i++;
+            continue;
+        }
+#endif
+        for (uint32_t j = a64_pair_slot(a, b);; j = (j + 1u) & (A64_PAIR_HASH_SIZE - 1u)) {
+            const A64PairRow *row = &g_pair_hash[j];
+            if (!row->first) break;
+            if (row->first == a && row->second == b) {
+                ops[i].handler = row->both;
+                consumed[i + 1u] = 1u;
                 fused++;
                 i++; // the second instruction is taken: it can't start another pair
                 break;
@@ -1259,9 +1442,183 @@ static void a64_fuse_pairs(A64Op *ops, uint32_t count) {
     }
     if (fused) __atomic_fetch_add(&g_a64_fused_pairs, fused, __ATOMIC_RELAXED);
 #else
-    (void)ops; (void)count;
+    (void)ops; (void)count; (void)consumed;
 #endif
 }
+
+#ifdef A64_COMPACT
+// 16-byte records (see A64_C16_PLAIN in a64_internal.h): the twin of each handler that has one, by handler.
+enum { A64_C16_KIND_PLAIN = 1, A64_C16_KIND_IMM, A64_C16_KIND_IMM32, A64_C16_KIND_MEM, A64_C16_KIND_SAME };
+typedef struct { A64Handler wide, c16; uint32_t kind; } A64C16Row;
+#define A64_C16_HASH_BITS 9u
+#define A64_C16_HASH_SIZE (1u << A64_C16_HASH_BITS)
+static A64C16Row g_c16_hash[A64_C16_HASH_SIZE];
+static pthread_once_t g_c16_hash_once = PTHREAD_ONCE_INIT;
+
+static inline uint32_t a64_c16_slot(A64Handler h) {
+    return (uint32_t)(((uint64_t)(uintptr_t)h * UINT64_C(0x9E3779B97F4A7C15)) >> (64u - A64_C16_HASH_BITS));
+}
+
+static void a64_c16_hash_add(A64Handler wide, A64Handler c16, uint32_t kind) {
+    uint32_t i = a64_c16_slot(wide);
+    while (g_c16_hash[i].wide) i = (i + 1u) & (A64_C16_HASH_SIZE - 1u);
+    g_c16_hash[i] = (A64C16Row){ wide, c16, kind };
+}
+
+static void a64_c16_hash_build(void) {
+#define A64_C16_ROW_PLAIN(n) a64_c16_hash_add(a64_op_##n, a64_op_c16_##n, A64_C16_KIND_PLAIN);
+#define A64_C16_ROW_IMM(n) a64_c16_hash_add(a64_op_##n, a64_op_c16_##n, A64_C16_KIND_IMM);
+#define A64_C16_ROW_MEM(n) a64_c16_hash_add(a64_op_##n, a64_op_c16_##n, A64_C16_KIND_MEM);
+#define A64_C16_ROW_SAME(n) a64_c16_hash_add(a64_op_##n, a64_op_##n, A64_C16_KIND_SAME);
+    A64_C16_PLAIN(A64_C16_ROW_PLAIN)
+    A64_C16_IMM(A64_C16_ROW_IMM)
+    A64_C16_MEM(A64_C16_ROW_MEM)
+    A64_C16_SAME(A64_C16_ROW_SAME)
+#undef A64_C16_ROW_PLAIN
+#undef A64_C16_ROW_IMM
+#undef A64_C16_ROW_MEM
+#undef A64_C16_ROW_SAME
+    // The 32-bit immediates use only aux's 32 bits, whatever imm's upper half holds.
+    static const A64Handler imm32[] = { a64_op_add32_imm, a64_op_adds32_imm, a64_op_sub32_imm, a64_op_subs32_imm,
+                                        a64_op_and32_imm, a64_op_orr32_imm, a64_op_eor32_imm };
+    for (uint32_t k = 0; k < sizeof(imm32) / sizeof(imm32[0]); k++) {
+        for (uint32_t i = a64_c16_slot(imm32[k]);; i = (i + 1u) & (A64_C16_HASH_SIZE - 1u)) {
+            if (g_c16_hash[i].wide == imm32[k]) { g_c16_hash[i].kind = A64_C16_KIND_IMM32; break; }
+        }
+    }
+}
+
+// The 16-byte form of rec in *out (its first 16 bytes), if it has one that holds this record. page: the block's 4 KiB
+// guest page.
+static bool a64_c16_pack(const A64Op *rec, uint64_t page, A64Op *out) {
+    pthread_once(&g_c16_hash_once, a64_c16_hash_build);
+    const A64C16Row *row = NULL;
+    for (uint32_t j = a64_c16_slot(rec->handler);; j = (j + 1u) & (A64_C16_HASH_SIZE - 1u)) {
+        if (!g_c16_hash[j].wide) break;
+        if (g_c16_hash[j].wide == rec->handler) { row = &g_c16_hash[j]; break; }
+    }
+    if (!row) return false;
+    *out = *rec;
+    out->handler = row->c16;
+    switch (row->kind) {
+    case A64_C16_KIND_IMM:
+        out->aux = (uint32_t)rec->imm;
+        return rec->imm == (uint64_t)(int64_t)(int32_t)rec->imm;
+    case A64_C16_KIND_IMM32:
+        out->aux = (uint32_t)rec->imm;
+        return true;
+    case A64_C16_KIND_MEM:
+        out->aux = (uint32_t)(uint16_t)rec->imm | (uint32_t)((rec->imm2 & 4095u) >> 2) << 16;
+        return rec->imm == (uint64_t)(int64_t)(int16_t)rec->imm && (rec->imm2 & ~UINT64_C(4095)) == page;
+    default:
+        return true;
+    }
+}
+
+// The 16-byte pairs (A64_P16_FIRST), keyed on the two instructions' ordinary handlers.
+#define A64_P16_HASH_BITS 12u
+#define A64_P16_HASH_SIZE (1u << A64_P16_HASH_BITS)
+typedef struct { A64Handler first, second, both; } A64P16Row;
+static A64P16Row g_p16_hash[A64_P16_HASH_SIZE];
+static pthread_once_t g_p16_hash_once = PTHREAD_ONCE_INIT;
+
+// The home slot must use all A64_P16_HASH_BITS bits. a64_pair_slot gives only A64_PAIR_HASH_BITS (9): masked to 12
+// bits, every one of the ~1,700 rows started in the first 512 slots and they formed one solid run, so a lookup that
+// finds nothing (most adjacent pairs) walked ~1,400 rows. On the device that was ~2.4% of all guest-thread time in a
+// game that decodes a lot.
+static inline uint32_t a64_p16_slot(A64Handler a, A64Handler b) {
+    uint64_t k = (uint64_t)(uintptr_t)a * UINT64_C(0x9E3779B97F4A7C15) ^ (uint64_t)(uintptr_t)b * UINT64_C(0xC2B2AE3D27D4EB4F);
+    return (uint32_t)(k >> (64u - A64_P16_HASH_BITS));
+}
+
+static void a64_p16_hash_build(void) {
+    static const A64P16Row pairs[] = {
+#define A64_P16_ROW_2(a, b) { a64_op_##a, a64_op_##b, a64_op_p16_##a##__##b },
+#define A64_P16_ROW_1(a) A64_P16_SECOND(A64_P16_ROW_2, a)
+        A64_P16_FIRST(A64_P16_ROW_1)
+#undef A64_P16_ROW_1
+#undef A64_P16_ROW_2
+#define A64_W16_ROW_2(a, b) { a64_op_##a, a64_op_##b, a64_op_w16_##a##__##b },
+#define A64_W16_ROW_1(a) A64_W16_SECOND(A64_W16_ROW_2, a)
+        A64_W16_FIRST(A64_W16_ROW_1)
+#undef A64_W16_ROW_1
+#undef A64_W16_ROW_2
+    };
+    _Static_assert(sizeof(pairs) / sizeof(pairs[0]) * 2u <= A64_P16_HASH_SIZE, "16-byte pair hash table too small");
+    for (uint32_t k = 0; k < sizeof(pairs) / sizeof(pairs[0]); k++) {
+        uint32_t i = a64_p16_slot(pairs[k].first, pairs[k].second);
+        while (g_p16_hash[i].first) i = (i + 1u) & (A64_P16_HASH_SIZE - 1u);
+        g_p16_hash[i] = pairs[k];
+    }
+}
+
+// Whether rec has a 16-byte form: -1 none, 0 one that can't hold this record, 1 one that does (then in *out).
+static int a64_c16_form(const A64Op *rec, uint64_t page, A64Op *out) {
+    pthread_once(&g_c16_hash_once, a64_c16_hash_build);
+    for (uint32_t j = a64_c16_slot(rec->handler);; j = (j + 1u) & (A64_C16_HASH_SIZE - 1u)) {
+        if (!g_c16_hash[j].wide) return -1;
+        if (g_c16_hash[j].wide == rec->handler) return a64_c16_pack(rec, page, out) ? 1 : 0;
+    }
+}
+
+// The handler for first and second as a pair of the lists A64_P16_FIRST or A64_W16_FIRST, or NULL. A record with a
+// 16-byte form must be able to take it (the pair's handler reads that layout); the branches without one keep their
+// 32-byte records.
+static A64Handler a64_p16_match(const A64Op *first, const A64Op *second, uint64_t page) {
+    pthread_once(&g_p16_hash_once, a64_p16_hash_build);
+    A64Handler both = NULL;
+    for (uint32_t j = a64_p16_slot(first->handler, second->handler);;
+         j = (j + 1u) & (A64_P16_HASH_SIZE - 1u)) {
+        const A64P16Row *row = &g_p16_hash[j];
+        if (!row->first) break;
+        if (row->first == first->handler && row->second == second->handler) { both = row->both; break; }
+    }
+    if (!both) return NULL;
+    A64Op c;
+    if (a64_c16_form(first, page, &c) == 0 || a64_c16_form(second, page, &c) == 0) return NULL;
+    return both;
+}
+
+// Packs a block's records into out: 16 bytes for each record that can be (see above), 32 for the others. Returns the
+// bytes written. page: the block's 4 KiB guest page. p16[i]: the handler of a 16-byte pair that starts at record i.
+static uint32_t a64_compact_block(const A64Op *ops, uint32_t count, const uint8_t *consumed, const A64Handler *p16,
+                                  uint64_t page, uint8_t *out) {
+    uint32_t bytes = 0;
+    for (uint32_t i = 0; i < count; i++) {
+        const A64Op *rec = &ops[i];
+        A64Op c;
+        if (consumed[i] != 1u && a64_c16_pack(rec, page, &c)) {
+            if (p16[i]) c.handler = p16[i];
+            memcpy(out + bytes, &c, 16);
+            bytes += 16u;
+        } else {
+            memcpy(out + bytes, rec, sizeof(A64Op));
+            if (p16[i]) memcpy(out + bytes, &p16[i], sizeof(A64Handler)); // a branch heading a pair (A64_W16_FIRST)
+            bytes += (uint32_t)sizeof(A64Op);
+        }
+    }
+    return bytes;
+}
+
+// The blocks of an epoch take their records from the arena in order, so the block holding a record is the last one
+// that starts at or before it. Another thread may be filling in the newest block entry while this runs (it is counted
+// in block_used before it is written), so a candidate must be of this epoch and agree with its header record, or
+// the search goes on with the block before it. Only a fault in a 16-byte load or store gets here.
+uint64_t a64_cache_page_of(A64BlockCache *cache, uint32_t epoch, const A64Op *op) {
+    uint32_t lo = 0, hi = __atomic_load_n(&cache->block_used, __ATOMIC_ACQUIRE);
+    if (hi == 0u) return 0;
+    while (hi - lo > 1u) {
+        uint32_t mid = lo + (hi - lo) / 2u;
+        if ((uintptr_t)cache->blocks[mid].ops <= (uintptr_t)op) lo = mid; else hi = mid;
+    }
+    for (;; lo--) {
+        const A64Block *b = &cache->blocks[lo];
+        if (b->epoch == epoch && (uintptr_t)b->ops <= (uintptr_t)op && A64_HEAD(b->ops)->pc == b->start_pc)
+            return b->start_pc & ~UINT64_C(4095);
+        if (lo == 0u) return 0;
+    }
+}
+#endif
 
 static bool a64_is_branch_record(A64Handler h) {
     return a64_is_cond_branch(h) || h == a64_op_cmp64_imm_bcond || h == a64_op_cmp32_imm_bcond ||
@@ -1317,6 +1674,7 @@ retry:;
     uint32_t total_ops = 0;                 // records
     uint64_t cur_pc = pc;
     bool ended = false;
+    a64_code_mark(pc); // before the first fetch; a block never leaves its page
     while (count < A64_MAX_BLOCK_INSNS && !ended) {
         uint32_t insn = 0;
         if (!a64_fetch_insn(s, cur_pc, &insn)) {
@@ -1341,6 +1699,12 @@ retry:;
             ended = false;
             continue;
         }
+        // A constant's later instructions go into its first record.
+        if (total_ops > 0u && a64_fold_constant(rec - 1, rec)) {
+            done[total_ops - 1u] = (uint8_t)count;
+            if ((cur_pc & 4095u) == 0u) break;
+            continue;
+        }
         // A compare followed by its B.cond becomes one record.
         if (total_ops > 0u && a64_fuse_compare_branch(rec - 1, rec)) done[total_ops - 1u] = (uint8_t)count;
         else done[total_ops++] = (uint8_t)count;
@@ -1351,13 +1715,26 @@ retry:;
     for (uint32_t i = 0; i < total_ops; i++) {
         if (a64_is_branch_record(tmp_ops[i].handler)) tmp_ops[i].aux |= (count - done[i]) << A64_AUX_EXIT_SHIFT;
     }
-    a64_fuse_pairs(tmp_ops, total_ops);
+    if (ended) a64_fuse_plt_stub(tmp_ops, total_ops);
+    uint8_t consumed[A64_MAX_BLOCK_INSNS + 1u];
+    memset(consumed, 0, sizeof(consumed));
+    A64Handler p16[A64_MAX_BLOCK_INSNS + 1u];
+    memset(p16, 0, sizeof(p16));
+    a64_fuse_pairs(tmp_ops, total_ops, consumed, p16, pc & ~UINT64_C(4095));
     if (!ended) {
         memset(&tmp_ops[total_ops], 0, sizeof(A64Op));
         tmp_ops[total_ops].handler = a64_op_block_end;
         tmp_ops[total_ops].imm = cur_pc;
         total_ops++;
     }
+#ifdef A64_COMPACT
+    _Alignas(16) uint8_t packed[(A64_MAX_BLOCK_INSNS + 1u) * sizeof(A64Op)];
+    uint32_t packed_bytes = a64_compact_block(tmp_ops, total_ops, consumed, p16, pc & ~UINT64_C(4095), packed);
+#else
+    uint32_t packed_bytes = total_ops * (uint32_t)sizeof(A64Op);
+#endif
+    // The arena hands out whole 32-byte units: the 16-byte header and the records.
+    uint32_t arena_ops = ((uint32_t)sizeof(A64Head) + packed_bytes + (uint32_t)sizeof(A64Op) - 1u) / (uint32_t)sizeof(A64Op);
 
     // Release reader count BEFORE taking cache->lock so a concurrent cache reset
     // waiting for active_readers == 0 can never deadlock against a cache miss.
@@ -1382,7 +1759,8 @@ retry:;
         }
     }
     if (cache->block_used >= A64_CACHE_MAX_BLOCKS - 1u ||
-        cache->op_used + total_ops + 1u >= A64_CACHE_MAX_OPS) {
+        cache->op_used + arena_ops >= A64_CACHE_MAX_OPS) {
+        g_full_resets++;
         a64_cache_reset_locked(cache, false);
         epoch = cache->epoch;
     }
@@ -1393,15 +1771,20 @@ retry:;
         a64_diag_log("REALLOC: block %u (%p) for pc 0x%llx already holds pc 0x%llx in this epoch %u", cache->block_used - 1u,
                      (void *)b, (unsigned long long)pc, (unsigned long long)b->start_pc, epoch);
 #endif
-    // Header record first (see struct A64Block), then the instructions. Its PC is what every jump through the
-    // branch-target table compares; its epoch is for the diagnostic build's guard.
-    A64Op *dst = &cache->ops[cache->op_used] + 1;
-    cache->op_used += total_ops + 1u;
-    memset(dst - 1, 0, sizeof(A64Op));
-    dst[-1].imm = pc;
-    dst[-1].imm2 = epoch;
-    dst[-1].aux = count;
+    // Header first (see struct A64Block), then the instructions.
+    A64Head *head = (A64Head *)(void *)&cache->ops[cache->op_used];
+    A64Op *dst = (A64Op *)(void *)(head + 1);
+    cache->op_used += arena_ops;
+    head->pc = pc;
+    head->epoch = epoch;
+    head->count = count;
+#ifdef A64_COMPACT
+    memcpy(dst, packed, packed_bytes);
+#else
     memcpy(dst, tmp_ops, total_ops * sizeof(A64Op));
+#endif
+    __atomic_fetch_add(&g_decoded_blocks_all, 1u, __ATOMIC_RELAXED);
+    __atomic_fetch_add(&g_decoded_insns_all, count, __ATOMIC_RELAXED);
     b->start_pc = pc;
     b->insn_count = count;
     b->epoch = epoch;

@@ -6,7 +6,7 @@ interpreter now models an ARMv8 core, see switch-core/interpreter.c).
 
 --- a/src/Texel.InterpreterCheck/Program.cs
 +++ b/src/Texel.InterpreterCheck/Program.cs
-@@ -84,7 +84,8 @@
+@@ -84,7 +84,8 @@ foreach (bool a64 in new[] { true, false })
      memory.Map(dataAddress, windowed ? ram.Size - 4096 : 4096, 4096, MemoryMapFlags.None);
      uint[] code = a64
          ? [0xD28000E0, 0x91008C00, 0xD40000E1, 0xF9000020, 0xF9400022, 0xD4000101]
@@ -16,7 +16,7 @@ interpreter now models an ARMv8 core, see switch-core/interpreter.c).
      for (int i = 0; i < code.Length; i++) memory.Write(0x10000ul + (uint)i * 4, code[i]);
      int calls = 0;
      var callbacks = new ExceptionCallbacks(supervisorCallback: (thread, address, imm) => {
-@@ -99,7 +100,7 @@
+@@ -99,7 +100,7 @@ foreach (bool a64 in new[] { true, false })
      thread.SetX(1, dataAddress);
      process.Execute(thread, 0x10000);
      if (calls != 2) throw new Exception("Expected two supervisor calls");
@@ -27,7 +27,7 @@ interpreter now models an ARMv8 core, see switch-core/interpreter.c).
  // Horizon can schedule several emulated CPUs that contend on one guest lock.
 --- a/src/Texel.Switch/Core.cs
 +++ b/src/Texel.Switch/Core.cs
-@@ -226,6 +226,7 @@
+@@ -316,6 +316,7 @@ namespace Texel.SwitchCore
                      };
                      if (!loaded) throw new InvalidOperationException("Could not load this Switch program. Check the game and its required keys.");
                      ulong applicationPid = device.Processes.ActiveApplication.ProcessId;
@@ -35,7 +35,7 @@ interpreter now models an ARMv8 core, see switch-core/interpreter.c).
                      WriteLanguages(Marshal.PtrToStringUTF8(dataPath), device.Processes.ActiveApplication.ProgramId,
                                     device.Processes.ActiveApplication.ApplicationControlProperties.SupportedLanguageFlag);
                      bool useFrameImages = showFrame != null && (device.Processes.ActiveApplication.PreferFrameImages || (device.Processes.ActiveApplication.ProgramId == 0x0100633007d48000UL && System.Environment.GetEnvironmentVariable("TEXEL_HOLLOW_LAYER") != "0")
-@@ -372,14 +373,22 @@
+@@ -501,14 +502,22 @@ namespace Texel.SwitchCore
              }
              catch (Exception ex)
              {
@@ -61,7 +61,7 @@ interpreter now models an ARMv8 core, see switch-core/interpreter.c).
          // Texel's player name (TEXEL_SWITCH_PLAYER_NAME, from Settings): the name games greet the player with. It is
          // written into the saved profile at every start, so a change in Settings reaches the next game. The profile
          // keeps its user id, which is what save data is filed under.
-@@ -593,7 +602,17 @@
+@@ -726,7 +735,17 @@ namespace Texel.SwitchCore
                  nacp.Get.Read(out _, 0, LibHac.Common.SpanHelpers.AsByteSpan(ref data), LibHac.Fs.ReadOption.None).ThrowIfFailure();
                  return data.DisplayVersionString.ToString();
              }

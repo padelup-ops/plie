@@ -2,32 +2,30 @@ Texel: VSync setting and the game's own frame rate for the FPS counter.
 TEXEL_SWITCH_VSYNC=0 runs the game unbounded (VSyncMode.Unbounded) instead of at the Switch's 60 Hz.
 texel_switch_game_fps returns Ryujinx's game frame rate (times 100), which counts frames the game finished rather than presents.
 
-diff --git a/src/Texel.Switch/Core.cs b/src/Texel.Switch/Core.cs
-index 22e9b80..f870e4f 100644
 --- a/src/Texel.Switch/Core.cs
 +++ b/src/Texel.Switch/Core.cs
-@@ -39,6 +39,8 @@ namespace Texel.SwitchCore
+@@ -70,6 +70,8 @@ namespace Texel.SwitchCore
          private static AccountManager _accounts;
          private static ContentManager _content;
          private static long _frames;
 +        // The running console, for texel_switch_game_fps (null between games).
 +        private static Ryujinx.HLE.Switch _device;
          private static nint _capture;
-         // Touches from Texel in the guest's 1280x720 screen, read by the run loop (Sync).
-         private static readonly TouchPoint[] _touches = new TouchPoint[10];
-@@ -162,8 +164,10 @@ namespace Texel.SwitchCore
-                         SystemLanguage.Spanish or SystemLanguage.Dutch or SystemLanguage.Portuguese or SystemLanguage.Russian => RegionCode.Europe,
-                     _ => RegionCode.USA,
-                 };
+         // Kestrel Lab: the app's rumble handler, void rumble(float left, float right), each 0...1 (texel_switch_rumble_handler).
+         private static nint _rumble;
+@@ -231,8 +233,10 @@ namespace Texel.SwitchCore
+                 string ldnPassphrase = ldn ? System.Environment.GetEnvironmentVariable("KESTREL_SWITCH_LDN_PASSPHRASE")?.Trim() ?? string.Empty
+                     : string.Empty;
+                 if (ldn) Logger.Info?.Print(LogClass.Application, "Kestrel: local wireless over internet is on.");
 +                // TEXEL_SWITCH_VSYNC=0 (Texel's VSync setting, off): the game isn't held to the console's 60 Hz.
-+                VSyncMode vsync = Environment.GetEnvironmentVariable("TEXEL_SWITCH_VSYNC") == "0" ? VSyncMode.Unbounded : VSyncMode.Switch;
++                VSyncMode vsync = System.Environment.GetEnvironmentVariable("TEXEL_SWITCH_VSYNC") == "0" ? VSyncMode.Unbounded : VSyncMode.Switch;
                  var config = new HleConfiguration(MemoryConfiguration.MemoryConfiguration4GiB,
--                    language, region, VSyncMode.Switch, false, false, 100, false,
-+                    language, region, vsync, false, false, 100, false,
+-                    language, region, VSyncMode.Switch, docked, false, 100, false,
++                    language, region, vsync, docked, false, 100, false,
                      IntegrityCheckLevel.ErrorOnInvalid, 0, 0, "UTC", MemoryManagerMode.SoftwarePageTable, false,
-                     AspectRatio.Fixed16x9, 1, false, string.Empty, MultiplayerMode.Disabled, true, string.Empty,
-                     string.Empty, false, 0, false, 60)
-@@ -172,6 +176,7 @@ namespace Texel.SwitchCore
+                     AspectRatio.Fixed16x9, 1, false, string.Empty, ldn ? MultiplayerMode.LdnRyu : MultiplayerMode.Disabled, true,
+                     ldnPassphrase, ldn ? ldnServer : string.Empty, false, 0, false, 60)
+@@ -241,6 +245,7 @@ namespace Texel.SwitchCore
                  using var borrowedRam = ram != 0 ? new MemoryBlock(ram, ramSize)
                      : MemoryBlock.CreateDarwinGuestRam(4UL << 30);
                  var device = new Ryujinx.HLE.Switch(config, borrowedRam);
@@ -35,7 +33,7 @@ index 22e9b80..f870e4f 100644
                  Exception guestFault = null;
                  device.GuestFaulted += ex =>
                  {
-@@ -304,6 +309,7 @@ namespace Texel.SwitchCore
+@@ -433,6 +438,7 @@ namespace Texel.SwitchCore
                  finally
                  {
                      // Kernel services can still submit GPU work until their threads have joined.
@@ -43,7 +41,7 @@ index 22e9b80..f870e4f 100644
                      try { device.Dispose(); }
                      finally { device.DisposeGpu(); }
                  }
-@@ -420,6 +426,15 @@ namespace Texel.SwitchCore
+@@ -553,6 +559,15 @@ namespace Texel.SwitchCore
          public static void Capture(nint callback) => Interlocked.Exchange(ref _capture, callback);
          [UnmanagedCallersOnly(EntryPoint = "texel_switch_frames")]
          public static long Frames() => Interlocked.Read(ref _frames);

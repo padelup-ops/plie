@@ -7,7 +7,7 @@ seconds to swing round, every time the device was turned, opened or closed.
 ---
 --- a/src/Texel.Switch/Core.cs
 +++ b/src/Texel.Switch/Core.cs
-@@ -5,6 +5,7 @@
+@@ -6,6 +6,7 @@ using System.Numerics;
  using System.Runtime.CompilerServices;
  using System.Runtime.InteropServices;
  using System.Threading;
@@ -15,7 +15,7 @@ seconds to swing round, every time the device was turned, opened or closed.
  using LibHac.Tools.FsSystem;
  using Ryujinx.Audio.Backends.Apple;
  using Ryujinx.Common.Configuration;
-@@ -20,6 +21,8 @@
+@@ -21,6 +22,8 @@ using Ryujinx.HLE.HOS.Services.Account.Acc;
  using Ryujinx.HLE.HOS.Services.Hid;
  using Ryujinx.HLE.HOS.Services.Hid.Types.SharedMemory.TouchScreen;
  using Ryujinx.HLE.HOS.SystemState;
@@ -24,7 +24,7 @@ seconds to swing round, every time the device was turned, opened or closed.
  using Silk.NET.Core.Contexts;
  using Silk.NET.Vulkan;
  using Silk.NET.Vulkan.Extensions.EXT;
-@@ -547,6 +550,52 @@
+@@ -680,6 +683,52 @@ namespace Texel.SwitchCore
              }
          }
  
@@ -77,7 +77,7 @@ seconds to swing round, every time the device was turned, opened or closed.
          /// The device's motion, for player 1's controller: acceleration in g and rotation rate in degrees a second,
          /// in the axes MeloNX gives its gamepads (its BaseController+Motion). on = 0 puts the sensor back to rest.
          [UnmanagedCallersOnly(EntryPoint = "texel_switch_motion")]
-@@ -584,9 +633,27 @@
+@@ -717,9 +766,27 @@ namespace Texel.SwitchCore
                      _rotation += gyro * delta;
                      Filter(accel, gyro * (MathF.PI / 180), delta);
                  }

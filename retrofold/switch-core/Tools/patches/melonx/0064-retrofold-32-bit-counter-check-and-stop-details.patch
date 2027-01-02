@@ -6,7 +6,7 @@ game's log.
 
 --- a/src/Ryujinx.Cpu/Interpreter/InterpreterExecutionContext.cs
 +++ b/src/Ryujinx.Cpu/Interpreter/InterpreterExecutionContext.cs
-@@ -170,6 +170,23 @@
+@@ -170,6 +170,23 @@ namespace Ryujinx.Cpu.Interpreter
          }
          public void RequestDebugStep() => Interlocked.Exchange(ref _step, 1);
  
@@ -30,7 +30,7 @@ game's log.
          internal void Execute(ulong address)
          {
              long mapping = -1, tracking = -1, code = -1;
-@@ -196,7 +213,7 @@
+@@ -196,7 +213,7 @@ namespace Ryujinx.Cpu.Interpreter
                  int error = nx_cpu_run(_cpu, address, step ? 1u : 4096u, out uint trap, out ulong fault);
                  ulong pc = Pc;
                  if (_memoryError != null) throw new InvalidOperationException("Guest memory tracking failed", _memoryError);
@@ -41,7 +41,7 @@ game's log.
                  {
 --- a/src/Texel.InterpreterCheck/Program.cs
 +++ b/src/Texel.InterpreterCheck/Program.cs
-@@ -85,13 +85,16 @@
+@@ -85,13 +85,16 @@ foreach (bool a64 in new[] { true, false })
      uint[] code = a64
          ? [0xD28000E0, 0x91008C00, 0xD40000E1, 0xF9000020, 0xF9400022, 0xD4000101]
          // After the first call, VRINTM S0, S0: AArch32 as ARMv8 has it, which 32-bit Switch games are built for.
@@ -60,7 +60,7 @@ game's log.
              thread.StopRunning();
          else throw new Exception($"Unexpected supervisor call {imm} at {address:X}");
          calls++;
-@@ -100,7 +103,7 @@
+@@ -100,7 +103,7 @@ foreach (bool a64 in new[] { true, false })
      thread.SetX(1, dataAddress);
      process.Execute(thread, 0x10000);
      if (calls != 2) throw new Exception("Expected two supervisor calls");

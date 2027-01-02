@@ -6,6 +6,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include "a64/a64_internal.h"
 
 // Provided by the pinned Unicorn fork. Each engine shares RAM with other guest threads.
@@ -427,6 +428,16 @@ static bool arm32_counter_read(switch_cpu *cpu) {
     return uc_reg_write(cpu->uc, UC_ARM_REG_PC, &next) == UC_ERR_OK;
 }
 
+int nx_cpu_run(switch_cpu *cpu, uint64_t pc, uint32_t limit, uint32_t *trap, uint64_t *fault);
+#include "host_sampler.c"
+
+static uint64_t g_busy_ns;
+// The same time per host thread (one per guest thread), so the overlay can show the busiest one.
+enum { BUSY_SLOTS = 64 };
+static uint64_t g_slot_ns[BUSY_SLOTS], g_slot_seen[BUSY_SLOTS];
+static int g_busy_slots;
+static _Thread_local int t_busy_slot = -1;
+
 int nx_cpu_run(switch_cpu *cpu, uint64_t pc, uint32_t limit, uint32_t *trap, uint64_t *fault) {
     // Test switch TEXEL_A64_STATS=1: every 65,536 slices, print the instruction count and the instructions that
     // most often fell back to Unicorn (a64_format_stats).
@@ -439,7 +450,23 @@ int nx_cpu_run(switch_cpu *cpu, uint64_t pc, uint32_t limit, uint32_t *trap, uin
         fprintf(stderr, "a64 stats: %s\n", line);
     }
     if (cpu->use_direct) {
-        return a64_run(&cpu->direct, pc, limit, trap, fault);
+        // Wall time inside the engine, summed over every guest thread, for the performance overlay
+        // (nx_cpu_busy_ns). Two clock reads per 32,768-instruction slice.
+        struct timespec t0, t1;
+        clock_gettime(CLOCK_MONOTONIC, &t0);
+        int err = a64_run(&cpu->direct, pc, limit, trap, fault);
+        clock_gettime(CLOCK_MONOTONIC, &t1);
+        int64_t ns = (int64_t)(t1.tv_sec - t0.tv_sec) * 1000000000 + (t1.tv_nsec - t0.tv_nsec);
+        if (ns > 0) {
+            __atomic_fetch_add(&g_busy_ns, (uint64_t)ns, __ATOMIC_RELAXED);
+            if (__builtin_expect(t_busy_slot < 0, 0)) {
+                int slot = __atomic_fetch_add(&g_busy_slots, 1, __ATOMIC_RELAXED);
+                t_busy_slot = slot < BUSY_SLOTS ? slot : BUSY_SLOTS - 1;
+                host_sampler_register_thread();
+            }
+            __atomic_fetch_add(&g_slot_ns[t_busy_slot], (uint64_t)ns, __ATOMIC_RELAXED);
+        }
+        return err;
     }
     cpu->trap = 0;
     cpu->fault_address = 0;
@@ -499,6 +526,25 @@ int nx_cpu_format_stats(char *buf, int cap) {
 // Exact count of guest instructions the direct engine has run in this process (benchmarks and tests).
 uint64_t nx_cpu_native_insns(void) {
     return a64_native_insns();
+}
+
+// Nanoseconds the direct engine has spent running guest code, summed over all threads (performance overlay).
+uint64_t nx_cpu_busy_ns(void) {
+    return __atomic_load_n(&g_busy_ns, __ATOMIC_RELAXED);
+}
+
+// The most engine time any one thread has used since the previous call (one caller: the overlay, once a second).
+uint64_t nx_cpu_busiest_ns(void) {
+    int n = __atomic_load_n(&g_busy_slots, __ATOMIC_RELAXED);
+    if (n > BUSY_SLOTS) n = BUSY_SLOTS;
+    uint64_t most = 0;
+    for (int i = 0; i < n; i++) {
+        uint64_t now = __atomic_load_n(&g_slot_ns[i], __ATOMIC_RELAXED);
+        uint64_t d = now - g_slot_seen[i];
+        g_slot_seen[i] = now;
+        if (d > most) most = d;
+    }
+    return most;
 }
 
 // How many instruction pairs the decoder has given a combined handler so far (tests).
