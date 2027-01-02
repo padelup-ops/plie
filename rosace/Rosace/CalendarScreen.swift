@@ -25,6 +25,9 @@ struct CalendarHeader: View {
     @Environment(UI.self) private var ui
     @Environment(Store.self) private var store
     @Environment(\.screen) private var screen
+    /// La largeur de la page : sur écran large, on peut la réduire beaucoup avec la poignée des volets.
+    @State private var width: CGFloat = 400
+    private var narrow: Bool { width < 370 }
 
     var body: some View {
         VStack(spacing: 9) {
@@ -35,9 +38,10 @@ struct CalendarHeader: View {
                 Tap({ ui.popup = .monthPicker }) {
                     HStack(spacing: 5) {
                         Text(title)
-                            .font(Theme.font(18.5, .semibold))
+                            .font(Theme.font(narrow && ui.calMode == .week ? 14 : 18.5, .semibold))
                             .foregroundStyle(Theme.ink)
-                            .lineLimit(1)
+                            .multilineTextAlignment(.leading)
+                            .lineLimit(narrow && ui.calMode == .week ? 2 : 1)
                             .minimumScaleFactor(0.7)
                             .contentTransition(.numericText())
                             .animation(.easeOut(duration: 0.25), value: title)
@@ -50,7 +54,9 @@ struct CalendarHeader: View {
                     Text(L("Auj."))
                         .font(Theme.font(14, .semibold))
                         .foregroundStyle(Theme.accent)
-                        .padding(.horizontal, 12)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .padding(.horizontal, narrow ? 9 : 12)
                         .frame(height: 30)
                         .background(Capsule().fill(Theme.accentSoft))
                 }
@@ -58,12 +64,12 @@ struct CalendarHeader: View {
                 Spacer(minLength: 4)
                 Tap({ ui.shift(-1) }) {
                     Image(systemName: "chevron.left").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
-                        .frame(width: 38, height: 40)
+                        .frame(width: narrow ? 32 : 38, height: 40)
                 }
                 .accessibilityLabel(L("Période précédente"))
                 Tap({ ui.shift(1) }) {
                     Image(systemName: "chevron.right").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
-                        .frame(width: 38, height: 40)
+                        .frame(width: narrow ? 32 : 38, height: 40)
                 }
                 .accessibilityLabel(L("Période suivante"))
                 if !screen.lefty { add }
@@ -100,7 +106,18 @@ struct CalendarHeader: View {
                     ui.selection = []          // ce qui était choisi n'est peut-être plus affiché
                 }
                 Spacer(minLength: 4)
-                if ui.calMode == .month {
+                if ui.calMode == .month, narrow {
+                    // Pas la place pour les deux noms : un seul bouton, allumé quand le mois montre les images.
+                    Tap({ Haptic.tick(); ui.monthImages.toggle() }) {
+                        Image(systemName: "photo")
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(ui.monthImages ? Theme.accent : Theme.ink2)
+                            .frame(width: 42, height: 33)
+                            .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(ui.monthImages ? Theme.accentSoft : Theme.seg))
+                    }
+                    .accessibilityLabel(L("Images"))
+                    .accessibilityAddTraits(ui.monthImages ? .isSelected : [])
+                } else if ui.calMode == .month {
                     Segmented(options: [(false, L("Titres")), (true, L("Images"))], selected: ui.monthImages) { ui.monthImages = $0 }
                 } else if ui.calMode == .list || ui.calMode == .tags {
                     Tap({
@@ -118,6 +135,7 @@ struct CalendarHeader: View {
             .padding(.horizontal, 16)
         }
         .padding(.bottom, 8)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 
     private var title: String {
@@ -125,7 +143,7 @@ struct CalendarHeader: View {
             let first = Cal.startOfWeek(ui.anchor)
             return Fmt.shortDate(first) + " – " + Fmt.shortDate(Cal.addDays(first, 6))
         }
-        return Fmt.month(ui.anchor)
+        return narrow ? Fmt.monthShort(ui.anchor) : Fmt.month(ui.anchor)
     }
 
     private var add: some View {

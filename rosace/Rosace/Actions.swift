@@ -192,7 +192,7 @@ struct ActionsPopup: View {
         let list = ItemActions.list(ref, ui, store)
         VStack(spacing: 0) {
             PopupTitle(text: store.item(ref.id).map { ItemText.title($0) } ?? "")
-            FitScroller {
+            FitScroller(taken: ui.padHeight) {
                 VStack(spacing: 0) {
                     ForEach(list) { action in
                         if action.choices.isEmpty {

@@ -79,6 +79,11 @@ final class UI {
 
     var pad = false
     var padOffset = CGSize.zero
+    /// La hauteur prise par le pavé en bas de l'écran ; 0 s'il est fermé, ou si on l'a monté.
+    var padHeight: CGFloat {
+        let up = -min(0, padOffset.height)
+        return pad && up < 140 ? 98 + 128 * padSize + up : 0
+    }
     var padSize: CGFloat = 1
     var cursor = CGPoint(x: 200, y: 200)
     var cursorDown = false

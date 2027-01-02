@@ -28,20 +28,24 @@ struct PopupLayer: View {
 
     private func card(_ popup: Popup) -> some View {
         let width = min(screen.size.width - (screen.wide ? 80 : 0), 480)
+        // Les choix demandés avec le pavé viennent au-dessus de lui : en bas, il en cacherait la moitié.
+        var above: CGFloat = 0
+        if case .actions = popup, ui.padHeight > 0 { above = ui.padHeight + max(screen.bottom - 12, 6) + 10 }
+        let floating = screen.wide || above > 0
         return VStack(spacing: 0) {
             Capsule().fill(Theme.ink3.opacity(0.5)).frame(width: 36, height: 4).padding(.top, 8).padding(.bottom, 4)
             content(popup)
         }
         .frame(width: width)
-        .padding(.bottom, screen.wide ? 0 : screen.bottomPad)
+        .padding(.bottom, floating ? 0 : screen.bottomPad)
         .background(
-            UnevenRoundedRectangle(topLeadingRadius: 22, bottomLeadingRadius: screen.wide ? 22 : 0,
-                                   bottomTrailingRadius: screen.wide ? 22 : 0, topTrailingRadius: 22, style: .continuous)
+            UnevenRoundedRectangle(topLeadingRadius: 22, bottomLeadingRadius: floating ? 22 : 0,
+                                   bottomTrailingRadius: floating ? 22 : 0, topTrailingRadius: 22, style: .continuous)
                 .fill(Theme.bg)
                 .shadow(color: .black.opacity(0.18), radius: 16, y: -2)
                 .padTarget(tap: {})
         )
-        .padding(.bottom, screen.wide ? max(screen.bottom, 20) + 10 : 0)
+        .padding(.bottom, above > 0 ? above : screen.wide ? max(screen.bottom, 20) + 10 : 0)
     }
 
     @ViewBuilder private func content(_ popup: Popup) -> some View {
@@ -61,16 +65,19 @@ struct PopupLayer: View {
 
 /// Une liste qui prend la hauteur de son contenu, et ne défile qu'au-delà d'une limite.
 struct FitScroller<Content: View>: View {
+    /// La place déjà prise en bas de l'écran.
+    let taken: CGFloat
     let content: () -> Content
     @State private var height: CGFloat = 120
     @Environment(\.screen) private var screen
 
-    init(@ViewBuilder content: @escaping () -> Content) {
+    init(taken: CGFloat = 0, @ViewBuilder content: @escaping () -> Content) {
+        self.taken = taken
         self.content = content
     }
 
     var body: some View {
-        let limit = max(160, screen.size.height * 0.78 - 110)
+        let limit = max(160, min(screen.size.height * 0.78 - 110, screen.size.height - taken - 130))
         Scroller {
             VStack(spacing: 0) { content() }
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }

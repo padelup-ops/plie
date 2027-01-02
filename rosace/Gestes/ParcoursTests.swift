@@ -651,8 +651,8 @@ final class ParcoursTests: XCTestCase {
             XCTAssertTrue(app.buttons[name].exists, "le menu doit proposer « \(name) »")
         }
         app.buttons["Reporter à demain"].tap()
-        XCTAssertTrue(has("Reporté à demain").waitForExistence(timeout: 3), "le report doit se dire")
-        sleep(1)
+        sleep(2)
+        XCTAssertTrue(line("Rappeler le plombier").label.contains("demain"), "la tâche doit passer à demain")
         picture("menu-2-reportee")
 
         guard hold("Rappeler le plombier") else { return }
@@ -672,13 +672,23 @@ final class ParcoursTests: XCTestCase {
         XCTAssertTrue(app.buttons["Enregistrer"].waitForExistence(timeout: 5), "« Modifier » doit ouvrir le détail")
         if wide {
             guard hold("Virer l’argent") else { return }
-            app.buttons["Marquer comme fait"].firstMatch.tap()
+            // « Marquer comme fait » est aussi dans le détail ; « Reporter à demain » n'est que dans le menu.
+            app.buttons["Reporter à demain"].tap()
             XCTAssertTrue(gone(app.buttons["Enregistrer"], 5), "le détail dépassé doit se refermer")
-            XCTAssertTrue(gone(line("Virer l’argent"), 6), "la tâche faite doit quitter « À faire »")
+            XCTAssertTrue(line("Virer l’argent").label.contains("demain"), "la tâche doit passer à demain")
         } else {
             app.buttons["Annuler"].tap()
             sleep(1)
         }
+
+        guard hold("Virer l’argent") else { return }
+        // Les ronds des tâches portent le même nom : on veut celui qui est aligné avec « Modifier », dans le menu.
+        let edge = app.buttons["Modifier"].frame.minX
+        guard let done = app.buttons.matching(identifier: "Marquer comme fait").allElementsBoundByIndex.first(where: { abs($0.frame.minX - edge) < 6 }) else {
+            XCTFail("« Marquer comme fait » absent du menu"); dump("menu"); return
+        }
+        done.tap()
+        XCTAssertTrue(gone(line("Virer l’argent"), 6), "la tâche faite doit quitter « À faire »")
 
         guard hold("Trier les photos") else { return }
         app.buttons["Dupliquer"].tap()
@@ -699,10 +709,11 @@ final class ParcoursTests: XCTestCase {
         let only = starts("Retirer seulement ce jour")
         guard only.exists else { XCTFail("« Retirer seulement ce jour » absent"); return }
         only.tap()
-        XCTAssertTrue(has("Retiré ce jour-là").waitForExistence(timeout: 3), "le retrait d'un jour doit se dire")
+        sleep(2)
+        XCTAssertTrue(line("Abonnement vidéo").exists, "la série continue")
 
         // Les autres listes.
-        for (name, text) in [("accueil", "Aquarium"), ("liste", "Courses en famille"), ("semaine", "Aquarium"), ("notes", nil)] as [(String, String?)] {
+        for (name, text) in [("accueil", "Aquarium"), ("liste", nil), ("semaine", "Aquarium"), ("notes", nil)] as [(String, String?)] {
             open(name)
             guard let found = text ?? firstLine(), hold(found) else { XCTFail("pas de menu : " + name); continue }
             XCTAssertTrue(app.buttons["Supprimer"].exists, name)
@@ -740,6 +751,7 @@ final class ParcoursTests: XCTestCase {
         XCTAssertTrue(app.buttons["Modifier"].waitForExistence(timeout: 4), "l'appui long du pavé doit ouvrir les mêmes choix")
         picture("menu-8-pave")
         guard app.buttons["Supprimer"].exists else { dump("menu du pavé absent"); return }
+        XCTAssertLessThan(app.buttons["Supprimer"].frame.maxY, pad.frame.minY, "le pavé ne doit pas cacher les choix")
         app.buttons["Supprimer"].tap()
         sleep(1)
         XCTAssertTrue(app.buttons["Confirmer la suppression"].exists, "la suppression doit se confirmer")
@@ -769,10 +781,19 @@ final class ParcoursTests: XCTestCase {
         let least = grip.frame.midX
         XCTAssertGreaterThan(least - window.minX, 230, "la liste garde de quoi être lue")
         picture("volets-2-liste-etroite")
-        for page in ["Calendrier", "Tâches", "Échéances"] {
+        for mode in ["Calendrier", "Sem.", "Liste", "Mois"] {
+            if mode == "Calendrier" {
+                app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", mode)).allElementsBoundByIndex.last { $0.frame.width <= 84 }?.tap()
+            } else {
+                app.buttons[mode].tap()
+            }
+            sleep(1)
+            if mode != "Calendrier" { picture("volets-3-etroit-" + (mode == "Sem." ? "semaine" : mode.lowercased())) }
+        }
+        for page in ["Tâches", "Échéances"] {
             app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", page)).allElementsBoundByIndex.last { $0.frame.width <= 84 }?.tap()
             sleep(1)
-            picture("volets-3-etroit-" + (page == "Calendrier" ? "mois" : page == "Tâches" ? "taches" : "echeances"))
+            picture("volets-3-etroit-" + (page == "Tâches" ? "taches" : "echeances"))
         }
         drag(900)
         let most = grip.frame.midX

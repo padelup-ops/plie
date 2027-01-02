@@ -187,6 +187,8 @@ struct PadPanel: View {
     @State private var moved = false
     @State private var heldFired = false
     @State private var holdWork: DispatchWorkItem?
+    /// Quand le doigt s'est posé.
+    @State private var began: Date?
     @State private var lastScroll: CGFloat = 0
     @State private var dragStart: CGSize?
     @State private var sizeStart: CGFloat?
@@ -270,6 +272,7 @@ struct PadPanel: View {
                             origin = ui.cursor
                             moved = false
                             heldFired = false
+                            began = value.time
                             ui.cursorDown = true
                             let work = DispatchWorkItem { fireHold() }
                             holdWork = work
@@ -286,9 +289,12 @@ struct PadPanel: View {
                             ui.cursor = CGPoint(x: min(screen.size.width - 4, max(2, x)), y: min(screen.size.height - 4, max(2, y)))
                         }
                     }
-                    .onEnded { _ in
+                    .onEnded { value in
                         holdWork?.cancel()
-                        if !moved && !heldFired { click() }
+                        // Un iPhone occupé peut lever le doigt avant que l'attente n'aboutisse : c'est la durée du geste qui compte.
+                        if !moved && !heldFired {
+                            if let began, value.time.timeIntervalSince(began) >= 0.55 { fireHold() } else { click() }
+                        }
                         origin = nil
                         ui.cursorDown = false
                     }

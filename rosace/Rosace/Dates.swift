@@ -167,6 +167,9 @@ enum Fmt {
         formatter("yMMMM").string(from: d)
     }
 
+    /// « déc. 2026 », « 2026年12月 » : là où la place manque.
+    static func monthShort(_ d: Date) -> String { formatter("yMMM").string(from: d) }
+
     /// « lun. 28 décembre 2026 », « 2026年12月28日 月 ».
     static func day(_ d: Date) -> String {
         if Lang.current == .ja {
