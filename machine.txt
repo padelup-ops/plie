@@ -98,3 +98,23 @@ Swapouts: 119860.
 8.6 0.2 00:01 (diskutil)
 6.9 4.9 00:17 FoldNavy
 processus : 841
+--- 18:28:40 1201 s
+18:28  up 24 mins, 1 user, load averages: 225.23 359.52 335.75
+Pages free: 4008.
+Pages active: 156520.
+Pages inactive: 152910.
+Pages speculative: 3720.
+Swapouts: 119860.
+/dev/disk2s1s1   190Gi    13Gi    34Gi    28%    484k  357M    0%   /
+%CPU %MEM ELAPSED COMM
+17.7 1.9 01:02 iOS
+13.0 1.7 00:22 iOS
+11.7 1.0 01:02 iOS
+11.0 1.7 00:22 iOS
+9.9 0.2 00:15 iOS
+9.4 0.2 00:21 iOS
+8.7 1.5 00:58 iOS
+8.7 0.2 00:22 iOS
+8.6 0.7 00:26 iOS
+7.6 0.2 01:02 iOS
+processus : 705

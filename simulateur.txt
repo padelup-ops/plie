@@ -23,3 +23,15 @@
 18:25:21 1000 s, charge 357 :   ferme-01-accueil-0
 18:25:39 1018 s, charge 333 :   image prête après 12 s
 18:25:41 1020 s, charge 321 :   ferme-04-accueil-3
+18:26:02 1041 s, charge 312 :   image prête après 15 s
+18:26:04 1043 s, charge 312 :   ferme-05-accueil-4
+18:26:20 1059 s, charge 291 :   image prête après 12 s
+18:26:22 1061 s, charge 288 :   ferme-07-accueil-3-en
+18:26:27 1067 s, charge 282 : charnière open : 180.0
+18:26:35 1074 s, charge 270 : charnière open : 180.0
+18:27:07 1106 s, charge 259 :   image prête après 24 s
+18:27:10 1109 s, charge 259 :   duo-07-combat
+18:27:34 1133 s, charge 284 :   image prête après 15 s
+18:27:36 1135 s, charge 282 :   duo-08-pass
+18:27:54 1153 s, charge 286 : duo : simulateur éteint et supprimé
+18:27:55 1154 s, charge 286 : iphone : runtime=com.apple.CoreSimulator.SimRuntime.iOS-27-2 device=com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro-Max

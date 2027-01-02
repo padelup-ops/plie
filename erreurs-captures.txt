@@ -16,3 +16,11 @@ Detected file type from extension: PNG
 Wrote screenshot to: /Users/runner/work/_temp/foldnavy-shots/capture.png
 Detected file type from extension: PNG
 Wrote screenshot to: /Users/runner/work/_temp/foldnavy-shots/capture.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/_temp/foldnavy-shots/capture.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/_temp/foldnavy-shots/capture.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/_temp/foldnavy-shots/capture.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/_temp/foldnavy-shots/capture.png
