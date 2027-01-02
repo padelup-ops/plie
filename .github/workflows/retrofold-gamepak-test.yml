@@ -60,6 +60,8 @@ jobs:
         if: inputs.source != ''
         run: |
           git fetch -q --depth 1 origin "${{ inputs.source }}"
+          # Le dossier entier de ce commit, sans les fichiers ajoutés depuis.
+          git rm -rq --cached retrofold && rm -rf retrofold
           git checkout -q FETCH_HEAD -- retrofold
           git log -1 --format='sources retrofold : %h %s' FETCH_HEAD
       - name: Choisir Xcode 27.1
