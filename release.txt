@@ -1,0 +1,5 @@
+mode : check
+FICHE  ok 6852589381 | Subflip
+VERSION 1.2.0 | WAITING_FOR_REVIEW
+ACHAT  Subflip Pro | WAITING_FOR_REVIEW
+BILAN  la version 1.2.0 est chez Apple (WAITING_FOR_REVIEW) : rien à remplir.
