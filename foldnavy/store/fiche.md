@@ -72,7 +72,8 @@ d'Apple. Relancé plus tard, il dit seulement où en est la bêta (`beta.txt`).
 
 Apple ne vérifie qu'un build d'une version à la fois : un build envoyé pendant qu'un autre attend est ajouté au
 groupe mais pas à la vérification, et le flux finit en échec pour le dire. Il suffit de le relancer une fois la
-première vérification finie.
+première vérification finie. Pour ne pas attendre : `expire` au numéro du build qui occupe la place. Apple ne
+supprime pas un build ; expiré, il est retiré de TestFlight pour de bon et sa vérification est annulée.
 
 Le lien public n'est pas dans le rapport, qui est public : il se lit dans App Store Connect, TestFlight, groupe
 « FoldNavy bêta », et s'envoie en message privé aux personnes choisies (`store/reddit-beta.md`). Il ne s'ouvre aux

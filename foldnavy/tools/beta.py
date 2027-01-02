@@ -12,6 +12,11 @@ Apple ne vérifie qu'un build d'une même version à la fois, et retirer du grou
 place (essayé). Si un autre build est encore à la vérification, celui-ci est ajouté au groupe, l'outil le dit et
 s'arrête : il suffit de le relancer une fois cette vérification finie.
 
+Pour ne pas attendre, BETA_EXPIRE donne le numéro du build à expirer d'abord. Apple ne supprime pas un build : expiré,
+il est retiré de TestFlight pour de bon (on ne revient pas en arrière) et sa vérification est annulée, ce qui libère
+la place. Ce n'est fait que sur demande, une fois le nouveau build prêt chez Apple et dans le groupe, et jamais sur
+le build qu'on envoie.
+
 Le rapport est public. Il ne contient donc ni nom, ni adresse, ni téléphone, ni le lien public lui-même : ce lien
 donne une place de testeur à qui l'ouvre, et les places sont réservées aux personnes choisies. Il se lit dans
 App Store Connect, TestFlight, groupe « FoldNavy bêta ».
@@ -21,7 +26,7 @@ reprise des coordonnées de vérification (réservées à Apple) : on garde cell
 qu'une autre app du compte montre déjà à ses testeurs, sinon on s'arrête et on le dit.
 
 Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY ; BUNDLE_ID (une autre app du compte) ; RELEASE_BUILD ;
-BETA_LIMIT (nombre de places, 25 par défaut).
+BETA_LIMIT (nombre de places, 25 par défaut) ; BETA_EXPIRE (numéro d'un build à expirer avant l'envoi).
 """
 import json
 import os
@@ -41,6 +46,7 @@ BUNDLE = "com.padelup.duonavy"
 GROUP = "FoldNavy bêta"
 LIMIT = int(os.environ.get("BETA_LIMIT") or 25)
 BUILD = (os.environ.get("RELEASE_BUILD") or "").strip()
+EXPIRE = (os.environ.get("BETA_EXPIRE") or "").strip()
 SITE = "https://foldnavy.netlify.app"
 SIBLINGS = (os.environ.get("BUNDLE_ID") or "", "com.padelup.savegif", "com.padelup.carrure", "com.padelup.lumenclash",
             "com.padelup.clapet")
@@ -265,12 +271,34 @@ def send():
         "type": "betaAppReviewSubmissions", "relationships": {"build": {"data": {"type": "builds", "id": bid}}}}})
 
 
+freed = False       # un build vient d'être expiré : Apple met un moment à libérer la place
+if EXPIRE and EXPIRE == str(number):
+    problems.append(f"BETA_EXPIRE désigne le build {number}, celui qu'on envoie : rien n'a été expiré")
+    print(f"ÉCHEC  le build à expirer ({EXPIRE}) est celui qu'on envoie : rien n'a été expiré")
+elif EXPIRE:
+    old = [b for b in call("GET", f"/v1/builds?filter[app]={app_id}&filter[version]={EXPIRE}&limit=10").get("data", [])
+           if b["attributes"].get("version") == EXPIRE]
+    if not old:
+        print(f"       build {EXPIRE} : introuvable chez Apple, rien à expirer")
+    for b in old:
+        if b["attributes"].get("expired"):
+            print(f"ok     build {EXPIRE} déjà expiré")
+        else:
+            r = step(f"build {EXPIRE} expiré : retiré de TestFlight pour de bon, sa vérification bêta est annulée",
+                     call("PATCH", f"/v1/builds/{b['id']}", {"data": {"type": "builds", "id": b["id"], "attributes": {"expired": True}}}))
+            freed = freed or "error" not in r
+
 waiting = ""        # pourquoi ce build n'est pas encore à la vérification, s'il ne l'est pas
 state = review_state()
 if state:
     print("ok     build déjà envoyé à la vérification bêta :", state)
 else:
     sent = send()
+    for attempt in range(9):
+        if "error" not in sent or not freed or "ANOTHER_BUILD_IN_REVIEW" not in sent["detail"]:
+            break
+        time.sleep(20)
+        sent = send()
     if "error" in sent:
         print(f"       envoi à la vérification bêta refusé : HTTP {sent['error']} {sent['detail']}")
         for b in call("GET", f"/v1/betaGroups/{gid}/builds?limit=50").get("data", []):

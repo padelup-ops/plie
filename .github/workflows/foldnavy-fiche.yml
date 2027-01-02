@@ -47,6 +47,10 @@ on:
         description: "1 = ouvrir la bêta externe sur TestFlight avec ce build (la fiche n'est pas touchée)"
         required: false
         default: ""
+      expire:
+        description: "avec beta : numéro d'un build à expirer d'abord (définitif : retiré de TestFlight, sa vérification annulée)"
+        required: false
+        default: ""
 
 concurrency:
   group: foldnavy-fiche
@@ -68,6 +72,7 @@ jobs:
       WITHDRAW: ${{ inputs.withdraw }}
       STATUS: ${{ inputs.status }}
       BETA: ${{ inputs.beta }}
+      BETA_EXPIRE: ${{ inputs.expire }}
     steps:
       - uses: actions/checkout@v5
       - name: Compléter la fiche
