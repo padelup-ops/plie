@@ -179,23 +179,19 @@ NEWS = {
     "fr-FR": "• Rosace parle allemand : toute l'appli, la saisie rapide (« Zahnarzt morgen 15 Uhr ») et les jours fériés d'Allemagne.\n"
              "• Plusieurs rendez-vous « toute la journée » le même jour tiennent sur une seule ligne : on la touche pour les voir. "
              "Réglages › Calendrier permet aussi de les montrer tous ou de les masquer.\n"
-             "• Cocher une tâche pendant que son détail est ouvert n'est plus annulé par « Enregistrer ».\n"
-             "Ces idées viennent de vous, merci !",
+             "• Cocher une tâche pendant que son détail est ouvert n'est plus annulé par « Enregistrer ».",
     "en-US": "• Rosace now speaks German: the whole app, quick input (\"Zahnarzt morgen 15 Uhr\") and German public holidays.\n"
              "• Several all-day events on the same day now share a single line: tap it to see them. "
              "Settings > Calendar also lets you show them all or hide them.\n"
-             "• Checking off a to-do while its details are open is no longer undone by Save.\n"
-             "These ideas came from you, thank you!",
+             "• Checking off a to-do while its details are open is no longer undone by Save.",
     "de-DE": "• Rosace gibt es jetzt auf Deutsch: die ganze App, die Schnelleingabe („Zahnarzt morgen 15 Uhr“) und die deutschen Feiertage.\n"
              "• Mehrere ganztägige Termine am selben Tag stehen jetzt in einer einzigen Zeile: antippen, um sie zu sehen. "
              "Unter Einstellungen › Kalender kannst du auch alle anzeigen oder sie verstecken.\n"
-             "• Eine Aufgabe, die du bei geöffneten Details abhakst, bleibt nach „Sichern“ erledigt.\n"
-             "Diese Ideen kamen von euch, danke!",
+             "• Eine Aufgabe, die du bei geöffneten Details abhakst, bleibt nach „Sichern“ erledigt.",
     "ja": "• ドイツ語に対応しました。アプリ全体、クイック入力、ドイツの祝日が使えます。\n"
           "• 同じ日に終日の予定が複数あるときは、1行にまとめて表示します。タップすると中身が見えます。"
           "設定 › カレンダー で、すべて表示・非表示も選べます。\n"
-          "• 詳細を開いたままToDoを完了にしても、「保存」で元に戻らなくなりました。\n"
-          "ご意見をくださった皆さん、ありがとうございました。",
+          "• 詳細を開いたままToDoを完了にしても、「保存」で元に戻らなくなりました。",
 }
 
 # Les nouveautés de la 1.2. Si Apple ne l'a jamais mise en vente, elles suivent celles d'au-dessus (voir `news`).
@@ -221,19 +217,24 @@ NEWS_BEFORE = {
           "• iPad：＋ボタンからのスライドで、ウインドウが小さくなることがなくなりました。\n"
           "• 設定 › はじめの紹介をもう一度見る が、iPhoneとiPadでも動くようになりました。",
 }
+# La dernière ligne, et les remerciements de la 1.2 qu'elle remplace.
+THANKS = {"fr-FR": "Plusieurs de ces idées viennent de vous : merci !", "en-US": "Several of these ideas came from you: thank you!",
+          "de-DE": "Mehrere dieser Ideen kamen von euch: danke!", "ja": "ご意見をくださった皆さん、ありがとうございました。"}
+OLD_THANKS = (" Une idée venue de vous, merci !", " Your idea, thank you!", "ご意見ありがとうございました。")
 BEFORE = "1.2"                                         # la version dont parle NEWS_BEFORE
 
 
 def news(code, sold):
     """Le texte des nouveautés d'une langue. `sold` : le numéro de la version en vente."""
-    now, older = NEWS.get(code), NEWS_BEFORE.get(code)
-    return now if sold == BEFORE or not older else now + "\n" + older
+    older = "" if sold == BEFORE else NEWS_BEFORE[code] + "\n"
+    for thanks in OLD_THANKS:
+        older = older.replace(thanks, "")
+    return NEWS[code] + "\n" + older + THANKS[code]
 
 
 def our_news(text, code):
     """L'un de nos textes de nouveautés, même d'une version précédente : on peut le remplacer."""
-    mine = {NEWS.get(code), NEWS_BEFORE.get(code), news(code, None)}
-    return text.strip().replace("\r\n", "\n") in {(m or "").strip() for m in mine}
+    return text.strip().replace("\r\n", "\n") in (NEWS_BEFORE[code], news(code, None), news(code, BEFORE))
 
 
 # Ce que les testeurs TestFlight lisent sous « À tester ».
