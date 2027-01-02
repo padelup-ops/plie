@@ -38,3 +38,23 @@ Swapouts: 0.
 3.8 0.1 11:52 cfprefsd
 3.4 0.2 07:58 iOS
 processus : 862
+--- 18:19:34 660 s
+18:19  up 15 mins, 1 user, load averages: 705.49 518.84 309.72
+Pages free: 8726.
+Pages active: 71141.
+Pages inactive: 65135.
+Pages speculative: 4945.
+Swapouts: 94296.
+/dev/disk2s1s1   190Gi    13Gi    35Gi    27%    484k  369M    0%   /
+%CPU %MEM ELAPSED COMM
+29.0 0.5 11:58 iOS
+22.8 0.0 11:56 diagnosticd
+15.5 1.4 12:01 iOS
+13.2 0.2 16:02 launchd
+11.5 0.2 00:17 (ShortcutsWidgetE)
+11.2 0.2 00:19 (NewsTag)
+9.9 0.2 00:19 (SleepWidgetExten)
+8.6 0.4 11:44 iOS
+7.8 0.1 00:10 (mlhostd)
+7.6 0.2 00:15 (HealthCycleTrack)
+processus : 807
