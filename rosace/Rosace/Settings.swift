@@ -113,7 +113,7 @@ struct SettingsScreen: View {
                         .foregroundStyle(Theme.ink3)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    SectionTitle(text: L("Affichage")).padding(.top, 8)
+                    SectionTitle(text: L("Affichage et sons")).padding(.top, 8)
                     block {
                         line(L("Mode gaucher")) {
                             Switch(L("Mode gaucher"), on: store.settings.fabLeft) {
@@ -130,11 +130,20 @@ struct SettingsScreen: View {
                             }
                         }
                         divider
+                        line(L("Sons")) {
+                            Switch(L("Sons"), on: store.settings.sounds) {
+                                store.settings.sounds.toggle()
+                                Sound.on = store.settings.sounds
+                                store.touch()
+                                Sound.chosen.play()
+                            }
+                        }
+                        divider
                         action("tag", L("Gérer les tags")) { ui.popup = .tagManager }
                         divider
                         action("play.circle", L("Revoir la présentation")) { ui.intro = true }
                     }
-                    Text(L("En mode gaucher, le bouton +, la rosace et la navigation passent à gauche."))
+                    Text(L("En mode gaucher, le bouton +, la rosace et la navigation passent à gauche. Les sons se taisent quand l’iPhone est en silencieux."))
                         .font(Theme.font(12.5))
                         .foregroundStyle(Theme.ink3)
                         .fixedSize(horizontal: false, vertical: true)

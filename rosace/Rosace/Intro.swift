@@ -19,6 +19,12 @@ enum IntroTiming {
     static func tap(_ duo: Bool) -> Double { duo ? 1.75 : 0.95 }
     static func detail(_ duo: Bool) -> Double { tap(duo) + 0.12 }
     static func banner(_ duo: Bool) -> Double { detail(duo) + 1.7 }
+    /// La rosace s'ouvre, puis le doigt relâche sur un secteur (premier tour).
+    static let bloom = 1.3, release = 3.15
+    /// Où reprend cette scène quand on change de main : le téléphone est déjà là.
+    static let handed = 0.62
+    /// L'iPhone Duo est à plat.
+    static let flat = 1.25
     /// Le film : le temps passé dans chaque scène.
     static let film: [Double] = [4.0, 3.6, 5.6, 6.4]
 }
@@ -33,6 +39,8 @@ struct IntroView: View {
     @State private var scene = Launch.introPose?.scene ?? 0
     @State private var entered: [Date?] = [Date(), nil, nil, nil]
     @State private var leaving = false
+    /// Combien de fois on a changé de main : la scène de la rosace recommence, et ses bruits avec elle.
+    @State private var turns = 0
 
     static let count = 4
     /// La scène où la rosace s'ouvre.
@@ -71,7 +79,7 @@ struct IntroView: View {
         })
         .accessibilityAddTraits(.isModal)
         .onAppear { entered[0] = Date() }
-        .task(id: scene) { await feel() }
+        .task(id: [scene, turns]) { await feel() }
         .task { await playFilm() }
     }
 
@@ -147,7 +155,9 @@ struct IntroView: View {
             store.settings.fabLeft = left
             store.touch()
             // Le bouton réapparaît de l'autre côté et le doigt recommence ; le téléphone, lui, reste en place.
-            if scene == IntroView.wheelScene { entered[scene] = Date().addingTimeInterval(-0.62) }
+            guard scene == IntroView.wheelScene else { return }
+            entered[scene] = Date().addingTimeInterval(-IntroTiming.handed)
+            turns += 1
         }
     }
 
@@ -215,10 +225,10 @@ struct IntroView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + (calm ? 0.32 : 0.64)) { ui.intro = false }
     }
 
-    /// Une petite vibration quand une pastille se pose, et quand le rappel arrive.
+    /// Une petite vibration et un bruit quand une pastille se pose, quand la rosace s'ouvre, et quand le rappel arrive.
     private func feel() async {
         guard !calm, Launch.introPose == nil else { return }
-        var past = 0.0
+        var past = scene == IntroView.wheelScene && turns > 0 ? IntroTiming.handed : 0
         func wait(until time: Double) async -> Bool {
             try? await Task.sleep(for: .seconds(max(0, time - past)))
             past = time
@@ -228,10 +238,19 @@ struct IntroView: View {
             for index in IntroStage.chips.indices {
                 guard await wait(until: IntroTiming.landing(index)) else { return }
                 Haptic.tick()
+                Sound.sector(index).play()
             }
+        } else if scene == IntroView.wheelScene {
+            guard await wait(until: IntroTiming.bloom) else { return }
+            Sound.wheelOpen.play()
+            guard await wait(until: IntroTiming.release) else { return }
+            Sound.chosen.play()
         } else if scene == 3 {
+            guard await wait(until: screen.duo ? IntroTiming.flat : IntroTiming.detail(false)) else { return }
+            (screen.duo ? Sound.flat : Sound.page).play()
             guard await wait(until: IntroTiming.banner(screen.duo) + 0.3) else { return }
             Haptic.tap()
+            Sound.noted.play()
         }
     }
 

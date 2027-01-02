@@ -370,6 +370,7 @@ struct PadPanel: View {
 
     private func click() {
         Haptic.tap()
+        Sound.padClick.play()
         pulse()
         PadRegistry.shared.hit(ui.cursor)?.tap()
     }
@@ -380,6 +381,7 @@ struct PadPanel: View {
         ui.cursorDown = false
         if let target = PadRegistry.shared.hit(ui.cursor) {
             Haptic.bump()
+            Sound.padClick.play()
             pulse()
             if let hold = target.hold { hold() } else { target.tap() }
         }

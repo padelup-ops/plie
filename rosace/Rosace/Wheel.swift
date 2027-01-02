@@ -79,6 +79,20 @@ struct WheelLayer: View {
           }
         }
         .frame(width: screen.size.width, height: screen.size.height, alignment: .topLeading)
+        // Le doigt passe sur un autre secteur : on le sent et on l'entend, sans avoir à regarder.
+        .onChange(of: hot) { _, new in
+            guard ui.wheelDrag != nil else { return }
+            switch new {
+            case .inner(let i) where i < inner.count: brush(i)
+            case .outer(let j) where j < outer.count: brush(j)
+            default: break
+            }
+        }
+    }
+
+    private func brush(_ rank: Int) {
+        Haptic.tick()
+        Sound.sector(rank).play()
     }
 }
 

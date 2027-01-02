@@ -132,6 +132,7 @@ struct InputScreen: View {
         }
         store.upsert(item)
         Haptic.done()
+        Sound.noted.play()
         text = ""
         let when = kind == .memo ? "" : Draft.when(parsed)
         ui.say(kind == nil ? L("Ajouté à la boîte") : (when.isEmpty ? L("Ajouté") : L("Ajouté") + " · " + when))

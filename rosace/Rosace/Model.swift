@@ -285,6 +285,8 @@ struct Settings: Codable, Equatable {
     var holidays = "auto"
     var fabLeft = false
     var bigText = false
+    /// Les bruitages (rosace, pavé, tâche cochée…).
+    var sounds = true
     var welcomed = false
     /// La présentation du premier lancement a été vue.
     var introSeen = false
@@ -300,7 +302,7 @@ struct Settings: Codable, Equatable {
     init() {}
 
     enum CodingKeys: String, CodingKey {
-        case language, firstWeekday, holidays, fabLeft, bigText, welcomed, introSeen, phoneOn, phoneChoices, phoneTags, phoneIgnored
+        case language, firstWeekday, holidays, fabLeft, bigText, sounds, welcomed, introSeen, phoneOn, phoneChoices, phoneTags, phoneIgnored
     }
 
     init(from decoder: Decoder) throws {
@@ -310,6 +312,7 @@ struct Settings: Codable, Equatable {
         holidays = ((try? c.decodeIfPresent(String.self, forKey: .holidays)) ?? nil) ?? "auto"
         fabLeft = ((try? c.decodeIfPresent(Bool.self, forKey: .fabLeft)) ?? nil) ?? false
         bigText = ((try? c.decodeIfPresent(Bool.self, forKey: .bigText)) ?? nil) ?? false
+        sounds = ((try? c.decodeIfPresent(Bool.self, forKey: .sounds)) ?? nil) ?? true
         welcomed = ((try? c.decodeIfPresent(Bool.self, forKey: .welcomed)) ?? nil) ?? false
         introSeen = ((try? c.decodeIfPresent(Bool.self, forKey: .introSeen)) ?? nil) ?? false
         phoneOn = ((try? c.decodeIfPresent(Bool.self, forKey: .phoneOn)) ?? nil) ?? false

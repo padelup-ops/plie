@@ -1107,6 +1107,7 @@ struct EditorView: View {
         for name in before where !copy.images.contains(name) { ImageStore.remove(name) }
         store.upsert(copy)
         Haptic.done()
+        Sound.noted.play()
         focus = nil
         if isNew, let start = copy.start, ui.screen == .calendar, !Cal.sameMonth(start, ui.anchor) {
             ui.anchor = Cal.startOfDay(start)

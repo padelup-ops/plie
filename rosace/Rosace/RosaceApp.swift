@@ -51,6 +51,7 @@ enum Launch {
     }
 
     static func start() {
+        if shot == nil { Sound.prepare() }          // les captures sont muettes
         if let shot = shot ?? trial {
             store.persists = false
             Notify.enabled = false

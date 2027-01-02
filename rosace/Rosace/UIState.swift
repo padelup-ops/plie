@@ -257,6 +257,7 @@ final class UI {
 
     /// Période précédente ou suivante : une semaine dans la vue de la semaine, un mois ailleurs.
     func shift(_ direction: Int) {
+        Sound.page.play()
         if calMode == .week {
             anchor = Cal.addDays(anchor, 7 * direction)
         } else {
@@ -292,6 +293,7 @@ final class UI {
             Haptic.tick()
         } else {
             Haptic.done()
+            Sound.done.play()
             finishing[id] = save
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.62) { [weak self] in
                 guard let self, let save = self.finishing[id] else { return }
@@ -314,16 +316,20 @@ final class UI {
     func openWheel() {
         Keyboard.hide()          // la rosace a besoin de la place
         Haptic.tap()
+        Sound.wheelOpen.play()
         withAnimation(.spring(response: 0.3, dampingFraction: 0.82)) { wheel = true }
     }
 
-    func closeWheel() {
+    /// `sound` : ce que l'on entend, selon ce qui la referme.
+    func closeWheel(_ sound: Sound = .wheelClose) {
+        if wheel { sound.play() }
         wheelDrag = nil
         withAnimation(.easeOut(duration: 0.16)) { wheel = false }
     }
 
     func openPad(in size: CGSize) {
-        closeWheel()
+        if !wheel { Sound.padOpen.play() }
+        closeWheel(.padOpen)
         cursor = CGPoint(x: size.width / 2, y: size.height * 0.3)
         cursorPulse = true
         withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { pad = true }
@@ -336,12 +342,13 @@ final class UI {
 
     func closePad() {
         cursorDown = false
+        Sound.padClose.play()
         withAnimation(.easeOut(duration: 0.16)) { pad = false }
     }
 
     func perform(_ action: WheelAction) {
         Haptic.tick()
-        closeWheel()
+        closeWheel(.chosen)
         switch action {
         case .newEvent: create(.event, day: paneDay)
         case .newTodo: create(.todo)

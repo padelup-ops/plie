@@ -581,6 +581,15 @@ final class ParcoursTests: XCTestCase {
         picture("gaucher-1-reglages")
         XCTAssertLessThan(round.frame.midX, 60, "le bouton rond doit passer à gauche")
 
+        // Le réglage d'à côté : les bruitages se coupent et reviennent.
+        let sounds = app.switches["Sons"].firstMatch
+        touch(sounds, "Sons")
+        sleep(1)
+        XCTAssertEqual(sounds.value as? String, "0", "les sons doivent se couper")
+        touch(sounds, "Sons")
+        sleep(1)
+        XCTAssertEqual(sounds.value as? String, "1", "les sons doivent revenir")
+
         // La rosace s'ouvre du même côté, tout entière à l'écran.
         round.tap()
         sleep(1)

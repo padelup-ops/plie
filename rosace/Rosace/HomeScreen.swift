@@ -230,6 +230,7 @@ struct AwaitingCard: View {
                         }
                         Tap({
                             Haptic.done()
+                            Sound.done.play()
                             store.confirm(item.id)
                             ui.say(L("Confirmé"))
                         }) {

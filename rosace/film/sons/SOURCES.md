@@ -19,3 +19,5 @@ obligatoire). Chaque prise a été coupée, mise au même niveau de crête et en
 
 Récupérés dans les paquets npm `@minicut/music-samples-1` et `-2` 1.0.0, `game-sound-effects` 0.2.6 et
 `media-cut-workbench-sounds-sfx` 0.1.0, qui reprennent ces bibliothèques avec leur licence.
+
+Les bruitages de l'appli (`Rosace/Sons`) sont tirés des mêmes prises par `tools/sons.py`.

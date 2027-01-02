@@ -62,6 +62,7 @@ final class Store {
         Cal.firstWeekdaySetting = settings.firstWeekday
         Holidays.setting = settings.holidays
         Lang.apply(settings.language)
+        Sound.on = settings.sounds
     }
 
     /// Le carnet en JSON. `images` : avec les images jointes, pour une sauvegarde que l'on emporte ailleurs.
