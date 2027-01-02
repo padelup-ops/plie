@@ -1,0 +1,4 @@
+FICHE   6855217858 | langue principale en-US
+       demande de vérification WAITING_FOR_REVIEW
+ok     demande retirée de la vérification
+VERSION 1.0 DEVELOPER_REJECTED

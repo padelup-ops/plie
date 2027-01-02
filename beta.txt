@@ -1,0 +1,41 @@
+FICHE   6855217858 | bêta externe, groupe « FoldNavy bêta », lien public limité à 25 places
+       build 17 pas encore prêt chez Apple (pas encore reçu), nouvel essai
+       build 17 pas encore prêt chez Apple (pas encore reçu), nouvel essai
+       build 17 pas encore prêt chez Apple (pas encore reçu), nouvel essai
+       build 17 pas encore prêt chez Apple (pas encore reçu), nouvel essai
+       build 17 pas encore prêt chez Apple (pas encore reçu), nouvel essai
+       build 17 pas encore prêt chez Apple (pas encore reçu), nouvel essai
+       build 17 pas encore prêt chez Apple (pas encore reçu), nouvel essai
+       build 17 pas encore prêt chez Apple (pas encore reçu), nouvel essai
+       build 17 pas encore prêt chez Apple (pas encore reçu), nouvel essai
+       build 17 pas encore prêt chez Apple (pas encore reçu), nouvel essai
+       build 17 pas encore prêt chez Apple (pas encore reçu), nouvel essai
+       build 17 pas encore prêt chez Apple (pas encore reçu), nouvel essai
+       build 17 pas encore prêt chez Apple (pas encore reçu), nouvel essai
+       build 17 pas encore prêt chez Apple (pas encore reçu), nouvel essai
+       build 17 pas encore prêt chez Apple (pas encore reçu), nouvel essai
+       build 17 pas encore prêt chez Apple (pas encore reçu), nouvel essai
+       build 17 pas encore prêt chez Apple (pas encore reçu), nouvel essai
+       build 17 pas encore prêt chez Apple (pas encore reçu), nouvel essai
+       build 17 pas encore prêt chez Apple (pas encore reçu), nouvel essai
+BUILD   17 | prêt chez Apple
+ok     texte « À tester » en-US
+ok     texte « À tester » fr-FR
+       adresse pour les retours des testeurs : déjà sur l'app
+ok     informations de test en-US déjà saisies, gardées
+ok     informations de test fr-FR déjà saisies, gardées
+ok     coordonnées et notes pour la vérification bêta déjà saisies, gardées
+ok     groupe de testeurs externes déjà là
+ok     build 17 ajouté au groupe
+       envoi à la vérification bêta refusé : HTTP 422 ENTITY_UNPROCESSABLE.ANOTHER_BUILD_IN_REVIEW: Another build in the same train is already in beta review. Please submit it again once it gets completed.
+       build 15 du groupe : vérification bêta WAITING_FOR_REVIEW
+       build 13 du groupe : vérification bêta pas envoyée
+
+VÉRIFICATION BÊTA : pas encore envoyée | état du build pour les testeurs externes : READY_FOR_BETA_SUBMISSION
+LIEN PUBLIC       : créé, limité à 25 places
+                    Il n'est pas écrit ici (ce rapport est public). À lire dans App Store Connect, TestFlight,
+                    groupe « FoldNavy bêta », puis à envoyer en message privé aux personnes choisies.
+
+BÊTA EN ATTENTE : le build 17 est dans le groupe mais pas encore à la vérification.
+
+RESTE À FAIRE : build 17 pas encore envoyé à la vérification bêta (un autre build de la version est encore à la vérification bêta d'Apple, qui n'en prend qu'un à la fois) : relancer plus tard
