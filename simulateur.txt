@@ -1,2 +1,5 @@
 18:08:41 0 s, charge 32 : boîte noire lancée ; appareils=duo iphone ipad ; plié=pose menu duel ; à plat=combat pass
 18:08:44 3 s, charge 29 : duo : runtime=com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4 device=com.apple.CoreSimulator.SimDeviceType.iPhone-Duo
+18:12:41 245 s, charge 508 : duo : démarré (2 lignes, dernière : Device already booted, nothing to do.)
+18:16:06 445 s, charge 626 : duo : app installée
+18:16:37 476 s, charge 539 : charnière open : 180.0

@@ -18,3 +18,23 @@ Swapouts: 0.
 13.2 4.6 02:54 iOS
 13.2 2.2 01:52 iOS
 processus : 801
+--- 18:16:51 490 s
+18:16  up 12 mins, 1 user, load averages: 477.29 430.11 232.87
+Pages free: 4060.
+Pages active: 118150.
+Pages inactive: 111552.
+Pages speculative: 6189.
+Swapouts: 0.
+/dev/disk2s1s1   190Gi    13Gi    38Gi    26%    484k  395M    0%   /
+%CPU %MEM ELAPSED COMM
+64.2 3.2 00:41 iOS
+21.3 0.3 08:00 iOS
+17.4 0.1 07:58 diagnosticd
+14.7 0.2 00:00 mdworker_shared
+13.8 0.2 00:00 mdworker_shared
+12.4 0.2 00:00 mdworker_shared
+12.0 0.2 00:00 mdworker_shared
+11.2 0.8 07:46 iOS
+3.8 0.1 11:52 cfprefsd
+3.4 0.2 07:58 iOS
+processus : 862
