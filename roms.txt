@@ -1,0 +1,31 @@
+total 7280
+drwxr-xr-x  16 runner  staff      512 Jan  2 14:34 .
+drwxr-xr-x  28 runner  staff      896 Jan  2 14:34 ..
+-rw-r--r--   1 runner  staff    40976 Jan  2 14:34 01-basics.nes
+-rw-r--r--   1 runner  staff     8824 Jan  2 14:34 arm.gba
+-rw-r--r--   1 runner  staff    32768 Jan  2 14:34 cgb-acid2.gbc
+-rw-r--r--   1 runner  staff    32768 Jan  2 14:34 dmg-acid2.gb
+-rw-r--r--   1 runner  staff    32768 Jan  2 14:34 essai-gg.gg
+-rw-r--r--   1 runner  staff   131072 Jan  2 14:34 essai-md.md
+-rw-r--r--   1 runner  staff     8192 Jan  2 14:34 essai-pce.pce
+-rw-r--r--   1 runner  staff    32768 Jan  2 14:34 essai-sms.sms
+-rw-r--r--   1 runner  staff  1639323 Jan  2 14:34 hbmenu-0.11.0.zip
+-rw-r--r--   1 runner  staff     1300 Jan  2 14:34 hello.gba
+-rw-r--r--   1 runner  staff    32768 Jan  2 14:34 HelloWorld.sfc
+-rw-r--r--   1 runner  staff   457728 Jan  2 14:34 nesDS.nds
+-rw-r--r--   1 runner  staff  1228800 Jan  2 14:34 zz1-essai-ps1.iso
+-rw-r--r--   1 runner  staff    32768 Jan  2 14:34 zz2-relance.gb
+AzaharCore.framework
+BsnesCore.framework
+ClownMDCore.framework
+FCEUmmCore.framework
+GearsystemCore.framework
+libavcodec.framework
+libavutil.framework
+libswresample.framework
+MelonDSCore.framework
+MGBACore.framework
+MoltenVK.framework
+PCEFastCore.framework
+PCSXCore.framework
+RFSwitchCore.framework

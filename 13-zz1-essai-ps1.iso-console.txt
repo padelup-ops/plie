@@ -1,0 +1,12 @@
+GAMEPAK window: 951x669 safe area top 0.0 left 0.0 bottom 34.0 right 84.0
+Haptics not supported on this device.
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+2027-01-02 14:48:19.712 RetroCartridge[13956:46206] -canOpenURL: failed for URL: "melonx://" - error: "The operation couldn’t be completed. (OSStatus error -10814.)"
+GAMEPAK import /Users/runner/Library/Developer/CoreSimulator/Devices/8B6E6434-16A4-4031-AB9F-50EA9FE37BEB/data/Containers/Data/Application/75D39084-12B5-46CB-947E-4E80B94CB871/Documents/zz1-essai-ps1.iso: added 1 skipped 0 
+non memcard1 config?non memcard2 config?Enabled hacks: PSX CPU Clock0
+GAMEPAK started psx zz1-essai-ps1 fps 60.0 rate 44100.0
+GAMEPAK window: 951x669 safe area top 0.0 left 0.0 bottom 34.0 right 0.0
+GAMEPAK after 3 s: picture 320x240
+GAMEPAK back to the library
+GAMEPAK started gb suivant fps 59.72750056960583 rate 48000.0
+GAMEPAK window: 951x669 safe area top 0.0 left 0.0 bottom 34.0 right 84.0

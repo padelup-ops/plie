@@ -1,0 +1,24 @@
+stringsdata:       72
+catalogue: 532 phrases
+----- zz1-essai-ps1.iso : arrêt de l'app précédente en 0 s : An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=3): Simulator device failed to terminate com.padelup.retrofold. found nothing t
+      zz1-essai-ps1.iso : prises faites à 47 s, mise en paysage à 10 s
+===== zz1-essai-ps1.iso (essai en 56 s)
+2027-01-02 14:48:16 +0000 window: 951x669 safe area top 0.0 left 0.0 bottom 34.0 right 84.0
+2027-01-02 14:48:19 +0000 import /Users/runner/Library/Developer/CoreSimulator/Devices/8B6E6434-16A4-4031-AB9F-50EA9FE37BEB/data/Containers/Data/Application/75D39084-12B5-46CB-947E-4E80B94CB871/Documents/zz1-essai-ps1.iso: added 1 skipped 0 
+2027-01-02 14:48:19 +0000 started psx zz1-essai-ps1 fps 60.0 rate 44100.0
+2027-01-02 14:48:20 +0000 window: 951x669 safe area top 0.0 left 0.0 bottom 34.0 right 0.0
+2027-01-02 14:48:23 +0000 after 3 s: picture 320x240
+2027-01-02 14:48:27 +0000 back to the library
+2027-01-02 14:48:27 +0000 started gb suivant fps 59.72750056960583 rate 48000.0
+2027-01-02 14:48:27 +0000 window: 951x669 safe area top 0.0 left 0.0 bottom 34.0 right 84.0
+2027-01-02 14:48:18.543 E  RetroCartridge[13956:b47e] [com.apple.BoardServices:XPCErrors] <compose failure [shared UUID]>
+2027-01-02 14:48:19.436 E  RetroCartridge[13956:b47e] [com.apple.renderbox:error] <compose failure [shared UUID]>
+----- zz2-relance.gb : arrêt de l'app précédente en 301 s : 
+13956 /Users/runner/Library/Developer/CoreSimulator/Devices/8B6E6434-16A4-4031-AB9F-50EA9FE37BEB/data/Containers/Bundle/Application/B1E9F993-B09D-4202-A6AA-5D00B544AB0E/RetroCartridge.app/RetroCartridge -AppleLanguages (en) -shot gamepak -gamepakROM /Users/runner/Library/Developer/CoreSimulator/Devices/8B6E6434-16A4-4031-AB9F-50EA9FE37BEB/data/Containers/Data/Application/75D39084-12B5-46CB-947E-4E80B94CB871/Documents/zz1-essai-ps1.iso -gamepakNext /Users/runner/Library/Developer/CoreSimulator/Devices/8B6E6434-16A4-4031-AB9F-50EA9FE37BEB/data/Containers/Data/Application/75D39084-12B5-46CB-947E-4E80B94CB871/Documents/suivant.gb -gamepakTouchPad YES -gamepakSticks YES -gamePak.fps YES -switchPlayersTest 2
+  504     1 S      21:40   5200 /System/Library/CoreServices/ReportCrash agent
+  640     1 Ss     21:24    896 /System/Library/CoreServices/ReportCrash daemon
+ 1065     1 Ss     20:51   5120 /System/Library/CoreServices/osanalyticshelper server-init
+13956  2704 TXs    06:01 218800 /Users/runner/Library/Developer/CoreSimulator/Devices/8B6E6434-16A4-4031-AB9F-50EA9FE37BEB/data/Containers/Bundle/Application/B1E9F993-B09D-4202-A6AA-5D00B544AB0E/Retro
+      après kill -9 : 13956 
+      zz2-relance.gb : prises faites à 348 s, mise en paysage à 3 s
+===== zz2-relance.gb (essai en 354 s)
