@@ -23,7 +23,7 @@ concurrency:
 jobs:
   shots:
     runs-on: xcode-27
-    timeout-minutes: 90
+    timeout-minutes: 120
     permissions:
       contents: write
     steps:
@@ -124,7 +124,7 @@ jobs:
               N=0
               for R in "$@"; do
                 N=$((N+1))
-                if [ $(( $(date +%s) - BEGAN )) -gt 3300 ]; then note "arrêté à $PRE$R, trop long"; break; fi
+                if [ $(( $(date +%s) - BEGAN )) -gt 4500 ]; then note "arrêté à $PRE$R, trop long"; break; fi
                 # Un simulateur lent n'a pas toujours donné le dossier de l'appli du premier coup : on le redemande.
                 [ -n "$DATA" ] || DATA=$(LIMIT 30 xcrun simctl get_app_container "$UDID" "$BID" data 2>/dev/null) || DATA=""
                 WAS=$(lines)
