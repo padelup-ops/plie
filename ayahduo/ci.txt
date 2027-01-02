@@ -1,0 +1,4 @@
+# Ce que fait le flux « AyahDuo - captures » à chaque envoi sur une branche claude/**.
+# iphone : les écrans capturés (voir pose() dans AyahDuoApp.swift), ou rien pour ne faire que compiler (le plus rapide).
+# « +fr » : le même écran en français.
+iphone=bienvenue onb-parent onb-enfant onb-fin accueil accueil-repos accueil-gratuit lecon-ecoute lecon-mots lecon-micro lecon-parent lecon-bravo lecon-encore revision ramadan-avant ramadan ramadan-accueil ramadan-jour ramadan-bravo ramadan-gratuit aid lire sourate fatiha porte parent rapport parent-ramadan enfants sources confidentialite famille famille-invite famille-liee famille-gratuit plus plus-actif bravo accueil+fr lecon-mots+fr ramadan+fr sourate+fr parent+fr plus+fr

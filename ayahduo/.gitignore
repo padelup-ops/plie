@@ -1,0 +1,3 @@
+tools/.cache/
+*.xcodeproj
+AyahDuo/Info.plist

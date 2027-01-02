@@ -1,0 +1,74 @@
+# AYAHDUO (dossier « ayahduo ») : un parent et son enfant mémorisent ensemble les sourates courtes, cinq minutes par jour,
+# et pendant le Ramadan ils allument une lanterne par jour. Aucune pub, aucun compte, rien n'est collecté : tout reste
+# sur l'appareil ; le lien entre deux appareils passe par l'iCloud de la famille.
+# Projet généré par XcodeGen : `xcodegen generate` dans ce dossier.
+#
+# Le nom et l'identifiant sont provisoires : pour en changer, il suffit des deux lignes APP_DISPLAY_NAME et APP_BUNDLE_ID.
+name: AyahDuo
+options:
+  bundleIdPrefix: com.padelup
+  developmentLanguage: en
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    APP_DISPLAY_NAME: AyahDuo
+    APP_BUNDLE_ID: com.padelup.ayahduo
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    LOCALIZATION_PREFERS_STRING_CATALOGS: NO
+targets:
+  AyahDuo:
+    type: application
+    platform: iOS
+    sources:
+      - path: AyahDuo
+        excludes:
+          - Content
+      # Le texte du Coran et ses traductions : un dossier copié tel quel dans l'appli (voir tools/content.py et SOURCES.md).
+      - path: AyahDuo/Content
+        type: folder
+        buildPhase: resources
+      - path: Shared
+    info:
+      path: AyahDuo/Info.plist
+      properties:
+        CFBundleDisplayName: $(APP_DISPLAY_NAME)
+        AppName: $(APP_DISPLAY_NAME)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, fr]
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        # Une scène déclarée, comme dans toute appli SwiftUI : son délégué reçoit les liens de famille.
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UIUserInterfaceStyle: Light
+        # L'iPhone est gardé droit par le code (AppDelegate). App Store Connect refuse un envoi qui ne déclare que le
+        # portrait (« iPad multitasking »), même pour une appli réservée à l'iPhone : on déclare donc tout ici.
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        ITSAppUsesNonExemptEncryption: false
+        LSApplicationCategoryType: public.app-category.education
+        CADisableMinimumFrameDurationOnPhone: true
+        # La police du texte arabe (Amiri Quran, licence OFL), livrée dans l'appli.
+        UIAppFonts: [AmiriQuran-Regular.ttf]
+        # Le micro ne sert que lorsque l'enfant enregistre sa récitation ; l'enregistrement reste sur l'appareil.
+        NSMicrophoneUsageDescription: The microphone records your child's recitation so that a parent can listen to it. The recording stays on this device and in your family's iCloud.
+        # Le lien entre deux appareils passe par iCloud (CloudKit) : le conteneur, l'ouverture des liens de famille, et
+        # le réveil silencieux quand un autre appareil écrit. Le flux TestFlight retire FamilyCloudContainer s'il doit
+        # signer l'appli sans les droits iCloud : le lien s'éteint alors proprement (voir DuoEngine.swift).
+        FamilyCloudContainer: iCloud.$(APP_BUNDLE_ID)
+        CKSharingSupported: true
+        UIBackgroundModes: [remote-notification]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_ENTITLEMENTS: AyahDuo/AyahDuo.entitlements
+    scheme: {}
