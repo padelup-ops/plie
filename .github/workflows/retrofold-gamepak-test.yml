@@ -26,6 +26,9 @@ on:
       libre:
         description: "1 : aussi les prises sans RetroFold Pro (étagère, boutique, options verrouillées) ; seul : seulement elles"
         required: false
+      source:
+        description: "Un commit : l'app est compilée avec le dossier retrofold de ce commit (pour comparer avec une version passée)"
+        required: false
       tranches:
         description: "1 : aussi la rangée de cartouches sur la tranche (photos et film) ; seul : seulement elle ; lent : seulement son film au ralenti ; apercu : seulement les prises de l'aperçu App Store (Duo et iPad) ; apercu-ipad : celles de l'iPad"
         required: false
@@ -53,6 +56,12 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v5
+      - name: Sources d'une version passée
+        if: inputs.source != ''
+        run: |
+          git fetch -q --depth 1 origin "${{ inputs.source }}"
+          git checkout -q FETCH_HEAD -- retrofold
+          git log -1 --format='sources retrofold : %h %s' FETCH_HEAD
       - name: Choisir Xcode 27.1
         run: |
           XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
@@ -158,6 +167,17 @@ jobs:
             xcrun simctl terminate "$UDID" "$BID" > out/arret.txt 2>&1 || true
             echo "----- $NAME : arrêt de l'app précédente en $(( $(date +%s) - T0 )) s : $(tr '\n' ' ' < out/arret.txt | cut -c1-160)" | tee -a out/journal.txt
             pgrep -fl RetroCartridge | tee -a out/journal.txt || true
+            # Une app qui ne s'arrête pas : ce qu'elle fait, ce qu'en dit le système, puis on la tue pour la suite.
+            if [ $(( $(date +%s) - T0 )) -ge 20 ]; then
+              FP=$(pgrep -f "RetroCartridge.app/RetroCartridge" | head -1)
+              ps -axo pid,ppid,stat,etime,rss,command | grep -iE "RetroCartridge|ReportCrash|osanalyticshelper" | grep -v grep | cut -c1-200 | tee -a out/journal.txt
+              [ -n "$FP" ] && perl -e 'alarm shift; exec @ARGV' 60 sample "$FP" 2 -file "out/fige-$N-sample.txt" > /dev/null 2>&1
+              perl -e 'alarm shift; exec @ARGV' 120 xcrun simctl spawn "$UDID" log show --last 8m --style compact \
+                --predicate 'process == "RetroCartridge" OR process == "ReportCrash" OR process == "SpringBoard" OR process == "runningboardd"' 2>/dev/null \
+                | grep -iE "RetroCartridge|retrofold" | grep -iE "terminat|kill|exit|crash|watchdog|0x8badf00d|hang|jetsam|assert" | tail -60 > "out/fige-$N-systeme.txt"
+              [ -n "$FP" ] && kill -9 "$FP" 2>/dev/null; sleep 2
+              echo "      après kill -9 : $(pgrep -f 'RetroCartridge.app/RetroCartridge' | tr '\n' ' ')" | tee -a out/journal.txt
+            fi
             DATA=$(xcrun simctl get_app_container "$UDID" "$BID" data)
             rm -f "$DATA/Documents/gamepak-log.txt"
             cp "$ROM" "$DATA/Documents/$NAME"
@@ -192,9 +212,9 @@ jobs:
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i retro | tee out/crashs.txt || true
           for f in ~/Library/Logs/DiagnosticReports/*Retro*; do [ -f "$f" ] && head -120 "$f" > "out/crash-$(basename "$f").txt"; done 2>/dev/null || true
       - name: Switch Pak (bibliothèque, sans clés ni jeu)
-        # Bornée : si la machine traîne, le journal des jeux doit quand même être publié.
+        # Bornée : si la machine traîne, le journal des jeux doit quand même être publié. Avec un filtre : les jeux seuls.
         timeout-minutes: 25
-        if: always() && inputs.ipad != 'seul' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.plie != 'lot' && inputs.libre != 'seul' && inputs.tranches != 'seul' && inputs.tranches != 'lent' && !startsWith(inputs.tranches, 'apercu')
+        if: always() && inputs.filtre == '' && inputs.ipad != 'seul' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.plie != 'lot' && inputs.libre != 'seul' && inputs.tranches != 'seul' && inputs.tranches != 'lent' && !startsWith(inputs.tranches, 'apercu')
         run: |
           set +e
           BID=com.padelup.retrofold
@@ -340,7 +360,7 @@ jobs:
           xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
           true
       - name: NSZ (jeux Switch compressés, faux fichiers ; le .nsp rendu doit être celui d'origine)
-        if: always() && inputs.ipad != 'seul' && inputs.libre != 'seul' && inputs.tranches != 'seul' && inputs.tranches != 'lent' && !startsWith(inputs.tranches, 'apercu')
+        if: always() && inputs.filtre == '' && inputs.ipad != 'seul' && inputs.libre != 'seul' && inputs.tranches != 'seul' && inputs.tranches != 'lent' && !startsWith(inputs.tranches, 'apercu')
         timeout-minutes: 10
         run: |
           set +e
