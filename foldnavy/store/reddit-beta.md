@@ -87,8 +87,39 @@ coûte rien : essayez aussi « Débloquer » et « Restaurer mes achats ».
 
 Un commentaire ici ou une capture envoyée depuis TestFlight, et je réponds. Merci !
 
+## Version très courte : demander qui veut tester avant la sortie
+
+Sans lien : les volontaires répondent, on leur envoie l'invitation TestFlight ensuite. Avec le film en pièce jointe.
+
+**Titre** : Would anyone like to test my Battleship game for the half-folded iPhone Duo before it launches?
+
+**Texte**
+
+I made FoldNavy: fold the iPhone Duo halfway, the enemy's board stands up, your sea lies flat, and the ships,
+missiles and explosions look like they float above the hinge. The video is a real game.
+
+It comes out soon. Before that, I'd like a few people to try it: solo, two players on one phone, or online. No
+foldable needed, it also runs on any iPhone or iPad with iOS 17 or later.
+
+Interested? Leave a comment or message me and I'll send you a TestFlight invite. All I ask in return: tell me what
+felt wrong.
+
+**En français**
+
+Titre : Qui veut tester ma bataille navale pour iPhone Duo à moitié plié avant sa sortie ?
+
+J'ai fait FoldNavy : on plie l'iPhone Duo à moitié, le plateau de l'ennemi se dresse, votre mer reste à plat, et les
+navires, les missiles et les explosions semblent flotter au-dessus de la charnière. La vidéo montre une vraie partie.
+
+Le jeu sort bientôt. Avant, j'aimerais que quelques personnes l'essaient : en solo, à deux sur le même téléphone, ou
+en ligne. Pas besoin d'iPhone pliable, il tourne aussi sur n'importe quel iPhone ou iPad sous iOS 17 ou plus.
+
+Ça vous tente ? Laissez un commentaire ou écrivez-moi, je vous envoie une invitation TestFlight. En échange, une
+seule chose : dites-moi ce qui vous a gêné.
+
 ## Avant de publier
 
+- Pour la version très courte, une invitation par e-mail suffit (groupe de testeurs externes, sans lien public).
 - Le lien public TestFlight n'existe pas encore : il faut un groupe de testeurs **externes** dans App Store Connect
   (TestFlight), y ajouter le build, puis activer le lien public. Apple vérifie le premier build d'un groupe externe
   avant d'ouvrir le lien.
