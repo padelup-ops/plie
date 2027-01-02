@@ -223,7 +223,8 @@ struct ItemRow: View {
                 }
                 .accessibilityLabel(occ.done ? L("Marquer comme à faire") : L("Marquer comme fait"))
             }
-            Tap({ if ui.selecting { ui.toggleSelection(occ.pick) } else { ui.open(item, day: occ.day) } }) {
+            Tap({ if ui.selecting { ui.toggleSelection(occ.pick) } else { ui.open(item, day: occ.day) } },
+                hold: ui.selecting ? nil : { ui.popup = .actions(ItemRef(occ)) }) {
                 VStack(alignment: .leading, spacing: 3) {
                     if showsDay {
                         Text(Fmt.day(occ.day)).font(Theme.font(11.5, .medium)).foregroundStyle(Theme.ink3)
@@ -274,6 +275,7 @@ struct ItemRow: View {
         .padding(.vertical, 8)
         .padding(.horizontal, 4)
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(active || picked ? Theme.accentSoft : Color.clear))
+        .itemMenu(ItemRef(occ))
         .opacity(done ? 0.6 : 1)
         .animation(.easeOut(duration: 0.3), value: done)
         .transition(.leavingRow)
@@ -291,7 +293,7 @@ struct TimelineRow: View {
         let tags = store.tags(of: item)
         let active = ui.draft?.id == item.id
         HStack(alignment: .center, spacing: 8) {
-            Tap({ ui.open(item, day: occ.day) }) {
+            Tap({ ui.open(item, day: occ.day) }, hold: { ui.popup = .actions(ItemRef(occ)) }) {
                 HStack(alignment: .top, spacing: 10) {
                     VStack(alignment: .leading, spacing: 1) {
                         if let start = occ.startMinutes {
@@ -337,6 +339,7 @@ struct TimelineRow: View {
         .padding(.vertical, 9)
         .padding(.horizontal, 10)
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(active ? Theme.accentSoft : Color.clear))
+        .itemMenu(ItemRef(occ))
     }
 }
 
@@ -358,7 +361,7 @@ struct TodoRow: View {
                 CheckCircle(done: done).frame(width: 34, height: 40)
             }
             .accessibilityLabel(finished ? L("Marquer comme à faire") : L("Marquer comme fait"))
-            Tap({ ui.open(item, day: when.map { Cal.startOfDay($0) }) }) {
+            Tap({ ui.open(item, day: when.map { Cal.startOfDay($0) }) }, hold: { ui.popup = .actions(ItemRef(item, day: when.map { Cal.startOfDay($0) })) }) {
                 VStack(alignment: .leading, spacing: 3) {
                     TaskTitle(text: ItemText.title(item), font: Theme.font(15.5, .semibold), done: done)
                     HStack(spacing: 5) {
@@ -380,6 +383,7 @@ struct TodoRow: View {
         .padding(.vertical, 6)
         .padding(.horizontal, 6)
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(active ? Theme.accentSoft : Color.clear))
+        .itemMenu(ItemRef(item, day: when.map { Cal.startOfDay($0) }))
         .opacity(done ? 0.6 : 1)
         .animation(.easeOut(duration: 0.3), value: done)
         .transition(.leavingRow)

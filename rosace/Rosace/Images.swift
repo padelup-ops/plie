@@ -41,6 +41,18 @@ enum ImageStore {
         return save(image)
     }
 
+    /// Un second fichier de la même image, pour un élément dupliqué.
+    static func copy(_ name: String) -> String? {
+        guard !name.hasPrefix("sample-") else { return name }
+        let fresh = UUID().uuidString + ".jpg"
+        do {
+            try FileManager.default.copyItem(at: url(name), to: url(fresh))
+            return fresh
+        } catch {
+            return nil
+        }
+    }
+
     /// Efface le fichier d'une image (jamais celles des exemples, qui sont dessinées).
     static func remove(_ name: String) {
         guard !name.hasPrefix("sample-") else { return }

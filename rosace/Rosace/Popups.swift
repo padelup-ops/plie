@@ -53,6 +53,7 @@ struct PopupLayer: View {
         case .birthdays: BirthdaysPopup()
         case .unsaved: UnsavedPopup()
         case .day(let day): DayPopup(day: day)
+        case .actions(let ref): ActionsPopup(ref: ref)
         case .pass(let asked): PassPopup(asked: asked)
         }
     }
@@ -425,7 +426,7 @@ struct BirthdaysPopup: View {
                                   text: L("Un rendez-vous qui revient chaque année peut être marqué comme anniversaire."))
                     }
                     ForEach(list, id: \.item.id) { entry in
-                        Tap({ ui.open(entry.item, day: entry.next) }) {
+                        Tap({ ui.open(entry.item, day: entry.next) }, hold: { ui.popup = .actions(ItemRef(entry.item, day: entry.next)) }) {
                             HStack(spacing: 10) {
                                 Text(entry.item.emoji.isEmpty ? "🎂" : entry.item.emoji).font(.system(size: 20)).frame(width: 30)
                                 VStack(alignment: .leading, spacing: 1) {
@@ -440,6 +441,7 @@ struct BirthdaysPopup: View {
                             }
                             .frame(minHeight: 52)
                         }
+                        .itemMenu(ItemRef(entry.item, day: entry.next))
                         if entry.item.id != list.last?.item.id { Rectangle().fill(Theme.line).frame(height: 1) }
                     }
                 }

@@ -550,6 +550,7 @@ final class ParcoursTests: XCTestCase {
                 app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).allElementsBoundByIndex
                     .first { bar.contains($0.frame.midX) && $0.frame.width <= 84 }
             }
+            XCTAssertFalse(app.descendants(matching: .any)["Largeur des volets"].exists, "une seule page : rien à régler")
             let round = app.buttons["Ouvrir la rosace"].firstMatch
             XCTAssertTrue(bar.contains(round.frame.midX), "le bouton rond doit être au pied de la barre")
             for (name, proof) in [("Boîte", "Saisie rapide"), ("Calendrier", "Choisir le mois"), ("Tâches", "Nouvelle tâche"), ("Notes", "Nouvelle note"),
@@ -607,6 +608,176 @@ final class ParcoursTests: XCTestCase {
             .map { ($0, hypot($0.frame.midX - hub.midX, $0.frame.midY - hub.midY)) }
             .filter { $0.1 < 175 }
             .min { $0.1 < $1.1 }?.0
+    }
+
+    /// Un appui long sur une ligne ouvre le menu de l'élément.
+    @discardableResult
+    private func hold(_ text: String) -> Bool {
+        let line = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        guard line.waitForExistence(timeout: 6) else { XCTFail("ligne absente : " + text); picture("menu-sans-ligne"); return false }
+        reveal(line)
+        line.press(forDuration: 1.2)
+        let open = app.buttons["Modifier"].waitForExistence(timeout: 5)
+        XCTAssertTrue(open, "l'appui long doit ouvrir le menu de « \(text) »")
+        if !open { picture("menu-absent"); dump("menu absent") }
+        sleep(1)
+        return open
+    }
+
+    private func line(_ text: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    /// L'appui long sur une ligne : reporter, supprimer, modifier, dupliquer, cocher, et n'enlever qu'un jour d'une série.
+    func testAppuiLong() {
+        open("taches")
+        guard hold("Rappeler le plombier") else { return }
+        picture("menu-1-tache")
+        for name in ["Modifier", "Marquer comme fait", "Reporter à demain", "Dupliquer", "Masquer", "Supprimer"] {
+            XCTAssertTrue(app.buttons[name].exists, "le menu doit proposer « \(name) »")
+        }
+        app.buttons["Reporter à demain"].tap()
+        XCTAssertTrue(has("Reporté à demain").waitForExistence(timeout: 3), "le report doit se dire")
+        sleep(1)
+        picture("menu-2-reportee")
+
+        guard hold("Rappeler le plombier") else { return }
+        XCTAssertFalse(app.buttons["Reporter à demain"].exists, "déjà demain : rien à reporter")
+        app.buttons["Supprimer"].firstMatch.tap()
+        let sure = app.buttons["Confirmer la suppression"]
+        XCTAssertTrue(sure.waitForExistence(timeout: 4), "la suppression doit se confirmer")
+        picture("menu-3-supprimer")
+        XCTAssertTrue(line("Rappeler le plombier").exists || sure.exists, "rien ne part avant la confirmation")
+        sure.tap()
+        XCTAssertTrue(gone(line("Rappeler le plombier"), 6), "la tâche supprimée doit partir")
+        picture("menu-4-supprimee")
+
+        // Modifier ouvre le détail ; sur un grand écran, agir ensuite sur la même ligne ne laisse pas l'ancienne version à droite.
+        guard hold("Virer l’argent") else { return }
+        app.buttons["Modifier"].tap()
+        XCTAssertTrue(app.buttons["Enregistrer"].waitForExistence(timeout: 5), "« Modifier » doit ouvrir le détail")
+        if wide {
+            guard hold("Virer l’argent") else { return }
+            app.buttons["Marquer comme fait"].firstMatch.tap()
+            XCTAssertTrue(gone(app.buttons["Enregistrer"], 5), "le détail dépassé doit se refermer")
+            XCTAssertTrue(gone(line("Virer l’argent"), 6), "la tâche faite doit quitter « À faire »")
+        } else {
+            app.buttons["Annuler"].tap()
+            sleep(1)
+        }
+
+        guard hold("Trier les photos") else { return }
+        app.buttons["Dupliquer"].tap()
+        XCTAssertTrue(app.buttons["Enregistrer"].waitForExistence(timeout: 5), "le double doit s'ouvrir")
+        picture("menu-5-double")
+        app.buttons["Enregistrer"].tap()
+        sleep(2)
+        let twins = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Trier les photos")).count
+        XCTAssertEqual(twins, 2, "l'original et son double doivent être là")
+
+        // Une série : n'enlever que ce jour-là.
+        open("echeances")
+        guard hold("Abonnement vidéo") else { return }
+        app.buttons["Supprimer"].firstMatch.tap()
+        sleep(1)
+        picture("menu-6-serie")
+        XCTAssertTrue(app.buttons["Supprimer toute la série"].exists, "une série peut partir en entier")
+        let only = starts("Retirer seulement ce jour")
+        guard only.exists else { XCTFail("« Retirer seulement ce jour » absent"); return }
+        only.tap()
+        XCTAssertTrue(has("Retiré ce jour-là").waitForExistence(timeout: 3), "le retrait d'un jour doit se dire")
+
+        // Les autres listes.
+        for (name, text) in [("accueil", "Aquarium"), ("liste", "Courses en famille"), ("semaine", "Aquarium"), ("notes", nil)] as [(String, String?)] {
+            open(name)
+            guard let found = text ?? firstLine(), hold(found) else { XCTFail("pas de menu : " + name); continue }
+            XCTAssertTrue(app.buttons["Supprimer"].exists, name)
+            picture("menu-7-" + name)
+        }
+    }
+
+    /// Le titre de la première ligne d'une page : le premier bouton assez large, sous l'en-tête.
+    private func firstLine() -> String? {
+        sleep(1)
+        let window = app.windows.firstMatch.frame
+        return names([.button]).first { $0.frame.width > 200 && $0.frame.height > 44 && $0.frame.minY > window.minY + 110 && $0.label.count > 3 }
+            .map { String($0.label.prefix(18)) }
+    }
+
+    /// Le même menu, au pointeur du pavé virtuel.
+    func testAppuiLongAuPave() {
+        open("taches")
+        let target = line("Rappeler le plombier")
+        guard target.waitForExistence(timeout: 6) else { XCTFail("ligne absente"); return }
+        let window = app.windows.firstMatch.frame, goal = target.frame
+        let round = app.buttons["Ouvrir la rosace"]
+        guard touch(round, "le bouton rond") else { return }
+        sleep(1)
+        app.buttons["Pavé virtuel"].tap()
+        sleep(1)
+        let pad = app.descendants(matching: .any)["Pavé tactile"].firstMatch
+        guard pad.waitForExistence(timeout: 6) else { XCTFail("pavé absent"); return }
+        // Le pointeur part du milieu, à trois dixièmes de la hauteur, et va 1,8 fois plus loin que le doigt.
+        let dx = (goal.midX - window.minX - window.width / 2) / 1.8, dy = (goal.midY - window.minY - window.height * 0.3) / 1.8
+        let center = pad.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        if hypot(dx, dy) > 7 { center.press(forDuration: 0.05, thenDragTo: center.withOffset(CGVector(dx: dx, dy: dy))) }
+        sleep(1)
+        center.press(forDuration: 1.0)
+        XCTAssertTrue(app.buttons["Modifier"].waitForExistence(timeout: 4), "l'appui long du pavé doit ouvrir les mêmes choix")
+        picture("menu-8-pave")
+        guard app.buttons["Supprimer"].exists else { dump("menu du pavé absent"); return }
+        app.buttons["Supprimer"].tap()
+        sleep(1)
+        XCTAssertTrue(app.buttons["Confirmer la suppression"].exists, "la suppression doit se confirmer")
+        picture("menu-9-pave-supprimer")
+        app.buttons["Confirmer la suppression"].tap()
+        XCTAssertTrue(gone(line("Rappeler le plombier"), 6), "la tâche supprimée doit partir")
+    }
+
+    /// Écran large : la poignée entre les deux volets règle leur largeur, dans des limites, et deux touchers la remettent.
+    func testLargeurDesVolets() throws {
+        open("detail")
+        try XCTSkipUnless(wide)
+        let grip = app.descendants(matching: .any)["Largeur des volets"].firstMatch
+        guard grip.waitForExistence(timeout: 6) else { XCTFail("la poignée doit être là"); dump("poignée absente"); return }
+        let window = app.windows.firstMatch.frame, home = grip.frame.midX
+        func drag(_ dx: CGFloat) {
+            let from = grip.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            from.press(forDuration: 0.15, thenDragTo: from.withOffset(CGVector(dx: dx, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.2)
+            sleep(1)
+        }
+        drag(-120)
+        print("NOTE \(kind) poignée : \(home) puis \(grip.frame.midX)")
+        XCTAssertEqual(grip.frame.midX, home - 120, accuracy: 14, "la poignée doit suivre le doigt")
+        XCTAssertEqual(app.windows.firstMatch.frame.size, window.size, "la fenêtre ne doit pas bouger")
+        picture("volets-1-detail-large")
+        drag(-500)
+        let least = grip.frame.midX
+        XCTAssertGreaterThan(least - window.minX, 230, "la liste garde de quoi être lue")
+        picture("volets-2-liste-etroite")
+        for page in ["Calendrier", "Tâches", "Échéances"] {
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", page)).allElementsBoundByIndex.last { $0.frame.width <= 84 }?.tap()
+            sleep(1)
+            picture("volets-3-etroit-" + (page == "Calendrier" ? "mois" : page == "Tâches" ? "taches" : "echeances"))
+        }
+        drag(900)
+        let most = grip.frame.midX
+        print("NOTE \(kind) poignée : de \(least) à \(most)")
+        XCTAssertGreaterThan(most, home, "la liste doit pouvoir s'élargir")
+        XCTAssertLessThan(most, window.maxX - 84 - 230, "le détail garde de quoi être lu")
+        picture("volets-4-detail-etroit")
+        grip.doubleTap()
+        sleep(1)
+        XCTAssertEqual(grip.frame.midX, home, accuracy: 4, "deux touchers remettent la largeur d'origine")
+        // Le volet de droite répond encore juste à côté de la poignée.
+        touch(app.buttons["Annuler"], "Annuler")
+        XCTAssertTrue(gone(app.buttons["Enregistrer"], 5), "« Annuler » doit refermer le détail")
+
+        open("mois+gauche")
+        let start = grip.frame.midX
+        drag(-90)
+        XCTAssertEqual(grip.frame.midX, start - 90, accuracy: 14, "la poignée suit aussi le doigt en mode gaucher")
+        picture("volets-5-gaucher")
     }
 
     /// Le mode gaucher : le bouton rond, la rosace, la navigation et le + des pages passent à gauche, et tout y répond.

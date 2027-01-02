@@ -14,6 +14,8 @@ enum CalMode: String, CaseIterable {
 enum Popup: Equatable {
     case tagFilter, tagManager, monthPicker, datePad, birthdays, unsaved
     case day(Date)
+    /// Ce que l'on peut faire d'un élément (Actions.swift), au pointeur du pavé virtuel.
+    case actions(ItemRef)
     /// L'achat (Pass.swift), avec ce que l'on voulait faire.
     case pass(Extra?)
 }
@@ -54,6 +56,8 @@ final class UI {
     @ObservationIgnored private var afterPass: (() -> Void)?
     /// Change pour demander au détail de s'enregistrer.
     var saveToken = 0
+    /// Écran large : la part de la liste pendant que l'on glisse la poignée (sinon, Settings.paneShare).
+    var paneShare: Double?
     /// Écran large : le jour montré dans le volet de droite.
     var paneDay: Date?
 

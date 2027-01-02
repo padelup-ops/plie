@@ -233,7 +233,7 @@ struct MemoList: View {
                 let tags = store.tags(of: item)
                 let active = ui.draft?.id == item.id
                 HStack(alignment: .top, spacing: 8) {
-                    Tap({ ui.open(item) }) {
+                    Tap({ ui.open(item) }, hold: { ui.popup = .actions(ItemRef(item)) }) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(ItemText.title(item))
                                 .font(Theme.font(15.5, .bold))
@@ -257,6 +257,7 @@ struct MemoList: View {
                 }
                 .padding(12)
                 .card(radius: 12, border: active ? Theme.accent : Theme.line)
+                .itemMenu(ItemRef(item))
             }
         }
         .padding(.horizontal, 16)
@@ -308,7 +309,7 @@ struct DeadlineRow: View {
         let color = gap <= 7 ? Theme.red : (gap <= 30 ? Theme.orange : Theme.ink2)
         let active = ui.draft?.id == item.id
         HStack(spacing: 8) {
-            Tap({ ui.open(item, day: next) }) {
+            Tap({ ui.open(item, day: next) }, hold: { ui.popup = .actions(ItemRef(item, day: next)) }) {
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: "hourglass")
                         .font(.system(size: 15, weight: .semibold))
@@ -348,5 +349,6 @@ struct DeadlineRow: View {
         }
         .padding(12)
         .card(radius: 12, border: active ? Theme.accent : Theme.line)
+        .itemMenu(ItemRef(item, day: next))
     }
 }

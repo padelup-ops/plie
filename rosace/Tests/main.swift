@@ -368,6 +368,7 @@ do {
 
     // Sauvegarde et relecture.
     store.settings.introSeen = true
+    store.settings.paneShare = 0.45
     let data = store.archiveData()!
     let copy = Store()
     copy.persists = false

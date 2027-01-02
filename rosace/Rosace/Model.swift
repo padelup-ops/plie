@@ -288,6 +288,8 @@ struct Settings: Codable, Equatable {
     /// Les bruitages (rosace, pavé, tâche cochée…).
     var sounds = true
     var welcomed = false
+    /// Écran large : la part de la liste, choisie en glissant la poignée (0 : celle d'origine).
+    var paneShare = 0.0
     /// La présentation du premier lancement a été vue.
     var introSeen = false
     /// Le calendrier de l'iPhone est affiché dans Rosace.
@@ -302,7 +304,7 @@ struct Settings: Codable, Equatable {
     init() {}
 
     enum CodingKeys: String, CodingKey {
-        case language, firstWeekday, holidays, fabLeft, bigText, sounds, welcomed, introSeen, phoneOn, phoneChoices, phoneTags, phoneIgnored
+        case language, firstWeekday, holidays, fabLeft, bigText, sounds, paneShare, welcomed, introSeen, phoneOn, phoneChoices, phoneTags, phoneIgnored
     }
 
     init(from decoder: Decoder) throws {
@@ -313,6 +315,7 @@ struct Settings: Codable, Equatable {
         fabLeft = ((try? c.decodeIfPresent(Bool.self, forKey: .fabLeft)) ?? nil) ?? false
         bigText = ((try? c.decodeIfPresent(Bool.self, forKey: .bigText)) ?? nil) ?? false
         sounds = ((try? c.decodeIfPresent(Bool.self, forKey: .sounds)) ?? nil) ?? true
+        paneShare = ((try? c.decodeIfPresent(Double.self, forKey: .paneShare)) ?? nil) ?? 0
         welcomed = ((try? c.decodeIfPresent(Bool.self, forKey: .welcomed)) ?? nil) ?? false
         introSeen = ((try? c.decodeIfPresent(Bool.self, forKey: .introSeen)) ?? nil) ?? false
         phoneOn = ((try? c.decodeIfPresent(Bool.self, forKey: .phoneOn)) ?? nil) ?? false

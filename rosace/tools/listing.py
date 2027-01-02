@@ -137,13 +137,19 @@ Rosaceでできること
 
 # « Nouveautés de cette version », affiché sur l'App Store. À réécrire à chaque version.
 NEWS = {
-    "fr-FR": "• iPhone Duo ouvert et tenu à la verticale : la barre de navigation reste affichée, à côté de la page. Une idée venue de vous, merci !\n"
+    "fr-FR": "• Appui long sur un rendez-vous, une tâche ou une note : modifier, cocher, reporter, dupliquer, masquer ou supprimer.\n"
+             "• iPhone Duo ouvert et iPad : glissez la poignée entre la liste et le détail pour choisir leur largeur.\n"
+             "• iPhone Duo ouvert et tenu à la verticale : la barre de navigation reste affichée, à côté de la page. Une idée venue de vous, merci !\n"
              "• iPad : glisser depuis le bouton + ne rétrécit plus la fenêtre.\n"
              "• Réglages › Revoir la présentation fonctionne aussi sur iPhone et iPad.",
-    "en-US": "• iPhone Duo, open and held upright: the toolbar now stays visible, next to the page. Your idea, thank you!\n"
+    "en-US": "• Long-press an event, a to-do or a note to edit, check off, postpone, duplicate, hide or delete it.\n"
+             "• Open iPhone Duo and iPad: drag the handle between the list and the details to choose their width.\n"
+             "• iPhone Duo, open and held upright: the toolbar now stays visible, next to the page. Your idea, thank you!\n"
              "• iPad: sliding from the + button no longer resizes the window.\n"
              "• Settings > Watch the introduction again now works on iPhone and iPad too.",
-    "ja": "• iPhone Duoを開いて縦に持ったときも、ナビゲーションバーがページの横に表示されるようになりました。ご意見ありがとうございました。\n"
+    "ja": "• 予定・ToDo・メモを長押しすると、編集・完了・延期・複製・非表示・削除ができます。\n"
+          "• 開いたiPhone DuoとiPad：一覧と詳細の間のつまみをドラッグして、幅を自由に変えられます。\n"
+          "• iPhone Duoを開いて縦に持ったときも、ナビゲーションバーがページの横に表示されるようになりました。ご意見ありがとうございました。\n"
           "• iPad：＋ボタンからのスライドで、ウインドウが小さくなることがなくなりました。\n"
           "• 設定 › はじめの紹介をもう一度見る が、iPhoneとiPadでも動くようになりました。",
 }

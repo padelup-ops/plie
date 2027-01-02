@@ -146,7 +146,7 @@ struct SearchRow: View {
     @Environment(Store.self) private var store
 
     var body: some View {
-        Tap({ ui.open(item) }) {
+        Tap({ ui.open(item) }, hold: { ui.popup = .actions(ItemRef(item)) }) {
             HStack(spacing: 10) {
                 Image(systemName: Theme.kindIcon(item.kind))
                     .font(.system(size: 14))
@@ -169,6 +169,7 @@ struct SearchRow: View {
             }
             .frame(minHeight: 48)
         }
+        .itemMenu(ItemRef(item))
     }
 }
 

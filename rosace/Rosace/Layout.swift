@@ -105,12 +105,21 @@ private struct DuoClock: View {
 /// La page, et selon la largeur ce qui l'entoure.
 struct Pages: View {
     @Environment(UI.self) private var ui
+    @Environment(Store.self) private var store
     @Environment(\.screen) private var screen
+
+    /// La largeur de la liste : celle choisie en glissant la poignée, sinon un peu plus de la moitié. Chaque volet garde de
+    /// quoi rester lisible.
+    static func split(_ usable: CGFloat, share: Double) -> CGFloat {
+        let least = min(320, usable * 0.39)
+        let wanted = usable * (share > 0 ? share : 0.606)
+        return min(max(wanted, least), usable - 1 - least).rounded()
+    }
 
     var body: some View {
         let wide = screen.wide
         let usable = screen.size.width - screen.railWidth
-        let left = wide ? (usable * 0.606).rounded() : usable
+        let left = wide ? Pages.split(usable, share: ui.paneShare ?? store.settings.paneShare) : usable
         let right = wide ? max(0, usable - left - 1) : screen.size.width
         // VoiceOver ne doit plus rien trouver derrière une fenêtre, une image en grand ou la rosace. La consigne est donnée
         // une seule fois à chaque partie : un « pas caché » posé à l'intérieur l'emporterait sur un « caché » posé autour.
@@ -138,6 +147,9 @@ struct Pages: View {
                     .transition(wide ? .identity : .move(edge: .bottom))
                     .zIndex(1)
             }
+            if wide {
+                PaneGrip(left: left, usable: usable).accessibilityHidden(covered).transition(.identity).zIndex(2)
+            }
         }
         .animation(.easeOut(duration: 0.22), value: ui.draft != nil)
         .transaction(value: [wide, screen.rail]) { $0.animation = nil }      // plier n'est pas une animation de l'appli : tout de suite en place
@@ -158,6 +170,66 @@ struct Aside: View {
         .frame(height: screen.size.height, alignment: .top)
         // Si le système tarde à retirer cette partie quand on referme, elle est déjà hors de l'écran.
         .offset(x: screen.wide ? screen.pageX + left : 10_000)
+    }
+}
+
+/// La poignée entre les deux volets : on la glisse pour choisir leur largeur ; deux touchers remettent celle d'origine.
+struct PaneGrip: View {
+    let left: CGFloat
+    let usable: CGFloat
+    @Environment(UI.self) private var ui
+    @Environment(Store.self) private var store
+    @Environment(\.screen) private var screen
+    /// La largeur de la liste au début du geste.
+    @State private var start: CGFloat?
+    @GestureState private var touching = false
+
+    var body: some View {
+        Capsule()
+            .fill(start == nil ? Theme.ink3.opacity(0.55) : Theme.accent)
+            .frame(width: 5, height: 46)
+            .background(Capsule().fill(Theme.bg).padding(-2))
+            .frame(width: 24, height: screen.size.height)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 3, coordinateSpace: .global)
+                    .updating($touching) { _, state, _ in state = true }
+                    .onChanged { value in
+                        if start == nil {
+                            start = left
+                            Haptic.tap()
+                        }
+                        ui.paneShare = share((start ?? left) + value.translation.width)
+                    }
+            )
+            // À la fin du geste, ou si iOS reprend le doigt : la largeur est gardée.
+            .onChange(of: touching) { _, now in
+                guard !now, let share = ui.paneShare else { return }
+                keep(share)
+                start = nil
+            }
+            .onTapGesture(count: 2) {
+                Haptic.tap()
+                withAnimation(.easeOut(duration: 0.25)) { keep(0) }
+            }
+            .accessibilityElement()
+            .accessibilityLabel(L("Largeur des volets"))
+            .accessibilityValue("\(Int((left / max(1, usable) * 100).rounded())) %")
+            .accessibilityAdjustableAction { direction in
+                keep(share(left + (direction == .increment ? 40 : -40)))
+            }
+            .offset(x: screen.wide ? screen.pageX + left + 0.5 - 12 : 10_000)
+    }
+
+    /// La part que donne cette largeur, dans les limites des deux volets.
+    private func share(_ width: CGFloat) -> Double {
+        Double(Pages.split(usable, share: Double(max(1, width) / max(1, usable))) / max(1, usable))
+    }
+
+    private func keep(_ share: Double) {
+        store.settings.paneShare = share
+        ui.paneShare = nil
+        store.touch()
     }
 }
 

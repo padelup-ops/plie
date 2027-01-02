@@ -520,7 +520,7 @@ struct WeekRow: View {
                     Text("–").font(Theme.font(13)).foregroundStyle(Theme.ink3).frame(height: 30)
                 }
                 ForEach(occs) { occ in
-                    Tap({ ui.open(occ.item, day: occ.day) }) {
+                    Tap({ ui.open(occ.item, day: occ.day) }, hold: { ui.popup = .actions(ItemRef(occ)) }) {
                         HStack(spacing: 7) {
                             RoundedRectangle(cornerRadius: 2).fill(tint(occ.item)).frame(width: 4, height: 30)
                             VStack(alignment: .leading, spacing: 1) {
@@ -538,6 +538,7 @@ struct WeekRow: View {
                         }
                         .opacity(occ.done ? 0.55 : 1)
                     }
+                    .itemMenu(ItemRef(occ))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

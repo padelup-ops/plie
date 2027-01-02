@@ -211,7 +211,7 @@ struct AwaitingCard: View {
             VStack(spacing: 0) {
                 ForEach(items) { item in
                     HStack(spacing: 8) {
-                        Tap({ ui.open(item) }) {
+                        Tap({ ui.open(item) }, hold: { ui.popup = .actions(ItemRef(item)) }) {
                             HStack(alignment: .top, spacing: 9) {
                                 Circle().fill(Theme.orange).frame(width: 6, height: 6).padding(.top, 8)
                                 VStack(alignment: .leading, spacing: 2) {
@@ -243,6 +243,7 @@ struct AwaitingCard: View {
                         }
                     }
                     .padding(.vertical, 8)
+                    .itemMenu(ItemRef(item))
                     if item.id != items.last?.id { Rectangle().fill(Theme.line).frame(height: 1).padding(.leading, 15) }
                 }
             }

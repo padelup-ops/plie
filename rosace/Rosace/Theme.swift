@@ -188,9 +188,9 @@ struct PressStyle: ButtonStyle {
 /// Le bouton de Rosace : se touche au doigt, et aussi avec le pointeur du pavé virtuel.
 struct Tap<Label: View>: View {
     let action: () -> Void
+    /// L'appui long du pointeur. Au doigt, c'est le menu de la ligne (Actions.swift).
     var hold: (() -> Void)?
     let label: () -> Label
-    @State private var held = false
 
     init(_ action: @escaping () -> Void, hold: (() -> Void)? = nil, @ViewBuilder label: @escaping () -> Label) {
         self.action = action
@@ -199,29 +199,11 @@ struct Tap<Label: View>: View {
     }
 
     var body: some View {
-        core.padTarget(tap: action, hold: hold)
-    }
-
-    private var button: some View {
-        Button {
-            if held { held = false } else { action() }
-        } label: {
+        Button { action() } label: {
             label().contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
-    }
-
-    // L'appui long n'est ajouté que là où il sert : ailleurs il gênerait le défilement.
-    @ViewBuilder private var core: some View {
-        if let hold {
-            button.simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in
-                held = true
-                Haptic.bump()
-                hold()
-            })
-        } else {
-            button
-        }
+        .padTarget(tap: action, hold: hold)
     }
 }
 
