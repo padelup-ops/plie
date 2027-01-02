@@ -1,0 +1,4 @@
+2027-01-02 18:22:48.756 xcodebuild[7221:24018] [MT] IDEDistribution: -[IDEDistributionLogging _createLoggingBundleAtPath:]: Created bundle at path "/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/AyahDuo_2027-01-02_18-22-48.755.xcdistributionlogs".
+Exported AyahDuo to: /Users/runner/work/_temp/local
+** EXPORT SUCCEEDED **
+
