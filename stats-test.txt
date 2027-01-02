@@ -1,0 +1,33 @@
+ok     nuit normale : jour 1 60 min, jour 2 60 min (attendu 60 et 60)
+ok     repos resté allumé, l'après-midi : jour 2 60 min (attendu 60), repos fini : true
+ok     repos resté allumé, matin puis après-midi : matin 0 min compté, 60 min au repos, journée 60 min (attendu 0, 60, 60)
+ok     repos d'une ancienne version : journée 60 min (attendu 60), début retrouvé : true
+ok     en direct, repos de la veille : 30 min (attendu 30)
+ok     pendant le repos : 0 min compté, 120 min au repos depuis minuit (attendu 0 et 120), repos annoncé : true
+ok     nouveau repos le lendemain soir : début le lendemain 23 h, fini 12 h après : true
+ok     enregistrement : début du repos relu : true
+ok     charnière à moitié ouverte : 2 plis, 2 ouvertures (attendu 2 et 2)
+ok     bilan de la charnière : référence true, pareil true, usé true, peu de lectures acceptées true, mesure true, historique true, rappel true
+ok     automatisation : suivi : jamais installée true, répond true, 2 ratés true, 3 ratés true, masquée true, revenue true, ratés isolés true, ouvert facultatif true, ouvert perdu true, départ true, sauvegarde true
+ok     automatisation : test en direct : attente true, fermé true, vérification true, aucune true, fermé seul true, les deux true, ouvert seul true, sans geste true, vu par l'automatisation true
+ok     automatisation : fermé et ouvert ensemble : test true, vrai geste rapide true, pas encore true, repéré true, bien réglé true, sauvegarde true
+ok     comptage automatique jamais mis en place : peu de plis true, 5 plis true, vient d'installer true, sans réponse true, marche true, rappel true, la nuit true
+ok     certificat de pliage : tout true (900, 10 j), ce Duo true (300, 5 j, Optional(main.HingeCheckup.Level.changed)), premier bilan true, sauvegarde true, fusion true
+ok     alerte automatisation muette : journée true, soir true, nuit true
+ok     fermé plus d'un jour : en cours true, oublié après 3 j true, 30 h gardées true (30 h), 73 h ignorées true
+ok     carnet : plis à une date : aujourd'hui 600, hier 588, il y a 5 j 513, il y a 60 j 463, futur 600 (attendu 600, 588, 513, 463, 600)
+ok     carnet : un repère : date ramenée true, plis 600, note « bosse en haut du pli », corrigé 600, déplacé 638 (attendu 600, 600, 638)
+ok     carnet : la liste : vide au départ true, 2 repères, relus à l'identique true
+ok     nuit : rafale ouvert, fermé, ouvert : plis 1 (attendu 1), ouvertures 1 (attendu 1), session gardée true
+ok     nuit : rafale fermé, ouvert, ouvert : plis 1 (attendu 1), chiffres identiques true
+ok     nuit : le pli du matin : plis 2 (attendu 2)
+ok     nuit : un vrai pli sur le chargeur : plis 2 (attendu 2)
+ok     jour : pli déduit : plis 2 (attendu 2)
+ok     ouvert 31 h, en direct : veille 450 min, jour 1439 min, fermé 0 min (attendu 450, 1439, 0)
+ok     ouvert 33 h 30, après la fermeture : [450, 1440, 120] (attendu [450, 1440, 120])
+ok     ouvert 33 h 30 avec les heures de repos : en direct [210, 780, 0], enregistré [210, 780, 0], repos [240, 660, 120]
+ok     fermeture ratée : jour 2 60 min, après 73 h 0 min (attendu 60 et 0)
+ok     Foldly+ en mémoire : passager [true, true, true, true, true], 7 jours [true, false], remboursé [true, false], app cachée [true, true, true], gratuit [false, true]
+ok     dernière transaction : [main.PlusAnswer.owned, main.PlusAnswer.ended, main.PlusAnswer.nothing, main.PlusAnswer.ended, main.PlusAnswer.nothing, main.PlusAnswer.ended]
+ok     Foldly+ d'un lancement à l'autre : attente gardée true, effacée à l'achat retrouvé true
+RESULT stats yes (0 raté)
