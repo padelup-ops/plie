@@ -30,17 +30,22 @@ et l'achat intégré **Pass FoldNavy** (`com.padelup.duonavy.pass`, achat unique
 Les pages sont celles de `foldnavy/site`, publiées sur Netlify (projet `foldnavy`). Les affiches sont composées par
 `store/make.mjs` : le jeu lui-même, dessiné sur le modèle 3D de l'iPhone Duo.
 
-La description saisie à la création de la fiche datait d'avant le jeu en ligne : c'est le seul texte que
-`release.py` remplace (`listing.outdated`).
+La description saisie à la création de la fiche datait d'avant le jeu en ligne : `release.py` la remplace
+(`listing.outdated`), ainsi que la description et les notes de vérification qu'il avait lui-même posées avant le mode
+Face à face (`listing.stale_notes`). Un texte réécrit à la main est gardé.
 
 ## 3. À répondre sur le site d'Apple (l'API ne le permet pas)
 
 | Page | Réponse |
 | --- | --- |
 | Confidentialité de l'app | « Non, nous ne collectons pas de données », puis **Publier** |
-| Conformité de l'app, Chine continentale (si demandé) | Ni contenu généré par IA, ni messagerie |
+| Conformité de l'app, Chine continentale : Security Assessment | Le jeu n'a ni messagerie, ni contenu publié par les joueurs, ni réseau social |
+| Conformité de l'app, Chine continentale : AI-Generated Content | Le jeu ne génère rien par IA pour le joueur. Sa musique et ses bruitages, eux, ont été créés avec un outil d'IA (ElevenLabs) : répondre selon ce que la question demande exactement |
 
 Le jeu en ligne passe par Game Center : ce qu'Apple y reçoit n'est pas une collecte de notre part.
+
+Tant que ces trois réponses manquent, Apple refuse l'envoi (`APP_DATA_USAGES_REQUIRED`, `SECURITYASF…`,
+`AIGENERATE…` dans `release.txt`). Une fois faites, relancer le flux avec `submit` à 1.
 
 ## 4. Envoyer, retirer, lire
 
