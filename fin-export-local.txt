@@ -1,0 +1,4 @@
+2027-01-02 16:09:59.320 xcodebuild[5655:19964] [MT] IDEDistribution: -[IDEDistributionLogging _createLoggingBundleAtPath:]: Created bundle at path "/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/Rosace_2027-01-02_16-09-59.318.xcdistributionlogs".
+Exported Rosace to: /Users/runner/work/_temp/local
+** EXPORT SUCCEEDED **
+
