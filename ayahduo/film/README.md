@@ -63,7 +63,8 @@ film qui en contient se ferme des portes qu'un film sans n'ouvre pas. Pour en me
 
 ## Contrôle du fichier livré
 
-H.264, 1710 images, 60 images par seconde, Rec. 709 ; son AAC stéréo, −15,0 LUFS, crête à −1,6 dBTP ; aucune
+Les deux versions, française et anglaise, donnent les mêmes mesures. H.264, 1710 images, 60 images par seconde,
+Rec. 709 ; son AAC stéréo, −15,0 LUFS, crête à −1,6 dBTP ; aucune
 image doublée, aucun horodatage irrégulier, aucune question ouverte au contrôle de Cinetic (lisibilité des
 phrases, raccords, synchronisation du son sur les appuis). Le son n'a pas été écouté par une oreille humaine avant
 livraison : les niveaux et la synchronisation sont mesurés, le goût reste à juger.

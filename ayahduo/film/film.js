@@ -61,7 +61,7 @@ export const T = {
 // Les phrases de la partie téléphone : [début, fin].
 const LINES = [[5.55, 8.0], [8.0, 10.0], [10.0, 12.0], [12.0, 14.0], [14.0, 16.0], [16.0, 17.75]];
 // Les appuis, en parts de la capture (largeur, hauteur). À remesurer si les écrans changent.
-const TAPS = { start: [0.606, 0.612], next: [0.655, 0.905], rec: [0.5, 0.79], star: [0.5, 0.858], day: [0.32, 0.455], light: [0.5, 0.815] };
+const TAPS = { start: [0.612, 0.637], next: [0.6, 0.908], rec: [0.5, 0.79], star: [0.5, 0.86], day: [0.316, 0.451], light: [0.5, 0.812] };
 
 const clamp01 = x => (x < 0 ? 0 : x > 1 ? 1 : x);
 const lerp = (a, b, k) => a + (b - a) * k;

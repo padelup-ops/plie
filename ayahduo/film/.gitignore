@@ -1,0 +1,4 @@
+out/*
+!out/ayahduo-film-fr.mp4
+!out/ayahduo-film-en.mp4
+page-*.html
