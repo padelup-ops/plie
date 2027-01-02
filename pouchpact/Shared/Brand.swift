@@ -10,5 +10,7 @@ enum Brand {
     /// La mention obligatoire, en entier et en court.
     static let disclaimer = "\(name) is a self-tracking tool. It does not give medical advice and does not replace a doctor."
     static let shortDisclaimer = "Self-tracking tool. Not medical advice."
-    static let privacy = "Everything stays on this iPhone. No account, nothing collected."
+    static let privacy = "Your tracking stays on this iPhone. No account, nothing collected."
+    /// Le duo, lui, passe par iCloud : entre les deux partenaires seulement.
+    static let duoPrivacy = "Duo syncs through iCloud, between you and your partner only. No new account, and nothing is collected by \(name)."
 }

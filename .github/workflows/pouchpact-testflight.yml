@@ -5,6 +5,11 @@
 # Le widget lit le pacte de l'appli dans un groupe de trousseau commun (ÉQUIPE.<identifiant>.shared) :
 # l'archive est faite sans signature, puis l'appli et le widget reçoivent leurs droits (entitlements)
 # avant l'export, qui les signe pour de bon avec le certificat géré par Apple.
+#
+# Le duo passe par iCloud (CloudKit) : l'appli reçoit aussi les droits iCloud et notifications. Ils demandent un
+# conteneur iCloud (iCloud.<identifiant>) créé et rattaché à la main dans le portail développeur. Tant qu'il n'y
+# est pas, la signature avec iCloud échoue : le flux signe alors sans iCloud, retire le conteneur de l'appli (le duo
+# s'y éteint proprement) et envoie quand même le build. Le rapport (droits.txt) dit lequel des deux est parti.
 
 name: PouchPact - TestFlight
 
@@ -52,11 +57,11 @@ jobs:
           sudo xcode-select -s "$XCODE"
           xcodebuild -version
 
-      - name: Essais du cœur de l'appli (argent, plan, porte-monnaie)
+      - name: Essais du cœur de l'appli (argent, plan, porte-monnaie, duo)
         run: |
           set -o pipefail
           cd pouchpact
-          xcrun swiftc -O -o "$RUNNER_TEMP/essais" -swift-version 5 Shared/Pact.swift PouchPact/Physics.swift PouchPact/Scene.swift Tests/main.swift
+          xcrun swiftc -O -o "$RUNNER_TEMP/essais" -swift-version 5 Shared/Pact.swift Shared/Duo.swift PouchPact/Physics.swift PouchPact/Scene.swift Tests/main.swift
           "$RUNNER_TEMP/essais" | tail -3 | tee ../essais.txt
           grep -q "ESSAIS  ok" ../essais.txt
 
@@ -119,7 +124,7 @@ jobs:
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" 2>&1 | tee ../archive.log | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" || true
           grep -q "ARCHIVE SUCCEEDED" ../archive.log
 
-      - name: Donner au widget l'accès au pacte (groupe de trousseau)
+      - name: Donner leurs droits à l'appli et au widget (trousseau commun, iCloud, notifications)
         run: |
           APP="$RUNNER_TEMP/PouchPact.xcarchive/Products/Applications/PouchPact.app"
           WIDGET="$APP/PlugIns/PouchPactWidget.appex"
@@ -139,9 +144,36 @@ jobs:
           </dict>
           </plist>
           EOF
+          # L'appli a en plus iCloud (le duo) et les notifications (iCloud la réveille quand le partenaire écrit).
+          cat > "$RUNNER_TEMP/cloud.entitlements" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>keychain-access-groups</key>
+            <array>
+              <string>${APPLE_TEAM_ID}.${BID}.shared</string>
+            </array>
+            <key>com.apple.developer.icloud-services</key>
+            <array>
+              <string>CloudKit</string>
+            </array>
+            <key>com.apple.developer.icloud-container-identifiers</key>
+            <array>
+              <string>iCloud.${BID}</string>
+            </array>
+            <key>com.apple.developer.icloud-container-environment</key>
+            <string>Production</string>
+            <key>aps-environment</key>
+            <string>production</string>
+          </dict>
+          </plist>
+          EOF
           /usr/libexec/PlistBuddy -c "Print" "$RUNNER_TEMP/shared.entitlements" >/dev/null
+          /usr/libexec/PlistBuddy -c "Print" "$RUNNER_TEMP/cloud.entitlements" >/dev/null
+          [ "$(/usr/libexec/PlistBuddy -c "Print :PactCloudContainer" "$APP/Info.plist")" = "iCloud.${BID}" ] && echo "conteneur iCloud : ok" || echo "::warning::Le conteneur iCloud écrit dans l'appli ne correspond pas aux droits"
           codesign -f -s - --entitlements "$RUNNER_TEMP/shared.entitlements" "$WIDGET"
-          codesign -f -s - --entitlements "$RUNNER_TEMP/shared.entitlements" "$APP"
+          codesign -f -s - --entitlements "$RUNNER_TEMP/cloud.entitlements" "$APP"
           # Le groupe écrit dans l'appli doit être celui des droits : on vérifie sans afficher l'identifiant de l'équipe.
           [ "$(/usr/libexec/PlistBuddy -c "Print :PactKeychainGroup" "$APP/Info.plist")" = "${APPLE_TEAM_ID}.${BID}.shared" ] && echo "groupe de trousseau : ok" || echo "::warning::Le groupe de trousseau de l'appli ne correspond pas aux droits"
           /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Info.plist"
@@ -162,21 +194,45 @@ jobs:
           </dict>
           </plist>
           EOF
-          xcodebuild -exportArchive \
-            -archivePath "$RUNNER_TEMP/PouchPact.xcarchive" \
-            -exportOptionsPlist "$RUNNER_TEMP/ExportLocal.plist" \
-            -exportPath "$RUNNER_TEMP/local" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$ASC_KEY_PATH" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee export-local.log
-          grep -q "EXPORT SUCCEEDED" export-local.log
+          sign_local() {
+            rm -rf "$RUNNER_TEMP/local"
+            xcodebuild -exportArchive \
+              -archivePath "$RUNNER_TEMP/PouchPact.xcarchive" \
+              -exportOptionsPlist "$RUNNER_TEMP/ExportLocal.plist" \
+              -exportPath "$RUNNER_TEMP/local" \
+              -allowProvisioningUpdates \
+              -authenticationKeyPath "$ASC_KEY_PATH" \
+              -authenticationKeyID "$ASC_KEY_ID" \
+              -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee export-local.log
+            grep -q "EXPORT SUCCEEDED" export-local.log
+          }
+          ICLOUD=oui
+          if ! sign_local; then
+            # La signature avec iCloud est refusée : le conteneur iCloud n'est pas encore créé ou rattaché dans le
+            # portail développeur. On garde la trace, puis on signe sans iCloud pour que le build parte quand même.
+            cp export-local.log export-icloud.log
+            ICLOUD=non
+            echo "::warning::Signature avec iCloud refusée (conteneur iCloud.${APP_BID} à créer et rattacher à la main) : build signé sans iCloud, le duo y est éteint."
+            APP="$RUNNER_TEMP/PouchPact.xcarchive/Products/Applications/PouchPact.app"
+            # Sans ses droits, l'appli ne doit jamais toucher à CloudKit : elle lit ce conteneur pour le savoir.
+            /usr/libexec/PlistBuddy -c "Delete :PactCloudContainer" "$APP/Info.plist"
+            /usr/libexec/PlistBuddy -c "Delete :CKSharingSupported" "$APP/Info.plist" || true
+            /usr/libexec/PlistBuddy -c "Delete :UIBackgroundModes" "$APP/Info.plist" || true
+            codesign -f -s - --entitlements "$RUNNER_TEMP/shared.entitlements" "$APP/PlugIns/PouchPactWidget.appex"
+            codesign -f -s - --entitlements "$RUNNER_TEMP/shared.entitlements" "$APP"
+            sign_local
+          fi
           cd "$RUNNER_TEMP/local" && unzip -q -o *.ipa -d ipa
           {
-            echo "=== App ==="; codesign -d --entitlements :- ipa/Payload/PouchPact.app 2>/dev/null
+            echo "=== Duo par iCloud dans ce build : $ICLOUD ==="
+            echo; echo "=== App ==="; codesign -d --entitlements :- ipa/Payload/PouchPact.app 2>/dev/null
             echo; echo "=== Widget ==="; codesign -d --entitlements :- ipa/Payload/PouchPact.app/PlugIns/PouchPactWidget.appex 2>/dev/null
           } | tee "$GITHUB_WORKSPACE/droits.txt"
           grep -q "${APP_BID}.shared" "$GITHUB_WORKSPACE/droits.txt" || echo "::warning::Le groupe de trousseau partagé manque dans l'appli signée"
+          if [ "$ICLOUD" = oui ]; then
+            grep -q "iCloud.${APP_BID}" "$GITHUB_WORKSPACE/droits.txt" || echo "::warning::Le conteneur iCloud manque dans l'appli signée"
+            grep -q "aps-environment" "$GITHUB_WORKSPACE/droits.txt" || echo "::warning::Le droit aux notifications manque dans l'appli signée : le duo ne sera relu qu'à l'écran"
+          fi
 
       - name: Envoyer sur App Store Connect (TestFlight)
         if: steps.asc.outputs.record == 'true'
@@ -209,7 +265,7 @@ jobs:
 
       - name: Afficher les erreurs de signature ou d'envoi
         if: failure()
-        run: grep -n -E "error:|Error|failed" archive.log export-local.log export.log 2>/dev/null | head -60 || true
+        run: grep -n -E "error:|Error|failed" archive.log export-icloud.log export-local.log export.log 2>/dev/null | head -60 || true
 
       - name: Publier les journaux dans la branche ci-pouchpact-logs
         if: always()
@@ -221,7 +277,7 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           for f in fiche.txt droits.txt essais.txt; do [ -f "$GITHUB_WORKSPACE/$f" ] && cp "$GITHUB_WORKSPACE/$f" .; done
-          for f in build.log archive.log export-local.log export.log; do
+          for f in build.log archive.log export-icloud.log export-local.log export.log; do
             if [ -f "$GITHUB_WORKSPACE/$f" ]; then
               grep -n -B2 -A6 -E "error:" "$GITHUB_WORKSPACE/$f" | head -1500 > "erreurs-${f%.log}.txt" || true
               tail -n 200 "$GITHUB_WORKSPACE/$f" > "fin-${f%.log}.txt"

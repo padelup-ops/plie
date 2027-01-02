@@ -6,5 +6,15 @@
 	<array>
 		<string>$(AppIdentifierPrefix)$(APP_BUNDLE_ID).shared</string>
 	</array>
+	<key>com.apple.developer.icloud-services</key>
+	<array>
+		<string>CloudKit</string>
+	</array>
+	<key>com.apple.developer.icloud-container-identifiers</key>
+	<array>
+		<string>iCloud.$(APP_BUNDLE_ID)</string>
+	</array>
+	<key>aps-environment</key>
+	<string>development</string>
 </dict>
 </plist>

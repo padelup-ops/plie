@@ -113,8 +113,6 @@ struct OnboardingView: View {
             s.goalAmount = customAmount
         }
         s.weekly = PactState.suggestedPlan(for: s.pouchesPerDay)
-        var generator = SystemRandomNumberGenerator()
-        s.inviteCode = PactState.newInviteCode(using: &generator)
         s.begin(Clock.now)
         Feel.success()
         store.replace(s)
@@ -154,7 +152,7 @@ struct OnboardingView: View {
             VStack(alignment: .leading, spacing: 13) {
                 point("dollarsign.circle", "Your savings, counted live to the cent")
                 point("wind", "A 60-second SOS when a craving hits")
-                point("person.2", "Solo, or a duo pact by invite code")
+                point("person.2", "Solo, or a duo pact with one friend")
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 22)

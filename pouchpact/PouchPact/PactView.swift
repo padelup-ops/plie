@@ -27,7 +27,7 @@ struct PactView: View {
                 plan(s).padding(.top, 30)
                 VStack(spacing: 10) {
                     GreyRow(title: "Goal", detail: "\(s.goalName) · \(PactFormat.dollars(s.goalAmount))") { inner = .goal }
-                    GreyRow(title: "Duo", detail: s.partnerCode == nil ? "Invite a partner" : "Linked") { inner = .duo }
+                    GreyRow(title: "Duo", detail: duoDetail(s)) { inner = .duo }
                     GreyRow(title: "Widgets", detail: "Home and Lock Screen") { inner = .widgets }
                     GreyRow(title: "\(Brand.name)+", detail: s.premiumPreview ? "Preview on" : "7 days free") { inner = .plus }
                 }
@@ -47,6 +47,11 @@ struct PactView: View {
         .background(Look.paper)
         .foregroundStyle(Look.ink)
         .sheet(item: $inner) { Sheets(sheet: $0) }
+    }
+
+    private func duoDetail(_ s: PactState) -> String {
+        guard let duo = s.duo else { return "Invite a partner" }
+        return duo.partner.map { "With \($0.displayName)" } ?? "Invite sent"
     }
 
     private func started(_ s: PactState) -> String {

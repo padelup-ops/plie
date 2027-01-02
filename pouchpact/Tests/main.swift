@@ -440,7 +440,10 @@ do {
     var s = pact(.taper)
     s.log(2, at(2027, 1, 5, 10))
     s.beatCraving(at(2027, 1, 5, 11))
-    s.partnerCode = "K7Q2M9"
+    s.name = "Hamza"
+    s.duo = DuoLink(role: .guest, seat: DuoSeat(zone: "pact-1", owner: "_host"), invite: DuoInvite.prefix + "0a1B2c3D4e5F6g7H", since: at(2027, 1, 5, 9), me: "moi")
+    let mirror = s.card(at(2027, 1, 5, 12))
+    s.duo?.partner = mirror
     let data = try JSONEncoder().encode(s)
     let back = try JSONDecoder().decode(PactState.self, from: data)
     check(back == s, "ce qui est enregistré se relit à l'identique")
@@ -451,16 +454,220 @@ do {
     check(odd.weekly == PactState.suggestedPlan(for: 12), "un plan abîmé est refait")
 }
 
-// MARK: Les codes d'invitation
+// MARK: Le duo
 
+/// Un pacte lié à un partenaire : moi (« moi ») et lui (« lui »).
+func duoPact(_ role: DuoRole, _ mode: QuitMode = .coldTurkey) -> PactState {
+    var s = pact(mode)
+    s.name = "  Hamza  "
+    s.duo = DuoLink(role: role, seat: DuoSeat(zone: "pact-1", owner: role == .host ? "__defaultOwner__" : "_host"),
+                    invite: DuoInvite.prefix + "0a1B2c3D4e5F6g7H8i9J", since: at(2027, 1, 4, 9), me: "moi")
+    return s
+}
+
+/// La fiche du partenaire, telle qu'il la publierait.
+func partnerCard(_ now: Date, edit: (inout PactState) -> Void = { _ in }) -> DuoCard {
+    var p = pact()
+    p.name = "Alex"
+    p.duo = DuoLink(role: .host, seat: DuoSeat(zone: "pact-1", owner: "x"), invite: "", since: at(2027, 1, 4, 9), me: "lui")
+    edit(&p)
+    return p.card(now, cal)!
+}
+
+// Ma fiche dit ce que mon écran dit.
 do {
-    var g = SystemRandomNumberGenerator()
-    for _ in 0..<200 {
-        let code = PactState.newInviteCode(using: &g)
-        check(code.count == 6 && !code.contains(where: { "O0I1L".contains($0) }), "code lisible : \(code)")
+    var s = duoPact(.host)
+    check(pact().card(at(2027, 1, 6, 8), cal) == nil, "pas de fiche sans duo")
+    var idle = PactState()
+    idle.duo = s.duo
+    check(idle.card(at(2027, 1, 6, 8), cal) == nil, "pas de fiche avant le départ")
+    s.log(1, at(2027, 1, 5, 10))
+    s.beatCraving(at(2027, 1, 5, 18))
+    let now = at(2027, 1, 6, 8)
+    let c = s.card(now, cal)!
+    check(c.id == "moi" && c.name == "Hamza", "l'identifiant du duo et le prénom sans espaces")
+    near(c.saved, s.saved(now), "le même argent que sur mon écran")
+    near(c.perDay, 3.20, "ce qui s'ajoute par jour")
+    check(c.used == 1 && c.usedToday == 0 && c.limitToday == 0, "les sachets : un en tout, aucun aujourd'hui")
+    check(c.freeSince == at(2027, 1, 5, 10) && c.lastSlip == at(2027, 1, 5, 10), "la série repart du dernier écart")
+    check(c.cravings == 1 && c.lastCraving == at(2027, 1, 5, 18), "les envies surmontées")
+    // L'argent continue de monter chez le partenaire entre deux envois, exactement comme chez moi.
+    let later = at(2027, 1, 6, 20)
+    near(c.savedNow(later), s.saved(later), "l'argent extrapolé suit le vrai")
+    near(c.goalProgress(later), s.goalProgress(later), "la jauge aussi")
+    near(c.pouchFreeSeconds(later), s.pouchFreeSeconds(later), "et le temps sans sachet")
+    near(c.savedNow(at(2027, 1, 5)), c.saved, "jamais moins que la fiche")
+    // La fiche fait l'aller-retour par iCloud sans rien perdre.
+    let back = DuoCard(text: c.text ?? "")
+    check(back == c, "la fiche se relit à l'identique")
+    check(DuoCard(text: "pas du JSON") == nil && DuoCard(text: "{}") == nil, "un texte abîmé ou sans identifiant est refusé")
+    let old = DuoCard(text: #"{"id":"lui","name":"Alex","saved":12.5,"start":1000,"futur":true}"#)
+    check(old?.saved == 12.5 && old?.freeSince == Date(timeIntervalSince1970: 1000) && old?.nudges == 0, "une fiche d'une autre version se lit")
+    var long = s
+    long.name = String(repeating: "a", count: 80)
+    check(long.card(now, cal)!.name.count == PactState.nameLimit, "un prénom trop long est coupé")
+}
+
+// Ce qui oblige à renvoyer la fiche, et ce qui ne l'oblige pas.
+do {
+    var s = duoPact(.host)
+    let a = s.card(at(2027, 1, 6, 8), cal)!
+    let b = s.card(at(2027, 1, 6, 8, 30), cal)!
+    check(a != b && a.signature == b.signature, "le temps qui passe ne change pas la signature")
+    check(s.card(at(2027, 1, 7, 8), cal)!.signature == a.signature, "ni le jour qui change, tant qu'il ne s'est rien passé")
+    s.log(1, at(2027, 1, 6, 9))
+    let c = s.card(at(2027, 1, 6, 9, 1), cal)!
+    check(c.signature != a.signature, "un sachet déclaré la change")
+    s.undoLast(at(2027, 1, 6, 9, 2))
+    check(s.card(at(2027, 1, 6, 9, 3), cal)!.signature == a.signature, "annulé : la fiche redevient la même")
+    s.beatCraving(at(2027, 1, 6, 10))
+    check(s.card(at(2027, 1, 6, 10), cal)!.signature != a.signature, "une envie surmontée la change")
+    var renamed = duoPact(.host)
+    renamed.name = "H."
+    check(renamed.card(at(2027, 1, 6, 8), cal)!.signature != a.signature, "un prénom changé aussi")
+    var goal = duoPact(.host)
+    goal.nextGoal("New phone", 900, at(2027, 1, 6, 8))
+    check(goal.card(at(2027, 1, 6, 8), cal)!.signature != a.signature, "et un nouvel objectif")
+}
+
+// En réduction, un sachet dans la limite n'est pas un écart ; celui qui la dépasse en est un.
+do {
+    var s = duoPact(.host, .taper)
+    check(s.limit(on: at(2027, 1, 4, 12), cal) == 6, "semaine 1 : 6 par jour")
+    s.log(3, at(2027, 1, 4, 10))
+    s.log(3, at(2027, 1, 4, 15))
+    check(s.lastSlip(cal) == nil, "6 sur 6 : dans le plan")
+    check(s.card(at(2027, 1, 4, 16), cal)!.headline(at(2027, 1, 4, 16), cal) == "6 of 6 today", "la ligne du jour en réduction")
+    s.log(1, at(2027, 1, 4, 20))
+    check(s.lastSlip(cal) == at(2027, 1, 4, 20), "le septième dépasse")
+    s.log(2, at(2027, 1, 5, 9))
+    check(s.lastSlip(cal) == at(2027, 1, 4, 20), "le lendemain repart de zéro")
+    let c = s.card(at(2027, 1, 5, 10), cal)!
+    check(c.usedToday == 2 && c.limitToday == 6 && c.onPlanToday(at(2027, 1, 5, 10), cal), "aujourd'hui : 2 sur 6")
+    check(c.headline(at(2027, 1, 5, 10), cal) == "Slipped 14 h ago", "l'écart d'hier soir se lit encore")
+    check(c.headline(at(2027, 1, 5, 21), cal) == "2 of 6 today", "puis la ligne du jour")
+    check(c.headline(at(2027, 1, 6, 9), cal) == "On plan today", "une fiche d'hier ne dit rien d'aujourd'hui")
+    var cold = duoPact(.host)
+    cold.log(1, at(2027, 1, 6, 9))
+    check(cold.lastSlip(cal) == at(2027, 1, 6, 9), "en arrêt net, tout sachet est un écart")
+    let k = cold.card(at(2027, 1, 6, 9, 30), cal)!
+    check(!k.onPlanToday(at(2027, 1, 6, 10), cal) && k.onPlanToday(at(2027, 1, 7, 10), cal), "hors plan ce jour-là seulement")
+    check(k.headline(at(2027, 1, 6, 9, 30), cal) == "Slipped 30 min ago", "un écart récent")
+    cold.beatCraving(at(2027, 1, 6, 11))
+    check(cold.card(at(2027, 1, 6, 11, 5), cal)!.headline(at(2027, 1, 6, 11, 5), cal) == "Beat a craving 5 min ago", "l'envie surmontée passe devant l'écart plus ancien")
+    check(k.headline(at(2027, 1, 8, 9), cal) == "On plan today", "après 24 heures, retour au jour en cours")
+}
+
+// La fiche reçue : ce qui est rangé, ce qui est annoncé.
+do {
+    let t0 = at(2027, 1, 6, 8)
+    var host = duoPact(.host)
+    check(host.receive(partner: nil, t0).isEmpty && host.duo?.partner == nil, "personne encore : rien")
+    let first = partnerCard(t0)
+    check(host.receive(partner: first, t0) == [.joined("Alex")], "l'hôte apprend que son partenaire est là")
+    check(host.duo?.partner == first && host.duo?.partnerLeft == false, "la fiche est gardée")
+    let same = host
+    check(host.receive(partner: first, at(2027, 1, 6, 8, 5)).isEmpty && host == same, "la même fiche relue ne change rien du tout")
+    // Le temps passe chez lui : une fiche plus récente, sans rien de neuf.
+    check(host.receive(partner: partnerCard(at(2027, 1, 6, 9)), at(2027, 1, 6, 9)).isEmpty, "une fiche rafraîchie n'annonce rien")
+    check(host.duo?.partner?.at == at(2027, 1, 6, 9), "mais elle remplace l'ancienne")
+    // Il craque, puis surmonte une envie, puis m'encourage.
+    let slipped = partnerCard(at(2027, 1, 6, 10)) { $0.log(1, at(2027, 1, 6, 9, 50)) }
+    check(host.receive(partner: slipped, at(2027, 1, 6, 10)) == [.slipped("Alex")], "un écart s'annonce")
+    check(host.receive(partner: slipped, at(2027, 1, 6, 10, 1)).isEmpty, "une seule fois")
+    let beat = partnerCard(at(2027, 1, 6, 12)) { $0.log(1, at(2027, 1, 6, 9, 50)); $0.beatCraving(at(2027, 1, 6, 11, 58)) }
+    check(host.receive(partner: beat, at(2027, 1, 6, 12)) == [.beatCraving("Alex")], "une envie surmontée aussi")
+    let nudged = partnerCard(at(2027, 1, 6, 13)) {
+        $0.log(1, at(2027, 1, 6, 9, 50)); $0.beatCraving(at(2027, 1, 6, 11, 58))
+        $0.duo?.partner = DuoCard(); $0.nudge(at(2027, 1, 6, 12, 59))
     }
-    check(PactState.cleanCode(" k7q-2m9 ") == "K7Q2M9", "un code tapé est remis au propre")
-    check(PactState.cleanCode("K7Q2") == nil, "un code trop court est refusé")
+    check(nudged.nudges == 1 && nudged.lastNudge == at(2027, 1, 6, 12, 59), "l'encouragement part dans la fiche")
+    check(host.receive(partner: nudged, at(2027, 1, 6, 13)) == [.nudged("Alex")], "et s'annonce chez l'autre")
+    check(host.duo?.nudgesSeen == 1 && host.receive(partner: nudged, at(2027, 1, 6, 13, 1)).isEmpty, "une seule fois aussi")
+    // Un écart annulé chez lui : sa fiche revient en arrière, sans nouvelle.
+    check(host.receive(partner: partnerCard(at(2027, 1, 6, 14)), at(2027, 1, 6, 14)).isEmpty, "un retour en arrière n'annonce rien")
+    // Une longue absence : ce qui date ne fait pas de bandeau, mais se lit sur la fiche.
+    let stale = partnerCard(at(2027, 1, 12, 8)) { $0.log(2, at(2027, 1, 9, 8)) }
+    check(host.receive(partner: stale, at(2027, 1, 12, 8)).isEmpty && host.duo?.partner?.lastSlip == at(2027, 1, 9, 8), "un vieil écart ne s'annonce plus")
+    // Il part : l'hôte attend de nouveau quelqu'un, avec le même lien.
+    check(host.receive(partner: nil, at(2027, 1, 12, 9)) == [.left("Alex")], "le départ s'annonce")
+    check(host.duo != nil && host.duo?.partner == nil && host.duo?.partnerLeft == true, "le duo reste ouvert, sans partenaire")
+    check(host.receive(partner: nil, at(2027, 1, 12, 9, 1)).isEmpty, "une seule fois")
+    // Quelqu'un d'autre rejoint avec le même lien : c'est un nouveau partenaire, son passé n'est pas une nouvelle.
+    var other = partnerCard(at(2027, 1, 12, 10)) { $0.log(1, at(2027, 1, 12, 9, 30)) }
+    other.id = "elle"; other.name = ""; other.nudges = 7; other.lastNudge = at(2027, 1, 12, 9, 40)
+    check(host.receive(partner: other, at(2027, 1, 12, 10)) == [.joined("Your partner")], "un nouveau partenaire, sans prénom")
+    check(host.duo?.nudgesSeen == 7 && host.duo?.partnerLeft == false, "ses anciens encouragements sont déjà comptés")
+
+    // L'invité, lui, n'apprend pas que l'hôte « a rejoint ».
+    var guest = duoPact(.guest)
+    check(guest.receive(partner: first, t0).isEmpty && guest.duo?.partner == first, "l'invité range la fiche de l'hôte sans bandeau")
+    // Ma propre fiche ne peut pas passer pour celle du partenaire.
+    var mine = first
+    mine.id = "moi"
+    check(guest.receive(partner: mine, t0).isEmpty && guest.duo?.partner == first, "ma fiche n'est pas celle de l'autre")
+    var solo = pact()
+    check(solo.receive(partner: first, t0).isEmpty && solo.duo == nil, "en solo, rien à ranger")
+}
+
+// Ma place dans le duo d'après ce qu'iCloud contient.
+do {
+    let host = duoPact(.host).duo!, guest = duoPact(.guest).duo!
+    var me = DuoCard(), them = DuoCard(), intruder = DuoCard()
+    me.id = "moi"; them.id = "lui"; intruder.id = "un autre"
+    check(host.verdict(mine: nil, theirs: nil) == .fine && host.verdict(mine: me, theirs: nil) == .fine, "l'hôte est toujours chez lui")
+    check(guest.verdict(mine: me, theirs: them) == .fine, "l'invité à sa place")
+    check(guest.verdict(mine: nil, theirs: them) == .fine, "sa fiche pas encore écrite : tout va bien")
+    check(guest.verdict(mine: intruder, theirs: them) == .replaced, "quelqu'un d'autre a pris la place de l'invité")
+    check(guest.verdict(mine: me, theirs: nil) == .ended, "la fiche de l'hôte a disparu : le duo est fermé")
+}
+
+// Les encouragements : pas deux coup sur coup, et jamais sans partenaire.
+do {
+    var s = duoPact(.host)
+    let t = at(2027, 1, 6, 8)
+    check(!s.canNudge(t), "personne à encourager")
+    s.nudge(t)
+    check(s.duo?.nudgesSent == 0, "un encouragement sans partenaire ne compte pas")
+    s.receive(partner: partnerCard(t), t)
+    check(s.canNudge(t), "un partenaire : on peut")
+    s.nudge(t)
+    check(s.duo?.nudgesSent == 1 && s.duo?.lastNudgeSent == t && !s.canNudge(t.addingTimeInterval(10)), "envoyé, puis une pause")
+    check(s.canNudge(t.addingTimeInterval(PactState.nudgePause)), "la pause passée, on peut de nouveau")
+    check(s.card(t, cal)!.nudges == 1, "il est dans ma fiche")
+    check(!pact().canNudge(t), "en solo, non")
+}
+
+// Le lien d'invitation retrouvé dans ce que l'on colle.
+do {
+    let link = "https://www.icloud.com/share/0a1B2c3D4e5F6g7H8i9J"
+    check(DuoInvite.url(in: link)?.absoluteString == link, "le lien seul")
+    check(DuoInvite.url(in: "  \(link)\n")?.absoluteString == link, "avec des espaces autour")
+    check(DuoInvite.url(in: "Quit pouches with me on PouchPact: \(link). See you there!")?.absoluteString == link, "au milieu d'un message")
+    check(DuoInvite.url(in: "\(link)#PouchPact_duo")?.absoluteString == link + "#PouchPact_duo", "le titre ajouté par iCloud est gardé")
+    check(DuoInvite.url(in: "HTTPS://WWW.ICLOUD.COM/share/0a1B2c3D4e5F6g7H8i9J")?.absoluteString == link, "peu importe la casse de l'adresse")
+    check(DuoInvite.url(in: "icloud.com/share/0a1B2c3D4e5F6g7H8i9J")?.absoluteString == link, "sans le début")
+    check(DuoInvite.url(in: "0a1B2c3D4e5F6g7H8i9J")?.absoluteString == link, "le code seul")
+    check(DuoInvite.url(in: "") == nil && DuoInvite.url(in: "hello there") == nil, "rien qui ressemble à un lien")
+    check(DuoInvite.url(in: "https://example.com/share/0a1B2c3D4e5F6g7H8i9J") == nil, "un lien d'ailleurs est refusé")
+    check(DuoInvite.url(in: "https://www.icloud.com/share/abc") == nil, "un code trop court aussi")
+    check(DuoInvite.short(link) == "icloud.com/share/0a1B2…8i9J", "le lien en court")
+    check(DuoInvite.short("icloud.com/share/abc") == "icloud.com/share/abc" && DuoInvite.short("autre chose") == "autre chose", "un lien court reste entier")
+}
+
+// Ce qui s'annonce quand l'appli n'est pas à l'écran.
+do {
+    check(DuoNews.nudged("Alex").rings && DuoNews.slipped("Alex").rings && DuoNews.joined("Alex").rings, "encouragement, écart, arrivée : une notification")
+    check(!DuoNews.beatCraving("Alex").rings && !DuoNews.left("Alex").rings, "le reste attend l'ouverture de l'appli")
+    check(DuoNews.nudged("Alex").title == "Alex sent you a nudge" && DuoNews.slipped("Your partner").title == "Your partner logged a slip", "les titres")
+    check(PactFormat.ago(12) == "just now" && PactFormat.ago(300) == "5 min ago" && PactFormat.ago(7200) == "2 h ago", "il y a peu")
+    check(PactFormat.ago(86_400) == "yesterday" && PactFormat.ago(3 * 86_400) == "3 days ago", "il y a longtemps")
+}
+
+// Un duo illisible n'empêche pas d'ouvrir le pacte.
+do {
+    let broken = try JSONDecoder().decode(PactState.self, from: Data(#"{"onboarded":true,"name":"Hamza","duo":{"role":"juge"}}"#.utf8))
+    check(broken.onboarded && broken.name == "Hamza" && broken.duo == nil, "le pacte s'ouvre en solo")
 }
 
 // MARK: L'affichage

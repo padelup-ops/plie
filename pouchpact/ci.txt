@@ -1,4 +1,4 @@
 # Ce que fait le flux « PouchPact - captures » à chaque envoi sur une branche claude/**.
 # iphone : les écrans capturés (voir pose() dans PouchPactApp.swift), ou rien pour ne faire que compiler (le plus rapide).
 # billet@55 : l'image figée 0,55 s après l'arrivée d'un billet de 20 $ ; ecart@45 : 0,45 s après un sachet déclaré.
-iphone=bienvenue onb-sachets onb-prix onb-objectif onb-mode vide accueil billet@40 billet@70 ecart@45 annuler plan menu plein sos sos-fin pacte pacte-plan objectif duo duo-lie plus widgets reglages
+iphone=bienvenue onb-sachets onb-prix onb-objectif onb-mode vide accueil billet@40 billet@70 ecart@45 annuler plan menu plein sos sos-fin pacte pacte-plan objectif duo duo-invite duo-lie duo-nudge plus widgets reglages

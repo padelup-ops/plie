@@ -1,4 +1,5 @@
-"""POUCHPACT : prépare App Store Connect (identifiants de l'appli et de son widget, fiche, groupe de testeurs).
+"""POUCHPACT : prépare App Store Connect (identifiants de l'appli et de son widget, capacités iCloud et
+notifications pour le duo, fiche, groupe de testeurs).
 
 Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY. L'identifiant et le nom viennent de pouchpact/project.yml
 (APP_BUNDLE_ID, APP_DISPLAY_NAME) : c'est le seul endroit où les changer.
@@ -45,6 +46,25 @@ for ident, label in [(app_id, name), (app_id + ".widget", name + " Widget")]:
         continue
     r = call("POST", "/v1/bundleIds", {"data": {"type": "bundleIds", "attributes": {"identifier": ident, "name": label, "platform": "IOS"}}})
     print("ok     identifiant créé :" if "data" in r else "ÉCHEC  identifiant :", ident, "" if "data" in r else r)
+
+# Le duo passe par iCloud (CloudKit) et par les notifications silencieuses : les deux capacités doivent être sur
+# l'identifiant de l'appli, sinon le profil de signature ne les contient pas. Le conteneur iCloud lui-même
+# (iCloud.<identifiant>) ne se crée et ne se rattache qu'à la main, dans le portail développeur : l'API ne le permet pas.
+existing = {b["attributes"]["identifier"]: b["id"] for b in call("GET", "/v1/bundleIds?limit=200&filter[platform]=IOS").get("data", [])}
+bid = existing.get(app_id)
+if bid:
+    have = {c["attributes"].get("capabilityType") for c in call("GET", f"/v1/bundleIds/{bid}/bundleIdCapabilities").get("data", [])}
+    wanted = (("ICLOUD", [{"key": "ICLOUD_VERSION", "options": [{"key": "XCODE_6", "enabled": True}]}]), ("PUSH_NOTIFICATIONS", None))
+    for cap, settings in wanted:
+        if cap in have:
+            print("ok     capacité déjà là :", cap)
+            continue
+        attrs = {"capabilityType": cap}
+        if settings:
+            attrs["settings"] = settings
+        r = call("POST", "/v1/bundleIdCapabilities", {"data": {"type": "bundleIdCapabilities", "attributes": attrs,
+                 "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": bid}}}}})
+        print("ok     capacité ajoutée :" if "data" in r else "ÉCHEC  capacité :", cap, "" if "data" in r else json.dumps(r)[:500])
 
 apps = call("GET", f"/v1/apps?filter[bundleId]={app_id}&limit=5").get("data", [])
 mine = [a for a in apps if a["attributes"]["bundleId"] == app_id]

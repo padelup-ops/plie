@@ -4,6 +4,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(PactStore.self) private var store
+    @Environment(DuoEngine.self) private var duo
     @Environment(\.dismiss) private var dismiss
     @AppStorage("sounds") private var sounds = true
     @State private var restarting = false
@@ -58,10 +59,13 @@ struct SettingsView: View {
             .alert("Erase everything?", isPresented: $erasing) {
                 Button("Erase", role: .destructive) {
                     dismiss()
+                    // Le duo se quitte aussi dans iCloud : le partenaire ne garde pas une fiche figée.
+                    duo.leave()
                     store.startOver()
                 }
                 Button("Keep", role: .cancel) {}
-            } message: { Text("This removes your pact from this iPhone. It cannot be undone.") }
+            } message: { Text(store.state.duo == nil ? "This removes your pact from this iPhone. It cannot be undone."
+                                                       : "This removes your pact from this iPhone and ends your duo. It cannot be undone.") }
         }
         .tint(Look.ink)
     }

@@ -94,11 +94,10 @@ struct PactState: Codable, Equatable {
     var frozen: [String: Int] = [:]
     /// Les envies surmontées avec le SOS.
     var cravings: [Date] = []
-    /// Duo (maquette) : mon code, le code du partenaire, les encouragements envoyés.
-    var inviteCode = ""
-    var partnerCode: String?
-    var partnerSince: Date?
-    var nudges: [Date] = []
+    /// Mon prénom, montré à mon partenaire de duo.
+    var name = ""
+    /// Le duo en cours : la place dans iCloud et la dernière fiche du partenaire. nil en solo. Voir Duo.swift.
+    var duo: DuoLink?
     /// Maquette de l'abonnement : aucun achat, seulement un aperçu.
     var premiumPreview = false
 
@@ -121,10 +120,9 @@ struct PactState: Codable, Equatable {
         events = try c.decodeIfPresent([UseEvent].self, forKey: .events) ?? []
         frozen = try c.decodeIfPresent([String: Int].self, forKey: .frozen) ?? [:]
         cravings = try c.decodeIfPresent([Date].self, forKey: .cravings) ?? []
-        inviteCode = try c.decodeIfPresent(String.self, forKey: .inviteCode) ?? ""
-        partnerCode = try c.decodeIfPresent(String.self, forKey: .partnerCode)
-        partnerSince = try c.decodeIfPresent(Date.self, forKey: .partnerSince)
-        nudges = try c.decodeIfPresent([Date].self, forKey: .nudges) ?? []
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
+        // Un duo illisible (une version future) ne doit pas empêcher d'ouvrir le reste : on repart en solo.
+        duo = (try? c.decodeIfPresent(DuoLink.self, forKey: .duo)) ?? nil
         premiumPreview = try c.decodeIfPresent(Bool.self, forKey: .premiumPreview) ?? false
         if weekly.count != Self.planWeeks { weekly = Self.suggestedPlan(for: pouchesPerDay) }
     }
@@ -386,18 +384,6 @@ extension PactState {
         cravings.append(now)
         if cravings.count > 2000 { cravings.removeFirst(cravings.count - 2000) }
     }
-
-    /// Un code d'invitation de 6 caractères, sans lettres ni chiffres qui se confondent.
-    static func newInviteCode(using generator: inout some RandomNumberGenerator) -> String {
-        let alphabet = Array("ABCDEFGHJKMNPQRSTUVWXYZ23456789")
-        return String((0..<6).map { _ in alphabet.randomElement(using: &generator) ?? "A" })
-    }
-
-    /// Un code tapé par l'utilisateur, remis au propre. nil s'il n'a pas 6 caractères.
-    static func cleanCode(_ raw: String) -> String? {
-        let code = raw.uppercased().filter { $0.isLetter || $0.isNumber }
-        return code.count == 6 ? code : nil
-    }
 }
 
 // MARK: - L'affichage des nombres (le même dans l'appli et les widgets)
@@ -434,6 +420,15 @@ enum PactFormat {
         let s = Int(max(0, seconds))
         let hms = String(format: "%02d:%02d:%02d", (s % 86_400) / 3600, (s % 3600) / 60, s % 60)
         return s >= 86_400 ? "\(s / 86_400)d \(hms)" : hms
+    }
+
+    /// « just now », « 5 min ago », « 2 h ago », « 3 days ago » : quand c'est arrivé.
+    static func ago(_ seconds: TimeInterval) -> String {
+        let s = Int(max(0, seconds))
+        if s < 60 { return "just now" }
+        if s < 3600 { return "\(s / 60) min ago" }
+        if s < 86_400 { return "\(s / 3600) h ago" }
+        return s / 86_400 == 1 ? "yesterday" : "\(s / 86_400) days ago"
     }
 
     /// « 3 days », « 5 h », « 12 min » : le temps en un mot.

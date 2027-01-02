@@ -1,4 +1,4 @@
-# POUCHPACT (dossier pouchpact) : fait tourner les essais du cœur (argent, plan, porte-monnaie, fermeture éclair),
+# POUCHPACT (dossier pouchpact) : fait tourner les essais du cœur (argent, plan, porte-monnaie, fermeture éclair, duo),
 # compile l'appli et son widget pour le simulateur, capture les écrans (branche ci-pouchpact-shots) et vérifie que la
 # version pour un vrai iPhone se construit. Ne touche ni à la signature ni à App Store Connect.
 # Se lance à chaque envoi sur une branche claude/** qui modifie l'appli. Les écrans viennent de pouchpact/ci.txt.
@@ -38,7 +38,7 @@ jobs:
         run: |
           mkdir -p shots
           cd pouchpact
-          if xcrun swiftc -O -o "$RUNNER_TEMP/essais" -swift-version 5 Shared/Pact.swift PouchPact/Physics.swift PouchPact/Scene.swift \
+          if xcrun swiftc -O -o "$RUNNER_TEMP/essais" -swift-version 5 Shared/Pact.swift Shared/Duo.swift PouchPact/Physics.swift PouchPact/Scene.swift \
                Tests/main.swift 2> ../shots/essais-compilation.txt; then
             "$RUNNER_TEMP/essais" > ../shots/essais.txt 2>&1 || echo "ÉCHEC des essais : $?" >> ../shots/essais.txt
             tail -5 ../shots/essais.txt

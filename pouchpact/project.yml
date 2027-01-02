@@ -1,5 +1,5 @@
 # POUCHPACT (dossier « pouchpact ») : arrêter les sachets de nicotine en voyant l'argent s'accumuler dans un porte-monnaie.
-# Auto-suivi, tout reste sur l'appareil. Projet généré par XcodeGen : `xcodegen generate` dans ce dossier.
+# Auto-suivi, le suivi reste sur l'appareil ; le duo passe par iCloud. Projet généré par XcodeGen : `xcodegen generate` dans ce dossier.
 #
 # Le nom et l'identifiant sont provisoires : pour en changer, il suffit des deux lignes APP_DISPLAY_NAME et APP_BUNDLE_ID.
 name: PouchPact
@@ -35,6 +35,9 @@ targets:
         CFBundleDevelopmentRegion: en
         UILaunchScreen:
           UIColorName: LaunchBackground
+        # Une scène déclarée, comme dans toute appli SwiftUI : son délégué reçoit les liens d'invitation au duo.
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
         UIUserInterfaceStyle: Light
         # L'iPhone est gardé droit par le code (AppDelegate). App Store Connect refuse un envoi qui ne déclare que le
         # portrait (« iPad multitasking »), même pour une appli réservée à l'iPhone : on déclare donc tout ici.
@@ -44,6 +47,12 @@ targets:
         LSApplicationCategoryType: public.app-category.healthcare-fitness
         CADisableMinimumFrameDurationOnPhone: true
         PactKeychainGroup: $(DEVELOPMENT_TEAM).$(APP_BUNDLE_ID).shared
+        # Le duo passe par iCloud (CloudKit) : le conteneur, l'ouverture des liens d'invitation, et le réveil
+        # silencieux quand le partenaire écrit. Le flux TestFlight retire PactCloudContainer s'il doit signer
+        # l'appli sans les droits iCloud : le duo s'éteint alors proprement (voir DuoEngine.swift).
+        PactCloudContainer: iCloud.$(APP_BUNDLE_ID)
+        CKSharingSupported: true
+        UIBackgroundModes: [remote-notification]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
