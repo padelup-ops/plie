@@ -78,3 +78,23 @@ Swapouts: 119860.
 5.6 4.9 00:11 iOS
 4.6 0.2 18:36 launchd
 processus : 829
+--- 18:26:01 1040 s
+18:26  up 21 mins, 1 user, load averages: 312.47 454.10 357.78
+Pages free: 11303.
+Pages active: 83799.
+Pages inactive: 82753.
+Pages speculative: 680.
+Swapouts: 119860.
+/dev/disk2s1s1   190Gi    13Gi    35Gi    27%    484k  365M    0%   /
+%CPU %MEM ELAPSED COMM
+22.5 0.2 17:16 SimMetalHost
+22.5 0.1 17:11 iOS
+14.6 3.8 00:12 iOS
+14.2 0.0 17:09 diagnosticd
+12.7 0.7 17:14 iOS
+12.3 0.2 17:17 SimRenderServer
+11.3 3.4 00:12 iOS
+9.4 0.4 16:57 iOS
+8.6 0.2 00:01 (diskutil)
+6.9 4.9 00:17 FoldNavy
+processus : 841

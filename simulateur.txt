@@ -10,3 +10,16 @@
 18:22:34 833 s, charge 708 :   duo-02-menu-plie
 18:22:57 856 s, charge 623 :   image prête après 15 s
 18:22:59 858 s, charge 623 :   duo-03-duel-plie
+18:23:28 887 s, charge 537 :   image prête après 18 s
+18:23:30 889 s, charge 537 :   duo-04-pliure-reelle
+18:23:53 912 s, charge 491 :   image prête après 15 s
+18:23:55 914 s, charge 491 :   duo-05-pliure-105
+18:24:24 943 s, charge 415 :   image prête après 18 s
+18:24:26 945 s, charge 403 :   duo-06-accueil
+18:24:37 956 s, charge 393 : charnière close : 0.0
+18:24:57 976 s, charge 393 :   image prête après 12 s
+18:24:59 978 s, charge 393 :   ferme-00-sans-argument
+18:25:19 998 s, charge 364 :   image prête après 15 s
+18:25:21 1000 s, charge 357 :   ferme-01-accueil-0
+18:25:39 1018 s, charge 333 :   image prête après 12 s
+18:25:41 1020 s, charge 321 :   ferme-04-accueil-3
