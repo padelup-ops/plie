@@ -153,7 +153,6 @@ struct ParentView: View {
     @Environment(FamilyStore.self) private var store
     @Environment(FamilyEngine.self) private var duo
     @Environment(Nav.self) private var nav
-    @Environment(\.screen) private var screen
     var start: ParentPage
 
     @State private var path: [Route]
@@ -207,14 +206,7 @@ struct ParentView: View {
             }
         }
         .tint(Look.sky)
-        // L'abonnement : une feuille. Sur l'iPhone Duo ouvert une feuille tomberait sur la pliure : il prend tout
-        // l'écran, une page de chaque côté.
-        .sheet(isPresented: Binding(get: { paywall && !screen.split }, set: { if !$0 { paywall = false } })) {
-            PaywallView().environment(\.colorScheme, .light)
-        }
-        .fullScreenCover(isPresented: Binding(get: { paywall && screen.split }, set: { if !$0 { paywall = false } })) {
-            PaywallView().stage().environment(\.colorScheme, .light)
-        }
+        .panel(isPresented: $paywall) { PaywallView().environment(\.colorScheme, .light) }
         .confirmationDialog(tr("Erase everything on this device?", "Tout effacer sur cet appareil ?"), isPresented: $erasing, titleVisibility: .visible) {
             Button(tr("Erase children, progress and recordings", "Effacer les enfants, la progression et les enregistrements"), role: .destructive) {
                 duo.leave()
@@ -652,7 +644,7 @@ struct ChildrenPage: View {
                 .font(Look.font(13, .medium)).foregroundStyle(Look.ash)
                 .frame(maxWidth: .infinity, alignment: .center)
         }
-        .sheet(item: $editing) { target in
+        .panel(item: $editing) { target in
             ChildEditor(target: target).environment(\.colorScheme, .light)
         }
     }
@@ -676,6 +668,7 @@ struct ChildEditor: View {
                 Spacer()
                 IconTile(icon: "xmark", label: tr("Close", "Fermer"), size: 40, glaze: .ghost) { dismiss() }
             }
+            .besideCamera()
             .padding(.horizontal, 20)
             .padding(.top, 20)
             .padding(.bottom, 12)
@@ -717,6 +710,8 @@ struct ChildEditor: View {
             .padding(.bottom, 14)
             .column(680)
         }
+        // iPhone Duo ouvert : la petite lanterne, celle de l'enfant, tient la page de gauche.
+        .rightPage { Mascot(hue: .coral, pose: .wave).frame(width: 150) }
         .backdrop(Look.snow)
         .onAppear {
             if let id = target.child, let kid = store.state.kid(id) {

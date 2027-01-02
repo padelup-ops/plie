@@ -133,6 +133,33 @@ private struct StageFrame: ViewModifier {
     }
 }
 
+/// Une feuille (l'abonnement, la fiche d'un enfant). Sur l'iPhone Duo une feuille tombe mal : fermé, elle laisse au
+/// système la colonne de l'appareil photo ; ouvert, elle se pose sur la pliure. Elle y prend donc tout l'écran, et
+/// son contenu se range comme les autres écrans. Plié ou déplié, c'est la même présentation : rien ne se referme.
+private struct Panel<Sheet: View>: ViewModifier {
+    @Environment(\.screen) private var screen
+    @Binding var shown: Bool
+    var sheet: () -> Sheet
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(isPresented: Binding(get: { shown && !screen.duo }, set: { if !$0 { shown = false } })) { sheet() }
+            .fullScreenCover(isPresented: Binding(get: { shown && screen.duo }, set: { if !$0 { shown = false } })) { sheet().stage() }
+    }
+}
+
+private struct ItemPanel<Item: Identifiable, Sheet: View>: ViewModifier {
+    @Environment(\.screen) private var screen
+    @Binding var item: Item?
+    var sheet: (Item) -> Sheet
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(item: Binding(get: { screen.duo ? nil : item }, set: { if $0 == nil { item = nil } })) { sheet($0) }
+            .fullScreenCover(item: Binding(get: { screen.duo ? item : nil }, set: { if $0 == nil { item = nil } })) { sheet($0).stage() }
+    }
+}
+
 /// Une colonne de lecture (le premier lancement, l'espace parent). Sur l'iPhone Duo ouvert elle ne peut pas rester
 /// au milieu, à cheval sur la pliure : elle prend la page de droite, et celle de gauche porte une image.
 /// La colonne garde sa place dans l'arbre des vues : plier ou déplier ne lui fait rien perdre.
@@ -164,6 +191,15 @@ extension View {
     func besideCamera(_ own: CGFloat = 0) -> some View { modifier(BesideCamera(own: own)) }
 
     func rightPage<Art: View>(@ViewBuilder art: () -> Art) -> some View { modifier(RightPage(art: art())) }
+
+    /// Une feuille par-dessus l'écran ; sur l'iPhone Duo, un écran entier (voir `Panel`).
+    func panel<Sheet: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> Sheet) -> some View {
+        modifier(Panel(shown: isPresented, sheet: content))
+    }
+
+    func panel<Item: Identifiable, Sheet: View>(item: Binding<Item?>, @ViewBuilder content: @escaping (Item) -> Sheet) -> some View {
+        modifier(ItemPanel(item: item, sheet: content))
+    }
 
     /// Une colonne de lecture : sur un écran large elle ne s'étire pas, elle reste au milieu.
     func column(_ width: CGFloat = 600) -> some View {
