@@ -6,7 +6,8 @@
 // Rien n'est imité : chaque affiche est une image du film (../film), c'est-à-dire la page du jeu qui joue une vraie
 // partie, montrée sur le modèle 3D de l'iPhone Duo (Web/models/duo.glb, pris par tools/model.py). La capture du
 // Pass est la page du jeu elle-même, à la taille d'un iPhone.
-// Il faut Node avec Playwright, python3 (film/page.py) et la police Inter installée (licence OFL).
+// Le haut de chaque affiche est un bac du jeu (rouge, puis bleu, en alternance) qui porte le titre en Barlow Condensed
+// (Web/fonts) ; la phrase est en Inter. Il faut Node avec Playwright, python3 (film/page.py) et Inter installée (licence OFL).
 // STORE_ONLY=duo:2 ne refait qu'une affiche (format:numéro, ou « pass »), STORE_LANG=fr une seule langue.
 // Aucun prix sur les affiches : un titre, une phrase, le jeu.
 import { execFileSync } from 'node:child_process';
@@ -31,7 +32,7 @@ const POSTERS = [
     en: [['Sea battle,', 'out of the screen.'], 'Ships, missiles and explosions in 3D.'],
     duo: { fr: 'Pliez votre iPhone Duo à moitié et posez-le.', en: 'Fold your iPhone Duo halfway and set it down.' } },
   { name: 'missiles', at: 12.15, az: 0.24, el: 0.5, wide: 0.88,
-    fr: [['Les missiles passent', 'par-dessus la pliure.'], 'Touchez une case, relâchez pour tirer.'],
+    fr: [['Les missiles', 'survolent la pliure.'], 'Touchez une case, relâchez pour tirer.'],
     en: [['Missiles arc', 'over the fold.'], 'Touch a square, let go to fire.'] },
   { name: 'coule', at: 18.5, az: 0.06, el: 0.44,
     fr: [['Touché, coulé.'], 'Le navire s’élève, puis explose.'],
@@ -40,11 +41,12 @@ const POSTERS = [
     fr: [['Seul, à deux', 'ou en ligne.'], 'Face à face sur un seul iPhone, ou classé en ligne.'],
     en: [['Solo, face to face', 'or online.'], 'Two players on one iPhone, or ranked online.'] },
 ];
-// fill : la part de la largeur que le téléphone occupe ; title, text, top : le texte, en pixels.
+// fill : la part de la largeur que le téléphone occupe ; title, text, top : le texte, en pixels (le titre est dessiné
+// 1,62 fois plus grand que `title`, en capitales étroites) ; mid : le milieu du téléphone, sous le bac.
 const FORMATS = [
-  { key: 'iphone', dir: '', W: 1290, H: 2796, fill: 0.86, mid: 0.58, title: 112, text: 46, top: 300 },
-  { key: 'duo', dir: 'duo/', W: 2007, H: 2853, fill: 0.7, mid: 0.6, title: 164, text: 64, top: 250 },
-  { key: 'ipad', dir: 'ipad/', W: 2064, H: 2752, fill: 0.68, mid: 0.6, title: 164, text: 64, top: 230 },
+  { key: 'iphone', dir: '', W: 1290, H: 2796, fill: 0.88, mid: 0.64, title: 112, text: 50, top: 230 },
+  { key: 'duo', dir: 'duo/', W: 2007, H: 2853, fill: 0.7, mid: 0.66, title: 164, text: 68, top: 200 },
+  { key: 'ipad', dir: 'ipad/', W: 2064, H: 2752, fill: 0.68, mid: 0.66, title: 164, text: 68, top: 190 },
 ];
 const WIDTH = 12.8, TAN = Math.tan(15 * Math.PI / 180);     // la largeur du téléphone dans la scène ; la caméra du film ouvre à 30°
 function camera(f, p) {
@@ -73,13 +75,14 @@ for (const f of FORMATS) {
   await tab.goto(`https://foldnavy.invalid/index.html?poster=1&w=${f.W}&h=${f.H}`);
   await tab.evaluate(() => window.cinetic.ready);
   for (const { p, n } of list) {                           // dans l'ordre du film : la partie ne se rejoue pas
-    const texts = LANGS.map((lang) => ({ top: f.top, title: f.title, text: f.text, lines: p[lang][0], sub: (f.key === 'duo' && p.duo && p.duo[lang]) || p[lang][1] }));
+    const texts = LANGS.map((lang) => ({ top: f.top, title: f.title, text: f.text, tone: n % 2 ? 'red' : 'blue', lines: p[lang][0], all: POSTERS.flatMap((q) => q[lang][0]),
+      sub: (f.key === 'duo' && p.duo && p.duo[lang]) || p[lang][1] }));
     const out = await tab.evaluate(([at, cam, t]) => window.filmPoster(at, cam, t), [p.at, camera(f, p), texts]);
     for (const [k, lang] of LANGS.entries()) {
       const file = here(`./${lang}/${f.dir}${String(n).padStart(2, '0')}-${p.name}.jpg`);
       await mkdir(path.dirname(file), { recursive: true });
       await writeFile(file, Buffer.from(out[k].image.split(',')[1], 'base64'));
-      if (out[k].wide > f.W - 90) { console.error(`texte trop large (${out[k].wide} px) : ${lang}/${f.dir}${p.name}`); process.exitCode = 1; }
+      if (out[k].wide > Math.round(f.W * 0.86)) { console.error(`texte trop large (${out[k].wide} px) : ${lang}/${f.dir}${p.name}`); process.exitCode = 1; }
       console.log(file);
     }
   }

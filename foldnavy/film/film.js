@@ -18,7 +18,9 @@
   canvas.width = W; canvas.height = H; box.style.width = W + 'px'; box.style.height = H + 'px';
   const g = canvas.getContext('2d', { alpha: false });
   let F, shot, game, gl;                                  // le jeu en cours : son interface de film, sa partie, son image
-  const FONT = '"Inter Display", Inter, "SF Pro Display", "Helvetica Neue", Arial, sans-serif';
+  // Le lettrage du jeu : des capitales étroites, comme imprimées sur le plateau (Web/fonts, licence OFL) ; la phrase d'une affiche reste en Inter.
+  const FONT = '"Barlow Condensed", "DIN Condensed", "Arial Narrow", sans-serif', TEXT = '"Inter Display", Inter, "SF Pro Display", "Helvetica Neue", Arial, sans-serif';
+  const RED = ['#e6232a', '#a90f16'], BLUE = ['#2b50ee', '#1832ae'];      // les deux bacs du jeu, et leur bord plus sombre
 
   /* ---- Le temps du film, en secondes ---- */
   const T = {
@@ -97,56 +99,68 @@
     [15.4, 19.1, ['Sink a ship. Watch it', 'rise and blow up.']],
     [19.5, 23.7, ['Then the enemy', 'fires back.']]
   ];
-  function spaced(text, x, y, gap) {                      // des capitales espacées, centrées sur x
-    let w = 0; for (const ch of text) w += g.measureText(ch).width + gap;
-    let px = x - (w - gap) / 2; g.textAlign = 'left';
+  function spaced(text, x, y, gap) {                      // des capitales un peu espacées, à partir de x
+    let px = x;
     for (const ch of text) { g.fillText(ch, px, y); px += g.measureText(ch).width + gap; }
-    g.textAlign = 'center';
   }
+  function fitted(lines, size, room) {                    // la taille à laquelle la plus longue ligne tient dans `room`
+    g.font = '800 ' + size + 'px ' + FONT;
+    const wide = Math.max.apply(null, lines.map((line) => g.measureText(line).width));
+    return wide > room ? Math.floor(size * room / wide) : size;
+  }
+  const M = 64;                                           // la marge du film
   function words(t) {
-    const top = g.createLinearGradient(0, 0, 0, 420);     // un voile en haut, pour que le texte se lise
-    top.addColorStop(0, 'rgba(3,6,14,.78)'); top.addColorStop(1, 'rgba(3,6,14,0)');
-    g.fillStyle = top; g.fillRect(0, 0, W, 420);
-    g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    const top = g.createLinearGradient(0, 0, 0, 440);     // un voile en haut, pour que le texte se lise
+    top.addColorStop(0, 'rgba(3,6,14,.8)'); top.addColorStop(1, 'rgba(3,6,14,0)');
+    g.fillStyle = top; g.fillRect(0, 0, W, 440);
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = '#fff';
     const mark = 1 - ramp(T.end - 0.3, T.end + 0.2, t);
-    if (mark > 0) { g.globalAlpha = 0.9 * mark * ramp(0.1, 0.7, t); g.fillStyle = '#ffd23f'; g.font = '700 24px ' + FONT; spaced('FOLDNAVY', W / 2, 92, 9); }
+    if (mark > 0) { g.globalAlpha = mark * ramp(0.1, 0.7, t); g.font = '800 40px ' + FONT; g.fillText('FOLDNAVY', M, 96); }
     for (const [a, b, lines] of LINES) {
       const k = ramp(a, a + 0.45, t) * (1 - ramp(b - 0.35, b, t));
       if (k <= 0) continue;
-      g.globalAlpha = k; g.fillStyle = '#f6f1e7'; g.font = '800 68px ' + FONT;
+      const caps = lines.map((line) => line.toUpperCase()), size = fitted(caps, 104, W - 2 * M);
+      g.globalAlpha = k; g.font = '800 ' + size + 'px ' + FONT;
       g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 24;
-      lines.forEach((line, n) => g.fillText(line, W / 2, 186 + n * 78 + 16 * (1 - ramp(a, a + 0.45, t))));
+      caps.forEach((line, n) => g.fillText(line, M, 212 + n * size * 0.93 + 16 * (1 - ramp(a, a + 0.45, t))));
       g.shadowBlur = 0;
     }
-    const e = ramp(T.end + 0.2, T.end + 1.0, t);          // la fin : le nom du jeu
+    const e = ramp(T.end + 0.2, T.end + 1.0, t);          // la fin : le nom du jeu, sur deux lignes comme à l'écran des modes
     if (e > 0) {
-      g.globalAlpha = e; g.fillStyle = '#f6f1e7'; g.font = '800 132px ' + FONT;
+      g.globalAlpha = e; g.font = '800 236px ' + FONT;
       g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 30;
-      g.fillText('FoldNavy', W / 2, 250 + 18 * (1 - e));
+      g.fillText('FOLD', M - 6, 248 + 18 * (1 - e)); g.fillText('NAVY', M - 6, 436 + 18 * (1 - e));
       g.shadowBlur = 0;
-      g.globalAlpha = ramp(T.end + 0.6, T.end + 1.3, t); g.fillStyle = '#ffd23f'; g.font = '700 30px ' + FONT;
-      spaced('3D BATTLESHIP FOR IPHONE DUO', W / 2, 318, 7);
-      g.globalAlpha = 0.85 * ramp(T.end + 1.2, T.end + 1.9, t); g.fillStyle = '#c6d0e4'; g.font = '600 34px ' + FONT;
-      g.fillText('Coming soon to the App Store', W / 2, H - 96);
+      g.globalAlpha = ramp(T.end + 0.6, T.end + 1.3, t); g.font = '600 40px ' + FONT;
+      spaced('3D BATTLESHIP FOR IPHONE DUO', M, 500, 3.6);
+      g.globalAlpha = 0.9 * ramp(T.end + 1.2, T.end + 1.9, t); g.font = '600 40px ' + FONT;
+      spaced('COMING SOON TO THE APP STORE', M, H - 92, 3.6);
     }
     g.globalAlpha = 1;
   }
 
-  /* ---- Une affiche : un titre, une phrase, au-dessus du téléphone ---- */
-  function placard(p) {                                   // p : { top, title, text, lines, sub }, en pixels de l'affiche
-    const veil = g.createLinearGradient(0, 0, 0, H * 0.42);
-    veil.addColorStop(0, 'rgba(3,6,14,.82)'); veil.addColorStop(1, 'rgba(3,6,14,0)');
-    g.fillStyle = veil; g.fillRect(0, 0, W, H * 0.42);
-    g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.globalAlpha = 1;
-    g.fillStyle = '#ffd23f'; g.font = '700 ' + Math.round(p.text * 0.62) + 'px ' + FONT;
-    spaced('FOLDNAVY', W / 2, p.top, p.text * 0.24);
-    g.fillStyle = '#f6f1e7'; g.font = '800 ' + p.title + 'px ' + FONT;
-    g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = p.title * 0.3;
-    let y = p.top + p.title * 1.32, wide = 0;
-    for (const line of p.lines) { g.fillText(line, W / 2, y); wide = Math.max(wide, g.measureText(line).width); y += p.title * 1.1; }
-    g.shadowBlur = 0;
-    g.fillStyle = '#c6d0e4'; g.font = '600 ' + p.text + 'px ' + FONT;
-    g.fillText(p.sub, W / 2, y - p.title * 0.42 + p.text * 0.7);
+  /* ---- Une affiche : un bac du jeu en haut (rouge ou bleu), qui porte un titre et une phrase ; le téléphone dessous ---- */
+  function placard(p) {                                   // p : { top, title, text, lines, sub, tone, all }, en pixels de l'affiche
+    const m = Math.round(W * 0.07), room = W - 2 * m, caps = p.lines.map((line) => line.toUpperCase());
+    // un seul corps pour toute la série : celui auquel tient le plus long titre (p.all : les titres de toutes les affiches)
+    const full = Math.round(p.title * 1.62), size = fitted((p.all || p.lines).map((line) => line.toUpperCase()), full, room), step = Math.round(size * 0.9);
+    const lip = Math.max(8, Math.round(p.title * 0.09));
+    const band = Math.round(p.top + p.title * 0.5 + 2 * step + p.text * 3.1) + lip;        // toujours la place de deux lignes de titre
+    const tone = p.tone === 'blue' ? BLUE : RED;
+    g.globalAlpha = 1; g.fillStyle = tone[0]; g.fillRect(0, 0, W, band);
+    g.fillStyle = tone[1]; g.fillRect(0, band - lip, W, lip);
+    const shade = g.createLinearGradient(0, band, 0, band + p.title * 0.7);               // l'ombre du bac sur la scène
+    shade.addColorStop(0, 'rgba(0,0,0,.42)'); shade.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = shade; g.fillRect(0, band, W, p.title * 0.7);
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = '#fff';
+    g.font = '800 ' + Math.round(p.text * 1.25) + 'px ' + FONT; g.fillText('FOLDNAVY', m, p.top);
+    const ySub = band - lip - Math.round(p.text * 1.25);
+    g.font = '800 ' + size + 'px ' + FONT;
+    let y = ySub - Math.round(p.text * 1.75) - (caps.length - 1) * step, wide = 0;
+    for (const line of caps) { g.fillText(line, m - size * 0.02, y); wide = Math.max(wide, g.measureText(line).width); y += step; }
+    g.globalAlpha = 0.92; g.font = '500 ' + p.text + 'px ' + TEXT;
+    g.fillText(p.sub, m, ySub);
+    g.globalAlpha = 1;
     return Math.round(Math.max(wide, g.measureText(p.sub).width));
   }
 
@@ -167,7 +181,8 @@
       box.src = 'game.html?run=' + (++loads) + '&w=' + W + '&h=' + H + (query.get('seed') ? '&seed=' + encodeURIComponent(query.get('seed')) : '');
     });
   }
-  let line = boot();                                      // une demande à la fois, dans l'ordre où elles arrivent
+  const faces = document.fonts ? Promise.all(['800 100px "Barlow Condensed"', '600 40px "Barlow Condensed"'].map((f) => document.fonts.load(f))).catch(() => {}) : Promise.resolve();
+  let line = faces.then(boot);                            // le lettrage d'abord, puis une demande à la fois, dans l'ordre où elles arrivent
   function run(index, paint, poster) {                    // poster : { cam, texts }, une affiche par texte, rendue dans poster.out
     const want = Math.max(0, Math.min(FRAMES - 1, Math.round(index)));
     line = line.then(async () => {
