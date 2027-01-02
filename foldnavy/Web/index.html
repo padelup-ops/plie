@@ -8,11 +8,15 @@
 :root{
   /* layout: the 3D board fills the screen; the HTML drawn over it is the end-of-game card and the cover of the closed phone */
   --bg:#0b0806;
-  --ink:#f6f1e7;
-  --ink-dim:#cfc6b6;
+  --ink:#fff;
+  --ink-dim:rgba(255,255,255,.84);
   --edge:rgba(255,255,255,.16);
   --red:#ff3b43;
   --gold:#ffd23f;
+  /* the look: the board is the interface. Two trays of plastic, red over blue; white lettering as if printed on them; yellow
+     keys that go down under the finger; holes, and pegs in them. Nothing of glass, nothing that glows. */
+  --tray-red:#e6232a;--tray-red-deep:#a90f16;--tray-blue:#2b50ee;--tray-blue-deep:#1832ae;--deep:#0a1742;--key-lip:#b98d12;--key-ink:#14225c;
+  --display:"Barlow Condensed","DIN Condensed","Avenir Next Condensed","Arial Narrow",sans-serif;
   --font:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
   /* the margins the system keeps: on the outer screen of the iPhone Duo, the camera sits in the top one */
   --sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);
@@ -24,60 +28,128 @@ body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16p
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
 button{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
 
-.overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;background:rgba(8,6,4,.5)}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:800;font-display:swap;src:url(fonts/barlow-condensed-800.woff2) format("woff2")}
+.overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;background:rgba(5,10,32,.6)}
 .overlay[hidden]{display:none}
-/* half-folded phone: the card stays on the upright half, never across the fold */
+/* half-folded phone: a card stays on the upright half, never across the fold */
 body.fold .overlay{bottom:50%;padding:12px}
-.card{width:min(88vw,400px);padding:22px 22px 20px;border-radius:20px;border:1px solid var(--edge);background:rgba(24,19,14,.94);
+/* a card is a plate of the player's blue plastic (red when the enemy has won): a lit edge above, a lip below */
+.card{--plate:var(--tray-blue);--lip:var(--tray-blue-deep);width:min(88vw,400px);padding:20px 20px 24px;border-radius:14px;background:var(--plate);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.3),inset 0 -6px 0 var(--lip),0 16px 34px rgba(0,0,0,.45);
   display:flex;flex-direction:column;gap:12px;align-items:center}
-.card h2{margin:0;font-size:38px;line-height:1;font-weight:800;letter-spacing:.02em;text-transform:uppercase}
-.card[data-win="1"] h2{color:var(--gold)}
-.card[data-win="0"] h2{color:var(--red)}
+.card[data-win="0"]{--plate:var(--tray-red);--lip:var(--tray-red-deep)}
+.card h2{margin:0;font-family:var(--display);font-size:48px;line-height:.92;font-weight:800;letter-spacing:.01em;text-transform:uppercase;text-wrap:balance}
 .card p{margin:0;color:var(--ink-dim);line-height:1.35;text-wrap:balance}
 .stats{width:100%;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:2px 0 4px}
-.stats div{padding:10px 6px;border-radius:12px;background:rgba(255,255,255,.06)}
-.stats dt{font-size:11px;line-height:1.1;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-dim)}
-.stats dd{margin:6px 0 0;font-size:22px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
-.btn{min-height:52px;padding:0 40px;border-radius:14px;border:0;background:var(--gold);color:#1c1504;cursor:pointer;font-size:18px;font-weight:700;letter-spacing:.02em}
-.btn:active{filter:brightness(.92)}
+.stats div{padding:9px 6px 8px;border-radius:8px;background:rgba(0,0,0,.2);box-shadow:inset 0 2px 0 rgba(0,0,0,.22)}     /* wells, like those the pegs wait in */
+.stats dt{font-family:var(--display);font-size:13.5px;line-height:1.1;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-dim)}
+.stats dd{margin:3px 0 0;font-family:var(--display);font-size:32px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+/* a key: yellow plastic, which goes down under the finger */
+.btn{min-height:52px;padding:0 34px;border-radius:10px;border:0;background:var(--gold);color:var(--key-ink);cursor:pointer;
+  font-family:var(--display);font-size:22px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 5px 0 var(--key-lip);transition:transform .06s ease,box-shadow .06s ease}
+.btn:active{transform:translateY(4px);box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 1px 0 var(--key-lip)}
 .btn[disabled]{opacity:.55}
+.btn[hidden]{display:none}
+.ghost{min-height:40px;border:0;background:none;color:var(--ink);cursor:pointer;font-family:var(--display);font-size:17px;font-weight:600;letter-spacing:.07em;text-transform:uppercase}
+.ghost:active{opacity:.6}
 .card .note{font-size:14px;color:var(--ink-dim)}
-.card .note[hidden],.card .btn[hidden]{display:none}
-#passCard h2{font-size:30px;color:var(--gold);text-transform:none;letter-spacing:0}
+.card .note[hidden]{display:none}
+#passCard h2{font-size:40px}
 #passCard .btn{width:100%;padding:0 16px}
-/* the modes, and what the game says while two players are being brought together */
-#menuCard{gap:10px;width:min(92vw,430px);padding:18px 18px 10px}
-#menuCard h2{font-size:24px;letter-spacing:.16em}
-.modes{width:100%;display:flex;flex-direction:column;gap:8px}
-.mode{width:100%;min-height:58px;padding:8px 16px;border-radius:14px;border:1px solid var(--edge);background:rgba(255,255,255,.06);text-align:left;cursor:pointer;
-  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px}
-.mode b{grid-column:1;font-size:18px;line-height:1.15;font-weight:800}
-.mode span{grid-column:1;font-size:13.5px;line-height:1.25;color:var(--ink-dim)}
-.mode em{grid-column:2;grid-row:1 / 3;font-style:normal;font-size:14px;line-height:1.25;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums;text-align:right;white-space:pre-line}
-.mode.first{background:var(--gold);border-color:var(--gold);color:#1c1504}
-.mode.first span{color:#4a3a08}
-.mode:active{filter:brightness(.92)}
-.links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 18px}
-.links .ghost{min-height:36px;font-size:14px}
-.links .ghost[hidden]{display:none}
-.links #mdBack{flex-basis:100%}
-#dlgCard h2{font-size:26px;text-transform:none;letter-spacing:0}
+#dlgCard h2{font-size:34px}
 #dlgCard .btn{width:100%;padding:0 16px}
-.spin{width:30px;height:30px;border-radius:50%;border:3px solid rgba(255,255,255,.16);border-top-color:var(--gold);animation:spin .9s linear infinite}
+.spin{width:30px;height:30px;border-radius:50%;border:3px solid rgba(0,0,0,.25);border-top-color:var(--gold);animation:spin .9s linear infinite}
 .spin[hidden]{display:none}
 @keyframes spin{to{transform:rotate(360deg)}}
-.chip{position:fixed;left:50%;bottom:max(4px,calc(var(--sab) - 16px));transform:translateX(-50%);z-index:2;display:flex;align-items:center;gap:8px;max-width:94vw;
-  padding:4px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(8,14,26,.84);font-size:12.5px;line-height:1.3;font-weight:700;white-space:nowrap;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}.btn,.mode{transition:none}}
+
+/* ---- the modes: the board itself. The red tray stands up and carries the name; the blue one lies flat, under the fingers,
+        and carries the keys. On a half-folded phone each takes its own half of the screen. ---- */
+.board{padding:0;display:grid;grid-template:"lid" minmax(190px,38%) "deck" minmax(0,1fr) / minmax(0,1fr);align-items:stretch;justify-content:stretch;text-align:left;background:none}
+body.fold .board{bottom:0;padding:0;grid-template-rows:50% 50%}
+.lid{grid-area:lid;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;
+  padding:max(20px,var(--sat)) max(22px,var(--sar)) 22px max(22px,var(--sal));background:var(--tray-red);box-shadow:inset 0 -6px 0 var(--tray-red-deep)}
+/* the field of holes of a tray, and on it one ship found: three hits in a row, the misses around */
+.lid::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(0,0,0,.2) 0 3px,transparent 3.7px) right 0 bottom 6px/28px 28px;
+  -webkit-mask-image:linear-gradient(100deg,transparent 34%,#000 74%);mask-image:linear-gradient(100deg,transparent 34%,#000 74%)}
+.peg{position:absolute;right:calc(var(--x)*28px + 7px);bottom:calc(var(--y)*28px + 13px);width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 2px 0 rgba(0,0,0,.28)}
+.peg.hit{width:18px;height:18px;margin:0 -2px -2px 0;background:radial-gradient(circle,#ff8a1f 0 4px,#fff 4.8px)}
+.mark{position:relative;margin:0;font-family:var(--display);font-size:clamp(84px,25vw,132px);line-height:.8;font-weight:800;letter-spacing:-.012em;text-transform:uppercase}
+.lid .tag{position:relative;margin:0;font-family:var(--display);font-size:18px;line-height:1.1;font-weight:600;letter-spacing:.09em;text-transform:uppercase}
+.deck{grid-area:deck;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px;
+  padding:16px max(16px,var(--sar)) max(14px,var(--sab)) max(16px,var(--sal));background:var(--tray-blue);box-shadow:inset 0 2px 0 rgba(255,255,255,.3)}
+.deck .note{margin:0;padding:9px 12px;border-radius:8px;background:rgba(0,0,0,.22);font-size:14px;line-height:1.3}
+.deck .note[hidden]{display:none}
+.deck .back{background:#fff;box-shadow:inset 0 2px 0 #fff,0 5px 0 #a4aed6}
+.deck .back:active{box-shadow:inset 0 2px 0 #fff,0 1px 0 #a4aed6}
+.modes{display:grid;grid-template-columns:minmax(0,1fr);gap:11px 10px}
+body.fold .modes{flex:1 1 auto;max-height:270px;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(64px,1fr)}
+body.fold .mode b{font-size:34px}
+body.fold .mode span{font-size:14.5px}
+.mode{min-height:64px;padding:9px 16px 11px;border-radius:10px;border:0;background:#4166f8;color:#fff;text-align:left;cursor:pointer;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 5px 0 var(--tray-blue-deep);transition:transform .06s ease,box-shadow .06s ease;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;column-gap:10px}
+.mode:active{transform:translateY(4px);box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 1px 0 var(--tray-blue-deep)}
+.mode b{grid-column:1;font-family:var(--display);font-size:28px;line-height:1;font-weight:800;letter-spacing:.02em;text-transform:uppercase}
+.mode span{grid-column:1;margin-top:2px;font-size:13.5px;line-height:1.25;color:rgba(255,255,255,.88)}
+.mode em{grid-column:2;grid-row:1 / 3;font-style:normal;font-family:var(--display);font-size:18px;line-height:1.1;font-weight:800;letter-spacing:.04em;text-transform:uppercase;
+  color:var(--gold);font-variant-numeric:tabular-nums;text-align:right;white-space:pre-line}
+.mode.first{background:var(--gold);color:var(--key-ink);box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 5px 0 var(--key-lip)}
+.mode.first:active{box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 1px 0 var(--key-lip)}
+.mode.first span{color:#2c3a78}
+.links{display:flex;flex-wrap:wrap;gap:0 22px}
+.links .ghost{min-height:38px;font-size:16.5px}
+/* sound and music: a hole, and a peg in it when it is on */
+.toggles{display:flex;gap:22px;margin-top:auto}
+.tog{min-height:40px;padding:0;border:0;background:none;color:#fff;cursor:pointer;display:flex;align-items:center;gap:9px;
+  font-family:var(--display);font-size:16.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase}
+.tog::before{content:"";width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.34);box-shadow:inset 0 2px 0 rgba(0,0,0,.35),0 1px 0 rgba(255,255,255,.2)}
+.tog[aria-pressed="true"]::before{background:#fff;box-shadow:inset 0 -3px 0 rgba(0,0,0,.14),0 2px 0 rgba(0,0,0,.3)}
+.tog[aria-pressed="false"]{color:rgba(255,255,255,.7)}
+@media (orientation:landscape) and (min-width:700px){
+  body:not(.fold) .board{grid-template:"lid deck" minmax(0,1fr) / minmax(0,42%) minmax(0,1fr)}
+  body:not(.fold) .lid{box-shadow:inset -6px 0 0 var(--tray-red-deep)}
+  body:not(.fold) .deck{justify-content:center;padding-left:28px;padding-right:max(28px,var(--sar))}
+  body:not(.fold) .toggles{margin-top:0}
+}
+/* the rules, one plate */
+#rulesCard{gap:9px;width:min(92vw,470px);max-height:100%;overflow:auto;padding:16px 18px 22px}
+#rulesCard h2{font-size:34px}
+.rules{width:100%;margin:0;padding:0 0 0 22px;display:flex;flex-direction:column;gap:5px;text-align:left;font-size:14.5px;line-height:1.3;color:var(--ink-dim)}
+.rules li::marker{font-family:var(--display);font-size:17px;font-weight:800;color:var(--gold)}
+.rules b{color:#fff}
+#rulesCard .note{width:100%;text-align:left;font-size:12.5px;line-height:1.32;text-wrap:pretty}
+#rulesCard .btn{min-height:46px;margin-top:2px}
+body.fold #rulesCard{width:min(94vw,630px);padding:12px 18px 18px;gap:6px}
+/* face to face: the curtain that hides both seas while the phone changes hands. It has the colour of the player it calls. */
+.curtain{position:fixed;inset:0;z-index:2;display:flex;align-items:flex-end;padding:28px max(24px,var(--sar)) max(30px,var(--sab)) max(24px,var(--sal));
+  background:var(--tray-blue);animation:curtainIn .22s ease both}
+.curtain[data-who="1"]{background:var(--tray-red)}
+.curtain[hidden],body.covered .curtain{display:none}
+body.fold .curtain{padding-bottom:calc(50vh + 26px)}
+.curtain>div{max-width:520px}
+.curtain .who{display:block;font-family:var(--display);font-size:clamp(78px,23vw,124px);line-height:.8;font-weight:800;letter-spacing:-.01em;text-transform:uppercase}
+.curtain h2{margin:12px 0 0;font-family:var(--display);font-size:27px;line-height:1.05;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.curtain p{margin:12px 0 0;font-size:16px;line-height:1.38;color:rgba(255,255,255,.9);text-wrap:pretty}
+.curtain .note{font-weight:700;color:#fff}
+.curtain .note:empty{display:none}
+.curtain .btn{margin-top:20px}
+@keyframes curtainIn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.curtain{animation:none}}
+/* who is facing me, whose turn it is */
+.chip{position:fixed;left:50%;bottom:max(4px,calc(var(--sab) - 16px));transform:translateX(-50%);z-index:2;display:flex;align-items:baseline;gap:9px;max-width:94vw;
+  padding:4px 12px 5px;border-radius:7px;background:var(--deep);box-shadow:0 3px 0 rgba(0,0,0,.35);
+  font-family:var(--display);font-size:16px;line-height:1.2;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;pointer-events:none}
 .chip[hidden],body.covered .chip{display:none}
-.chip[data-mine="1"]{border-color:var(--gold)}
+.chip[data-mine="1"]{background:var(--gold);color:var(--key-ink)}
 .chip b{overflow:hidden;text-overflow:ellipsis}
-.chip span{color:var(--ink-dim);font-weight:600}
-.chip i{min-width:1.5em;font-style:normal;color:var(--gold);font-variant-numeric:tabular-nums;text-align:right}
+.chip span{font-weight:600;opacity:.9}
+.chip i{min-width:1.5em;font-style:normal;font-variant-numeric:tabular-nums;text-align:right}
 .chip i:empty{display:none}
-@media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
-.ghost{min-height:40px;border:0;background:none;color:var(--ink-dim);font-size:15px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.3)}
 body.covered .overlay{display:none}
 .fatal{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:var(--bg)}
 .fatal[hidden]{display:none}
@@ -89,28 +161,33 @@ body.covered .overlay{display:none}
 .cover[hidden],.cover [hidden]{display:none}
 /* the top band holds the camera of the outer screen: only the name of the game, on the side away from it; the phone shows through */
 .cv-top{grid-area:top;display:flex;align-items:center;min-height:max(46px,var(--sat));pointer-events:none}
-.cv-mark{font-size:13px;font-weight:800;letter-spacing:.22em;text-transform:uppercase}
-.cv-skip{min-height:36px;padding:0 0 0 14px;border:0;background:none;color:var(--ink-dim);font-size:15px;font-weight:600;cursor:pointer}
+.cv-mark{font-family:var(--display);font-size:24px;line-height:1;font-weight:800;letter-spacing:.01em;text-transform:uppercase}
+/* the words and the keys are on a plate of the blue tray, the side of the player; the phone stands above it, in the dark */
+.cover::before{content:"";grid-area:copy-start / copy-start / foot-end / foot-end;z-index:-1;
+  margin:0 calc(-1*max(22px,var(--sar))) calc(-1*max(16px,var(--sab))) calc(-1*max(22px,var(--sal)));background:var(--tray-blue);box-shadow:inset 0 2px 0 rgba(255,255,255,.3)}
+.cv-skip{min-height:36px;padding:0 0 0 14px;border:0;background:none;color:#fff;cursor:pointer;font-family:var(--display);font-size:16.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase}
 .cv-stage{grid-row:1 / 3;grid-column:1;margin-top:56px}
-.cv-copy{grid-area:copy;transition:opacity .16s ease,transform .16s ease}
+.cv-copy{grid-area:copy;padding-top:18px;transition:opacity .16s ease,transform .16s ease}
 .cv-copy.out{opacity:0;transform:translateY(6px)}
-.cv-step{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);transition:color .3s ease}
-.cv-copy h1{margin:0;font-size:30px;line-height:1.06;font-weight:800;letter-spacing:-.01em;text-wrap:balance}
-.cv-body{margin:9px 0 0;min-height:4.14em;font-size:16px;line-height:1.38;color:var(--ink-dim);text-wrap:pretty}
+.cv-step{margin:0 0 7px;font-family:var(--display);font-size:17px;line-height:1;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);transition:color .3s ease}
+.cv-copy h1{margin:0;font-family:var(--display);font-size:44px;line-height:.93;font-weight:800;letter-spacing:.005em;text-transform:uppercase;text-wrap:balance}
+.cv-body{margin:10px 0 0;min-height:4.14em;font-size:16px;line-height:1.38;color:rgba(255,255,255,.9);text-wrap:pretty}
 .cv-foot{grid-area:foot;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding-top:8px}
 .cv-row{display:flex;align-items:center;justify-content:space-between;min-height:36px}
-.cv-dots{display:flex;gap:7px}
-.cv-dots i{width:7px;height:7px;border-radius:4px;background:rgba(255,255,255,.22);transition:width .25s ease,background .25s ease}
-.cv-dots i.on{width:22px;background:var(--accent)}
+/* where we are: a row of holes, and the peg in one of them */
+.cv-dots{display:flex;gap:9px}
+.cv-dots i{width:14px;height:14px;border-radius:50%;background:rgba(0,0,0,.34);box-shadow:inset 0 2px 0 rgba(0,0,0,.35),0 1px 0 rgba(255,255,255,.2)}
+.cv-dots i.on{background:#fff;box-shadow:inset 0 -2px 0 rgba(0,0,0,.14),0 2px 0 rgba(0,0,0,.3)}
 .cv-next{width:100%;padding:0 20px}
-.cv-open{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border-radius:14px;border:1.5px solid var(--accent);color:var(--accent);font-size:17px;font-weight:700}
+.cv-open{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border-radius:10px;background:rgba(0,0,0,.24);box-shadow:inset 0 2px 0 rgba(0,0,0,.25);color:#fff;
+  font-family:var(--display);font-size:21px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
 .cv-open svg{animation:cvLift 1.6s ease-in-out infinite}
 @keyframes cvLift{0%,100%{transform:translateY(2px)}50%{transform:translateY(-3px)}}
-.cv-link{min-height:40px;border:0;background:none;color:var(--ink-dim);font-size:15px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.3)}
-.cv-tag{position:fixed;left:0;top:0;padding:3px 8px;border-radius:999px;font-size:11px;line-height:1.3;font-weight:800;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;pointer-events:none;opacity:0;will-change:transform,opacity}
-.cv-foe{background:#ff3b43;color:#fff}
-.cv-you{background:#3d6bff;color:#fff}
-.cv-deg{background:rgba(8,14,26,.82);border:1px solid rgba(143,211,255,.6);color:#cfeaff;font-size:13px;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.cv-link{min-height:40px;border:0;background:none;color:#fff;cursor:pointer;font-family:var(--display);font-size:16.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase}
+.cv-tag{position:fixed;left:0;top:0;padding:2px 8px 3px;border-radius:5px;font-family:var(--display);font-size:15px;line-height:1.15;font-weight:800;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;pointer-events:none;opacity:0;will-change:transform,opacity}
+.cv-foe{background:var(--tray-red);color:#fff}
+.cv-you{background:var(--tray-blue);color:#fff}
+.cv-deg{background:#fff;color:var(--key-ink);font-size:17px;letter-spacing:.02em;font-variant-numeric:tabular-nums}
 /* the fold check, on the inner screen: the phone above the fold, the words below it, nothing on the fold itself */
 .cv-check{display:none}
 .cover.check{padding-top:0;grid-template:"stage" 50% "copy" auto "foot" minmax(0,1fr) / minmax(0,1fr)}
@@ -123,13 +200,13 @@ body.covered .overlay{display:none}
 .cover.check .cv-body{min-height:2.76em;font-size:clamp(16px,2.7vw,18px)}
 .cover.check .cv-check{display:flex;flex-direction:column;flex:1}
 .cv-read{display:flex;align-items:baseline;justify-content:space-between;margin:16px 0 14px}
-.cv-angle{font-size:clamp(48px,9vw,62px);line-height:1;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--accent);transition:color .3s ease}
-.cv-zone-text{font-size:14px;font-weight:600;color:var(--ink-dim)}
-.cv-meter{position:relative;height:14px;border-radius:7px;background:rgba(255,255,255,.1)}
+.cv-angle{font-family:var(--display);font-size:clamp(64px,12vw,84px);line-height:.8;font-weight:800;font-variant-numeric:tabular-nums;color:var(--accent);transition:color .3s ease}
+.cv-zone-text{font-family:var(--display);font-size:16.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#fff}
+.cv-meter{position:relative;height:14px;border-radius:7px;background:rgba(0,0,0,.3);box-shadow:inset 0 2px 0 rgba(0,0,0,.3)}
 .cv-meter .zone{position:absolute;top:0;bottom:0;border-radius:7px;background:rgba(94,224,138,.2);box-shadow:inset 0 0 0 1.5px rgba(94,224,138,.75);overflow:hidden}
 .cv-meter .fill{position:absolute;top:0;bottom:0;left:0;width:0;background:#5ee08a}
-.cv-meter .thumb{position:absolute;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(5,8,15,.92),0 0 14px var(--accent);transition:background .3s ease}
-.cv-ends{display:flex;justify-content:space-between;margin-top:9px;font-size:12px;font-weight:600;letter-spacing:.04em;color:rgba(255,255,255,.45)}
+.cv-meter .thumb{position:absolute;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:#fff;box-shadow:inset 0 -3px 0 rgba(0,0,0,.14),0 3px 0 rgba(0,0,0,.35)}
+.cv-ends{display:flex;justify-content:space-between;margin-top:10px;font-family:var(--display);font-size:15px;font-weight:600;letter-spacing:.06em;color:rgba(255,255,255,.8)}
 .cv-check .cv-link{margin-top:auto;align-self:center;min-height:44px}
 @media (orientation:landscape){
   .cover.check{padding-left:0;grid-template:"stage copy" minmax(0,1fr) "stage foot" minmax(0,1fr) / 50% minmax(0,1fr);column-gap:0}
@@ -169,21 +246,52 @@ body.covered .overlay{display:none}
   </div>
 </section>
 
-<section class="overlay" id="menu" hidden>
-  <div class="card" id="menuCard">
-    <h2>FoldNavy</h2>
+<section class="overlay board" id="menu" hidden>
+  <header class="lid">
+    <i class="peg hit" style="--x:2;--y:3"></i><i class="peg hit" style="--x:3;--y:3"></i><i class="peg hit" style="--x:4;--y:3"></i>
+    <i class="peg" style="--x:1;--y:5"></i><i class="peg" style="--x:4;--y:1"></i><i class="peg" style="--x:3;--y:6"></i><i class="peg" style="--x:0;--y:2"></i>
+    <h2 class="mark" aria-label="FoldNavy">Fold<br>Navy</h2>
+    <p class="tag" id="menuTag"></p>
+  </header>
+  <div class="deck" id="menuCard">
+    <p class="note" id="menuMsg" role="status" hidden></p>
+    <button class="btn back" id="mdBack" type="button" hidden></button>
     <div class="modes">
       <button class="mode first" id="mdSolo" type="button"><b id="mdSoloT"></b><span id="mdSoloS"></span></button>
+      <button class="mode" id="mdDuel" type="button"><b id="mdDuelT"></b><span id="mdDuelS"></span></button>
       <button class="mode" id="mdOnline" type="button"><b id="mdOnlineT"></b><span id="mdOnlineS"></span></button>
       <button class="mode" id="mdRanked" type="button"><b id="mdRankedT"></b><span id="mdRankedS"></span><em id="mdRating"></em></button>
     </div>
     <div class="links">
-      <button class="ghost" id="mdBack" type="button" hidden></button>
       <button class="ghost" id="mdInvite" type="button"></button>
       <button class="ghost" id="mdAdd" type="button"></button>
       <button class="ghost" id="mdBoard" type="button"></button>
+      <button class="ghost" id="mdRules" type="button"></button>
     </div>
-    <p class="note" id="menuMsg" role="status" hidden></p>
+    <div class="toggles">
+      <button class="tog" id="tgSound" type="button" aria-pressed="true"></button>
+      <button class="tog" id="tgMusic" type="button" aria-pressed="true"></button>
+    </div>
+  </div>
+</section>
+
+<section class="overlay" id="rules" hidden>
+  <div class="card" id="rulesCard">
+    <h2 id="rulesTitle"></h2>
+    <ol class="rules" id="rulesList"></ol>
+    <p class="note" id="rulesFleet"></p>
+    <p class="note" id="rulesMore"></p>
+    <button class="btn" id="rulesOk" type="button"></button>
+  </div>
+</section>
+
+<section class="curtain" id="hand" data-who="0" hidden>
+  <div>
+    <b class="who" id="handWho"></b>
+    <h2 id="handTitle"></h2>
+    <p id="handText"></p>
+    <p class="note" id="handNote" role="status"></p>
+    <button class="btn" id="handGo" type="button"></button>
   </div>
 </section>
 
@@ -250,6 +358,32 @@ const TXT = FRENCH ? {
   shots: 'Tirs', acc: 'Précision', lost: 'Navires perdus', again: 'Rejouer',
   fatal: 'Ce jeu a besoin de WebGL pour afficher la scène 3D.',
   menu: 'Menu',
+  tag: 'Bataille navale en hologramme',
+  sound: { fx: 'Sons', music: 'Musique' },
+  rules: {
+    link: 'Règles du jeu', title: 'Règles du jeu', ok: 'Compris',
+    list: [
+      ['Placez vos cinq navires', 'sur la mer bleue : posez le doigt, glissez dans le sens où le navire doit pointer, relâchez. Le dé place le reste pour vous.'],
+      ['Tirez', 'sur la mer rouge : touchez une case, relâchez, le missile part.'],
+      ['Touché : vous rejouez.', 'À l’eau : c’est à l’adversaire de tirer.'],
+      ['Un navire coule', 'quand toutes ses cases sont touchées.'],
+      ['Vous gagnez', 'en coulant les cinq navires adverses avant de perdre les vôtres.']
+    ],
+    fleet: 'La flotte : porte-avions 5 cases, cuirassé 4, destroyer 3, sous-marin 3, patrouilleur 2. Les navires peuvent se toucher, jamais se chevaucher.',
+    more: (place, shot) => 'En ligne : ' + place + ' s pour placer, ' + shot + ' s par tir ; passé ce délai, le jeu place ou tire pour vous. Face à face : chacun son tour sur le même iPhone, refermé pour cacher sa flotte avant de le passer.'
+  },
+  duel: {
+    mode: ['Face à face', 'Deux joueurs, un seul iPhone'],
+    name: (n) => 'Joueur ' + n,
+    placeTitle: 'Placez votre flotte', firstTitle: 'À vous d’ouvrir le feu', turnTitle: 'À vous de tirer',
+    start: 'L’autre joueur ne regarde pas : chacun pose ses cinq navires en secret.',
+    pass: (n, m) => 'Joueur ' + m + ', passez l’iPhone au joueur ' + n + ' sans lui montrer votre mer.',
+    passFold: (n, m) => 'Joueur ' + m + ' : refermez l’iPhone pour cacher votre flotte, puis passez-le. Joueur ' + n + ' : rouvrez-le à moitié, la partie reprend.',
+    volley: (m, shots, hits) => 'Joueur ' + m + ' vient de tirer ' + (shots > 1 ? shots + ' fois' : '1 fois') + ' : ' + (hits > 1 ? hits + ' touchés' : hits === 1 ? '1 touché' : 'rien de touché') + '. Vous allez le revoir.',
+    go: (n) => 'Je suis le joueur ' + n,
+    cover: (n) => ['Face à face', 'Au tour du joueur ' + n, 'Joueur ' + n + ' : ouvrez l’iPhone Duo à moitié et posez-le devant vous.'],
+    wins: (n) => 'Joueur ' + n + ' gagne', wonText: (m) => 'Toute la flotte du joueur ' + m + ' repose au fond.'
+  },
   net: {
     solo: ['Solo', 'Contre l’ordinateur'],
     casual: ['En ligne', 'Partie amicale contre un autre joueur'],
@@ -285,7 +419,7 @@ const TXT = FRENCH ? {
     label: 'Présentation de FoldNavy', skip: 'Passer', replay: 'Revoir', start: 'Découvrir', next: 'Continuer',
     here: 'Jouer sur cet écran', open: 'Ouvrez votre iPhone Duo', foe: 'Ennemi', you: 'Vous',
     pages: [
-      ['Conçu pour l’iPhone Duo', 'La bataille navale sort de l’écran', 'Des navires, des missiles et des explosions qui flottent au-dessus de la pliure.'],
+      ['Conçu pour l’iPhone Duo', 'La bataille navale sort de l’écran', 'Ouvrez l’iPhone à moitié : la flotte se lève au-dessus de la pliure, et les missiles passent devant vos yeux.'],
       ['Étape 1 sur 3', 'Ouvrez-le à moitié', 'Comme un ordinateur portable : une moitié à plat, l’autre relevée.'],
       ['Étape 2 sur 3', 'Posez-le devant vous', 'La mer ennemie se dresse face à vous. La vôtre reste à plat, sous vos doigts.'],
       ['Étape 3 sur 3', 'Regardez, ça flotte', 'La caméra avant suit votre regard pour donner le relief. Aucune image n’est enregistrée ni envoyée.'],
@@ -308,6 +442,32 @@ const TXT = FRENCH ? {
   shots: 'Shots', acc: 'Accuracy', lost: 'Ships lost', again: 'Play again',
   fatal: 'This game needs WebGL to draw the 3D scene.',
   menu: 'Menu',
+  tag: 'Hologram sea battle',
+  sound: { fx: 'Sound', music: 'Music' },
+  rules: {
+    link: 'How to play', title: 'How to play', ok: 'Got it',
+    list: [
+      ['Place your five ships', 'on the blue sea: touch, slide the way the ship should point, let go. The dice places the rest for you.'],
+      ['Fire', 'at the red sea: touch a square, let go, the missile leaves.'],
+      ['A hit: fire again.', 'A miss: the other side fires.'],
+      ['A ship sinks', 'when every one of its squares is hit.'],
+      ['You win', 'by sinking all five enemy ships before losing yours.']
+    ],
+    fleet: 'The fleet: carrier 5 squares, battleship 4, destroyer 3, submarine 3, patrol boat 2. Ships may touch, never overlap.',
+    more: (place, shot) => 'Online: ' + place + ' s to place, ' + shot + ' s per shot; after that, the game places or fires for you. Face to face: take turns on one iPhone, closed to hide your fleet before you hand it over.'
+  },
+  duel: {
+    mode: ['Face to face', 'Two players, one iPhone'],
+    name: (n) => 'Player ' + n,
+    placeTitle: 'Place your fleet', firstTitle: 'You open fire', turnTitle: 'Your turn to fire',
+    start: 'The other player looks away: each sets five ships in secret.',
+    pass: (n, m) => 'Player ' + m + ', hand the iPhone to player ' + n + ' without showing your sea.',
+    passFold: (n, m) => 'Player ' + m + ': close the iPhone to hide your fleet, then hand it over. Player ' + n + ': open it halfway, the game picks up.',
+    volley: (m, shots, hits) => 'Player ' + m + ' just fired ' + (shots > 1 ? shots + ' times' : 'once') + ': ' + (hits > 1 ? hits + ' hits' : hits === 1 ? '1 hit' : 'no hit') + '. You are about to see it again.',
+    go: (n) => 'I am player ' + n,
+    cover: (n) => ['Face to face', 'Player ' + n + '’s turn', 'Player ' + n + ': open your iPhone Duo halfway and set it down in front of you.'],
+    wins: (n) => 'Player ' + n + ' wins', wonText: (m) => 'The whole fleet of player ' + m + ' lies at the bottom.'
+  },
   net: {
     solo: ['Solo', 'Against the computer'],
     casual: ['Online', 'A friendly game against another player'],
@@ -343,7 +503,7 @@ const TXT = FRENCH ? {
     label: 'Introduction to FoldNavy', skip: 'Skip', replay: 'Replay', start: 'Show me', next: 'Continue',
     here: 'Play on this screen', open: 'Open your iPhone Duo', foe: 'Enemy', you: 'You',
     pages: [
-      ['Made for iPhone Duo', 'Sea battle, out of the screen', 'Ships, missiles and explosions that float above the fold.'],
+      ['Made for iPhone Duo', 'Sea battle, out of the screen', 'Open the iPhone halfway: the fleet rises above the fold, and the missiles fly past your eyes.'],
       ['Step 1 of 3', 'Open it halfway', 'Like a laptop: one half flat, the other upright.'],
       ['Step 2 of 3', 'Set it down in front of you', 'The enemy sea rises to face you. Yours stays flat, under your fingers.'],
       ['Step 3 of 3', 'Look, it floats', 'The front camera follows your eyes to give depth. No image is recorded or sent.'],
@@ -364,7 +524,8 @@ document.documentElement.lang = FRENCH ? 'fr' : 'en';
 $('c').setAttribute('aria-label', TXT.board);
 $('lbShots').textContent = TXT.shots; $('lbAcc').textContent = TXT.acc; $('lbLost').textContent = TXT.lost;
 $('btnAgain').textContent = TXT.again; $('btnMenu').textContent = TXT.menu; $('fatalText').textContent = TXT.fatal;
-[['mdSolo', TXT.net.solo], ['mdOnline', TXT.net.casual], ['mdRanked', TXT.net.ranked]].forEach(([id, w]) => { $(id + 'T').textContent = w[0]; $(id + 'S').textContent = w[1]; });
+[['mdSolo', TXT.net.solo], ['mdDuel', TXT.duel.mode], ['mdOnline', TXT.net.casual], ['mdRanked', TXT.net.ranked]].forEach(([id, w]) => { $(id + 'T').textContent = w[0]; $(id + 'S').textContent = w[1]; });
+$('menuTag').textContent = TXT.tag; $('mdRules').textContent = TXT.rules.link; $('tgSound').textContent = TXT.sound.fx; $('tgMusic').textContent = TXT.sound.music;
 $('mdBack').textContent = TXT.net.back; $('mdInvite').textContent = TXT.net.invite; $('mdAdd').textContent = TXT.net.add; $('mdBoard').textContent = TXT.net.board;
 $('passTitle').textContent = TXT.pass.title; $('passText').textContent = TXT.pass.text; $('passPerk').textContent = TXT.pass.perk; $('btnRestore').textContent = TXT.pass.restore;
 if (!window.THREE) { $('fatal').hidden = false; return; }
@@ -509,31 +670,16 @@ function glowTexture() {
   return new T.CanvasTexture(cv);
 }
 
-function wakeTexture() {
-  const w = 256, h = 96, cv = makeCanvas(w, h), g = cv.getContext('2d');
-  for (let i = 0; i < 420; i++) {
-    const u = random(), side = random() < 0.5 ? -1 : 1;
-    const x = u * w;
-    const spread = 0.2 + 0.26 * (1 - u);           // wider toward the stern (left)
-    const y = h / 2 + side * (spread + rand(-0.09, 0.09)) * h;
-    const r = rand(2, 7);
-    const gr = g.createRadialGradient(x, y, 0, x, y, r);
-    gr.addColorStop(0, 'rgba(255,255,255,' + rand(0.12, 0.4) + ')');
-    gr.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
-  }
-  // fade both ends
-  const m = g.createLinearGradient(0, 0, w, 0);
-  m.addColorStop(0, 'rgba(0,0,0,1)'); m.addColorStop(0.12, 'rgba(0,0,0,0)');
-  m.addColorStop(0.9, 'rgba(0,0,0,0)'); m.addColorStop(1, 'rgba(0,0,0,1)');
-  g.globalCompositeOperation = 'destination-out';
-  g.fillStyle = m; g.fillRect(0, 0, w, h);
-  return new T.CanvasTexture(cv);
-}
 
 const puffTex = puffTexture();
 const glowTex = glowTexture();
-const wakeTex = wakeTexture();
+const hullTex = new T.CanvasTexture((() => {     // the shadow of a hull, soft at its edge
+  const c = makeCanvas(256, 96), g = c.getContext('2d');
+  g.shadowColor = '#fff'; g.shadowBlur = 13; g.fillStyle = '#fff';
+  g.beginPath(); g.moveTo(30, 48); g.quadraticCurveTo(44, 26, 84, 24); g.lineTo(206, 24); g.quadraticCurveTo(228, 26, 230, 48);
+  g.quadraticCurveTo(228, 70, 206, 72); g.lineTo(84, 72); g.quadraticCurveTo(44, 70, 30, 48); g.fill(); g.fill();
+  return c;
+})());
 const whiteTex = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, T.RGBAFormat);
 whiteTex.needsUpdate = true;
 
@@ -757,17 +903,16 @@ const shipGeo = {};
 SHIPS.forEach((s) => { shipGeo[s.id] = buildShip(s.id); shipGeo[s.id].scale(SHIP_SCALE, SHIP_SCALE, SHIP_SCALE); shipGeo[s.id].computeBoundingBox(); });
 
 const playerShipMat = new T.MeshStandardMaterial({ vertexColors: true, color: lin(0x6f84ff), emissive: lin(0x1d2f9e), emissiveIntensity: 0.55, roughness: 0.5, metalness: 0.15 });
-const wreckOwnMat = new T.MeshStandardMaterial({ vertexColors: true, color: lin(0x4a4f5e), emissive: lin(0x0b0d16), emissiveIntensity: 0.4, roughness: 0.8 });
-const wreckFoeMat = new T.MeshStandardMaterial({ vertexColors: true, color: lin(0xff4048), emissive: lin(0x8a0d12), emissiveIntensity: 0.6, roughness: 0.55 });
-const revealFoeMat = new T.MeshStandardMaterial({ vertexColors: true, color: lin(0xff8088), emissive: lin(0x8a0d12), emissiveIntensity: 0.5, roughness: 0.55, transparent: true, opacity: 0.55 });
 const dockMat = new T.MeshStandardMaterial({ vertexColors: true, color: lin(0x8ea0ff), emissive: lin(0x1d2f9e), emissiveIntensity: 0.5, roughness: 0.5 });
 const listMat = new T.MeshStandardMaterial({ vertexColors: true, color: lin(0xff8a90), emissive: lin(0xa01218), emissiveIntensity: 0.55, roughness: 0.5 });
 const listDeadMat = new T.MeshStandardMaterial({ vertexColors: true, color: lin(0x5c1216), emissive: lin(0x2a0507), emissiveIntensity: 0.5, roughness: 0.8 });
-const wakeMat = new T.MeshBasicMaterial({ map: wakeTex, transparent: true, opacity: 0.6, depthWrite: false });
 
-function holoMaterial(hex) {
+/* A hologram: glass lit from inside. Seen face on it lets the sea show through; on its edges it turns to solid light.
+   Nothing in it moves by itself: bands running over a hologram strobe, and the eye stops believing in the object.
+   glass: how much of it is matter, from 0 (only its outline) to 1. uHeat: a hit makes it glow red for a moment. */
+function holoMaterial(hex, glass) {
   return new T.ShaderMaterial({
-    uniforms: { uTime: timeU, uColor: { value: lin(hex) }, uAlpha: { value: 1 } },
+    uniforms: { uColor: { value: lin(hex) }, uAlpha: { value: 1 }, uGlass: { value: glass === undefined ? 0.88 : glass }, uHeat: { value: 0 } },
     vertexColors: true, transparent: true,
     vertexShader: `varying vec3 vN; varying vec3 vW; varying float vL;
       void main(){ vec4 wp = modelMatrix*vec4(position,1.0); vW = wp.xyz; vN = normalize(mat3(modelMatrix)*normal);
@@ -777,17 +922,26 @@ function holoMaterial(hex) {
         vL = 0.8;
       #endif
       gl_Position = projectionMatrix*viewMatrix*wp; }`,
-    fragmentShader: `uniform float uTime; uniform vec3 uColor; uniform float uAlpha; varying vec3 vN; varying vec3 vW; varying float vL;
-      void main(){ vec3 n = normalize(vN); vec3 v = normalize(cameraPosition - vW);
+    fragmentShader: `uniform vec3 uColor; uniform float uAlpha; uniform float uGlass; uniform float uHeat; varying vec3 vN; varying vec3 vW; varying float vL;
+      void main(){ vec3 n = normalize(vN); vec3 v = normalize(cameraPosition - vW); vec3 l = normalize(vec3(-0.3,0.85,0.45));
         float fres = pow(1.0 - abs(dot(n,v)), 2.2);
-        float lam = 0.5 + 0.5*max(dot(n, normalize(vec3(-0.3,0.85,0.45))), 0.0);
-        float scan = 0.86 + 0.14*sin(vW.y*46.0 - uTime*5.0);
-        vec3 base = mix(uColor, vec3(1.0), 0.18);
-        vec3 c = base*(0.5 + 0.5*min(vL,1.25))*(0.62 + 0.5*lam)*scan + mix(uColor, vec3(1.0), 0.7)*fres*0.95;
-        gl_FragColor = vec4(c, uAlpha*(0.88 + 0.12*fres));
+        float lam = 0.5 + 0.5*max(dot(n, l), 0.0);
+        float spec = pow(max(dot(reflect(-l, n), v), 0.0), 30.0);
+        vec3 tint = mix(uColor, vec3(1.0, 0.3, 0.2), uHeat);
+        vec3 base = mix(tint, vec3(1.0), 0.18);
+        vec3 c = base*(0.34 + 0.7*min(vL,1.25))*(0.6 + 0.55*lam) + mix(tint, vec3(1.0), 0.7)*fres*1.05 + vec3(spec*0.4);
+        gl_FragColor = vec4(c, uAlpha*mix(uGlass, 1.0, fres));
         #include <encodings_fragment>
       }`
   });
+}
+/* The outline of a hologram: its sharp edges, drawn in light. */
+const edgeGeo = {};
+SHIPS.forEach((d) => { edgeGeo[d.id] = new T.EdgesGeometry(shipGeo[d.id], 38); });
+function holoEdges(id, hex, strength) {
+  const e = new T.LineSegments(edgeGeo[id], new T.LineBasicMaterial({ color: hex, transparent: true, opacity: strength === undefined ? 0.5 : strength, blending: T.AdditiveBlending, depthWrite: false }));
+  e.userData.base = e.material.opacity;
+  return e;
 }
 
 /* =====================================================================
@@ -1021,20 +1175,81 @@ function tell(message) {   // a word for the app around the page; does nothing i
   try { window.webkit.messageHandlers.foldnavy.postMessage(message); } catch (e) { /* not in the app */ }
 }
 function feel(kind) { tell({ type: 'haptic', kind: kind }); }   // haptics
+/* Sound. The theme and the heavy sounds (explosions, the sea, a missile leaving) are recordings, in the audio folder; the
+   small ones are made here. Until a recording is read, or if it cannot be, the sound made here plays in its place. */
+const SOUND_KEY = 'foldnavy.sound.v1', MUSIC_KEY = 'foldnavy.music.v1';
 const Snd = (() => {
   let ctx = null, master = null, on = true, nbuf = null;
+  const FILES = { theme: 'theme', boomA: 'boom-a', boomB: 'boom-b', boomC: 'boom-c', sunk: 'sunk', splash: 'splash', launch: 'launch' };
+  const TURN = [5.7543, 51.4686];       // the theme: two bars of opening, then sixteen that turn back on themselves, between these two instants
+  const LEVEL = { cover: 0.2, menu: 0.3, place: 0.34, battle: 0.44, over: 0.24 };      // how present the theme is, by moment
+  const bank = {}, mus = { on: true, quiet: false, mood: 'menu', cur: null };
+  try { on = localStorage.getItem(SOUND_KEY) !== '0'; mus.on = localStorage.getItem(MUSIC_KEY) !== '0'; } catch (e) { /* private mode */ }
   function ensure() {
     if (ctx) return true;
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return false;
       ctx = new AC();
-      master = ctx.createGain(); master.gain.value = on ? 0.55 : 0; master.connect(ctx.destination);
+      master = ctx.createGain(); master.gain.value = on ? 0.55 : 0;
+      const limit = ctx.createDynamicsCompressor();      // several explosions at once must not saturate
+      limit.threshold.value = -9; limit.knee.value = 8; limit.ratio.value = 10; limit.attack.value = 0.004; limit.release.value = 0.22;
+      master.connect(limit); limit.connect(ctx.destination);
       nbuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
       const d = nbuf.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = random() * 2 - 1;
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      Object.keys(FILES).forEach(read);
       return true;
     } catch (e) { ctx = null; return false; }
+  }
+  function read(name) {
+    try {
+      const x = new XMLHttpRequest();
+      x.open('GET', 'audio/' + FILES[name] + '.mp3'); x.responseType = 'arraybuffer';
+      x.onload = () => {
+        if (!x.response || (x.status && x.status !== 200)) return;
+        try {
+          const p = ctx.decodeAudioData(x.response, (b) => { bank[name] = b; if (name === 'theme') tune(); }, () => {});
+          if (p && p.catch) p.catch(() => {});
+        } catch (e) { /* the sound made here stays */ }
+      };
+      x.onerror = () => {};
+      x.send();
+    } catch (e) { /* a page opened as a plain file reads no other file */ }
+  }
+  function glide(p, v, at, tc) {         // a level moves to another, from wherever it is now
+    const now = ctx.currentTime;
+    if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(now); else { const cur = p.value; p.cancelScheduledValues(now); p.setValueAtTime(cur, now); }
+    p.setTargetAtTime(v, Math.max(now, at || 0), tc);
+  }
+  function tune() {                      // the theme plays when it may, and stops when it may not
+    if (!ctx) return;
+    const want = on && mus.on && !mus.quiet && !!bank.theme && ctx.state === 'running', now = ctx.currentTime;
+    if (want && !mus.cur) {
+      const s = ctx.createBufferSource(), g = ctx.createGain();
+      s.buffer = bank.theme; s.loop = true; s.loopStart = TURN[0]; s.loopEnd = TURN[1];
+      g.gain.setValueAtTime(0.0001, now); g.gain.setTargetAtTime(LEVEL[mus.mood], now + 0.05, 0.8);
+      s.connect(g); g.connect(master); s.start(now + 0.05, 0);
+      mus.cur = { s, g };
+    } else if (!want && mus.cur) {
+      const c = mus.cur; mus.cur = null;
+      glide(c.g.gain, 0.0001, 0, 0.12);
+      try { c.s.stop(now + 0.7); } catch (e) { /* already stopped */ }
+    }
+  }
+  function duck(depth, hold) {           // the theme steps back under an explosion, then returns
+    if (!ctx || !mus.cur) return;
+    const g = mus.cur.g.gain, lv = LEVEL[mus.mood];
+    glide(g, lv * depth, 0, 0.04); g.setTargetAtTime(lv, ctx.currentTime + hold, 0.45);
+  }
+  function sample(name, gain, rate) {    // a recording, never quite the same twice
+    const b = bank[name];
+    if (!ctx || !on || !b) return false;
+    const s = ctx.createBufferSource(), a = ctx.createGain();
+    s.buffer = b; s.playbackRate.value = (rate || 1) * (0.95 + 0.1 * Math.random());
+    a.gain.value = gain;
+    s.connect(a); a.connect(master); s.start();
+    return true;
   }
   function noise(dur, o) {
     if (!ctx || !on) return;
@@ -1044,7 +1259,7 @@ const Snd = (() => {
     f.frequency.setValueAtTime(o.f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(20, o.f1 || o.f0), t + dur);
     a.gain.setValueAtTime(0.0001, t); a.gain.linearRampToValueAtTime(o.g, t + (o.attack || 0.01)); a.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(f); f.connect(a); a.connect(master);
-    s.start(t, random()); s.stop(t + dur + 0.05);
+    s.start(t, Math.random()); s.stop(t + dur + 0.05);
   }
   function tone(dur, o) {
     if (!ctx || !on) return;
@@ -1056,38 +1271,83 @@ const Snd = (() => {
     s.start(t); s.stop(t + dur + 0.05);
   }
   function blast(b) { noise(0.9 * b, { type: 'lowpass', f0: 1800, f1: 60, g: 0.85, attack: 0.005 }); tone(0.6 * b, { f0: 120, f1: 32, g: 0.75 }); }
+  function keep(key, v) { try { localStorage.setItem(key, v ? '1' : '0'); } catch (e) { /* private mode */ } }
   return {
     get on() { return on; },
-    unlock() { if (ensure() && ctx.state === 'suspended') ctx.resume().catch(() => {}); },
-    set(v) { on = v; if (master) master.gain.value = v ? 0.55 : 0; },
+    get musicOn() { return mus.on; },
+    get loaded() { return Object.keys(bank); },
+    get playing() { return !!mus.cur; },
+    unlock() {
+      if (!ensure()) return;
+      if (ctx.state !== 'running' && !document.hidden) { const p = ctx.resume(); if (p && p.then) p.then(tune).catch(() => {}); } else tune();
+    },
+    set(v) { on = !!v; keep(SOUND_KEY, on); if (master) master.gain.value = on ? 0.55 : 0; tune(); },
+    music(v) { mus.on = !!v; keep(MUSIC_KEY, mus.on); tune(); },
+    quiet(v) { mus.quiet = !!v; tune(); },            // another app is already playing its own music
+    mood(m) { if (m === mus.mood || !LEVEL[m]) return; mus.mood = m; if (ctx && mus.cur) glide(mus.cur.g.gain, LEVEL[m], 0, 0.7); },
+    sleep(v) {                                        // the page is hidden: nothing sounds
+      if (!ctx) return;
+      const p = v ? ctx.suspend() : ctx.resume();
+      if (p && p.then) p.then(tune).catch(() => {});
+    },
     blip() { feel('select'); tone(0.09, { type: 'triangle', f0: 880, f1: 1320, g: 0.16 }); },
     rotate() { feel('select'); tone(0.07, { type: 'square', f0: 520, f1: 700, g: 0.07 }); },
     error() { feel('error'); tone(0.14, { type: 'square', f0: 160, f1: 120, g: 0.09 }); },
     place() { feel('place'); tone(0.22, { f0: 220, f1: 70, g: 0.45 }); noise(0.35, { type: 'highpass', f0: 1500, f1: 600, g: 0.12 }); },
-    launch() { feel('fire'); noise(1.3, { type: 'bandpass', f0: 500, f1: 2600, q: 1.2, g: 0.3, attack: 0.08 }); tone(0.25, { type: 'sawtooth', f0: 140, f1: 60, g: 0.1 }); },
-    splash() { feel('miss'); noise(0.7, { type: 'bandpass', f0: 2400, f1: 500, q: 0.7, g: 0.42 }); tone(0.25, { f0: 140, f1: 50, g: 0.22 }); },
-    boom() { feel('hit'); blast(1); },
-    sunk() { feel('sunk'); blast(1.5); tone(1.3, { type: 'sawtooth', f0: 260, f1: 45, g: 0.1, delay: 0.15 }); },
+    launch() {
+      feel('fire');
+      if (sample('launch', 0.42)) return;
+      noise(1.3, { type: 'bandpass', f0: 500, f1: 2600, q: 1.2, g: 0.3, attack: 0.08 }); tone(0.25, { type: 'sawtooth', f0: 140, f1: 60, g: 0.1 });
+    },
+    splash() {
+      feel('miss');
+      if (sample('splash', 0.6)) return;
+      noise(0.7, { type: 'bandpass', f0: 2400, f1: 500, q: 0.7, g: 0.42 }); tone(0.25, { f0: 140, f1: 50, g: 0.22 });
+    },
+    boom() {
+      feel('hit');
+      if (sample(Math.random() < 0.5 ? 'boomA' : 'boomB', 0.85)) noise(0.12, { type: 'highpass', f0: 2400, f1: 1200, g: 0.3, attack: 0.002 });     // the recording, and a crack on top
+      else blast(1);
+      duck(0.5, 0.5);
+    },
+    crack() { if (!sample('boomC', 0.5, 1.08)) blast(0.55); },      // the smaller blasts that run along a hull
+    sunk() {
+      feel('sunk');
+      if (sample('sunk', 0.95)) tone(0.8, { f0: 110, f1: 30, g: 0.5 });
+      else { blast(1.5); tone(1.3, { type: 'sawtooth', f0: 260, f1: 45, g: 0.1, delay: 0.15 }); }
+      duck(0.28, 2);
+    },
     rise() { feel('select'); tone(0.5, { type: 'sine', f0: 240, f1: 920, g: 0.12, attack: 0.05 }); noise(0.5, { type: 'bandpass', f0: 900, f1: 3200, q: 2, g: 0.05, attack: 0.1 }); },
     plop() { noise(0.4, { type: 'bandpass', f0: 1600, f1: 400, q: 0.8, g: 0.2 }); tone(0.2, { f0: 160, f1: 60, g: 0.14 }); },
     radar() { feel('select'); [0, 0.28, 0.56].forEach((d) => tone(0.5, { type: 'sine', f0: 1320, f1: 1280, g: 0.09, delay: d })); },
-    win() { feel('win'); [523, 659, 784, 1047].forEach((f, i) => tone(0.38, { type: 'triangle', f0: f, g: 0.2, delay: i * 0.14 })); },
-    lose() { feel('lose'); [392, 330, 262, 196].forEach((f, i) => tone(0.48, { type: 'triangle', f0: f, g: 0.18, delay: i * 0.2 })); }
+    // the two endings are in the key of the theme: D major for a victory, D minor going down for a defeat
+    win() { feel('win'); duck(0.15, 1.5); [587.33, 739.99, 880, 1174.66].forEach((f, i) => tone(0.42, { type: 'triangle', f0: f, g: 0.2, delay: i * 0.14 })); },
+    lose() { feel('lose'); duck(0.3, 1.5); [440, 349.23, 293.66, 220].forEach((f, i) => tone(0.5, { type: 'triangle', f0: f, g: 0.18, delay: i * 0.2 })); }
   };
 })();
-if (FILM) Object.keys(Snd).forEach((k) => { if (typeof Object.getOwnPropertyDescriptor(Snd, k).value === 'function' && k !== 'set' && k !== 'unlock') Snd[k] = () => { cues.push([Math.round(time * 1000) / 1000, k]); }; });   // the film makes no sound: it notes what would have sounded, and when
+if (FILM) ['blip', 'rotate', 'error', 'place', 'launch', 'splash', 'boom', 'crack', 'sunk', 'rise', 'plop', 'radar', 'win', 'lose'].forEach((k) => { Snd[k] = () => { cues.push([Math.round(time * 1000) / 1000, k]); }; });   // the film makes no sound: it notes what would have sounded, and when
+else document.addEventListener('visibilitychange', () => Snd.sleep(document.hidden));
 
 /* =====================================================================
    Effects
    ===================================================================== */
 const WHITE = [1, 1, 1], MIST = [0.9, 0.95, 1], SMOKE_D = [0.3, 0.28, 0.28], SMOKE_L = [0.72, 0.72, 0.76];
-let shake = 0;
+let shake = 0, shakeAge = 0;
+const kickV = V3();
+function kick(dt) {                  // the blow an explosion gives to the view: one damped swing. Noise redrawn at every image strobes.
+  if (shake > 0.001 && !REDUCED) {
+    shakeAge += dt;
+    kickV.set(Math.sin(shakeAge * 41), Math.sin(shakeAge * 33 + 1.7), Math.sin(shakeAge * 37 + 0.6)).multiplyScalar(shake);
+    shake *= Math.exp(-dt * 7);
+  } else { shake = 0; shakeAge = 0; kickV.set(0, 0, 0); }
+  return kickV;
+}
 
-function ringFx(view, i, j, hex, maxR) {
+function ringFx(view, i, j, hex, maxR, dur) {
   const ring = new T.Mesh(new T.RingGeometry(0.78, 1, 40), new T.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.9, depthWrite: false }));
   ring.position.copy(view.cellLocal(i, j, 0.03));
   view.fx.add(ring);
-  tween(0.8, (k) => { ring.scale.setScalar(0.1 + k * maxR); ring.material.opacity = 0.9 * (1 - k); }, easeOut)
+  tween(dur || 0.8, (k) => { ring.scale.setScalar(0.1 + k * maxR); ring.material.opacity = 0.9 * (1 - k); }, easeOut)
     .then(() => { view.fx.remove(ring); ring.geometry.dispose(); ring.material.dispose(); });
 }
 function fxSplash(view, i, j, scale) {
@@ -1099,28 +1359,65 @@ function fxSplash(view, i, j, scale) {
     particles.spawn(p, n.clone().multiplyScalar(rand(0.4, 1.2)).add(rnd3(0.45)), { life: rand(0.9, 1.6), s0: 0.35, s1: 1.15, c0: MIST, a: 0.5, drag: 1.2 });
   ringFx(view, i, j, 0xffffff, 0.6 * s);
 }
+/* An explosion: a white flash, a ball of fire that rolls outwards and turns to smoke, rays and sparks thrown far that fall
+   back, wreckage, a shock wave on the water, embers afterwards. One blow to the view, not a rattle.
+   Fire spreads across the sea as much as towards the player: seen from the front, a blast that only comes forward is a dot. */
+const UP = V3(0, 1, 0), FALL = V3(0, -9, 0);
+function awayFrom(n, speed) {      // any direction on the open side of a sea
+  const d = rnd3(1);
+  if (d.lengthSq() < 1e-6) d.copy(n);
+  d.normalize();
+  const into = d.dot(n);
+  if (into < 0) d.addScaledVector(n, -2 * into);
+  return d.multiplyScalar(speed);
+}
 function fxExplosion(view, i, j, big) {
-  const b = big || 1, p = view.cellWorld(i, j, 0.12), n = view.normal;
-  for (let k = 0; k < 18 * b; k++)
-    particles.spawn(p, n.clone().multiplyScalar(rand(0.6, 2.2)).add(rnd3(0.7 * b)), { acc: n.clone().multiplyScalar(0.9), life: rand(1.4, 2.6), delay: rand(0, 0.12), s0: 0.55, s1: 2.4 * b, c0: SMOKE_D, c1: SMOKE_L, a: 0.62, drag: 1.0, fin: 0.3 });
-  particles.spawn(p.clone().addScaledVector(n, 0.2), V3(), { life: 0.2, s0: 2.4 * b, s1: 3.6 * b, c0: [1, 0.9, 0.62], a: 1, add: 1, fin: 0.02 });
-  for (let k = 0; k < 24 * b; k++)
-    particles.spawn(p, n.clone().multiplyScalar(rand(0.8, 3)).add(rnd3(1.3 * b)), { life: rand(0.4, 0.95), s0: 0.6, s1: 1.5 * b, c0: [1, 0.74, 0.25], c1: [0.9, 0.14, 0.02], a: 0.9, add: 1, drag: 2 });
-  for (let k = 0; k < 16 * b; k++)
-    particles.spawn(p, n.clone().multiplyScalar(rand(2.5, 6)).add(rnd3(2.6)), { acc: n.clone().multiplyScalar(-9), life: rand(0.5, 0.9), s0: 0.1, s1: 0.03, c0: [1, 0.85, 0.5], a: 1, add: 1 });
-  ringFx(view, i, j, 0xffa040, 0.75 * b);
-  shake = Math.max(shake, 0.22 * b);
+  const b = big || 1, p = view.cellWorld(i, j, 0.12), n = view.normal, hot = p.clone().addScaledVector(n, 0.3), rise = UP.clone().multiplyScalar(1.3);
+  particles.spawn(hot, V3(), { life: 0.16, s0: 3.2 * b, s1: 7 * b, c0: [1, 0.97, 0.88], a: 1, add: 1, fin: 0.02 });
+  particles.spawn(hot, V3(), { life: 0.7, s0: 4 * b, s1: 8.5 * b, c0: [1, 0.5, 0.14], c1: [0.8, 0.12, 0.02], a: 0.3, add: 1, fin: 0.06 });      // the light it throws around
+  for (let k = 0; k < 10 * b; k++)       // its heart, white-hot
+    particles.spawn(p.clone().add(rnd3(0.08)), awayFrom(n, rand(0.3, 1.5) * b), { life: rand(0.25, 0.5), s0: 0.8, s1: 1.9 * b, c0: [1, 0.97, 0.8], c1: [1, 0.7, 0.2], a: 0.95, add: 1, drag: 2.5 });
+  for (let k = 0; k < 36 * b; k++)       // the ball of fire: orange, red at its edge
+    particles.spawn(p.clone().add(rnd3(0.15 * b)), awayFrom(n, rand(1.6, 5.2) * b), { life: rand(0.5, 1.2), s0: 0.6, s1: 2.5 * b, c0: [1, 0.5, 0.1], c1: [0.55, 0.05, 0], a: 0.85, add: 0.55, drag: 2.4 });
+  for (let k = 0; k < 10 * b; k++)       // soot torn out with it
+    particles.spawn(p.clone().add(rnd3(0.2)), awayFrom(n, rand(1, 3.6) * b), { life: rand(0.7, 1.4), delay: rand(0.1, 0.25), s0: 0.5, s1: 1.9 * b, c0: [0.2, 0.07, 0.03], c1: SMOKE_D, a: 0.6, drag: 2 });
+  for (let k = 0; k < 18 * b; k++)       // then the smoke, which rises
+    particles.spawn(p, awayFrom(n, rand(0.6, 2.2)), { acc: rise, life: rand(1.6, 3), delay: rand(0.3, 0.6), s0: 0.8, s1: 3 * b, c0: SMOKE_D, c1: SMOKE_L, a: 0.6, drag: 1.1, fin: 0.3 });
+  for (let r = 0; r < 9; r++) {          // rays: a few streaks of light, straight out
+    const d = awayFrom(n, 1);
+    for (let q = 0; q < 6; q++) particles.spawn(p, d.clone().multiplyScalar((4 + q * 1.5) * b), { life: 0.34 + q * 0.03, s0: 0.34, s1: 0.06, c0: [1, 0.94, 0.66], a: 0.95, add: 1, drag: 3 });
+  }
+  for (let k = 0; k < 70 * b; k++)       // sparks
+    particles.spawn(p, awayFrom(n, rand(3, 9)), { acc: FALL, life: rand(0.7, 1.6), s0: 0.25, s1: 0.06, c0: [1, 0.92, 0.6], c1: [1, 0.4, 0.08], a: 1, add: 1, drag: 0.4 });
+  for (let k = 0; k < 12 * b; k++)       // wreckage: dark, heavy
+    particles.spawn(p, awayFrom(n, rand(2.5, 6)), { acc: FALL.clone().multiplyScalar(1.3), life: rand(0.8, 1.4), s0: 0.22, s1: 0.13, c0: [0.1, 0.1, 0.12], a: 0.95 });
+  for (let k = 0; k < 14 * b; k++)       // embers that drift up afterwards
+    particles.spawn(p.clone().add(rnd3(0.5)), awayFrom(n, rand(0.3, 1)).add(rise), { life: rand(1.4, 2.6), delay: rand(0.25, 0.7), s0: 0.11, s1: 0.03, c0: [1, 0.7, 0.25], c1: [1, 0.25, 0.05], a: 0.95, add: 1, drag: 0.6 });
+  ringFx(view, i, j, 0xfff1c8, 2.3 * b, 0.45);        // the shock wave, then the burning ring
+  ringFx(view, i, j, 0xffa040, 1.1 * b);
+  shake = Math.max(shake, 0.32 * b);
+}
+function fxChain(view, cells, gid) {   // a ship that goes down: blasts run along its hull
+  cells.forEach((c, n) => { wait(0.16 + n * 0.14).then(() => { if (gid === game.id) { fxExplosion(view, c % N, Math.floor(c / N), 0.62); Snd.crack(); } }); });
 }
 function fxBurst(p, b) {          // an explosion in mid-air
-  const up = V3(0, 1, 0);
-  particles.spawn(p, V3(), { life: 0.26, s0: 3.2 * b, s1: 5 * b, c0: [1, 0.92, 0.7], a: 1, add: 1, fin: 0.02 });
-  for (let k = 0; k < 34 * b; k++)
-    particles.spawn(p.clone().add(rnd3(0.5)), rnd3(2.4 * b), { life: rand(0.45, 1), s0: 0.7, s1: 1.8 * b, c0: [1, 0.74, 0.25], c1: [0.9, 0.14, 0.02], a: 0.9, add: 1, drag: 2 });
-  for (let k = 0; k < 40 * b; k++)
-    particles.spawn(p, rnd3(6.5), { acc: up.clone().multiplyScalar(-7), life: rand(0.6, 1.2), s0: 0.12, s1: 0.03, c0: [1, 0.85, 0.5], a: 1, add: 1 });
+  particles.spawn(p, V3(), { life: 0.26, s0: 3.8 * b, s1: 7 * b, c0: [1, 0.95, 0.78], a: 1, add: 1, fin: 0.02 });
+  particles.spawn(p, V3(), { life: 0.7, s0: 4 * b, s1: 9 * b, c0: [1, 0.6, 0.2], c1: [0.9, 0.2, 0.04], a: 0.34, add: 1, fin: 0.06 });
   for (let k = 0; k < 16 * b; k++)
-    particles.spawn(p.clone().add(rnd3(0.6)), rnd3(0.9).add(up.clone().multiplyScalar(0.5)), { life: rand(1.4, 2.4), delay: rand(0.05, 0.2), s0: 0.6, s1: 2.4 * b, c0: SMOKE_D, c1: SMOKE_L, a: 0.5, drag: 1, fin: 0.3 });
-  shake = Math.max(shake, 0.3 * b);
+    particles.spawn(p.clone().add(rnd3(0.3)), rnd3(1.4 * b), { life: rand(0.3, 0.6), s0: 1, s1: 2 * b, c0: [1, 0.96, 0.75], c1: [1, 0.6, 0.15], a: 0.95, add: 1, drag: 2.5 });
+  for (let k = 0; k < 50 * b; k++)
+    particles.spawn(p.clone().add(rnd3(0.5)), rnd3(3.2 * b), { life: rand(0.5, 1.2), s0: 0.7, s1: 2.3 * b, c0: [1, 0.68, 0.22], c1: [0.7, 0.1, 0.02], a: 0.9, add: 0.75, drag: 2.2 });
+  for (let r = 0; r < 12; r++) {
+    const d = rnd3(1); if (d.lengthSq() < 1e-6) d.set(0, 1, 0); d.normalize();
+    for (let q = 0; q < 5; q++) particles.spawn(p, d.clone().multiplyScalar((5 + q * 1.6) * b), { life: 0.32 + q * 0.03, s0: 0.32, s1: 0.06, c0: [1, 0.94, 0.66], a: 0.95, add: 1, drag: 3 });
+  }
+  for (let k = 0; k < 70 * b; k++)
+    particles.spawn(p, rnd3(7.5), { acc: FALL.clone().multiplyScalar(0.8), life: rand(0.7, 1.6), s0: 0.2, s1: 0.05, c0: [1, 0.9, 0.55], c1: [1, 0.4, 0.08], a: 1, add: 1, drag: 0.4 });
+  for (let k = 0; k < 18 * b; k++)       // pieces of the ship
+    particles.spawn(p, rnd3(4.5), { acc: FALL, life: rand(0.8, 1.5), s0: 0.24, s1: 0.12, c0: [0.1, 0.1, 0.12], a: 0.95 });
+  for (let k = 0; k < 24 * b; k++)
+    particles.spawn(p.clone().add(rnd3(0.6)), rnd3(1.1).add(UP.clone().multiplyScalar(0.6)), { life: rand(1.6, 2.8), delay: rand(0.08, 0.25), s0: 0.7, s1: 3 * b, c0: SMOKE_D, c1: SMOKE_L, a: 0.55, drag: 1, fin: 0.3 });
+  shake = Math.max(shake, 0.42 * b);
 }
 const emitters = [];
 function addBurn(view, i, j, z, kind) { emitters.push({ key: (view.isTop ? 'e' : 'p') + (j * N + i), view, i, j, z, kind: kind || 'fire', t: rand(0, 0.1), k: 0 }); }
@@ -1186,35 +1483,39 @@ function flyMissile(p0, n0, p3, n3) {
   }, (k) => Math.pow(k, 1.6)).then(() => { missile.visible = false; flame.visible = false; });
 }
 
-/* ---- hologram projector: dotted beams from the four corners of the blue sea ---- */
+/* ---- hologram projector: a fan of light from the two corners of the blue sea that touch the fold ----
+   It is steady: strongest where it leaves the glass, fading on its way up. Dashes that march along a beam flicker several
+   times a second, and that flicker is all the eye sees. */
 const beams = (() => {
   const grp = new T.Group(); grp.visible = false; scene.add(grp);
-  const fp = new Float32Array(36), lp = new Float32Array(48), ld = new Float32Array(16);
-  const fg = new T.BufferGeometry(); fg.setAttribute('position', new T.BufferAttribute(fp, 3));
-  const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.BufferAttribute(lp, 3)); lg.setAttribute('lineDistance', new T.BufferAttribute(ld, 1));
-  const fan = new T.Mesh(fg, new T.MeshBasicMaterial({ color: 0x8fc8ff, transparent: true, opacity: 0.08, blending: T.AdditiveBlending, side: T.DoubleSide, depthWrite: false }));
-  const lines = new T.LineSegments(lg, new T.LineDashedMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.6, dashSize: 0.14, gapSize: 0.12, blending: T.AdditiveBlending, depthWrite: false }));
+  const fp = new Float32Array(18), lp = new Float32Array(24), fc = new Float32Array(18), lc = new Float32Array(24);
+  for (let i = 0; i < 2; i++) {
+    fc.set([1, 1, 1, 0.07, 0.07, 0.07, 0.07, 0.07, 0.07], i * 9);
+    lc.set([1, 1, 1, 0.1, 0.1, 0.1, 1, 1, 1, 0.1, 0.1, 0.1], i * 12);
+  }
+  const fg = new T.BufferGeometry(); fg.setAttribute('position', new T.BufferAttribute(fp, 3)); fg.setAttribute('color', new T.BufferAttribute(fc, 3));
+  const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.BufferAttribute(lp, 3)); lg.setAttribute('color', new T.BufferAttribute(lc, 3));
+  const fan = new T.Mesh(fg, new T.MeshBasicMaterial({ color: 0x8fc8ff, vertexColors: true, transparent: true, opacity: 0.26, blending: T.AdditiveBlending, side: T.DoubleSide, depthWrite: false }));
+  const lines = new T.LineSegments(lg, new T.LineBasicMaterial({ color: 0xcfe8ff, vertexColors: true, transparent: true, opacity: 0.55, blending: T.AdditiveBlending, depthWrite: false }));
   fan.frustumCulled = lines.frustumCulled = false;
   grp.add(fan, lines);
   const h = GS / 2;
-  const corners = [[-h, -h], [h, -h], [h, h], [-h, h]].map(([x, y]) => views.player.local(x, y, 0.05));
+  const corners = [[-h, h], [h, h]].map(([x, y]) => views.player.local(x, y, 0.05));      // on the sea, y grows towards the fold
   const dots = corners.map((p) => {
     const s = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: 0xbfe0ff, blending: T.AdditiveBlending, depthWrite: false, transparent: true }));
-    s.position.copy(p); s.scale.setScalar(0.7); grp.add(s); return s;
+    s.position.copy(p); s.scale.setScalar(0.8); grp.add(s); return s;
   });
   return {
     set(a, b, hex, strength) {
       grp.visible = true;
-      const off = -time * 1.6;
       corners.forEach((p, i) => {
         fp.set([p.x, p.y, p.z, a.x, a.y, a.z, b.x, b.y, b.z], i * 9);
         lp.set([p.x, p.y, p.z, a.x, a.y, a.z, p.x, p.y, p.z, b.x, b.y, b.z], i * 12);
-        ld.set([off, off + p.distanceTo(a), off, off + p.distanceTo(b)], i * 4);
-        dots[i].scale.setScalar(0.55 + 0.2 * Math.sin(time * 6 + i));
+        dots[i].scale.setScalar(0.8 + 0.04 * Math.sin(time * 0.9 + i * 1.7));       // it breathes, slowly
         dots[i].material.opacity = strength; dots[i].material.color.setHex(hex);
       });
-      fg.attributes.position.needsUpdate = true; lg.attributes.position.needsUpdate = true; lg.attributes.lineDistance.needsUpdate = true;
-      fan.material.opacity = 0.08 * strength; lines.material.opacity = 0.6 * strength;
+      fg.attributes.position.needsUpdate = true; lg.attributes.position.needsUpdate = true;
+      fan.material.opacity = 0.26 * strength; lines.material.opacity = 0.55 * strength;
       fan.material.color.setHex(hex); lines.material.color.setHex(hex);
     },
     hide() { grp.visible = false; }
@@ -1228,16 +1529,18 @@ const holo = (() => {
   const mesh = new T.Mesh(shipGeo.carrier, mat);
   mesh.castShadow = true;
   holder.add(mesh);
+  const edge = holoEdges('carrier', 0xe6f3ff, 0.7);
+  mesh.add(edge);
   const qBase = new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, 0, 0));
-  // its shadow on the blue sea
-  const blob = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: glowTex, color: 0x000510, transparent: true, opacity: 0, depthWrite: false }));
+  // its shadow on the blue sea, in the shape of a hull: it is what tells the eye how high the ship floats
+  const blob = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: hullTex, color: 0x00030a, transparent: true, opacity: 0, depthWrite: false }));
   blob.position.z = 0.02; blob.visible = false;
   views.player.fx.add(blob);
-  const qT = new T.Quaternion(), eul = new T.Euler(), pT = V3(), a = V3(), b = V3(), c0 = new T.Color(), c1 = new T.Color();
+  const qT = new T.Quaternion(), eul = new T.Euler(), pT = V3(), a = V3(), b = V3(), sa = V3(), sb = V3(), c0 = new T.Color(), c1 = new T.Color();
   const H = {
     on: false, free: false, id: 'carrier', len: 5, spin: 0.6, pitch: 0, scale: 1.3, home: V3(0, HY + 3, 2.9),
     show(id, hex, from) {                 // from = { pos, quat, scale }: where the ship lifts off
-      mesh.geometry = shipGeo[id];
+      mesh.geometry = shipGeo[id]; edge.geometry = edgeGeo[id];
       this.id = id; this.len = SHIPS.find((s) => s.id === id).len;
       this.scale = this.len >= 5 ? 1.45 : 1.6;
       this.tint(hex); this.pitch = 0; this.free = false; this.on = true;
@@ -1247,10 +1550,10 @@ const holo = (() => {
       else { this.target(); holder.position.copy(pT); holder.quaternion.copy(qT); holder.scale.setScalar(this.scale); }
     },
     hide() { this.on = false; holder.visible = false; blob.visible = false; beams.hide(); },
-    tint(hex) { this.hex = hex; mat.uniforms.uColor.value.copy(lin(hex)); },
+    tint(hex) { this.hex = hex; mat.uniforms.uColor.value.copy(lin(hex)); edge.material.color.copy(mat.uniforms.uColor.value).lerp(c1.setRGB(1, 1, 1), 0.55); },
     tintTo(hex, dur) {
       c0.copy(mat.uniforms.uColor.value); c1.copy(lin(hex)); this.hex = hex;
-      return tween(dur, (k) => { mat.uniforms.uColor.value.copy(c0).lerp(c1, k); });
+      return tween(dur, (k) => { mat.uniforms.uColor.value.copy(c0).lerp(c1, k); edge.material.color.copy(mat.uniforms.uColor.value); });
     },
     land(pos, quat, dur) {                // fly down onto the sea and shrink to the size of the model
       const p0 = holder.position.clone(), q0 = holder.quaternion.clone(), s0 = holder.scale.x;
@@ -1279,13 +1582,15 @@ const holo = (() => {
       const half = this.len * CELL * 0.42;
       mesh.localToWorld(a.set(half, 0, 0.1)); mesh.localToWorld(b.set(-half, 0, 0.1));
       beams.set(a, b, this.hex, mat.uniforms.uAlpha.value);
-      const h = GS / 2 - 0.5, L = this.len * CELL * holder.scale.x;
+      // the shadow lies straight below the hull, turned like it: measured on the sea itself, from the two ends of the ship
+      const h = GS / 2 - 0.5, L = this.len * CELL * holder.scale.x, fx = views.player.fx;
       blob.visible = true;
-      if (blob.parent !== views.player.fx) views.player.fx.add(blob);
-      blob.position.x = clamp(holder.position.x, -h, h); blob.position.y = clamp(-PH / 2 + holder.position.z, -h, h);
-      blob.rotation.z = this.spin;
-      blob.scale.set(L * 1.5, L * 0.55, 1);
-      blob.material.opacity = 0.55 * mat.uniforms.uAlpha.value;
+      if (blob.parent !== fx) fx.add(blob);
+      fx.worldToLocal(sa.copy(a)); fx.worldToLocal(sb.copy(b));
+      blob.position.x = clamp((sa.x + sb.x) / 2, -h, h); blob.position.y = clamp((sa.y + sb.y) / 2, -h, h);
+      blob.rotation.z = Math.atan2(sb.y - sa.y, sb.x - sa.x);
+      blob.scale.set(Math.hypot(sb.x - sa.x, sb.y - sa.y) * 1.53, L * 0.46, 1);
+      blob.material.opacity = 0.8 * mat.uniforms.uAlpha.value;
     }
   };
   return H;
@@ -1304,19 +1609,23 @@ const squad = (function () {
     mesh.castShadow = true; mesh.visible = false; scene.add(mesh);
     const glow = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: 0xff7a1c, blending: T.AdditiveBlending, depthWrite: false, transparent: true }));
     glow.visible = false; scene.add(glow);
-    return { L, mesh, glow, a: L[5], acc: 0 };
+    // its shadow on the blue sea: what tells the eye how high it flies
+    const shade = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: glowTex, color: 0x00030a, transparent: true, opacity: 0, depthWrite: false }));
+    shade.position.z = 0.024; shade.visible = false; views.player.fx.add(shade);
+    return { L, mesh, glow, shade, a: L[5], acc: 0 };
   });
-  const ctr = V3(), p = V3(), pa = V3(), pb = V3(), fx = V3(), up = V3(), side = V3(), tail = V3(), m = new T.Matrix4();
-  const ease = (k) => k * k * (3 - 2 * k);
+  const ctr = V3(), p = V3(), pa = V3(), pb = V3(), fx = V3(), up = V3(), side = V3(), tail = V3(), under = V3(), m = new T.Matrix4();
+  const ease = (k) => k * k * (3 - 2 * k), EDGE = GS / 2;
   let state = 'off', age = 0, out = 0;
   function at(L, a, o) {                 // a point of the loop, around the carrier
     if (L[6]) o.set(Math.sin(a) * L[0], L[2] - Math.cos(a * 2) * L[3], Math.sin(a * 2) * L[1]);
     else o.set(Math.cos(a) * L[0], L[2] + Math.sin(a * 2) * L[3], Math.sin(a) * L[1]);
     return o.add(ctr);
   }
-  function off() { state = 'off'; jets.forEach((j) => { j.mesh.visible = false; j.glow.visible = false; }); }
+  function off() { state = 'off'; jets.forEach((j) => { j.mesh.visible = false; j.glow.visible = false; j.shade.visible = false; }); }
   return {
     get on() { return state !== 'off'; },
+    get shades() { return jets.map((j) => ({ seen: j.shade.visible, x: j.shade.position.x, y: j.shade.position.y, a: j.shade.material.opacity, s: j.shade.scale.x })); },
     show() { if (state === 'on') return; state = 'on'; age = 0; out = 0; ctr.copy(holo.pos()); jets.forEach((j) => { j.a = j.L[5]; j.acc = 0; }); },
     leave() { if (state === 'on') { state = 'leaving'; out = 0; } },       // the carrier is placed: they climb away
     hide: off,
@@ -1327,7 +1636,7 @@ const squad = (function () {
       ctr.lerp(holo.on ? holo.pos() : ctr, 1 - Math.exp(-dt * 4));
       jets.forEach((j, n) => {
         const L = j.L, k = clamp((age - n * 0.32) / TAKEOFF, 0, 1), dir = L[4] < 0 ? -1 : 1;
-        if (k <= 0) { j.mesh.visible = false; j.glow.visible = false; return; }
+        if (k <= 0) { j.mesh.visible = false; j.glow.visible = false; j.shade.visible = false; return; }
         j.a += dt * L[4] * (REDUCED ? 0.4 : 1) * (1 + 1.6 * out);
         at(L, j.a, p); at(L, j.a + dir * 0.03, pa); at(L, j.a - dir * 0.03, pb);
         fx.subVectors(pa, pb).normalize();
@@ -1343,7 +1652,13 @@ const squad = (function () {
         j.mesh.scale.setScalar(size); j.mesh.visible = true;
         tail.copy(j.mesh.position).addScaledVector(fx, -0.33 * size);
         j.glow.position.copy(tail); j.glow.visible = true;
-        j.glow.scale.setScalar(size * (0.46 + 0.08 * Math.sin(time * 38 + n * 2)));
+        j.glow.scale.setScalar(size * (0.47 + 0.025 * Math.sin(time * 4.4 + n * 2)));      // an engine burns steadily: a glow that flutters strobes
+        views.player.fx.worldToLocal(under.copy(j.mesh.position));           // straight below, on the sea
+        const high = Math.max(0, under.z), over = Math.max(Math.abs(under.x), Math.abs(under.y)) - EDGE;
+        j.shade.visible = over < 0.3;
+        j.shade.position.set(clamp(under.x, -EDGE, EDGE), clamp(under.y, -EDGE, EDGE), 0.024);
+        j.shade.scale.setScalar(size * (0.62 + 0.06 * high));                 // the higher it flies, the wider and fainter
+        j.shade.material.opacity = 1 / (1 + 0.1 * high) * e * (1 - out) * clamp(1 - over / 0.3, 0, 1);
         j.acc += dt;
         if (j.acc > 0.04) {
           j.acc = 0;
@@ -1439,25 +1754,48 @@ function shipXY(s) {
   const cx = s.h ? s.x + len / 2 : s.x + 0.5, cy = s.h ? s.y + 0.5 : s.y + len / 2;
   return { x: -GS / 2 + cx * CELL, y: GS / 2 - cy * CELL, rz: s.h ? 0 : Math.PI / 2 };
 }
+/* Every ship on a sea is a hologram: my fleet floats a little above my sea, over its own shadow, and breathes slowly;
+   what is left of the enemy's lies red on theirs. */
+const wreckFoeMat = holoMaterial(0xff5a4c, 0.62), revealFoeMat = holoMaterial(0xff9088, 0.34);
+const LIFT = 0.2;                   // how high my ships float above my sea
+const floaters = [];
 function spawnShipMesh(view, s, material) {
   const t = shipXY(s), mesh = new T.Mesh(shipGeo[s.def.id], material);
   mesh.rotation.order = 'ZYX';
   mesh.position.set(t.x, t.y, 0); mesh.rotation.z = t.rz;
-  mesh.castShadow = true; mesh.receiveShadow = true;
+  mesh.castShadow = true;
+  if (material.uniforms) mesh.add(holoEdges(s.def.id, material === revealFoeMat ? 0xffb0a8 : material === wreckFoeMat ? 0xff8a78 : 0xe6f3ff, material === revealFoeMat ? 0.32 : 0.78));
   view.ships.add(mesh);
   s.mesh = mesh;
   return mesh;
 }
 function spawnPlayerShip(s, animate) {
-  const mesh = spawnShipMesh(views.player, s, playerShipMat);
-  const w = new T.Mesh(new T.PlaneGeometry(s.def.len * CELL * 1.28, 0.95), wakeMat);
-  w.position.set(-0.12, 0, 0.004);
-  mesh.add(w);
+  const mesh = spawnShipMesh(views.player, s, holoMaterial(HOLO_BLUE, 0.74));
+  // on the sea below it: the light it is projected from, and its shadow
+  const pool = new T.Mesh(new T.PlaneGeometry(s.def.len * CELL * 1.75, 1.9), new T.MeshBasicMaterial({ map: glowTex, color: 0x3d9dff, transparent: true, opacity: 0.42, blending: T.AdditiveBlending, depthWrite: false }));
+  const shade = new T.Mesh(new T.PlaneGeometry(s.def.len * CELL * 1.24, 0.78), new T.MeshBasicMaterial({ map: hullTex, color: 0x00030a, transparent: true, opacity: 0.55, depthWrite: false }));
+  pool.userData.base = 0.42; shade.userData.base = 0.55;
+  pool.position.set(0, 0, 0.004 - LIFT); shade.position.set(0, 0, 0.006 - LIFT);
+  mesh.add(pool, shade);
+  mesh.position.z = LIFT;
+  floaters.push({ mesh, shade, pool, ph: s.x * 1.7 + s.y * 2.3 });
   if (animate) {
     const mid = cellsOf(s.def.len, s.x, s.y, s.h)[Math.floor(s.def.len / 2)];
-    fxSplash(views.player, mid % N, Math.floor(mid / N), 0.55);
+    ringFx(views.player, mid % N, Math.floor(mid / N), 0xa8d8ff, 0.55 + 0.12 * s.def.len, 0.7);
     Snd.place();
   }
+}
+function updateFloaters() {        // my ships breathe: a slow rise and fall, each in its own time
+  for (let i = floaters.length - 1; i >= 0; i--) {
+    const f = floaters[i];
+    if (!f.mesh.parent || f.mesh.userData.sunk) { floaters.splice(i, 1); continue; }
+    f.mesh.position.z = LIFT + (REDUCED ? 0 : 0.03 * Math.sin(time * 0.9 + f.ph));
+    f.shade.position.z = 0.006 - f.mesh.position.z; f.pool.position.z = 0.004 - f.mesh.position.z;
+  }
+}
+function flashShip(s) {            // a hit: the hologram glows red, then cools down
+  const m = s && s.mesh && s.mesh.material;
+  if (m && m.uniforms && m.uniforms.uHeat) tween(1.1, (k) => { m.uniforms.uHeat.value = Math.pow(1 - k, 1.6); });
 }
 
 const matX = new T.MeshBasicMaterial({ color: 0xffffff });
@@ -1496,9 +1834,9 @@ function markMiss(view, i, j, animate) {
 }
 function markHit(view, i, j, animate) {
   const g = peg(matDot);
-  g.position.copy(view.cellLocal(i, j, view.isTop ? 0.05 : 0.16));
+  g.position.copy(view.cellLocal(i, j, view.isTop ? 0.05 : 0.16 + LIFT));
   setMarker(view, j * N + i, g); popIn(g, animate);
-  addBurn(view, i, j, view.isTop ? 0.06 : 0.22);
+  addBurn(view, i, j, view.isTop ? 0.06 : 0.22 + LIFT);
 }
 function markSunk(side, s, animate) {     // dark pegs joined by a white line
   const view = views[side], foe = side === 'enemy', cells = cellsOf(s.def.len, s.x, s.y, s.h);
@@ -1517,7 +1855,15 @@ function markSunk(side, s, animate) {     // dark pegs joined by a white line
   if (foe) { bars.set(s.di, true); return; }
   const m = s.mesh, mid = cells[Math.floor(cells.length / 2)];
   s.mesh = null;
-  if (m && animate) tween(1.1, (k) => { m.rotation.x = 0.5 * k; m.position.z = -0.8 * k; }).then(() => view.ships.remove(m));
+  if (m) m.userData.sunk = true;
+  if (m && animate) {
+    const z0 = m.position.z, u = m.material.uniforms;
+    tween(1.3, (k) => {
+      m.rotation.x = 0.5 * k; m.position.z = z0 - (0.8 + z0) * k;
+      if (u) u.uAlpha.value = 1 - k * k;
+      m.children.forEach((c) => { c.material.opacity = (c.userData.base || 0.5) * (1 - k); });
+    }).then(() => view.ships.remove(m));
+  }
   else if (m) view.ships.remove(m);
   addBurn(view, mid % N, Math.floor(mid / N), 0.1, 'column');
 }
@@ -1757,7 +2103,7 @@ function snapshot() {
   return { v: 2, phase: game.phase, turn: game.turn, stats: game.stats,
     queue: (P.cur >= 0 ? [P.cur] : []).concat(P.queue), p: pack(game.boards.player), e: pack(game.boards.enemy) };
 }
-function save() { if (DEMO || net.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot())); } catch (e) { /* private mode */ } }
+function save() { if (DEMO || net.on || duel.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot())); } catch (e) { /* private mode */ } }
 
 function resetAll() {
   game.id++;
@@ -1766,7 +2112,7 @@ function resetAll() {
   missile.visible = false; flame.visible = false; squad.hide();
   for (const k in views) {
     const v = views[k];
-    v.ships.clear(); v.markers.clear(); v.cellMarker.fill(null);
+    v.ships.clear(); v.markers.clear(); v.cellMarker.fill(null); floaters.length = 0;
     for (let i = v.fx.children.length - 1; i >= 0; i--) if (v.fx.children[i] !== foot) v.fx.remove(v.fx.children[i]);
     v.u.uSel.value.z = 0;
     rack.clear(k);
@@ -1916,10 +2262,20 @@ function showMenu(back, why) {         // back: a game is going on behind the ca
   $('end').hidden = true; $('pass').hidden = true; closeAsk();
   $('mdBack').hidden = !back;
   $('menuMsg').hidden = !why; $('menuMsg').textContent = why ? TXT.net[why] || '' : '';
-  paintMenu();
+  paintMenu(); paintSound(); $('rules').hidden = true;
   $('menu').hidden = false; $('mdSolo').focus({ preventScroll: true });
 }
-function hideMenu() { menu.open = false; $('menu').hidden = true; }
+function hideMenu() { menu.open = false; $('menu').hidden = true; $('rules').hidden = true; }
+function paintSound() { $('tgSound').setAttribute('aria-pressed', String(Snd.on)); $('tgMusic').setAttribute('aria-pressed', String(Snd.musicOn)); }
+$('tgSound').addEventListener('click', () => { Snd.unlock(); Snd.set(!Snd.on); paintSound(); Snd.blip(); });
+$('tgMusic').addEventListener('click', () => { Snd.unlock(); Snd.music(!Snd.musicOn); paintSound(); Snd.blip(); });
+paintSound();
+/* ---- the rules, recalled on one card ---- */
+$('rulesTitle').textContent = TXT.rules.title; $('rulesFleet').textContent = TXT.rules.fleet; $('rulesMore').textContent = TXT.rules.more(CLOCK.place, CLOCK.shot); $('rulesOk').textContent = TXT.rules.ok;
+TXT.rules.list.forEach(([strong, rest]) => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = strong; li.append(b, ' ' + rest); $('rulesList').appendChild(li); });
+$('mdRules').addEventListener('click', () => { Snd.unlock(); Snd.blip(); $('menu').hidden = true; $('rules').hidden = false; $('rulesOk').focus({ preventScroll: true }); });
+$('rulesOk').addEventListener('click', () => { Snd.unlock(); Snd.blip(); $('rules').hidden = true; $('menu').hidden = false; $('mdRules').focus({ preventScroll: true }); });
+$('mdDuel').addEventListener('click', () => goDuel());
 $('mdSolo').addEventListener('click', () => { Snd.unlock(); Snd.blip(); hideMenu(); newGame(); canvas.focus({ preventScroll: true }); });
 $('mdBack').addEventListener('click', () => { Snd.unlock(); Snd.blip(); hideMenu(); canvas.focus({ preventScroll: true }); });
 $('mdOnline').addEventListener('click', () => goOnline('casual'));
@@ -1930,13 +2286,111 @@ $('mdBoard').addEventListener('click', () => { Snd.unlock(); Snd.blip(); if (CAN
 $('btnMenu').addEventListener('click', () => { Snd.unlock(); Snd.blip(); showMenu(false); });
 function paintChip() {                 // who is facing me, whose turn it is, how long is left
   const c = $('chip'), live = net.on && (net.stage === 'placing' || net.stage === 'waiting' || net.stage === 'battle');
-  c.hidden = !live;
+  const two = duel.on && !duel.wait && (game.phase === 'placing' || game.phase === 'battle');      // face to face: whose sea this is
+  c.hidden = !live && !two;
+  if (two) {
+    c.dataset.mine = game.turn === 'player' ? '1' : '0';
+    $('chipWho').textContent = TXT.duel.name(duel.who + 1);
+    $('chipSay').textContent = game.phase === 'placing' ? TXT.net.place : game.turn === 'player' ? TXT.net.yours : TXT.net.theirs;
+    $('chipSec').textContent = '';
+    return;
+  }
   if (!live) return;
   const mine = net.stage === 'placing' || (net.stage === 'battle' && game.turn === 'player');
   c.dataset.mine = mine ? '1' : '0';
   $('chipWho').textContent = net.foe.name + (net.mode === 'ranked' ? ' · ' + points(net.foe.rating) : '');
   $('chipSay').textContent = net.stage === 'placing' ? TXT.net.place : net.stage === 'waiting' ? TXT.net.waiting : mine ? TXT.net.yours : TXT.net.theirs;
   $('chipSec').textContent = net.clockFor ? String(Math.max(0, Math.ceil(net.clock))) : '';
+}
+
+/* ---- face to face: two players on one phone. Each in turn sees their own sea; in between a curtain hides both, and on a
+        phone that folds, closing it is the curtain: closed, it is handed over, and the other player opens it.
+        A view is rebuilt (restore) from what each fleet is and what it has received, seen by the player whose turn it is;
+        what the other fired meanwhile is then shown again, shot by shot. Nothing of it is saved. ---- */
+const duel = { on: false, who: 0, fleets: [null, null], stats: [null, null], volley: [], wait: null, shut: false };
+const NO_SHOTS = new Array(N * N + 1).join('0');
+const packOf = (b) => ({ ships: b.ships.map((s) => [s.di, s.x, s.y, s.h ? 1 : 0]), shots: Array.from(b.shots).join('') });
+function duelStop() { duel.on = false; duel.wait = null; duel.shut = false; duel.volley = []; $('hand').hidden = true; paintChip(); }
+function goDuel() {
+  Snd.unlock(); Snd.blip();
+  if (locked()) { hideMenu(); $('end').hidden = true; showPass(); return; }
+  leaveNet(); duelStop();
+  hideMenu(); resetAll(); button.set('restart');
+  duel.on = true; duel.who = 0; duel.fleets = [null, null]; duel.stats = [{ shots: 0, hits: 0 }, { shots: 0, hits: 0 }];
+  hand('place', duelPlace);
+}
+function hand(kind, then) {            // the curtain: both seas stay hidden until the player whose turn it is holds the phone
+  const t = TXT.duel, n = duel.who + 1, m = 2 - duel.who, hinged = pose.status === 'partial' || pose.status === 'open' || pose.status === 'closed';
+  const hits = duel.volley.filter((c) => duel.fleets[duel.who] && duel.fleets[duel.who].shots[c] === '2').length;
+  duel.wait = then; duel.shut = false;
+  $('hand').dataset.who = String(duel.who);
+  $('handWho').textContent = t.name(n);
+  $('handTitle').textContent = kind === 'place' ? t.placeTitle : kind === 'first' ? t.firstTitle : t.turnTitle;
+  $('handText').textContent = kind === 'place' && duel.who === 0 ? t.start : hinged ? t.passFold(n, m) : t.pass(n, m);
+  $('handNote').textContent = kind === 'turn' && duel.volley.length ? t.volley(m, duel.volley.length, hits) : '';
+  $('handGo').textContent = t.go(n);
+  $('hand').hidden = false; $('handGo').focus({ preventScroll: true });
+  paintChip();
+}
+function duelGo() {
+  const then = duel.wait;
+  if (!then) return;
+  duel.wait = null; duel.shut = false;
+  $('hand').hidden = true; canvas.focus({ preventScroll: true });
+  then();
+}
+$('handGo').addEventListener('click', () => { Snd.unlock(); Snd.blip(); duelGo(); });
+function duelTick() {                  // closed, then opened again (and the fold checked): the phone has changed hands
+  if (!duel.wait) return;
+  if (pose.status === 'closed') duel.shut = true;
+  else if (duel.shut && !cover.on) duelGo();
+}
+function duelPlace() {                 // the player whose turn it is sets a fleet on an empty sea
+  resetAll();
+  game.place.queue = [0, 1, 2, 3, 4];
+  rack.build('player', [0, 1, 2, 3, 4]); rack.build('enemy', [0, 1, 2, 3, 4]);
+  button.set('dice');
+  paintChip();
+  presentNext(game.id);
+}
+function duelPlaced() {
+  duel.fleets[duel.who] = { ships: packOf(game.boards.player).ships, shots: NO_SHOTS };
+  if (duel.who === 0) { duel.who = 1; hand('place', duelPlace); return; }
+  duel.who = 0;
+  countBattle();
+  hand('first', duelView);
+}
+function duelView() {                  // the two seas, as the player whose turn it is sees them
+  const me = duel.fleets[duel.who], foe = duel.fleets[1 - duel.who], volley = duel.volley, seen = me.shots.split('');
+  volley.forEach((c) => { seen[c] = '0'; });       // the last shots received are not on my sea yet: they are about to fall on it
+  duel.volley = [];
+  if (!restore({ v: 2, phase: 'battle', turn: 'player', stats: duel.stats[duel.who], p: { ships: me.ships, shots: seen.join('') }, e: foe })) { duelStop(); showMenu(false); return; }
+  paintChip();
+  if (volley.length) duelReplay(volley, game.id);
+}
+async function duelReplay(cells, gid) {
+  game.busy = true; game.turn = 'enemy'; hint.hide(); paintChip();
+  await wait(0.5); if (gid !== game.id) return;
+  for (const c of cells) {
+    const i = c % N, j = Math.floor(c / N);
+    views.player.u.uSel.value.set(i, j, 1);
+    Snd.blip();
+    await wait(0.3); if (gid !== game.id) return;
+    await flyMissile(binPoint('enemy'), views.enemy.normal, views.player.cellWorld(i, j, 0.05), views.player.normal);
+    if (gid !== game.id || game.phase !== 'battle') return;
+    const r = resolveShot('player', i, j);
+    views.player.u.uSel.value.z = 0;
+    showResult('player', i, j, r, true);
+    await wait(r.res === 'miss' ? 0.6 : r.res === 'sunk' ? 1.5 : 0.9); if (gid !== game.id) return;
+  }
+  playerReady();
+}
+function duelPass() {                  // a miss: the phone changes hands
+  game.busy = true;
+  duel.fleets[1 - duel.who].shots = packOf(game.boards.enemy).shots;
+  duel.stats[duel.who] = { shots: game.stats.shots, hits: game.stats.hits };
+  duel.who = 1 - duel.who;
+  hand('turn', duelView);
 }
 
 /* ---- finding the other player ---- */
@@ -2128,6 +2582,7 @@ function checkFleet() {                // the other fleet, shown at the end: is 
 
 function newGame(online) {           // online: the other fleet is another player's, and stays unknown
   if (!online) leaveNet();
+  duelStop();
   resetAll();
   $('pass').hidden = true; hideMenu();
   if (locked()) { button.set('restart'); showPass(); return; }     // the free battles are played
@@ -2140,7 +2595,7 @@ function newGame(online) {           // online: the other fleet is another playe
 async function presentNext(gid) {    // the next ship rises from its rack and waits above the fold
   const P = game.place;
   if (game.phase !== 'placing') return;
-  if (!P.queue.length) { P.cur = -1; return net.on ? netReady(gid) : beginBattle(gid); }
+  if (!P.queue.length) { P.cur = -1; return net.on ? netReady(gid) : duel.on ? duelPlaced() : beginBattle(gid); }
   P.cur = P.queue.shift(); P.ready = false; P.shown = false;
   save();
   holo.show(SHIPS[P.cur].id, HOLO_BLUE, rack.take('player', P.cur));
@@ -2159,7 +2614,7 @@ async function commitPlace() {
   const di = P.cur, s = addShip(game.boards.player, di, P.cell.x, P.cell.y, P.horiz), t = shipXY(s);
   P.cur = -1;
   foeDrop(FOE_ORDER[game.boards.player.ships.length - 1], gid);
-  await holo.land(views.player.local(t.x, t.y, 0), views.player.quat.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(0, 0, t.rz))), 0.42);
+  await holo.land(views.player.local(t.x, t.y, LIFT), views.player.quat.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(0, 0, t.rz))), 0.42);
   if (gid !== game.id) return;
   holo.hide(); P.shown = false; foot.visible = false;
   spawnPlayerShip(s, true);
@@ -2183,7 +2638,7 @@ async function autoPlace() {         // the dice: the rest of the fleet goes whe
     await wait(0.24); if (gid !== game.id) return;
   }
   await wait(0.7); if (gid !== game.id || game.phase !== 'placing') return;
-  if (net.on) netReady(gid); else beginBattle(gid);
+  if (net.on) netReady(gid); else if (duel.on) duelPlaced(); else beginBattle(gid);
 }
 async function beginBattle(gid) {
   game.phase = 'battle'; game.turn = net.on && !net.first ? 'enemy' : 'player'; game.busy = true;
@@ -2204,6 +2659,7 @@ async function beginBattle(gid) {
 function playerReady() {
   game.turn = 'player'; game.busy = false;
   if (net.on) { net.clock = CLOCK.shot; net.clockFor = 'shot'; net.shown = -1; paintChip(); }
+  if (duel.on) paintChip();
   save();
   hint.arm('fire');
 }
@@ -2220,7 +2676,12 @@ function showResult(side, i, j, r, animate) {
   const view = views[side];
   if (r.res === 'miss') { markMiss(view, i, j, animate); if (animate) { fxSplash(view, i, j); Snd.splash(); } return; }
   markHit(view, i, j, animate);
-  if (animate) { fxExplosion(view, i, j, r.res === 'sunk' ? 1.5 : 1); if (r.res === 'sunk' && side === 'player') Snd.sunk(); else Snd.boom(); }
+  if (animate) {
+    fxExplosion(view, i, j, r.res === 'sunk' ? 1.5 : 1);
+    if (r.res === 'sunk' && side === 'player') Snd.sunk(); else Snd.boom();
+    if (side === 'player') flashShip(r.ship);
+    if (r.res === 'sunk' && side === 'player') fxChain(view, cellsOf(r.ship.def.len, r.ship.x, r.ship.y, r.ship.h), game.id);
+  }
   if (r.res === 'sunk' && (side === 'player' || !animate)) markSunk(side, r.ship, animate);
 }
 async function sunkShow(ship, gid) {   // a sunk enemy ship shows itself, rises above the fold, turns red, tips over and blows up
@@ -2235,10 +2696,11 @@ async function sunkShow(ship, gid) {   // a sunk enemy ship shows itself, rises 
   holo.tintTo(HOLO_RED, 0.45);
   await tween(0.95, (k) => { holo.pitch = 0.8 * k; }, (k) => k * k * (3 - 2 * k)); if (gid !== game.id) return;
   await wait(0.12); if (gid !== game.id) return;
-  fxBurst(holo.pos().clone(), 1);
+  fxBurst(holo.pos().clone(), 1.25);
   Snd.sunk();
   holo.hide();
   markSunk('enemy', ship, true);
+  fxChain(v, cellsOf(ship.def.len, ship.x, ship.y, ship.h), gid);
   await wait(0.8);
 }
 const binPoint = (side) => views[side].local((side === 'player' ? 1 : -1) * BIN_X, rand(-2.4, 2.4), 0.3);
@@ -2258,13 +2720,14 @@ async function playerShoot(i, j) {
   const r = net.on ? await netResult(i, j, gid) : resolveShot('enemy', i, j);     // online, the other sea says what the shot did
   if (!r || gid !== game.id || game.phase !== 'battle') return;
   game.stats.shots++; if (r.res !== 'miss') game.stats.hits++;
+  if (duel.on) duel.volley.push(j * N + i);
   views.enemy.u.uSel.value.z = 0;
   showResult('enemy', i, j, r, true);
   save();
   await wait(r.res === 'miss' ? 0.75 : 0.9); if (gid !== game.id) return;
   if (r.res === 'sunk') { await sunkShow(r.ship, gid); if (gid !== game.id || game.phase !== 'battle') return; }
   if (net.on ? net.sunk >= 5 : alive(foe) === 0) return endGame(true);
-  if (r.res === 'miss') { game.turn = 'enemy'; enemyTurn(gid); }
+  if (r.res === 'miss') { game.turn = 'enemy'; if (duel.on) duelPass(); else enemyTurn(gid); }
   else playerReady();                 // a hit earns another shot
 }
 async function enemyTurn(gid) {
@@ -2302,9 +2765,10 @@ function endGame(win, silent, why) {   // why: an online game that ended another
   if (!win) game.boards.enemy.ships.forEach((s) => { if (!s.sunk && !s.mesh) spawnShipMesh(views.enemy, s, revealFoeMat); });
   const st = game.stats;
   $('endCard').dataset.win = win ? '1' : '0';
-  $('endTitle').textContent = win ? TXT.win : TXT.lose;
+  $('endTitle').textContent = duel.on ? TXT.duel.wins(duel.who + 1) : win ? TXT.win : TXT.lose;
   $('endRank').hidden = true;
-  $('endText').textContent = net.on ? endOnline(win, why) : win ? TXT.winText : TXT.loseText;
+  $('endText').textContent = net.on ? endOnline(win, why) : duel.on ? TXT.duel.wonText(2 - duel.who) : win ? TXT.winText : TXT.loseText;
+  if (duel.on) paintChip();
   $('stShots').textContent = st.shots;
   $('stAcc').textContent = (st.shots ? Math.round(100 * st.hits / st.shots) : 0) + ' %';
   $('stLost').textContent = game.boards.player.ships.filter((s) => s.sunk).length;
@@ -2381,9 +2845,10 @@ const DEF_FOLD = FOLD;
 const pose = { status: 'none', angle: null };
 const fold = {
   on: false, tracked: false, t: FOLD, eye: V3(0, HY + 30, 29), eyeT: V3(), off: V3(), neutral: V3(),
+  vel: V3(), rate: V3(), seenAt: 0, gap: 1 / 30,     // how fast the view moves; how fast the head moves (m/s), when it was last measured, how far apart the measures come
   frames: [0, 1].map(() => ({ pa: V3(), pb: V3(), pc: V3(), vr: V3(1, 0, 0), vu: V3(), vn: V3() }))   // 0 = upper half, 1 = lower half
 };
-const fog = scene.fog, rot = new T.Matrix4(), va = V3(), vb = V3(), vc = V3();
+const fog = scene.fog, rot = new T.Matrix4(), va = V3(), vb = V3(), vc = V3(), eyeNow = V3(), ga = V3(), gb = V3();
 function layoutFold() {
   const t = fold.t, hw = PW / 2, top = fold.frames[0], bot = fold.frames[1];
   bot.pa.set(-hw, HY, PH); bot.pb.set(hw, HY, PH); bot.pc.set(-hw, HY, 0);
@@ -2410,22 +2875,34 @@ function evalMode() {
   document.body.classList.toggle('fold', on);
   if (on && !fold.eye.lengthSq()) fold.eye.copy(fold.neutral);
 }
+function glide(cur, target, vel, smooth, dt) {      // a critically damped spring: it follows without steps, and never overshoots
+  const w = 2 / smooth, x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  ga.subVectors(cur, target);
+  gb.copy(vel).addScaledVector(ga, w).multiplyScalar(dt);
+  vel.addScaledVector(gb, -w).multiplyScalar(e);
+  cur.copy(target).add(ga.add(gb).multiplyScalar(e));
+}
 function updateEye(dt) {
   const up = fold.frames[0];
   fold.eyeT.copy(fold.neutral);
   if (fold.tracked) {                // measured in the frame of the upper half: right, up along the glass, distance
-    fold.eyeT.addScaledVector(up.vr, fold.off.x * UNITS_PER_M).addScaledVector(up.vu, fold.off.y * UNITS_PER_M);
-    if (fold.off.z > 0.12) fold.eyeT.addScaledVector(up.vn, fold.off.z * UNITS_PER_M - va.subVectors(fold.neutral, up.pa).dot(up.vn));
+    // The head is measured 15 to 60 times a second and the screen is drawn more often: between two measures the head
+    // is carried on at the speed it had, so the view glides instead of moving in steps.
+    const lead = clamp(performance.now() / 1000 - fold.seenAt, 0, Math.min(0.1, fold.gap * 1.25));
+    const x = fold.off.x + fold.rate.x * lead, y = fold.off.y + fold.rate.y * lead, z = fold.off.z + fold.rate.z * lead;
+    fold.eyeT.addScaledVector(up.vr, x * UNITS_PER_M).addScaledVector(up.vu, y * UNITS_PER_M);
+    if (fold.off.z > 0.12) fold.eyeT.addScaledVector(up.vn, z * UNITS_PER_M - va.subVectors(fold.neutral, up.pa).dot(up.vn));
+  } else if (!REDUCED && !STILL) {     // nobody is followed: the view drifts, slowly, and what floats keeps its depth
+    fold.eyeT.addScaledVector(up.vr, 2.6 * Math.sin(time * 0.56)).addScaledVector(up.vu, 1.3 * Math.sin(time * 0.37 + 1));
   }
   fold.frames.forEach((f) => {       // never let the eye come close to the glass
     const d = va.subVectors(fold.eyeT, f.pa).dot(f.vn);
     if (d < 14) fold.eyeT.addScaledVector(f.vn, 14 - d);
   });
-  fold.eye.lerp(fold.eyeT, 1 - Math.exp(-dt * 14));
+  glide(fold.eye, fold.eyeT, fold.vel, fold.tracked ? 0.06 : 0.5, Math.min(dt, 0.05));
 }
-function renderFold() {
-  const w = window.innerWidth, hh = window.innerHeight / 2, E = fold.eye, near = 1;
-  if (shake > 0.001 && !REDUCED) { E.add(rnd3(shake * 0.5)); shake *= Math.exp(-0.016 * 7); } else shake = 0;
+function renderFold(dt) {
+  const w = window.innerWidth, hh = window.innerHeight / 2, E = eyeNow.copy(fold.eye).addScaledVector(kick(dt), 0.5), near = 1;
   renderer.shadowMap.needsUpdate = true;
   renderer.setScissorTest(true);
   fold.frames.forEach((f, n) => {
@@ -2515,7 +2992,7 @@ function renderClassic(dt) {
   cam.pAz += (cam.pAzT - cam.pAz) * f; cam.pEl += (cam.pElT - cam.pEl) * f;
   const sway = REDUCED ? 0 : Math.sin(time * 0.33) * 0.04;
   orbitPos(camera.position, cam.target, cam.dist * cam.zoom, cam.az + cam.pAz + sway, clamp(cam.el + cam.pEl, 0.28, 1.35));
-  if (shake > 0.001 && !REDUCED) { camera.position.add(rnd3(shake)); shake *= Math.exp(-dt * 7); } else shake = 0;
+  camera.position.add(kick(dt));
   camera.lookAt(cam.target);
   renderer.setScissorTest(false);
   renderer.setViewport(0, 0, window.innerWidth, window.innerHeight);
@@ -2623,7 +3100,7 @@ function pointerEnd(e) {
   const hit = pick(e.clientX, e.clientY);
   if (d.mode === 'place') commitPlace();
   else if (d.mode === 'aim') {
-    if (hit && hit.side === 'enemy' && canAim()) playerShoot(hit.i, hit.j);
+    if (game.aim.on && canAim()) playerShoot(game.aim.i, game.aim.j);      // the shot goes to the yellow square: what is shown is what is fired, even if the view has moved under the finger
     if (e.pointerType !== 'mouse' || !hit) clearAim();
   } else if (d.mode === 'button' && hit && hit.button) pressButton();
 }
@@ -2646,7 +3123,7 @@ window.addEventListener('keydown', (e) => {
     else if ((e.key === 'Enter' || e.key === ' ') && a.on) { playerShoot(a.i, a.j); e.preventDefault(); }
   }
 });
-$('btnAgain').addEventListener('click', () => { Snd.unlock(); if (net.on) { goOnline(net.mode); return; } Snd.blip(); newGame(); canvas.focus({ preventScroll: true }); });
+$('btnAgain').addEventListener('click', () => { Snd.unlock(); if (net.on) { goOnline(net.mode); return; } if (duel.on) { goDuel(); return; } Snd.blip(); newGame(); canvas.focus({ preventScroll: true }); });
 window.addEventListener('resize', fitCamera);
 
 /* =====================================================================
@@ -2686,7 +3163,7 @@ const cover = (() => {
 
   /* ---- the stage ---- */
   const S = new T.Scene(), cam2 = new T.PerspectiveCamera(30, 1, 1, 400);
-  S.background = new T.Color(0x05080f);
+  S.background = new T.Color(0x060c26);
   const phone = new T.Group(), shift = new T.Group(), tilt = new T.Group(), lid = new T.Group();
   tilt.matrixAutoUpdate = false; lid.matrixAutoUpdate = false;
   S.add(phone); phone.add(shift); shift.add(tilt, lid);
@@ -2699,9 +3176,9 @@ const cover = (() => {
   // what each page shows. open = hinge angle; fw, fh = what has to fit in the stage; ty, tz = where the camera looks
   const SHOW = [
     { lay: 0, open: 0,    fleet: 0, holo: 0, az: 0,     el: 0.05, fw: 12,   fh: 13.6, ty: 7.4, tz: 0,   glow: 0xffb43f, accent: '#ffd23f' },
-    { lay: 1, open: HALF, fleet: 0, holo: 0, az: -0.92, el: 0.26, fw: 17,   fh: 12,   ty: 3.3, tz: 0.4, glow: 0x4aa8ff, accent: '#8fd3ff' },
-    { lay: 1, open: HALF, fleet: 1, holo: 0, az: 0,     el: 0.6,  fw: 15.5, fh: 16.5, ty: 3.0, tz: 1.4, glow: 0x6a7cff, accent: '#a9b8ff' },
-    { lay: 1, open: HALF, fleet: 1, holo: 1, az: 0.2,   el: 0.42, fw: 15.5, fh: 15.5, ty: 4.2, tz: 1.0, glow: 0x7fd0ff, accent: '#8fd3ff' },
+    { lay: 1, open: HALF, fleet: 0, holo: 0, az: -0.92, el: 0.26, fw: 17,   fh: 12,   ty: 3.3, tz: 0.4, glow: 0x4aa8ff, accent: '#ffd23f' },
+    { lay: 1, open: HALF, fleet: 1, holo: 0, az: 0,     el: 0.6,  fw: 15.5, fh: 16.5, ty: 3.0, tz: 1.4, glow: 0x6a7cff, accent: '#ffd23f' },
+    { lay: 1, open: HALF, fleet: 1, holo: 1, az: 0.2,   el: 0.42, fw: 15.5, fh: 15.5, ty: 4.2, tz: 1.0, glow: 0x7fd0ff, accent: '#ffd23f' },
     { lay: 1, open: HALF, fleet: 1, holo: 1, az: -0.16, el: 0.5,  fw: 16,   fh: 16.5, ty: 4.1, tz: 1.2, glow: 0xffc24a, accent: '#ffd23f' }
   ];
   const CHECK_SHOW = { lay: 1, open: HALF, fleet: 0, holo: 0, az: -0.86, el: 0.28, fw: 19.5, fh: 12.5, ty: 3.1, tz: 2, glow: 0x4aa8ff, accent: AMBER };
@@ -2948,7 +3425,7 @@ const cover = (() => {
 
   /* ---- the pages ---- */
   function texts() {
-    const t = paused && page === LAST ? C.paused : C.pages[page];
+    const t = page === LAST && duel.wait ? TXT.duel.cover(duel.who + 1) : paused && page === LAST ? C.paused : C.pages[page];
     el.step.textContent = t[0]; el.title.textContent = t[1]; el.body.textContent = t[2];
   }
   function show(n, quiet) {
@@ -3269,12 +3746,23 @@ window.FoldNavy = {
     tell({ type: 'stage', name: cover.on ? cover.mode : 'game' });
   },
   setEye(x, y, z) {                 // where the eyes are, in metres: right and up from where they first were, then distance to the upper half
-    fold.tracked = typeof x === 'number' && isFinite(x + y + z);
-    if (fold.tracked) fold.off.set(clamp(x, -0.4, 0.4), clamp(y, -0.35, 0.35), clamp(z, 0, 0.9));
+    const seen = typeof x === 'number' && isFinite(x + y + z);
+    if (seen) {
+      const now = performance.now() / 1000, since = now - fold.seenAt;
+      va.set(clamp(x, -0.4, 0.4), clamp(y, -0.35, 0.35), clamp(z, 0, 0.9));
+      if (fold.tracked && since > 0 && since < 0.25) {     // how fast the head moves, evened out over a few measures
+        const dt = Math.max(since, 1 / 120);
+        fold.gap += (Math.min(since, 0.12) - fold.gap) * 0.2;
+        fold.rate.lerp(vb.subVectors(va, fold.off).divideScalar(dt).clampLength(0, 1.2), 0.35);
+      } else fold.rate.set(0, 0, 0);
+      fold.off.copy(va); fold.seenAt = now;
+    }
+    fold.tracked = seen;
   },
   setPass(state) { if (state) setPass(state); },     // the shop: { owned, price, busy, message }
   online(event) { onlineEvent(event); },             // Game Center: { type: 'player' | 'matched' | 'data' | 'left' | 'stopped' | 'back', … }
-  sound(v) { Snd.set(!!v); }
+  sound(v) { Snd.set(!!v); paintSound(); },
+  quiet(v) { Snd.quiet(!!v); }                       // another app is already playing music: the game's own stays silent
 };
 
 /* =====================================================================
@@ -3285,6 +3773,7 @@ function start() {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { /* nothing saved */ }
   const direct = FILM || Q.get('menu') === '0';        // straight into a solo game, without the card of modes
+  if (NATIVE && !DEMO && !FILM) Snd.unlock();          // in the app, the theme needs no first touch to start
   if (DEMO) demo(Q.get('shot'));
   else if (restore(saved)) { if (game.phase === 'over' && !direct) showMenu(false); }     // a battle going on is gone back to at once
   else if (direct) newGame();
@@ -3297,11 +3786,14 @@ function start() {
   function step(dt, draw) {
     time += dt; timeU.value = time;
     cover.watch(dt);
+    duelTick();
+    Snd.mood(cover.on ? 'cover' : menu.open ? 'menu' : game.phase === 'battle' ? 'battle' : game.phase === 'over' ? 'over' : 'place');
     if (cover.on && !FILM) { particles.update(dt); cover.frame(dt); return; }     // the game waits while the phone is closed, or not folded yet
     if (!menu.open && net.stage !== 'seeking') {     // behind the card of modes, and while a player is looked for, the game waits
       updateTweens(dt);
       holo.update(dt);
       squad.update(dt);
+      updateFloaters();
       updateEmitters(dt);
       hint.update(dt);
       netTick(dt);
@@ -3309,7 +3801,7 @@ function start() {
     button.update();
     particles.update(dt);
     if (FILM) { shake *= Math.exp(-dt * 7); cover.frame(dt, draw); }
-    else if (fold.on) { updateEye(dt); renderFold(); } else renderClassic(dt);
+    else if (fold.on) { updateEye(dt); renderFold(dt); } else renderClassic(dt);
   }
   const began = last;
   let drawn = 0, played = 0;
@@ -3335,7 +3827,7 @@ function start() {
 
 // test helpers
 window.__dn = {
-  game, fold, pose, cover, pass, net, menu, sha256, speed: parseFloat(Q.get('speed')) || 1, now: () => time,
+  game, fold, pose, cover, pass, net, menu, squad, duel, Snd, sha256, speed: parseFloat(Q.get('speed')) || 1, now: () => time,
   cellScreen(side, i, j) { return worldToScreen(views[side].cellWorld(i, j, 0), side); },
   buttonScreen() { return worldToScreen(button.world(), 'player'); }
 };

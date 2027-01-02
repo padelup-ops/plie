@@ -29,7 +29,7 @@ import jwt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from listing import BETA_NOTES, CATEGORIES, LOCALES, REVIEW, outdated  # noqa: E402
+from listing import BETA_NOTES, CATEGORIES, LOCALES, REVIEW, outdated, stale_notes  # noqa: E402
 
 API = "https://api.appstoreconnect.apple.com"
 BUNDLE = "com.padelup.duonavy"      # l'identifiant de la fiche, créée avant que le jeu ne prenne son nom
@@ -369,7 +369,7 @@ print("       coordonnées de vérification :", source if len(who) == 4 else f"i
 if len(who) < 4:
     problems.append("coordonnées de vérification")
 attrs = dict(who)
-if (before.get("notes") or "").strip():
+if (before.get("notes") or "").strip() and not stale_notes(before.get("notes")):
     print("ok     notes pour la vérification déjà saisies, gardées")
 else:
     attrs["notes"] = REVIEW

@@ -15,6 +15,7 @@ WEB = HERE.parent / "Web"
 
 out = pathlib.Path(sys.argv[1])
 (out / "models").mkdir(parents=True, exist_ok=True)
+(out / "fonts").mkdir(exist_ok=True)
 page = (WEB / "index.html").read_text()
 head = """<script>
   // le film : une image de 1080 × 1350 (une affiche : ?w=&h=) ; le jeu n'avance que lorsqu'on lui demande une image
@@ -29,7 +30,7 @@ mark = '<script src="three.min.js"></script>'
 if page.count(mark) != 1:
     sys.exit("La page du jeu a changé : page.py ne sait plus où s'accrocher.")
 (out / "game.html").write_text(page.replace(mark, head + mark))
-for name in ("three.min.js", "GLTFLoader.js", "models/duo.glb"):
+for name in ("three.min.js", "GLTFLoader.js", "models/duo.glb", "fonts/barlow-condensed-600.woff2", "fonts/barlow-condensed-800.woff2"):
     shutil.copyfile(WEB / name, out / name)
 for name in ("index.html", "film.js"):
     shutil.copyfile(HERE / name, out / name)

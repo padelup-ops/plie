@@ -1,8 +1,9 @@
 """La fiche App Store de FoldNavy, en anglais et en français, lue par `release.py` et `iap.py`.
 
 La fiche a été créée et remplie à la main sur App Store Connect (nom, sous-titres, catégories, prix, classification,
-achat intégré) : ces textes ne servent qu'à compléter un champ resté vide. Une seule exception, dite par `outdated` :
-la première description, écrite avant le jeu en ligne, est remplacée par celle d'ici.
+achat intégré) : ces textes ne servent qu'à compléter un champ resté vide. Une seule exception, dite par `outdated`
+et `stale_notes` : la première description, écrite avant le jeu en ligne, et les textes que ces outils ont eux-mêmes
+posés avant le mode Face à face sont remplacés par ceux d'ici.
 
 Lancé seul, vérifie les longueurs imposées par l'App Store :
 
@@ -32,10 +33,14 @@ A HOLOGRAM ABOVE THE FOLD
 With your permission, the front camera follows your head so the scene keeps its depth when you move. Nothing is recorded or sent, and the game works without it.
 
 PLAY AGAINST PEOPLE
+• Face to face: two players, one iPhone. Close it to hide your fleet, hand it over, and watch the other player's shots land on your sea.
 • Online: a friendly game against another player.
 • Ranked: win points and climb from Cadet to Admiral.
 • Friends: invite a Game Center friend, or add a new one.
-Thirty seconds per shot keep every game lively.
+Online, thirty seconds per shot keep every game lively.
+
+SOUND AND MUSIC
+An original score that rises with the battle, and explosions you can feel. Each can be switched off.
 
 ON EVERY SCREEN
 Made for iPhone Duo. On other iPhones and on iPad, the game shows the folded phone in perspective and plays the same way.
@@ -64,10 +69,14 @@ UN HOLOGRAMME AU-DESSUS DE LA PLIURE
 Avec votre accord, la caméra avant suit votre tête pour que la scène garde son relief quand vous bougez. Rien n'est enregistré ni envoyé, et le jeu fonctionne sans.
 
 JOUEZ CONTRE D'AUTRES
+• Face à face : deux joueurs, un seul iPhone. Refermez-le pour cacher votre flotte, passez-le, et regardez les tirs de l'autre tomber sur votre mer.
 • En ligne : une partie amicale contre un autre joueur.
 • Classé : gagnez des points et montez de Mousse à Amiral.
 • Amis : invitez un ami Game Center, ou ajoutez-en un.
-Trente secondes par tir : les parties restent vives.
+En ligne, trente secondes par tir : les parties restent vives.
+
+DU SON ET DE LA MUSIQUE
+Une musique originale qui monte avec la bataille, et des explosions qui se sentent. Chacune se coupe d'une touche.
 
 SUR TOUS LES ÉCRANS
 Pensé pour l'iPhone Duo. Sur les autres iPhone et sur iPad, le jeu montre le téléphone plié en perspective et se joue de la même façon.
@@ -81,18 +90,29 @@ Pas de compte chez nous, pas de publicité, rien n'est collecté. Le jeu en lign
 
 
 def outdated(current, mine):
-    """La description saisie à la création de la fiche, avant le jeu en ligne : courte, et qui n'en dit rien."""
+    """Une description à remplacer : celle saisie à la création de la fiche, avant le jeu en ligne (courte, et qui n'en
+    dit rien), ou celle que ces outils ont posée avant le mode Face à face (on la reconnaît à sa phrase sur les trente
+    secondes). Un texte réécrit à la main n'est ni l'une ni l'autre : il est gardé."""
     text = (current or "").lower()
-    return len(mine) > 1000 and len(text) < 800 and "game center" not in text and "online" not in text and "en ligne" not in text
+    first = len(mine) > 1000 and len(text) < 800 and "game center" not in text and "online" not in text and "en ligne" not in text
+    ours = ("thirty seconds per shot keep every game lively" in text or "trente secondes par tir : les parties restent vives" in text) \
+        and "face to face" not in text and "face à face" not in text
+    return first or ours
+
+
+def stale_notes(current):
+    """Les notes de vérification que ces outils ont posées avant le mode Face à face : à remplacer par celles d'ici."""
+    text = current or ""
+    return text.startswith("FoldNavy is a two-board sea battle") and "Face to face" not in text
 
 
 # Ce que les testeurs TestFlight lisent sous « À tester ».
 BETA_NOTES = {
     "en-US": "Please try: the introduction on the outer screen with the phone closed; the fold check when you open it "
-             "halfway; a solo battle; an online and a ranked game (sign in to Game Center first); inviting a friend; "
+             "halfway; a solo battle; a face-to-face game on one phone; the music and sounds; an online and a ranked game (sign in to Game Center first); inviting a friend; "
              "the Pass screen after three battles and \"Restore purchases\". The purchase is free while testing.",
     "fr-FR": "À essayer : l'accueil sur l'écran extérieur, téléphone fermé ; la vérification de la pliure en l'ouvrant "
-             "à moitié ; une bataille en solo ; une partie en ligne et une classée (connectez-vous d'abord à Game "
+             "à moitié ; une bataille en solo ; une partie face à face sur un seul téléphone ; la musique et les sons ; une partie en ligne et une classée (connectez-vous d'abord à Game "
              "Center) ; l'invitation d'un ami ; l'écran du Pass après trois batailles et « Restaurer mes achats ». "
              "L'achat est gratuit en test.",
 }
@@ -104,13 +124,17 @@ How to test on an iPhone Duo: open the phone halfway (between 85° and 125°) an
 
 Closed phone: on the outer screen the app shows a short introduction with a 3D model of the phone. Opening the phone continues to the game.
 
-Playing: the mode card opens at launch. "Solo" plays against the computer: drag on the blue board to place five ships (or touch the round dice button), then touch a square of the red board and let go to fire. A hit lets you fire again.
+Playing: the mode screen opens at launch (and on the second touch of the round button). "Solo" plays against the computer: drag on the blue board to place five ships (or touch the round dice button), then touch a square of the red board and let go to fire. A hit lets you fire again.
+
+"Face to face" is for two players on one iPhone, with no network: each places a fleet in secret, then after each turn a full-screen colour asks to hand the phone over (on an iPhone Duo, closing the phone hides the fleet, and opening it starts the other player's turn).
 
 Online play uses Game Center (GameKit real-time matches): sign in to Game Center in Settings first. "Online" is a casual match. "Ranked" changes a rating (1000 at the start) posted to the leaderboard "Ranked battles" (foldnavy.rating). "Invite a friend" opens the Game Center invitation sheet, "Add a friend" the Game Center friend request. With a single device the search keeps looking until "Cancel" is touched; two devices signed in to different Game Center accounts can play each other. Clocks: 90 seconds to place the fleet, 30 seconds per shot.
 
 Camera: the front camera (TrueDepth face tracking when available) is used only to follow the position of the player's head, to shift the 3D perspective. Frames are processed on the device; nothing is recorded or sent. The game works if access is denied.
 
 In-app purchase: "FoldNavy Pass" (non-consumable, com.padelup.duonavy.pass), bought once, no subscription. Three full battles are free, solo or online. When a fourth battle is started, the Pass screen appears with the price, "Unlock" and "Restore purchases". The Pass unlocks unlimited battles.
+
+Sound: the music and the sound effects can be switched off at the bottom of the mode screen. The music stops by itself when another app is playing audio.
 
 No ads, no analytics, no data collected."""
 

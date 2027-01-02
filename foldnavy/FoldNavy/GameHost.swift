@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 import UIKit
 import WebKit
@@ -6,7 +7,8 @@ import simd
 /// Tient la page du jeu et fait le lien entre elle et l'appareil.
 ///
 /// Vers la page : `FoldNavy.setPose(état, angle)` quand la charnière bouge, `FoldNavy.setEye(x, y, z)` quand la tête
-/// bouge, `FoldNavy.setPass(…)` quand la boutique change. C'est la page qui vérifie la pliure : tant que l'angle reçu
+/// bouge, `FoldNavy.setPass(…)` quand la boutique change, `FoldNavy.quiet(…)` quand une autre app joue déjà sa musique
+/// (celle du jeu se tait alors, ses bruitages restent). C'est la page qui vérifie la pliure : tant que l'angle reçu
 /// n'est pas celui d'un téléphone à demi plié, elle montre comment le plier au lieu de la bataille.
 /// Depuis la page (messages « foldnavy ») : `ready` quand elle est prête, `stage` pour dire ce qu'elle montre (l'accueil,
 /// la vérification de la pliure ou le jeu), `haptic` pour une vibration, `pass` pour acheter ou restaurer le Pass,
@@ -33,7 +35,7 @@ final class GameHost: NSObject, ObservableObject, WKScriptMessageHandler, WKNavi
         let config = WKWebViewConfiguration()
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
-        // La page et ses fichiers (le modèle 3D du téléphone) sont servis depuis le dossier Web de l'app.
+        // La page et ses fichiers (le modèle 3D du téléphone, la musique, les bruitages, la police) sont servis depuis le dossier Web de l'app.
         config.setURLSchemeHandler(BundleFiles(root: Bundle.main.url(forResource: "Web", withExtension: nil)), forURLScheme: BundleFiles.scheme)
         // Ce que demandent les arguments de lancement et ce qu'on sait déjà du Pass, donnés à la page avant qu'elle ne démarre.
         let shop = Shop()
@@ -124,6 +126,16 @@ final class GameHost: NSObject, ObservableObject, WKScriptMessageHandler, WKNavi
     func setActive(_ now: Bool) {
         active = now
         updateTracking()
+        if now { sendQuiet() }
+    }
+
+    // MARK: La musique
+
+    /// La musique du jeu se tait quand une autre app joue déjà la sienne ; les bruitages, eux, restent.
+    private func sendQuiet() {
+        guard ready else { return }
+        let quiet = AVAudioSession.sharedInstance().secondaryAudioShouldBeSilencedHint
+        webView.evaluateJavaScript("window.FoldNavy && FoldNavy.quiet && FoldNavy.quiet(\(quiet));", completionHandler: nil)
     }
 
     // MARK: Le jeu à deux
@@ -162,6 +174,7 @@ final class GameHost: NSObject, ObservableObject, WKScriptMessageHandler, WKNavi
             sendPose()
             updateTracking()
             sendPass()
+            sendQuiet()
             Task { await shop.start() }
             // Une page qui redémarre n'a plus de partie : celle que Game Center tenait est quittée.
             online.handle("leave", [:])
@@ -210,7 +223,8 @@ private final class BundleFiles: NSObject, WKURLSchemeHandler {
     static let scheme = "foldnavy"
     private static let types = [
         "html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8",
-        "json": "application/json", "glb": "model/gltf-binary", "png": "image/png", "jpg": "image/jpeg", "svg": "image/svg+xml"
+        "json": "application/json", "glb": "model/gltf-binary", "png": "image/png", "jpg": "image/jpeg", "svg": "image/svg+xml",
+        "mp3": "audio/mpeg", "woff2": "font/woff2"
     ]
     private let root: URL?
 

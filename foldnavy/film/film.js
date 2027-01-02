@@ -85,7 +85,7 @@
     shot.glow = t > T.end ? 0xffc24a : 0x4aa8ff;
     if (cam) Object.assign(shot, cam);
     const s = F.shake;                                    // les explosions secouent la caméra
-    if (s > 0.002) { shot.az += 0.012 * s * Math.sin(t * 173); shot.el += 0.012 * s * Math.sin(t * 131 + 1); }
+    if (s > 0.002) { shot.az += 0.012 * s * Math.sin(t * 38); shot.el += 0.012 * s * Math.sin(t * 31 + 1); }   // un seul balancement, pas un tremblement
   }
 
   /* ---- Les textes ---- */

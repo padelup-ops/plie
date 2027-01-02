@@ -37,8 +37,8 @@ const POSTERS = [
     fr: [['Touché, coulé.'], 'Le navire s’élève, puis explose.'],
     en: [['Hit. Sunk.'], 'The ship rises, then blows up.'] },
   { name: 'en-ligne', at: 23.95, az: -0.16, el: 0.52, wide: 0.94,
-    fr: [['Seul, en ligne', 'ou en classé.'], 'Invitez vos amis, montez de Mousse à Amiral.'],
-    en: [['Solo, online', 'or ranked.'], 'Invite friends, climb from Cadet to Admiral.'] },
+    fr: [['Seul, à deux', 'ou en ligne.'], 'Face à face sur un seul iPhone, ou classé en ligne.'],
+    en: [['Solo, face to face', 'or online.'], 'Two players on one iPhone, or ranked online.'] },
 ];
 // fill : la part de la largeur que le téléphone occupe ; title, text, top : le texte, en pixels.
 const FORMATS = [

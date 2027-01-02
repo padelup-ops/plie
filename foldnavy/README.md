@@ -9,9 +9,39 @@ fumée, explosions) semble flotter au-dessus de la pliure.
 
 - On pose ses cinq navires un par un : le navire quitte son casier, flotte au-dessus de la pliure, et on le dessine du
   doigt sur la grille bleue (le sens du glissement donne le sens du navire). Le dé pose le reste de la flotte au hasard.
-- On tire en touchant une case de la grille rouge. Un coup au but donne le droit de rejouer, pour l'ennemi aussi.
+- On tire en touchant une case de la grille rouge : le tir part, au relâchement, sur la case jaune. Un coup au but
+  donne le droit de rejouer, pour l'ennemi aussi.
 - Un navire ennemi coulé se montre, s'élève, rougit, se cabre et explose ; sa silhouette s'éteint dans la jauge de droite.
 - La flèche ronde recommence une partie (deux touches de suite). La partie en cours est enregistrée.
+- Les navires sont des hologrammes : du verre lumineux aux arêtes claires, qui flotte au-dessus de son ombre et de sa
+  flaque de lumière. Une escadrille tourne autour du porte-avions. Les faisceaux qui les portent partent des deux
+  coins de la pliure et ne clignotent pas.
+- « Règles du jeu », dans l'écran des modes, rappelle tout en cinq lignes : placer, tirer, rejouer quand on touche,
+  couler, gagner ; la flotte (5, 4, 3, 3, 2 cases, les navires peuvent se toucher) ; les délais du jeu en ligne.
+
+## L'allure
+
+Le plateau est l'interface. L'écran des modes est fait des deux bacs du jeu : le rouge, debout, porte le nom ; le bleu,
+à plat sous les doigts, porte les touches (sur l'iPhone Duo plié, chacun sa moitié d'écran). Les cartes sont des
+plaques du même plastique, les touches des pièces jaunes qui s'enfoncent, les réglages et la progression de l'accueil
+des pions dans leurs trous. Le lettrage est en Barlow Condensed (`Web/fonts/`, licence SIL OFL 1.1, voir `OFL.txt`),
+en capitales, comme imprimé sur le plateau. Pas de verre dépoli, pas de halo.
+
+## Le son
+
+La musique (`Web/audio/theme.mp3`, 84 à la noire, ré mineur) tourne en boucle sans couture : deux mesures d'ouverture
+puis seize mesures reprises (`TURN` dans la page donne les deux instants, 5,7543 s et 51,4686 s ; le fichier porte un
+fondu de raccord et une demi-seconde de marge). Son volume suit le moment (`LEVEL` : accueil, modes, placement,
+bataille, fin) et s'efface sous les explosions. Les bruitages enregistrés (`boom-a`, `boom-b`, `boom-c`, `sunk`,
+`splash`, `launch`) remplacent les sons de synthèse dès qu'ils sont chargés ; sans eux, le jeu garde ses anciens sons.
+« Sons » et « Musique » se coupent séparément en bas de l'écran des modes (choix gardés). L'app prévient la page
+quand une autre app joue déjà de la musique (`FoldNavy.quiet`) : celle du jeu se tait, les bruitages restent.
+La musique et les bruitages ont été générés avec ElevenLabs (compte de l'éditeur, forfait Starter), sans crédit à
+afficher. Ce que disent ses conditions, lues le 2 janvier 2027 : la musique est utilisable dans un jeu tant qu'il reste
+un « Indie Game » (moins de 500 000 $ de recettes pour le jeu, moins de 1 000 000 $ par an pour l'éditeur, tous jeux
+confondus) ; au-delà, il faut un forfait qui couvre les « Studio Games » dans les 60 jours. Le forfait Starter est
+réservé à un usage individuel : si l'éditeur est une société, il faut le forfait Scale (moins de 10 salariés) ou plus.
+Les bruitages peuvent être intégrés à un jeu, pas distribués seuls.
 
 ## L'accueil, sur l'écran extérieur
 
@@ -47,9 +77,15 @@ FoldNavy (`com.padelup.duonavy.pass`), débloque les batailles sans limite. La c
 
 ## Jouer à deux : en ligne, classé, entre amis
 
-Au lancement (et au second toucher du bouton rond), une carte propose les modes : **Solo** contre l'ordinateur,
-**En ligne** (partie amicale contre un autre joueur), **Classé** (des points et des grades), puis « Inviter un ami »,
-« Ajouter un ami » et « Classement ».
+Au lancement (et au second toucher du bouton rond), l'écran des modes propose : **Solo** contre l'ordinateur,
+**Face à face** (deux joueurs, un seul iPhone), **En ligne** (partie amicale contre un autre joueur), **Classé** (des
+points et des grades), puis « Inviter un ami », « Ajouter un ami », « Classement » et « Règles du jeu ».
+
+**Face à face** se joue sans réseau. Chacun place sa flotte en secret, puis on tire à tour de rôle ; entre deux tours,
+un rideau de la couleur du joueur appelé (bleu pour le joueur 1, rouge pour le joueur 2) cache les deux mers. Sur
+l'iPhone Duo, on referme le téléphone pour le passer : l'écran extérieur dit à qui c'est le tour, et le rouvrir lance
+ce tour. Le joueur qui reprend voit d'abord les tirs de l'autre tomber sur sa mer. Une partie face à face n'est pas
+enregistrée ; elle compte dans les trois batailles offertes une fois les deux flottes posées.
 
 Il n'y a pas de serveur à nous : Game Center met les deux joueurs en relation, transporte leurs messages, tient la
 liste d'amis et le classement (`Online.swift`). Les règles sont dans la page :
@@ -76,7 +112,7 @@ version avant la soumission).
 | Dossier | Contenu |
 |---|---|
 | `Web/` | Le jeu : une page WebGL autonome (`index.html`, three.js r128 sous licence MIT). S'ouvre aussi dans un navigateur. |
-| `Web/` (suite) | `GLTFLoader.js` (three.js, licence MIT) lit le modèle 3D ; `models/duo.glb` est préparé au moment du build. |
+| `Web/` (suite) | `GLTFLoader.js` (three.js, licence MIT) lit le modèle 3D ; `models/duo.glb` est préparé au moment du build ; `audio/` porte la musique et les bruitages, `fonts/` la police. |
 | `FoldNavy/` | L'app : une vue web plein écran, la lecture de la charnière (`onHingeChange`, derrière `DUO_SDK`), le suivi de la tête (`HeadTracker.swift`, repris de Peekaclaw), les vibrations, la boutique (`Shop.swift`), le jeu à deux par Game Center (`Online.swift`). |
 | `tools/model.py` | Va chercher le modèle 3D de l'iPhone Duo dans sa branche et l'allège. |
 | `tools/setup.py` | Prépare App Store Connect (identifiant, capacité Game Center, groupe de testeurs). La fiche se crée à la main. |
@@ -84,8 +120,8 @@ version avant la soumission).
 | `film/` | Le film de présentation (Cinetic Studio) : la page du film rejoue une vraie partie sur le modèle 3D de l'iPhone Duo. |
 
 L'app sert le dossier `Web` à la page sous `foldnavy://app/` (une page ouverte comme un simple fichier ne pourrait pas
-lire le modèle 3D). Elle lui parle avec `FoldNavy.setPose(état, angle)`, `FoldNavy.setEye(x, y, z)` et
-`FoldNavy.setPass(…)` ; la page répond par les messages `ready`, `stage` (ce qu'elle montre : accueil, vérification
+lire le modèle 3D, ni la musique). Elle lui parle avec `FoldNavy.setPose(état, angle)`, `FoldNavy.setEye(x, y, z)`,
+`FoldNavy.setPass(…)` et `FoldNavy.quiet(…)` ; la page répond par les messages `ready`, `stage` (ce qu'elle montre : accueil, vérification
 de la pliure ou jeu), `haptic` et `pass`.
 
 L'identifiant de l'app est `com.padelup.duonavy` : la fiche App Store Connect « FoldNavy : 3D battleship » a été créée
@@ -100,7 +136,7 @@ Servir le dossier `Web` (`python3 -m http.server` dedans) et ouvrir la page. Par
 
 - `?fold=105` : l'écran à demi plié (fenêtre en 669 × 951), avec un angle de charnière de 105° ;
 - `?shot=pose`, `?shot=combat`, `?shot=fin`, `?shot=pass`, `?shot=menu`, `?shot=duel` : une position fixe, pour les captures ;
-- `?menu=0` : directement une partie solo, sans la carte des modes ;
+- `?menu=0` : directement une partie solo, sans l'écran des modes ;
 - `?net=loop` : le jeu à deux sans Game Center, entre deux onglets du même navigateur (`&name=Alice` donne un pseudo) ;
 - `?intro=0` à `?intro=4` : l'accueil de l'écran extérieur, à cette page (fenêtre en 466 × 678) ;
 - `?check=150` : la vérification de la pliure, comme si la charnière était à cet angle (fenêtre en 669 × 951) ;
@@ -130,7 +166,7 @@ plan de sortie (`release.json`), `tools/listing.py` les textes.
 
 ## Le film
 
-`film/build.sh` rend le film de 26 secondes (1080 × 1350, 60 images par seconde, en anglais) avec Cinetic Studio :
+`film/build.sh` rend le film de 27,5 secondes (1080 × 1350, 60 images par seconde, en anglais) avec Cinetic Studio :
 `CINETIC=<dossier scripts de Cinetic Studio> PY=<python> film/build.sh`. La page du film (`film/index.html`,
 `film/film.js`) fait tourner le jeu en « mode film » (`?film`) : une vraie partie, toujours la même, dessinée sur le
 modèle 3D de l'iPhone Duo et filmée par une caméra qui tourne autour. `film/cues.py` relève ce qui sonne dans la

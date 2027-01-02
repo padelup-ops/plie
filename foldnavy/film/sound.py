@@ -168,6 +168,8 @@ for at, name in CUES:
         put(fx, at, launch(), 0.22, pan=0.35 if MISSILES <= 3 else -0.25, send=0.25)
     elif name == "boom":
         put(fx, at, boom(), 0.5, send=0.35)
+    elif name == "crack":     # la coque qui saute, d'un bout à l'autre du navire coulé
+        put(fx, at, boom(0.55), 0.24, pan=0.2, send=0.35)
     elif name == "sunk":
         put(fx, at, sunk(), 0.6, send=0.4)
     elif name == "splash":
