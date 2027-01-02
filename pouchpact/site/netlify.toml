@@ -1,0 +1,5 @@
+# Site de PouchPact : assistance et confidentialité, en anglais (l'appli est en anglais).
+# Pages statiques, à publier telles quelles sur Netlify. Leurs adresses iront dans la fiche App Store
+# (adresse d'assistance, adresse de la politique de confidentialité).
+[build]
+  publish = "."

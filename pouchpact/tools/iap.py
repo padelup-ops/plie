@@ -159,9 +159,25 @@ territories = [t["id"] for t in pages("/v1/territories?limit=200")]
 
 # ---------------------------------------------------------------- le groupe
 groups = pages(f"/v1/apps/{app_id}/subscriptionGroups?limit=50")
-group = next((g for g in groups if g["attributes"].get("referenceName") == GROUP), None)
+inside = {g["id"]: pages(f"/v1/subscriptionGroups/{g['id']}/subscriptions?limit=50") for g in groups}
+for g in groups:
+    print("GROUPE ", g["attributes"].get("referenceName"), "|",
+          ", ".join(f"{x['attributes'].get('productId')} ({x['attributes'].get('state')})" for x in inside[g["id"]]) or "vide")
+# Les identifiants sont peut-être déjà pris par un achat intégré d'une autre sorte : le dire plutôt que buter dessus.
+for x in pages(f"/v1/apps/{app_id}/inAppPurchasesV2?limit=200"):
+    print("ACHAT  ", x["attributes"].get("productId"), "|", x["attributes"].get("inAppPurchaseType"), "|", x["attributes"].get("state"))
+    if x["attributes"].get("productId") in {w["id"] for w in SUBS}:
+        problems.append(x["attributes"]["productId"] + " existe déjà comme achat intégré qui n'est pas un abonnement")
+# Le groupe est celui qui porte déjà nos produits, quel que soit son nom ; sinon celui du dépôt.
+group = next((g for g in groups if {w["id"] for w in SUBS} & {x["attributes"].get("productId") for x in inside[g["id"]]}), None) \
+    or next((g for g in groups if g["attributes"].get("referenceName") == GROUP), None)
+# Un groupe vide au nom du dépôt, alors que les produits vivent dans un autre : il ne sert à rien.
+for g in groups:
+    if group and g["id"] != group["id"] and g["attributes"].get("referenceName") == GROUP and not inside[g["id"]]:
+        change(f"groupe vide « {GROUP} » supprimé (les produits sont dans « {group['attributes'].get('referenceName')} »)",
+               "DELETE", f"/v1/subscriptionGroups/{g['id']}", None)
 if group:
-    print("ok      groupe d'abonnements", GROUP)
+    print("ok      groupe d'abonnements", group["attributes"].get("referenceName"))
 else:
     group = change(f"groupe d'abonnements « {GROUP} » créé", "POST", "/v1/subscriptionGroups", {"data": {
         "type": "subscriptionGroups", "attributes": {"referenceName": GROUP},
@@ -175,14 +191,17 @@ if group:
         change("nom du groupe en-US", "POST", "/v1/subscriptionGroupLocalizations", {"data": {
             "type": "subscriptionGroupLocalizations", "attributes": {"locale": "en-US", "name": NAME + "+"},
             "relationships": {"subscriptionGroup": {"data": {"type": "subscriptionGroups", "id": gid}}}}})
-    subs = pages(f"/v1/subscriptionGroups/{gid}/subscriptions?limit=50")
+    subs = inside.get(gid) or pages(f"/v1/subscriptionGroups/{gid}/subscriptions?limit=50")
 
 # ---------------------------------------------------------------- les deux abonnements
 for wanted in SUBS:
     print("\n==", wanted["id"])
     sub = next((x for x in subs if x["attributes"].get("productId") == wanted["id"]), None)
     if sub:
-        print("ok      abonnement déjà là |", sub["attributes"].get("state"))
+        at = sub["attributes"]
+        print("ok      abonnement déjà là |", at.get("state"), "|", at.get("subscriptionPeriod"), "| rang", at.get("groupLevel"), "|", at.get("name"))
+        if at.get("subscriptionPeriod") != wanted["period"]:
+            problems.append(f"durée de {wanted['id']} : {at.get('subscriptionPeriod')} au lieu de {wanted['period']}")
     elif group:
         sub = change("abonnement créé", "POST", "/v1/subscriptions", {"data": {"type": "subscriptions", "attributes": {
             "name": wanted["name"], "productId": wanted["id"], "subscriptionPeriod": wanted["period"],
