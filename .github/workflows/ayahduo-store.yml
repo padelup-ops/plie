@@ -12,6 +12,11 @@ on:
         type: choice
         options: [check, apply]
         default: check
+      build:
+        description: "keep = garder le build rattaché ; latest = rattacher le plus récent (avec apply)"
+        type: choice
+        options: [keep, latest]
+        default: keep
   push:
     branches: ["claude/**"]
     paths:
@@ -31,6 +36,7 @@ jobs:
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
       MODE: ${{ inputs.mode || 'check' }}
+      BUILD: ${{ inputs.build || 'keep' }}
     steps:
       - uses: actions/checkout@v5
       # Les images de la fiche sont les vraies captures de l'appli (branche ci-ayahduo-shots), sous leur titre.

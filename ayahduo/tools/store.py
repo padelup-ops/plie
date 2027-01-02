@@ -6,7 +6,8 @@ avant de pouvoir la soumettre, et de quoi compléter ce qui peut l'être sans ri
      - les adresses d'assistance et de confidentialité (le site de l'appli, ayahduo/site) ;
      - les captures d'écran, faites par tools/screens.py (dossier IMAGES) ;
      - le copyright et le contact pour la vérification, repris des autres applis du même compte ;
-     - le build : le plus récent qu'Apple a validé ;
+     - le build : le plus récent qu'Apple a validé (BUILD=latest : remplace aussi un build déjà rattaché par le
+       plus récent, après un nouvel envoi) ;
      - le titulaire du compte dans le groupe de test interne, pour qu'il puisse installer le build.
 
 Ne soumet JAMAIS rien à la vérification d'Apple : cela reste un geste à part.
@@ -30,6 +31,7 @@ API = "https://api.appstoreconnect.apple.com"
 HERE = pathlib.Path(__file__).resolve().parent
 APPLY = os.environ.get("MODE", "check").strip() == "apply"
 IMAGES = pathlib.Path(os.environ["IMAGES"]) if os.environ.get("IMAGES") else None
+NEWEST = os.environ.get("BUILD", "").strip() == "latest"
 project = (HERE.parent / "project.yml").read_text()
 BUNDLE = re.search(r"^\s*APP_BUNDLE_ID:\s*(\S+)", project, re.M).group(1)
 SITE = "https://ayahduo.netlify.app"
@@ -299,7 +301,11 @@ for version in versions:
         else:
             need("build rattaché à la version")
     elif valid and build["id"] != valid[0]["id"]:
-        print(f"        note : un build plus récent existe ({attrs(valid[0]).get('version')}), le build rattaché est laissé tel quel")
+        if NEWEST:
+            change(f"build {attrs(valid[0]).get('version')} rattaché à la version, à la place du build {attrs(build).get('version')}", "PATCH",
+                   f"/v1/appStoreVersions/{version['id']}/relationships/build", {"data": {"type": "builds", "id": valid[0]["id"]}})
+        else:
+            print(f"        note : un build plus récent existe ({attrs(valid[0]).get('version')}), le build rattaché est laissé tel quel (BUILD=latest pour le remplacer)")
 
     print("        vérification : " + (" | ".join(
         [f"prénom {filled(r.get('contactFirstName'))}", f"nom {filled(r.get('contactLastName'))}", f"téléphone {filled(r.get('contactPhone'))}",
