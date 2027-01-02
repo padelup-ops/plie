@@ -15,7 +15,8 @@ attendu autour du 8 février : soumission avant si la qualité suit, sinon lance
 Le nom (AyahDuo, Lantern Duo, NoorDuo : à trancher) et l'identifiant (`com.padelup.ayahduo`, provisoire) ne sont
 écrits qu'à un endroit : les deux lignes `APP_DISPLAY_NAME` et `APP_BUNDLE_ID` de `project.yml`. L'appli, les
 abonnements (`<identifiant>.family.monthly` et `.family.yearly`), le conteneur iCloud (`iCloud.<identifiant>`) et les
-outils les relisent de là. Restent à reprendre à la main : les textes de `store/FICHE-APP-STORE.md` et de `site/`.
+outils les relisent de là. Restent à reprendre à la main : les textes de `store/FICHE-APP-STORE.md` et de `site/`,
+et l'adresse du site (`Brand.policy` dans `Shared/Brand.swift`, et le nom du projet Netlify).
 
 ## Ce que contient l'appli
 
@@ -153,7 +154,7 @@ depuis ce dossier.
 | `AyahDuo/` | L'appli SwiftUI ; `Content/quran.json` est généré |
 | `tools/` | `content.py` (contenu), `icon.py` (icône), `setup.py` et `iap.py` (App Store Connect) |
 | `store/` | `FICHE-APP-STORE.md` : la fiche App Store à créer, textes anglais et français |
-| `site/` | Assistance et confidentialité, anglais et français ; pas encore en ligne |
+| `site/` | Assistance et confidentialité, anglais et français ; en ligne sur https://ayahduo.netlify.app (projet Netlify « ayahduo ») |
 
 ## Ce qui reste à décider ou à faire avant de soumettre
 
@@ -162,7 +163,6 @@ depuis ce dossier.
 - « Conçu pour les enfants » (catégorie Enfants) : l'appli en respecte les règles (pas de pub, pas de mesure
   d'audience, porte parentale), mais l'audio vient d'un serveur tiers qui voit l'adresse IP de l'appareil, et ce
   choix ne se retire plus. À trancher une fois la question de l'audio réglée.
-- Le site à mettre en ligne, et ses deux adresses à reporter dans la fiche.
 - Un essai sur de vrais appareils : micro, lien entre deux appareils, achat en bac à sable.
 - Des consignes enregistrées par une vraie voix (`Content/prompts/<langue>/<nom>.m4a`) remplaceraient la voix de
   synthèse ; l'appli les prend d'elle-même si elles sont là.
