@@ -111,7 +111,7 @@ jobs:
             DATA=$(LIMIT 60 xcrun simctl get_app_container "$UDID" "$BID" data 2>/dev/null) || DATA=""
             # L'appli écrit une ligne dans sonde.txt quand l'écran demandé est en place.
             lines() { cat "$DATA/Documents/sonde.txt" 2>/dev/null | wc -l | tr -d ' '; }
-            shoot() {  # nom du fichier sans extension, pose (ferme, ouvert, ou vide hors iPhone Duo)
+            snap() {
               if [ "$KIND" = duo ]; then
                 # Le Duo a deux écrans : « primary » est l'écran extérieur (appareil fermé), « primary-1 » l'écran intérieur.
                 D=primary; [ "$2" = ouvert ] && D=primary-1
@@ -119,6 +119,11 @@ jobs:
               else
                 LIMIT 40 xcrun simctl io "$UDID" screenshot "$1.png" > /dev/null 2>>shots/erreurs-captures.txt || true
               fi
+            }
+            shoot() {  # nom du fichier sans extension, pose (ferme, ouvert, ou vide hors iPhone Duo)
+              snap "$@"
+              # simctl reste parfois bloqué sur une capture : on la refait une fois.
+              [ -s "$1.png" ] || { note "${1#shots/} : capture refaite"; snap "$@"; }
             }
             run() {  # début du nom des fichiers, pose, puis les écrans
               PRE=$1; POSE=$2; shift 2
@@ -194,30 +199,31 @@ jobs:
           tail -5 shots/essais.txt
           ! grep -q "ÉCHEC" shots/essais.txt && grep -q "ESSAIS  ok" shots/essais.txt
       - name: Publier
-        if: always()
+        # Une série annulée (un envoi plus récent l'a remplacée) ne publie rien : elle effacerait un jeu complet.
+        if: ${{ !cancelled() }}
         env:
           GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p shots && cd shots
           rm -f build.log
           echo "commit ${{ github.sha }} - $(date -u)" > commit.txt
-          # Un appareil que cette série n'a pas capturé garde ses captures de la série d'avant : la branche porte
-          # toujours le dernier jeu de chaque appareil. origine.txt dit de quel commit vient chacun.
-          DEVICES="$(grep '^devices=' ../ayahduo/ci.txt | head -1 | cut -d= -f2-)"; [ -z "$DEVICES" ] && DEVICES=iphone
+          # Un appareil que cette série n'a pas capturé (absent de ci.txt, simulateur en panne, compilation cassée)
+          # garde ses captures de la série d'avant : la branche porte toujours le dernier jeu de chaque appareil.
+          # origine.txt dit de quel commit vient chacun.
           OLD="$RUNNER_TEMP/avant"; rm -rf "$OLD"
           git clone -q --depth 1 --branch ci-ayahduo-shots "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$OLD" 2>/dev/null || true
-          keep() { cp "$OLD"/$1 . 2>/dev/null || true; }
           : > origine.txt
           for KIND in iphone ipad ipad11 duo; do
-            if echo " $DEVICES " | grep -q " $KIND "; then
+            case "$KIND" in
+              iphone) PAT='[0-9][0-9]-*.png'; MORE='sonde.txt' ;;
+              ipad) PAT='ipad-*.png'; MORE='sonde-ipad.txt' ;;
+              ipad11) PAT='ipad11-*.png'; MORE='sonde-ipad11.txt' ;;
+              duo) PAT='duo-*.png'; MORE='pli-*.png sonde-duo.txt ecrans-duo.txt' ;;
+            esac
+            if ls $PAT > /dev/null 2>&1; then
               echo "$KIND : ${{ github.sha }}" >> origine.txt
-            elif [ -d "$OLD" ]; then
-              case "$KIND" in
-                iphone) keep '[0-9][0-9]-*.png'; keep sonde.txt ;;
-                ipad) keep 'ipad-*.png'; keep sonde-ipad.txt ;;
-                ipad11) keep 'ipad11-*.png'; keep sonde-ipad11.txt ;;
-                duo) keep 'duo-*.png'; keep 'pli-*.png'; keep sonde-duo.txt; keep ecrans-duo.txt ;;
-              esac
+            elif ls "$OLD"/$PAT > /dev/null 2>&1; then
+              for F in $PAT $MORE; do cp "$OLD"/$F . 2>/dev/null || true; done
               FROM=$(grep "^$KIND : " "$OLD/origine.txt" 2>/dev/null | head -1 | cut -d: -f2- | sed 's/^ *//')
               [ -z "$FROM" ] && FROM=$(cut -d' ' -f2 "$OLD/commit.txt" 2>/dev/null)
               echo "$KIND : ${FROM:-inconnu}" >> origine.txt
