@@ -19,5 +19,6 @@ fold=
 film=
 films=
 gestes=
-parcours=duo-ouvert duo-ferme iphone ipad
+parcours=duo-ouvert duo-ferme ipad
 essais=
+essais-duo-ouvert=testEnAllemand testSaisieEnAllemand

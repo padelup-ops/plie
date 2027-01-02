@@ -1069,7 +1069,7 @@ final class ParcoursTests: XCTestCase {
         picture("cocher-2")
     }
 
-    /// Toute l'appli en allemand, et la saisie rapide.
+    /// Toute l'appli en allemand.
     func testEnAllemand() {
         for name in ["accueil", "mois", "semaine", "liste+plein", "tags", "taches", "notes", "echeances", "boite", "scan", "saisie", "reglages",
                      "detail", "nouveau", "roue", "jour", "filtre", "pave-dates", "anniversaires", "pass+gratuit", "vide"] {
@@ -1078,6 +1078,10 @@ final class ParcoursTests: XCTestCase {
             picture("de-" + name.replacingOccurrences(of: "+", with: "-"))
             audit("de " + name)
         }
+    }
+
+    /// La saisie rapide en allemand, et le choix de la langue.
+    func testSaisieEnAllemand() {
         open("saisie", lang: "de")
         sleep(1)
         app.typeText("Friseur morgen 15 Uhr")
