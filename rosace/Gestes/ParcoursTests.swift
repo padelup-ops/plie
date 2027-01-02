@@ -114,7 +114,7 @@ final class ParcoursTests: XCTestCase {
             }
             let frame = element.frame
             print("NOTE \(kind) touché à sa place : \(what) \(frame)")
-            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
+            element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
             return true
         }
         element.tap()
@@ -579,7 +579,7 @@ final class ParcoursTests: XCTestCase {
         guard touch(app.switches["Mode gaucher"].firstMatch, "Mode gaucher") else { return }
         sleep(1)
         picture("gaucher-1-reglages")
-        XCTAssertLessThan(round.frame.midX, 60, "le bouton rond doit passer à gauche")
+        XCTAssertLessThan(round.frame.midX - app.windows.firstMatch.frame.minX, 60, "le bouton rond doit passer à gauche")
 
         // Le réglage d'à côté : les bruitages se coupent et reviennent.
         let sounds = app.switches["Sons"].firstMatch
@@ -632,7 +632,7 @@ final class ParcoursTests: XCTestCase {
         // Sur un grand écran, la colonne de navigation est à gauche.
         if wide {
             let home = app.buttons["Accueil"].firstMatch
-            XCTAssertLessThan(home.frame.midX, 60, "la navigation doit être à gauche")
+            XCTAssertLessThan(home.frame.midX - app.windows.firstMatch.frame.minX, 60, "la navigation doit être à gauche")
             touch(home, "Accueil")
             sleep(1)
             XCTAssertTrue(app.buttons["Taille du texte"].exists, "« Accueil » doit mener à l'accueil")
@@ -651,7 +651,34 @@ final class ParcoursTests: XCTestCase {
         XCTAssertLessThan(strip.frame.midX, pad.frame.midX, "la bande doit être à gauche du pavé")
         app.buttons["Fermer le pavé"].tap()
         XCTAssertTrue(gone(pad, 5), "le pavé doit se fermer")
-        XCTAssertLessThan(round.frame.midX, 60, "le bouton rond revient à gauche")
+        XCTAssertLessThan(round.frame.midX - app.windows.firstMatch.frame.minX, 60, "le bouton rond revient à gauche")
+    }
+
+    /// D'un seul trait, du bouton rond jusqu'à « Semaine », à droite puis à gauche : le secteur est choisi, et le système ne prend pas
+    /// le geste pour lui (sur l'iPad, le coin de la fenêtre se tire pour la rétrécir).
+    func testGlisserDepuisLeBouton() {
+        for hand in ["", "+gauche"] {
+            open("mois" + hand)
+            let window = app.windows.firstMatch.frame, round = app.buttons["Ouvrir la rosace"]
+            guard round.waitForExistence(timeout: 10) else { XCTFail("le bouton rond doit être là"); return }
+            let rest = round.frame
+            round.tap()
+            sleep(1)
+            guard let week = sector("Semaine")?.frame else { XCTFail("secteur absent"); return }
+            app.buttons["Fermer"].firstMatch.tap()
+            sleep(1)
+            let from = round.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: week.midX - rest.midX, dy: week.midY - rest.midY)),
+                       withVelocity: .slow, thenHoldForDuration: 0.3)
+            sleep(2)
+            let after = app.windows.firstMatch.frame
+            let chosen = app.buttons.matching(NSPredicate(format: "label IN %@ AND isSelected == true", ["Semaine", "Sem."])).firstMatch.exists
+            print("NOTE \(kind) glisser\(hand) : bouton \(rest), fenêtre \(window) -> \(after), semaine \(chosen)")
+            picture("glisser" + (hand.isEmpty ? "-droite" : "-gauche"))
+            XCTAssertEqual(window, after, "la fenêtre ne doit pas changer de taille" + hand)
+            XCTAssertTrue(chosen, "relâcher sur « Semaine » doit montrer la semaine" + hand)
+            app.terminate()
+        }
     }
 
     /// Dans la présentation, « Main gauche » et « Main droite » répondent au premier toucher, où que l'on en soit du dessin.
@@ -659,7 +686,15 @@ final class ParcoursTests: XCTestCase {
         open("reglages")
         guard touch(app.buttons["Revoir la présentation"], "Revoir la présentation") else { return }
         let next = app.buttons["Continuer"]
-        guard next.waitForExistence(timeout: 8) else { XCTFail("la présentation doit s'ouvrir"); return }
+        if !next.waitForExistence(timeout: 8) {
+            picture("main-0-absente")
+            dump("présentation absente")
+            XCTFail("la présentation doit s'ouvrir au premier toucher")
+            touch(app.buttons["Revoir la présentation"], "Revoir la présentation, encore")
+            sleep(2)
+            picture("main-0-encore")
+            guard next.exists else { dump("présentation toujours absente"); return }
+        }
         sleep(1)
         next.tap()
         sleep(1)
@@ -669,10 +704,10 @@ final class ParcoursTests: XCTestCase {
         for turn in 1...3 {
             for (choice, name) in [(left, "gauche"), (right, "droite")] {
                 let frame = choice.frame, reach = choice.isHittable
-                // Une fois sur deux à sa place sur l'écran, comme un doigt ; sinon par l'outil d'Apple.
-                if turn % 2 == 1 || !reach {
-                    app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
-                } else { choice.tap() }
+                // Près du bord gauche du bouton, au milieu, puis par l'outil d'Apple. Un point donné depuis le coin de l'appli, lui,
+                // tombe à côté sur l'iPhone Duo ouvert : on part toujours du bouton.
+                if turn == 3 || !reach { choice.tap() }
+                else { choice.coordinate(withNormalizedOffset: CGVector(dx: turn == 1 ? 0.15 : 0.5, dy: 0.5)).tap() }
                 sleep(1)
                 print("NOTE \(kind) main \(name) \(turn) : atteignable \(reach), cadre \(frame), choisie \(choice.isSelected)")
                 picture("main-\(turn)-\(name)")

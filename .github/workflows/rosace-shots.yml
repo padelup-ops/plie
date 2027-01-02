@@ -20,8 +20,9 @@ on:
       - ".github/workflows/rosace-shots.yml"
   workflow_dispatch:
 
+# Un envoi remplace le passage précédent ; un passage lancé à la main a sa propre file et ne coupe rien.
 concurrency:
-  group: rosace-tour-${{ github.ref }}
+  group: rosace-tour-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && github.run_id || '' }}
   cancel-in-progress: true
 
 jobs:
