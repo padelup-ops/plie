@@ -682,9 +682,9 @@ final class ParcoursTests: XCTestCase {
         }
 
         guard hold("Virer l’argent") else { return }
-        // Les ronds des tâches portent le même nom : on veut celui qui est aligné avec « Modifier », dans le menu.
+        // Les ronds des tâches portent le même nom, et sur un grand écran ils s'alignent avec le menu : on veut la ligne large.
         let edge = app.buttons["Modifier"].frame.minX
-        guard let done = app.buttons.matching(identifier: "Marquer comme fait").allElementsBoundByIndex.first(where: { abs($0.frame.minX - edge) < 6 }) else {
+        guard let done = app.buttons.matching(identifier: "Marquer comme fait").allElementsBoundByIndex.first(where: { abs($0.frame.minX - edge) < 6 && $0.frame.width > 120 }) else {
             XCTFail("« Marquer comme fait » absent du menu"); dump("menu"); return
         }
         done.tap()
