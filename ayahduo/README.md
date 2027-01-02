@@ -44,16 +44,34 @@ Coran.
 
 ## L'allure
 
-Deux mondes, pour qu'on sache toujours qui tient l'appareil. Celui de l'enfant est un champ cobalt semé de zellige
-(étoiles à huit branches et croix), où l'on apprend sur une planche de bois, la louha des écoles coraniques : le
-verset s'y écrit à l'encre, et chaque verset su émaille un petit carreau de sa mosaïque. Celui du parent est un
-plâtre clair et calme, où l'on lit et où l'on règle. Le safran, la lumière des lanternes, est la couleur de ce qu'on
-touche pour avancer ; pendant le Ramadan, les lanternes pendent à des guirlandes sur la nuit.
+Un monde de jeu, clair et franc. L'accueil de l'enfant est un chemin : un rond par morceau de sourate, qui devient
+doré quand il a son étoile, et deux lanternes (la grande et la petite, le parent et l'enfant) qui attendent là où
+l'on en est. Chaque sourate a sa couleur le long du chemin. Les boutons sont posés sur leur chant et s'enfoncent
+quand on appuie ; l'or, la lumière des lanternes, est la couleur de ce qu'on touche pour avancer et de ce qu'on sait.
+L'espace du parent est plus calme, sur un fond clair. La nuit est réservée au Ramadan : les trente lanternes s'y
+suivent sur un chemin qui serpente.
 
-Tout est dessiné dans le code (`AyahDuo/Theme.swift`, `LanternView.swift`) : aucune image importée, aucun visage,
-aucun personnage. Les lettres sont Bricolage Grotesque pour l'interface et Amiri Quran pour l'arabe, toutes deux
-sous licence SIL Open Font, embarquées dans `AyahDuo/Fonts/`. L'icône (`tools/icon.py`) reprend la porte en arc, le
-zellige et la lanterne.
+Tout est dessiné dans le code (`AyahDuo/Theme.swift`, `Mascot.swift`, `LanternView.swift`) : aucune image importée.
+Les deux lanternes ont des yeux et un sourire ; une seule ligne les retire (`Look.faces` dans `Theme.swift`), si la
+personne qui relit l'appli le préfère. Les lettres sont Nunito pour l'interface, Fredoka pour les titres et Amiri
+Quran pour l'arabe, toutes sous licence SIL Open Font, embarquées dans `AyahDuo/Fonts/`. L'icône (`tools/icon.py`)
+est la grande lanterne.
+
+## iPhone, iPhone Duo, iPad
+
+La mise en page suit la taille de l'écran (`AyahDuo/Layout.swift`), pas le nom de l'appareil.
+
+| Écran | Ce que fait l'appli |
+| --- | --- |
+| iPhone | une colonne, les onglets en bas |
+| iPhone Duo fermé (466 × 678) | une colonne ; l'appli va jusqu'en haut de l'écran et la première rangée se range à côté de l'appareil photo |
+| iPhone Duo ouvert (951 × 669) | les onglets en colonne à gauche et deux pages de part et d'autre de la pliure : aujourd'hui et le chemin, le titre du Ramadan et ses lanternes, la liste des sourates et celle qu'on lit. Pendant la séance, la lanterne et sa consigne à gauche, le verset et les boutons à droite |
+| iPad debout | les onglets en colonne, deux pages pour l'accueil, le Ramadan et la lecture ; la séance et l'espace parent dans une colonne au milieu |
+| iPad couché | comme l'iPhone Duo ouvert |
+
+On peut plier et déplier l'iPhone Duo pendant une séance : où l'on en est et l'enregistrement en cours sont gardés
+par l'écran de la séance, au-dessus des pages. Un iPhone classique reste droit ; l'iPhone Duo et l'iPad suivent
+l'appareil.
 
 ## Les sources (à lire avant tout lancement)
 

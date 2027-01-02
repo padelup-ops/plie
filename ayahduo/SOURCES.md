@@ -13,7 +13,8 @@ Règle de l'appli : rien n'est généré ni réécrit. Chaque texte est recopié
 | Traduction française | [QuranEnc.com](https://quranenc.com), Rachid Maach, v1.0.6 (`french_rashid`) | Republication permise à l'identique, avec éditeur, source et numéro de version ; mise à jour quand la source publie une nouvelle version ; pas de publicité inappropriée. Les notes du traducteur sont gardées (`frNote`). | **À confirmer par écrit avant la mise en vente** : les conditions ne disent rien de l'usage dans une appli payante. |
 | Translittération | [quran-json](https://github.com/risan/quran-json) (`en-simple`) | CC BY-SA 4.0 | **À faire relire avant le lancement** : elle est produite par règles et la source dit elle-même « machine-generated and not yet reviewed by a qualified reader ». Orthographe de style anglais (« ee », « oo »), pas française. |
 | Police arabe | Amiri Quran | SIL Open Font License 1.1 (`AyahDuo/Fonts/AmiriQuran-OFL.txt`) | **Utilisable.** |
-| Police de l'interface | Bricolage Grotesque (Mathieu Triay), cinq dessins fixes tirés de la fonte variable | SIL Open Font License 1.1 (`AyahDuo/Fonts/BricolageGrotesque-OFL.txt`), sans nom réservé | **Utilisable.** |
+| Police de l'interface | Nunito (les auteurs du projet Nunito), quatre dessins fixes tirés de la fonte variable | SIL Open Font License 1.1 (`AyahDuo/Fonts/Nunito-OFL.txt`), sans nom réservé | **Utilisable.** |
+| Police des titres | Fredoka (les auteurs du projet Fredoka), un dessin fixe tiré de la fonte variable | SIL Open Font License 1.1 (`AyahDuo/Fonts/Fredoka-OFL.txt`), sans nom réservé | **Utilisable.** |
 
 ## Ce qui n'est PAS embarqué : les récitations
 
@@ -83,4 +84,4 @@ Conséquences à connaître :
 - Traduction française : Rachid Maach, QuranEnc.com, version 1.0.6.
 - Translittération : quran-json (CC BY-SA 4.0).
 - Quran data provided by Quran Foundation. Récitation : Mahmoud Khalil Al-Husary.
-- Polices : Amiri Quran pour l'arabe, Bricolage Grotesque pour l'interface (SIL OFL 1.1 toutes les deux).
+- Polices : Amiri Quran pour l'arabe, Nunito pour l'interface, Fredoka pour les titres (SIL OFL 1.1 toutes les trois).

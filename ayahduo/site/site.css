@@ -1,36 +1,39 @@
-/* AyahDuo : le plâtre clair du parent, l'encre, le cobalt et le safran du zellige. Un seul monde, clair. */
-@font-face { font-family: "Bricolage"; src: url("fonts/BricolageGrotesque-TextRegular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "Bricolage"; src: url("fonts/BricolageGrotesque-TextBold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
-@font-face { font-family: "Bricolage Display"; src: url("fonts/BricolageGrotesque-Display.woff2") format("woff2"); font-weight: 800; font-display: swap; }
+/* AyahDuo : le monde de l'appli, en clair. Du blanc, l'encre bleu nuit, l'or des lanternes, le bleu ciel de la
+   grande lanterne ; des boutons posés sur leur chant. */
+@font-face { font-family: "Nunito"; src: url("fonts/Nunito-SemiBold.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Nunito"; src: url("fonts/Nunito-ExtraBold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Fredoka"; src: url("fonts/Fredoka-SemiBold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
 :root {
   color-scheme: light;
-  --plaster: #f3f1eb; --white: #ffffff; --ink: #14172b; --ash: #6a6f80; --line: #ddd9ce; --cobalt: #1f45b5; --saffron: #f5b530;
-  --body: "Bricolage", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
-  --display: "Bricolage Display", "Bricolage", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --snow: #f6f8fc; --white: #ffffff; --ink: #1b2250; --ash: #6f789a; --line: #e3e7f1; --edge: #cbd2e2;
+  --sky: #2e9bff; --sky-deep: #1a7adb; --sky-soft: #e1f1ff; --gold: #ffc629; --gold-deep: #e5a300;
+  --body: "Nunito", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --display: "Fredoka", "Nunito", -apple-system, "Helvetica Neue", Arial, sans-serif;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--plaster); color: var(--ink); font: 17px/1.55 var(--body); }
+body { margin: 0; background: var(--white); color: var(--ink); font: 400 17px/1.55 var(--body); }
 main { max-width: 680px; margin: 0 auto; padding: 28px 20px 56px; }
 header { display: flex; align-items: center; gap: 14px; }
-header img { width: 60px; height: 60px; border-radius: 14px; }
-header strong { display: block; font: 800 24px/1.1 var(--display); letter-spacing: -.01em; }
+header img { width: 64px; height: 64px; border-radius: 16px; }
+header strong { display: block; font: 600 26px/1.1 var(--display); }
 header span { color: var(--ash); font-size: 15px; }
 nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 6px; }
-nav a { padding: 8px 13px; border-radius: 11px; background: var(--white); border: 1.5px solid var(--line); color: var(--ink); text-decoration: none; font-size: 15px; font-weight: 700; }
-nav a[aria-current] { background: var(--cobalt); border-color: var(--cobalt); color: #fff; }
-nav a.lang { background: none; font-weight: 400; }
+nav a { padding: 8px 14px; border-radius: 13px; background: var(--white); border: 2px solid var(--line); border-bottom-width: 4px; color: var(--ink);
+  text-decoration: none; font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+nav a[aria-current] { background: var(--sky-soft); border-color: #8ccbff; color: var(--sky-deep); }
+nav a.lang { border-color: transparent; color: var(--ash); }
 nav a.lang:first-of-type { margin-left: auto; }
-h1 { font: 800 38px/1.08 var(--display); letter-spacing: -.02em; margin: 28px 0 6px; text-wrap: balance; }
+h1 { font: 600 38px/1.1 var(--display); margin: 28px 0 6px; text-wrap: balance; }
 .date { color: var(--ash); font-size: 15px; margin: 0 0 18px; }
 .lead { font-size: 19px; margin: 0 0 10px; }
-section { padding: 18px 0 14px; border-top: 1.5px solid var(--line); margin: 0; }
-h2 { font: 800 21px/1.2 var(--display); margin: 0 0 6px; letter-spacing: -.01em; }
+section { padding: 18px 0 14px; border-top: 2px solid var(--line); margin: 0; }
+h2 { font: 600 22px/1.2 var(--display); margin: 0 0 6px; }
 p { margin: .45em 0; }
 ol, ul { margin: .45em 0; padding-left: 1.25em; }
 li { margin: .3em 0; }
-li::marker { color: var(--cobalt); font-weight: 700; }
-a { color: var(--cobalt); text-underline-offset: 2px; }
-a:focus-visible { outline: 2.5px solid var(--saffron); outline-offset: 2px; border-radius: 4px; }
-footer { color: var(--ash); font-size: 14px; margin-top: 26px; padding-top: 16px; border-top: 1.5px solid var(--line); }
-footer a { color: inherit; }
+li::marker { color: var(--gold-deep); font-weight: 700; }
+a { color: var(--sky-deep); font-weight: 700; text-underline-offset: 2px; }
+a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
+footer { color: var(--ash); font-size: 14px; margin-top: 26px; padding-top: 16px; border-top: 2px solid var(--line); }
+footer a { color: inherit; font-weight: 400; }
