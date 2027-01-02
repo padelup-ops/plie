@@ -44,3 +44,6 @@
 18:39:14 1833 s, charge 283 : iphone : simulateur éteint et supprimé
 18:39:18 1837 s, charge 261 : ipad : runtime=com.apple.CoreSimulator.SimRuntime.iOS-27-2 device=com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M4-16GB
 18:40:49 1931 s, charge 241 : ipad : démarré (15 lignes, dernière : 	Finished)
+18:47:17 2318 s, charge 756 : ipad : installation impossible (142)
+18:47:52 2353 s, charge 765 : ipad : pas de simulateur, phase « à plat » sautée
+18:48:07 2366 s, charge 773 : publication finale
