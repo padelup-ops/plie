@@ -1,6 +1,6 @@
 # Le film de FoldNavy
 
-Un film de 26 secondes pour présenter le jeu (1080 × 1350, 60 images par seconde, en anglais), rendu avec Cinetic Studio.
+Un film de 27,5 secondes pour présenter le jeu (1080 × 1350, 60 images par seconde, en anglais), rendu avec Cinetic Studio.
 Rien n'est dessiné à la main : la page du film fait jouer une vraie partie au jeu lui-même, sur le modèle 3D de
 l'iPhone Duo, et une caméra tourne autour.
 

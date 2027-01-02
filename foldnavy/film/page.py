@@ -2,7 +2,7 @@
 
     python film/page.py <dossier de sortie>
 
-Le jeu reçoit une fenêtre de 1080 × 1350 quelle que soit la vraie, la pliure à 105°, le Pass, une mémoire vide et
+Le jeu reçoit une fenêtre de 1080 × 1350 quelle que soit la vraie (ou celle d'une affiche, ?w=&h=), la pliure à 105°, le Pass, une mémoire vide et
 toujours la même partie (SEED) : rechargé, il rejoue exactement la même chose.
 """
 import pathlib
@@ -17,11 +17,12 @@ out = pathlib.Path(sys.argv[1])
 (out / "models").mkdir(parents=True, exist_ok=True)
 page = (WEB / "index.html").read_text()
 head = """<script>
-  // le film : une image de 1080 × 1350 ; le jeu n'avance que lorsqu'on lui demande une image
-  Object.defineProperty(window, "innerWidth", { get: () => 1080 }); Object.defineProperty(window, "innerHeight", { get: () => 1350 });
+  // le film : une image de 1080 × 1350 (une affiche : ?w=&h=) ; le jeu n'avance que lorsqu'on lui demande une image
+  const asked = new URLSearchParams(location.search), wide = +asked.get("w") || 1080, high = +asked.get("h") || 1350;
+  Object.defineProperty(window, "innerWidth", { get: () => wide }); Object.defineProperty(window, "innerHeight", { get: () => high });
   Object.defineProperty(window, "devicePixelRatio", { get: () => 1 });
   try { localStorage.clear(); } catch (e) { /* pas de mémoire : tant mieux */ }
-  window.FoldNavyLaunch = { film: 1, fold: 105, pass: 1, seed: +new URLSearchParams(location.search).get("seed") || %d };
+  window.FoldNavyLaunch = { film: 1, fold: 105, pass: 1, seed: +asked.get("seed") || %d };
 </script>
 """ % SEED
 mark = '<script src="three.min.js"></script>'

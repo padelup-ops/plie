@@ -1,4 +1,4 @@
-// Le film de FoldNavy : 26 s, 1080 × 1350, 60 images par seconde, en anglais.
+// Le film de FoldNavy : 27,5 s, 1080 × 1350, 60 images par seconde, en anglais.
 //
 // Rien n'est imité : c'est la page du jeu (../Web/index.html, en mode film) qui joue une vraie partie, pas à pas, et
 // qui la montre sur le modèle 3D de l'iPhone Duo. Chaque moitié de l'écran du modèle reçoit la scène telle que la
@@ -7,13 +7,16 @@
 //
 // Le jeu tourne dans un cadre (game.html, fait par page.py). Une partie ne se rejoue que dans l'ordre : quand on
 // demande une image d'avant, le cadre est rechargé et la partie rejouée jusque-là, à l'identique (hasard semé).
+//
+// Les affiches de la fiche App Store (../store/make.mjs) sont des images de ce film, à une autre taille (?w=&h=),
+// avec leur propre caméra et leur propre texte : window.filmPoster.
 (function () {
   'use strict';
-  const FPS = 60, W = 1080, H = 1350, SECONDS = 26, FRAMES = FPS * SECONDS;
-  const canvas = document.getElementById('film'), box = document.getElementById('game');
-  canvas.width = W; canvas.height = H;
-  const g = canvas.getContext('2d', { alpha: false });
   const query = new URLSearchParams(location.search);
+  const FPS = 60, W = +query.get('w') || 1080, H = +query.get('h') || 1350, SECONDS = 27.5, FRAMES = FPS * SECONDS;
+  const canvas = document.getElementById('film'), box = document.getElementById('game');
+  canvas.width = W; canvas.height = H; box.style.width = W + 'px'; box.style.height = H + 'px';
+  const g = canvas.getContext('2d', { alpha: false });
   let F, shot, game, gl;                                  // le jeu en cours : son interface de film, sa partie, son image
   const FONT = '"Inter Display", Inter, "SF Pro Display", "Helvetica Neue", Arial, sans-serif';
 
@@ -21,12 +24,12 @@
   const T = {
     lie: [1.0, 2.1],        // le téléphone fermé se couche
     open: [1.9, 3.3],       // puis s'ouvre à moitié
-    deal: 2.7,              // la partie commence : le porte-avions sort de sa réserve
-    carrier: 4.7,           // il est posé sur la mer bleue
-    dice: 6.4,              // le dé pose le reste de la flotte
-    fire: [9.3, 11.8],      // deux tirs sur le patrouilleur ennemi : touché, puis coulé (il se montre de 14,2 à 17,5)
-    miss: 17.9,             // un tir dans l'eau, et l'ennemi répond
-    end: 23.0               // le nom du jeu
+    deal: 2.7,              // la partie commence : le porte-avions sort de sa réserve, ses quatre chasseurs décollent
+    carrier: 6.2,           // il est posé sur la mer bleue, les chasseurs s'en vont
+    dice: 7.9,              // le dé pose le reste de la flotte
+    fire: [10.8, 13.3],     // deux tirs sur le patrouilleur ennemi : touché, puis coulé (il se montre de 15,7 à 19,0)
+    miss: 19.4,             // un tir dans l'eau, et l'ennemi répond
+    end: 24.5               // le nom du jeu
   };
 
   /* ---- Ce que le joueur fait ---- */
@@ -52,15 +55,16 @@
                [1.0, -0.05, 0.08, 44.0, 9.0, 0.0],
                [2.3, -0.10, 0.48, 45.0, 5.4, 0.6],
                [3.6, -0.20, 0.52, 43.0, 5.0, 1.0],
-               [6.2,  0.02, 0.55, 42.5, 5.0, 1.0],
-               [9.0,  0.24, 0.52, 42.5, 4.9, 0.8],
-               [12.0, 0.40, 0.47, 41.5, 4.9, 0.6],
-               [14.4, 0.06, 0.43, 39.0, 5.0, 0.4],
-               [17.6, -0.30, 0.45, 39.5, 5.0, 0.5],
-               [20.4, -0.12, 0.56, 43.0, 4.9, 0.9],
-               [22.2, 0.00, 0.60, 46.0, 5.6, 0.9],
-               [23.6, 0.05, 0.63, 54.0, 7.6, 0.8],
-               [26.0, 0.12, 0.65, 57.0, 8.0, 0.7]];
+               [5.0, -0.10, 0.50, 42.0, 5.4, 0.8],        // les chasseurs tournent autour du porte-avions
+               [7.7,  0.02, 0.55, 42.5, 5.0, 1.0],
+               [10.5, 0.24, 0.52, 42.5, 4.9, 0.8],
+               [13.5, 0.40, 0.47, 41.5, 4.9, 0.6],
+               [15.9, 0.06, 0.43, 39.0, 5.0, 0.4],
+               [19.1, -0.30, 0.45, 39.5, 5.0, 0.5],
+               [21.9, -0.12, 0.56, 43.0, 4.9, 0.9],
+               [23.7, 0.00, 0.60, 46.0, 5.6, 0.9],
+               [25.1, 0.05, 0.63, 54.0, 7.6, 0.8],
+               [27.5, 0.12, 0.65, 57.0, 8.0, 0.7]];
   function curve(keys, col, t) {                          // Catmull-Rom : la vitesse ne casse pas aux clés
     let k = 0; while (k < keys.length - 2 && keys[k + 1][0] <= t) k++;
     const a = keys[Math.max(0, k - 1)], b = keys[k], c = keys[k + 1], d = keys[Math.min(keys.length - 1, k + 2)];
@@ -70,7 +74,7 @@
     return (2 * u3 - 3 * u2 + 1) * b[col] + (u3 - 2 * u2 + u) * m1 + (-2 * u3 + 3 * u2) * c[col] + (u3 - u2) * m2;
   }
   const ramp = (a, b, t) => { const k = Math.min(1, Math.max(0, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
-  function pose(t) {
+  function pose(t, cam) {                                 // cam : la caméra d'une affiche, à la place de celle du film
     shot.az = curve(CAM, 1, t); shot.el = curve(CAM, 2, t); shot.dist = curve(CAM, 3, t); shot.ty = curve(CAM, 4, t); shot.tz = curve(CAM, 5, t);
     shot.lay = ramp(T.lie[0], T.lie[1], t);
     shot.open = 105 * ramp(T.open[0], T.open[1], t);
@@ -79,6 +83,7 @@
     shot.lit = ramp(2.45, 3.05, t);                       // l'écran intérieur s'allume en s'ouvrant
     shot.game = shot.lit > 0 ? 1 : 0; shot.fleet = 0; shot.holo = 0;
     shot.glow = t > T.end ? 0xffc24a : 0x4aa8ff;
+    if (cam) Object.assign(shot, cam);
     const s = F.shake;                                    // les explosions secouent la caméra
     if (s > 0.002) { shot.az += 0.012 * s * Math.sin(t * 173); shot.el += 0.012 * s * Math.sin(t * 131 + 1); }
   }
@@ -86,10 +91,11 @@
   /* ---- Les textes ---- */
   const LINES = [
     [0.35, 3.9, ['Fold your iPhone Duo', 'halfway.']],
-    [4.3, 8.6, ['Your fleet floats', 'above the screen.']],
-    [9.2, 13.6, ['Missiles arc', 'over the fold.']],
-    [13.9, 17.6, ['Sink a ship. Watch it', 'rise and blow up.']],
-    [18.0, 22.2, ['Then the enemy', 'fires back.']]
+    [4.3, 7.6, ['Jets circle your carrier,', 'above the screen.']],
+    [8.0, 10.4, ['Roll the dice', 'to deploy your fleet.']],
+    [10.7, 15.1, ['Missiles arc', 'over the fold.']],
+    [15.4, 19.1, ['Sink a ship. Watch it', 'rise and blow up.']],
+    [19.5, 23.7, ['Then the enemy', 'fires back.']]
   ];
   function spaced(text, x, y, gap) {                      // des capitales espacées, centrées sur x
     let w = 0; for (const ch of text) w += g.measureText(ch).width + gap;
@@ -126,6 +132,24 @@
     g.globalAlpha = 1;
   }
 
+  /* ---- Une affiche : un titre, une phrase, au-dessus du téléphone ---- */
+  function placard(p) {                                   // p : { top, title, text, lines, sub }, en pixels de l'affiche
+    const veil = g.createLinearGradient(0, 0, 0, H * 0.42);
+    veil.addColorStop(0, 'rgba(3,6,14,.82)'); veil.addColorStop(1, 'rgba(3,6,14,0)');
+    g.fillStyle = veil; g.fillRect(0, 0, W, H * 0.42);
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.globalAlpha = 1;
+    g.fillStyle = '#ffd23f'; g.font = '700 ' + Math.round(p.text * 0.62) + 'px ' + FONT;
+    spaced('FOLDNAVY', W / 2, p.top, p.text * 0.24);
+    g.fillStyle = '#f6f1e7'; g.font = '800 ' + p.title + 'px ' + FONT;
+    g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = p.title * 0.3;
+    let y = p.top + p.title * 1.32, wide = 0;
+    for (const line of p.lines) { g.fillText(line, W / 2, y); wide = Math.max(wide, g.measureText(line).width); y += p.title * 1.1; }
+    g.shadowBlur = 0;
+    g.fillStyle = '#c6d0e4'; g.font = '600 ' + p.text + 'px ' + FONT;
+    g.fillText(p.sub, W / 2, y - p.title * 0.42 + p.text * 0.7);
+    return Math.round(Math.max(wide, g.measureText(p.sub).width));
+  }
+
   /* ---- Une image : la partie avance jusqu'à elle, puis elle est dessinée ---- */
   let at = -1, next = 0, shown = -1, loads = 0;           // la dernière image jouée, le prochain geste, l'image affichée
   const pause = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -140,31 +164,35 @@
         F.reseed(); at = -1; next = 0;
         done();
       };
-      box.src = 'game.html?run=' + (++loads) + (query.get('seed') ? '&seed=' + encodeURIComponent(query.get('seed')) : '');
+      box.src = 'game.html?run=' + (++loads) + '&w=' + W + '&h=' + H + (query.get('seed') ? '&seed=' + encodeURIComponent(query.get('seed')) : '');
     });
   }
   let line = boot();                                      // une demande à la fois, dans l'ordre où elles arrivent
-  function run(index, paint) {
+  function run(index, paint, poster) {                    // poster : { cam, texts }, une affiche par texte, rendue dans poster.out
     const want = Math.max(0, Math.min(FRAMES - 1, Math.round(index)));
     line = line.then(async () => {
-      if (paint && want === shown) return;
+      if (paint && want === shown && !poster) return;
       if (want <= at) await boot();                       // une image d'avant : la partie recommence et se rejoue jusque-là
       while (at < want) {
         at++;
         const t = at / FPS, last = paint && at === want;
         while (next < ACTS.length && ACTS[next][0] <= t + 1e-6) ACTS[next++][1]();
-        pose(t);
+        pose(t, last && poster ? poster.cam : null);
         F.step(1 / FPS, last);
-        if (last) { g.globalAlpha = 1; g.drawImage(gl, 0, 0, W, H); words(t); shown = at; }
+        if (last && poster) {
+          poster.out = poster.texts.map((text) => { g.globalAlpha = 1; g.drawImage(gl, 0, 0, W, H); const wide = placard(text); return { wide, image: canvas.toDataURL('image/jpeg', 0.93) }; });
+          shown = -1;
+        } else if (last) { g.globalAlpha = 1; g.drawImage(gl, 0, 0, W, H); words(t); shown = at; }
         await pause(0);                                   // laisse la partie enchaîner ses gestes
       }
     });
     return line;
   }
+  window.filmPoster = async (seconds, cam, texts) => { const poster = { cam, texts, out: [] }; await run(seconds * FPS, true, poster); return poster.out; };
   const draw = (time, index) => run(index == null ? time : index, true);
 
   window.cinetic = { canvas, fps: FPS, frames: FRAMES, cuts: [], ready: line, draw };
   window.filmCues = async () => { await run(FRAMES - 1, false); return F.cues.slice(); };     // tout ce qui sonne dans le film, pour sound.py
   // Ouverte dans un navigateur (servie en local, après page.py), la page montre l'image ?t=<secondes>.
-  if (query.get('cinetic') !== 'render') draw(Math.round(Number(query.get('t') || 0) * FPS));
+  if (query.get('cinetic') !== 'render' && !query.has('poster')) draw(Math.round(Number(query.get('t') || 0) * FPS));
 })();

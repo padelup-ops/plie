@@ -208,7 +208,8 @@ shoot() {  # appareil, écran (dedans ou dehors), nom du fichier sans extension,
     sleep 6
   done
   [ -f "$tmp" ] || { note "  $3 : pas d'image"; return 0; }
-  if [ "${4:-}" = tourne ]; then lim 60 sips -r 270 "$tmp" > /dev/null 2>&1 || true; fi
+  # Sur un Mac saturé, redresser l'image peut prendre plus d'une minute : si ça échoue, l'image part couchée, et c'est dit.
+  if [ "${4:-}" = tourne ]; then lim 200 sips -r 270 "$tmp" > /dev/null 2>&1 || note "  $3 : image non redressée (à tourner d'un quart de tour)"; fi
   mv "$tmp" "$OUT/$3.png"   # d'un coup : la boîte noire ne publie jamais une image à moitié écrite
 }
 

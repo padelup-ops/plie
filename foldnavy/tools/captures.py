@@ -2,17 +2,18 @@
 
 Ne touche à rien d'autre : ni textes, ni prix, ni build, ni envoi en vérification. Pour chaque langue déjà
 présente sur la fiche, trois jeux d'affiches sont envoyés dans l'ordre de leur nom :
-  store/<langue>/*.png       1290 × 2796, iPhone 6,7 pouces ;
-  store/<langue>/duo/*.png   2007 × 2853, iPhone Duo (ce sont elles qui valent à la fiche la mention « iPhone Duo ») ;
-  store/<langue>/ipad/*.png  2064 × 2752, iPad 13 pouces.
-Les affiches sont composées par store/make.mjs : le jeu lui-même, dessiné sur le modèle 3D de l'iPhone Duo.
+  store/<langue>/*.jpg       1290 × 2796, iPhone 6,7 pouces ;
+  store/<langue>/duo/*.jpg   2007 × 2853, iPhone Duo (ce sont elles qui valent à la fiche la mention « iPhone Duo ») ;
+  store/<langue>/ipad/*.jpg  2064 × 2752, iPad 13 pouces.
+Les affiches sont composées par store/make.mjs : le jeu lui-même, dessiné sur le modèle 3D de l'iPhone Duo. Ce sont
+des JPEG : des images de synthèse pleines de détails, cinq fois plus lourdes en PNG.
 
 Les captures ne se modifient que sur une version encore modifiable. Si la seule version est déjà chez Apple
 (en attente de vérification, en vérification, en vente), rien n'est touché et le rapport le dit : les affiches
 partiront avec la prochaine version.
 
 Peut être relancé sans risque : des captures déjà à jour sont laissées telles quelles. Quand une affiche change
-ici, les anciennes affiches venues de store/ (reconnues à leur nom, « 01-hologramme.png ») sont remplacées. Des
+ici, les anciennes affiches venues de store/ (reconnues à leur nom, « 01-hologramme.jpg ») sont remplacées. Des
 captures déposées à la main, sous un autre nom, sont gardées, sauf avec REPLACE=1.
 (Repris de helium/tools/captures.py.)
 
@@ -42,7 +43,7 @@ SETS = (("APP_IPHONE_67", "", "iPhone 6,7 pouces"), ("APP_IPHONE_DUO", "duo", "i
 EDITABLE = ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY")
 REPLACE = os.environ.get("REPLACE") == "1"
 # Le nom de nos affiches : deux chiffres, un tiret, le nom de l'écran.
-OURS = re.compile(r"\d\d-[a-z0-9-]+\.png")
+OURS = re.compile(r"\d\d-[a-z0-9-]+\.(jpg|png)")
 
 problems = []
 _token = {"at": 0, "value": ""}
@@ -82,7 +83,7 @@ def fail(label, result=None):
 
 def files_for(locale, sub=""):
     """Les affiches de la langue : store/fr pour fr-FR, fr-CA… ; store/en pour en-US, en-GB… ; store/ja pour ja."""
-    return sorted(glob.glob(os.path.join(STORE, locale[:2].lower(), sub, "*.png")))
+    return sorted(glob.glob(os.path.join(STORE, locale[:2].lower(), sub, "*.jpg")))
 
 
 def send(path, set_id):
@@ -136,7 +137,7 @@ print("VERSION", version["attributes"].get("versionString"), version["attributes
 
 locs = call("GET", f"/v1/appStoreVersions/{version['id']}/appStoreVersionLocalizations?limit=50").get("data", [])
 print("LANGUES", ", ".join(sorted(l["attributes"]["locale"] for l in locs)) or "aucune")
-for lang in sorted(d for d in os.listdir(STORE) if len(d) == 2 and glob.glob(os.path.join(STORE, d, "*.png"))):
+for lang in sorted(d for d in os.listdir(STORE) if len(d) == 2 and glob.glob(os.path.join(STORE, d, "*.jpg"))):
     if not any(l["attributes"]["locale"][:2].lower() == lang for l in locs):
         print(f"       la fiche n'a pas de langue « {lang} » : les captures de store/{lang} ne sont pas envoyées")
 

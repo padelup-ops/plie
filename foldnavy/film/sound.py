@@ -17,11 +17,11 @@ import numpy as np
 from scipy import ndimage, signal
 
 RATE = 48000
-SECONDS = 26.0
+SECONDS = 27.5
 N = int(SECONDS * RATE)
 HERE = pathlib.Path(__file__).resolve().parent
 CUES = json.loads((HERE / "data" / "cues.json").read_text())
-LIE, OPEN, LIT, END = 1.0, (1.9, 3.3), 2.5, 23.0          # comme dans film.js
+LIE, OPEN, LIT, END = 1.0, (1.9, 3.3), 2.5, 24.5          # comme dans film.js
 rng = np.random.default_rng(6)
 
 music = np.zeros((N, 2))      # la nappe et le battement

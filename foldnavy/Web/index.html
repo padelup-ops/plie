@@ -725,15 +725,23 @@ function buildShip(id) {
   }
   return mergeParts(k.P);
 }
-function buildJet() {
-  const k = partKit(), C = k.C;
-  k.cylX(0.035, 0.42, 0, 0, 0, C.deck);
-  k.add(new T.ConeGeometry(0.035, 0.16, 8), mat4(0.29, 0, 0, 0, 0, -Math.PI / 2), C.struct);
-  const w = new T.Shape();
-  w.moveTo(0.1, 0); w.lineTo(-0.17, -0.27); w.lineTo(-0.21, -0.27); w.lineTo(-0.21, 0.27); w.lineTo(-0.17, 0.27); w.lineTo(0.1, 0);
-  k.add(new T.ExtrudeGeometry(w, { depth: 0.012, bevelEnabled: false }), mat4(0, 0, -0.006), C.struct);
-  k.box(0.1, 0.012, 0.09, -0.16, 0.05, 0.02, C.deck);
-  k.box(0.1, 0.012, 0.09, -0.16, -0.05, 0.02, C.deck);
+function buildJet() {                 // a carrier fighter: pointed nose, swept wings, two canted fins, two engines
+  const k = partKit(), C = k.C, flat = { depth: 0.014, bevelEnabled: false };
+  const poly = (pts) => { const sh = new T.Shape(); pts.forEach((q, n) => (n ? sh.lineTo(q[0], q[1]) : sh.moveTo(q[0], q[1]))); return sh; };
+  k.cylX(0.042, 0.4, -0.05, 0, 0, C.deck);                                                          // fuselage
+  k.add(new T.ConeGeometry(0.042, 0.2, 8), mat4(0.25, 0, 0, 0, 0, -Math.PI / 2), C.struct);         // nose
+  k.add(new T.SphereGeometry(0.034, 8, 6), mat4(0.1, 0, 0.036, 0, 0, 0, 2.2, 0.8, 0.8), C.dark);    // canopy
+  k.box(0.2, 0.034, 0.034, -0.02, 0.058, -0.03, C.hull);                                            // air intakes
+  k.box(0.2, 0.034, 0.034, -0.02, -0.058, -0.03, C.hull);
+  k.add(new T.ExtrudeGeometry(poly([[0.2, 0], [0.04, 0.075], [-0.1, 0.32], [-0.17, 0.32], [-0.15, 0.06],        // strakes and wings
+    [-0.15, -0.06], [-0.17, -0.32], [-0.1, -0.32], [0.04, -0.075]]), flat), mat4(0, 0, -0.007), C.struct);
+  k.add(new T.ExtrudeGeometry(poly([[-0.2, 0.03], [-0.29, 0.18], [-0.34, 0.18], [-0.31, 0.03],                  // tailplanes
+    [-0.31, -0.03], [-0.34, -0.18], [-0.29, -0.18], [-0.2, -0.03]]), flat), mat4(0, 0, -0.007), C.struct);
+  const fin = poly([[-0.14, 0], [-0.25, 0.15], [-0.31, 0.15], [-0.29, 0]]);                         // fins, leaning outwards
+  k.add(new T.ExtrudeGeometry(fin, flat), mat4(0, 0.045, 0.03, Math.PI / 2 - 0.32, 0, 0), C.deck);
+  k.add(new T.ExtrudeGeometry(fin, flat), mat4(0, -0.045, 0.03, Math.PI / 2 + 0.32, 0, 0), C.deck);
+  k.cylX(0.03, 0.07, -0.28, 0.034, 0, C.dark);                                                      // engines
+  k.cylX(0.03, 0.07, -0.28, -0.034, 0, C.dark);
   return mergeParts(k.P);
 }
 function buildMissile() {
@@ -1283,31 +1291,68 @@ const holo = (() => {
   return H;
 })();
 
-/* ---- a jet that circles the carrier while it waits to be placed ---- */
-const jet = new T.Mesh(buildJet(), holoMaterial(0xdfeaff));
-jet.scale.setScalar(1.7); jet.castShadow = true; jet.visible = false;
-scene.add(jet);
-const jetState = { a: 0, fx: V3(), up: V3(), y: V3(), m: new T.Matrix4(), acc: 0 };
-function updateJet(dt) {
-  if (!jet.visible) return;
-  const s = jetState, c = holo.home;
-  s.a += dt * (REDUCED ? 0.5 : 1.5);
-  const R = 2.5;
-  jet.position.set(c.x + Math.cos(s.a) * R, c.y + 0.9 + Math.sin(s.a * 2) * 0.35, c.z + Math.sin(s.a) * R * 0.55);
-  s.fx.set(-Math.sin(s.a) * R, Math.cos(s.a * 2) * 0.7, Math.cos(s.a) * R * 0.55).normalize();
-  s.up.set(-Math.cos(s.a) * 0.55, 1, -Math.sin(s.a) * 0.55).normalize();   // bank into the turn
-  s.y.crossVectors(s.up, s.fx).normalize();
-  s.up.crossVectors(s.fx, s.y);
-  s.m.makeBasis(s.fx, s.y, s.up);
-  jet.quaternion.setFromRotationMatrix(s.m);
-  s.acc += dt;
-  if (s.acc > 0.03) {
-    s.acc = 0;
-    const tail = jet.position.clone().addScaledVector(s.fx, -0.5);
-    particles.spawn(tail, s.fx.clone().multiplyScalar(-0.8), { life: 0.26, s0: 0.36, s1: 0.1, c0: [1, 0.7, 0.3], c1: [1, 0.3, 0.1], a: 0.95, add: 1 });
-    particles.spawn(tail, rnd3(0.05), { life: 1, s0: 0.1, s1: 0.36, c0: WHITE, a: 0.32 });
+/* ---- the squadron: four jets fly wide loops around the carrier while it waits to be placed ---- */
+const squad = (function () {
+  const geo = buildJet(), SIZE = 1.55, TAKEOFF = 0.9, LEAVE = 0.55;
+  //             rx   rz   height sway  speed phase eight
+  const LOOPS = [[4.4, 2.8, 0.45, 0.4, 1.2, 0.3, 0],          // wide and low, outside the reach of the hull
+                 [3.3, 2.6, 1.55, 0.3, -1.55, 2.4, 0],         // the other way round, above
+                 [2.4, 1.7, 2.35, 0.25, 1.9, 4.3, 0],          // tight and high
+                 [4.2, 1.6, 1.3, 0.18, 1.1, 1.2, 1]];          // a figure of eight: it passes over the deck
+  const jets = LOOPS.map((L) => {
+    const mesh = new T.Mesh(geo, holoMaterial(0xe8f1ff));
+    mesh.castShadow = true; mesh.visible = false; scene.add(mesh);
+    const glow = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: 0xff7a1c, blending: T.AdditiveBlending, depthWrite: false, transparent: true }));
+    glow.visible = false; scene.add(glow);
+    return { L, mesh, glow, a: L[5], acc: 0 };
+  });
+  const ctr = V3(), p = V3(), pa = V3(), pb = V3(), fx = V3(), up = V3(), side = V3(), tail = V3(), m = new T.Matrix4();
+  const ease = (k) => k * k * (3 - 2 * k);
+  let state = 'off', age = 0, out = 0;
+  function at(L, a, o) {                 // a point of the loop, around the carrier
+    if (L[6]) o.set(Math.sin(a) * L[0], L[2] - Math.cos(a * 2) * L[3], Math.sin(a * 2) * L[1]);
+    else o.set(Math.cos(a) * L[0], L[2] + Math.sin(a * 2) * L[3], Math.sin(a) * L[1]);
+    return o.add(ctr);
   }
-}
+  function off() { state = 'off'; jets.forEach((j) => { j.mesh.visible = false; j.glow.visible = false; }); }
+  return {
+    get on() { return state !== 'off'; },
+    show() { if (state === 'on') return; state = 'on'; age = 0; out = 0; ctr.copy(holo.pos()); jets.forEach((j) => { j.a = j.L[5]; j.acc = 0; }); },
+    leave() { if (state === 'on') { state = 'leaving'; out = 0; } },       // the carrier is placed: they climb away
+    hide: off,
+    update(dt) {
+      if (state === 'off') return;
+      age += dt;
+      if (state === 'leaving') { out += dt / LEAVE; if (out >= 1) return off(); }
+      ctr.lerp(holo.on ? holo.pos() : ctr, 1 - Math.exp(-dt * 4));
+      jets.forEach((j, n) => {
+        const L = j.L, k = clamp((age - n * 0.32) / TAKEOFF, 0, 1), dir = L[4] < 0 ? -1 : 1;
+        if (k <= 0) { j.mesh.visible = false; j.glow.visible = false; return; }
+        j.a += dt * L[4] * (REDUCED ? 0.4 : 1) * (1 + 1.6 * out);
+        at(L, j.a, p); at(L, j.a + dir * 0.03, pa); at(L, j.a - dir * 0.03, pb);
+        fx.subVectors(pa, pb).normalize();
+        up.copy(pa).add(pb).addScaledVector(p, -2);                        // where the turn pulls: the jet banks into it
+        up.y = 0; if (up.lengthSq() > 1e-10) up.normalize().multiplyScalar(0.8);
+        up.y = 1; up.normalize();
+        side.crossVectors(up, fx).normalize(); up.crossVectors(fx, side);
+        const e = ease(k), size = SIZE * (0.3 + 0.7 * e) * (1 - out * out);
+        p.y += out * out * 2.6;
+        pb.copy(ctr); pb.y += 0.35;                                       // taking off: from the deck to its loop
+        j.mesh.position.lerpVectors(pb, p, e);
+        j.mesh.quaternion.setFromRotationMatrix(m.makeBasis(fx, side, up));
+        j.mesh.scale.setScalar(size); j.mesh.visible = true;
+        tail.copy(j.mesh.position).addScaledVector(fx, -0.33 * size);
+        j.glow.position.copy(tail); j.glow.visible = true;
+        j.glow.scale.setScalar(size * (0.46 + 0.08 * Math.sin(time * 38 + n * 2)));
+        j.acc += dt;
+        if (j.acc > 0.04) {
+          j.acc = 0;
+          particles.spawn(tail, fx.clone().multiplyScalar(-0.9), { life: 0.16, s0: 0.2 * size, s1: 0.05, c0: [1, 0.72, 0.3], c1: [1, 0.3, 0.1], a: 0.9, add: 1 });
+        }
+      });
+    }
+  };
+})();
 
 /* =====================================================================
    Game model
@@ -1718,7 +1763,7 @@ function resetAll() {
   game.id++;
   tweens.length = 0;
   particles.clear(); emitters.length = 0;
-  missile.visible = false; flame.visible = false; jet.visible = false;
+  missile.visible = false; flame.visible = false; squad.hide();
   for (const k in views) {
     const v = views[k];
     v.ships.clear(); v.markers.clear(); v.cellMarker.fill(null);
@@ -2045,7 +2090,7 @@ function netTick(dt) {                 // the clocks: mine (placing, firing) and
 }
 function endOnline(win, why) {         // the words of the end card; the rating moves if the game was ranked and a shot was fired
   net.stage = 'over'; net.clockFor = null; net.due = 0; net.won = win;
-  holo.hide(); jet.visible = false; foot.visible = false;
+  holo.hide(); squad.hide(); foot.visible = false;
   if (why === 'quit' || why === 'away') netSend({ t: 'quit' });
   if (net.layout) netSend({ t: 'end', l: net.layout, s: net.salt });
   try { localStorage.removeItem(PENDING_KEY); } catch (e) { /* private mode */ }
@@ -2099,7 +2144,7 @@ async function presentNext(gid) {    // the next ship rises from its rack and wa
   P.cur = P.queue.shift(); P.ready = false; P.shown = false;
   save();
   holo.show(SHIPS[P.cur].id, HOLO_BLUE, rack.take('player', P.cur));
-  jet.visible = P.cur === 0;
+  if (P.cur === 0) squad.show(); else squad.hide();
   Snd.rise();
   await wait(0.6); if (gid !== game.id) return;
   P.ready = true;
@@ -2110,7 +2155,7 @@ async function commitPlace() {
   if (game.phase !== 'placing' || !P.ready) return;
   refreshFoot();
   if (!P.shown || !P.valid) { Snd.error(); P.shown = false; foot.visible = false; return; }
-  P.ready = false; hint.hide(); jet.visible = false;
+  P.ready = false; hint.hide(); squad.leave();
   const di = P.cur, s = addShip(game.boards.player, di, P.cell.x, P.cell.y, P.horiz), t = shipXY(s);
   P.cur = -1;
   foeDrop(FOE_ORDER[game.boards.player.ships.length - 1], gid);
@@ -2125,7 +2170,7 @@ async function autoPlace() {         // the dice: the rest of the fleet goes whe
   const P = game.place, gid = game.id, b = game.boards.player;
   if (game.phase !== 'placing' || !P.ready) return;
   P.ready = false; P.shown = false; foot.visible = false;
-  hint.hide(); holo.hide(); jet.visible = false;
+  hint.hide(); holo.hide(); squad.leave();
   const rest = [P.cur].concat(P.queue);
   P.cur = -1; P.queue = [];
   for (const di of rest) {
@@ -2142,7 +2187,7 @@ async function autoPlace() {         // the dice: the rest of the fleet goes whe
 }
 async function beginBattle(gid) {
   game.phase = 'battle'; game.turn = net.on && !net.first ? 'enemy' : 'player'; game.busy = true;
-  holo.hide(); jet.visible = false; foot.visible = false;
+  holo.hide(); squad.hide(); foot.visible = false;
   rack.clear('player'); rack.clear('enemy');
   bars.build(); button.set('restart');
   countBattle();
@@ -3256,7 +3301,7 @@ function start() {
     if (!menu.open && net.stage !== 'seeking') {     // behind the card of modes, and while a player is looked for, the game waits
       updateTweens(dt);
       holo.update(dt);
-      updateJet(dt);
+      squad.update(dt);
       updateEmitters(dt);
       hint.update(dt);
       netTick(dt);
