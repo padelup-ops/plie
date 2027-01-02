@@ -1,6 +1,7 @@
 # FOLDNAVY (dossier foldnavy) : compile l'app pour le simulateur et capture ses écrans sur iPhone Duo, iPhone et iPad
-# (branche ci-foldnavy-shots). Ne touche ni à la signature ni à App Store Connect. Se lance aussi à chaque envoi sur une
-# branche claude/** qui modifie l'app : c'est la vérification de compilation des sessions de travail.
+# (branche ci-foldnavy-shots, script foldnavy/tools/shots.sh). Ne touche ni à la signature ni à App Store Connect. Se
+# lance aussi à chaque envoi sur une branche claude/** qui modifie l'app : c'est la vérification de compilation des
+# sessions de travail.
 name: FoldNavy - captures
 
 on:
@@ -11,6 +12,7 @@ on:
       - "foldnavy/Web/**"
       - "foldnavy/project.yml"
       - "foldnavy/tools/model.py"
+      - "foldnavy/tools/shots.sh"
       - ".github/workflows/foldnavy-shots.yml"
   workflow_dispatch:
     inputs:
@@ -66,162 +68,9 @@ jobs:
           tail -n 60 shots/build.log > shots/fin-build.txt
           rm -f shots/build.log
           grep -q "BUILD SUCCEEDED" shots/fin-build.txt
-      - name: Captures sur les simulateurs
-        env:
-          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          BID=com.padelup.duonavy
-          APP=$(find build -name "FoldNavy.app" -path "*iphonesimulator*" | head -1)
-          DEVICES="${IN_DEVICES:-duo iphone ipad}"
-          ROUTES="${IN_ROUTES:-pose combat fin pass menu duel}"
-          echo "appareils=$DEVICES ; positions=$ROUTES" | tee shots/simulateur.txt
-          # Une capture prend près d'une minute, et le Mac de GitHub est repris au bout de 55 minutes environ (« lost
-          # communication »), sans laisser l'étape de publication se faire. Donc : le Duo d'abord, un temps limite après
-          # lequel on s'arrête, et une publication après chaque série, pour ne jamais tout perdre.
-          T0=$SECONDS; LIMIT=2040
-          late() { [ $((SECONDS - T0)) -gt $LIMIT ]; }
-          publish() {
-            ( cd shots && echo "commit $GITHUB_SHA - $(date -u) - captures en cours" > commit.txt && rm -rf .git \
-              && git init -q -b ci-foldnavy-shots && git config user.name "github-actions" \
-              && git config user.email "github-actions@users.noreply.github.com" && git add -A && git commit -qm "Captures FoldNavy (en cours)" \
-              && git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-foldnavy-shots ) > /dev/null 2>&1 || true
-            rm -rf shots/.git
-          }
-          for KIND in $DEVICES; do
-            case "$KIND" in duo|iphone|ipad) ;; *) continue ;; esac
-            if late; then echo "$KIND : temps imparti dépassé, pas de captures" | tee -a shots/simulateur.txt; continue; fi
-            PICK=$(xcrun simctl list -j runtimes devicetypes | KIND=$KIND python3 -c "
-          import json, os, re, sys
-          data = json.load(sys.stdin)
-          kind = os.environ['KIND']
-          def fits(d):
-              name = d.get('name', '')
-              if kind == 'duo': return 'Duo' in name
-              if kind == 'ipad': return name.startswith('iPad Pro') and ('13' in name or '12.9' in name)
-              return name.startswith('iPhone') and 'Duo' not in name and name.endswith(' Pro Max')
-          def rank(d):  # le modèle le plus récent
-              name = d.get('name', '')
-              return ('13-inch' in name, max([int(n) for n in re.findall(r'\d+', name.replace('12.9', '').replace('13-inch', ''))] or [0]))
-          runtimes = [r for r in data['runtimes'] if r.get('platform') == 'iOS' and r.get('isAvailable')]
-          for runtime in reversed(runtimes):
-              found = sorted([d for d in runtime.get('supportedDeviceTypes', []) if fits(d)], key=rank)
-              if found:
-                  print(runtime['identifier'], found[-1]['identifier'])
-                  break
-          else:
-              print('')") || PICK=""
-            if [ -z "$PICK" ]; then echo "$KIND : aucun simulateur" | tee -a shots/simulateur.txt; continue; fi
-            RUNTIME=${PICK% *}; DT=${PICK#* }
-            echo "$KIND : runtime=$RUNTIME device=$DT" | tee -a shots/simulateur.txt
-            UDID=$(xcrun simctl create "FoldNavy $KIND" "$DT" "$RUNTIME") || continue
-            xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b || continue
-            xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
-            xcrun simctl install "$UDID" "$APP" || continue
-            xcrun simctl privacy "$UDID" grant camera "$BID" 2>/dev/null || true
-            if [ "$KIND" = duo ]; then
-              # Déplier le simulateur (outil libre duo-hinge, récupéré au moment du job, jamais copié dans le dépôt)
-              [ -d "$RUNNER_TEMP/hinge" ] || git clone -q --depth 1 https://github.com/BugenZhao/duo-hinge-skill "$RUNNER_TEMP/hinge" || true
-              DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" open 2>&1 | tail -3 >> shots/simulateur.txt || true
-              sleep 3
-            fi
-            shoot() {  # nom du fichier, sans extension
-              echo "  $((SECONDS - T0)) s : $1" >> shots/simulateur.txt
-              for TRY in 1 2 3 4; do
-                if [ "$KIND" = duo ]; then
-                  # Le Duo a deux écrans : « primary-1 » est l'écran intérieur (celui qu'on voit, téléphone déplié).
-                  xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "$1.png" 2>>shots/erreurs-captures.txt \
-                    || xcrun simctl io "$UDID" screenshot --display=primary --mask=black "$1.png" 2>>shots/erreurs-captures.txt || true
-                else
-                  xcrun simctl io "$UDID" screenshot "$1.png" 2>>shots/erreurs-captures.txt || true
-                fi
-                # Une image presque unie : l'app n'avait pas fini de s'ouvrir. On attend un peu et on recommence.
-                if [ -f "$1.png" ] && [ "$(wc -c < "$1.png")" -gt 150000 ]; then break; fi
-                sleep 6
-              done
-            }
-            show() {  # secondes d'attente, puis les arguments de lancement : relance l'app et lui laisse le temps de se dessiner
-              local WAIT=$1; shift
-              xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
-              xcrun simctl launch "$UDID" "$BID" "$@" > /dev/null 2>&1 || true
-              sleep "$WAIT"
-            }
-            N=0
-            if [ "$KIND" = duo ]; then
-              # Le téléphone posé à demi plié, d'abord : c'est le jeu tel qu'il se joue. Le simulateur reste couché, pliure
-              # verticale, et ne se plie pas à moitié : l'app se dessine tournée d'un quart de tour (-orient tourne) avec un
-              # angle imposé (-fold), puis la capture est redressée ici.
-              for R in $ROUTES; do
-                late && break
-                N=$((N+1)); F="shots/$KIND-$(printf %02d $N)-$R-plie"
-                show 10 -AppleLanguages "(fr)" -orient tourne -fold 105 -shot "$R"
-                shoot "$F"
-                if [ -f "$F.png" ]; then sips -r 270 "$F.png" > /dev/null 2>&1 || true; fi
-              done
-              publish
-              # La vérification de la pliure. D'abord telle que l'app la vit : aucun angle imposé, c'est la charnière du
-              # simulateur (déplié, à plat) qui est lue ; l'écran doit demander de relever la moitié du haut. Puis avec
-              # un angle imposé (-check) : trop ouvert, pas assez, bon.
-              for C in reelle 150 60 105; do
-                late && break
-                N=$((N+1)); F="shots/$KIND-$(printf %02d $N)-pliure-$C"
-                if [ "$C" = reelle ]; then
-                  show 12 -AppleLanguages "(fr)" -orient tourne
-                else
-                  show 12 -AppleLanguages "(fr)" -orient tourne -check "$C"
-                fi
-                shoot "$F"
-                if [ -f "$F.png" ]; then sips -r 270 "$F.png" > /dev/null 2>&1 || true; fi
-              done
-              publish
-            fi
-            # L'accueil de l'écran extérieur, montré ici sur l'écran de l'appareil : le modèle 3D doit s'y charger.
-            if ! late; then
-              N=$((N+1))
-              show 14 -AppleLanguages "(fr)" -intro 3
-              shoot "shots/$KIND-$(printf %02d $N)-accueil"
-            fi
-            if [ "$KIND" = duo ]; then
-              # Le téléphone fermé : l'app doit montrer d'elle-même l'accueil sur l'écran extérieur (« primary »).
-              DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" close 2>&1 | tail -3 >> shots/simulateur.txt || true
-              sleep 4
-              outer() {  # nom du fichier, sans extension
-                echo "  $((SECONDS - T0)) s : $1" >> shots/simulateur.txt
-                for TRY in 1 2 3; do
-                  xcrun simctl io "$UDID" screenshot --display=primary --mask=black "$1.png" 2>>shots/erreurs-captures.txt || true
-                  if [ -f "$1.png" ] && [ "$(wc -c < "$1.png")" -gt 100000 ]; then break; fi
-                  sleep 6
-                done
-              }
-              if ! late; then
-                show 12 -AppleLanguages "(fr)"
-                outer "shots/ferme-00-sans-argument"
-              fi
-              for P in 0 1 2 3 4; do
-                late && break
-                show 12 -AppleLanguages "(fr)" -intro $P
-                outer "shots/ferme-0$((P+1))-accueil-$P"
-              done
-              if ! late; then
-                show 12 -AppleLanguages "(en)" -intro 3
-                outer "shots/ferme-07-accueil-3-en"
-              fi
-              publish
-              DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" open 2>&1 | tail -3 >> shots/simulateur.txt || true
-              sleep 3
-            fi
-            # L'écran à plat (le Duo déplié, un iPhone, un iPad) : le téléphone plié posé sur une table.
-            for R in $ROUTES; do
-              late && break
-              N=$((N+1))
-              show 10 -AppleLanguages "(fr)" -shot "$R"
-              shoot "shots/$KIND-$(printf %02d $N)-$R"
-            done
-            if late; then echo "$KIND : temps imparti dépassé, captures incomplètes" | tee -a shots/simulateur.txt; fi
-            publish
-            xcrun simctl shutdown "$UDID" || true
-            xcrun simctl delete "$UDID" || true
-          done
       - name: Vérifier que l'app compile aussi pour un vrai appareil
+        id: appareil
+        continue-on-error: true
         # Sans signature ni envoi : seulement la preuve que la version destinée aux iPhone et aux iPad se construit.
         run: |
           set -o pipefail
@@ -231,16 +80,57 @@ jobs:
           { grep -E "error:" "$RUNNER_TEMP/appareil.log" | sed "s#$PWD/##" | sort -u | cut -c1-400 | head -100;
             grep -E "BUILD (SUCCEEDED|FAILED)" "$RUNNER_TEMP/appareil.log"; } > shots/appareil.txt || true
           grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/appareil.log"
-      - name: Publier
-        if: always()
+      # Les captures : une phase par étape, chacune avec son délai, et l'état publié pendant le travail (voir le script).
+      # Aucune de ces étapes ne fait échouer le job : c'est la compilation qui donne le verdict, tout en bas.
+      - name: Lancer la boîte noire
+        continue-on-error: true
         env:
           GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash foldnavy/tools/shots.sh watch
+      - name: "Duo : démarrer le simulateur"
+        timeout-minutes: 12
+        continue-on-error: true
+        run: bash foldnavy/tools/shots.sh start duo
+      - name: "Duo : à demi plié"
+        timeout-minutes: 12
+        continue-on-error: true
+        run: bash foldnavy/tools/shots.sh folded
+      - name: "Duo : vérification de la pliure"
+        timeout-minutes: 9
+        continue-on-error: true
+        run: bash foldnavy/tools/shots.sh checks
+      - name: "Duo : accueil sur l'écran extérieur"
+        timeout-minutes: 15
+        continue-on-error: true
+        run: bash foldnavy/tools/shots.sh outer
+      - name: "Duo : à plat"
+        timeout-minutes: 12
+        continue-on-error: true
+        run: bash foldnavy/tools/shots.sh flat duo
+      - name: iPhone
+        timeout-minutes: 16
+        continue-on-error: true
         run: |
-          mkdir -p shots && cd shots
-          rm -f build.log
-          echo "commit ${{ github.sha }} - $(date -u)" > commit.txt
-          git init -q -b ci-foldnavy-shots
-          git config user.name "github-actions"
-          git config user.email "github-actions@users.noreply.github.com"
-          git add -A && git commit -qm "Captures FoldNavy"
-          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-foldnavy-shots
+          bash foldnavy/tools/shots.sh stop duo || true
+          bash foldnavy/tools/shots.sh start iphone || true
+          bash foldnavy/tools/shots.sh flat iphone || true
+          bash foldnavy/tools/shots.sh stop iphone || true
+      - name: iPad
+        timeout-minutes: 16
+        continue-on-error: true
+        run: |
+          bash foldnavy/tools/shots.sh stop iphone || true
+          bash foldnavy/tools/shots.sh start ipad || true
+          bash foldnavy/tools/shots.sh flat ipad || true
+          bash foldnavy/tools/shots.sh stop ipad || true
+      - name: Publier
+        if: always()
+        timeout-minutes: 8
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash foldnavy/tools/shots.sh publish
+      - name: Verdict de la compilation pour un vrai appareil
+        if: always() && steps.appareil.outcome != 'success'
+        run: |
+          echo "L'app ne compile pas pour un vrai appareil : voir appareil.txt sur la branche ci-foldnavy-shots."
+          exit 1

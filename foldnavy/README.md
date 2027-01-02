@@ -113,7 +113,10 @@ Les mêmes existent en arguments de lancement de l'app : `-fold 105`, `-shot com
 
 - `.github/workflows/foldnavy-shots.yml` : compile pour le simulateur et pour un vrai appareil, capture les écrans sur
   iPhone Duo (ouvert, à demi plié, fermé), iPhone et iPad (branche `ci-foldnavy-shots`). Se lance à chaque envoi sur
-  une branche `claude/**`.
+  une branche `claude/**`. Les captures sont faites par `tools/shots.sh`, une phase par étape : chaque commande du
+  simulateur a un délai, chaque capture est notée avec son heure (`simulateur.txt`), et l'état est publié pendant le
+  travail, si bien qu'une série interrompue laisse ce qu'elle a déjà pris. Au-delà de 35 minutes, plus de nouvelle
+  capture : pour les appareils qui manquent, relancer à la main avec `devices: "iphone ipad"`, ils s'ajoutent.
 - `.github/workflows/foldnavy-testflight.yml` : signe et envoie sur TestFlight, sur `main` ou lancé à la main. Il
   prépare aussi Game Center sur App Store Connect et vérifie que l'app signée en porte l'autorisation.
 
