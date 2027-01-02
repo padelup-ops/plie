@@ -1,0 +1,2 @@
+appareils=ipad ; langues=fr
+ipad : runtime=com.apple.CoreSimulator.SimRuntime.iOS-27-2 device=com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M4-16GB

@@ -1,0 +1,2 @@
+    |          `- error: invalid redeclaration of 'left()'
+rosace/Rosace/UIState.swift:216:10: error: invalid redeclaration of 'left()'

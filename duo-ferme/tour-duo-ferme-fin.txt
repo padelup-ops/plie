@@ -1,0 +1,30 @@
+    t =    53.10s Tear Down
+Test Case '-[RosaceGestes.ParcoursTests testTrajet]' passed (53.353 seconds).
+Test Suite 'ParcoursTests' passed at 2027-01-02 17:22:49.711.
+	 Executed 31 tests, with 4 tests skipped and 0 failures (0 unexpected) in 2797.253 (2797.300) seconds
+Test Suite 'RosaceGestes.xctest' passed at 2027-01-02 17:22:49.718.
+	 Executed 31 tests, with 4 tests skipped and 0 failures (0 unexpected) in 2797.253 (2797.307) seconds
+Test Suite 'Selected tests' passed at 2027-01-02 17:22:49.719.
+	 Executed 31 tests, with 4 tests skipped and 0 failures (0 unexpected) in 2797.253 (2797.313) seconds
+2027-01-02 17:22:49.994 xcodebuild[33975:104528] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2027-01-02 17:22:49.994 xcodebuild[33975:104528] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2027-01-02 17:22:49.995 xcodebuild[33975:104528] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2027-01-02 17:22:49.995 xcodebuild[33975:104528] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2027-01-02 17:22:49.997 xcodebuild[33975:104528] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2027-01-02 17:22:49.998 xcodebuild[33975:104528] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2027-01-02 17:22:50.458 xcodebuild[33975:104528] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2027-01-02 17:22:50.466 xcodebuild[33975:104528] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2027-01-02 17:22:50.467 xcodebuild[33975:104528] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2027-01-02 17:22:50.470 xcodebuild[33975:104528] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2027-01-02 17:22:50.538 xcodebuild[33975:104528] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2027-01-02 17:22:50.539 xcodebuild[33975:104528] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2027-01-02 17:22:51.245 xcodebuild[33975:104528] [MT] IDETestOperationsObserverDebug: 2835.856 elapsed -- Testing started completed.
+2027-01-02 17:22:51.245 xcodebuild[33975:104528] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2027-01-02 17:22:51.245 xcodebuild[33975:104528] [MT] IDETestOperationsObserverDebug: 2835.856 sec, +2835.856 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/Library/Developer/Xcode/DerivedData/Rosace-gjvnwprkpitnmkaphkgjxzfvifff/Logs/Test/Test-Gestes-2027.01.02_16-35-35-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

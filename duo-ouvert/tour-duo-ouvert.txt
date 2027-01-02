@@ -1,0 +1,3 @@
+Test Case '-[RosaceGestes.ParcoursTests testEnAllemand]' passed (602.102 seconds).
+Test Case '-[RosaceGestes.ParcoursTests testSaisieEnAllemand]' passed (40.949 seconds).
+** TEST EXECUTE SUCCEEDED **

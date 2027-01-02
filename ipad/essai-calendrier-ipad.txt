@@ -1,0 +1,9 @@
+accès avant la demande : granted
+ok     accès au calendrier
+ok     repris avec son lieu et sa note
+ok     avec le tag de son calendrier
+ok     répétition sur un an : 53 séances
+ok     trois jours entiers : [0, 1, 2]
+ok     l'heure changée est suivie
+ok     le rendez-vous supprimé s'en va
+FIN    54 rendez-vous dans Rosace

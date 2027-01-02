@@ -1,0 +1,30 @@
+    t =    92.55s Checking existence of `Keyboard (First Match)`
+    t =    92.58s Find the "Notes" TextField
+    t =    92.98s Find the Window (First Match)
+    t =    92.99s Checking existence of `Keyboard (First Match)`
+    t =    93.06s Find the Keyboard (First Match)
+NOTE ipad la note du rendez-vous : champ (603.0, 883.0, 317.0, 72.0), bas utile 991.0
+    t =    93.12s Tear Down
+Test Case '-[RosaceGestes.ParcoursTests testTrajet]' passed (93.479 seconds).
+Test Suite 'ParcoursTests' passed at 2027-01-02 17:47:33.896.
+	 Executed 31 tests, with 0 failures (0 unexpected) in 4416.207 (4416.265) seconds
+Test Suite 'RosaceGestes.xctest' passed at 2027-01-02 17:47:33.912.
+	 Executed 31 tests, with 0 failures (0 unexpected) in 4416.207 (4416.280) seconds
+Test Suite 'Selected tests' passed at 2027-01-02 17:47:33.913.
+	 Executed 31 tests, with 0 failures (0 unexpected) in 4416.207 (4416.285) seconds
+2027-01-02 17:47:34.273 xcodebuild[31783:98260] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2027-01-02 17:47:34.902 xcodebuild[31783:98260] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2027-01-02 17:47:34.903 xcodebuild[31783:98260] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2027-01-02 17:47:35.290 xcodebuild[31783:98260] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2027-01-02 17:47:35.293 xcodebuild[31783:98260] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2027-01-02 17:47:35.314 xcodebuild[31783:98260] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2027-01-02 17:47:36.199 xcodebuild[31783:98260] [MT] IDETestOperationsObserverDebug: 4459.486 elapsed -- Testing started completed.
+2027-01-02 17:47:36.199 xcodebuild[31783:98260] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2027-01-02 17:47:36.199 xcodebuild[31783:98260] [MT] IDETestOperationsObserverDebug: 4459.486 sec, +4459.486 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/Library/Developer/Xcode/DerivedData/Rosace-dbwsjbnjvzeucbcknyibspokvsbz/Logs/Test/Test-Gestes-2027.01.02_16-33-16-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

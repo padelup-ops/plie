@@ -1,0 +1,27 @@
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 64C690F7-D284-4AB7-B636-8923E9AA73BA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/essai-calendrier-ipad.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 64C690F7-D284-4AB7-B636-8923E9AA73BA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-de-01-detail.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 64C690F7-D284-4AB7-B636-8923E9AA73BA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-de-02-jour.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 64C690F7-D284-4AB7-B636-8923E9AA73BA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-de-03-roue.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 64C690F7-D284-4AB7-B636-8923E9AA73BA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-de-04-liste.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 64C690F7-D284-4AB7-B636-8923E9AA73BA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-en-05-accueil.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 64C690F7-D284-4AB7-B636-8923E9AA73BA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-en-06-reglages.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 64C690F7-D284-4AB7-B636-8923E9AA73BA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-ja-07-detail.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 64C690F7-D284-4AB7-B636-8923E9AA73BA (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-ja-08-mois.png

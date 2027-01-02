@@ -1,0 +1,120 @@
+taille 1032 x 1376 ; fenêtre 1376
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 32.0 gauche 0.0 bas 20.0 droite 0.0
+appareil photo : aucun
+duo false ; large true ; langue fr
+---
+taille 1032 x 1376 ; fenêtre 1376
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 32.0 gauche 0.0 bas 20.0 droite 0.0
+appareil photo : (0.0, 0.0, 1032.0, 32.0)
+duo false ; large true ; langue fr
+---
+taille 1032 x 1376 ; fenêtre 1376
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 32.0 gauche 0.0 bas 20.0 droite 0.0
+appareil photo : aucun
+duo false ; large true ; langue fr
+---
+taille 1032 x 1376 ; fenêtre 1376
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 32.0 gauche 0.0 bas 20.0 droite 0.0
+appareil photo : (0.0, 0.0, 1032.0, 32.0)
+duo false ; large true ; langue fr
+---
+taille 1032 x 1376 ; fenêtre 1376
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 32.0 gauche 0.0 bas 20.0 droite 0.0
+appareil photo : aucun
+duo false ; large true ; langue de
+---
+taille 1032 x 1376 ; fenêtre 1376
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 32.0 gauche 0.0 bas 20.0 droite 0.0
+appareil photo : (0.0, 0.0, 1032.0, 32.0)
+duo false ; large true ; langue de
+---
+taille 1032 x 1376 ; fenêtre 1376
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 32.0 gauche 0.0 bas 20.0 droite 0.0
+appareil photo : aucun
+duo false ; large true ; langue de
+---
+taille 1032 x 1376 ; fenêtre 1376
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 32.0 gauche 0.0 bas 20.0 droite 0.0
+appareil photo : (0.0, 0.0, 1032.0, 32.0)
+duo false ; large true ; langue de
+---
+taille 1032 x 1376 ; fenêtre 1376
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 32.0 gauche 0.0 bas 20.0 droite 0.0
+appareil photo : aucun
+duo false ; large true ; langue de
+---
+taille 1032 x 1376 ; fenêtre 1376
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 32.0 gauche 0.0 bas 20.0 droite 0.0
+appareil photo : (0.0, 0.0, 1032.0, 32.0)
+duo false ; large true ; langue de
+---
+taille 1032 x 1376 ; fenêtre 1376
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 32.0 gauche 0.0 bas 20.0 droite 0.0
+appareil photo : aucun
+duo false ; large true ; langue de
+---
+taille 1032 x 1376 ; fenêtre 1376
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 32.0 gauche 0.0 bas 20.0 droite 0.0
+appareil photo : (0.0, 0.0, 1032.0, 32.0)
+duo false ; large true ; langue de
+---
+taille 1032 x 1376 ; fenêtre 1376
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 32.0 gauche 0.0 bas 20.0 droite 0.0
+appareil photo : aucun
+duo false ; large true ; langue en
+---
+taille 1032 x 1376 ; fenêtre 1376
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 32.0 gauche 0.0 bas 20.0 droite 0.0
+appareil photo : (0.0, 0.0, 1032.0, 32.0)
+duo false ; large true ; langue en
+---
+taille 1032 x 1376 ; fenêtre 1376
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 32.0 gauche 0.0 bas 20.0 droite 0.0
+appareil photo : aucun
+duo false ; large true ; langue en
+---
+taille 1032 x 1376 ; fenêtre 1376
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 32.0 gauche 0.0 bas 20.0 droite 0.0
+appareil photo : (0.0, 0.0, 1032.0, 32.0)
+duo false ; large true ; langue en
+---
+taille 1032 x 1376 ; fenêtre 1376
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 32.0 gauche 0.0 bas 20.0 droite 0.0
+appareil photo : aucun
+duo false ; large true ; langue ja
+---
+taille 1032 x 1376 ; fenêtre 1376
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 32.0 gauche 0.0 bas 20.0 droite 0.0
+appareil photo : (0.0, 0.0, 1032.0, 32.0)
+duo false ; large true ; langue ja
+---
+taille 1032 x 1376 ; fenêtre 1376
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 32.0 gauche 0.0 bas 20.0 droite 0.0
+appareil photo : aucun
+duo false ; large true ; langue ja
+---
+taille 1032 x 1376 ; fenêtre 1376
+marges vues : haut 0.0 gauche 0.0 bas 0.0 droite 0.0
+marges fenêtre : haut 32.0 gauche 0.0 bas 20.0 droite 0.0
+appareil photo : (0.0, 0.0, 1032.0, 32.0)
+duo false ; large true ; langue ja
+---

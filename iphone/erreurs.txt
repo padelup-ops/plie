@@ -1,0 +1,163 @@
+    |          `- error: invalid redeclaration of 'left()'
+    |         `- error: cannot call value of non-function type 'Date?'
+error: The file “Rosace.abi.json” couldn’t be opened because there is no such file. (in target 'Rosace' from project 'Rosace')
+error: The file “Rosace.swiftdoc” couldn’t be opened because there is no such file. (in target 'Rosace' from project 'Rosace')
+error: The file “Rosace.swiftmodule” couldn’t be opened because there is no such file. (in target 'Rosace' from project 'Rosace')
+error: The file “Rosace.swiftsourceinfo” couldn’t be opened because there is no such file. (in target 'Rosace' from project 'Rosace')
+rosace/Rosace/UIState.swift:213:9: error: cannot call value of non-function type 'Date?'
+rosace/Rosace/UIState.swift:216:10: error: invalid redeclaration of 'left()'
+----- avec le contexte -----
+660-
+661-SwiftEmitModule normal arm64 Emitting\ module\ for\ Rosace (in target 'Rosace' from project 'Rosace')
+662:/Users/runner/work/plie/plie/rosace/Rosace/UIState.swift:216:10: error: invalid redeclaration of 'left()'
+663- 70 |     var toast: String?
+664- 71 |     /// Quand on a quitté l'appli.
+665- 72 |     @ObservationIgnored var left: Date?
+666-    |                             `- note: 'left' previously declared here
+667- 73 |     /// La présentation du premier lancement (Intro.swift).
+668- 74 |     var intro = false
+669-    :
+670-214 |     }
+671-215 | 
+672-216 |     func left() {
+673:    |          `- error: invalid redeclaration of 'left()'
+674-217 |         let then = afterLeaving
+675-218 |         afterLeaving = nil
+676-Failed frontend command:
+677-
+678-SwiftCompile normal arm64 (in target 'Rosace' from project 'Rosace')
+679-    cd /Users/runner/work/plie/plie/rosace
+680-    
+681-
+--
+686-
+687-SwiftCompile normal arm64 Compiling\ Settings.swift,\ Sound.swift,\ Store.swift,\ Strings.swift,\ StringsDE.swift,\ Theme.swift,\ UIState.swift,\ Wheel.swift,\ WheelGeometry.swift,\ When.swift,\ WholeDays.swift,\ GeneratedAssetSymbols.swift /Users/runner/work/plie/plie/rosace/Rosace/Settings.swift /Users/runner/work/plie/plie/rosace/Rosace/Sound.swift /Users/runner/work/plie/plie/rosace/Rosace/Store.swift /Users/runner/work/plie/plie/rosace/Rosace/Strings.swift /Users/runner/work/plie/plie/r
+688:/Users/runner/work/plie/plie/rosace/Rosace/UIState.swift:216:10: error: invalid redeclaration of 'left()'
+689- 70 |     var toast: String?
+690- 71 |     /// Quand on a quitté l'appli.
+691- 72 |     @ObservationIgnored var left: Date?
+692-    |                             `- note: 'left' previously declared here
+693- 73 |     /// La présentation du premier lancement (Intro.swift).
+694- 74 |     var intro = false
+695-    :
+696-214 |     }
+697-215 | 
+698-216 |     func left() {
+699:    |          `- error: invalid redeclaration of 'left()'
+700-217 |         let then = afterLeaving
+701-218 |         afterLeaving = nil
+702-
+703:/Users/runner/work/plie/plie/rosace/Rosace/UIState.swift:213:9: error: cannot call value of non-function type 'Date?'
+704-211 |         popup = nil
+705-212 |         closeEditor()
+706-213 |         left()
+707:    |         `- error: cannot call value of non-function type 'Date?'
+708-214 |     }
+709-215 | 
+710-Failed frontend command:
+711-
+712-SwiftCompile normal arm64 /Users/runner/work/plie/plie/rosace/Rosace/Settings.swift (in target 'Rosace' from project 'Rosace')
+713-    cd /Users/runner/work/plie/plie/rosace
+714-    builtin-SwiftPerFileCompile Settings.swift
+715-
+--
+814-
+815-SwiftEmitModule normal x86_64 Emitting\ module\ for\ Rosace (in target 'Rosace' from project 'Rosace')
+816:/Users/runner/work/plie/plie/rosace/Rosace/UIState.swift:216:10: error: invalid redeclaration of 'left()'
+817- 70 |     var toast: String?
+818- 71 |     /// Quand on a quitté l'appli.
+819- 72 |     @ObservationIgnored var left: Date?
+820-    |                             `- note: 'left' previously declared here
+821- 73 |     /// La présentation du premier lancement (Intro.swift).
+822- 74 |     var intro = false
+823-    :
+824-214 |     }
+825-215 | 
+826-216 |     func left() {
+827:    |          `- error: invalid redeclaration of 'left()'
+828-217 |         let then = afterLeaving
+829-218 |         afterLeaving = nil
+830-Failed frontend command:
+831-/Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend -frontend -emit-module -experimental-skip-non-inlinable-function-bodies-without-types /Users/runner/work/plie/plie/rosace/Rosace/Actions.swift /Users/runner/work/plie/plie/rosace/Rosace/CalendarScreen.swift /Users/runner/work/plie/plie/rosace/Rosace/Dates.swift /Users/runner/work/plie/plie/rosace/Rosace/Demo.swift /Users/runner/work/plie/plie/rosace/Rosace/Editor.swift /Users/runner/wor
+832-
+833-SwiftCompile normal x86_64 (in target 'Rosace' from project 'Rosace')
+834-    cd /Users/runner/work/plie/plie/rosace
+835-    
+--
+900-    cd /Users/runner/work/plie/plie/rosace
+901-    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/Rosace.build/Debug-iphonesimulator/Rosace.build/Objects-normal/x86_64/Rosace.swiftmodule /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/Rosace.swiftmodule/x86_64-apple-ios-simulator.swiftmodule
+902:error: The file “Rosace.swiftmodule” couldn’t be opened because there is no such file. (in target 'Rosace' from project 'Rosace')
+903-
+904-Copy /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/Rosace.swiftmodule/x86_64-apple-ios-simulator.swiftdoc /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/Rosace.build/Debug-iphonesimulator/Rosace.build/Objects-normal/x86_64/Rosace.swiftdoc (in target 'Rosace' from project 'Rosace')
+905-    cd /Users/runner/work/plie/plie/rosace
+906-    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/Rosace.build/Debug-iphonesimulator/Rosace.build/Objects-normal/x86_64/Rosace.swiftdoc /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/Rosace.swiftmodule/x86_64-apple-ios-simulator.swiftdoc
+907:error: The file “Rosace.swiftdoc” couldn’t be opened because there is no such file. (in target 'Rosace' from project 'Rosace')
+908-
+909-Copy /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/Rosace.swiftmodule/x86_64-apple-ios-simulator.abi.json /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/Rosace.build/Debug-iphonesimulator/Rosace.build/Objects-normal/x86_64/Rosace.abi.json (in target 'Rosace' from project 'Rosace')
+910-    cd /Users/runner/work/plie/plie/rosace
+911-    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/Rosace.build/Debug-iphonesimulator/Rosace.build/Objects-normal/x86_64/Rosace.abi.json /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/Rosace.swiftmodule/x86_64-apple-ios-simulator.abi.json
+912:error: The file “Rosace.abi.json” couldn’t be opened because there is no such file. (in target 'Rosace' from project 'Rosace')
+913-
+914-Copy /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/Rosace.swiftmodule/arm64-apple-ios-simulator.swiftmodule /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/Rosace.build/Debug-iphonesimulator/Rosace.build/Objects-normal/arm64/Rosace.swiftmodule (in target 'Rosace' from project 'Rosace')
+915-    cd /Users/runner/work/plie/plie/rosace
+916-    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/Rosace.build/Debug-iphonesimulator/Rosace.build/Objects-normal/arm64/Rosace.swiftmodule /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/Rosace.swiftmodule/arm64-apple-ios-simulator.swiftmodule
+917:error: The file “Rosace.swiftmodule” couldn’t be opened because there is no such file. (in target 'Rosace' from project 'Rosace')
+918-
+919-Copy /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/Rosace.swiftmodule/arm64-apple-ios-simulator.swiftdoc /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/Rosace.build/Debug-iphonesimulator/Rosace.build/Objects-normal/arm64/Rosace.swiftdoc (in target 'Rosace' from project 'Rosace')
+920-    cd /Users/runner/work/plie/plie/rosace
+921-    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/Rosace.build/Debug-iphonesimulator/Rosace.build/Objects-normal/arm64/Rosace.swiftdoc /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/Rosace.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+922:error: The file “Rosace.swiftdoc” couldn’t be opened because there is no such file. (in target 'Rosace' from project 'Rosace')
+923-
+924-Copy /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/Rosace.swiftmodule/arm64-apple-ios-simulator.abi.json /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/Rosace.build/Debug-iphonesimulator/Rosace.build/Objects-normal/arm64/Rosace.abi.json (in target 'Rosace' from project 'Rosace')
+925-    cd /Users/runner/work/plie/plie/rosace
+926-    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/Rosace.build/Debug-iphonesimulator/Rosace.build/Objects-normal/arm64/Rosace.abi.json /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/Rosace.swiftmodule/arm64-apple-ios-simulator.abi.json
+927:error: The file “Rosace.abi.json” couldn’t be opened because there is no such file. (in target 'Rosace' from project 'Rosace')
+928-
+929-Copy /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/Rosace.swiftmodule/Project/x86_64-apple-ios-simulator.swiftsourceinfo /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/Rosace.build/Debug-iphonesimulator/Rosace.build/Objects-normal/x86_64/Rosace.swiftsourceinfo (in target 'Rosace' from project 'Rosace')
+930-    cd /Users/runner/work/plie/plie/rosace
+931-    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/Rosace.build/Debug-iphonesimulator/Rosace.build/Objects-normal/x86_64/Rosace.swiftsourceinfo /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/Rosace.swiftmodule/Project/x86_64-apple-ios-simulator.swiftsourceinfo
+932:error: The file “Rosace.swiftsourceinfo” couldn’t be opened because there is no such file. (in target 'Rosace' from project 'Rosace')
+933-
+934-Copy /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/Rosace.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/Rosace.build/Debug-iphonesimulator/Rosace.build/Objects-normal/arm64/Rosace.swiftsourceinfo (in target 'Rosace' from project 'Rosace')
+935-    cd /Users/runner/work/plie/plie/rosace
+936-    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/Rosace.build/Debug-iphonesimulator/Rosace.build/Objects-normal/arm64/Rosace.swiftsourceinfo /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/Rosace.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
+937:error: The file “Rosace.swiftsourceinfo” couldn’t be opened because there is no such file. (in target 'Rosace' from project 'Rosace')
+938-
+939-SwiftCompile normal x86_64 Compiling\ Pad.swift,\ Parser.swift,\ Pass.swift,\ PhoneCalendar.swift,\ PhoneCopy.swift,\ PhoneImport.swift,\ PhoneWriter.swift,\ Planner.swift,\ Popups.swift,\ RosaceApp.swift,\ Rows.swift,\ Samples.swift,\ Screens.swift /Users/runner/work/plie/plie/rosace/Rosace/Pad.swift /Users/runner/work/plie/plie/rosace/Rosace/Parser.swift /Users/runner/work/plie/plie/rosace/Rosace/Pass.swift /Users/runner/work/plie/plie/rosace/Rosace/PhoneCalendar.swift /Users/runner/work/p
+940-
+941-SwiftCompile normal x86_64 /Users/runner/work/plie/plie/rosace/Rosace/Pad.swift (in target 'Rosace' from project 'Rosace')
+942-    cd /Users/runner/work/plie/plie/rosace
+943-    builtin-SwiftPerFileCompile Pad.swift
+944-
+945-SwiftCompile normal x86_64 /Users/runner/work/plie/plie/rosace/Rosace/Parser.swift (in target 'Rosace' from project 'Rosace')
+--
+992-
+993-SwiftCompile normal x86_64 Compiling\ Settings.swift,\ Sound.swift,\ Store.swift,\ Strings.swift,\ StringsDE.swift,\ Theme.swift,\ UIState.swift,\ Wheel.swift,\ WheelGeometry.swift,\ When.swift,\ WholeDays.swift,\ GeneratedAssetSymbols.swift /Users/runner/work/plie/plie/rosace/Rosace/Settings.swift /Users/runner/work/plie/plie/rosace/Rosace/Sound.swift /Users/runner/work/plie/plie/rosace/Rosace/Store.swift /Users/runner/work/plie/plie/rosace/Rosace/Strings.swift /Users/runner/work/plie/plie/
+994:/Users/runner/work/plie/plie/rosace/Rosace/UIState.swift:216:10: error: invalid redeclaration of 'left()'
+995- 70 |     var toast: String?
+996- 71 |     /// Quand on a quitté l'appli.
+997- 72 |     @ObservationIgnored var left: Date?
+998-    |                             `- note: 'left' previously declared here
+999- 73 |     /// La présentation du premier lancement (Intro.swift).
+1000- 74 |     var intro = false
+1001-    :
+1002-214 |     }
+1003-215 | 
+1004-216 |     func left() {
+1005:    |          `- error: invalid redeclaration of 'left()'
+1006-217 |         let then = afterLeaving
+1007-218 |         afterLeaving = nil
+1008-
+1009:/Users/runner/work/plie/plie/rosace/Rosace/UIState.swift:213:9: error: cannot call value of non-function type 'Date?'
+1010-211 |         popup = nil
+1011-212 |         closeEditor()
+1012-213 |         left()
+1013:    |         `- error: cannot call value of non-function type 'Date?'
+1014-214 |     }
+1015-215 | 
+1016-Failed frontend command:
+1017-/Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend -frontend -c /Users/runner/work/plie/plie/rosace/Rosace/Actions.swift /Users/runner/work/plie/plie/rosace/Rosace/CalendarScreen.swift /Users/runner/work/plie/plie/rosace/Rosace/Dates.swift /Users/runner/work/plie/plie/rosace/Rosace/Demo.swift /Users/runner/work/plie/plie/rosace/Rosace/Editor.swift /Users/runner/work/plie/plie/rosace/Rosace/HomeScreen.swift /Users/runner/work/plie/plie/
+1018-
+1019-SwiftCompile normal x86_64 /Users/runner/work/plie/plie/rosace/Rosace/Settings.swift (in target 'Rosace' from project 'Rosace')
+1020-    cd /Users/runner/work/plie/plie/rosace
+1021-    builtin-SwiftPerFileCompile Settings.swift

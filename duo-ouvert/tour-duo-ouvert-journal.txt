@@ -1,0 +1,1916 @@
+    t =      nans Interface orientation changed to Landscape Left
+Test Case '-[RosaceGestes.ParcoursTests testEnAllemand]' started (Iteration 1 of 2).
+    t =     0.01s Start Test at 2027-01-02 16:31:27.413
+    t =     1.05s Set Up
+    t =     1.07s Open com.padelup.rosace
+    t =     1.07s     Launch com.padelup.rosace
+    t =    12.96s         Setting up automation session
+    t =    19.13s         Wait for com.padelup.rosace to idle
+    t =    21.57s Waiting 25.0s for Button (First Match) to exist
+    t =    22.60s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    22.60s         Checking existence of `Button (First Match)`
+    t =    22.74s Find the Window (First Match)
+    t =    32.36s Open com.padelup.rosace
+    t =    32.37s     Launch com.padelup.rosace
+    t =    32.37s         Terminate com.padelup.rosace:33886
+    t =    34.48s         Setting up automation session
+    t =    41.16s         Wait for com.padelup.rosace to idle
+    t =    43.24s Waiting 25.0s for Button (First Match) to exist
+    t =    44.27s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    44.27s         Checking existence of `Button (First Match)`
+    t =    44.37s Find the Window (First Match)
+    t =    51.97s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608938368.90)
+    t =    52.08s Find the "2. Weihnachtstag" StaticText
+    t =    52.15s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608938368.90)
+    t =    52.25s Find the "2. Weihnachtstag" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — 2. Weihnachtstag (394.0952380952381, 412.99999999999983, 40.33333333333337, 8.333333333333371)
+    t =    52.34s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608947648.91)
+    t =    52.43s Find the "Ben – Hautarzt" StaticText
+    t =    52.53s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608947648.91)
+    t =    52.63s Find the "Ben – Hautarzt" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Ben – Hautarzt (161.5, 577.9999999999999, 58.33333333333337, 11.0)
+    t =    52.71s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608944128.92)
+    t =    52.80s Find the "Papa – Autowäsche" StaticText
+    t =    52.87s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608944128.92)
+    t =    52.97s Find the "Papa – Autowäsche" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Papa – Autowäsche (372.5, 502.33333333333326, 57.33333333333337, 10.999999999999886)
+    t =    53.05s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608946048.93)
+    t =    53.15s Find the "Papa – Reise nach Hamburg" StaticText
+    t =    53.23s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608946048.93)
+    t =    53.34s Find the "Papa – Reise nach Hamburg" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Papa – Reise nach Hamburg (20.5, 577.9999999999999, 61.0, 11.0)
+    t =    53.47s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608939808.94)
+    t =    53.59s Find the "Sammelfigur: Ergebnis der Verlosung" StaticText
+    t =    53.70s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608939808.94)
+    t =    53.83s Find the "Sammelfigur: Ergebnis der Verlosung" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Sammelfigur: Ergebnis der Verlosung (20.5, 502.33333333333326, 57.0, 10.999999999999886)
+    t =    53.94s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608940768.95)
+    t =    54.05s Find the "Geschenk für Oma kaufen" StaticText
+    t =    54.16s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608940768.95)
+    t =    54.28s Find the "Geschenk für Oma kaufen" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Geschenk für Oma kaufen (90.83333333333337, 502.33333333333326, 60.0, 10.999999999999886)
+    t =    54.40s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608942528.96)
+    t =    54.54s Find the "Sammelfigur: Abholung im Laden" StaticText
+    t =    54.64s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608942528.96)
+    t =    54.77s Find the "Sammelfigur: Abholung im Laden" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Sammelfigur: Abholung im Laden (231.83333333333337, 502.33333333333326, 57.0, 10.999999999999886)
+    t =    54.91s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608938688.97)
+    t =    55.04s Find the "Ben – Fußball" StaticText
+    t =    55.14s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608938688.97)
+    t =    55.27s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Ben – Fußball (372.5, 440.1666666666666, 59.66666666666663, 11.0)
+    t =    55.38s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608941888.98)
+    t =    55.58s Find the "Lena – Augenarzt" StaticText
+    t =    55.71s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608941888.98)
+    t =    55.85s Find the "Lena – Augenarzt" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Lena – Augenarzt (161.5, 515.8333333333331, 58.66666666666663, 11.0)
+    t =    55.98s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608948608.99)
+    t =    56.14s Find the "Papa – Feierabend mit Kollegen" StaticText
+    t =    56.25s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608948608.99)
+    t =    56.38s Find the "Papa – Feierabend mit Kollegen" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Papa – Feierabend mit Kollegen (231.83333333333337, 604.9999999999999, 60.66666666666663, 11.0)
+    t =    56.49s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608939968.100)
+    t =    56.61s Find the "Klempner zurückrufen" StaticText
+    t =    56.71s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608939968.100)
+    t =    56.83s Find the "Klempner zurückrufen" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Klempner zurückrufen (20.5, 515.8333333333331, 60.0, 11.0)
+    t =    56.95s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608935008.102)
+    t =    57.09s Find the "Ben – Fußball" StaticText
+    t =    57.24s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608935008.102)
+    t =    57.37s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Ben – Fußball (372.5, 350.6666666666666, 59.66666666666663, 11.0)
+    t =    57.56s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608944448.103)
+    t =    57.68s Find the "Mama – Tee mit einer Freundin" StaticText
+    t =    57.79s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608944448.103)
+    t =    57.92s Find the "Mama – Tee mit einer Freundin" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Mama – Tee mit einer Freundin (372.5, 529.3333333333331, 57.0, 11.0)
+    t =    58.09s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4462271520.105)
+    t =    58.22s Find the "Papa – Wochenmeeting" StaticText
+    t =    58.34s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4462271520.105)
+    t =    58.45s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Papa – Wochenmeeting (90.83333333333337, 274.99999999999994, 61.33333333333326, 11.0)
+    t =    58.58s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608946848.106)
+    t =    58.70s Find the "Mama – Brotbackkurs" StaticText
+    t =    58.80s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608946848.106)
+    t =    58.93s Find the "Mama – Brotbackkurs" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Mama – Brotbackkurs (90.83333333333337, 604.9999999999999, 56.66666666666663, 11.0)
+    t =    59.04s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608949568.107)
+    t =    59.15s Find the "Ben – Fußball" StaticText
+    t =    59.25s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608949568.107)
+    t =    59.37s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Ben – Fußball (372.5, 577.9999999999999, 59.66666666666663, 11.0)
+    t =    59.49s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608934048.108)
+    t =    59.60s Find the "Ben – Schwimmen" StaticText
+    t =    59.72s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608934048.108)
+    t =    59.83s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Ben – Schwimmen (231.83333333333337, 350.6666666666666, 61.33333333333326, 11.0)
+    t =    59.96s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4462272960.109)
+    t =    60.09s Find the "Ben – Schwimmen" StaticText
+    t =    60.20s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4462272960.109)
+    t =    60.32s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Ben – Schwimmen (231.83333333333337, 274.99999999999994, 61.33333333333326, 11.0)
+    t =    60.43s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608949888.110)
+    t =    60.56s Find the "Lena – Schwimmen" StaticText
+    t =    60.67s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608949888.110)
+    t =    60.79s Find the "Lena – Schwimmen" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Lena – Schwimmen (372.5, 604.9999999999999, 58.0, 11.0)
+    t =    60.91s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4462279520.111)
+    t =    61.03s Find the "Mama – Friseur" StaticText
+    t =    61.16s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4462279520.111)
+    t =    61.28s Find the "Mama – Friseur" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Mama – Friseur (161.5, 350.6666666666666, 58.33333333333337, 11.0)
+    t =    61.40s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608941728.113)
+    t =    61.52s Find the "Für das Vereinsessen zusagen" StaticText
+    t =    61.62s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608941728.113)
+    t =    61.74s Find the "Für das Vereinsessen zusagen" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Für das Vereinsessen zusagen (161.5, 502.33333333333326, 60.33333333333337, 10.999999999999886)
+    t =    61.83s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608942688.114)
+    t =    61.96s Find the "Ben – Schwimmen" StaticText
+    t =    62.07s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608942688.114)
+    t =    62.21s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Ben – Schwimmen (231.83333333333337, 515.8333333333331, 61.33333333333326, 11.0)
+    t =    62.33s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608946528.115)
+    t =    62.45s Find the "Bücher zurückgeben" StaticText
+    t =    62.57s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608946528.115)
+    t =    62.69s Find the "Bücher zurückgeben" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Bücher zurückgeben (90.83333333333337, 577.9999999999999, 58.0, 11.0)
+    t =    62.84s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608936288.116)
+    t =    63.00s Find the "Lena – Klavier" StaticText
+    t =    63.13s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608936288.116)
+    t =    63.26s Find the "Lena – Klavier" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Lena – Klavier (90.83333333333337, 440.1666666666666, 60.33333333333326, 11.0)
+    t =    63.40s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608940928.118)
+    t =    63.54s Find the "Ben – Sportfest" StaticText
+    t =    63.67s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608940928.118)
+    t =    63.78s Find the "Ben – Sportfest" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Ben – Sportfest (90.83333333333337, 515.8333333333331, 58.33333333333326, 11.0)
+    t =    63.90s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608946688.120)
+    t =    64.10s Find the "Papa – Wochenmeeting" StaticText
+    t =    64.24s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608946688.120)
+    t =    64.42s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Papa – Wochenmeeting (90.83333333333337, 591.4999999999999, 61.33333333333326, 11.0)
+    t =    64.57s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4465866176.121)
+    t =    64.69s Find the "Papa – Wochenmeeting" StaticText
+    t =    64.80s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4465866176.121)
+    t =    64.95s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Papa – Wochenmeeting (90.83333333333337, 198.99999999999991, 61.33333333333326, 11.0)
+    t =    65.10s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4465867296.122)
+    t =    65.30s Find the "Ben – Schwimmen" StaticText
+    t =    65.48s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4465867296.122)
+    t =    65.64s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Ben – Schwimmen (231.83333333333337, 198.99999999999991, 61.33333333333326, 11.0)
+    t =    65.80s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608948288.123)
+    t =    65.98s Find the "Ben – Schwimmen" StaticText
+    t =    66.13s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608948288.123)
+    t =    66.27s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Ben – Schwimmen (231.83333333333337, 577.9999999999999, 61.33333333333326, 11.0)
+    t =    66.42s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608949088.124)
+    t =    66.56s Find the "Mama – Friseur" StaticText
+    t =    66.72s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608949088.124)
+    t =    66.86s Find the "Mama – Friseur" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Mama – Friseur (302.16666666666663, 577.9999999999999, 58.33333333333326, 11.0)
+    t =    67.00s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608940128.125)
+    t =    67.14s Find the "Familienausflug ins Aquarium" StaticText
+    t =    67.28s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608940128.125)
+    t =    67.47s Find the "Familienausflug ins Aquarium" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Familienausflug ins Aquarium (20.5, 529.3333333333331, 57.33333333333337, 11.0)
+    t =    67.63s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608943488.126)
+    t =    67.82s Find the "Mama – Mittagessen mit Freundinnen" StaticText
+    t =    67.96s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608943488.126)
+    t =    68.13s Find the "Mama – Mittagessen mit Freundinnen" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Mama – Mittagessen mit Freundinnen (302.16666666666663, 502.33333333333326, 61.0, 10.999999999999886)
+    t =    68.32s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608938528.127)
+    t =    68.49s Find the "Büchereiausweis verlängern" StaticText
+    t =    68.67s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608938528.127)
+    t =    68.88s Find the "Büchereiausweis verlängern" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Büchereiausweis verlängern (372.5, 426.6666666666666, 59.66666666666663, 11.0)
+    t =    69.09s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608941088.129)
+    t =    69.29s Find the "Papa – Wochenmeeting" StaticText
+    t =    69.44s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608941088.129)
+    t =    69.62s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Papa – Wochenmeeting (90.83333333333337, 529.3333333333331, 61.33333333333326, 11.0)
+    t =    69.81s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608943648.130)
+    t =    70.02s Find the "Elterngespräch" StaticText
+    t =    70.17s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608943648.130)
+    t =    70.33s Find the "Elterngespräch" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Elterngespräch (302.16666666666663, 515.8333333333331, 58.0, 11.0)
+    t =    70.49s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4462273760.131)
+    t =    70.63s Find the "Ben – Fußball" StaticText
+    t =    70.76s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4462273760.131)
+    t =    70.92s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Ben – Fußball (372.5, 274.99999999999994, 59.66666666666663, 11.0)
+    t =    71.07s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4465868256.132)
+    t =    71.26s Find the "Ben – Fußball" StaticText
+    t =    71.43s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4465868256.132)
+    t =    71.61s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Ben – Fußball (372.5, 198.99999999999991, 59.66666666666663, 11.0)
+    t =    71.82s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4462277120.133)
+    t =    71.99s Find the "Lena – Klavier" StaticText
+    t =    72.14s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4462277120.133)
+    t =    72.32s Find the "Lena – Klavier" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Lena – Klavier (90.83333333333337, 364.1666666666666, 60.33333333333326, 11.0)
+    t =    72.47s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4465866816.134)
+    t =    72.63s Find the "Mama – Friseur" StaticText
+    t =    72.79s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4465866816.134)
+    t =    72.94s Find the "Mama – Friseur" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Mama – Friseur (161.5, 198.99999999999991, 58.33333333333337, 11.0)
+    t =    73.21s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608937728.135)
+    t =    73.44s Find the "1. Weihnachtstag" StaticText
+    t =    73.67s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608937728.135)
+    t =    73.89s Find the "1. Weihnachtstag" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — 1. Weihnachtstag (324.7619047619047, 412.99999999999983, 39.33333333333337, 8.333333333333371)
+    t =    74.02s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608948448.136)
+    t =    74.18s Find the "Lena – Probestunde Nachhilfe" StaticText
+    t =    74.36s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608948448.136)
+    t =    74.54s Find the "Lena – Probestunde Nachhilfe" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Lena – Probestunde Nachhilfe (231.83333333333337, 591.4999999999999, 56.33333333333326, 11.0)
+    t =    74.69s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4462271680.137)
+    t =    74.85s Find the "Lena – Klavier" StaticText
+    t =    74.98s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4462271680.137)
+    t =    75.11s Find the "Lena – Klavier" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Lena – Klavier (90.83333333333337, 288.49999999999994, 60.33333333333326, 11.0)
+    t =    75.28s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4465867776.139)
+    t =    75.43s Find the "Papa – Dienstreise" StaticText
+    t =    75.61s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4465867776.139)
+    t =    75.76s Find the "Papa – Dienstreise" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Papa – Dienstreise (302.16666666666663, 198.99999999999991, 56.66666666666674, 11.0)
+    t =    75.90s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608944288.140)
+    t =    76.10s Find the "Ben – Fußball" StaticText
+    t =    76.24s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608944288.140)
+    t =    76.39s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Ben – Fußball (372.5, 515.8333333333331, 59.66666666666663, 11.0)
+    t =    76.55s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4462276640.141)
+    t =    76.71s Find the "Papa – Wochenmeeting" StaticText
+    t =    76.89s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4462276640.141)
+    t =    77.08s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Papa – Wochenmeeting (90.83333333333337, 350.6666666666666, 61.33333333333326, 11.0)
+    t =    77.22s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608936128.142)
+    t =    77.37s Find the "Papa – Wochenmeeting" StaticText
+    t =    77.53s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608936128.142)
+    t =    77.67s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Papa – Wochenmeeting (90.83333333333337, 426.6666666666666, 61.33333333333326, 11.0)
+    t =    77.79s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608937248.144)
+    t =    77.91s Find the "Ben – Schwimmen" StaticText
+    t =    78.03s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608937248.144)
+    t =    78.18s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Ben – Schwimmen (231.83333333333337, 426.6666666666666, 61.33333333333326, 11.0)
+    t =    78.33s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4465866336.145)
+    t =    78.47s Find the "Lena – Klavier" StaticText
+    t =    78.64s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4465866336.145)
+    t =    78.83s Find the "Lena – Klavier" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Lena – Klavier (90.83333333333337, 212.49999999999991, 60.33333333333326, 11.0)
+    t =    79.00s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608934528.146)
+    t =    79.15s Find the "Papa – Dienstreise" StaticText
+    t =    79.33s Find the Any (Descendant with identity binding to AX element pid: 34525, elementOrHash.elementID: 4608934528.146)
+    t =    79.49s Find the "Papa – Dienstreise" StaticText
+NOTE audit duo-ouvert de mois : Text clipped — Papa – Dienstreise (302.16666666666663, 350.6666666666666, 56.66666666666674, 11.0)
+    t =    79.62s Open com.padelup.rosace
+    t =    79.63s     Launch com.padelup.rosace
+    t =    79.63s         Terminate com.padelup.rosace:34525
+    t =    83.52s         Setting up automation session
+    t =    90.57s         Wait for com.padelup.rosace to idle
+    t =    92.82s Waiting 25.0s for Button (First Match) to exist
+    t =    93.85s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    93.85s         Checking existence of `Button (First Match)`
+    t =    94.45s Find the Window (First Match)
+    t =   102.76s Open com.padelup.rosace
+    t =   102.76s     Launch com.padelup.rosace
+    t =   102.76s         Terminate com.padelup.rosace:37487
+    t =   105.71s         Setting up automation session
+    t =   112.08s         Wait for com.padelup.rosace to idle
+    t =   114.20s Waiting 25.0s for Button (First Match) to exist
+    t =   115.23s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   115.24s         Checking existence of `Button (First Match)`
+    t =   115.78s Find the Window (First Match)
+    t =   124.09s Find the Any (Descendant with identity binding to AX element pid: 38407, elementOrHash.elementID: 4656420640.41)
+    t =   124.26s Find the "Mama – Buchmesse, Papa – Homeoffice, Sammelfigur: Ergebnis der Verlosung, Schulferien" StaticText
+    t =   124.38s Find the Any (Descendant with identity binding to AX element pid: 38407, elementOrHash.elementID: 4656420640.41)
+    t =   124.52s Find the "Mama – Buchmesse, Papa – Homeoffice, Sammelfigur: Ergebnis der Verlosung, Schulferien" StaticText
+NOTE audit duo-ouvert de liste+plein : Text clipped — Mama – Buchmesse, Papa – Homeoffice, Sammelfigur: Ergebnis der Verlosung, Schulferien (32.0, 222.33333333333294, 441.0, 15.666666666666515)
+    t =   124.63s Open com.padelup.rosace
+    t =   124.63s     Launch com.padelup.rosace
+    t =   124.63s         Terminate com.padelup.rosace:38407
+    t =   127.06s         Setting up automation session
+    t =   131.66s         Wait for com.padelup.rosace to idle
+    t =   133.62s Waiting 25.0s for Button (First Match) to exist
+    t =   134.67s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   134.67s         Checking existence of `Button (First Match)`
+    t =   134.78s Find the Window (First Match)
+    t =   141.84s Open com.padelup.rosace
+    t =   141.84s     Launch com.padelup.rosace
+    t =   141.84s         Terminate com.padelup.rosace:39441
+    t =   144.04s         Setting up automation session
+    t =   149.02s         Wait for com.padelup.rosace to idle
+    t =   150.85s Waiting 25.0s for Button (First Match) to exist
+    t =   151.88s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   151.88s         Checking existence of `Button (First Match)`
+    t =   151.92s Find the Window (First Match)
+    t =   159.54s Open com.padelup.rosace
+    t =   159.54s     Launch com.padelup.rosace
+    t =   159.54s         Terminate com.padelup.rosace:40540
+    t =   161.16s         Setting up automation session
+    t =   167.32s         Wait for com.padelup.rosace to idle
+    t =   169.19s Waiting 25.0s for Button (First Match) to exist
+    t =   170.22s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   170.22s         Checking existence of `Button (First Match)`
+    t =   170.32s Find the Window (First Match)
+    t =   176.91s Open com.padelup.rosace
+    t =   176.91s     Launch com.padelup.rosace
+    t =   176.91s         Terminate com.padelup.rosace:41417
+    t =   178.97s         Setting up automation session
+    t =   185.30s         Wait for com.padelup.rosace to idle
+    t =   187.20s Waiting 25.0s for Button (First Match) to exist
+    t =   188.22s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   188.22s         Checking existence of `Button (First Match)`
+    t =   188.30s Find the Window (First Match)
+    t =   194.98s Open com.padelup.rosace
+    t =   194.99s     Launch com.padelup.rosace
+    t =   194.99s         Terminate com.padelup.rosace:42296
+    t =   196.76s         Setting up automation session
+    t =   202.37s         Wait for com.padelup.rosace to idle
+    t =   204.30s Waiting 25.0s for Button (First Match) to exist
+    t =   205.33s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   205.33s         Checking existence of `Button (First Match)`
+    t =   205.41s Find the Window (First Match)
+    t =   212.15s Open com.padelup.rosace
+    t =   212.16s     Launch com.padelup.rosace
+    t =   212.16s         Terminate com.padelup.rosace:43240
+    t =   213.81s         Setting up automation session
+    t =   220.11s         Wait for com.padelup.rosace to idle
+    t =   221.98s Waiting 25.0s for Button (First Match) to exist
+    t =   223.05s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   223.05s         Checking existence of `Button (First Match)`
+    t =   223.13s Find the Window (First Match)
+    t =   229.45s Open com.padelup.rosace
+    t =   229.46s     Launch com.padelup.rosace
+    t =   229.46s         Terminate com.padelup.rosace:44520
+    t =   231.35s         Setting up automation session
+    t =   236.85s         Wait for com.padelup.rosace to idle
+    t =   240.73s Waiting 25.0s for Button (First Match) to exist
+    t =   241.76s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   241.76s         Checking existence of `Button (First Match)`
+    t =   242.07s Find the Window (First Match)
+    t =   252.05s Open com.padelup.rosace
+    t =   252.05s     Launch com.padelup.rosace
+    t =   252.05s         Terminate com.padelup.rosace:45434
+    t =   254.62s         Setting up automation session
+    t =   259.70s         Wait for com.padelup.rosace to idle
+    t =   261.72s Waiting 25.0s for Button (First Match) to exist
+    t =   262.77s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   262.77s         Checking existence of `Button (First Match)`
+    t =   262.86s Find the Window (First Match)
+    t =   270.14s Find the Any (Descendant with identity binding to AX element pid: 46002, elementOrHash.elementID: 4474732000.28)
+    t =   270.29s Find the "🇫🇷" Button
+    t =   270.45s Find the Any (Descendant with identity binding to AX element pid: 46002, elementOrHash.elementID: 4474732000.28)
+    t =   270.57s Find the "🇫🇷" Button
+NOTE audit duo-ouvert de reglages : Text clipped — 🇫🇷 (110.0, 388.99999999999994, 74.66666666666663, 27.0)
+    t =   270.69s Find the Any (Descendant with identity binding to AX element pid: 46002, elementOrHash.elementID: 4474732160.29)
+    t =   270.81s Find the "🇩🇪" Button
+    t =   271.06s Find the Any (Descendant with identity binding to AX element pid: 46002, elementOrHash.elementID: 4474732160.29)
+    t =   271.18s Find the "🇩🇪" Button
+NOTE audit duo-ouvert de reglages : Text clipped — 🇩🇪 (186.66666666666663, 388.99999999999994, 75.0, 27.0)
+    t =   271.28s Find the Any (Descendant with identity binding to AX element pid: 46002, elementOrHash.elementID: 4401708832.30)
+    t =   271.39s Find the "🇯🇵" Button
+    t =   271.45s Find the Any (Descendant with identity binding to AX element pid: 46002, elementOrHash.elementID: 4401708832.30)
+    t =   271.59s Find the "🇯🇵" Button
+NOTE audit duo-ouvert de reglages : Text clipped — 🇯🇵 (340.33333333333337, 388.99999999999994, 75.0, 27.0)
+    t =   271.66s Find the Any (Descendant with identity binding to AX element pid: 46002, elementOrHash.elementID: 4474732320.31)
+    t =   271.75s Find the "🇺🇸" Button
+    t =   271.82s Find the Any (Descendant with identity binding to AX element pid: 46002, elementOrHash.elementID: 4474732320.31)
+    t =   271.90s Find the "🇺🇸" Button
+NOTE audit duo-ouvert de reglages : Text clipped — 🇺🇸 (263.66666666666663, 388.99999999999994, 74.66666666666663, 27.0)
+    t =   271.97s Open com.padelup.rosace
+    t =   271.97s     Launch com.padelup.rosace
+    t =   271.97s         Terminate com.padelup.rosace:46002
+    t =   273.78s         Setting up automation session
+    t =   279.41s         Wait for com.padelup.rosace to idle
+    t =   282.37s Waiting 25.0s for Button (First Match) to exist
+    t =   283.40s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   283.40s         Checking existence of `Button (First Match)`
+    t =   283.58s Find the Window (First Match)
+    t =   292.11s Open com.padelup.rosace
+    t =   292.12s     Launch com.padelup.rosace
+    t =   292.12s         Terminate com.padelup.rosace:46716
+    t =   294.10s         Setting up automation session
+    t =   299.00s         Wait for com.padelup.rosace to idle
+    t =   303.00s Waiting 25.0s for Button (First Match) to exist
+    t =   304.05s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   304.05s         Checking existence of `Button (First Match)`
+    t =   304.20s Find the Window (First Match)
+    t =   315.81s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4611640928.27)
+    t =   316.05s Find the "Für das Vereinsessen zusagen" StaticText
+    t =   316.23s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4611640928.27)
+    t =   316.41s Find the "Für das Vereinsessen zusagen" StaticText
+NOTE audit duo-ouvert de nouveau : Text clipped — Für das Vereinsessen zusagen (161.5, 430.99999999999994, 60.33333333333337, 11.0)
+    t =   316.58s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610875360.29)
+    t =   316.75s Find the "Ben – Schwimmen" StaticText
+    t =   316.90s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610875360.29)
+    t =   317.09s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de nouveau : Text clipped — Ben – Schwimmen (231.83333333333337, 198.99999999999991, 61.33333333333326, 11.0)
+    t =   317.25s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4411032672.30)
+    t =   317.42s Find the "Lena – Klavier" StaticText
+    t =   317.61s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4411032672.30)
+    t =   317.81s Find the "Lena – Klavier" StaticText
+NOTE audit duo-ouvert de nouveau : Text clipped — Lena – Klavier (90.83333333333337, 386.49999999999994, 60.33333333333326, 11.0)
+    t =   317.99s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4611642688.32)
+    t =   318.19s Find the "Mama – Mittagessen mit Freundinnen" StaticText
+    t =   318.33s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4611642688.32)
+    t =   318.51s Find the "Mama – Mittagessen mit Freundinnen" StaticText
+NOTE audit duo-ouvert de nouveau : Text clipped — Mama – Mittagessen mit Freundinnen (302.16666666666663, 430.99999999999994, 61.0, 11.0)
+    t =   318.68s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610881280.33)
+    t =   318.87s Find the "Mama – Friseur" StaticText
+    t =   319.05s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610881280.33)
+    t =   319.21s Find the "Mama – Friseur" StaticText
+NOTE audit duo-ouvert de nouveau : Text clipped — Mama – Friseur (161.5, 314.99999999999994, 58.33333333333337, 11.0)
+    t =   319.39s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610874240.34)
+    t =   319.57s Find the "Papa – Wochenmeeting" StaticText
+    t =   319.77s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610874240.34)
+    t =   319.98s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de nouveau : Text clipped — Papa – Wochenmeeting (90.83333333333337, 198.99999999999991, 61.33333333333326, 11.0)
+    t =   320.12s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4552143040.35)
+    t =   320.32s Find the "Ben – Schwimmen" StaticText
+    t =   320.47s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4552143040.35)
+    t =   320.63s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de nouveau : Text clipped — Ben – Schwimmen (231.83333333333337, 372.99999999999994, 61.33333333333326, 11.0)
+    t =   320.80s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610882720.38)
+    t =   320.95s Find the "Ben – Fußball" StaticText
+    t =   321.10s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610882720.38)
+    t =   321.24s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de nouveau : Text clipped — Ben – Fußball (372.5, 314.99999999999994, 59.66666666666663, 11.0)
+    t =   321.38s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4611640128.39)
+    t =   321.53s Find the "Geschenk für Oma kaufen" StaticText
+    t =   321.71s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4611640128.39)
+    t =   321.92s Find the "Geschenk für Oma kaufen" StaticText
+NOTE audit duo-ouvert de nouveau : Text clipped — Geschenk für Oma kaufen (90.83333333333337, 430.99999999999994, 60.0, 11.0)
+    t =   322.07s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4611638048.42)
+    t =   322.24s Find the "Büchereiausweis verlängern" StaticText
+    t =   322.45s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4611638048.42)
+    t =   322.62s Find the "Büchereiausweis verlängern" StaticText
+NOTE audit duo-ouvert de nouveau : Text clipped — Büchereiausweis verlängern (372.5, 372.99999999999994, 59.66666666666663, 11.0)
+    t =   322.82s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610880640.45)
+    t =   322.99s Find the "Papa – Wochenmeeting" StaticText
+    t =   323.14s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610880640.45)
+    t =   323.32s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de nouveau : Text clipped — Papa – Wochenmeeting (90.83333333333337, 314.99999999999994, 61.33333333333326, 11.0)
+    t =   323.52s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610878560.46)
+    t =   323.71s Find the "Ben – Schwimmen" StaticText
+    t =   323.91s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610878560.46)
+    t =   324.10s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de nouveau : Text clipped — Ben – Schwimmen (231.83333333333337, 256.99999999999994, 61.33333333333326, 11.0)
+    t =   324.25s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4611639328.47)
+    t =   324.44s Find the "Sammelfigur: Ergebnis der Verlosung" StaticText
+    t =   324.60s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4611639328.47)
+    t =   324.80s Find the "Sammelfigur: Ergebnis der Verlosung" StaticText
+NOTE audit duo-ouvert de nouveau : Text clipped — Sammelfigur: Ergebnis der Verlosung (20.5, 430.99999999999994, 57.0, 11.0)
+    t =   324.98s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4611641728.48)
+    t =   325.17s Find the "Sammelfigur: Abholung im Laden" StaticText
+    t =   325.36s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4611641728.48)
+    t =   325.52s Find the "Sammelfigur: Abholung im Laden" StaticText
+NOTE audit duo-ouvert de nouveau : Text clipped — Sammelfigur: Abholung im Laden (231.83333333333337, 430.99999999999994, 57.0, 11.0)
+    t =   325.68s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4611645088.50)
+    t =   325.89s Find the "Papa – Reise nach Hamburg" StaticText
+    t =   326.11s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4611645088.50)
+    t =   326.33s Find the "Papa – Reise nach Hamburg" StaticText
+NOTE audit duo-ouvert de nouveau : Text clipped — Papa – Reise nach Hamburg (20.5, 488.99999999999994, 61.0, 11.0)
+    t =   326.61s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4411032832.52)
+    t =   326.80s Find the "Papa – Wochenmeeting" StaticText
+    t =   326.95s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4411032832.52)
+    t =   327.16s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de nouveau : Text clipped — Papa – Wochenmeeting (90.83333333333337, 372.99999999999994, 61.33333333333326, 11.0)
+    t =   327.35s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610882240.55)
+    t =   327.54s Find the "Papa – Dienstreise" StaticText
+    t =   327.74s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610882240.55)
+    t =   327.93s Find the "Papa – Dienstreise" StaticText
+NOTE audit duo-ouvert de nouveau : Text clipped — Papa – Dienstreise (302.16666666666663, 314.99999999999994, 56.66666666666674, 11.0)
+    t =   328.11s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610876320.56)
+    t =   328.31s Find the "Ben – Fußball" StaticText
+    t =   328.48s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610876320.56)
+    t =   328.69s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de nouveau : Text clipped — Ben – Fußball (372.5, 198.99999999999991, 59.66666666666663, 11.0)
+    t =   328.90s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610875840.57)
+    t =   329.14s Find the "Papa – Dienstreise" StaticText
+    t =   329.33s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610875840.57)
+    t =   329.51s Find the "Papa – Dienstreise" StaticText
+NOTE audit duo-ouvert de nouveau : Text clipped — Papa – Dienstreise (302.16666666666663, 198.99999999999991, 56.66666666666674, 11.0)
+    t =   329.68s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4611643328.58)
+    t =   329.89s Find the "Papa – Autowäsche" StaticText
+    t =   330.04s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4611643328.58)
+    t =   330.24s Find the "Papa – Autowäsche" StaticText
+NOTE audit duo-ouvert de nouveau : Text clipped — Papa – Autowäsche (372.5, 430.99999999999994, 57.33333333333337, 11.0)
+    t =   330.41s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610877600.59)
+    t =   330.60s Find the "Lena – Klavier" StaticText
+    t =   330.80s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610877600.59)
+    t =   330.98s Find the "Lena – Klavier" StaticText
+NOTE audit duo-ouvert de nouveau : Text clipped — Lena – Klavier (90.83333333333337, 270.49999999999994, 60.33333333333326, 11.0)
+    t =   331.15s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610877440.63)
+    t =   331.34s Find the "Papa – Wochenmeeting" StaticText
+    t =   331.57s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610877440.63)
+    t =   331.82s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de nouveau : Text clipped — Papa – Wochenmeeting (90.83333333333337, 256.99999999999994, 61.33333333333326, 11.0)
+    t =   332.11s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4611637248.64)
+    t =   332.35s Find the "1. Weihnachtstag" StaticText
+    t =   332.71s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4611637248.64)
+    t =   332.96s Find the "1. Weihnachtstag" StaticText
+NOTE audit duo-ouvert de nouveau : Text clipped — 1. Weihnachtstag (324.7619047619047, 359.33333333333326, 39.33333333333337, 8.333333333333314)
+    t =   333.27s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4611638208.65)
+    t =   333.62s Find the "Ben – Fußball" StaticText
+    t =   333.83s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4611638208.65)
+    t =   334.06s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de nouveau : Text clipped — Ben – Fußball (372.5, 386.49999999999994, 59.66666666666663, 11.0)
+    t =   334.26s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610881760.66)
+    t =   334.54s Find the "Ben – Schwimmen" StaticText
+    t =   334.77s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610881760.66)
+    t =   335.02s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de nouveau : Text clipped — Ben – Schwimmen (231.83333333333337, 314.99999999999994, 61.33333333333326, 11.0)
+    t =   335.24s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610880800.69)
+    t =   335.48s Find the "Lena – Klavier" StaticText
+    t =   335.66s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610880800.69)
+    t =   335.83s Find the "Lena – Klavier" StaticText
+NOTE audit duo-ouvert de nouveau : Text clipped — Lena – Klavier (90.83333333333337, 328.49999999999994, 60.33333333333326, 11.0)
+    t =   336.04s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4611637888.70)
+    t =   336.21s Find the "2. Weihnachtstag" StaticText
+    t =   336.39s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4611637888.70)
+    t =   336.57s Find the "2. Weihnachtstag" StaticText
+NOTE audit duo-ouvert de nouveau : Text clipped — 2. Weihnachtstag (394.0952380952381, 359.33333333333326, 40.33333333333337, 8.333333333333314)
+    t =   336.75s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610874880.71)
+    t =   336.92s Find the "Mama – Friseur" StaticText
+    t =   337.11s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610874880.71)
+    t =   337.28s Find the "Mama – Friseur" StaticText
+NOTE audit duo-ouvert de nouveau : Text clipped — Mama – Friseur (161.5, 198.99999999999991, 58.33333333333337, 11.0)
+    t =   337.46s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610874400.72)
+    t =   337.63s Find the "Lena – Klavier" StaticText
+    t =   337.82s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610874400.72)
+    t =   338.00s Find the "Lena – Klavier" StaticText
+NOTE audit duo-ouvert de nouveau : Text clipped — Lena – Klavier (90.83333333333337, 212.49999999999991, 60.33333333333326, 11.0)
+    t =   338.21s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610879520.76)
+    t =   338.41s Find the "Ben – Fußball" StaticText
+    t =   338.59s Find the Any (Descendant with identity binding to AX element pid: 47714, elementOrHash.elementID: 4610879520.76)
+    t =   338.79s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de nouveau : Text clipped — Ben – Fußball (372.5, 256.99999999999994, 59.66666666666663, 11.0)
+    t =   338.98s Open com.padelup.rosace
+    t =   338.98s     Launch com.padelup.rosace
+    t =   338.99s         Terminate com.padelup.rosace:47714
+    t =   340.67s         Setting up automation session
+    t =   345.87s         Wait for com.padelup.rosace to idle
+    t =   348.08s Waiting 25.0s for Button (First Match) to exist
+    t =   349.13s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   349.13s         Checking existence of `Button (First Match)`
+    t =   349.34s Find the Window (First Match)
+    t =   360.51s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615380000.123)
+    t =   360.63s Find the "Bücher zurückgeben" StaticText
+    t =   360.74s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615380000.123)
+    t =   360.87s Find the "Bücher zurückgeben" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Bücher zurückgeben (90.83333333333337, 577.9999999999999, 58.0, 11.0)
+    t =   360.99s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615380320.124)
+    t =   361.10s Find the "Mama – Brotbackkurs" StaticText
+    t =   361.20s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615380320.124)
+    t =   361.30s Find the "Mama – Brotbackkurs" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Mama – Brotbackkurs (90.83333333333337, 604.9999999999999, 56.66666666666663, 11.0)
+    t =   361.40s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615381760.125)
+    t =   361.51s Find the "Ben – Schwimmen" StaticText
+    t =   361.62s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615381760.125)
+    t =   361.74s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Ben – Schwimmen (231.83333333333337, 577.9999999999999, 61.33333333333326, 11.0)
+    t =   361.87s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615318304.126)
+    t =   361.98s Find the "Ben – Schwimmen" StaticText
+    t =   362.10s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615318304.126)
+    t =   362.23s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Ben – Schwimmen (231.83333333333337, 350.6666666666666, 61.33333333333326, 11.0)
+    t =   362.40s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615311904.127)
+    t =   362.56s Find the "Ben – Schwimmen" StaticText
+    t =   362.68s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615311904.127)
+    t =   362.80s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Ben – Schwimmen (231.83333333333337, 198.99999999999991, 61.33333333333326, 11.0)
+    t =   362.94s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615322784.128)
+    t =   363.03s Find the "Büchereiausweis verlängern" StaticText
+    t =   363.16s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615322784.128)
+    t =   363.30s Find the "Büchereiausweis verlängern" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Büchereiausweis verlängern (372.5, 426.6666666666666, 59.66666666666663, 11.0)
+    t =   363.43s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615317344.129)
+    t =   363.56s Find the "Lena – Klavier" StaticText
+    t =   363.68s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615317344.129)
+    t =   363.81s Find the "Lena – Klavier" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Lena – Klavier (90.83333333333337, 364.1666666666666, 60.33333333333326, 11.0)
+    t =   363.94s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615382560.130)
+    t =   364.10s Find the "Mama – Friseur" StaticText
+    t =   364.24s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615382560.130)
+    t =   364.37s Find the "Mama – Friseur" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Mama – Friseur (302.16666666666663, 577.9999999999999, 58.33333333333326, 11.0)
+    t =   364.51s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615322944.131)
+    t =   364.64s Find the "Ben – Fußball" StaticText
+    t =   364.74s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615322944.131)
+    t =   364.86s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Ben – Fußball (372.5, 440.1666666666666, 59.66666666666663, 11.0)
+    t =   364.98s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615377600.132)
+    t =   365.08s Find the "Papa – Autowäsche" StaticText
+    t =   365.20s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615377600.132)
+    t =   365.30s Find the "Papa – Autowäsche" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Papa – Autowäsche (372.5, 502.33333333333326, 57.33333333333337, 10.999999999999886)
+    t =   365.44s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615381920.133)
+    t =   365.58s Find the "Lena – Probestunde Nachhilfe" StaticText
+    t =   365.72s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615381920.133)
+    t =   365.84s Find the "Lena – Probestunde Nachhilfe" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Lena – Probestunde Nachhilfe (231.83333333333337, 591.4999999999999, 56.33333333333326, 11.0)
+    t =   365.94s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615376000.134)
+    t =   366.06s Find the "Sammelfigur: Abholung im Laden" StaticText
+    t =   366.15s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615376000.134)
+    t =   366.27s Find the "Sammelfigur: Abholung im Laden" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Sammelfigur: Abholung im Laden (231.83333333333337, 502.33333333333326, 57.0, 10.999999999999886)
+    t =   366.38s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615314144.135)
+    t =   366.49s Find the "Lena – Klavier" StaticText
+    t =   366.59s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615314144.135)
+    t =   366.71s Find the "Lena – Klavier" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Lena – Klavier (90.83333333333337, 288.49999999999994, 60.33333333333326, 11.0)
+    t =   366.82s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615320544.136)
+    t =   366.93s Find the "Lena – Klavier" StaticText
+    t =   367.04s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615320544.136)
+    t =   367.15s Find the "Lena – Klavier" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Lena – Klavier (90.83333333333337, 440.1666666666666, 60.33333333333326, 11.0)
+    t =   367.26s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615377920.137)
+    t =   367.37s Find the "Mama – Tee mit einer Freundin" StaticText
+    t =   367.47s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615377920.137)
+    t =   367.59s Find the "Mama – Tee mit einer Freundin" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Mama – Tee mit einer Freundin (372.5, 529.3333333333331, 57.0, 11.0)
+    t =   367.72s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615321984.138)
+    t =   367.84s Find the "1. Weihnachtstag" StaticText
+    t =   367.96s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615321984.138)
+    t =   368.06s Find the "1. Weihnachtstag" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — 1. Weihnachtstag (324.7619047619047, 412.99999999999983, 39.33333333333337, 8.333333333333371)
+    t =   368.18s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615320384.139)
+    t =   368.28s Find the "Papa – Wochenmeeting" StaticText
+    t =   368.37s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615320384.139)
+    t =   368.49s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Papa – Wochenmeeting (90.83333333333337, 426.6666666666666, 61.33333333333326, 11.0)
+    t =   368.63s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615315104.140)
+    t =   368.77s Find the "Ben – Schwimmen" StaticText
+    t =   368.88s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615315104.140)
+    t =   368.99s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Ben – Schwimmen (231.83333333333337, 274.99999999999994, 61.33333333333326, 11.0)
+    t =   369.10s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615317824.141)
+    t =   369.23s Find the "Mama – Friseur" StaticText
+    t =   369.34s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615317824.141)
+    t =   369.48s Find the "Mama – Friseur" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Mama – Friseur (161.5, 350.6666666666666, 58.33333333333337, 11.0)
+    t =   369.59s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615321504.142)
+    t =   369.71s Find the "Ben – Schwimmen" StaticText
+    t =   369.85s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615321504.142)
+    t =   370.00s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Ben – Schwimmen (231.83333333333337, 426.6666666666666, 61.33333333333326, 11.0)
+    t =   370.11s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615376160.143)
+    t =   370.25s Find the "Ben – Schwimmen" StaticText
+    t =   370.36s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615376160.143)
+    t =   370.50s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Ben – Schwimmen (231.83333333333337, 515.8333333333331, 61.33333333333326, 11.0)
+    t =   370.63s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615310944.145)
+    t =   370.76s Find the "Lena – Klavier" StaticText
+    t =   370.87s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615310944.145)
+    t =   370.99s Find the "Lena – Klavier" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Lena – Klavier (90.83333333333337, 212.49999999999991, 60.33333333333326, 11.0)
+    t =   371.10s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615380160.146)
+    t =   371.22s Find the "Papa – Wochenmeeting" StaticText
+    t =   371.32s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615380160.146)
+    t =   371.42s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Papa – Wochenmeeting (90.83333333333337, 591.4999999999999, 61.33333333333326, 11.0)
+    t =   371.52s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615310784.147)
+    t =   371.62s Find the "Papa – Wochenmeeting" StaticText
+    t =   371.72s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615310784.147)
+    t =   371.83s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Papa – Wochenmeeting (90.83333333333337, 198.99999999999991, 61.33333333333326, 11.0)
+    t =   371.94s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615311424.148)
+    t =   372.09s Find the "Mama – Friseur" StaticText
+    t =   372.21s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615311424.148)
+    t =   372.36s Find the "Mama – Friseur" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Mama – Friseur (161.5, 198.99999999999991, 58.33333333333337, 11.0)
+    t =   372.47s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615319264.149)
+    t =   372.59s Find the "Ben – Fußball" StaticText
+    t =   372.69s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615319264.149)
+    t =   372.78s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Ben – Fußball (372.5, 350.6666666666666, 59.66666666666663, 11.0)
+    t =   372.89s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615375360.150)
+    t =   373.01s Find the "Lena – Augenarzt" StaticText
+    t =   373.11s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615375360.150)
+    t =   373.22s Find the "Lena – Augenarzt" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Lena – Augenarzt (161.5, 515.8333333333331, 58.66666666666663, 11.0)
+    t =   373.33s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615373600.152)
+    t =   373.45s Find the "Familienausflug ins Aquarium" StaticText
+    t =   373.55s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615373600.152)
+    t =   373.67s Find the "Familienausflug ins Aquarium" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Familienausflug ins Aquarium (20.5, 529.3333333333331, 57.33333333333337, 11.0)
+    t =   373.77s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615377120.153)
+    t =   373.87s Find the "Elterngespräch" StaticText
+    t =   373.98s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615377120.153)
+    t =   374.09s Find the "Elterngespräch" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Elterngespräch (302.16666666666663, 515.8333333333331, 58.0, 11.0)
+    t =   374.20s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615376960.154)
+    t =   374.31s Find the "Mama – Mittagessen mit Freundinnen" StaticText
+    t =   374.41s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615376960.154)
+    t =   374.54s Find the "Mama – Mittagessen mit Freundinnen" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Mama – Mittagessen mit Freundinnen (302.16666666666663, 502.33333333333326, 61.0, 10.999999999999886)
+    t =   374.66s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615379520.155)
+    t =   374.79s Find the "Papa – Reise nach Hamburg" StaticText
+    t =   374.89s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615379520.155)
+    t =   375.00s Find the "Papa – Reise nach Hamburg" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Papa – Reise nach Hamburg (20.5, 577.9999999999999, 61.0, 11.0)
+    t =   375.13s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615312864.156)
+    t =   375.23s Find the "Ben – Fußball" StaticText
+    t =   375.34s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615312864.156)
+    t =   375.45s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Ben – Fußball (372.5, 198.99999999999991, 59.66666666666663, 11.0)
+    t =   375.56s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615374240.157)
+    t =   375.66s Find the "Geschenk für Oma kaufen" StaticText
+    t =   375.76s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615374240.157)
+    t =   375.88s Find the "Geschenk für Oma kaufen" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Geschenk für Oma kaufen (90.83333333333337, 502.33333333333326, 60.0, 10.999999999999886)
+    t =   376.00s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615374560.158)
+    t =   376.15s Find the "Papa – Wochenmeeting" StaticText
+    t =   376.29s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615374560.158)
+    t =   376.40s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Papa – Wochenmeeting (90.83333333333337, 529.3333333333331, 61.33333333333326, 11.0)
+    t =   376.52s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615374400.159)
+    t =   376.64s Find the "Ben – Sportfest" StaticText
+    t =   376.76s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615374400.159)
+    t =   376.88s Find the "Ben – Sportfest" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Ben – Sportfest (90.83333333333337, 515.8333333333331, 58.33333333333326, 11.0)
+    t =   376.99s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615377760.161)
+    t =   377.11s Find the "Ben – Fußball" StaticText
+    t =   377.21s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615377760.161)
+    t =   377.32s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Ben – Fußball (372.5, 515.8333333333331, 59.66666666666663, 11.0)
+    t =   377.43s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615373440.162)
+    t =   377.55s Find the "Klempner zurückrufen" StaticText
+    t =   377.66s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615373440.162)
+    t =   377.79s Find the "Klempner zurückrufen" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Klempner zurückrufen (20.5, 515.8333333333331, 60.0, 11.0)
+    t =   377.91s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615382080.163)
+    t =   378.07s Find the "Papa – Feierabend mit Kollegen" StaticText
+    t =   378.22s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615382080.163)
+    t =   378.37s Find the "Papa – Feierabend mit Kollegen" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Papa – Feierabend mit Kollegen (231.83333333333337, 604.9999999999999, 60.66666666666663, 11.0)
+    t =   378.52s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615381120.165)
+    t =   378.65s Find the "Ben – Hautarzt" StaticText
+    t =   378.77s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615381120.165)
+    t =   378.87s Find the "Ben – Hautarzt" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Ben – Hautarzt (161.5, 577.9999999999999, 58.33333333333337, 11.0)
+    t =   379.01s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615318784.166)
+    t =   379.13s Find the "Papa – Dienstreise" StaticText
+    t =   379.26s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615318784.166)
+    t =   379.38s Find the "Papa – Dienstreise" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Papa – Dienstreise (302.16666666666663, 350.6666666666666, 56.66666666666674, 11.0)
+    t =   379.52s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615313984.167)
+    t =   379.66s Find the "Papa – Wochenmeeting" StaticText
+    t =   379.77s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615313984.167)
+    t =   379.89s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Papa – Wochenmeeting (90.83333333333337, 274.99999999999994, 61.33333333333326, 11.0)
+    t =   380.00s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615316064.168)
+    t =   380.13s Find the "Ben – Fußball" StaticText
+    t =   380.29s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615316064.168)
+    t =   380.43s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Ben – Fußball (372.5, 274.99999999999994, 59.66666666666663, 11.0)
+    t =   380.55s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615383040.169)
+    t =   380.70s Find the "Ben – Fußball" StaticText
+    t =   380.81s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615383040.169)
+    t =   380.94s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Ben – Fußball (372.5, 577.9999999999999, 59.66666666666663, 11.0)
+    t =   381.08s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615383360.170)
+    t =   381.22s Find the "Lena – Schwimmen" StaticText
+    t =   381.34s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615383360.170)
+    t =   381.47s Find the "Lena – Schwimmen" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Lena – Schwimmen (372.5, 604.9999999999999, 58.0, 11.0)
+    t =   381.62s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615373280.171)
+    t =   381.77s Find the "Sammelfigur: Ergebnis der Verlosung" StaticText
+    t =   381.89s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615373280.171)
+    t =   382.02s Find the "Sammelfigur: Ergebnis der Verlosung" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Sammelfigur: Ergebnis der Verlosung (20.5, 502.33333333333326, 57.0, 10.999999999999886)
+    t =   382.15s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615312384.172)
+    t =   382.28s Find the "Papa – Dienstreise" StaticText
+    t =   382.44s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615312384.172)
+    t =   382.57s Find the "Papa – Dienstreise" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Papa – Dienstreise (302.16666666666663, 198.99999999999991, 56.66666666666674, 11.0)
+    t =   382.71s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615322624.173)
+    t =   382.84s Find the "2. Weihnachtstag" StaticText
+    t =   382.99s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615322624.173)
+    t =   383.13s Find the "2. Weihnachtstag" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — 2. Weihnachtstag (394.0952380952381, 412.99999999999983, 40.33333333333337, 8.333333333333371)
+    t =   383.27s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615317184.175)
+    t =   383.43s Find the "Papa – Wochenmeeting" StaticText
+    t =   383.53s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615317184.175)
+    t =   383.64s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Papa – Wochenmeeting (90.83333333333337, 350.6666666666666, 61.33333333333326, 11.0)
+    t =   383.76s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615375200.177)
+    t =   383.92s Find the "Für das Vereinsessen zusagen" StaticText
+    t =   384.07s Find the Any (Descendant with identity binding to AX element pid: 50499, elementOrHash.elementID: 4615375200.177)
+    t =   384.19s Find the "Für das Vereinsessen zusagen" StaticText
+NOTE audit duo-ouvert de roue : Text clipped — Für das Vereinsessen zusagen (161.5, 502.33333333333326, 60.33333333333337, 10.999999999999886)
+    t =   384.33s Open com.padelup.rosace
+    t =   384.33s     Launch com.padelup.rosace
+    t =   384.33s         Terminate com.padelup.rosace:50499
+    t =   386.00s         Setting up automation session
+    t =   392.24s         Wait for com.padelup.rosace to idle
+    t =   394.73s Waiting 25.0s for Button (First Match) to exist
+    t =   395.76s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   395.76s         Checking existence of `Button (First Match)`
+    t =   395.93s Find the Window (First Match)
+    t =   408.52s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596066304.90)
+    t =   408.74s Find the "Papa – Dienstreise" StaticText
+    t =   408.93s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596066304.90)
+    t =   409.13s Find the "Papa – Dienstreise" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Papa – Dienstreise (302.16666666666663, 350.6666666666666, 56.66666666666674, 11.0)
+    t =   409.26s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596123520.91)
+    t =   409.44s Find the "Sammelfigur: Abholung im Laden" StaticText
+    t =   409.67s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596123520.91)
+    t =   409.87s Find the "Sammelfigur: Abholung im Laden" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Sammelfigur: Abholung im Laden (231.83333333333337, 502.33333333333326, 57.0, 10.999999999999886)
+    t =   410.05s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596069024.92)
+    t =   410.30s Find the "Ben – Schwimmen" StaticText
+    t =   410.44s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596069024.92)
+    t =   410.61s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Ben – Schwimmen (231.83333333333337, 426.6666666666666, 61.33333333333326, 11.0)
+    t =   410.78s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596065344.93)
+    t =   410.96s Find the "Mama – Friseur" StaticText
+    t =   411.12s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596065344.93)
+    t =   411.33s Find the "Mama – Friseur" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Mama – Friseur (161.5, 350.6666666666666, 58.33333333333337, 11.0)
+    t =   411.47s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596129600.94)
+    t =   411.66s Find the "Papa – Feierabend mit Kollegen" StaticText
+    t =   411.91s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596129600.94)
+    t =   412.12s Find the "Papa – Feierabend mit Kollegen" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Papa – Feierabend mit Kollegen (231.83333333333337, 604.9999999999999, 60.66666666666663, 11.0)
+    t =   412.26s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596065824.95)
+    t =   412.43s Find the "Ben – Schwimmen" StaticText
+    t =   412.56s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596065824.95)
+    t =   412.70s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Ben – Schwimmen (231.83333333333337, 350.6666666666666, 61.33333333333326, 11.0)
+    t =   412.85s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596061664.96)
+    t =   413.05s Find the "Lena – Klavier" StaticText
+    t =   413.21s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596061664.96)
+    t =   413.40s Find the "Lena – Klavier" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Lena – Klavier (90.83333333333337, 288.49999999999994, 60.33333333333326, 11.0)
+    t =   413.53s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596070464.98)
+    t =   413.69s Find the "Ben – Fußball" StaticText
+    t =   413.85s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596070464.98)
+    t =   414.03s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Ben – Fußball (372.5, 440.1666666666666, 59.66666666666663, 11.0)
+    t =   414.17s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596129280.99)
+    t =   414.33s Find the "Ben – Schwimmen" StaticText
+    t =   414.47s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596129280.99)
+    t =   414.63s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Ben – Schwimmen (231.83333333333337, 577.9999999999999, 61.33333333333326, 11.0)
+    t =   414.80s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596123680.100)
+    t =   415.01s Find the "Ben – Schwimmen" StaticText
+    t =   415.17s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596123680.100)
+    t =   415.33s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Ben – Schwimmen (231.83333333333337, 515.8333333333331, 61.33333333333326, 11.0)
+    t =   415.50s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596125440.101)
+    t =   415.64s Find the "Mama – Tee mit einer Freundin" StaticText
+    t =   415.77s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596125440.101)
+    t =   415.92s Find the "Mama – Tee mit einer Freundin" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Mama – Tee mit einer Freundin (372.5, 529.3333333333331, 57.0, 11.0)
+    t =   416.06s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596129440.102)
+    t =   416.21s Find the "Lena – Probestunde Nachhilfe" StaticText
+    t =   416.37s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596129440.102)
+    t =   416.53s Find the "Lena – Probestunde Nachhilfe" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Lena – Probestunde Nachhilfe (231.83333333333337, 591.4999999999999, 56.33333333333326, 11.0)
+    t =   416.70s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596070304.103)
+    t =   416.87s Find the "Büchereiausweis verlängern" StaticText
+    t =   417.09s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596070304.103)
+    t =   417.24s Find the "Büchereiausweis verlängern" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Büchereiausweis verlängern (372.5, 426.6666666666666, 59.66666666666663, 11.0)
+    t =   417.40s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596127040.104)
+    t =   417.62s Find the "Papa – Reise nach Hamburg" StaticText
+    t =   417.76s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596127040.104)
+    t =   417.94s Find the "Papa – Reise nach Hamburg" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Papa – Reise nach Hamburg (20.5, 577.9999999999999, 61.0, 11.0)
+    t =   418.09s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596130560.105)
+    t =   418.22s Find the "Ben – Fußball" StaticText
+    t =   418.37s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596130560.105)
+    t =   418.56s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Ben – Fußball (372.5, 577.9999999999999, 59.66666666666663, 11.0)
+    t =   418.72s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596063584.106)
+    t =   418.89s Find the "Ben – Fußball" StaticText
+    t =   419.04s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596063584.106)
+    t =   419.21s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Ben – Fußball (372.5, 274.99999999999994, 59.66666666666663, 11.0)
+    t =   419.39s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596127840.107)
+    t =   419.55s Find the "Mama – Brotbackkurs" StaticText
+    t =   419.71s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596127840.107)
+    t =   419.87s Find the "Mama – Brotbackkurs" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Mama – Brotbackkurs (90.83333333333337, 604.9999999999999, 56.66666666666663, 11.0)
+    t =   420.03s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596060384.108)
+    t =   420.19s Find the "Ben – Fußball" StaticText
+    t =   420.33s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596060384.108)
+    t =   420.48s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Ben – Fußball (372.5, 198.99999999999991, 59.66666666666663, 11.0)
+    t =   420.63s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596071584.110)
+    t =   420.81s Find the "Sammelfigur: Ergebnis der Verlosung" StaticText
+    t =   420.94s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596071584.110)
+    t =   421.12s Find the "Sammelfigur: Ergebnis der Verlosung" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Sammelfigur: Ergebnis der Verlosung (20.5, 502.33333333333326, 57.0, 10.999999999999886)
+    t =   421.28s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596070144.111)
+    t =   421.46s Find the "2. Weihnachtstag" StaticText
+    t =   421.61s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596070144.111)
+    t =   421.78s Find the "2. Weihnachtstag" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — 2. Weihnachtstag (394.0952380952381, 412.99999999999983, 40.33333333333337, 8.333333333333371)
+    t =   421.96s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596067904.112)
+    t =   422.11s Find the "Papa – Wochenmeeting" StaticText
+    t =   422.27s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596067904.112)
+    t =   422.45s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Papa – Wochenmeeting (90.83333333333337, 426.6666666666666, 61.33333333333326, 11.0)
+    t =   422.66s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596066784.114)
+    t =   422.84s Find the "Ben – Fußball" StaticText
+    t =   422.98s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596066784.114)
+    t =   423.16s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Ben – Fußball (372.5, 350.6666666666666, 59.66666666666663, 11.0)
+    t =   423.30s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596058944.115)
+    t =   423.46s Find the "Mama – Friseur" StaticText
+    t =   423.62s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596058944.115)
+    t =   423.75s Find the "Mama – Friseur" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Mama – Friseur (161.5, 198.99999999999991, 58.33333333333337, 11.0)
+    t =   423.92s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596125120.117)
+    t =   424.13s Find the "Papa – Autowäsche" StaticText
+    t =   424.38s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596125120.117)
+    t =   424.57s Find the "Papa – Autowäsche" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Papa – Autowäsche (372.5, 502.33333333333326, 57.33333333333337, 10.999999999999886)
+    t =   424.75s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596059904.118)
+    t =   424.88s Find the "Papa – Dienstreise" StaticText
+    t =   425.00s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596059904.118)
+    t =   425.16s Find the "Papa – Dienstreise" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Papa – Dienstreise (302.16666666666663, 198.99999999999991, 56.66666666666674, 11.0)
+    t =   425.29s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596071744.120)
+    t =   425.48s Find the "Klempner zurückrufen" StaticText
+    t =   425.66s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596071744.120)
+    t =   425.88s Find the "Klempner zurückrufen" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Klempner zurückrufen (20.5, 515.8333333333331, 60.0, 11.0)
+    t =   426.03s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596059424.121)
+    t =   426.25s Find the "Ben – Schwimmen" StaticText
+    t =   426.41s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596059424.121)
+    t =   426.60s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Ben – Schwimmen (231.83333333333337, 198.99999999999991, 61.33333333333326, 11.0)
+    t =   426.80s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596124640.122)
+    t =   427.00s Find the "Elterngespräch" StaticText
+    t =   427.20s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596124640.122)
+    t =   427.36s Find the "Elterngespräch" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Elterngespräch (302.16666666666663, 515.8333333333331, 58.0, 11.0)
+    t =   427.52s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596062624.123)
+    t =   427.71s Find the "Ben – Schwimmen" StaticText
+    t =   427.88s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596062624.123)
+    t =   428.03s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Ben – Schwimmen (231.83333333333337, 274.99999999999994, 61.33333333333326, 11.0)
+    t =   428.22s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596121760.124)
+    t =   428.39s Find the "Geschenk für Oma kaufen" StaticText
+    t =   428.58s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596121760.124)
+    t =   428.78s Find the "Geschenk für Oma kaufen" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Geschenk für Oma kaufen (90.83333333333337, 502.33333333333326, 60.0, 10.999999999999886)
+    t =   428.98s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596064704.126)
+    t =   429.17s Find the "Papa – Wochenmeeting" StaticText
+    t =   429.31s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596064704.126)
+    t =   429.50s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Papa – Wochenmeeting (90.83333333333337, 350.6666666666666, 61.33333333333326, 11.0)
+    t =   429.67s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596058304.128)
+    t =   429.86s Find the "Papa – Wochenmeeting" StaticText
+    t =   430.01s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596058304.128)
+    t =   430.16s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Papa – Wochenmeeting (90.83333333333337, 198.99999999999991, 61.33333333333326, 11.0)
+    t =   430.32s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596058464.129)
+    t =   430.52s Find the "Lena – Klavier" StaticText
+    t =   430.65s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596058464.129)
+    t =   430.88s Find the "Lena – Klavier" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Lena – Klavier (90.83333333333337, 212.49999999999991, 60.33333333333326, 11.0)
+    t =   431.07s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596064864.130)
+    t =   431.25s Find the "Lena – Klavier" StaticText
+    t =   431.44s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596064864.130)
+    t =   431.63s Find the "Lena – Klavier" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Lena – Klavier (90.83333333333337, 364.1666666666666, 60.33333333333326, 11.0)
+    t =   431.78s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596127680.131)
+    t =   431.94s Find the "Papa – Wochenmeeting" StaticText
+    t =   432.12s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596127680.131)
+    t =   432.28s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Papa – Wochenmeeting (90.83333333333337, 591.4999999999999, 61.33333333333326, 11.0)
+    t =   432.46s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596121920.132)
+    t =   432.64s Find the "Ben – Sportfest" StaticText
+    t =   432.79s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596121920.132)
+    t =   432.96s Find the "Ben – Sportfest" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Ben – Sportfest (90.83333333333337, 515.8333333333331, 58.33333333333326, 11.0)
+    t =   433.10s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596068064.133)
+    t =   433.29s Find the "Lena – Klavier" StaticText
+    t =   433.45s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596068064.133)
+    t =   433.60s Find the "Lena – Klavier" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Lena – Klavier (90.83333333333337, 440.1666666666666, 60.33333333333326, 11.0)
+    t =   433.77s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596122720.134)
+    t =   433.93s Find the "Für das Vereinsessen zusagen" StaticText
+    t =   434.13s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596122720.134)
+    t =   434.29s Find the "Für das Vereinsessen zusagen" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Für das Vereinsessen zusagen (161.5, 502.33333333333326, 60.33333333333337, 10.999999999999886)
+    t =   434.45s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596127520.135)
+    t =   434.60s Find the "Bücher zurückgeben" StaticText
+    t =   434.79s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596127520.135)
+    t =   434.95s Find the "Bücher zurückgeben" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Bücher zurückgeben (90.83333333333337, 577.9999999999999, 58.0, 11.0)
+    t =   435.09s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596130880.136)
+    t =   435.27s Find the "Lena – Schwimmen" StaticText
+    t =   435.44s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596130880.136)
+    t =   435.62s Find the "Lena – Schwimmen" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Lena – Schwimmen (372.5, 604.9999999999999, 58.0, 11.0)
+    t =   435.81s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596069504.137)
+    t =   435.99s Find the "1. Weihnachtstag" StaticText
+    t =   436.17s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596069504.137)
+    t =   436.33s Find the "1. Weihnachtstag" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — 1. Weihnachtstag (324.7619047619047, 412.99999999999983, 39.33333333333337, 8.333333333333371)
+    t =   436.53s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596122880.138)
+    t =   436.79s Find the "Lena – Augenarzt" StaticText
+    t =   437.02s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596122880.138)
+    t =   437.21s Find the "Lena – Augenarzt" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Lena – Augenarzt (161.5, 515.8333333333331, 58.66666666666663, 11.0)
+    t =   437.42s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596122080.139)
+    t =   437.70s Find the "Papa – Wochenmeeting" StaticText
+    t =   437.92s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596122080.139)
+    t =   438.21s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Papa – Wochenmeeting (90.83333333333337, 529.3333333333331, 61.33333333333326, 11.0)
+    t =   438.49s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596124480.140)
+    t =   438.69s Find the "Mama – Mittagessen mit Freundinnen" StaticText
+    t =   438.86s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596124480.140)
+    t =   439.03s Find the "Mama – Mittagessen mit Freundinnen" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Mama – Mittagessen mit Freundinnen (302.16666666666663, 502.33333333333326, 61.0, 10.999999999999886)
+    t =   439.20s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596061504.141)
+    t =   439.41s Find the "Papa – Wochenmeeting" StaticText
+    t =   439.59s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596061504.141)
+    t =   439.78s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Papa – Wochenmeeting (90.83333333333337, 274.99999999999994, 61.33333333333326, 11.0)
+    t =   439.99s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596125280.142)
+    t =   440.26s Find the "Ben – Fußball" StaticText
+    t =   440.40s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596125280.142)
+    t =   440.57s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Ben – Fußball (372.5, 515.8333333333331, 59.66666666666663, 11.0)
+    t =   440.75s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596071904.143)
+    t =   440.91s Find the "Familienausflug ins Aquarium" StaticText
+    t =   441.07s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596071904.143)
+    t =   441.25s Find the "Familienausflug ins Aquarium" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Familienausflug ins Aquarium (20.5, 529.3333333333331, 57.33333333333337, 11.0)
+    t =   441.40s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596128640.144)
+    t =   441.57s Find the "Ben – Hautarzt" StaticText
+    t =   441.75s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596128640.144)
+    t =   441.91s Find the "Ben – Hautarzt" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Ben – Hautarzt (161.5, 577.9999999999999, 58.33333333333337, 11.0)
+    t =   442.16s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596130080.146)
+    t =   442.34s Find the "Mama – Friseur" StaticText
+    t =   442.52s Find the Any (Descendant with identity binding to AX element pid: 52903, elementOrHash.elementID: 4596130080.146)
+    t =   442.69s Find the "Mama – Friseur" StaticText
+NOTE audit duo-ouvert de jour : Text clipped — Mama – Friseur (302.16666666666663, 577.9999999999999, 58.33333333333326, 11.0)
+    t =   442.90s Open com.padelup.rosace
+    t =   442.91s     Launch com.padelup.rosace
+    t =   442.91s         Terminate com.padelup.rosace:52903
+    t =   445.19s         Setting up automation session
+    t =   451.04s         Wait for com.padelup.rosace to idle
+    t =   453.23s Waiting 25.0s for Button (First Match) to exist
+    t =   454.26s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   454.27s         Checking existence of `Button (First Match)`
+    t =   454.51s Find the Window (First Match)
+    t =   466.05s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4382631296.92)
+    t =   466.18s Find the "Papa – Dienstreise" StaticText
+    t =   466.29s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4382631296.92)
+    t =   466.42s Find the "Papa – Dienstreise" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Papa – Dienstreise (302.16666666666663, 198.99999999999991, 56.66666666666674, 11.0)
+    t =   466.55s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613984320.93)
+    t =   466.67s Find the "Papa – Dienstreise" StaticText
+    t =   466.82s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613984320.93)
+    t =   466.93s Find the "Papa – Dienstreise" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Papa – Dienstreise (302.16666666666663, 350.6666666666666, 56.66666666666674, 11.0)
+    t =   467.06s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613989600.95)
+    t =   467.22s Find the "Sammelfigur: Ergebnis der Verlosung" StaticText
+    t =   467.35s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613989600.95)
+    t =   467.47s Find the "Sammelfigur: Ergebnis der Verlosung" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Sammelfigur: Ergebnis der Verlosung (20.5, 502.33333333333326, 57.0, 10.999999999999886)
+    t =   467.63s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613980640.96)
+    t =   467.75s Find the "Ben – Schwimmen" StaticText
+    t =   467.91s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613980640.96)
+    t =   468.05s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Ben – Schwimmen (231.83333333333337, 274.99999999999994, 61.33333333333326, 11.0)
+    t =   468.18s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613990720.97)
+    t =   468.30s Find the "Ben – Sportfest" StaticText
+    t =   468.43s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613990720.97)
+    t =   468.56s Find the "Ben – Sportfest" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Ben – Sportfest (90.83333333333337, 515.8333333333331, 58.33333333333326, 11.0)
+    t =   468.66s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4614062240.98)
+    t =   468.77s Find the "Mama – Brotbackkurs" StaticText
+    t =   468.89s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4614062240.98)
+    t =   469.02s Find the "Mama – Brotbackkurs" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Mama – Brotbackkurs (90.83333333333337, 604.9999999999999, 56.66666666666663, 11.0)
+    t =   469.17s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613984800.99)
+    t =   469.29s Find the "Ben – Fußball" StaticText
+    t =   469.41s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613984800.99)
+    t =   469.54s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Ben – Fußball (372.5, 350.6666666666666, 59.66666666666663, 11.0)
+    t =   469.66s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613991680.100)
+    t =   469.78s Find the "Lena – Augenarzt" StaticText
+    t =   469.90s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613991680.100)
+    t =   470.02s Find the "Lena – Augenarzt" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Lena – Augenarzt (161.5, 515.8333333333331, 58.66666666666663, 11.0)
+    t =   470.13s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4382629856.102)
+    t =   470.25s Find the "Lena – Klavier" StaticText
+    t =   470.38s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4382629856.102)
+    t =   470.50s Find the "Lena – Klavier" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Lena – Klavier (90.83333333333337, 212.49999999999991, 60.33333333333326, 11.0)
+    t =   470.62s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613988160.104)
+    t =   470.76s Find the "2. Weihnachtstag" StaticText
+    t =   470.87s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613988160.104)
+    t =   470.98s Find the "2. Weihnachtstag" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — 2. Weihnachtstag (394.0952380952381, 412.99999999999983, 40.33333333333337, 8.333333333333371)
+    t =   471.09s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4382636416.105)
+    t =   471.19s Find the "Lena – Klavier" StaticText
+    t =   471.32s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4382636416.105)
+    t =   471.43s Find the "Lena – Klavier" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Lena – Klavier (90.83333333333337, 288.49999999999994, 60.33333333333326, 11.0)
+    t =   471.58s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613990560.106)
+    t =   471.75s Find the "Geschenk für Oma kaufen" StaticText
+    t =   471.83s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613990560.106)
+    t =   471.93s Find the "Geschenk für Oma kaufen" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Geschenk für Oma kaufen (90.83333333333337, 502.33333333333326, 60.0, 10.999999999999886)
+    t =   472.03s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613992320.107)
+    t =   472.13s Find the "Sammelfigur: Abholung im Laden" StaticText
+    t =   472.22s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613992320.107)
+    t =   472.32s Find the "Sammelfigur: Abholung im Laden" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Sammelfigur: Abholung im Laden (231.83333333333337, 502.33333333333326, 57.0, 10.999999999999886)
+    t =   472.41s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4614063840.108)
+    t =   472.50s Find the "Lena – Probestunde Nachhilfe" StaticText
+    t =   472.59s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4614063840.108)
+    t =   472.68s Find the "Lena – Probestunde Nachhilfe" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Lena – Probestunde Nachhilfe (231.83333333333337, 591.4999999999999, 56.33333333333326, 11.0)
+    t =   472.77s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4382635456.109)
+    t =   472.87s Find the "Papa – Wochenmeeting" StaticText
+    t =   472.95s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4382635456.109)
+    t =   473.05s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Papa – Wochenmeeting (90.83333333333337, 274.99999999999994, 61.33333333333326, 11.0)
+    t =   473.16s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613981600.110)
+    t =   473.24s Find the "Ben – Fußball" StaticText
+    t =   473.32s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613981600.110)
+    t =   473.41s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Ben – Fußball (372.5, 274.99999999999994, 59.66666666666663, 11.0)
+    t =   473.50s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613990880.111)
+    t =   473.58s Find the "Papa – Wochenmeeting" StaticText
+    t =   473.67s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613990880.111)
+    t =   473.76s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Papa – Wochenmeeting (90.83333333333337, 529.3333333333331, 61.33333333333326, 11.0)
+    t =   473.86s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4382630016.112)
+    t =   473.96s Find the "Ben – Schwimmen" StaticText
+    t =   474.04s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4382630016.112)
+    t =   474.13s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Ben – Schwimmen (231.83333333333337, 198.99999999999991, 61.33333333333326, 11.0)
+    t =   474.22s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613994240.113)
+    t =   474.31s Find the "Mama – Tee mit einer Freundin" StaticText
+    t =   474.40s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613994240.113)
+    t =   474.49s Find the "Mama – Tee mit einer Freundin" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Mama – Tee mit einer Freundin (372.5, 529.3333333333331, 57.0, 11.0)
+    t =   474.59s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613987520.114)
+    t =   474.68s Find the "1. Weihnachtstag" StaticText
+    t =   474.76s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613987520.114)
+    t =   474.85s Find the "1. Weihnachtstag" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — 1. Weihnachtstag (324.7619047619047, 412.99999999999983, 39.33333333333337, 8.333333333333371)
+    t =   474.96s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4382630496.115)
+    t =   475.05s Find the "Mama – Friseur" StaticText
+    t =   475.13s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4382630496.115)
+    t =   475.23s Find the "Mama – Friseur" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Mama – Friseur (161.5, 198.99999999999991, 58.33333333333337, 11.0)
+    t =   475.33s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4614062080.117)
+    t =   475.44s Find the "Papa – Wochenmeeting" StaticText
+    t =   475.51s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4614062080.117)
+    t =   475.60s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Papa – Wochenmeeting (90.83333333333337, 591.4999999999999, 61.33333333333326, 11.0)
+    t =   475.70s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613993920.118)
+    t =   475.79s Find the "Papa – Autowäsche" StaticText
+    t =   475.87s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613993920.118)
+    t =   475.95s Find the "Papa – Autowäsche" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Papa – Autowäsche (372.5, 502.33333333333326, 57.33333333333337, 10.999999999999886)
+    t =   476.04s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613983360.119)
+    t =   476.13s Find the "Mama – Friseur" StaticText
+    t =   476.23s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613983360.119)
+    t =   476.31s Find the "Mama – Friseur" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Mama – Friseur (161.5, 350.6666666666666, 58.33333333333337, 11.0)
+    t =   476.39s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4382631936.120)
+    t =   476.47s Find the "Ben – Fußball" StaticText
+    t =   476.54s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4382631936.120)
+    t =   476.66s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Ben – Fußball (372.5, 198.99999999999991, 59.66666666666663, 11.0)
+    t =   476.76s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613988320.121)
+    t =   476.86s Find the "Büchereiausweis verlängern" StaticText
+    t =   476.95s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613988320.121)
+    t =   477.05s Find the "Büchereiausweis verlängern" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Büchereiausweis verlängern (372.5, 426.6666666666666, 59.66666666666663, 11.0)
+    t =   477.15s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4614063040.122)
+    t =   477.26s Find the "Ben – Hautarzt" StaticText
+    t =   477.39s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4614063040.122)
+    t =   477.50s Find the "Ben – Hautarzt" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Ben – Hautarzt (161.5, 577.9999999999999, 58.33333333333337, 11.0)
+    t =   477.61s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613992480.123)
+    t =   477.71s Find the "Ben – Schwimmen" StaticText
+    t =   477.80s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613992480.123)
+    t =   477.90s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Ben – Schwimmen (231.83333333333337, 515.8333333333331, 61.33333333333326, 11.0)
+    t =   477.99s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613991520.124)
+    t =   478.07s Find the "Für das Vereinsessen zusagen" StaticText
+    t =   478.17s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613991520.124)
+    t =   478.24s Find the "Für das Vereinsessen zusagen" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Für das Vereinsessen zusagen (161.5, 502.33333333333326, 60.33333333333337, 10.999999999999886)
+    t =   478.34s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613995840.125)
+    t =   478.42s Find the "Papa – Reise nach Hamburg" StaticText
+    t =   478.51s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613995840.125)
+    t =   478.61s Find the "Papa – Reise nach Hamburg" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Papa – Reise nach Hamburg (20.5, 577.9999999999999, 61.0, 11.0)
+    t =   478.70s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613996320.126)
+    t =   478.79s Find the "Bücher zurückgeben" StaticText
+    t =   478.87s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613996320.126)
+    t =   478.97s Find the "Bücher zurückgeben" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Bücher zurückgeben (90.83333333333337, 577.9999999999999, 58.0, 11.0)
+    t =   479.06s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4614063680.127)
+    t =   479.15s Find the "Ben – Schwimmen" StaticText
+    t =   479.24s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4614063680.127)
+    t =   479.32s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Ben – Schwimmen (231.83333333333337, 577.9999999999999, 61.33333333333326, 11.0)
+    t =   479.43s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613993280.128)
+    t =   479.55s Find the "Mama – Mittagessen mit Freundinnen" StaticText
+    t =   479.64s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613993280.128)
+    t =   479.77s Find the "Mama – Mittagessen mit Freundinnen" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Mama – Mittagessen mit Freundinnen (302.16666666666663, 502.33333333333326, 61.0, 10.999999999999886)
+    t =   479.88s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613994080.129)
+    t =   479.98s Find the "Ben – Fußball" StaticText
+    t =   480.09s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613994080.129)
+    t =   480.18s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Ben – Fußball (372.5, 515.8333333333331, 59.66666666666663, 11.0)
+    t =   480.29s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613987040.131)
+    t =   480.39s Find the "Ben – Schwimmen" StaticText
+    t =   480.51s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613987040.131)
+    t =   480.60s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Ben – Schwimmen (231.83333333333337, 426.6666666666666, 61.33333333333326, 11.0)
+    t =   480.68s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613993440.132)
+    t =   480.78s Find the "Elterngespräch" StaticText
+    t =   480.88s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613993440.132)
+    t =   481.02s Find the "Elterngespräch" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Elterngespräch (302.16666666666663, 515.8333333333331, 58.0, 11.0)
+    t =   481.11s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613982720.133)
+    t =   481.22s Find the "Papa – Wochenmeeting" StaticText
+    t =   481.32s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613982720.133)
+    t =   481.42s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Papa – Wochenmeeting (90.83333333333337, 350.6666666666666, 61.33333333333326, 11.0)
+    t =   481.53s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4614064480.135)
+    t =   481.65s Find the "Mama – Friseur" StaticText
+    t =   481.95s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4614064480.135)
+    t =   482.07s Find the "Mama – Friseur" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Mama – Friseur (302.16666666666663, 577.9999999999999, 58.33333333333326, 11.0)
+    t =   482.20s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613986080.136)
+    t =   482.31s Find the "Lena – Klavier" StaticText
+    t =   482.40s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613986080.136)
+    t =   482.51s Find the "Lena – Klavier" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Lena – Klavier (90.83333333333337, 440.1666666666666, 60.33333333333326, 11.0)
+    t =   482.60s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613982880.137)
+    t =   482.72s Find the "Lena – Klavier" StaticText
+    t =   482.82s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613982880.137)
+    t =   482.93s Find the "Lena – Klavier" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Lena – Klavier (90.83333333333337, 364.1666666666666, 60.33333333333326, 11.0)
+    t =   483.28s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613983840.138)
+    t =   483.40s Find the "Ben – Schwimmen" StaticText
+    t =   483.57s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613983840.138)
+    t =   483.71s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Ben – Schwimmen (231.83333333333337, 350.6666666666666, 61.33333333333326, 11.0)
+    t =   483.80s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613989920.139)
+    t =   483.92s Find the "Familienausflug ins Aquarium" StaticText
+    t =   484.03s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613989920.139)
+    t =   484.14s Find the "Familienausflug ins Aquarium" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Familienausflug ins Aquarium (20.5, 529.3333333333331, 57.33333333333337, 11.0)
+    t =   484.28s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4614065280.141)
+    t =   484.39s Find the "Lena – Schwimmen" StaticText
+    t =   484.51s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4614065280.141)
+    t =   484.63s Find the "Lena – Schwimmen" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Lena – Schwimmen (372.5, 604.9999999999999, 58.0, 11.0)
+    t =   484.73s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4614064960.142)
+    t =   484.82s Find the "Ben – Fußball" StaticText
+    t =   484.91s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4614064960.142)
+    t =   485.01s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Ben – Fußball (372.5, 577.9999999999999, 59.66666666666663, 11.0)
+    t =   485.13s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4382629696.143)
+    t =   485.23s Find the "Papa – Wochenmeeting" StaticText
+    t =   485.35s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4382629696.143)
+    t =   485.46s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Papa – Wochenmeeting (90.83333333333337, 198.99999999999991, 61.33333333333326, 11.0)
+    t =   485.56s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4614064000.144)
+    t =   485.69s Find the "Papa – Feierabend mit Kollegen" StaticText
+    t =   485.79s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4614064000.144)
+    t =   485.91s Find the "Papa – Feierabend mit Kollegen" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Papa – Feierabend mit Kollegen (231.83333333333337, 604.9999999999999, 60.66666666666663, 11.0)
+    t =   486.00s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613985920.145)
+    t =   486.16s Find the "Papa – Wochenmeeting" StaticText
+    t =   486.47s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613985920.145)
+    t =   486.60s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Papa – Wochenmeeting (90.83333333333337, 426.6666666666666, 61.33333333333326, 11.0)
+    t =   486.70s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613988480.146)
+    t =   486.80s Find the "Ben – Fußball" StaticText
+    t =   486.89s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613988480.146)
+    t =   487.01s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Ben – Fußball (372.5, 440.1666666666666, 59.66666666666663, 11.0)
+    t =   487.11s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613989760.147)
+    t =   487.21s Find the "Klempner zurückrufen" StaticText
+    t =   487.30s Find the Any (Descendant with identity binding to AX element pid: 56017, elementOrHash.elementID: 4613989760.147)
+    t =   487.41s Find the "Klempner zurückrufen" StaticText
+NOTE audit duo-ouvert de filtre : Text clipped — Klempner zurückrufen (20.5, 515.8333333333331, 60.0, 11.0)
+    t =   487.51s Open com.padelup.rosace
+    t =   487.51s     Launch com.padelup.rosace
+    t =   487.52s         Terminate com.padelup.rosace:56017
+    t =   489.22s         Setting up automation session
+    t =   493.24s         Wait for com.padelup.rosace to idle
+    t =   494.94s Waiting 25.0s for Button (First Match) to exist
+    t =   495.98s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   495.98s         Checking existence of `Button (First Match)`
+    t =   496.19s Find the Window (First Match)
+    t =   505.50s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4466619360.106)
+    t =   505.64s Find the "Ben – Fußball" StaticText
+    t =   505.74s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4466619360.106)
+    t =   505.84s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Ben – Fußball (372.5, 274.99999999999994, 59.66666666666663, 11.0)
+    t =   505.94s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643665664.107)
+    t =   506.03s Find the "Bücher zurückgeben" StaticText
+    t =   506.15s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643665664.107)
+    t =   506.25s Find the "Bücher zurückgeben" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Bücher zurückgeben (90.83333333333337, 577.9999999999999, 58.0, 11.0)
+    t =   506.36s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643718240.108)
+    t =   506.47s Find the "Lena – Schwimmen" StaticText
+    t =   506.57s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643718240.108)
+    t =   506.67s Find the "Lena – Schwimmen" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Lena – Schwimmen (372.5, 604.9999999999999, 58.0, 11.0)
+    t =   506.78s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643654144.109)
+    t =   506.89s Find the "Ben – Fußball" StaticText
+    t =   506.99s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643654144.109)
+    t =   507.09s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Ben – Fußball (372.5, 350.6666666666666, 59.66666666666663, 11.0)
+    t =   507.20s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643667584.110)
+    t =   507.31s Find the "Lena – Probestunde Nachhilfe" StaticText
+    t =   507.40s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643667584.110)
+    t =   507.52s Find the "Lena – Probestunde Nachhilfe" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Lena – Probestunde Nachhilfe (231.83333333333337, 591.4999999999999, 56.33333333333326, 11.0)
+    t =   507.61s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643657664.112)
+    t =   507.73s Find the "Büchereiausweis verlängern" StaticText
+    t =   507.83s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643657664.112)
+    t =   507.95s Find the "Büchereiausweis verlängern" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Büchereiausweis verlängern (372.5, 426.6666666666666, 59.66666666666663, 11.0)
+    t =   508.06s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643665984.113)
+    t =   508.16s Find the "Mama – Brotbackkurs" StaticText
+    t =   508.26s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643665984.113)
+    t =   508.36s Find the "Mama – Brotbackkurs" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Mama – Brotbackkurs (90.83333333333337, 604.9999999999999, 56.66666666666663, 11.0)
+    t =   508.46s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643663584.115)
+    t =   508.56s Find the "Mama – Tee mit einer Freundin" StaticText
+    t =   508.67s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643663584.115)
+    t =   508.77s Find the "Mama – Tee mit einer Freundin" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Mama – Tee mit einer Freundin (372.5, 529.3333333333331, 57.0, 11.0)
+    t =   508.87s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643662784.116)
+    t =   508.96s Find the "Elterngespräch" StaticText
+    t =   509.03s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643662784.116)
+    t =   509.12s Find the "Elterngespräch" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Elterngespräch (302.16666666666663, 515.8333333333331, 58.0, 11.0)
+    t =   509.22s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4466616000.117)
+    t =   509.30s Find the "Ben – Schwimmen" StaticText
+    t =   509.39s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4466616000.117)
+    t =   509.48s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Ben – Schwimmen (231.83333333333337, 274.99999999999994, 61.33333333333326, 11.0)
+    t =   509.58s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4470127616.118)
+    t =   509.69s Find the "Lena – Klavier" StaticText
+    t =   509.78s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4470127616.118)
+    t =   509.88s Find the "Lena – Klavier" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Lena – Klavier (90.83333333333337, 212.49999999999991, 60.33333333333326, 11.0)
+    t =   509.98s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643666784.119)
+    t =   510.06s Find the "Ben – Hautarzt" StaticText
+    t =   510.14s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643666784.119)
+    t =   510.24s Find the "Ben – Hautarzt" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Ben – Hautarzt (161.5, 577.9999999999999, 58.33333333333337, 11.0)
+    t =   510.32s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643659264.120)
+    t =   510.42s Find the "Familienausflug ins Aquarium" StaticText
+    t =   510.52s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643659264.120)
+    t =   510.61s Find the "Familienausflug ins Aquarium" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Familienausflug ins Aquarium (20.5, 529.3333333333331, 57.33333333333337, 11.0)
+    t =   510.68s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4466613600.121)
+    t =   510.77s Find the "Ben – Fußball" StaticText
+    t =   510.85s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4466613600.121)
+    t =   510.94s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Ben – Fußball (372.5, 198.99999999999991, 59.66666666666663, 11.0)
+    t =   511.03s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643656384.122)
+    t =   511.12s Find the "Ben – Schwimmen" StaticText
+    t =   511.22s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643656384.122)
+    t =   511.32s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Ben – Schwimmen (231.83333333333337, 426.6666666666666, 61.33333333333326, 11.0)
+    t =   511.43s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643717440.123)
+    t =   511.53s Find the "Mama – Friseur" StaticText
+    t =   511.62s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643717440.123)
+    t =   511.72s Find the "Mama – Friseur" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Mama – Friseur (302.16666666666663, 577.9999999999999, 58.33333333333326, 11.0)
+    t =   511.83s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643665824.124)
+    t =   511.94s Find the "Papa – Wochenmeeting" StaticText
+    t =   512.03s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643665824.124)
+    t =   512.15s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Papa – Wochenmeeting (90.83333333333337, 591.4999999999999, 61.33333333333326, 11.0)
+    t =   512.25s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4466614880.125)
+    t =   512.34s Find the "Lena – Klavier" StaticText
+    t =   512.48s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4466614880.125)
+    t =   512.58s Find the "Lena – Klavier" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Lena – Klavier (90.83333333333337, 288.49999999999994, 60.33333333333326, 11.0)
+    t =   512.70s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643652064.126)
+    t =   512.79s Find the "Papa – Wochenmeeting" StaticText
+    t =   512.88s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643652064.126)
+    t =   512.96s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Papa – Wochenmeeting (90.83333333333337, 350.6666666666666, 61.33333333333326, 11.0)
+    t =   513.09s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643659904.127)
+    t =   513.22s Find the "Geschenk für Oma kaufen" StaticText
+    t =   513.34s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643659904.127)
+    t =   513.42s Find the "Geschenk für Oma kaufen" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Geschenk für Oma kaufen (90.83333333333337, 502.33333333333326, 60.0, 10.999999999999886)
+    t =   513.51s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643655424.128)
+    t =   513.63s Find the "Lena – Klavier" StaticText
+    t =   513.75s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643655424.128)
+    t =   513.85s Find the "Lena – Klavier" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Lena – Klavier (90.83333333333337, 440.1666666666666, 60.33333333333326, 11.0)
+    t =   513.94s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643717920.129)
+    t =   514.05s Find the "Ben – Fußball" StaticText
+    t =   514.13s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643717920.129)
+    t =   514.23s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Ben – Fußball (372.5, 577.9999999999999, 59.66666666666663, 11.0)
+    t =   514.31s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643653664.130)
+    t =   514.39s Find the "Papa – Dienstreise" StaticText
+    t =   514.47s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643653664.130)
+    t =   514.55s Find the "Papa – Dienstreise" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Papa – Dienstreise (302.16666666666663, 350.6666666666666, 56.66666666666674, 11.0)
+    t =   514.64s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643660224.132)
+    t =   514.74s Find the "Papa – Wochenmeeting" StaticText
+    t =   514.82s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643660224.132)
+    t =   514.92s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Papa – Wochenmeeting (90.83333333333337, 529.3333333333331, 61.33333333333326, 11.0)
+    t =   515.00s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643653184.133)
+    t =   515.08s Find the "Ben – Schwimmen" StaticText
+    t =   515.16s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643653184.133)
+    t =   515.25s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Ben – Schwimmen (231.83333333333337, 350.6666666666666, 61.33333333333326, 11.0)
+    t =   515.33s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643660064.134)
+    t =   515.42s Find the "Ben – Sportfest" StaticText
+    t =   515.50s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643660064.134)
+    t =   515.59s Find the "Ben – Sportfest" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Ben – Sportfest (90.83333333333337, 515.8333333333331, 58.33333333333326, 11.0)
+    t =   515.69s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4466610400.135)
+    t =   515.78s Find the "Papa – Dienstreise" StaticText
+    t =   515.86s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4466610400.135)
+    t =   515.94s Find the "Papa – Dienstreise" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Papa – Dienstreise (302.16666666666663, 198.99999999999991, 56.66666666666674, 11.0)
+    t =   516.02s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643662624.136)
+    t =   516.10s Find the "Mama – Mittagessen mit Freundinnen" StaticText
+    t =   516.19s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643662624.136)
+    t =   516.29s Find the "Mama – Mittagessen mit Freundinnen" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Mama – Mittagessen mit Freundinnen (302.16666666666663, 502.33333333333326, 61.0, 10.999999999999886)
+    t =   516.37s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643657824.138)
+    t =   516.45s Find the "Ben – Fußball" StaticText
+    t =   516.53s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643657824.138)
+    t =   516.66s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Ben – Fußball (372.5, 440.1666666666666, 59.66666666666663, 11.0)
+    t =   516.76s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643660864.139)
+    t =   516.89s Find the "Für das Vereinsessen zusagen" StaticText
+    t =   517.02s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643660864.139)
+    t =   517.14s Find the "Für das Vereinsessen zusagen" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Für das Vereinsessen zusagen (161.5, 502.33333333333326, 60.33333333333337, 10.999999999999886)
+    t =   517.21s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643667424.140)
+    t =   517.32s Find the "Ben – Schwimmen" StaticText
+    t =   517.41s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643667424.140)
+    t =   517.49s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Ben – Schwimmen (231.83333333333337, 577.9999999999999, 61.33333333333326, 11.0)
+    t =   517.57s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643661664.141)
+    t =   517.65s Find the "Sammelfigur: Abholung im Laden" StaticText
+    t =   517.73s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643661664.141)
+    t =   517.82s Find the "Sammelfigur: Abholung im Laden" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Sammelfigur: Abholung im Laden (231.83333333333337, 502.33333333333326, 57.0, 10.999999999999886)
+    t =   517.90s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643667744.142)
+    t =   517.97s Find the "Papa – Feierabend mit Kollegen" StaticText
+    t =   518.04s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643667744.142)
+    t =   518.13s Find the "Papa – Feierabend mit Kollegen" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Papa – Feierabend mit Kollegen (231.83333333333337, 604.9999999999999, 60.66666666666663, 11.0)
+    t =   518.21s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643659104.143)
+    t =   518.29s Find the "Klempner zurückrufen" StaticText
+    t =   518.36s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643659104.143)
+    t =   518.44s Find the "Klempner zurückrufen" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Klempner zurückrufen (20.5, 515.8333333333331, 60.0, 11.0)
+    t =   518.54s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643656864.144)
+    t =   518.61s Find the "1. Weihnachtstag" StaticText
+    t =   518.69s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643656864.144)
+    t =   518.78s Find the "1. Weihnachtstag" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — 1. Weihnachtstag (324.7619047619047, 412.99999999999983, 39.33333333333337, 8.333333333333371)
+    t =   518.85s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643663264.146)
+    t =   518.94s Find the "Papa – Autowäsche" StaticText
+    t =   519.02s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643663264.146)
+    t =   519.12s Find the "Papa – Autowäsche" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Papa – Autowäsche (372.5, 502.33333333333326, 57.33333333333337, 10.999999999999886)
+    t =   519.20s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643658944.147)
+    t =   519.29s Find the "Sammelfigur: Ergebnis der Verlosung" StaticText
+    t =   519.37s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643658944.147)
+    t =   519.46s Find the "Sammelfigur: Ergebnis der Verlosung" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Sammelfigur: Ergebnis der Verlosung (20.5, 502.33333333333326, 57.0, 10.999999999999886)
+    t =   519.54s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4397514208.148)
+    t =   519.63s Find the "Ben – Schwimmen" StaticText
+    t =   519.72s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4397514208.148)
+    t =   519.80s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Ben – Schwimmen (231.83333333333337, 198.99999999999991, 61.33333333333326, 11.0)
+    t =   519.89s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643663424.149)
+    t =   520.00s Find the "Ben – Fußball" StaticText
+    t =   520.08s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643663424.149)
+    t =   520.16s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Ben – Fußball (372.5, 515.8333333333331, 59.66666666666663, 11.0)
+    t =   520.24s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4470127456.150)
+    t =   520.33s Find the "Papa – Wochenmeeting" StaticText
+    t =   520.41s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4470127456.150)
+    t =   520.51s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Papa – Wochenmeeting (90.83333333333337, 198.99999999999991, 61.33333333333326, 11.0)
+    t =   520.59s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643661024.151)
+    t =   520.68s Find the "Lena – Augenarzt" StaticText
+    t =   520.77s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643661024.151)
+    t =   520.86s Find the "Lena – Augenarzt" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Lena – Augenarzt (161.5, 515.8333333333331, 58.66666666666663, 11.0)
+    t =   520.94s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643665184.152)
+    t =   521.03s Find the "Papa – Reise nach Hamburg" StaticText
+    t =   521.10s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643665184.152)
+    t =   521.20s Find the "Papa – Reise nach Hamburg" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Papa – Reise nach Hamburg (20.5, 577.9999999999999, 61.0, 11.0)
+    t =   521.29s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643655264.154)
+    t =   521.37s Find the "Papa – Wochenmeeting" StaticText
+    t =   521.46s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643655264.154)
+    t =   521.54s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Papa – Wochenmeeting (90.83333333333337, 426.6666666666666, 61.33333333333326, 11.0)
+    t =   521.61s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643652704.155)
+    t =   521.70s Find the "Mama – Friseur" StaticText
+    t =   521.77s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643652704.155)
+    t =   521.86s Find the "Mama – Friseur" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Mama – Friseur (161.5, 350.6666666666666, 58.33333333333337, 11.0)
+    t =   521.93s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643657504.156)
+    t =   522.01s Find the "2. Weihnachtstag" StaticText
+    t =   522.10s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643657504.156)
+    t =   522.19s Find the "2. Weihnachtstag" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — 2. Weihnachtstag (394.0952380952381, 412.99999999999983, 40.33333333333337, 8.333333333333371)
+    t =   522.31s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4466613920.157)
+    t =   522.40s Find the "Papa – Wochenmeeting" StaticText
+    t =   522.52s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4466613920.157)
+    t =   522.63s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Papa – Wochenmeeting (90.83333333333337, 274.99999999999994, 61.33333333333326, 11.0)
+    t =   522.75s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4470128096.159)
+    t =   522.86s Find the "Mama – Friseur" StaticText
+    t =   522.97s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4470128096.159)
+    t =   523.09s Find the "Mama – Friseur" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Mama – Friseur (161.5, 198.99999999999991, 58.33333333333337, 11.0)
+    t =   523.21s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643652224.161)
+    t =   523.31s Find the "Lena – Klavier" StaticText
+    t =   523.41s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643652224.161)
+    t =   523.54s Find the "Lena – Klavier" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Lena – Klavier (90.83333333333337, 364.1666666666666, 60.33333333333326, 11.0)
+    t =   523.64s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643661824.162)
+    t =   523.78s Find the "Ben – Schwimmen" StaticText
+    t =   523.89s Find the Any (Descendant with identity binding to AX element pid: 58461, elementOrHash.elementID: 4643661824.162)
+    t =   524.01s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de pave-dates : Text clipped — Ben – Schwimmen (231.83333333333337, 515.8333333333331, 61.33333333333326, 11.0)
+    t =   524.12s Open com.padelup.rosace
+    t =   524.12s     Launch com.padelup.rosace
+    t =   524.13s         Terminate com.padelup.rosace:58461
+    t =   525.42s         Setting up automation session
+    t =   530.84s         Wait for com.padelup.rosace to idle
+    t =   533.26s Waiting 25.0s for Button (First Match) to exist
+    t =   534.31s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   534.32s         Checking existence of `Button (First Match)`
+    t =   534.45s Find the Window (First Match)
+    t =   546.67s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782614208.91)
+    t =   546.84s Find the "🎂" StaticText
+    t =   546.95s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782614208.91)
+    t =   547.10s Find the "🎂" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — 🎂 (268.16666666666663, 536.9999999999999, 25.0, 24.0)
+    t =   547.21s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782538528.92)
+    t =   547.34s Find the "Papa – Reise nach Hamburg" StaticText
+    t =   547.44s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782538528.92)
+    t =   547.57s Find the "Papa – Reise nach Hamburg" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Papa – Reise nach Hamburg (20.5, 577.9999999999999, 61.0, 11.0)
+    t =   547.70s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4462323552.93)
+    t =   547.83s Find the "Papa – Dienstreise" StaticText
+    t =   547.94s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4462323552.93)
+    t =   548.02s Find the "Papa – Dienstreise" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Papa – Dienstreise (302.16666666666663, 198.99999999999991, 56.66666666666674, 11.0)
+    t =   548.14s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782536928.94)
+    t =   548.29s Find the "Mama – Tee mit einer Freundin" StaticText
+    t =   548.43s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782536928.94)
+    t =   548.61s Find the "Mama – Tee mit einer Freundin" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Mama – Tee mit einer Freundin (372.5, 529.3333333333331, 57.0, 11.0)
+    t =   548.75s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4462321952.95)
+    t =   548.90s Find the "Papa – Wochenmeeting" StaticText
+    t =   549.00s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4462321952.95)
+    t =   549.10s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Papa – Wochenmeeting (90.83333333333337, 198.99999999999991, 61.33333333333326, 11.0)
+    t =   549.18s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782532608.96)
+    t =   549.28s Find the "Familienausflug ins Aquarium" StaticText
+    t =   549.37s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782532608.96)
+    t =   549.46s Find the "Familienausflug ins Aquarium" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Familienausflug ins Aquarium (20.5, 529.3333333333331, 57.33333333333337, 11.0)
+    t =   549.55s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782533408.97)
+    t =   549.63s Find the "Ben – Sportfest" StaticText
+    t =   549.73s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782533408.97)
+    t =   549.82s Find the "Ben – Sportfest" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Ben – Sportfest (90.83333333333337, 515.8333333333331, 58.33333333333326, 11.0)
+    t =   549.92s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782528768.98)
+    t =   550.00s Find the "Lena – Klavier" StaticText
+    t =   550.13s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782528768.98)
+    t =   550.25s Find the "Lena – Klavier" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Lena – Klavier (90.83333333333337, 440.1666666666666, 60.33333333333326, 11.0)
+    t =   550.41s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782524288.99)
+    t =   550.56s Find the "Ben – Fußball" StaticText
+    t =   550.68s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782524288.99)
+    t =   550.85s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Ben – Fußball (372.5, 274.99999999999994, 59.66666666666663, 11.0)
+    t =   550.97s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782529728.100)
+    t =   551.12s Find the "Ben – Schwimmen" StaticText
+    t =   551.26s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782529728.100)
+    t =   551.38s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Ben – Schwimmen (231.83333333333337, 426.6666666666666, 61.33333333333326, 11.0)
+    t =   551.48s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782533248.101)
+    t =   551.61s Find the "Geschenk für Oma kaufen" StaticText
+    t =   551.72s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782533248.101)
+    t =   551.85s Find the "Geschenk für Oma kaufen" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Geschenk für Oma kaufen (90.83333333333337, 502.33333333333326, 60.0, 10.999999999999886)
+    t =   551.96s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782535968.102)
+    t =   552.11s Find the "Mama – Mittagessen mit Freundinnen" StaticText
+    t =   552.20s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782535968.102)
+    t =   552.30s Find the "Mama – Mittagessen mit Freundinnen" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Mama – Mittagessen mit Freundinnen (302.16666666666663, 502.33333333333326, 61.0, 10.999999999999886)
+    t =   552.40s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782530848.103)
+    t =   552.50s Find the "2. Weihnachtstag" StaticText
+    t =   552.61s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782530848.103)
+    t =   552.75s Find the "2. Weihnachtstag" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — 2. Weihnachtstag (394.0952380952381, 412.99999999999983, 40.33333333333337, 8.333333333333371)
+    t =   552.84s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782606368.104)
+    t =   552.93s Find the "Ben – Schwimmen" StaticText
+    t =   553.03s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782606368.104)
+    t =   553.12s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Ben – Schwimmen (231.83333333333337, 577.9999999999999, 61.33333333333326, 11.0)
+    t =   553.24s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782523328.105)
+    t =   553.42s Find the "Ben – Schwimmen" StaticText
+    t =   553.57s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782523328.105)
+    t =   553.74s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Ben – Schwimmen (231.83333333333337, 274.99999999999994, 61.33333333333326, 11.0)
+    t =   553.88s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4462321632.106)
+    t =   553.99s Find the "Mama – Friseur" StaticText
+    t =   554.07s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4462321632.106)
+    t =   554.16s Find the "Mama – Friseur" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Mama – Friseur (161.5, 198.99999999999991, 58.33333333333337, 11.0)
+    t =   554.25s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782527488.108)
+    t =   554.34s Find the "Ben – Fußball" StaticText
+    t =   554.42s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782527488.108)
+    t =   554.52s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Ben – Fußball (372.5, 350.6666666666666, 59.66666666666663, 11.0)
+    t =   554.62s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782536128.111)
+    t =   554.74s Find the "Elterngespräch" StaticText
+    t =   554.84s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782536128.111)
+    t =   554.96s Find the "Elterngespräch" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Elterngespräch (302.16666666666663, 515.8333333333331, 58.0, 11.0)
+    t =   555.06s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782532448.112)
+    t =   555.19s Find the "Klempner zurückrufen" StaticText
+    t =   555.27s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782532448.112)
+    t =   555.36s Find the "Klempner zurückrufen" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Klempner zurückrufen (20.5, 515.8333333333331, 60.0, 11.0)
+    t =   555.47s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4462323872.114)
+    t =   555.60s Find the "Ben – Fußball" StaticText
+    t =   555.69s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4462323872.114)
+    t =   555.85s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Ben – Fußball (372.5, 198.99999999999991, 59.66666666666663, 11.0)
+    t =   555.95s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782604768.116)
+    t =   556.05s Find the "Papa – Wochenmeeting" StaticText
+    t =   556.16s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782604768.116)
+    t =   556.25s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Papa – Wochenmeeting (90.83333333333337, 591.4999999999999, 61.33333333333326, 11.0)
+    t =   556.34s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782526048.117)
+    t =   556.43s Find the "Mama – Friseur" StaticText
+    t =   556.52s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782526048.117)
+    t =   556.62s Find the "Mama – Friseur" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Mama – Friseur (161.5, 350.6666666666666, 58.33333333333337, 11.0)
+    t =   556.70s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782531008.118)
+    t =   556.80s Find the "Büchereiausweis verlängern" StaticText
+    t =   556.89s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782531008.118)
+    t =   556.98s Find the "Büchereiausweis verlängern" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Büchereiausweis verlängern (372.5, 426.6666666666666, 59.66666666666663, 11.0)
+    t =   557.07s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782607168.119)
+    t =   557.18s Find the "Mama – Friseur" StaticText
+    t =   557.30s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782607168.119)
+    t =   557.40s Find the "Mama – Friseur" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Mama – Friseur (302.16666666666663, 577.9999999999999, 58.33333333333326, 11.0)
+    t =   557.51s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782534368.120)
+    t =   557.65s Find the "Lena – Augenarzt" StaticText
+    t =   557.80s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782534368.120)
+    t =   557.92s Find the "Lena – Augenarzt" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Lena – Augenarzt (161.5, 515.8333333333331, 58.66666666666663, 11.0)
+    t =   558.05s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782525568.121)
+    t =   558.19s Find the "Lena – Klavier" StaticText
+    t =   558.37s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782525568.121)
+    t =   558.50s Find the "Lena – Klavier" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Lena – Klavier (90.83333333333337, 364.1666666666666, 60.33333333333326, 11.0)
+    t =   558.64s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782607968.122)
+    t =   558.75s Find the "Lena – Schwimmen" StaticText
+    t =   558.86s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782607968.122)
+    t =   559.01s Find the "Lena – Schwimmen" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Lena – Schwimmen (372.5, 604.9999999999999, 58.0, 11.0)
+    t =   559.13s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782535168.123)
+    t =   559.28s Find the "Ben – Schwimmen" StaticText
+    t =   559.36s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782535168.123)
+    t =   559.49s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Ben – Schwimmen (231.83333333333337, 515.8333333333331, 61.33333333333326, 11.0)
+    t =   559.60s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782604608.124)
+    t =   559.71s Find the "Bücher zurückgeben" StaticText
+    t =   559.81s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782604608.124)
+    t =   559.96s Find the "Bücher zurückgeben" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Bücher zurückgeben (90.83333333333337, 577.9999999999999, 58.0, 11.0)
+    t =   560.09s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782532288.125)
+    t =   560.25s Find the "Sammelfigur: Ergebnis der Verlosung" StaticText
+    t =   560.34s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782532288.125)
+    t =   560.44s Find the "Sammelfigur: Ergebnis der Verlosung" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Sammelfigur: Ergebnis der Verlosung (20.5, 502.33333333333326, 57.0, 10.999999999999886)
+    t =   560.56s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782526528.126)
+    t =   560.66s Find the "Ben – Schwimmen" StaticText
+    t =   560.75s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782526528.126)
+    t =   560.83s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Ben – Schwimmen (231.83333333333337, 350.6666666666666, 61.33333333333326, 11.0)
+    t =   560.92s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782607648.127)
+    t =   560.99s Find the "Ben – Fußball" StaticText
+    t =   561.08s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782607648.127)
+    t =   561.17s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Ben – Fußball (372.5, 577.9999999999999, 59.66666666666663, 11.0)
+    t =   561.24s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4462322112.128)
+    t =   561.32s Find the "Lena – Klavier" StaticText
+    t =   561.40s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4462322112.128)
+    t =   561.49s Find the "Lena – Klavier" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Lena – Klavier (90.83333333333337, 212.49999999999991, 60.33333333333326, 11.0)
+    t =   561.57s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782535008.130)
+    t =   561.65s Find the "Sammelfigur: Abholung im Laden" StaticText
+    t =   561.73s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782535008.130)
+    t =   561.81s Find the "Sammelfigur: Abholung im Laden" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Sammelfigur: Abholung im Laden (231.83333333333337, 502.33333333333326, 57.0, 10.999999999999886)
+    t =   561.89s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782528608.131)
+    t =   561.96s Find the "Papa – Wochenmeeting" StaticText
+    t =   562.05s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782528608.131)
+    t =   562.12s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Papa – Wochenmeeting (90.83333333333337, 426.6666666666666, 61.33333333333326, 11.0)
+    t =   562.20s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782536608.132)
+    t =   562.29s Find the "Papa – Autowäsche" StaticText
+    t =   562.37s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782536608.132)
+    t =   562.45s Find the "Papa – Autowäsche" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Papa – Autowäsche (372.5, 502.33333333333326, 57.33333333333337, 10.999999999999886)
+    t =   562.52s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782605728.133)
+    t =   562.59s Find the "Ben – Hautarzt" StaticText
+    t =   562.66s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782605728.133)
+    t =   562.75s Find the "Ben – Hautarzt" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Ben – Hautarzt (161.5, 577.9999999999999, 58.33333333333337, 11.0)
+    t =   562.82s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782606688.134)
+    t =   562.90s Find the "Papa – Feierabend mit Kollegen" StaticText
+    t =   562.97s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782606688.134)
+    t =   563.06s Find the "Papa – Feierabend mit Kollegen" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Papa – Feierabend mit Kollegen (231.83333333333337, 604.9999999999999, 60.66666666666663, 11.0)
+    t =   563.13s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782536768.135)
+    t =   563.23s Find the "Ben – Fußball" StaticText
+    t =   563.31s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782536768.135)
+    t =   563.40s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Ben – Fußball (372.5, 515.8333333333331, 59.66666666666663, 11.0)
+    t =   563.49s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782606528.136)
+    t =   563.57s Find the "Lena – Probestunde Nachhilfe" StaticText
+    t =   563.65s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782606528.136)
+    t =   563.74s Find the "Lena – Probestunde Nachhilfe" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Lena – Probestunde Nachhilfe (231.83333333333337, 591.4999999999999, 56.33333333333326, 11.0)
+    t =   563.82s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782525408.137)
+    t =   563.91s Find the "Papa – Wochenmeeting" StaticText
+    t =   564.02s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782525408.137)
+    t =   564.12s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Papa – Wochenmeeting (90.83333333333337, 350.6666666666666, 61.33333333333326, 11.0)
+    t =   564.21s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782522368.138)
+    t =   564.30s Find the "Lena – Klavier" StaticText
+    t =   564.37s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782522368.138)
+    t =   564.44s Find the "Lena – Klavier" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Lena – Klavier (90.83333333333337, 288.49999999999994, 60.33333333333326, 11.0)
+    t =   564.53s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782531168.139)
+    t =   564.61s Find the "Ben – Fußball" StaticText
+    t =   564.69s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782531168.139)
+    t =   564.76s Find the "Ben – Fußball" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Ben – Fußball (372.5, 440.1666666666666, 59.66666666666663, 11.0)
+    t =   564.84s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782534208.140)
+    t =   564.90s Find the "Für das Vereinsessen zusagen" StaticText
+    t =   564.96s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782534208.140)
+    t =   565.03s Find the "Für das Vereinsessen zusagen" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Für das Vereinsessen zusagen (161.5, 502.33333333333326, 60.33333333333337, 10.999999999999886)
+    t =   565.09s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4462322912.142)
+    t =   565.17s Find the "Ben – Schwimmen" StaticText
+    t =   565.23s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4462322912.142)
+    t =   565.31s Find the "Ben – Schwimmen" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Ben – Schwimmen (231.83333333333337, 198.99999999999991, 61.33333333333326, 11.0)
+    t =   565.38s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782527008.143)
+    t =   565.46s Find the "Papa – Dienstreise" StaticText
+    t =   565.52s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782527008.143)
+    t =   565.60s Find the "Papa – Dienstreise" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Papa – Dienstreise (302.16666666666663, 350.6666666666666, 56.66666666666674, 11.0)
+    t =   565.67s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782530208.144)
+    t =   565.74s Find the "1. Weihnachtstag" StaticText
+    t =   565.81s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782530208.144)
+    t =   565.88s Find the "1. Weihnachtstag" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — 1. Weihnachtstag (324.7619047619047, 412.99999999999983, 39.33333333333337, 8.333333333333371)
+    t =   565.95s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782533568.145)
+    t =   566.03s Find the "Papa – Wochenmeeting" StaticText
+    t =   566.09s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782533568.145)
+    t =   566.16s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Papa – Wochenmeeting (90.83333333333337, 529.3333333333331, 61.33333333333326, 11.0)
+    t =   566.24s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782604928.146)
+    t =   566.30s Find the "Mama – Brotbackkurs" StaticText
+    t =   566.37s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4782604928.146)
+    t =   566.44s Find the "Mama – Brotbackkurs" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Mama – Brotbackkurs (90.83333333333337, 604.9999999999999, 56.66666666666663, 11.0)
+    t =   566.51s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4462329472.148)
+    t =   566.58s Find the "Papa – Wochenmeeting" StaticText
+    t =   566.64s Find the Any (Descendant with identity binding to AX element pid: 60781, elementOrHash.elementID: 4462329472.148)
+    t =   566.71s Find the "Papa – Wochenmeeting" StaticText
+NOTE audit duo-ouvert de anniversaires : Text clipped — Papa – Wochenmeeting (90.83333333333337, 274.99999999999994, 61.33333333333326, 11.0)
+    t =   566.78s Open com.padelup.rosace
+    t =   566.79s     Launch com.padelup.rosace
+    t =   566.79s         Terminate com.padelup.rosace:60781
+    t =   568.02s         Setting up automation session
+    t =   572.70s         Wait for com.padelup.rosace to idle
+    t =   575.10s Waiting 25.0s for Button (First Match) to exist
+    t =   576.13s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   576.13s         Checking existence of `Button (First Match)`
+    t =   576.38s Find the Window (First Match)
+    t =   583.81s Open com.padelup.rosace
+    t =   583.81s     Launch com.padelup.rosace
+    t =   583.81s         Terminate com.padelup.rosace:63079
+    t =   586.05s         Setting up automation session
+    t =   591.78s         Wait for com.padelup.rosace to idle
+    t =   593.79s Waiting 25.0s for Button (First Match) to exist
+    t =   594.80s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   594.80s         Checking existence of `Button (First Match)`
+    t =   594.89s Find the Window (First Match)
+    t =   601.52s Tear Down
+Test Case '-[RosaceGestes.ParcoursTests testEnAllemand]' passed (602.102 seconds).
+Test Case '-[RosaceGestes.ParcoursTests testSaisieEnAllemand]' started (Iteration 1 of 2).
+    t =     0.00s Start Test at 2027-01-02 16:41:29.521
+    t =     0.13s Set Up
+    t =     0.14s Open com.padelup.rosace
+    t =     0.14s     Launch com.padelup.rosace
+    t =     0.15s         Terminate com.padelup.rosace:64067
+    t =     2.33s         Setting up automation session
+    t =     7.96s         Wait for com.padelup.rosace to idle
+    t =    12.38s Waiting 25.0s for Button (First Match) to exist
+    t =    13.43s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    13.43s         Checking existence of `Button (First Match)`
+    t =    13.57s Find the Window (First Match)
+    t =    14.61s Type 'Friseur morgen 15 ...' into Target Application 'com.padelup.rosace'
+    t =    14.61s     Wait for com.padelup.rosace to idle
+    t =    14.62s     Find the Target Application 'com.padelup.rosace'
+    t =    14.76s     Check for interrupting elements affecting "Rosace" Application
+    t =    14.85s         Wait for com.apple.springboard to idle
+    t =    16.58s     Synthesize event
+    t =    16.60s         Get number of matches for: Elements containing elements matching predicate 'hasKeyboardFocus == 1'
+    t =    17.48s     Wait for com.padelup.rosace to idle
+    t =    20.48s Waiting 4.0s for "Termin" Button to exist
+    t =    21.56s     Checking `Expect predicate `existsNoRetry == 1` for object "Termin" Button`
+    t =    21.56s         Checking existence of `"Termin" Button`
+    t =    21.65s Find the Window (First Match)
+    t =    21.67s Checking existence of `Keyboard (First Match)`
+    t =    21.73s Find the Keyboard (First Match)
+    t =    21.79s Find the "Termin" Button
+    t =    21.88s Find the "Termin" Button
+    t =    22.01s Find the "Termin" Button
+    t =    22.12s Tap "Termin" Button
+    t =    22.12s     Wait for com.padelup.rosace to idle
+    t =    22.13s     Find the "Termin" Button
+    t =    22.17s     Check for interrupting elements affecting "Termin" Button
+    t =    22.24s         Wait for com.apple.springboard to idle
+    t =    22.38s     Synthesize event
+    t =    22.73s     Wait for com.padelup.rosace to idle
+    t =    23.76s Type 'friseur' into Target Application 'com.padelup.rosace'
+    t =    23.76s     Wait for com.padelup.rosace to idle
+    t =    23.77s     Find the Target Application 'com.padelup.rosace'
+    t =    23.83s     Check for interrupting elements affecting "Rosace" Application
+    t =    23.89s         Wait for com.apple.springboard to idle
+    t =    23.99s     Synthesize event
+    t =    24.00s         Get number of matches for: Elements containing elements matching predicate 'hasKeyboardFocus == 1'
+    t =    24.38s     Wait for com.padelup.rosace to idle
+    t =    25.39s Checking existence of `Button (First Match)`
+    t =    25.53s Open com.padelup.rosace
+    t =    25.53s     Launch com.padelup.rosace
+    t =    25.53s         Terminate com.padelup.rosace:65049
+    t =    26.82s         Setting up automation session
+    t =    32.41s         Wait for com.padelup.rosace to idle
+    t =    34.48s Waiting 25.0s for Button (First Match) to exist
+    t =    35.53s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    35.53s         Checking existence of `Button (First Match)`
+    t =    35.78s Find the Window (First Match)
+    t =    35.80s Waiting 4.0s for "Deutsch" Button to exist
+    t =    36.84s     Checking `Expect predicate `existsNoRetry == 1` for object "Deutsch" Button`
+    t =    36.85s         Checking existence of `"Deutsch" Button`
+    t =    37.03s Find the Window (First Match)
+    t =    37.04s Checking existence of `Keyboard (First Match)`
+    t =    37.26s Find the "Deutsch" Button
+    t =    37.38s Find the "Deutsch" Button
+    t =    37.51s Find the "Deutsch" Button
+    t =    37.61s Tap "Deutsch" Button
+    t =    37.61s     Wait for com.padelup.rosace to idle
+    t =    37.61s     Find the "Deutsch" Button
+    t =    37.69s     Check for interrupting elements affecting "Deutsch" Button
+    t =    37.77s         Wait for com.apple.springboard to idle
+    t =    37.90s     Synthesize event
+    t =    38.24s     Wait for com.padelup.rosace to idle
+    t =    39.25s Checking existence of `Any (First Match)`
+    t =    40.72s Tear Down
+Test Case '-[RosaceGestes.ParcoursTests testSaisieEnAllemand]' passed (40.949 seconds).
