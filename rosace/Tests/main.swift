@@ -585,6 +585,7 @@ do {
     check(copies.owns(event: "ev-" + a, title: "Autre", start: now), "reconnue à son identifiant")
     check(copies.owns(event: "nouveau", title: "🦷 Dentiste", start: plain.start!), "reconnue à son titre et à son heure")
     check(copies.owns(event: "nouveau", title: "Piano", start: Cal.at(Cal.addDays(today, 21), 17 * 60)), "une séance reconnue aussi")
+    check(copies.owns(event: "ev-" + b + "/RID=1", title: "Piano", start: now), "une séance déplacée à la main aussi")
     check(!copies.owns(event: "nouveau", title: "Piano", start: Cal.at(today, 9 * 60)), "un autre piano, à 9 h, n'est pas à nous")
     check(!copies.owns(event: "nouveau", title: "🦷 Dentiste", start: now), "un autre dentiste non plus")
 }

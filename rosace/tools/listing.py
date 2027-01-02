@@ -47,16 +47,16 @@ CE QUE ROSACE SAIT FAIRE
 • Échéances et contrats : abonnement à résilier, papier à renouveler, avec un rappel la veille.
 • Saisie rapide : « dentiste demain 15h » devient un rendez-vous.
 • Scan : photographiez un billet ou un mot de l'école, Rosace garde l'image et repère la date et l'heure.
-• Tags de couleur pour chaque membre de la famille, et filtre par tag.
-• Calendrier de l'iPhone : vos rendez-vous existants s'affichent dans Rosace et suivent leurs changements. Rosace les lit, sans jamais les modifier.
+• Tags de couleur pour chaque membre de la famille, filtre par tag, et une couleur au choix pour chaque rendez-vous.
+• Calendrier de l'iPhone : vos rendez-vous existants s'affichent dans Rosace et suivent leurs changements. Et si vous le voulez, ceux de Rosace se copient dans Calendrier, à part des autres.
 • Répétitions, rappels, anniversaires, jours fériés (France, Allemagne, États-Unis, Japon).
 • Français, anglais, allemand et japonais.
 
 GRATUITE, AVEC UN PASS SI VOUS VOULEZ PLUS
 L'agenda, les tâches et les notes sont gratuits, sans limite. Le Pass Rosace ajoute le scan, le calendrier de l'iPhone, les images jointes et les échéances. Un seul achat, pour toujours : pas d'abonnement.
 
-TOUT RESTE SUR L'APPAREIL
-Pas de compte, pas de serveur, pas de publicité. Vos données ne quittent pas votre iPhone ; une sauvegarde s'exporte et s'importe en un fichier.""",
+TOUT RESTE CHEZ VOUS
+Pas de compte, pas de serveur, pas de publicité. Rien ne nous est envoyé ; une sauvegarde s'exporte et s'importe en un fichier.""",
     },
     "en-US": {
         "name": "Rosace – Planner & To-Dos",
@@ -85,16 +85,16 @@ WHAT ROSACE DOES
 • Deadlines and contracts: a subscription to cancel, a paper to renew, with a reminder the day before.
 • Quick input: "dentist tomorrow 3pm" becomes an event.
 • Scan: take a picture of a ticket or a note from school, Rosace keeps the image and spots the date and time.
-• Colour tags for each family member, and a tag filter.
-• iPhone calendar: your existing events show up in Rosace and stay up to date. Rosace reads them and never edits them.
+• Colour tags for each family member, a tag filter, and a colour of your choice for each event.
+• iPhone calendar: your existing events show up in Rosace and stay up to date. And if you like, Rosace's events are copied to Calendar, apart from the others.
 • Repeats, reminders, birthdays, public holidays (Germany, France, United States, Japan).
 • English, German, French and Japanese.
 
 FREE, WITH A PASS IF YOU WANT MORE
 The calendar, to-dos and notes are free, with no limit. The Rosace Pass adds scanning, the iPhone calendar, attached images and deadlines. One purchase, yours for good: no subscription.
 
-EVERYTHING STAYS ON THE DEVICE
-No account, no server, no ads. Your data never leaves your iPhone; a backup exports and imports as a single file.""",
+EVERYTHING STAYS YOURS
+No account, no server, no ads. Nothing is sent to us; a backup exports and imports as a single file.""",
     },
     "de-DE": {
         "name": "Rosace – Kalender & Aufgaben",
@@ -123,8 +123,8 @@ WAS ROSACE KANN
 • Fristen und Verträge: ein Abo kündigen, einen Ausweis verlängern, mit Erinnerung am Vortag.
 • Schnelleingabe: Aus „Zahnarzt morgen 15 Uhr“ wird ein Termin.
 • Scan: Fotografiere ein Ticket oder einen Zettel aus der Schule. Rosace behält das Bild und erkennt Datum und Uhrzeit.
-• Farbige Labels für jedes Familienmitglied, mit Filter.
-• iPhone-Kalender: Deine vorhandenen Termine erscheinen in Rosace und bleiben aktuell. Rosace liest sie nur und ändert sie nie.
+• Farbige Labels für jedes Familienmitglied, mit Filter, und eine Wunschfarbe für jeden Termin.
+• iPhone-Kalender: Deine vorhandenen Termine erscheinen in Rosace und bleiben aktuell. Auf Wunsch kopiert Rosace die eigenen Termine in den Kalender, getrennt von den anderen.
 • Mehrere ganztägige Termine an einem Tag: in einer Zeile gruppiert, alle einzeln oder versteckt.
 • Wiederholungen, Erinnerungen, Geburtstage, Feiertage (bundesweite in Deutschland, dazu Frankreich, USA, Japan).
 • Deutsch, Englisch, Französisch und Japanisch.
@@ -132,8 +132,8 @@ WAS ROSACE KANN
 GRATIS, MIT EINEM PASS FÜR ALLE, DIE MEHR WOLLEN
 Kalender, Aufgaben und Notizen sind gratis, ohne Limit. Der Rosace Pass ergänzt das Scannen, den iPhone-Kalender, angehängte Bilder und Fristen. Ein einziger Kauf, für immer: kein Abo.
 
-ALLES BLEIBT AUF DEM GERÄT
-Kein Account, kein Server, keine Werbung. Deine Daten verlassen dein iPhone nicht; ein Backup lässt sich als einzelne Datei exportieren und importieren.""",
+ALLES BLEIBT BEI DIR
+Kein Account, kein Server, keine Werbung. Es wird nichts an uns gesendet; ein Backup lässt sich als einzelne Datei exportieren und importieren.""",
     },
     "ja": {
         "name": "Rosace – 予定・ToDo・メモ",
@@ -161,34 +161,46 @@ Rosaceでできること
 • 期限・契約：解約したいサブスクや更新が必要な書類を、前日にお知らせ。
 • クイック入力：「明日15時 歯医者」がそのまま予定に。
 • スキャン：チケットや学校のおたよりを撮ると、画像を保存し日時を読み取ります。
-• 家族それぞれの色つきタグと、タグでの絞り込み。
-• iPhoneのカレンダー：登録済みの予定をRosaceに表示し、変更にも追従。読み取るだけで、書き換えることはありません。
+• 家族それぞれの色つきタグと絞り込み。予定ごとに好きな色も選べます。
+• iPhoneのカレンダー：登録済みの予定をRosaceに表示し、変更にも追従。Rosaceの予定を「カレンダー」アプリの専用カレンダーにコピーすることもできます。
 • 繰り返し、通知、誕生日、祝日（日本・ドイツ・フランス・アメリカ）。
 • 日本語・英語・ドイツ語・フランス語。
 
 無料で使えて、必要ならパスを
 予定・ToDo・メモは無料で、制限なく使えます。Rosace パスを購入すると、スキャン・iPhoneのカレンダー・画像の添付・期限の管理が使えるようになります。一度の購入でずっと使え、サブスクリプションではありません。
 
-データはすべて端末内に
-アカウントもサーバーも広告もありません。データがiPhoneの外に出ることはなく、バックアップはファイルひとつで書き出し・読み込みができます。""",
+データはあなたの手元に
+アカウントもサーバーも広告もありません。当方に送信されるものは何もなく、バックアップはファイルひとつで書き出し・読み込みができます。""",
     },
 }
 
 # « Nouveautés de cette version », affiché sur l'App Store. À réécrire à chaque version.
 NEWS = {
-    "fr-FR": "• Rosace parle allemand : toute l'appli, la saisie rapide (« Zahnarzt morgen 15 Uhr ») et les jours fériés d'Allemagne.\n"
+    "fr-FR": "• Une couleur au choix pour chaque rendez-vous, tâche ou note, sans passer par un tag.\n"
+             "• Réglages › Calendrier › « Ouvrir Rosace sur » : l'accueil, le mois, la semaine ou la liste.\n"
+             "• Vos rendez-vous peuvent se copier dans l'app Calendrier, dans un calendrier à part nommé « Rosace » (avec le Pass).\n"
+             "• Rosace parle allemand : toute l'appli, la saisie rapide (« Zahnarzt morgen 15 Uhr ») et les jours fériés d'Allemagne.\n"
              "• Plusieurs rendez-vous « toute la journée » le même jour tiennent sur une seule ligne : on la touche pour les voir. "
              "Réglages › Calendrier permet aussi de les montrer tous ou de les masquer.\n"
              "• Cocher une tâche pendant que son détail est ouvert n'est plus annulé par « Enregistrer ».",
-    "en-US": "• Rosace now speaks German: the whole app, quick input (\"Zahnarzt morgen 15 Uhr\") and German public holidays.\n"
+    "en-US": "• Pick a colour for any event, to-do or note, without using a tag.\n"
+             "• Settings > Calendar > \"Open Rosace on\": home, month, week or list.\n"
+             "• Your events can now be copied to the Calendar app, in a separate calendar named \"Rosace\" (with the Pass).\n"
+             "• Rosace now speaks German: the whole app, quick input (\"Zahnarzt morgen 15 Uhr\") and German public holidays.\n"
              "• Several all-day events on the same day now share a single line: tap it to see them. "
              "Settings > Calendar also lets you show them all or hide them.\n"
              "• Checking off a to-do while its details are open is no longer undone by Save.",
-    "de-DE": "• Rosace gibt es jetzt auf Deutsch: die ganze App, die Schnelleingabe („Zahnarzt morgen 15 Uhr“) und die deutschen Feiertage.\n"
+    "de-DE": "• Eine Wunschfarbe für jeden Termin, jede Aufgabe und jede Notiz, ganz ohne Label.\n"
+             "• Einstellungen › Kalender › „Rosace öffnen mit“: Start, Monat, Woche oder Liste.\n"
+             "• Deine Termine lassen sich in die Kalender-App kopieren, in einen eigenen Kalender namens „Rosace“ (mit dem Pass).\n"
+             "• Rosace gibt es jetzt auf Deutsch: die ganze App, die Schnelleingabe („Zahnarzt morgen 15 Uhr“) und die deutschen Feiertage.\n"
              "• Mehrere ganztägige Termine am selben Tag stehen jetzt in einer einzigen Zeile: antippen, um sie zu sehen. "
              "Unter Einstellungen › Kalender kannst du auch alle anzeigen oder sie verstecken.\n"
              "• Eine Aufgabe, die du bei geöffneten Details abhakst, bleibt nach „Sichern“ erledigt.",
-    "ja": "• ドイツ語に対応しました。アプリ全体、クイック入力、ドイツの祝日が使えます。\n"
+    "ja": "• 予定・ToDo・メモごとに、タグを使わず好きな色を選べるようになりました。\n"
+          "• 設定 › カレンダー の「起動時に開く画面」で、ホーム・月・週・リストから選べます。\n"
+          "• 予定を「カレンダー」アプリの専用カレンダー「Rosace」にコピーできるようになりました（パスが必要です）。\n"
+          "• ドイツ語に対応しました。アプリ全体、クイック入力、ドイツの祝日が使えます。\n"
           "• 同じ日に終日の予定が複数あるときは、1行にまとめて表示します。タップすると中身が見えます。"
           "設定 › カレンダー で、すべて表示・非表示も選べます。\n"
           "• 詳細を開いたままToDoを完了にしても、「保存」で元に戻らなくなりました。",
@@ -234,12 +246,13 @@ def news(code, sold):
 
 def our_news(text, code):
     """L'un de nos textes de nouveautés, même d'une version précédente : on peut le remplacer."""
-    return text.strip().replace("\r\n", "\n") in (NEWS_BEFORE[code], news(code, None), news(code, BEFORE))
+    return mark(text) in OURS or text.strip().replace("\r\n", "\n") in (NEWS_BEFORE[code], news(code, None), news(code, BEFORE))
 
 
 # Ce que les testeurs TestFlight lisent sous « À tester ».
 BETA_NOTES = {
-    "fr-FR": "Nouveau : Rosace en allemand, et les rendez-vous « toute la journée » réunis sur une ligne (Réglages › Calendrier). "
+    "fr-FR": "Nouveau : une couleur par rendez-vous, la page d'ouverture au choix (Réglages › Calendrier), la copie de vos rendez-vous "
+             "dans l'app Calendrier (Réglages › Calendrier de l'iPhone), Rosace en allemand, et les rendez-vous « toute la journée » réunis sur une ligne (Réglages › Calendrier). "
              "Le Pass Rosace (Réglages, tout en haut) débloque le scan, le calendrier de l'iPhone, les images et les échéances ; "
              "sur TestFlight, l'achat n'est pas débité.\n\n"
              "À essayer : le bouton rond (un appui : la rosace ; deux appuis : le pavé virtuel) ; sur iPhone Duo, "
@@ -247,20 +260,22 @@ BETA_NOTES = {
              "l'image du billet ; la saisie rapide (« dentiste demain 15h ») ; le scan d'un document ; "
              "Réglages › Calendrier de l'iPhone ; Réglages › Mode gaucher. "
              "Réglages › Charger les exemples remplit l'appli d'une semaine de famille.",
-    "en-US": "New: Rosace in German, and all-day events grouped on one line (Settings > Calendar). The Rosace Pass (top of Settings) "
+    "en-US": "New: a colour for each event, choose the screen Rosace opens on (Settings > Calendar), copy your events to the Calendar app "
+             "(Settings > iPhone calendar), Rosace in German, and all-day events grouped on one line (Settings > Calendar). The Rosace Pass (top of Settings) "
              "unlocks scanning, the iPhone calendar, images and deadlines; on TestFlight the purchase is not charged.\n\n"
              "Please try: the round button (one press: the wheel; two presses: the virtual trackpad); on iPhone Duo, "
              "the calendar closed then open (list and details); from the list, Route, Link and the ticket image; "
              "quick input (\"dentist tomorrow 3pm\"); scanning a document; Settings > iPhone calendar; Settings > Left-handed mode. Settings > Load samples fills the app "
              "with a family week.",
-    "de-DE": "Neu: Rosace auf Deutsch, und ganztägige Termine in einer Zeile gruppiert (Einstellungen › Kalender). "
+    "de-DE": "Neu: eine Farbe pro Termin, Startseite wählbar (Einstellungen › Kalender), Termine in die Kalender-App kopieren "
+             "(Einstellungen › iPhone-Kalender), Rosace auf Deutsch, und ganztägige Termine in einer Zeile gruppiert (Einstellungen › Kalender). "
              "Der Rosace Pass (ganz oben in den Einstellungen) schaltet Scan, iPhone-Kalender, Bilder und Fristen frei; "
              "in TestFlight wird der Kauf nicht berechnet.\n\n"
              "Bitte ausprobieren: den runden Button (ein Tipp: das Rad; zwei Tipps: das virtuelle Trackpad); auf dem iPhone Duo "
              "den Kalender zugeklappt und aufgeklappt (Liste und Details); aus der Liste Route, Link und Ticketbild; "
              "die Schnelleingabe („Zahnarzt morgen 15 Uhr“); einen Scan; Einstellungen › iPhone-Kalender; Einstellungen › "
              "Linkshändermodus. Einstellungen › Beispiele laden füllt die App mit einer Familienwoche.",
-    "ja": "新機能：ドイツ語に対応し、終日の予定を1行にまとめて表示します（設定 › カレンダー）。"
+    "ja": "新機能：予定ごとの色、起動時に開く画面の選択（設定 › カレンダー）、「カレンダー」アプリへの予定のコピー（設定 › iPhoneのカレンダー）。ドイツ語に対応し、終日の予定を1行にまとめて表示します（設定 › カレンダー）。"
           "Rosace パス（設定のいちばん上）でスキャン・iPhoneのカレンダー・画像・期限が使えます。"
           "TestFlightでは購入しても請求されません。\n\n"
           "お試しください：丸いボタン（1回押すとホイール、2回押すと仮想パッド）、iPhone Duoを閉じた状態と開いた状態の"
@@ -271,7 +286,7 @@ BETA_NOTES = {
 # Notes pour l'équipe de vérification d'Apple (celles de store/fiche.md).
 REVIEW = """Rosace needs no account and has no server: everything is stored on the device.
 
-In-app purchase: the app is free (calendar, to-dos, notes). One non-consumable, "Rosace Pass" (com.padelup.rosace.pass), unlocks scanning, showing the iPhone calendar, attaching images and creating deadlines. To see it: Settings (gear), first line "See what it unlocks". It is also offered when tapping "Scan a document", the + of Deadlines, or "Show my iPhone calendar". "Restore purchase" is in the same window. People who bought version 1.0, when the app was paid, get everything without buying again.
+In-app purchase: the app is free (calendar, to-dos, notes). One non-consumable, "Rosace Pass" (com.padelup.rosace.pass), unlocks scanning, showing the iPhone calendar and copying events to it, attaching images and creating deadlines. To see it: Settings (gear), first line "See what it unlocks". It is also offered when tapping "Scan a document", the + of Deadlines, or "Show my iPhone calendar". "Restore purchase" is in the same window. People who bought version 1.0, when the app was paid, get everything without buying again.
 
 To see the app with content: on first launch tap "Try with samples" on the home screen (or Settings > Load samples). This loads a fictional family week; nothing is downloaded.
 
@@ -281,7 +296,7 @@ On iPhone Duo: closed, the calendar uses the whole cover display around the came
 
 Permissions, all optional:
 - Camera: only when the user taps "Scan a document" (VisionKit document camera). Text is recognised on device.
-- Calendar (full access, needed to read events): only if the user taps "Show my iPhone calendar" on the home screen or turns it on in Settings > iPhone calendar. Events are read and shown in the app; the app never creates, edits or deletes anything in the user's calendars, and sends nothing.
+- Calendar (full access): only if the user asks for it, with one of two separate switches in Settings > iPhone calendar. "Show my events" (also offered on the home screen) reads the user's events and shows them in the app, without changing them. "Copy my events to Calendar" (off by default) writes the events created in Rosace to a separate calendar named "Rosace", which the app creates; full access is needed to update and remove these copies. The app never edits or deletes events it did not create. Turning the switch off removes the copies. Nothing is sent to us.
 - Notifications: reminders for events and deadlines.
 - Location (when in use): only if the user turns on "Notify on arrival" for an event with a place. The app uses a location-based local notification; it does not read, store or send the user's position.
 "Route" opens Apple Maps with the event's place; "Link" opens the web address the user typed.
@@ -296,6 +311,10 @@ OURS = {
     "092ecfd98c27e43b", "d3a00c681e50f9b4", "033f789c96322205", "23f241428ac6973a",  # 1.0, payante, sans le Pass
     "3e1820d7fef632c7", "2771ba635cd57c58", "c51d79304ce4d54c",  # 1.2, sans l'allemand
     "671867b1604bba9a",  # notes de la 1.1, sans le mode gaucher
+    "0cb59cc094398078", "ae2d2ae198321a28", "45780f196fa2e5c3", "2fa0ca1c680db76e", "eb5322f1ec4f3550",  # avant la copie vers Calendrier
+    # Nouveautés de la 1.3 avant la couleur, la page d'ouverture et la copie
+    "b5d402fabdcfbb91", "50217f32c0b5c95b", "df16f33c63cb75f1", "775f19e763f530fa",
+    "889544fcd3dcdb3d", "b588268c63fe12b4", "2e697555bbc93cdd", "b0137a99d3b882d2",
 }
 
 

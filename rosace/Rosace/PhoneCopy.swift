@@ -151,7 +151,8 @@ struct PhoneCopies: Codable, Equatable {
     func owns(event: String, title: String, start: Date, clock: Calendar = Cal.calendar) -> Bool {
         func hour(_ date: Date) -> DateComponents { clock.dateComponents([.hour, .minute], from: date) }
         return marks.values.contains { mark in
-            if mark.event == event { return true }
+            // Une séance déplacée à la main dans l'app Calendrier porte le même identifiant, suivi de sa date.
+            if !mark.event.isEmpty, event == mark.event || event.hasPrefix(mark.event + "/") { return true }
             guard mark.copy.title == title else { return false }
             return mark.copy.start == start || (mark.copy.beat != nil && hour(mark.copy.start) == hour(start))
         }

@@ -299,7 +299,7 @@ let TEXTS_DE: [String: String] = [
     "Toucher encore pour tout effacer": "Noch einmal tippen, um alles zu löschen",
     "Tout effacer": "Alles löschen",
     "Tout est effacé": "Alles gelöscht",
-    "Tout reste sur cet appareil : ni compte, ni serveur, ni publicité.": "Alles bleibt auf diesem Gerät: kein Account, kein Server, keine Werbung.",
+    "Ni compte, ni serveur, ni publicité : rien ne nous est envoyé.": "Kein Account, kein Server, keine Werbung: Es wird nichts an uns gesendet.",
     "Sauvegarde importée": "Backup importiert",
     "Fichier illisible": "Datei nicht lesbar",
     "Export impossible": "Export nicht möglich",

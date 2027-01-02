@@ -321,7 +321,7 @@ let TEXTS: [String: (String, String)] = [
     "Toucher encore pour tout effacer": ("Tap again to erase everything", "もう一度タップですべて消去"),
     "Tout effacer": ("Erase everything", "すべて消去"),
     "Tout est effacé": ("Everything erased", "すべて消去しました"),
-    "Tout reste sur cet appareil : ni compte, ni serveur, ni publicité.": ("Everything stays on this device: no account, no server, no ads.", "データはすべてこの端末内に。アカウントもサーバーも広告もありません。"),
+    "Ni compte, ni serveur, ni publicité : rien ne nous est envoyé.": ("No account, no server, no ads: nothing is sent to us.", "アカウントもサーバーも広告もありません。当方に送信されるものはありません。"),
     "Sauvegarde importée": ("Backup imported", "バックアップを読み込みました"),
     "Fichier illisible": ("Unreadable file", "ファイルを読み込めません"),
     "Export impossible": ("Export failed", "書き出せませんでした"),

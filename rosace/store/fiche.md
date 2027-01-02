@@ -62,7 +62,8 @@ Autorisations demandées par l'app, toutes facultatives :
 
 - **Appareil photo** : seulement en touchant « Scanner un document ». Le texte est lu sur l'appareil.
 - **Calendrier** : seulement en touchant « Afficher le calendrier de l'iPhone » (accueil) ou dans les réglages. iOS ne
-  propose que l'accès complet pour lire les rendez-vous ; l'app ne modifie jamais le calendrier et n'envoie rien.
+  propose que l'accès complet pour lire les rendez-vous ; l'app ne les modifie pas et n'envoie rien. Si l'on allume « Copier
+  mes rendez-vous dans Calendrier », elle écrit dans un calendrier à part, « Rosace », et n'y touche qu'à ses propres copies.
 - **Notifications** : les rappels des rendez-vous et des échéances.
 - **Position, pendant l'utilisation** : seulement si l'on active « Prévenir à l'arrivée » sur un rendez-vous.
   C'est le système qui déclenche la notification ; l'app ne lit, n'enregistre et n'envoie aucune position.
@@ -79,7 +80,7 @@ Autorisations demandées par l'app, toutes facultatives :
 | Texte promotionnel (163/170) | `L'agenda pensé pour l'iPhone Duo : plein écran même fermé, tout sous le pouce avec la rosace et le pavé virtuel, la liste et le détail côte à côte une fois ouvert.` |
 | Mots-clés (96/100) | `calendrier,planning,todo,mémo,famille,itinéraire,trajet,rappel,pliable,duo,scan,échéance,contrat` |
 
-Description (2364/4000) :
+Description (2430/4000) :
 
 ```
 Rosace réunit au même endroit vos rendez-vous, vos tâches, vos notes, vos temps de trajet et vos billets. Elle est pensée pour l'iPhone Duo, et marche aussi sur les autres iPhone et sur iPad.
@@ -103,16 +104,16 @@ CE QUE ROSACE SAIT FAIRE
 • Échéances et contrats : abonnement à résilier, papier à renouveler, avec un rappel la veille.
 • Saisie rapide : « dentiste demain 15h » devient un rendez-vous.
 • Scan : photographiez un billet ou un mot de l'école, Rosace garde l'image et repère la date et l'heure.
-• Tags de couleur pour chaque membre de la famille, et filtre par tag.
-• Calendrier de l'iPhone : vos rendez-vous existants s'affichent dans Rosace et suivent leurs changements. Rosace les lit, sans jamais les modifier.
+• Tags de couleur pour chaque membre de la famille, filtre par tag, et une couleur au choix pour chaque rendez-vous.
+• Calendrier de l'iPhone : vos rendez-vous existants s'affichent dans Rosace et suivent leurs changements. Et si vous le voulez, ceux de Rosace se copient dans Calendrier, à part des autres.
 • Répétitions, rappels, anniversaires, jours fériés (France, Allemagne, États-Unis, Japon).
 • Français, anglais, allemand et japonais.
 
 GRATUITE, AVEC UN PASS SI VOUS VOULEZ PLUS
 L'agenda, les tâches et les notes sont gratuits, sans limite. Le Pass Rosace ajoute le scan, le calendrier de l'iPhone, les images jointes et les échéances. Un seul achat, pour toujours : pas d'abonnement.
 
-TOUT RESTE SUR L'APPAREIL
-Pas de compte, pas de serveur, pas de publicité. Vos données ne quittent pas votre iPhone ; une sauvegarde s'exporte et s'importe en un fichier.
+TOUT RESTE CHEZ VOUS
+Pas de compte, pas de serveur, pas de publicité. Rien ne nous est envoyé ; une sauvegarde s'exporte et s'importe en un fichier.
 ```
 
 ### Textes : anglais (États-Unis)
@@ -124,7 +125,7 @@ Pas de compte, pas de serveur, pas de publicité. Vos données ne quittent pas v
 | Texte promotionnel (165/170) | `The planner made for iPhone Duo: full screen even when closed, all under your thumb with the wheel and the virtual trackpad, list and details side by side when open.` |
 | Mots-clés (100/100) | `calendar,schedule,todo,tasks,memo,family,itinerary,travel,reminder,foldable,duo,scan,deadline,agenda` |
 
-Description (2125/4000) :
+Description (2184/4000) :
 
 ```
 Rosace keeps your events, to-dos, notes, travel times and tickets in one place. It is designed for iPhone Duo, and works on other iPhones and on iPad too.
@@ -148,16 +149,16 @@ WHAT ROSACE DOES
 • Deadlines and contracts: a subscription to cancel, a paper to renew, with a reminder the day before.
 • Quick input: "dentist tomorrow 3pm" becomes an event.
 • Scan: take a picture of a ticket or a note from school, Rosace keeps the image and spots the date and time.
-• Colour tags for each family member, and a tag filter.
-• iPhone calendar: your existing events show up in Rosace and stay up to date. Rosace reads them and never edits them.
+• Colour tags for each family member, a tag filter, and a colour of your choice for each event.
+• iPhone calendar: your existing events show up in Rosace and stay up to date. And if you like, Rosace's events are copied to Calendar, apart from the others.
 • Repeats, reminders, birthdays, public holidays (Germany, France, United States, Japan).
 • English, German, French and Japanese.
 
 FREE, WITH A PASS IF YOU WANT MORE
 The calendar, to-dos and notes are free, with no limit. The Rosace Pass adds scanning, the iPhone calendar, attached images and deadlines. One purchase, yours for good: no subscription.
 
-EVERYTHING STAYS ON THE DEVICE
-No account, no server, no ads. Your data never leaves your iPhone; a backup exports and imports as a single file.
+EVERYTHING STAYS YOURS
+No account, no server, no ads. Nothing is sent to us; a backup exports and imports as a single file.
 ```
 
 ### Textes : allemand
@@ -169,7 +170,7 @@ No account, no server, no ads. Your data never leaves your iPhone; a backup expo
 | Texte promotionnel (159/170) | `Der Kalender für das iPhone Duo: Vollbild auch zugeklappt, alles unter dem Daumen mit Rad und virtuellem Trackpad, aufgeklappt Liste und Details nebeneinander.` |
 | Mots-clés (95/100) | `planer,todo,familie,memo,route,erinnerung,faltbar,duo,scan,frist,vertrag,agenda,feiertage,woche` |
 
-Description (2387/4000) :
+Description (2459/4000) :
 
 ```
 Rosace vereint deine Termine, Aufgaben, Notizen, Wegzeiten und Tickets an einem Ort. Die App wurde für das iPhone Duo entworfen und läuft auch auf anderen iPhones und auf dem iPad.
@@ -193,8 +194,8 @@ WAS ROSACE KANN
 • Fristen und Verträge: ein Abo kündigen, einen Ausweis verlängern, mit Erinnerung am Vortag.
 • Schnelleingabe: Aus „Zahnarzt morgen 15 Uhr“ wird ein Termin.
 • Scan: Fotografiere ein Ticket oder einen Zettel aus der Schule. Rosace behält das Bild und erkennt Datum und Uhrzeit.
-• Farbige Labels für jedes Familienmitglied, mit Filter.
-• iPhone-Kalender: Deine vorhandenen Termine erscheinen in Rosace und bleiben aktuell. Rosace liest sie nur und ändert sie nie.
+• Farbige Labels für jedes Familienmitglied, mit Filter, und eine Wunschfarbe für jeden Termin.
+• iPhone-Kalender: Deine vorhandenen Termine erscheinen in Rosace und bleiben aktuell. Auf Wunsch kopiert Rosace die eigenen Termine in den Kalender, getrennt von den anderen.
 • Mehrere ganztägige Termine an einem Tag: in einer Zeile gruppiert, alle einzeln oder versteckt.
 • Wiederholungen, Erinnerungen, Geburtstage, Feiertage (bundesweite in Deutschland, dazu Frankreich, USA, Japan).
 • Deutsch, Englisch, Französisch und Japanisch.
@@ -202,8 +203,8 @@ WAS ROSACE KANN
 GRATIS, MIT EINEM PASS FÜR ALLE, DIE MEHR WOLLEN
 Kalender, Aufgaben und Notizen sind gratis, ohne Limit. Der Rosace Pass ergänzt das Scannen, den iPhone-Kalender, angehängte Bilder und Fristen. Ein einziger Kauf, für immer: kein Abo.
 
-ALLES BLEIBT AUF DEM GERÄT
-Kein Account, kein Server, keine Werbung. Deine Daten verlassen dein iPhone nicht; ein Backup lässt sich als einzelne Datei exportieren und importieren.
+ALLES BLEIBT BEI DIR
+Kein Account, kein Server, keine Werbung. Es wird nichts an uns gesendet; ein Backup lässt sich als einzelne Datei exportieren und importieren.
 ```
 
 ### Textes : japonais
@@ -215,7 +216,7 @@ Kein Account, kein Server, keine Werbung. Deine Daten verlassen dein iPhone nich
 | Texte promotionnel (62/170) | `iPhone Duoのためのカレンダー。閉じたままでも全画面、ホイールと仮想パッドで片手操作、開けば一覧と詳細を並べて表示。` |
 | Mots-clés (64/100) | `スケジュール,タスク,手帳,家族,チケット,経路,リマインダー,折りたたみ,期限,契約,スキャン,日程,行事,通知,買い物,学校` |
 
-Description (982/4000) :
+Description (1007/4000) :
 
 ```
 Rosaceは、予定・ToDo・メモ・移動時間・チケットをひとつにまとめるアプリです。iPhone Duoのために設計し、ほかのiPhoneやiPadでも使えます。
@@ -239,16 +240,16 @@ Rosaceでできること
 • 期限・契約：解約したいサブスクや更新が必要な書類を、前日にお知らせ。
 • クイック入力：「明日15時 歯医者」がそのまま予定に。
 • スキャン：チケットや学校のおたよりを撮ると、画像を保存し日時を読み取ります。
-• 家族それぞれの色つきタグと、タグでの絞り込み。
-• iPhoneのカレンダー：登録済みの予定をRosaceに表示し、変更にも追従。読み取るだけで、書き換えることはありません。
+• 家族それぞれの色つきタグと絞り込み。予定ごとに好きな色も選べます。
+• iPhoneのカレンダー：登録済みの予定をRosaceに表示し、変更にも追従。Rosaceの予定を「カレンダー」アプリの専用カレンダーにコピーすることもできます。
 • 繰り返し、通知、誕生日、祝日（日本・ドイツ・フランス・アメリカ）。
 • 日本語・英語・ドイツ語・フランス語。
 
 無料で使えて、必要ならパスを
 予定・ToDo・メモは無料で、制限なく使えます。Rosace パスを購入すると、スキャン・iPhoneのカレンダー・画像の添付・期限の管理が使えるようになります。一度の購入でずっと使え、サブスクリプションではありません。
 
-データはすべて端末内に
-アカウントもサーバーも広告もありません。データがiPhoneの外に出ることはなく、バックアップはファイルひとつで書き出し・読み込みができます。
+データはあなたの手元に
+アカウントもサーバーも広告もありません。当方に送信されるものは何もなく、バックアップはファイルひとつで書き出し・読み込みができます。
 ```
 
 <!-- fin des textes -->
@@ -261,6 +262,8 @@ Dans **Informations utiles à la vérification** (en anglais ; coordonnées : le
 ```
 Rosace needs no account and has no server: everything is stored on the device.
 
+In-app purchase: the app is free (calendar, to-dos, notes). One non-consumable, "Rosace Pass" (com.padelup.rosace.pass), unlocks scanning, showing the iPhone calendar and copying events to it, attaching images and creating deadlines. To see it: Settings (gear), first line "See what it unlocks". It is also offered when tapping "Scan a document", the + of Deadlines, or "Show my iPhone calendar". "Restore purchase" is in the same window. People who bought version 1.0, when the app was paid, get everything without buying again.
+
 To see the app with content: on first launch tap "Try with samples" on the home screen (or Settings > Load samples). This loads a fictional family week; nothing is downloaded.
 
 The round button at the bottom: one press opens the wheel (create an event, a to-do or a note, switch screens). A second press opens the virtual trackpad: a small pad that moves a pointer so the top of the screen can be reached with one hand. The pointer only triggers the app's own buttons. Settings > Left-handed mode moves the button, the wheel and the navigation to the left.
@@ -269,7 +272,7 @@ On iPhone Duo: closed, the calendar uses the whole cover display around the came
 
 Permissions, all optional:
 - Camera: only when the user taps "Scan a document" (VisionKit document camera). Text is recognised on device.
-- Calendar (full access, needed to read events): only if the user taps "Show my iPhone calendar" on the home screen or turns it on in Settings > iPhone calendar. Events are read and shown in the app; the app never creates, edits or deletes anything in the user's calendars, and sends nothing.
+- Calendar (full access): only if the user asks for it, with one of two separate switches in Settings > iPhone calendar. "Show my events" (also offered on the home screen) reads the user's events and shows them in the app, without changing them. "Copy my events to Calendar" (off by default) writes the events created in Rosace to a separate calendar named "Rosace", which the app creates; full access is needed to update and remove these copies. The app never edits or deletes events it did not create. Turning the switch off removes the copies. Nothing is sent to us.
 - Notifications: reminders for events and deadlines.
 - Location (when in use): only if the user turns on "Notify on arrival" for an event with a place. The app uses a location-based local notification; it does not read, store or send the user's position.
 "Route" opens Apple Maps with the event's place; "Link" opens the web address the user typed.

@@ -35,6 +35,8 @@ final class Store {
                 // Illisible : mis de côté, pour que le carnet vide ne l'écrase pas à la première écriture.
                 let aside = Store.documents.appendingPathComponent("rosace-illisible-\(Int(Date().timeIntervalSince1970)).json")
                 try? data.write(to: aside, options: [.atomic])
+                // Ce qui avait été copié dans le calendrier de l'iPhone y reste : c'est peut-être tout ce qu'il en reste.
+                try? FileManager.default.removeItem(at: PhoneCopies.fileURL)
             }
         }
         applySettings()

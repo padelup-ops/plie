@@ -242,7 +242,7 @@ struct SettingsScreen: View {
                         }
                     }
 
-                    Text(L("Tout reste sur cet appareil : ni compte, ni serveur, ni publicité."))
+                    Text(L("Ni compte, ni serveur, ni publicité : rien ne nous est envoyé."))
                         .font(Theme.font(12.5))
                         .foregroundStyle(Theme.ink3)
                         .padding(.top, 8)

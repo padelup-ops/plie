@@ -1049,6 +1049,51 @@ final class ParcoursTests: XCTestCase {
         picture("journee-9-reglage")
     }
 
+    /// Une couleur choisie pour un seul rendez-vous, puis pour une tâche : gardée, visible dans la liste et le mois.
+    func testCouleur() {
+        func paint(_ row: XCUIElement, _ what: String, _ color: String, _ image: String) {
+            guard touch(row, what) else { return }
+            XCTAssertTrue(app.buttons["Enregistrer"].waitForExistence(timeout: 5), "le détail s'ouvre : " + what)
+            let choice = starts("Couleur")
+            guard touch(choice, "Couleur") else { return }
+            XCTAssertEqual(choice.label, "Couleur, Auto", "au départ, la couleur est celle du tag ou du type")
+            sleep(1)
+            picture(image + "-choix")
+            audit("couleurs")
+            touch(app.buttons[color].firstMatch, color)
+            XCTAssertTrue(app.buttons[color].firstMatch.isSelected, "la pastille choisie est entourée")
+            XCTAssertEqual(choice.label, "Couleur, " + color)
+            picture(image + "-choisie")
+            touch(app.buttons["Enregistrer"], "Enregistrer")
+            sleep(1)
+            touch(row, what + ", une seconde fois")
+            XCTAssertTrue(choice.waitForExistence(timeout: 5))
+            XCTAssertEqual(choice.label, "Couleur, " + color, "la couleur est gardée")
+            touch(app.buttons["Annuler"], "Annuler")
+            sleep(1)
+        }
+        open("liste")
+        paint(line("Aquarium"), "Aquarium", "Rouge", "couleur-1")
+        picture("couleur-2-liste")
+        touch(app.buttons["Mois"].firstMatch, "Mois")
+        sleep(2)
+        picture("couleur-3-mois")
+        touch(app.buttons["Sem."].firstMatch, "Sem.")
+        sleep(1)
+        picture("couleur-4-semaine")
+        // Revenir à « Auto » : la couleur du tag reprend sa place.
+        touch(app.buttons["Liste"].firstMatch, "Liste")
+        sleep(1)
+        if touch(line("Aquarium"), "Aquarium"), touch(starts("Couleur"), "Couleur") {
+            touch(app.buttons["Auto"].firstMatch, "Auto")
+            XCTAssertEqual(starts("Couleur").label, "Couleur, Auto")
+            touch(app.buttons["Annuler"], "Annuler")
+        }
+        open("taches")
+        paint(line("plombier"), "la tâche du plombier", "Bleu ciel", "couleur-5-tache")
+        picture("couleur-6-taches")
+    }
+
     /// Cocher une tâche dans la liste pendant que son détail est ouvert, puis « Enregistrer » : elle reste faite.
     func testCocherDetailOuvert() throws {
         open("taches")
@@ -1282,6 +1327,7 @@ final class ParcoursTests: XCTestCase {
         open("reglages+gratuit")
         sleep(1)
         picture("pass-7-reglages")
+        refused(app.switches["Copier mes rendez-vous dans Calendrier"].firstMatch, "copier vers Calendrier", "pass-7-copie")
         if touch(starts("Voir ce qu’il débloque"), "Voir ce qu'il débloque") {
             touch(app.buttons["Retrouver mon achat"], "Retrouver mon achat")
             XCTAssertTrue(has("Aucun achat à retrouver").waitForExistence(timeout: 6))
@@ -1345,5 +1391,20 @@ final class ParcoursTests: XCTestCase {
         XCTAssertTrue(has("Tâche d'essai").exists || has("Tâche d’essai").exists, "la tâche doit être encore là")
         XCTAssertLessThan(round.frame.midX, 60, "le mode gaucher doit être gardé")
         picture("vrai-2-rouvert")
+        // « Ouvrir Rosace sur » le mois : au lancement suivant, c'est lui qui s'affiche.
+        let days = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", " éléments"))
+        XCTAssertFalse(days.firstMatch.exists, "sans rien choisir, Rosace s'ouvre sur l'accueil")
+        guard touch(app.buttons["Réglages"].firstMatch, "Réglages") else { return }
+        sleep(1)
+        touch(app.buttons["Mois"].firstMatch, "Ouvrir Rosace sur : Mois")
+        sleep(1)
+        XCTAssertTrue(app.buttons["Mois"].firstMatch.isSelected, "le choix est retenu")
+        picture("vrai-3-ouvrir-sur")
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        app.terminate()
+        open(nil)
+        XCTAssertTrue(days.firstMatch.waitForExistence(timeout: 6), "Rosace s'ouvre sur le mois")
+        picture("vrai-4-ouvert-sur-le-mois")
     }
 }
