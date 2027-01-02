@@ -143,6 +143,13 @@ struct EditorView: View {
         .onAppear {
             if isNew && Launch.shot == nil && item.title.isEmpty { focus = .title }
         }
+        // Coché dans la liste ou confirmé sur l'accueil pendant que le détail est ouvert : « Enregistrer » ne doit pas le défaire.
+        .onChange(of: store.item(item.id)) { _, now in
+            guard let now, let opened = ui.draft, opened.id == now.id else { return }
+            let mine = item.following(now, since: opened)
+            ui.draft = opened.following(now, since: opened)
+            item = mine
+        }
         .onChange(of: focus) { _, now in
             guard now != nil else { return }
             Keyboard.caretToEnd()

@@ -207,6 +207,20 @@ struct Item: Identifiable, Codable, Hashable {
     }
 }
 
+extension Item {
+    /// Pendant que le détail est ouvert, l'élément peut changer ailleurs : coché dans la liste, confirmé sur l'accueil.
+    /// Ce que le détail n'a pas touché depuis `opened` prend la version du carnet, `now`.
+    func following(_ now: Item, since opened: Item) -> Item {
+        var copy = self
+        if done == opened.done { copy.done = now.done }
+        if doneDays == opened.doneDays { copy.doneDays = now.doneDays }
+        if skipDays == opened.skipDays { copy.skipDays = now.skipDays }
+        if tentative == opened.tentative { copy.tentative = now.tentative }
+        if hidden == opened.hidden { copy.hidden = now.hidden }
+        return copy
+    }
+}
+
 /// Un élément tel qu'il tombe un jour donné (un élément qui se répète en donne plusieurs).
 struct Occ: Identifiable, Hashable {
     let item: Item
@@ -271,17 +285,30 @@ struct Occ: Identifiable, Hashable {
     }
 }
 
+/// Une ligne d'une journée : un élément, ou plusieurs rendez-vous « toute la journée » réunis.
+enum DayLine: Identifiable, Hashable {
+    case one(Occ)
+    case several([Occ])
+
+    var id: String {
+        switch self {
+        case .one(let occ): return occ.id
+        case .several: return "journee"
+        }
+    }
+}
+
 enum Status: String, CaseIterable, Identifiable {
     case open, all, hidden
     var id: String { rawValue }
 }
 
 struct Settings: Codable, Equatable {
-    /// auto, fr, en ou ja.
+    /// auto, fr, en, de ou ja.
     var language = "auto"
     /// 0 : selon la langue ; 1 : dimanche ; 2 : lundi.
     var firstWeekday = 0
-    /// auto, none, FR, JP ou US.
+    /// auto, none, FR, DE, JP ou US.
     var holidays = "auto"
     var fabLeft = false
     var bigText = false
@@ -290,6 +317,8 @@ struct Settings: Codable, Equatable {
     var welcomed = false
     /// Écran large : la part de la liste, choisie en glissant la poignée (0 : celle d'origine).
     var paneShare = 0.0
+    /// Les rendez-vous « toute la journée » : group (réunis dès qu'il y en a plusieurs), all (un par un) ou hide (masqués).
+    var wholeDays = "group"
     /// La présentation du premier lancement a été vue.
     var introSeen = false
     /// Le calendrier de l'iPhone est affiché dans Rosace.
@@ -304,7 +333,7 @@ struct Settings: Codable, Equatable {
     init() {}
 
     enum CodingKeys: String, CodingKey {
-        case language, firstWeekday, holidays, fabLeft, bigText, sounds, paneShare, welcomed, introSeen, phoneOn, phoneChoices, phoneTags, phoneIgnored
+        case language, firstWeekday, holidays, fabLeft, bigText, sounds, paneShare, wholeDays, welcomed, introSeen, phoneOn, phoneChoices, phoneTags, phoneIgnored
     }
 
     init(from decoder: Decoder) throws {
@@ -316,6 +345,7 @@ struct Settings: Codable, Equatable {
         bigText = ((try? c.decodeIfPresent(Bool.self, forKey: .bigText)) ?? nil) ?? false
         sounds = ((try? c.decodeIfPresent(Bool.self, forKey: .sounds)) ?? nil) ?? true
         paneShare = ((try? c.decodeIfPresent(Double.self, forKey: .paneShare)) ?? nil) ?? 0
+        wholeDays = ((try? c.decodeIfPresent(String.self, forKey: .wholeDays)) ?? nil) ?? "group"
         welcomed = ((try? c.decodeIfPresent(Bool.self, forKey: .welcomed)) ?? nil) ?? false
         introSeen = ((try? c.decodeIfPresent(Bool.self, forKey: .introSeen)) ?? nil) ?? false
         phoneOn = ((try? c.decodeIfPresent(Bool.self, forKey: .phoneOn)) ?? nil) ?? false

@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "Rosace";
+"NSCameraUsageDescription" = "Mit der Kamera scannst du ein Ticket oder ein Dokument, um es an einen Termin anzuhängen. Es wird kein Bild gesendet.";
+"NSLocationWhenInUseUsageDescription" = "Um dich bei der Ankunft am Ort eines Termins zu erinnern, wenn du das möchtest. Dein Standort wird weder gespeichert noch gesendet.";
+"NSCalendarsFullAccessUsageDescription" = "Um deine Termine in Rosace anzuzeigen. Der Kalender wird nur gelesen, nie geändert, und nichts wird gesendet.";

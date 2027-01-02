@@ -364,7 +364,10 @@ struct DayCell: View {
         // Anniversaires et échéances se signalent par une icône près de la date, pas par une étiquette.
         let chips = occs.filter { !$0.item.birthday && $0.item.kind != .deadline }
         let room = max(1, Int((height - 17 - 11) / 13.5))
-        let shown = chips.count > room ? Array(chips.prefix(room)) : chips
+        // Tout ne tient pas : les rendez-vous « toute la journée » se réunissent, pour laisser voir ceux qui ont une heure.
+        let lines: [DayLine] = chips.count > room && store.settings.wholeDays == "group" && ui.status != .hidden
+            ? Planner.lines(chips, least: 2) : chips.map { .one($0) }
+        let shown = lines.count > room ? Array(lines.prefix(room)) : lines
         let picked = screen.wide && ui.paneDay.map { Cal.sameDay($0, day) } == true && ui.draft == nil
 
         Tap({
@@ -401,11 +404,14 @@ struct DayCell: View {
                 if ui.monthImages {
                     pictures
                 } else {
-                    ForEach(shown) { occ in
-                        Chip(text: chipTitle(occ), color: color(of: occ.item), faded: occ.done || occ.item.tentative)
+                    ForEach(shown) { line in
+                        switch line {
+                        case .one(let occ): Chip(text: chipTitle(occ), color: color(of: occ.item), faded: occ.done || occ.item.tentative)
+                        case .several(let list): WholeDayChip(count: list.count)
+                        }
                     }
-                    if chips.count > shown.count {
-                        Text("+" + String(chips.count - shown.count))
+                    if lines.count > shown.count {
+                        Text("+" + String(lines.count - shown.count))
                             .font(Theme.font(8.5, .semibold))
                             .foregroundStyle(Theme.ink3)
                             .padding(.leading, 5)
@@ -537,26 +543,11 @@ struct WeekRow: View {
                 if occs.isEmpty {
                     Text("–").font(Theme.font(13)).foregroundStyle(Theme.ink3).frame(height: 30)
                 }
-                ForEach(occs) { occ in
-                    Tap({ ui.open(occ.item, day: occ.day) }, hold: { ui.popup = .actions(ItemRef(occ)) }) {
-                        HStack(spacing: 7) {
-                            RoundedRectangle(cornerRadius: 2).fill(tint(occ.item)).frame(width: 4, height: 30)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(occ.item.title.isEmpty ? L("Sans titre") : occ.item.title)
-                                    .font(Theme.font(14, .semibold))
-                                    .foregroundStyle(Theme.ink)
-                                    .strikethrough(occ.done)
-                                    .lineLimit(1)
-                                Text(ItemText.time(occ))
-                                    .font(Theme.font(11.5))
-                                    .foregroundStyle(Theme.ink2)
-                            }
-                            Spacer(minLength: 0)
-                            if occ.item.kind == .todo { CheckCircle(done: occ.done, size: 17) }
-                        }
-                        .opacity(occ.done ? 0.55 : 1)
+                ForEach(ui.lines(occs, day: day, store)) { line in
+                    switch line {
+                    case .one(let occ): row(occ)
+                    case .several(let list): WholeDayRow(day: day, occs: list, look: .week)
                     }
-                    .itemMenu(ItemRef(occ))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -564,6 +555,28 @@ struct WeekRow: View {
         .padding(.vertical, 8)
         .padding(.horizontal, 8)
         .card(radius: 12, border: isToday ? Theme.accent.opacity(0.5) : Theme.line)
+    }
+
+    private func row(_ occ: Occ) -> some View {
+        Tap({ ui.open(occ.item, day: occ.day) }, hold: { ui.popup = .actions(ItemRef(occ)) }) {
+            HStack(spacing: 7) {
+                RoundedRectangle(cornerRadius: 2).fill(tint(occ.item)).frame(width: 4, height: 30)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(occ.item.title.isEmpty ? L("Sans titre") : occ.item.title)
+                        .font(Theme.font(14, .semibold))
+                        .foregroundStyle(Theme.ink)
+                        .strikethrough(occ.done)
+                        .lineLimit(1)
+                    Text(ItemText.time(occ))
+                        .font(Theme.font(11.5))
+                        .foregroundStyle(Theme.ink2)
+                }
+                Spacer(minLength: 0)
+                if occ.item.kind == .todo { CheckCircle(done: occ.done, size: 17) }
+            }
+            .opacity(occ.done ? 0.55 : 1)
+        }
+        .itemMenu(ItemRef(occ))
     }
 
     private func tint(_ item: Item) -> Color {
@@ -628,6 +641,8 @@ struct AgendaList: View {
 struct DaySection: View {
     let day: Date
     let occs: [Occ]
+    @Environment(UI.self) private var ui
+    @Environment(Store.self) private var store
 
     var body: some View {
         let isToday = Cal.sameDay(day, Clock.now)
@@ -646,8 +661,11 @@ struct DaySection: View {
             }
             .padding(.top, 12)
             .padding(.bottom, 4)
-            ForEach(occs) { occ in
-                ItemRow(occ: occ)
+            ForEach(ui.lines(occs, day: day, store)) { line in
+                switch line {
+                case .one(let occ): ItemRow(occ: occ)
+                case .several(let list): WholeDayRow(day: day, occs: list)
+                }
                 Rectangle().fill(Theme.line).frame(height: 1).padding(.leading, 14)
             }
         }

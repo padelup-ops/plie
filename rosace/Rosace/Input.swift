@@ -194,6 +194,7 @@ enum OCR {
         switch Lang.current {
         case .ja: request.recognitionLanguages = ["ja-JP", "en-US"]
         case .fr: request.recognitionLanguages = ["fr-FR", "en-US"]
+        case .de: request.recognitionLanguages = ["de-DE", "en-US"]
         case .en: request.recognitionLanguages = ["en-US", "fr-FR"]
         }
         try? VNImageRequestHandler(cgImage: cg, options: [:]).perform([request])

@@ -1,7 +1,7 @@
 import Foundation
 
 // Essais du cœur de Rosace (dates, répétitions, saisie rapide, jours fériés), sans interface.
-// Sur Linux ou macOS : swiftc Rosace/{Model,Dates,Planner,Parser,Store,PhoneImport,Samples,Strings,WheelGeometry}.swift Tests/main.swift -o /tmp/rosace-tests && /tmp/rosace-tests
+// Sur Linux ou macOS : swiftc Rosace/{Model,Dates,Planner,Parser,Store,PhoneImport,Samples,Strings,StringsDE,WheelGeometry}.swift Tests/main.swift -o /tmp/rosace-tests && /tmp/rosace-tests
 
 /// Les bruitages restent dans l'appli (Sound.swift) : ici, le magasin n'a besoin que de leur interrupteur.
 enum Sound { static var on = true }
@@ -244,9 +244,85 @@ r = p("Dentist January 5 at 9:30")
 eq(r.title, "Dentist", "title"); eq(Cal.key(r.day ?? now), 20270105, "January 5"); eq(r.start ?? -1, 570, "9:30")
 r = p("tomorrow gym")
 eq(r.title, "gym", "title"); eq(Cal.key(r.day ?? now), 20261229, "tomorrow")
+r = p("Meeting 28 August 2027")
+eq(r.title, "Meeting", "title"); eq(r.day.map { Cal.key($0) }, 20270828, "28 August 2027")
+Lang.apply("de")
+func de(_ text: String, _ title: String, _ day: Int?, _ start: Int? = nil, _ end: Int? = nil) {
+    let r = p(text)
+    eq(r.title, title, "« \(text) » : titre"); eq(r.day.map { Cal.key($0) }, day, "« \(text) » : jour")
+    eq(r.start, start, "« \(text) » : début"); eq(r.end, end, "« \(text) » : fin")
+}
+de("Zahnarzt morgen 15 Uhr", "Zahnarzt", 20261229, 900)
+de("Morgen um 9.30 Uhr Friseur", "Friseur", 20261229, 570)
+de("Übermorgen Müll rausbringen", "Müll rausbringen", 20261230)
+de("heute Abend 20 Uhr Kino", "Kino", 20261228, 1200)
+de("Meeting Freitag morgen", "Meeting", 20270101)
+de("Freitagabend Essen mit Tom", "Essen mit Tom", 20270101)
+de("am Samstag 19:30-22 Uhr Abendessen bei Oma", "Abendessen bei Oma", 20270102, 1170, 1320)
+de("Workshop nächsten Dienstag von 9 bis 12 Uhr", "Workshop", 20261229, 540, 720)
+de("Sonnabend Grillen", "Grillen", 20270102)
+de("Elternabend 28. August 2027 um 18 Uhr 30", "Elternabend", 20270828, 1110)
+de("Urlaub am 3. März", "Urlaub", 20270303)
+de("Reisepass verlängern 12.3.", "Reisepass verlängern", 20270312)
+de("TÜV 5.1. 8 Uhr", "TÜV", 20270105, 480)
+de("Rechnung 31.12.2026", "Rechnung", 20261231)
+de("Uhren putzen", "Uhren putzen", nil)
+de("Mai Tai mixen", "Mai Tai mixen", nil)
+de("Um die Ecke laufen", "Um die Ecke laufen", nil)
+eq(Cal.weekday(Cal.monthGrid(now)[0]), 2, "en allemand, la semaine commence le lundi")
+Holidays.setting = "auto"
+for (y, m, d, name) in [(2027, 1, 1, "Neujahr"), (2027, 3, 26, "Karfreitag"), (2027, 3, 29, "Ostermontag"), (2027, 5, 1, "Tag der Arbeit"),
+                        (2027, 5, 6, "Christi Himmelfahrt"), (2027, 5, 17, "Pfingstmontag"), (2027, 10, 3, "Tag der Deutschen Einheit"),
+                        (2026, 12, 25, "1. Weihnachtstag"), (2026, 12, 26, "2. Weihnachtstag")] {
+    eq(Holidays.name(Cal.date(y, m, d)), name, "jour férié allemand du \(d)/\(m)/\(y)")
+}
+eq(Holidays.name(Cal.date(2027, 7, 14)), nil, "le 14 juillet n'est pas férié en Allemagne")
+Lang.apply("fr")
+
+// --- Les rendez-vous « toute la journée » réunis sur une ligne ---
+do {
+    let store = Store(); store.persists = false
+    let day = Cal.date(2027, 2, 10)
+    func whole(_ title: String) -> Item { Item(kind: .event, title: title, start: day, allDay: true) }
+    store.items = [whole("Vacances"), whole("Salon"), whole("Fête"), Item(kind: .event, title: "Dentiste", start: Cal.date(2027, 2, 10, 9, 0), end: Cal.date(2027, 2, 10, 10, 0)),
+                   Item(kind: .todo, title: "Colis", start: day, allDay: true)]
+    func names(_ lines: [DayLine]) -> [String] {
+        lines.map { line in
+            switch line {
+            case .one(let occ): return occ.item.title
+            case .several(let list): return "\(list.count) réunis"
+            }
+        }
+    }
+    let occs = store.day(day)
+    eq(names(Planner.lines(occs, least: 2)), ["3 réunis", "Colis", "Dentiste"], "réunis à la place du premier, la tâche reste à part")
+    eq(names(Planner.lines(occs, least: .max)).count, 5, "tous : un par un")
+    eq(names(Planner.lines(Array(occs.prefix(1)), least: 2)), ["Fête"], "un seul : montré tel quel")
+    eq(names(Planner.lines(Array(occs.prefix(1)), least: 1)), ["1 réunis"], "masqué ailleurs, réuni même seul")
+    store.settings.wholeDays = "hide"
+    eq(store.day(day).map(\.item.title), ["Colis", "Dentiste"], "masqués : plus dans la liste")
+    eq(store.day(day, inside: true).count, 5, "mais toujours dans la journée ouverte")
+    store.items = [whole("Vacances")]
+    check(store.agenda(from: day, to: day)[20270210] == nil, "un jour qui n'a que des rendez-vous masqués disparaît de la liste")
+    eq(try? JSONDecoder().decode(Settings.self, from: Data("{\"wholeDays\":\"all\"}".utf8)).wholeDays, "all", "le réglage est relu")
+    eq(try? JSONDecoder().decode(Settings.self, from: Data("{}".utf8)).wholeDays, "group", "un ancien carnet : regroupés")
+}
+
+// --- Cocher dans la liste pendant que le détail est ouvert ---
+do {
+    let opened = Item(kind: .todo, title: "Colis", start: Cal.date(2026, 12, 28), allDay: true)
+    var typed = opened; typed.title = "Poster le colis"
+    var book = opened; book.done = true
+    let merged = typed.following(book, since: opened)
+    check(merged.done && merged.title == "Poster le colis", "« Enregistrer » garde le nouveau titre sans décocher")
+    var unticked = opened; unticked.done = true
+    var back = opened; back.hidden = true
+    let kept = unticked.following(back, since: opened)
+    check(kept.done && kept.hidden, "ce que le détail a changé reste, le reste suit le carnet")
+}
 
 // --- Exemples et sauvegarde ---
-for lang in ["fr", "en", "ja"] {
+for lang in ["fr", "en", "ja", "de"] {
     Lang.apply(lang)
     let store = Store()
     store.persists = false
@@ -423,8 +499,8 @@ let small = WheelGeometry.place(in: CGSize(width: 320, height: 568), bottomInset
 check(small.scale < 1 && small.center.x - small.r4 >= 0, "petit écran : la rosace rétrécit")
 check(wheel.sector(inner: wheel.r1, outer: wheel.r2, from: 60, to: 120, gap: 1.5).count > 8, "contour d'un secteur")
 
-// --- Les phrases d'exemple de la saisie rapide, dans les trois langues (now = le « maintenant » des essais) ---
-for lang in [Lang.fr, .en, .ja] {
+// --- Les phrases d'exemple de la saisie rapide, dans toutes les langues (now = le « maintenant » des essais) ---
+for lang in [Lang.fr, .en, .ja, .de] {
     Lang.current = lang
     Cal.reset()
     Fmt.reset()

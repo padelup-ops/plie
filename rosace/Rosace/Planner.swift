@@ -159,6 +159,21 @@ enum Planner {
         return out
     }
 
+    /// Un rendez-vous qui prend toute la journée ce jour-là. Une tâche sans heure n'en est pas un.
+    static func whole(_ occ: Occ) -> Bool { occ.item.kind == .event && occ.allDay }
+
+    /// Les lignes d'une journée : à partir de `least` rendez-vous « toute la journée », une seule ligne les réunit,
+    /// à la place du premier.
+    static func lines(_ occs: [Occ], least: Int) -> [DayLine] {
+        let long = occs.filter { Planner.whole($0) }
+        guard !long.isEmpty, long.count >= least else { return occs.map { .one($0) } }
+        var out: [DayLine] = []
+        for occ in occs {
+            if !Planner.whole(occ) { out.append(.one(occ)) } else if occ.id == long[0].id { out.append(.several(long)) }
+        }
+        return out
+    }
+
     /// Le prochain jour où l'élément tombe, à partir de `from` (dans les deux ans).
     static func next(of item: Item, from: Date) -> Date? {
         days(of: item, from: from, to: Cal.addDays(from, 740)).first

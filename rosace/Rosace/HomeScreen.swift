@@ -268,16 +268,22 @@ struct AwaitingCard: View {
 struct TodayCard: View {
     let events: [Occ]
     let chores: [Occ]
+    @Environment(UI.self) private var ui
+    @Environment(Store.self) private var store
 
     var body: some View {
+        let lines = ui.lines(events, day: Cal.today, store)
         VStack(spacing: 0) {
             if events.isEmpty && chores.isEmpty {
                 EmptyNote(icon: "sun.max", title: L("Rien de prévu"),
                           text: L("Le bouton rond en bas ajoute un rendez-vous, une tâche ou une note."))
             }
-            ForEach(events) { occ in
-                TimelineRow(occ: occ)
-                if occ.id != events.last?.id || !chores.isEmpty {
+            ForEach(lines) { line in
+                switch line {
+                case .one(let occ): TimelineRow(occ: occ)
+                case .several(let list): WholeDayRow(day: Cal.today, occs: list, look: .home)
+                }
+                if line.id != lines.last?.id || !chores.isEmpty {
                     Rectangle().fill(Theme.line).frame(height: 1).padding(.leading, 72)
                 }
             }

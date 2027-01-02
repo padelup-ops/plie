@@ -1,7 +1,7 @@
 import Foundation
 
-// Les textes de l'appli. Ils sont écrits en français dans le code ; `L` donne leur version anglaise ou japonaise
-// selon la langue de l'appli (Lang.current). Un texte absent de la table reste en français.
+// Les textes de l'appli. Ils sont écrits en français dans le code ; `L` donne leur version anglaise, japonaise
+// ou allemande (StringsDE.swift) selon la langue de l'appli (Lang.current). Un texte absent de la table reste en français.
 // Quand un même mot français se traduit de deux façons, la clé porte une précision après une barre :
 // « À faire|compteur » s'affiche « À faire » en français.
 
@@ -10,6 +10,7 @@ func L(_ fr: String) -> String {
     case .fr: return plain(fr)
     case .en: return TEXTS[fr]?.0 ?? plain(fr)
     case .ja: return TEXTS[fr]?.1 ?? plain(fr)
+    case .de: return TEXTS_DE[fr] ?? TEXTS[fr]?.0 ?? plain(fr)
     }
 }
 
@@ -301,6 +302,10 @@ let TEXTS: [String: (String, String)] = [
     "La semaine commence": ("Week starts on", "週の始まり"),
     "Lundi": ("Monday", "月曜"),
     "Dimanche": ("Sunday", "日曜"),
+    "%d toute la journée": ("%d all-day events", "終日の予定 %d件"),
+    "Rendez-vous sur toute la journée": ("All-day events", "終日の予定"),
+    "Regroupés": ("Grouped", "まとめる"),
+    "Regroupés : une seule ligne dès qu’un jour en a plusieurs. Masqués : on ne les voit qu’en ouvrant le jour.": ("Grouped: a single line as soon as a day has several. Hidden: you only see them when you open the day.", "まとめる：1日に複数あるときは1行にまとめます。非表示：その日を開いたときだけ表示します。"),
     "Jours fériés": ("Public holidays", "祝日"),
     "Affichage et sons": ("Display and sounds", "表示とサウンド"),
     "Sons": ("Sounds", "サウンド"),

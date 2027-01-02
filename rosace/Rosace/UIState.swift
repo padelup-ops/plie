@@ -60,6 +60,8 @@ final class UI {
     @ObservationIgnored var onePage = false
     /// Écran large : la part de la liste pendant que l'on glisse la poignée (sinon, Settings.paneShare).
     var paneShare: Double?
+    /// Les jours (aaaammjj) dont les rendez-vous « toute la journée » sont dépliés (WholeDays.swift).
+    var openDays: Set<Int> = []
     /// Écran large : le jour montré dans le volet de droite.
     var paneDay: Date?
 

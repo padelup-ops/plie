@@ -170,7 +170,7 @@ final class Pass {
         pretending = true
         bought = owned
         early = false
-        price = Lang.current == .fr ? "1,99 €" : (Lang.current == .ja ? "¥300" : "$1.99")
+        price = Lang.current.european ? "1,99 €" : (Lang.current == .ja ? "¥300" : "$1.99")
     }
 }
 

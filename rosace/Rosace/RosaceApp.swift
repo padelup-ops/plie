@@ -83,6 +83,10 @@ enum Launch {
         let name = parts.first ?? ""
         if parts.contains("gauche") { store.settings.fabLeft = true }
         if parts.contains("grand") { store.settings.bigText = true }
+        // Un jour avec plusieurs rendez-vous « toute la journée », et les façons de les montrer.
+        if parts.contains("plein") { store.items += Samples.busy(Cal.today, store.tags) }
+        if parts.contains("deplie") { ui.openDays = [Cal.key(Cal.today)] }
+        if parts.contains("masques") { store.settings.wholeDays = "hide" }
         func later(_ seconds: Double, _ action: @escaping () -> Void) {
             DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: action)
         }

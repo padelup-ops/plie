@@ -17,9 +17,9 @@ final class ParcoursTests: XCTestCase {
 
     // MARK: Outils
 
-    private func open(_ name: String?, _ extra: [String] = []) {
+    private func open(_ name: String?, _ extra: [String] = [], lang: String = "fr") {
         app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(fr)"] + (name.map { ["-essai", $0] } ?? []) + extra
+        app.launchArguments = ["-AppleLanguages", "(" + lang + ")"] + (name.map { ["-essai", $0] } ?? []) + extra
         app.launch()
         XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 25), "l'appli doit s'ouvrir")
         measure()
@@ -987,6 +987,114 @@ final class ParcoursTests: XCTestCase {
         sleep(1)
         XCTAssertTrue(has("12 janvier 2027").exists, "la liste doit aller au 12 janvier")
         picture("pave-dates-2-liste")
+    }
+
+    /// Un jour avec plusieurs rendez-vous « toute la journée » : une seule ligne, que l'on ouvre et que l'on referme.
+    func testTouteLaJournee() {
+        open("liste+plein")
+        let group = starts("3 toute la journée"), first = line("Vacances scolaires"), third = line("salon du livre")
+        guard group.waitForExistence(timeout: 6) else { XCTFail("la ligne qui réunit est absente"); dump("liste pleine"); return }
+        XCTAssertTrue(group.label.contains("Vacances scolaires"), "elle dit ce qu'elle réunit : " + group.label)
+        picture("journee-1-liste")
+        audit("liste pleine")
+        touch(group, "3 toute la journée")
+        sleep(1)
+        let rows = names([.button]).filter { $0.label.contains("Vacances scolaires") || $0.label.contains("télétravail") || $0.label.contains("salon du livre") }
+        XCTAssertEqual(rows.count, 3, "une ligne chacun : \(rows.map(\.label))")
+        picture("journee-2-liste-ouverte")
+        touch(third, "le troisième")
+        XCTAssertTrue(app.buttons["Enregistrer"].waitForExistence(timeout: 5), "chaque ligne ouvre son détail")
+        picture("journee-3-detail")
+        touch(app.buttons["Annuler"], "Annuler")
+        sleep(1)
+        touch(group, "3 toute la journée, ouverte")
+        sleep(1)
+        XCTAssertTrue(group.label.contains("Vacances scolaires") && names([.button]).filter { $0.label.contains("salon du livre") }.count == 1, "elle se referme")
+        // Pour choisir des lignes, on les voit toutes.
+        touch(app.buttons["Sélection"], "Sélection")
+        sleep(1)
+        XCTAssertFalse(group.exists, "pendant la sélection, rien n'est réuni")
+        XCTAssertTrue(first.exists)
+        picture("journee-4-selection")
+
+        for name in ["accueil", "semaine", "jour", "mois"] {
+            open(name + "+plein")
+            sleep(2)
+            if name != "mois" { XCTAssertTrue(group.exists, "réunis aussi : " + name) }
+            picture("journee-5-" + name)
+            audit(name + " plein")
+            guard name != "mois", group.exists else { continue }
+            touch(group, name)
+            sleep(1)
+            XCTAssertTrue(names([.button]).contains { $0.label.contains("salon du livre") && !$0.label.contains("Vacances") }, "ouverts aussi : " + name)
+            picture("journee-6-" + name + "-ouvert")
+        }
+
+        // Masqués : plus dans la liste, encore dans la journée que l'on ouvre.
+        open("liste+plein+masques")
+        sleep(2)
+        XCTAssertFalse(has("salon du livre").exists, "masqués de la liste")
+        XCTAssertTrue(line("Aquarium").exists || has("Aquarium").exists, "les autres restent")
+        picture("journee-7-masques")
+        open("jour+plein+masques")
+        sleep(2)
+        XCTAssertTrue(group.exists, "la journée ouverte les garde")
+        picture("journee-8-masques-jour")
+
+        // Le réglage.
+        open("reglages+plein")
+        guard touch(app.buttons["Masqués"].firstMatch, "Masqués") else { return }
+        sleep(1)
+        XCTAssertTrue(app.buttons["Masqués"].firstMatch.isSelected, "le réglage est choisi")
+        picture("journee-9-reglage")
+    }
+
+    /// Cocher une tâche dans la liste pendant que son détail est ouvert, puis « Enregistrer » : elle reste faite.
+    func testCocherDetailOuvert() throws {
+        open("taches")
+        try XCTSkipUnless(wide)                      // ailleurs, le détail couvre la liste
+        let row = line("Rappeler le plombier")
+        guard touch(row, "la tâche") else { return }
+        XCTAssertTrue(app.buttons["Enregistrer"].waitForExistence(timeout: 5), "le détail doit s'ouvrir")
+        let place = row.frame
+        guard let circle = app.buttons.matching(identifier: "Marquer comme fait").allElementsBoundByIndex
+            .first(where: { abs($0.frame.midY - place.midY) < 24 && $0.frame.width < 70 }) else { XCTFail("le rond de la tâche est absent"); dump("rond"); return }
+        circle.tap()
+        sleep(2)
+        picture("cocher-1")
+        XCTAssertTrue(app.buttons["Enregistrer"].exists, "le détail reste ouvert")
+        app.buttons["Enregistrer"].tap()
+        sleep(2)
+        XCTAssertFalse(line("Rappeler le plombier").exists, "« Enregistrer » ne doit pas la remettre à faire")
+        picture("cocher-2")
+    }
+
+    /// Toute l'appli en allemand, et la saisie rapide.
+    func testEnAllemand() {
+        for name in ["accueil", "mois", "semaine", "liste+plein", "tags", "taches", "notes", "echeances", "boite", "scan", "saisie", "reglages",
+                     "detail", "nouveau", "roue", "jour", "filtre", "pave-dates", "anniversaires", "pass+gratuit", "vide"] {
+            open(name, lang: "de")
+            sleep(2)
+            picture("de-" + name.replacingOccurrences(of: "+", with: "-"))
+            audit("de " + name)
+        }
+        open("saisie", lang: "de")
+        sleep(1)
+        app.typeText("Friseur morgen 15 Uhr")
+        sleep(1)
+        picture("de-saisie-phrase")
+        touch(app.buttons["Termin"].firstMatch, "Termin")
+        sleep(1)
+        app.typeText("friseur")
+        sleep(1)
+        XCTAssertTrue(starts("Friseur").exists, "le rendez-vous est noté")
+
+        // La langue se choisit aussi dans l'appli.
+        open("reglages")
+        touch(app.buttons["Deutsch"], "Deutsch")
+        sleep(1)
+        XCTAssertTrue(has("Einstellungen").exists, "les réglages passent en allemand")
+        picture("de-reglages-choisi")
     }
 
     /// Chaque longue page doit suivre le doigt. On essaie deux gestes, pour savoir lequel ne passerait pas.

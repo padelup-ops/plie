@@ -10,7 +10,10 @@ enum Clock {
 }
 
 enum Lang: String, CaseIterable {
-    case fr, en, ja
+    case fr, en, ja, de
+
+    /// Là où la semaine commence le lundi et où l'on écrit le jour avant le mois.
+    var european: Bool { self == .fr || self == .de }
 
     /// La langue de l'appli. Réglée au lancement, puis par les réglages.
     static var current: Lang = fromSystem()
@@ -34,6 +37,7 @@ enum Lang: String, CaseIterable {
         case .fr: return Locale(identifier: "fr_FR")
         case .en: return Locale(identifier: "en_US")
         case .ja: return Locale(identifier: "ja_JP")
+        case .de: return Locale(identifier: "de_DE")
         }
     }
 }
@@ -54,7 +58,7 @@ enum Cal {
         switch firstWeekdaySetting {
         case 1: c.firstWeekday = 1
         case 2: c.firstWeekday = 2
-        default: c.firstWeekday = Lang.current == .fr ? 2 : 1
+        default: c.firstWeekday = Lang.current.european ? 2 : 1
         }
         return c
     }
@@ -217,6 +221,7 @@ enum Fmt {
         case .ja: return ["日", "月", "火", "水", "木", "金", "土"][index]
         case .fr: return ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."][index]
         case .en: return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][index]
+        case .de: return ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][index]
         }
     }
 
@@ -227,6 +232,7 @@ enum Fmt {
         case .ja: return ["日", "月", "火", "水", "木", "金", "土"][index]
         case .fr: return ["D", "L", "M", "M", "J", "V", "S"][index]
         case .en: return ["S", "M", "T", "W", "T", "F", "S"][index]
+        case .de: return ["S", "M", "D", "M", "D", "F", "S"][index]
         }
     }
 }
@@ -234,7 +240,7 @@ enum Fmt {
 // MARK: - Jours fériés
 
 enum Holidays {
-    /// auto, none, FR, JP ou US.
+    /// auto, none, FR, DE, JP ou US.
     static var setting = "auto"
     private static var cache: [String: [Int: String]] = [:]
 
@@ -244,6 +250,7 @@ enum Holidays {
         case .fr: return "FR"
         case .ja: return "JP"
         case .en: return "US"
+        case .de: return "DE"
         }
     }
 
@@ -257,11 +264,12 @@ enum Holidays {
         return cache[cacheKey]?[p.m * 100 + p.d]
     }
 
-    private static func pick(_ fr: String, _ en: String, _ ja: String) -> String {
+    private static func pick(_ fr: String, _ en: String, _ ja: String, _ de: String) -> String {
         switch Lang.current {
         case .fr: return fr
         case .en: return en
         case .ja: return ja
+        case .de: return de
         }
     }
 
@@ -298,50 +306,63 @@ enum Holidays {
         case "FR":
             let e = easter(y)
             let easterDay = Cal.date(y, e.m, e.d)
-            add(1, 1, pick("Jour de l’an", "New Year", "元日"))
-            addDate(Cal.addDays(easterDay, 1), pick("Lundi de Pâques", "Easter Monday", "復活祭の月曜"))
-            add(5, 1, pick("Fête du Travail", "Labour Day", "メーデー"))
-            add(5, 8, pick("Victoire 1945", "Victory Day", "戦勝記念日"))
-            addDate(Cal.addDays(easterDay, 39), pick("Ascension", "Ascension", "昇天祭"))
-            addDate(Cal.addDays(easterDay, 50), pick("Lundi de Pentecôte", "Whit Monday", "聖霊降臨祭"))
-            add(7, 14, pick("Fête nationale", "Bastille Day", "革命記念日"))
-            add(8, 15, pick("Assomption", "Assumption", "聖母被昇天祭"))
-            add(11, 1, pick("Toussaint", "All Saints", "諸聖人の日"))
-            add(11, 11, pick("Armistice", "Armistice Day", "休戦記念日"))
-            add(12, 25, pick("Noël", "Christmas", "クリスマス"))
+            add(1, 1, pick("Jour de l’an", "New Year", "元日", "Neujahr"))
+            addDate(Cal.addDays(easterDay, 1), pick("Lundi de Pâques", "Easter Monday", "復活祭の月曜", "Ostermontag"))
+            add(5, 1, pick("Fête du Travail", "Labour Day", "メーデー", "Tag der Arbeit"))
+            add(5, 8, pick("Victoire 1945", "Victory Day", "戦勝記念日", "Tag des Sieges"))
+            addDate(Cal.addDays(easterDay, 39), pick("Ascension", "Ascension", "昇天祭", "Christi Himmelfahrt"))
+            addDate(Cal.addDays(easterDay, 50), pick("Lundi de Pentecôte", "Whit Monday", "聖霊降臨祭", "Pfingstmontag"))
+            add(7, 14, pick("Fête nationale", "Bastille Day", "革命記念日", "Nationalfeiertag"))
+            add(8, 15, pick("Assomption", "Assumption", "聖母被昇天祭", "Mariä Himmelfahrt"))
+            add(11, 1, pick("Toussaint", "All Saints", "諸聖人の日", "Allerheiligen"))
+            add(11, 11, pick("Armistice", "Armistice Day", "休戦記念日", "Waffenstillstand 1918"))
+            add(12, 25, pick("Noël", "Christmas", "クリスマス", "Weihnachten"))
+        case "DE":
+            // Ceux de toute l'Allemagne ; les fêtes propres à un Land n'y sont pas.
+            let e = easter(y)
+            let easterDay = Cal.date(y, e.m, e.d)
+            add(1, 1, pick("Jour de l’an", "New Year’s Day", "元日", "Neujahr"))
+            addDate(Cal.addDays(easterDay, -2), pick("Vendredi saint", "Good Friday", "聖金曜日", "Karfreitag"))
+            addDate(Cal.addDays(easterDay, 1), pick("Lundi de Pâques", "Easter Monday", "復活祭の月曜", "Ostermontag"))
+            add(5, 1, pick("Fête du Travail", "Labour Day", "メーデー", "Tag der Arbeit"))
+            addDate(Cal.addDays(easterDay, 39), pick("Ascension", "Ascension", "昇天祭", "Christi Himmelfahrt"))
+            addDate(Cal.addDays(easterDay, 50), pick("Lundi de Pentecôte", "Whit Monday", "聖霊降臨祭", "Pfingstmontag"))
+            add(10, 3, pick("Unité allemande", "German Unity Day", "ドイツ統一の日", "Tag der Deutschen Einheit"))
+            add(12, 25, pick("Noël", "Christmas Day", "クリスマス", "1. Weihnachtstag"))
+            add(12, 26, pick("Lendemain de Noël", "Second Day of Christmas", "クリスマス翌日", "2. Weihnachtstag"))
         case "US":
-            add(1, 1, pick("Jour de l’an", "New Year’s Day", "元日"))
-            add(1, nth(3, 2, 1, y), pick("Martin Luther King", "MLK Day", "キング牧師の日"))
-            add(2, nth(3, 2, 2, y), pick("Presidents’ Day", "Presidents’ Day", "大統領の日"))
-            add(5, nth(-1, 2, 5, y), pick("Memorial Day", "Memorial Day", "戦没将兵追悼記念日"))
-            add(6, 19, pick("Juneteenth", "Juneteenth", "ジューンティーンス"))
-            add(7, 4, pick("Fête de l’Indépendance", "Independence Day", "独立記念日"))
-            add(9, nth(1, 2, 9, y), pick("Labor Day", "Labor Day", "労働者の日"))
-            add(10, nth(2, 2, 10, y), pick("Columbus Day", "Columbus Day", "コロンブス・デー"))
-            add(11, 11, pick("Veterans Day", "Veterans Day", "復員軍人の日"))
-            add(11, nth(4, 5, 11, y), pick("Thanksgiving", "Thanksgiving", "感謝祭"))
-            add(12, 25, pick("Noël", "Christmas", "クリスマス"))
+            add(1, 1, pick("Jour de l’an", "New Year’s Day", "元日", "Neujahr"))
+            add(1, nth(3, 2, 1, y), pick("Martin Luther King", "MLK Day", "キング牧師の日", "Martin-Luther-King-Tag"))
+            add(2, nth(3, 2, 2, y), pick("Presidents’ Day", "Presidents’ Day", "大統領の日", "Presidents’ Day"))
+            add(5, nth(-1, 2, 5, y), pick("Memorial Day", "Memorial Day", "戦没将兵追悼記念日", "Memorial Day"))
+            add(6, 19, pick("Juneteenth", "Juneteenth", "ジューンティーンス", "Juneteenth"))
+            add(7, 4, pick("Fête de l’Indépendance", "Independence Day", "独立記念日", "Unabhängigkeitstag"))
+            add(9, nth(1, 2, 9, y), pick("Labor Day", "Labor Day", "労働者の日", "Labor Day"))
+            add(10, nth(2, 2, 10, y), pick("Columbus Day", "Columbus Day", "コロンブス・デー", "Columbus Day"))
+            add(11, 11, pick("Veterans Day", "Veterans Day", "復員軍人の日", "Veterans Day"))
+            add(11, nth(4, 5, 11, y), pick("Thanksgiving", "Thanksgiving", "感謝祭", "Thanksgiving"))
+            add(12, 25, pick("Noël", "Christmas", "クリスマス", "Weihnachten"))
         case "JP":
             let n = y - 1980
             let spring = Int(20.8431 + 0.242194 * Double(n)) - n / 4
             let autumn = Int(23.2488 + 0.242194 * Double(n)) - n / 4
             var fixed: [(Int, Int, String)] = [
-                (1, 1, pick("Jour de l’an", "New Year’s Day", "元日")),
-                (1, nth(2, 2, 1, y), pick("Jour des adultes", "Coming of Age Day", "成人の日")),
-                (2, 11, pick("Fondation de l’État", "Foundation Day", "建国記念の日")),
-                (2, 23, pick("Anniversaire de l’Empereur", "Emperor’s Birthday", "天皇誕生日")),
-                (3, spring, pick("Équinoxe de printemps", "Vernal Equinox", "春分の日")),
-                (4, 29, pick("Jour de Shōwa", "Shōwa Day", "昭和の日")),
-                (5, 3, pick("Jour de la Constitution", "Constitution Day", "憲法記念日")),
-                (5, 4, pick("Jour de la nature", "Greenery Day", "みどりの日")),
-                (5, 5, pick("Jour des enfants", "Children’s Day", "こどもの日")),
-                (7, nth(3, 2, 7, y), pick("Jour de la mer", "Marine Day", "海の日")),
-                (8, 11, pick("Jour de la montagne", "Mountain Day", "山の日")),
-                (9, nth(3, 2, 9, y), pick("Jour des aînés", "Respect for the Aged Day", "敬老の日")),
-                (9, autumn, pick("Équinoxe d’automne", "Autumnal Equinox", "秋分の日")),
-                (10, nth(2, 2, 10, y), pick("Jour du sport", "Sports Day", "スポーツの日")),
-                (11, 3, pick("Jour de la culture", "Culture Day", "文化の日")),
-                (11, 23, pick("Fête du travail", "Labour Thanksgiving", "勤労感謝の日")),
+                (1, 1, pick("Jour de l’an", "New Year’s Day", "元日", "Neujahr")),
+                (1, nth(2, 2, 1, y), pick("Jour des adultes", "Coming of Age Day", "成人の日", "Tag der Volljährigkeit")),
+                (2, 11, pick("Fondation de l’État", "Foundation Day", "建国記念の日", "Staatsgründungstag")),
+                (2, 23, pick("Anniversaire de l’Empereur", "Emperor’s Birthday", "天皇誕生日", "Geburtstag des Kaisers")),
+                (3, spring, pick("Équinoxe de printemps", "Vernal Equinox", "春分の日", "Frühlingsanfang")),
+                (4, 29, pick("Jour de Shōwa", "Shōwa Day", "昭和の日", "Shōwa-Tag")),
+                (5, 3, pick("Jour de la Constitution", "Constitution Day", "憲法記念日", "Tag der Verfassung")),
+                (5, 4, pick("Jour de la nature", "Greenery Day", "みどりの日", "Tag des Grüns")),
+                (5, 5, pick("Jour des enfants", "Children’s Day", "こどもの日", "Kindertag")),
+                (7, nth(3, 2, 7, y), pick("Jour de la mer", "Marine Day", "海の日", "Tag des Meeres")),
+                (8, 11, pick("Jour de la montagne", "Mountain Day", "山の日", "Tag des Berges")),
+                (9, nth(3, 2, 9, y), pick("Jour des aînés", "Respect for the Aged Day", "敬老の日", "Tag der Senioren")),
+                (9, autumn, pick("Équinoxe d’automne", "Autumnal Equinox", "秋分の日", "Herbstanfang")),
+                (10, nth(2, 2, 10, y), pick("Jour du sport", "Sports Day", "スポーツの日", "Tag des Sports")),
+                (11, 3, pick("Jour de la culture", "Culture Day", "文化の日", "Tag der Kultur")),
+                (11, 23, pick("Fête du travail", "Labour Thanksgiving", "勤労感謝の日", "Dank für die Arbeit")),
             ]
             fixed.sort { $0.0 * 100 + $0.1 < $1.0 * 100 + $1.1 }
             for h in fixed { add(h.0, h.1, h.2) }
@@ -349,7 +370,7 @@ enum Holidays {
             for h in fixed where Cal.weekday(Cal.date(y, h.0, h.1)) == 1 {
                 var next = Cal.addDays(Cal.date(y, h.0, h.1), 1)
                 while out[Cal.parts(next).m * 100 + Cal.parts(next).d] != nil { next = Cal.addDays(next, 1) }
-                addDate(next, pick("Jour de report", "Substitute holiday", "振替休日"))
+                addDate(next, pick("Jour de report", "Substitute holiday", "振替休日", "Ersatzfeiertag"))
             }
             // Un jour pris entre deux fériés est chômé lui aussi.
             for h in fixed {
@@ -358,7 +379,7 @@ enum Holidays {
                 let p = Cal.parts(between)
                 if p.y == y, out[p.m * 100 + p.d] == nil, fixed.contains(where: { $0.0 == after.m && $0.1 == after.d }),
                    Cal.weekday(between) != 1 {
-                    add(p.m, p.d, pick("Jour chômé", "Citizens’ holiday", "国民の休日"))
+                    add(p.m, p.d, pick("Jour chômé", "Citizens’ holiday", "国民の休日", "Ruhetag"))
                 }
             }
         default:

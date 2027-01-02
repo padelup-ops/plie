@@ -57,7 +57,7 @@ struct SettingsScreen: View {
 
                     SectionTitle(text: L("Langue")).padding(.top, 8)
                     block {
-                        Segmented(options: [("auto", L("Auto")), ("fr", "Français"), ("en", "English"), ("ja", "日本語")],
+                        Segmented(options: [("auto", L("Auto")), ("fr", "Français"), ("en", "English"), ("de", "Deutsch"), ("ja", "日本語")],
                                   selected: store.settings.language, stretch: true) { value in
                             store.settings.language = value
                             refresh()
@@ -79,11 +79,25 @@ struct SettingsScreen: View {
                         divider
                         VStack(alignment: .leading, spacing: 8) {
                             Text(L("Jours fériés")).font(Theme.font(15)).foregroundStyle(Theme.ink)
-                            Segmented(options: [("auto", L("Auto")), ("FR", "France"), ("US", "USA"), ("JP", "日本"), ("none", L("Aucun"))],
+                            Segmented(options: [("auto", L("Auto")), ("FR", "🇫🇷"), ("DE", "🇩🇪"), ("US", "🇺🇸"), ("JP", "🇯🇵"), ("none", L("Aucun"))],
                                       selected: store.settings.holidays, stretch: true) { value in
                                 store.settings.holidays = value
                                 refresh()
                             }
+                        }
+                        .padding(.vertical, 10)
+                        divider
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(L("Rendez-vous sur toute la journée")).font(Theme.font(15)).foregroundStyle(Theme.ink)
+                            Segmented(options: [("group", L("Regroupés")), ("all", L("Tous")), ("hide", L("Masqués"))],
+                                      selected: store.settings.wholeDays, stretch: true) { value in
+                                store.settings.wholeDays = value
+                                store.touch()
+                            }
+                            Text(L("Regroupés : une seule ligne dès qu’un jour en a plusieurs. Masqués : on ne les voit qu’en ouvrant le jour."))
+                                .font(Theme.font(12.5))
+                                .foregroundStyle(Theme.ink3)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         .padding(.vertical, 10)
                     }

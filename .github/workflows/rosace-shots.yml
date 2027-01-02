@@ -61,7 +61,7 @@ jobs:
           mkdir -p shots
           cd rosace/Rosace
           if xcrun swiftc -O -o "$RUNNER_TEMP/essais" Model.swift Dates.swift Planner.swift Parser.swift Store.swift PhoneImport.swift Samples.swift \
-               Strings.swift WheelGeometry.swift ../Tests/main.swift 2> ../../shots/essais-compilation.txt; then
+               Strings.swift StringsDE.swift WheelGeometry.swift ../Tests/main.swift 2> ../../shots/essais-compilation.txt; then
             "$RUNNER_TEMP/essais" > ../../shots/essais.txt 2>&1 || echo "ÉCHEC des essais : $?" >> ../../shots/essais.txt
             tail -5 ../../shots/essais.txt
           else
@@ -150,7 +150,7 @@ jobs:
                 N=$((N+1))
                 case "$R" in *+nuit*) xcrun simctl ui "$UDID" appearance dark || true ;; esac
                 # Un écran peut porter sa langue : accueil+en, accueil+ja.
-                LGS=$LANGS; for X in en ja; do case "$R" in *+$X) LGS=$X; R=${R%+$X} ;; esac; done
+                LGS=$LANGS; for X in en ja de; do case "$R" in *+$X) LGS=$X; R=${R%+$X} ;; esac; done
                 for LG in $LGS; do
                   xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
                   xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LG)" -shot "$R" > /dev/null 2>&1 || true

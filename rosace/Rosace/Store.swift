@@ -253,11 +253,19 @@ final class Store {
     // MARK: Vues sur les données
 
     func agenda(from: Date, to: Date, status: Status = .open, tags: Set<UUID> = []) -> [Int: [Occ]] {
-        Planner.agenda(items, from: from, to: to, status: status, tags: tags)
+        let all = Planner.agenda(items, from: from, to: to, status: status, tags: tags)
+        guard settings.wholeDays == "hide", status != .hidden else { return all }
+        return all.compactMapValues { occs in
+            let kept = occs.filter { !Planner.whole($0) }
+            return kept.isEmpty ? nil : kept
+        }
     }
 
-    func day(_ day: Date, status: Status = .open, tags: Set<UUID> = []) -> [Occ] {
-        agenda(from: day, to: day, status: status, tags: tags)[Cal.key(day)] ?? []
+    /// `inside` : la journée que l'on ouvre montre aussi les rendez-vous « toute la journée » masqués ailleurs.
+    func day(_ day: Date, status: Status = .open, tags: Set<UUID> = [], inside: Bool = false) -> [Occ] {
+        let agenda = inside ? Planner.agenda(items, from: day, to: day, status: status, tags: tags)
+            : agenda(from: day, to: day, status: status, tags: tags)
+        return agenda[Cal.key(day)] ?? []
     }
 
     /// Les éléments provisoires à venir, du plus proche au plus lointain.

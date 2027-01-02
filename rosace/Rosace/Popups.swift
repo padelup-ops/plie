@@ -523,7 +523,7 @@ struct DayContent: View {
     @Environment(Store.self) private var store
 
     var body: some View {
-        let occs = store.day(day, status: ui.status, tags: ui.tagFilter)
+        let occs = store.day(day, status: ui.status, tags: ui.tagFilter, inside: true)
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 add("calendar.badge.plus", L("Rendez-vous"), short: L("RDV")) { ui.create(.event, day: day) }
@@ -537,8 +537,11 @@ struct DayContent: View {
             if occs.isEmpty {
                 EmptyNote(icon: "calendar", title: L("Rien ce jour-là"))
             }
-            ForEach(occs) { occ in
-                ItemRow(occ: occ)
+            ForEach(ui.lines(occs, day: day, store, inside: true)) { line in
+                switch line {
+                case .one(let occ): ItemRow(occ: occ)
+                case .several(let list): WholeDayRow(day: day, occs: list)
+                }
                 Rectangle().fill(Theme.line).frame(height: 1).padding(.leading, 14)
             }
         }

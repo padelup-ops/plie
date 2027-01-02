@@ -1,6 +1,6 @@
 import Foundation
 
-// La saisie rapide : « demain 15h dentiste », « 12月28日 9:30-12:30 水族館 », « Friday 3pm call ».
+// La saisie rapide : « demain 15h dentiste », « 12月28日 9:30-12:30 水族館 », « Friday 3pm call », « Zahnarzt morgen 15 Uhr ».
 // On retire de la phrase ce qui dit quand, le reste devient le titre.
 // Rien d'autre que Foundation : ce fichier se teste aussi sur Linux.
 
@@ -21,9 +21,15 @@ enum Parser {
     private static let monthsEN = ["january", "february", "march", "april", "may", "june", "july", "august", "september",
                                    "october", "november", "december"]
     private static let monthsENShort = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+    private static let monthsDE = ["januar", "februar", "märz", "april", "mai", "juni", "juli", "august", "september",
+                                   "oktober", "november", "dezember"]
+    private static let monthsDEShort = ["jan", "feb", "mär", "apr", "mai", "jun", "jul", "aug", "sep", "okt", "nov", "dez"]
     // 1 : dimanche … 7 : samedi
     private static let weekdaysFR = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"]
     private static let weekdaysEN = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
+    private static let weekdaysDE = ["sonntag", "montag", "dienstag", "mittwoch", "donnerstag", "freitag", "(?:samstag|sonnabend)"]
+    /// « Freitagabend », « Freitag Abend » : le moment de la journée part avec le jour. « Freitag Mittag » reste : c'est un repas.
+    private static let momentDE = "(?:\\s*(?:früh|morgen|vormittag|nachmittag|abend|nacht))?"
     private static let weekdaysJA = ["日曜", "月曜", "火曜", "水曜", "木曜", "金曜", "土曜"]
 
     /// Première occurrence du motif : les groupes capturés (nil si absent) et l'étendue à retirer.
@@ -71,7 +77,8 @@ enum Parser {
         }
 
         // --- Les heures ---
-        let sep = "\\s*(?:-|–|—|〜|~|à|a|to|から)\\s*"
+        let sep = "\\s*(?:-|–|—|〜|~|à|a|to|bis|から)\\s*"
+        let uhr = "(\\d{1,2})(?:[.:](\\d{2}))?\\s*"
         let hm = "(\\d{1,2})\\s*(?::(?=\\d)|h(?![a-zà-ÿ])|時)\\s*(\\d{2})?\\s*分?"
         if let m = find("(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)?" + sep + "(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)", in: text),
            let e = clock(m.groups[4], m.groups[5], m.groups[6]),
@@ -79,6 +86,17 @@ enum Parser {
             // « 3-5pm », « 9am-1pm »
             out.start = s > e ? s - 12 * 60 : s
             out.end = e
+            cut(m.range)
+        } else if let m = find("(?:\\bvon\\s+)?" + uhr + "(?:uhr)?\\s*(?:-|–|—|\\bbis\\b)\\s*" + uhr + "uhr\\b", in: text),
+                  let s = clock(m.groups[1], m.groups[2]), let e = clock(m.groups[3], m.groups[4]) {
+            // « von 9 bis 12 Uhr », « 9:30-12 Uhr »
+            out.start = s
+            out.end = e
+            cut(m.range)
+        } else if let m = find("(?:\\b(?:um|ab)\\s+)?" + uhr + "uhr\\b(?:\\s*(\\d{2})(?!\\d))?", in: text),
+                  let s = clock(m.groups[1], m.groups[2] ?? m.groups[3]) {
+            // « um 15 Uhr », « 9.30 Uhr », « 15 Uhr 30 »
+            out.start = s
             cut(m.range)
         } else if let m = find(hm + sep + hm, in: text), let s = clock(m.groups[1], m.groups[2]),
                   let e = clock(m.groups[3], m.groups[4]) {
@@ -105,11 +123,11 @@ enum Parser {
                   let d = coming(Int(m.groups[2] ?? "") ?? 0, Int(m.groups[3] ?? "") ?? 0, Int(m.groups[1] ?? "")) {
             out.day = d
             cut(m.range)
-        } else if let m = find("(?<![\\d:])(\\d{1,2})[/.](\\d{1,2})(?:[/.](\\d{2,4}))?(?![\\d:])", in: text) {
+        } else if let m = find("(?<![\\d:])(\\d{1,2})[/.](\\d{1,2})(?:[/.](\\d{2,4})|\\.)?(?![\\d:])", in: text) {
             let a = Int(m.groups[1] ?? "") ?? 0, b = Int(m.groups[2] ?? "") ?? 0
             let year = Int(m.groups[3] ?? "")
-            // En français : jour/mois. Ailleurs : mois/jour.
-            let d = Lang.current == .fr ? coming(b, a, year) : coming(a, b, year)
+            // En français et en allemand : jour/mois. Ailleurs : mois/jour. Avec un point à la fin (« 12.3. ») : jour.mois.
+            let d = Lang.current.european || (text[m.range].hasSuffix(".") && !text[m.range].contains("/")) ? coming(b, a, year) : coming(a, b, year)
             if let d {
                 out.day = d
                 cut(m.range)
@@ -118,17 +136,23 @@ enum Parser {
         if out.day == nil {
             let fr = (monthsFR + monthsFRShort).joined(separator: "|")
             let en = (monthsEN + monthsENShort).joined(separator: "|")
+            let de = (monthsDE + monthsDEShort).joined(separator: "|")
             func monthIndex(_ name: String?) -> Int {
                 let n = (name ?? "").lowercased()
                 if let i = monthsFR.firstIndex(of: n) ?? monthsFRShort.firstIndex(of: n) { return i + 1 }
                 if let i = monthsEN.firstIndex(of: n) ?? monthsENShort.firstIndex(of: n) { return i + 1 }
+                if let i = monthsDE.firstIndex(of: n) ?? monthsDEShort.firstIndex(of: n) { return i + 1 }
                 return 0
             }
             if let m = find("(?:le\\s+)?(\\d{1,2})(?:er)?\\s+(" + fr + ")\\.?(?:\\s+(\\d{4}))?", in: text),
                let d = coming(monthIndex(m.groups[2]), Int(m.groups[1] ?? "") ?? 0, Int(m.groups[3] ?? "")) {
                 out.day = d
                 cut(m.range)
-            } else if let m = find("\\b(" + en + ")\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?", in: text),
+            } else if let m = find("(?:\\b(?:am|den|vom)\\s+)?(?<!\\d)(\\d{1,2})\\.?\\s*(" + de + ")\\b\\.?(?:\\s+(\\d{4}))?", in: text),
+                      let d = coming(monthIndex(m.groups[2]), Int(m.groups[1] ?? "") ?? 0, Int(m.groups[3] ?? "")) {
+                out.day = d
+                cut(m.range)
+            } else if let m = find("\\b(" + en + ")\\.?\\s+(\\d{1,2})(?!\\d)(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?", in: text),
                       let d = coming(monthIndex(m.groups[1]), Int(m.groups[2] ?? "") ?? 0, Int(m.groups[3] ?? "")) {
                 out.day = d
                 cut(m.range)
@@ -144,6 +168,9 @@ enum Parser {
             let relative: [(String, Int)] = [
                 ("après[- ]demain", 2), ("apres[- ]demain", 2), ("aujourd['’]?hui", 0), ("demain", 1),
                 ("day after tomorrow", 2), ("\\btoday\\b", 0), ("\\btomorrow\\b", 1), ("\\btonight\\b", 0), ("ce soir", 0),
+                ("\\b(?:über|ueber)morgen\\b" + momentDE + "\\b", 2), ("\\bheute\\b" + momentDE + "\\b", 0),
+                // « Freitag morgen » est un vendredi matin, pas demain.
+                ("(?<!tag )(?<!woch )(?<!abend )\\bmorgen\\b" + momentDE + "\\b", 1),
                 ("明後日", 2), ("あさって", 2), ("今日", 0), ("きょう", 0), ("本日", 0), ("明日", 1), ("あした", 1),
             ]
             for (pattern, shift) in relative {
@@ -155,10 +182,15 @@ enum Parser {
             }
         }
         if out.day == nil {
-            for (index, names) in [weekdaysFR, weekdaysEN, weekdaysJA].enumerated() {
+            for (index, names) in [weekdaysFR, weekdaysEN, weekdaysJA, weekdaysDE].enumerated() {
                 var found = false
                 for (w, name) in names.enumerated() {
-                    let pattern = index == 2 ? "(?:来週の?)?" + name + "日?(?:に|は)?" : "\\b(?:next\\s+|on\\s+)?" + name + "\\b(?:\\s+prochain)?"
+                    let pattern: String
+                    switch index {
+                    case 2: pattern = "(?:来週の?)?" + name + "日?(?:に|は)?"
+                    case 3: pattern = "\\b(?:am\\s+|(?:nächsten?|naechsten?|kommenden)\\s+)?" + name + momentDE + "\\b"
+                    default: pattern = "\\b(?:next\\s+|on\\s+)?" + name + "\\b(?:\\s+prochain)?"
+                    }
                     if let m = find(pattern, in: text) {
                         // Le prochain jour de ce nom, demain au plus tôt.
                         var shift = (w + 1 - Cal.weekday(today) + 7) % 7
@@ -176,7 +208,9 @@ enum Parser {
         // --- Le reste est le titre ---
         var title = text
         if out.day != nil || out.start != nil {
-            for junk in ["^\\s*(?:le|à|at|on|に|は|の)\\s+", "\\s+(?:le|à|a|at|on|de|du)\\s*$"] {
+            var junks = ["^\\s*(?:le|à|at|on|に|は|の)\\s+", "\\s+(?:le|à|a|at|on|de|du)\\s*$"]
+            if Lang.current == .de { junks += ["^\\s*(?:am|um|ab|von|den)\\s+", "\\s+(?:am|um|ab|von|den)\\s*$"] }
+            for junk in junks {
                 if let m = find(junk, in: title) { title.replaceSubrange(m.range, with: " ") }
             }
         }

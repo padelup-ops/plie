@@ -2,7 +2,7 @@
 # devices : duo, iphone, ipad (séparés par un espace), ou aucun pour ne faire que compiler (le plus rapide).
 # langs : les langues des captures. closed / open : les écrans capturés iPhone Duo fermé, puis ouvert.
 # iphone, ipad : les écrans capturés sur un iPhone classique, sur un iPad 13 pouces. Un écran peut porter +gauche (bouton rond à gauche),
-# +grand, +nuit, et à la fin +en ou +ja pour n'être capturé que dans cette langue.
+# +grand, +nuit, et à la fin +en, +ja ou +de pour n'être capturé que dans cette langue.
 # fold : les écrans où l'on plie puis déplie l'iPhone Duo pendant que l'appli tourne.
 # film : les langues où l'on filme les écrans de `films`, qui se déroulent seuls (vide : aucun film).
 # intro-2-265 : la présentation arrêtée dans la scène 2 (la première est 0), à 2,65 secondes.
@@ -10,14 +10,14 @@
 # parcours : le tour complet de l'appli (Gestes/ParcoursTests.swift) sur duo-ouvert, duo-ferme, iphone, ipad. Vide : aucun.
 # essais : seulement ces essais du tour (testTrajet testSelection…). Vide : tous. essais-duo-ouvert, essais-ipad… : pour cet écran seulement.
 devices=duo iphone ipad
-langs=fr
-closed=
-open=
-iphone=liste pass+gratuit
-ipad=accueil+en reglages+en detail+ja mois+ja
+langs=de
+closed=mois roue pave liste image vide mois-vide
+open=accueil detail jour
+iphone=accueil roue mois liste detail
+ipad=detail jour roue liste
 fold=
 film=
 films=
 gestes=
 parcours=duo-ouvert duo-ferme iphone ipad
-essais=
+essais=testTouteLaJournee testCocherDetailOuvert testEnAllemand
