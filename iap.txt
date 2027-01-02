@@ -1,0 +1,25 @@
+MODE apply | essai THREE_DAYS sur l'année  | année 39.99 $ | mois 9.99 $
+APP     6855248604 | PouchPact
+GROUPE  PouchPact Premium | com.padelup.pouchpact.premium.monthly (READY_TO_SUBMIT), com.padelup.pouchpact.premium.yearly (READY_TO_SUBMIT)
+ok      groupe d'abonnements PouchPact Premium
+ok      nom du groupe en-US
+
+== com.padelup.pouchpact.premium.yearly
+ok      abonnement déjà là | READY_TO_SUBMIT | ONE_YEAR | rang 2 | PouchPact Premium Yearly
+laissé  textes en-US : déjà saisis, différents du dépôt
+ok      pays de vente déjà choisis
+ok      prix déjà posé : 39.99 $ 
+ok      essai gratuit THREE_DAYS déjà en place dans 175 pays
+ok      capture pour la vérification envoyée  
+ÉTAT    com.padelup.pouchpact.premium.yearly | READY_TO_SUBMIT
+
+== com.padelup.pouchpact.premium.monthly
+ok      abonnement déjà là | READY_TO_SUBMIT | ONE_MONTH | rang 1 | PouchPact Premium Monthly
+laissé  textes en-US : déjà saisis, différents du dépôt
+ok      pays de vente déjà choisis
+ok      prix déjà posé : 9.99 $ 
+ok      pas d'essai gratuit voulu sur cette formule
+ok      capture pour la vérification envoyée  
+ÉTAT    com.padelup.pouchpact.premium.monthly | READY_TO_SUBMIT
+
+BILAN   tout est en place
