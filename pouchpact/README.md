@@ -32,7 +32,7 @@ le nom de travail.
 | Pacte : semaine, chiffres, plan de réduction sur 4 semaines modifiable | `PouchPact/PactView.swift` |
 | Objectif (et objectif suivant une fois atteint) | `PouchPact/GoalView.swift` |
 | Duo **en temps réel** par iCloud : lien d'invitation, série et argent de chacun en direct, encouragement | `PouchPact/DuoView.swift`, `DuoEngine.swift`, `DuoCloud.swift`, `Shared/Duo.swift` |
-| Abonnement PouchPact+ par l'App Store (StoreKit 2) : 9,99 $/mois, 39,99 $/an, essai gratuit de 3 jours, restauration | `PouchPact/Shop.swift`, `PaywallView.swift`, `Shared/Plus.swift`, `tools/iap.py` |
+| Abonnement PouchPact Premium par l'App Store (StoreKit 2) : 9,99 $/mois, 39,99 $/an avec essai gratuit de 3 jours, restauration | `PouchPact/Shop.swift`, `PaywallView.swift`, `Shared/Plus.swift`, `tools/iap.py` |
 | Widgets écran d'accueil (petit, moyen) et écran verrouillé (rond, rectangle, ligne) | `PouchPactWidget/`, `Shared/WidgetViews.swift` |
 
 Le cœur ne dépend que de Foundation et s'essaie sans iPhone :
@@ -53,17 +53,18 @@ node tools/apercu.mjs scene.json image.png     # aperçu du shader sans Mac (Chr
 python3 tools/icon.py                          # régénère l'icône
 ```
 
-## PouchPact+ (l'abonnement)
+## PouchPact Premium (l'abonnement)
 
-Deux abonnements à renouvellement automatique dans un même groupe, vendus par l'App Store (StoreKit 2) :
-`<identifiant>.premium.yearly` (39,99 $ par an) et `<identifiant>.premium.monthly` (9,99 $ par mois), chacun avec un
-essai gratuit de 3 jours. L'appli n'écrit aucun prix : le prix, la monnaie et la durée de l'essai affichés viennent de
-l'App Store, pour la personne qui regarde (l'essai disparaît pour qui l'a déjà pris).
+Deux abonnements à renouvellement automatique du groupe « PouchPact Premium », vendus par l'App Store (StoreKit 2) :
+`<identifiant>.premium.yearly` (39,99 $ par an, essai gratuit de 3 jours) et `<identifiant>.premium.monthly`
+(9,99 $ par mois, sans essai). L'appli n'écrit aucun prix : le prix, la monnaie et la durée de l'essai affichés
+viennent de l'App Store, pour la personne qui regarde (l'essai disparaît pour qui l'a déjà pris). Le nom affiché
+de l'abonnement est à un seul endroit : `Brand.plus` (`Shared/Brand.swift`).
 
 **Gratuit** : le compteur, l'argent en direct, l'objectif, le plan de base sur 4 semaines ou l'arrêt net, le SOS envie,
 l'écart honnête, le petit widget de l'écran d'accueil, et rejoindre le duo d'un partenaire.
 
-**Avec PouchPact+** (`Shared/Plus.swift`, une ligne par porte ; l'ajouter à `Perk.free` la rend gratuite partout) :
+**Avec l'abonnement** (`Shared/Plus.swift`, une ligne par porte ; l'ajouter à `Perk.free` la rend gratuite partout) :
 
 | Porte | Ce qui est fermé sans l'abonnement |
 | --- | --- |
@@ -77,16 +78,20 @@ L'écran d'abonnement (`PaywallView.swift`) dit ce qui sera facturé, quand cela
 (Réglages › nom › Abonnements), et porte « Restore purchases », les conditions d'utilisation (celles d'Apple) et la
 confidentialité. Une fois abonné, il montre la formule, la date de renouvellement et « Manage or cancel subscription ».
 
-Créer les produits sur App Store Connect : **Actions › PouchPact - abonnements › Run workflow › mode `apply`**
-(`tools/iap.py`). Un push ne fait que lire (mode `check`) ; le rapport est dans la branche `ci-pouchpact-iap`. Relancer
-ne casse rien : ce qui existe est gardé, un prix ou un essai déjà posé et différent est signalé, pas remplacé.
+Sur App Store Connect : **Actions › PouchPact - abonnements › Run workflow** (`tools/iap.py`). Un push ne fait que
+lire (mode `check`) ; le mode `apply` complète ce qui manque (textes, prix, pays, essai, capture pour la vérification).
+Le rapport est dans la branche `ci-pouchpact-iap`. Ce qui existe déjà est gardé : un prix n'est jamais remplacé, un
+essai d'une autre durée seulement si `replace_trial` est coché, et `trial_on` dit quelles formules portent l'essai.
 La capture que la vérification d'Apple demande pour chaque abonnement est `store/iap-review.png` (l'écran d'abonnement).
+
+`site/` : les pages d'assistance et de confidentialité (statiques, à publier sur Netlify) ; leurs adresses iront dans
+la fiche App Store.
 
 ## Le duo par iCloud
 
 Pas de serveur, pas de compte à créer : le duo se sert du compte iCloud déjà présent sur l'iPhone (CloudKit).
 
-- Inviter demande PouchPact+ ; rejoindre est gratuit.
+- Inviter demande PouchPact Premium ; rejoindre est gratuit.
 - **Inviter** : l'hôte crée une zone dans sa base iCloud *privée* et la partage par un lien (`CKShare`, ouvert à qui a
   le lien). Il envoie ce lien à une personne.
 - **Rejoindre** : le partenaire touche le lien (l'appli s'ouvre) ou le colle dans l'écran du duo. La zone apparaît

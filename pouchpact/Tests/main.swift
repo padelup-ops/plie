@@ -686,7 +686,7 @@ do {
     check(PactFormat.span(5 * 3600) == "5 h" && PactFormat.span(125) == "2 min", "heures et minutes en mots")
 }
 
-// MARK: PouchPact+
+// MARK: PouchPact Premium
 
 do {
     var s = pact()

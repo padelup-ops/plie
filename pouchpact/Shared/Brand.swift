@@ -9,6 +9,10 @@ enum Brand {
     }()
     /// La mention obligatoire, en entier et en court.
     static let disclaimer = "\(name) is a self-tracking tool. It does not give medical advice and does not replace a doctor."
+    /// L'abonnement, sous le nom qu'il porte sur l'App Store (groupe « PouchPact Premium »).
+    static let plus = "\(name) Premium"
+    /// Le même, en court, pour les étiquettes et les boutons étroits.
+    static let plusShort = "Premium"
     static let shortDisclaimer = "Self-tracking tool. Not medical advice."
     /// Vrai dans tous les cas, avec ou sans duo : l'éditeur ne reçoit rien.
     static let privacy = "No account. Nothing is collected by \(name)."

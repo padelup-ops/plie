@@ -30,7 +30,7 @@ struct PactView: View {
                     GreyRow(title: "Goal", detail: "\(s.goalName) · \(PactFormat.dollars(s.goalAmount))") { inner = .goal }
                     GreyRow(title: "Duo", detail: duoDetail(s)) { inner = .duo }
                     GreyRow(title: "Widgets", detail: "Home and Lock Screen") { inner = .widgets }
-                    GreyRow(title: "\(Brand.name)+", detail: plusDetail(s)) { inner = .plus }
+                    GreyRow(title: Brand.plus, detail: plusDetail(s)) { inner = .plus }
                 }
                 .padding(.top, 30)
                 Text("\(Brand.disclaimer) \(Brand.storage) \(Brand.privacy)")
@@ -114,14 +114,14 @@ struct PactView: View {
         }
     }
 
-    /// Une porte de PouchPact+ : ce qu'il y a derrière, et un toucher pour voir l'abonnement.
+    /// Une porte de PouchPact Premium : ce qu'il y a derrière, et un toucher pour voir l'abonnement.
     private func locked(_ title: String, _ detail: String) -> some View {
         Button { inner = .plus } label: {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 8) {
                         Text(title).font(.system(size: 17, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
-                        PouchBadge(text: "\(Brand.name)+").scaleEffect(0.82, anchor: .leading).fixedSize()
+                        PouchBadge(text: Brand.plusShort).scaleEffect(0.82, anchor: .leading).fixedSize()
                     }
                     Text(detail).font(.system(size: 14)).foregroundStyle(Look.grey)
                         .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
@@ -250,7 +250,7 @@ struct PactView: View {
     }
 
     private func change(_ i: Int, _ by: Int) {
-        // Le plan de base est gratuit ; régler soi-même chaque semaine fait partie de PouchPact+.
+        // Le plan de base est gratuit ; régler soi-même chaque semaine fait partie de PouchPact Premium.
         guard store.state.has(.customPlan) else {
             inner = .plus
             return
@@ -268,7 +268,7 @@ struct PactView: View {
         guard let quit = s.quitDay() else { return "" }
         if s.planWeek(now) == nil { return "The four weeks are done: zero pouches a day from here." }
         let day = "Pouch-free from \(quit.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))."
-        guard s.has(.customPlan) else { return "\(day) This is the standard plan for your habit. Setting each week yourself is part of \(Brand.name)+." }
+        guard s.has(.customPlan) else { return "\(day) This is the standard plan for your habit. Setting each week yourself is part of \(Brand.plus)." }
         return "\(day) Use − and + to adjust any week still ahead; a later week is never higher than the one before."
     }
 }

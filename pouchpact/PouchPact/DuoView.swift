@@ -78,18 +78,18 @@ struct DuoView: View {
         VStack(alignment: .leading, spacing: 12) {
             trouble
             nameRow
-            // Inviter fait partie de PouchPact+ ; rejoindre le duo d'un partenaire reste gratuit.
+            // Inviter fait partie de PouchPact Premium ; rejoindre le duo d'un partenaire reste gratuit.
             let open = store.state.has(.duoInvite)
             box {
                 HStack(spacing: 8) {
                     Text("Invite your partner").font(.system(size: 17, weight: .medium))
-                    if !open { PouchBadge(text: "\(Brand.name)+").scaleEffect(0.82, anchor: .leading) }
+                    if !open { PouchBadge(text: Brand.plusShort).scaleEffect(0.82, anchor: .leading) }
                 }
                 Text(open ? "Create a private link and send it to one person. Opening it on their iPhone links you both."
-                          : "Inviting a partner is part of \(Brand.name)+. The person you invite joins for free.")
+                          : "Inviting a partner is part of \(Brand.plus). The person you invite joins for free.")
                     .font(.system(size: 15)).foregroundStyle(Look.grey)
                     .fixedSize(horizontal: false, vertical: true)
-                Button(duo.busy ? "One moment…" : open ? "Create invite link" : "See \(Brand.name)+") {
+                Button(duo.busy ? "One moment…" : open ? "Create invite link" : "See \(Brand.plus)") {
                     typing = false
                     if open { duo.invite() } else { paywall = true }
                 }

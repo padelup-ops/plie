@@ -1,6 +1,6 @@
 import Foundation
 
-// PouchPact+ : ce que l'abonnement débloque. Tout le reste est gratuit : le compteur, l'argent en direct, l'objectif,
+// PouchPact Premium : ce que l'abonnement débloque. Tout le reste est gratuit : le compteur, l'argent en direct, l'objectif,
 // le plan de base sur 4 semaines (ou l'arrêt net), le SOS envie, l'écart honnête, le petit widget de l'écran d'accueil,
 // et rejoindre le duo d'un partenaire.
 

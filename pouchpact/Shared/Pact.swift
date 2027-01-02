@@ -98,7 +98,7 @@ struct PactState: Codable, Equatable {
     var name = ""
     /// Le duo en cours : la place dans iCloud et la dernière fiche du partenaire. nil en solo. Voir Duo.swift.
     var duo: DuoLink?
-    /// PouchPact+ est actif. Posé par l'appli d'après l'App Store (Shop.swift) ; gardé ici pour que les widgets le sachent.
+    /// PouchPact Premium est actif. Posé par l'appli d'après l'App Store (Shop.swift) ; gardé ici pour que les widgets le sachent.
     var plus = false
 
     init() {}

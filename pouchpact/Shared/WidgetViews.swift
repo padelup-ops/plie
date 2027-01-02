@@ -47,17 +47,17 @@ struct PactWidgetView: View {
         }
     }
 
-    /// Un widget de PouchPact+ posé sans l'abonnement : il dit pourquoi il est vide.
+    /// Un widget de PouchPact Premium posé sans l'abonnement : il dit pourquoi il est vide.
     private var locked: some View {
         Group {
             if family == .accessoryInline {
-                Text("\(Brand.name)+ widget")
+                Text("\(Brand.plus) widget")
             } else if family == .accessoryCircular {
                 ZStack { AccessoryWidgetBackground(); Image(systemName: "lock.fill").font(.system(size: 18, weight: .semibold)) }
-                    .accessibilityLabel("\(Brand.name)+ widget, locked")
+                    .accessibilityLabel("\(Brand.plus) widget, locked")
             } else {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("\(Brand.name)+").font(.system(size: 15, weight: .semibold))
+                    Text(Brand.plus).font(.system(size: 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
                     Text("Open the app to unlock this widget.").font(.system(size: 13)).foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)

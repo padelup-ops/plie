@@ -1,4 +1,4 @@
-# POUCHPACT : les deux abonnements de PouchPact+ sur App Store Connect (groupe, textes, prix, pays, essai gratuit,
+# POUCHPACT : les deux abonnements de PouchPact Premium sur App Store Connect (groupe, textes, prix, pays, essai gratuit,
 # capture pour la vérification). Voir pouchpact/tools/iap.py.
 #
 # Un push ne fait que lire et dire ce qui manque (mode check). Créer ce qui manque se demande à la main :
@@ -15,6 +15,18 @@ on:
       trial:
         description: "Essai gratuit : THREE_DAYS, ONE_WEEK, TWO_WEEKS, ONE_MONTH ou NONE"
         default: THREE_DAYS
+      trial_on:
+        description: "Les formules qui portent l'essai"
+        type: choice
+        options: [yearly, both]
+        default: yearly
+      replace_trial:
+        description: "Remplacer un essai déjà en place d'une autre durée"
+        type: boolean
+        default: false
+      drop_empty_group:
+        description: "Nom d'un groupe d'abonnements vide à supprimer (rien : ne supprime rien)"
+        default: ""
   push:
     branches: ["claude/**"]
     paths:
@@ -34,6 +46,9 @@ jobs:
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
       MODE: ${{ inputs.mode || 'check' }}
       TRIAL: ${{ inputs.trial || 'THREE_DAYS' }}
+      TRIAL_ON: ${{ inputs.trial_on || 'yearly' }}
+      REPLACE_TRIAL: ${{ inputs.replace_trial && 'yes' || 'no' }}
+      DROP_EMPTY_GROUP: ${{ inputs.drop_empty_group }}
     steps:
       - uses: actions/checkout@v5
       - name: Abonnements

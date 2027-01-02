@@ -31,7 +31,7 @@ struct WidgetsView: View {
                     .padding(.top, 8)
 
                 if !open {
-                    GreyRow(title: "\(Brand.name)+", detail: "Wide and Lock Screen widgets") { paywall = true }
+                    GreyRow(title: Brand.plusShort, detail: "Wide and Lock Screen") { paywall = true }
                         .padding(.top, 20)
                     Text("The small Home Screen widget is free.")
                         .font(.system(size: 14)).foregroundStyle(Look.grey).padding(.top, 10)

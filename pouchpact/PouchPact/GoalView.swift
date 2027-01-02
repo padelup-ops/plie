@@ -15,7 +15,7 @@ struct GoalView: View {
     private var reached: Bool { store.state.goalProgress(now) >= 1 }
     private var valid: Bool { !name.trimmingCharacters(in: .whitespaces).isEmpty && amount >= 1 }
     private var changed: Bool { name != store.state.goalName || amount != store.state.goalAmount }
-    /// L'objectif est atteint et en lancer un autre demande PouchPact+ (changer un objectif en cours reste gratuit).
+    /// L'objectif est atteint et en lancer un autre demande PouchPact Premium (changer un objectif en cours reste gratuit).
     private var gated: Bool { reached && !store.state.has(.nextGoal) }
 
     var body: some View {
@@ -68,7 +68,7 @@ struct GoalView: View {
                 }
                 .padding(.top, 10)
 
-                Button(gated ? "Start it with \(Brand.name)+" : reached ? "Start this goal" : "Save goal") {
+                Button(gated ? "Start it with \(Brand.plusShort)" : reached ? "Start this goal" : "Save goal") {
                     if gated { paywall = true } else { save() }
                 }
                 .buttonStyle(BlackCapsule(width: 260))
@@ -76,7 +76,7 @@ struct GoalView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.top, 28)
                 if gated {
-                    Text("Starting a new goal after a finished one is part of \(Brand.name)+. Your savings keep counting either way.")
+                    Text("Starting a new goal after a finished one is part of \(Brand.plus). Your savings keep counting either way.")
                         .font(.system(size: 14)).foregroundStyle(Look.grey)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity)

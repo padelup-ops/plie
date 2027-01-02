@@ -1,7 +1,7 @@
 import StoreKit
 import SwiftUI
 
-// PouchPact+ pour de vrai : deux abonnements de l'App Store, au mois et à l'année, avec leur essai gratuit.
+// PouchPact Premium pour de vrai : deux abonnements de l'App Store, au mois et à l'année, avec leur essai gratuit.
 // L'App Store est la seule source : les prix affichés, la durée de l'essai et ce qui est actif viennent de lui
 // (StoreKit 2). L'achat est vérifié sur l'appareil ; rien n'est envoyé à un serveur de l'éditeur.
 //
@@ -70,7 +70,7 @@ final class Shop {
         mode = demo ? .demo : .store
         if demo {
             offers = [Offer(plan: .yearly, price: "$39.99", amount: Decimal(string: "39.99") ?? 40, perMonth: "$3.33", trial: "3 days"),
-                      Offer(plan: .monthly, price: "$9.99", amount: Decimal(string: "9.99") ?? 10, perMonth: nil, trial: "3 days")]
+                      Offer(plan: .monthly, price: "$9.99", amount: Decimal(string: "9.99") ?? 10, perMonth: nil, trial: nil)]
             return
         }
         // Un achat peut arriver à tout moment : un renouvellement, une validation parentale, un remboursement.
@@ -193,7 +193,7 @@ final class Shop {
                 await load()
                 Feel.success()
             case .pending:
-                message = "Your purchase is waiting for approval. \(Brand.name)+ unlocks as soon as it goes through."
+                message = "Your purchase is waiting for approval. \(Brand.plus) unlocks as soon as it goes through."
             case .userCancelled:
                 break
             @unknown default:
@@ -214,7 +214,7 @@ final class Shop {
         do { try await AppStore.sync() } catch { reached = false }
         await refresh()
         if status != nil {
-            message = "\(Brand.name)+ is active on this iPhone."
+            message = "\(Brand.plus) is active on this iPhone."
         } else {
             message = reached ? "No active subscription was found for this Apple Account." : "The App Store couldn't be reached. Try again in a moment."
         }
@@ -224,6 +224,6 @@ final class Shop {
     func pose(active: Bool) {
         guard mode == .demo else { return }
         status = active ? Status(plan: .yearly, until: Clock.now.addingTimeInterval(352 * 86_400)) : nil
-        for i in offers.indices { offers[i].trial = active ? nil : "3 days" }
+        for i in offers.indices { offers[i].trial = !active && offers[i].plan == .yearly ? "3 days" : nil }
     }
 }

@@ -1,7 +1,7 @@
 import StoreKit
 import SwiftUI
 
-// L'abonnement PouchPact+ : ce qu'il ajoute, les deux formules avec leur prix venu de l'App Store, l'essai gratuit,
+// L'abonnement PouchPact Premium : ce qu'il ajoute, les deux formules avec leur prix venu de l'App Store, l'essai gratuit,
 // puis, écrit en clair, ce qui sera facturé, quand cela se renouvelle et comment l'arrêter. « Restore purchases »,
 // les conditions d'utilisation et la confidentialité sont sur le même écran.
 
@@ -20,13 +20,13 @@ struct PaywallView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 10) {
-                    Text("\(Brand.name)+").font(.system(size: 28, weight: .semibold)).tracking(-0.7)
+                    Text(Brand.plus).font(.system(size: 28, weight: .semibold)).tracking(-0.7).lineLimit(1).minimumScaleFactor(0.75)
                     if active { PouchBadge(text: "Active") }
                     Spacer()
                     RoundButton(icon: "xmark", label: "Close", size: 44) { dismiss() }
                 }
                 Text(active ? "Thank you. Everything below is unlocked."
-                            : "The counter, your goal, the basic plan and the Craving SOS stay free. Plus adds:")
+                            : "The counter, your goal, the basic plan and the Craving SOS stay free. \(Brand.plusShort) adds:")
                     .font(.system(size: 17)).foregroundStyle(Look.grey)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 8)
@@ -216,7 +216,7 @@ struct PrivacyView: View {
         ("Your pact", "Your habit, goal, plan, logged pouches and cravings are stored on this iPhone, in its keychain, shared only with the \(Brand.name) widgets. We have no access to them. Settings › Erase everything removes them at any time; do it before deleting the app, because the keychain can outlive it."),
         ("Duo", "If you start or join a duo, a summary of your pact is stored in iCloud and shown to your partner, and theirs to you: first name, start date, streak, savings, goal, today's count, cravings beaten, slips and nudges. It lives in the iCloud accounts of the two of you, run by Apple. We cannot read it. Leaving the duo removes your summary; when the person who invited ends it, the shared space is deleted."),
         ("Notifications", "When your partner's update arrives, iCloud wakes the app silently and the app writes the notification on this iPhone. Nothing passes through a server of ours."),
-        ("\(Brand.name)+", "Subscriptions are sold by Apple through the App Store. Apple handles the payment; we never see your payment details. The app only checks, on this iPhone, whether a subscription is active."),
+        (Brand.plus, "Subscriptions are sold by Apple through the App Store. Apple handles the payment; we never see your payment details. The app only checks, on this iPhone, whether a subscription is active."),
         ("Device motion", "The app reads the tilt of the iPhone to make the coins roll in the pouch. This is neither stored nor sent."),
         ("Not medical advice", Brand.disclaimer)
     ]

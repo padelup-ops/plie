@@ -139,7 +139,7 @@ enum Launch {
         case "sos": store.replace(Demo.state(now)); sos = true
         case "sos-fin": store.replace(Demo.state(now)); sos = true; sosDone = true
         case "pacte": store.replace(Demo.state(now)); sheet = .pact
-        // Sans l'abonnement : les portes de PouchPact+ se voient.
+        // Sans l'abonnement : les portes de PouchPact Premium se voient.
         case "pacte-gratuit": store.replace(Demo.state(now, taper: true, plus: false)); sheet = .pact
         case "duo-gratuit": store.replace(Demo.state(now, plus: false)); sheet = .duo
         case "plus": store.replace(Demo.state(now, plus: false)); shop.pose(active: false); sheet = .plus

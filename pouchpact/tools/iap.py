@@ -1,16 +1,20 @@
-"""POUCHPACT : crée sur App Store Connect les deux abonnements de PouchPact+ (à l'année, au mois) : leur groupe,
-leurs textes, leur prix aux États-Unis et son équivalent partout ailleurs, les pays de vente, l'essai gratuit,
-et la capture demandée par la vérification d'Apple.
+"""POUCHPACT : met en place sur App Store Connect les deux abonnements de PouchPact Premium (à l'année, au mois) :
+leur groupe, leurs textes, leur prix aux États-Unis et son équivalent partout ailleurs, les pays de vente, l'essai
+gratuit, et la capture demandée par la vérification d'Apple.
 
-Peut être relancé sans risque : ce qui existe déjà est gardé et complété. Ne soumet rien à Apple.
+Peut être relancé sans risque : ce qui existe déjà (créé à la main ou par l'outil) est gardé et complété.
+Ne soumet rien à Apple.
 
 Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY. L'identifiant vient de pouchpact/project.yml (APP_BUNDLE_ID) :
 les produits s'appellent <identifiant>.premium.yearly et <identifiant>.premium.monthly, comme dans Shop.swift.
   MODE         check (par défaut : lit et dit ce qui manque, ne change rien) ou apply (crée ce qui manque)
   TRIAL        durée de l'essai gratuit : THREE_DAYS par défaut (ONE_WEEK, TWO_WEEKS, ONE_MONTH… ; NONE pour aucun)
+  TRIAL_ON     les formules qui portent l'essai : yearly (par défaut, l'année seulement) ou both
+  REPLACE_TRIAL  yes : un essai déjà en place d'une autre durée est remplacé (sinon il est laissé et signalé)
+  DROP_EMPTY_GROUP  le nom d'un groupe d'abonnements vide à supprimer (un groupe créé en trop), rien par défaut
   YEAR_PRICE   prix de l'année en dollars (39.99)
   MONTH_PRICE  prix du mois en dollars (9.99)
-Un prix ou un essai déjà posé n'est pas remplacé en silence : le rapport dit ce qui diffère.
+Un prix déjà posé n'est jamais remplacé, un essai seulement sur demande : le rapport dit ce qui diffère.
 """
 import base64
 import hashlib
@@ -29,6 +33,9 @@ API = "https://api.appstoreconnect.apple.com"
 HERE = pathlib.Path(__file__).resolve().parent
 APPLY = os.environ.get("MODE", "check").strip() == "apply"
 TRIAL = (os.environ.get("TRIAL") or "THREE_DAYS").strip()
+TRIAL_ON = (os.environ.get("TRIAL_ON") or "yearly").strip()
+REPLACE_TRIAL = (os.environ.get("REPLACE_TRIAL") or "").strip().lower() in ("yes", "true", "1")
+DROP = (os.environ.get("DROP_EMPTY_GROUP") or "").strip()
 YEAR = (os.environ.get("YEAR_PRICE") or "39.99").strip()
 MONTH = (os.environ.get("MONTH_PRICE") or "9.99").strip()
 WHERE = "USA"
@@ -37,17 +44,18 @@ SCREENSHOT = HERE.parent / "store" / "iap-review.png"
 project = (HERE.parent / "project.yml").read_text()
 BUNDLE = re.search(r"^\s*APP_BUNDLE_ID:\s*(\S+)", project, re.M).group(1)
 NAME = re.search(r"^\s*APP_DISPLAY_NAME:\s*(.+?)\s*$", project, re.M).group(1).strip('"')
-GROUP = NAME + " Plus"
-NOTE = (f"{NAME}+ unlocks: inviting a partner to a duo pact (joining stays free), a custom taper plan, starting a new "
+GROUP = NAME + " Premium"
+NOTE = (f"{GROUP} unlocks: inviting a partner to a duo pact (joining stays free), a custom taper plan, starting a new "
         "savings goal after a finished one, full stats with the last 4 weeks, and the Lock Screen and wide Home Screen "
-        f"widgets. Open the app, finish the short setup, tap \"My pact\" at the bottom left, then \"{NAME}+\": the sheet "
+        f"widgets. Open the app, finish the short setup, tap \"My pact\" at the bottom left, then \"{GROUP}\": the sheet "
         "shows both plans, the free trial, the renewal terms, Restore purchases, Terms of Use and Privacy. "
         "No account is needed.")
 SUBS = [
-    {"id": BUNDLE + ".premium.yearly", "name": NAME + " Plus yearly", "period": "ONE_YEAR", "price": YEAR, "level": 1,
-     "locales": {"en-US": (NAME + "+ yearly", "Duo invites, custom plan, full stats, more widgets")}},
-    {"id": BUNDLE + ".premium.monthly", "name": NAME + " Plus monthly", "period": "ONE_MONTH", "price": MONTH, "level": 2,
-     "locales": {"en-US": (NAME + "+ monthly", "Duo invites, custom plan, full stats, more widgets")}},
+    {"id": BUNDLE + ".premium.yearly", "name": GROUP + " Yearly", "period": "ONE_YEAR", "price": YEAR, "level": 1, "trial": True,
+     "locales": {"en-US": (GROUP + " Yearly", "Duo invites, custom plan, full stats, more widgets")}},
+    {"id": BUNDLE + ".premium.monthly", "name": GROUP + " Monthly", "period": "ONE_MONTH", "price": MONTH, "level": 2,
+     "trial": TRIAL_ON == "both",
+     "locales": {"en-US": (GROUP + " Monthly", "Duo invites, custom plan, full stats, more widgets")}},
 ]
 problems, todo = [], []
 
@@ -147,7 +155,8 @@ def upload_shot(sid):
         "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(data).hexdigest()}}})
 
 
-print("MODE", "apply" if APPLY else "check", "| essai", TRIAL, "| année", YEAR, "$ | mois", MONTH, "$")
+print("MODE", "apply" if APPLY else "check", "| essai", TRIAL, "sur", "les deux formules" if TRIAL_ON == "both" else "l'année",
+      "(remplace un essai différent)" if REPLACE_TRIAL else "", "| année", YEAR, "$ | mois", MONTH, "$")
 # Le filtre d'Apple rend aussi les fiches dont l'identifiant commence pareil : seule la fiche exacte est la bonne.
 apps = [a for a in call("GET", f"/v1/apps?filter[bundleId]={BUNDLE}&limit=200").get("data", []) if a["attributes"].get("bundleId") == BUNDLE]
 if not apps:
@@ -171,11 +180,13 @@ for x in pages(f"/v1/apps/{app_id}/inAppPurchasesV2?limit=200"):
 # Le groupe est celui qui porte déjà nos produits, quel que soit son nom ; sinon celui du dépôt.
 group = next((g for g in groups if {w["id"] for w in SUBS} & {x["attributes"].get("productId") for x in inside[g["id"]]}), None) \
     or next((g for g in groups if g["attributes"].get("referenceName") == GROUP), None)
-# Un groupe vide au nom du dépôt, alors que les produits vivent dans un autre : il ne sert à rien.
+# Un groupe créé en trop, nommé à la main : supprimé seulement s'il est vide et que ce n'est pas celui des produits.
 for g in groups:
-    if group and g["id"] != group["id"] and g["attributes"].get("referenceName") == GROUP and not inside[g["id"]]:
-        change(f"groupe vide « {GROUP} » supprimé (les produits sont dans « {group['attributes'].get('referenceName')} »)",
-               "DELETE", f"/v1/subscriptionGroups/{g['id']}", None)
+    if DROP and g["attributes"].get("referenceName") == DROP:
+        if inside[g["id"]] or (group and g["id"] == group["id"]):
+            print(f"laissé  groupe « {DROP} » : il n'est pas vide")
+        else:
+            change(f"groupe vide « {DROP} » supprimé", "DELETE", f"/v1/subscriptionGroups/{g['id']}", None)
 if group:
     print("ok      groupe d'abonnements", group["attributes"].get("referenceName"))
 else:
@@ -189,7 +200,7 @@ if group:
         print("ok      nom du groupe en-US")
     else:
         change("nom du groupe en-US", "POST", "/v1/subscriptionGroupLocalizations", {"data": {
-            "type": "subscriptionGroupLocalizations", "attributes": {"locale": "en-US", "name": NAME + "+"},
+            "type": "subscriptionGroupLocalizations", "attributes": {"locale": "en-US", "name": GROUP},
             "relationships": {"subscriptionGroup": {"data": {"type": "subscriptionGroups", "id": gid}}}}})
     subs = inside.get(gid) or pages(f"/v1/subscriptionGroups/{gid}/subscriptions?limit=50")
 
@@ -271,12 +282,24 @@ for wanted in SUBS:
     # L'essai gratuit, pays par pays.
     offers = pages(f"/v1/subscriptions/{sid}/introductoryOffers?include=territory&limit=200")
     other = [o for o in offers if (o["attributes"].get("offerMode"), o["attributes"].get("duration")) != ("FREE_TRIAL", TRIAL)]
-    if TRIAL == "NONE":
-        print("ok      pas d'essai gratuit demandé" + (f" ({len(offers)} offre(s) déjà en place, laissées)" if offers else ""))
-    elif other:
-        kinds = sorted({f"{o['attributes'].get('offerMode')} {o['attributes'].get('duration')}" for o in other})
-        print("laissé  une autre offre de lancement est déjà en place :", ", ".join(kinds), f"(voulu FREE_TRIAL {TRIAL})")
+    kinds = ", ".join(sorted({f"{o['attributes'].get('offerMode')} {o['attributes'].get('duration')}" for o in other}))
+    if other and REPLACE_TRIAL and wanted["trial"] and TRIAL != "NONE":
+        # L'ancienne offre est retirée pays par pays, puis la nouvelle est posée plus bas.
+        if not APPLY:
+            print(f"à faire essai {kinds} retiré dans {len(other)} pays, remplacé par FREE_TRIAL {TRIAL}")
+            todo.append("essai remplacé " + wanted["id"])
+        else:
+            kept = [o for o in other if "error" in call("DELETE", f"/v1/subscriptionIntroductoryOffers/{o['id']}")]
+            print(f"ok      essai {kinds} retiré dans {len(other) - len(kept)} pays sur {len(other)}")
+            offers = [o for o in offers if o not in other or o in kept]
+            other = kept
+    if TRIAL == "NONE" or not wanted["trial"]:
+        print("ok      pas d'essai gratuit voulu sur cette formule" + (f" ({len(offers)} offre(s) déjà en place, laissées)" if offers else ""))
+    elif other and not (REPLACE_TRIAL and not APPLY):
+        print("laissé  une autre offre de lancement est déjà en place :", kinds, f"(voulu FREE_TRIAL {TRIAL})")
         problems.append(f"essai de {wanted['id']} différent")
+    elif other:
+        pass  # mode check avec remplacement demandé : déjà annoncé plus haut
     else:
         covered = {territory_of(o) for o in offers}
         missing = [t for t in territories if t not in covered]
