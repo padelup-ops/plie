@@ -60,6 +60,10 @@ Conséquences à connaître :
 
 ## Accords écrits à obtenir
 
+**Décision de Hamza, 2 janvier 2027 : l'appli est lancée sans attendre ces réponses.** Les trois premiers points
+ci-dessous ne bloquent donc plus le lancement. Ils restent utiles à demander, et les crédits et conditions de chaque
+source continuent d'être respectés tels qu'ils sont écrits plus haut.
+
 1. QuranEnc : confirmer qu'une appli à abonnement peut inclure la traduction française.
 2. Tanzil : confirmer que la remarque « non-commercial » de la FAQ ne limite pas la licence du texte.
 3. Quran Foundation : ouvrir le compte développeur, et leur décrire l'usage (appli enfants, écoute avec copie de

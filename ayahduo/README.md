@@ -86,8 +86,9 @@ ce qui reste à confirmer par écrit. Trois points qui engagent :
    Muallim ; audio mot à mot), les garde au plus sept jours, et demande une connexion pour écouter. Cela suppose
    d'accepter leurs conditions pour développeurs. La voie propre à terme : une récitation commandée ou un accord
    écrit, pour livrer l'audio dans l'appli.
-2. **Trois confirmations écrites à obtenir** : QuranEnc (usage dans une appli avec abonnement), Tanzil (idem),
-   Quran Foundation (compte développeur et conditions).
+2. **Trois confirmations écrites, qui ne bloquent plus le lancement** (décision de Hamza, 2 janvier 2027 : lancer
+   sans les attendre) : QuranEnc (usage dans une appli avec abonnement), Tanzil (idem), Quran Foundation (compte
+   développeur et conditions).
 3. **Relecture par une personne compétente avant lancement** : translittération (générée par machine à la source),
    traductions retenues pour des enfants, noms français des sourates, plan des 30 jours et bonnes actions,
    encouragements, ordre du parcours.
@@ -159,7 +160,8 @@ depuis ce dossier.
 ## Ce qui reste à décider ou à faire avant de soumettre
 
 - Le nom définitif, et la vérification auprès d'Apple au moment de créer la fiche.
-- Les points « Sources » ci-dessus : confirmations écrites et relecture religieuse.
+- La relecture religieuse (point 3 des « Sources » ci-dessus). Les confirmations écrites des sources ne bloquent
+  plus : Hamza a décidé le 2 janvier 2027 de lancer sans les attendre.
 - « Conçu pour les enfants » (catégorie Enfants) : l'appli en respecte les règles (pas de pub, pas de mesure
   d'audience, porte parentale), mais l'audio vient d'un serveur tiers qui voit l'adresse IP de l'appareil, et ce
   choix ne se retire plus. À trancher une fois la question de l'audio réglée.

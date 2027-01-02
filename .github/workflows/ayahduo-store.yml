@@ -1,0 +1,42 @@
+# AYAHDUO : l'état de la fiche App Store (textes, captures, build, classification, prix, abonnements) et ce qui manque
+# avant de pouvoir la soumettre. Voir ayahduo/tools/store.py. Lecture seule : rien n'est changé ni soumis d'ici.
+name: AyahDuo - fiche
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "ayahduo/tools/store.py"
+      - ".github/workflows/ayahduo-store.yml"
+concurrency:
+  group: ayahduo-store
+  cancel-in-progress: false
+jobs:
+  store:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: État de la fiche
+        run: |
+          python3 -m pip install --quiet pyjwt cryptography
+          python3 ayahduo/tools/store.py 2>&1 | tee fiche.txt
+      # Le rapport ne contient ni clé ni coordonnée : pour le contact de la vérification, seulement « rempli » ou « vide ».
+      - name: Publier le rapport dans la branche ci-ayahduo-store
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/r" && cp fiche.txt "$RUNNER_TEMP/r/" 2>/dev/null || echo "pas de rapport" > "$RUNNER_TEMP/r/fiche.txt"
+          cd "$RUNNER_TEMP/r"
+          echo "commit ${{ github.sha }} - $(date -u)" > commit.txt
+          git init -q -b ci-ayahduo-store
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "État de la fiche AyahDuo"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-ayahduo-store
