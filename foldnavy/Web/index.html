@@ -1754,15 +1754,23 @@ function shipXY(s) {
   return { x: -GS / 2 + cx * CELL, y: GS / 2 - cy * CELL, rz: s.h ? 0 : Math.PI / 2 };
 }
 /* Every ship on a sea is a hologram: my fleet floats a little above my sea, over its own shadow, and breathes slowly;
-   what is left of the enemy's lies red on theirs. */
+   what is left of the enemy's is pressed flat into theirs, red, inside its own squares. That sea stands up in front
+   of the player: a hull left standing on it points at their eyes, so it slides off its squares and its tower hangs
+   over the edge of the tray. */
 const wreckFoeMat = holoMaterial(0xff5a4c, 0.62), revealFoeMat = holoMaterial(0xff9088, 0.34);
 const LIFT = 0.2;                   // how high my ships float above my sea
+const WRECK = { wide: 0.92, high: 0.055, lift: 0.004 };   // an enemy wreck: a little narrower than its row, almost no height
 const floaters = [];
 function spawnShipMesh(view, s, material) {
   const t = shipXY(s), mesh = new T.Mesh(shipGeo[s.def.id], material);
   mesh.rotation.order = 'ZYX';
   mesh.position.set(t.x, t.y, 0); mesh.rotation.z = t.rz;
-  mesh.castShadow = true;
+  mesh.castShadow = !view.isTop;
+  if (view.isTop) {                  // pressed flat, and centred on its squares (a carrier's deck hangs over one side)
+    const bb = shipGeo[s.def.id].boundingBox, ox = -WRECK.wide * (bb.min.x + bb.max.x) / 2, oy = -WRECK.wide * (bb.min.y + bb.max.y) / 2;
+    mesh.scale.set(WRECK.wide, WRECK.wide, WRECK.high);
+    mesh.position.set(t.x + ox * Math.cos(t.rz) - oy * Math.sin(t.rz), t.y + ox * Math.sin(t.rz) + oy * Math.cos(t.rz), WRECK.lift);
+  }
   if (material.uniforms) mesh.add(holoEdges(s.def.id, material === revealFoeMat ? 0xffb0a8 : material === wreckFoeMat ? 0xff8a78 : 0xe6f3ff, material === revealFoeMat ? 0.32 : 0.78));
   view.ships.add(mesh);
   s.mesh = mesh;
@@ -1849,7 +1857,7 @@ function markSunk(side, s, animate) {     // dark pegs joined by a white line
     p.position.x = (k - (s.def.len - 1) / 2) * CELL;
     g.add(p);
   }
-  g.position.set(t.x, t.y, foe ? 0.2 : 0.09); g.rotation.z = t.rz;
+  g.position.set(t.x, t.y, foe ? 0.07 : 0.09); g.rotation.z = t.rz;
   setMarker(view, cells[0], g); popIn(g, animate);
   if (foe) { bars.set(s.di, true); return; }
   const m = s.mesh, mid = cells[Math.floor(cells.length / 2)];
@@ -2685,9 +2693,8 @@ function showResult(side, i, j, r, animate) {
 }
 async function sunkShow(ship, gid) {   // a sunk enemy ship shows itself, rises above the fold, turns red, tips over and blows up
   const v = views.enemy, t = shipXY(ship);
-  const m = spawnShipMesh(v, ship, wreckFoeMat);
-  m.position.z = -0.35;
-  tween(0.5, (k) => { m.position.z = -0.35 * (1 - k); }, easeOut);
+  const m = spawnShipMesh(v, ship, wreckFoeMat), full = m.scale.x;
+  tween(0.5, (k) => { m.scale.x = full * Math.max(0.02, k); }, easeOut);     // its outline draws itself from the middle
   await wait(0.5); if (gid !== game.id) return;
   holo.show(ship.def.id, HOLO_BLUE, { pos: v.local(t.x, t.y, 0.3), quat: v.quat.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(0, 0, t.rz))), scale: 1 });
   Snd.rise();

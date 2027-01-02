@@ -12,6 +12,8 @@ fumée, explosions) semble flotter au-dessus de la pliure.
 - On tire en touchant une case de la grille rouge : le tir part, au relâchement, sur la case jaune. Un coup au but
   donne le droit de rejouer, pour l'ennemi aussi.
 - Un navire ennemi coulé se montre, s'élève, rougit, se cabre et explose ; sa silhouette s'éteint dans la jauge de droite.
+  Son épave reste ensuite à plat sur la mer rouge, dans ses cases, sous ses pions : ce plateau se dresse face au
+  joueur, un navire laissé debout y pointerait vers ses yeux et déborderait de la grille.
 - La flèche ronde recommence une partie (deux touches de suite). La partie en cours est enregistrée.
 - Les navires sont des hologrammes : du verre lumineux aux arêtes claires, qui flotte au-dessus de son ombre et de sa
   flaque de lumière. Une escadrille tourne autour du porte-avions. Les faisceaux qui les portent partent des deux
