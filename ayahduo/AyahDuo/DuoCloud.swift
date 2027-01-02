@@ -22,7 +22,6 @@ enum DuoFault: Error, Equatable {
     /// La famille n'existe plus dans iCloud.
     case gone
     case badInvite
-    case ownInvite
     /// Déjà relié à une famille.
     case already
     /// iCloud n'est pas en place pour cette version de l'appli (conteneur, schéma).
@@ -39,7 +38,6 @@ enum DuoFault: Error, Equatable {
                               "Ce lien de famille n'est plus actif. Demandez un nouveau lien depuis le premier appareil.")
         case .badInvite: return tr("That doesn't look like a family link. Paste the whole message you received.",
                                    "Cela ne ressemble pas à un lien de famille. Collez le message reçu en entier.")
-        case .ownInvite: return tr("That's your own link. Open it on the other device.", "C'est votre propre lien. Ouvrez-le sur l'autre appareil.")
         case .already: return tr("This device is already linked to a family. Leave it before joining another.",
                                  "Cet appareil est déjà relié à une famille. Quittez-la avant d'en rejoindre une autre.")
         case .notReady: return tr("The family link isn't switched on for this version yet.", "Le lien familial n'est pas encore activé pour cette version.")
@@ -137,7 +135,7 @@ final class ICloudFamily: FamilyCloud {
 
     /// La zone est dans ma base privée si elle est à moi, dans la base partagée sinon.
     private func database(_ seat: DuoSeat) -> CKDatabase {
-        seat.owner == CKCurrentUserDefaultName ? container.privateCloudDatabase : container.sharedCloudDatabase
+        seat.mine ? container.privateCloudDatabase : container.sharedCloudDatabase
     }
 
     private func zoneID(_ seat: DuoSeat) -> CKRecordZone.ID { CKRecordZone.ID(zoneName: seat.zone, ownerName: seat.owner) }
@@ -187,9 +185,11 @@ final class ICloudFamily: FamilyCloud {
         try await ready()
         do {
             let metadata = try await self.metadata(for: invite)
-            if metadata.participantRole == .owner { throw DuoFault.ownInvite }
-            if metadata.participantStatus != .accepted { try await accept(metadata) }
             let zone = metadata.share.recordID.zoneID
+            // Le même compte iCloud que l'appareil qui invite (la tablette de la famille, par exemple) : la zone est
+            // déjà dans ma base privée, il n'y a rien à accepter.
+            if metadata.participantRole == .owner { return DuoSeat(zone: zone.zoneName, owner: CKCurrentUserDefaultName) }
+            if metadata.participantStatus != .accepted { try await accept(metadata) }
             return DuoSeat(zone: zone.zoneName, owner: zone.ownerName)
         } catch {
             throw DuoFault(error)
@@ -290,6 +290,9 @@ final class ICloudFamily: FamilyCloud {
         forget()
         if host {
             _ = try? await container.privateCloudDatabase.deleteRecordZone(withID: zone)
+        } else if seat.mine {
+            // Même compte iCloud que l'appareil qui a ouvert le lien : je ne retire que ma copie, la famille reste.
+            _ = try? await container.privateCloudDatabase.modifyRecords(saving: [], deleting: [memberID(device, seat)], savePolicy: .allKeys, atomically: false)
         } else {
             let database = container.sharedCloudDatabase
             _ = try? await database.modifyRecords(saving: [], deleting: [memberID(device, seat)], savePolicy: .allKeys, atomically: false)
@@ -352,6 +355,12 @@ final class ICloudFamily: FamilyCloud {
             container.add(operation)
         }
     }
+}
+
+extension DuoSeat {
+    /// La zone est dans ma propre base iCloud : j'ai ouvert le lien, ou cet appareil a le même compte iCloud que
+    /// celui qui l'a ouvert.
+    var mine: Bool { owner == CKCurrentUserDefaultName }
 }
 
 /// Un faux nuage, en mémoire, pour les captures d'écran : un deuxième appareil d'exemple tient la place d'iCloud.

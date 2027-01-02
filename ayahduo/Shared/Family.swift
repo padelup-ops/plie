@@ -406,7 +406,10 @@ struct FamilyState: Codable, Equatable {
     var plusShared: Date?
     /// Le lien familial par iCloud, s'il y en a un.
     var duo: DuoLink?
+    /// Les consignes dites à voix haute.
     var sounds = true
+    /// Les bruitages (un appui, l'étoile, la lanterne).
+    var effects = true
     /// Le rappel du jour, en minutes depuis minuit ; nil : pas de rappel.
     var reminder: Int?
     /// Les minutes en plus accordées par un parent (« enfant|jour » → secondes).
@@ -432,6 +435,7 @@ struct FamilyState: Codable, Equatable {
         plusShared = c.maybe(.plusShared)
         duo = c.maybe(.duo)
         sounds = c.get(.sounds, true)
+        effects = c.get(.effects, true)
         reminder = c.maybe(.reminder)
         extra = c.get(.extra, [:])
     }

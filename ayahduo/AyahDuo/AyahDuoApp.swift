@@ -144,6 +144,8 @@ enum Launch {
             Tapes.sweep(keeping: store.state.pending)
         }
         Voice.shared.enabled = store.state.sounds
+        Fx.enabled = store.state.effects
+        Fx.prepare()
         Feel.prepare()
     }
 
@@ -438,6 +440,7 @@ struct RootView: View {
         // La famille change : ma copie part vers les autres appareils.
         .onChange(of: store.state) { _, new in
             Voice.shared.enabled = new.sounds
+            Fx.enabled = new.effects
             duo.changed()
         }
         // Un lien de famille vient d'être ouvert : l'espace parent montre où en est la liaison.

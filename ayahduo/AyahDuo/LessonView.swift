@@ -42,6 +42,8 @@ struct LessonView: View {
     @State private var asking = false
     @State private var ready = false
     @State private var litNow = false
+    /// La lanterne de cette séance vient de faire gagner un badge du Ramadan.
+    @State private var badgeWon = false
     @State private var spoken: Set<String> = []
 
     private var surah: Surah? { store.surah(plan.portion.surah) }
@@ -586,7 +588,11 @@ struct LessonView: View {
                     Button(tr("Try again now", "Réessayer maintenant")) { restart() }.buttonStyle(Tile(glaze: .gold))
                     Button(tr("Later", "Plus tard")) { nav.lesson = nil }.buttonStyle(Quiet(color: Look.ash))
                 } else {
-                    Button(tr("Done", "Terminé")) { nav.lesson = nil }.buttonStyle(Tile(glaze: .gold))
+                    Button(tr("Done", "Terminé")) {
+                        Fx.tap.play()
+                        nav.lesson = nil
+                    }
+                    .buttonStyle(Tile(glaze: .gold))
                 }
             }
             .padding(.horizontal, 20)
@@ -772,10 +778,15 @@ struct LessonView: View {
         case .done:
             try? await Task.sleep(for: .seconds(0.35))
             withAnimation(.spring(duration: 0.7, bounce: 0.35)) { litNow = true }
+            // Le bruitage d'abord, la voix ensuite (elle attend qu'il soit fini).
+            Sound.listenMode()
             if outcome == .again {
+                Fx.again.play()
                 await say(.again)
             } else {
                 Feel.success()
+                let fx: Fx = plan.lantern != nil ? (badgeWon ? .badge : .lantern) : (outcome == .star ? .star : .cheer)
+                fx.play()
                 await say(plan.lantern != nil ? .lantern : .bravo)
             }
         }
@@ -807,6 +818,7 @@ struct LessonView: View {
         Feel.press()
         sound.stop()
         Voice.shared.stop()
+        Fx.step.play()
         let now = Clock.now
         switch step {
         case .listen:
@@ -869,6 +881,7 @@ struct LessonView: View {
         take = c
         taken = true
         Feel.tick()
+        Fx.mic.play()
     }
 
     private func retake() {
@@ -890,7 +903,11 @@ struct LessonView: View {
         Feel.success()
         var replaced: [Clip] = []
         let total = surah?.verses.count ?? 0, lantern = lanternKey
+        let season = Ramadan.season(store.state.settings, Clock.now)
+        let badges = store.state.badges(season, plan.child, Clock.now).count
         store.update { replaced = $0.tape(c, verses: total, lantern: lantern, Clock.now) }
+        // Cette lanterne vient-elle de faire gagner un badge (10, 20, tout le mois) ? La fin le fêtera.
+        badgeWon = store.state.badges(season, plan.child, Clock.now).count > badges
         for old in replaced { Tapes.drop(old) }
         clip = c
         step = .parent

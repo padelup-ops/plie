@@ -40,8 +40,23 @@ et l'adresse du site (`Brand.policy` dans `Shared/Brand.swift`, et le nom du pro
 - **Deux langues** dans l'appli : anglais et français.
 
 Ce qu'il n'y a pas, par choix : pub, mesure d'audience, compte, classement, messagerie, image de prophète, texte
-religieux généré. Les voix de synthèse de l'appareil ne disent que des consignes (« Écoute », « À toi »), jamais le
-Coran.
+religieux généré. La voix enregistrée ne dit que des consignes (« Écoute », « À toi »), jamais le Coran.
+
+## La voix et les bruitages
+
+- **Les consignes** (« Écoute bien », « À toi ! », « Bravo ! ») sont dites par une voix enregistrée une fois pour
+  toutes avec ElevenLabs (`tools/voice.py`, voix « Jessica », anglais et français) et rangée dans
+  `AyahDuo/Content/prompts/<langue>/`. L'appli ne contacte jamais ElevenLabs. Les textes sont ceux de `Prompt` dans
+  `AyahDuo/Player.swift` : on les change là, puis `python3 tools/voice.py` réenregistre ce qui a changé. Chaque
+  prise est vérifiée par une transcription automatique avant d'être gardée.
+- **Les bruitages** (`Fx` dans `AyahDuo/Player.swift` : un appui, une étape franchie, la fin d'un enregistrement,
+  l'étoile, la lanterne, un encouragement, un badge, « encore une fois ») sont synthétisés par `tools/sounds.py` :
+  un tambour sur cadre, des mains, des souffles, des étincelles. Aucune mélodie, aucune cloche : le même choix que
+  pour le film. Aucun bruitage ne joue pendant une récitation, et une récitation ou une consigne attend la fin du
+  bruitage en cours. « Encore une fois » n'a pas de son d'échec.
+- L'espace parent coupe séparément les consignes et les bruitages (Réglages).
+- Le flux des captures vérifie qu'aucune consigne ni aucun bruitage ne manque (`--check`), y compris dans l'appli
+  construite.
 
 ## L'allure
 
@@ -123,13 +138,23 @@ date la plus récente gagne, une étoile donnée n'est jamais reprise). Un lien 
 tout seul : le parent passe la porte, puis accepte. Rejoindre une famille remplace les enfants de l'appareil qui
 rejoint.
 
+Deux appareils qui ont le même compte iCloud (le téléphone d'un parent et la tablette de la famille) se relient
+aussi : le second lit et écrit directement dans la zone, qui est déjà la sienne, sans rien accepter. S'il quitte la
+famille, il n'en retire que sa copie.
+
 ### À faire une fois côté Apple (à la main, l'API d'Apple ne le permet pas)
+
+Le pas à pas est dans `store/ICLOUD-POUR-MUSE.md`. En bref :
 
 1. Portail développeur › Identifiers › iCloud Containers : créer `iCloud.com.padelup.ayahduo`, puis le rattacher à
    l'identifiant de l'appli (capacité iCloud › CloudKit).
-2. Lancer un build TestFlight, relier deux appareils une fois : CloudKit crée les types `Member` (champ `state`,
-   texte) et `Clip` (champs `state`, texte, et `audio`, fichier) dans l'environnement de développement.
-3. CloudKit Console › Deploy Schema Changes : déployer ces deux types en production.
+2. CloudKit Console, environnement de développement : créer les types `Member` (champ `state`, texte) et `Clip`
+   (champs `state`, texte, et `audio`, fichier). Un build TestFlight ne peut pas les créer : il parle à la
+   production, où rien ne se crée tout seul.
+3. Toujours en développement : faire un partage de zone d'essai dans la console, pour qu'Apple crée son type
+   `cloudkit.share`. Sans lui en production, créer le lien familial échoue (« Cannot create new type cloudkit.share
+   in production schema »).
+4. CloudKit Console › Deploy Schema Changes : déployer en production, et vérifier que les trois types y sont.
 
 Tant que ce n'est pas fait, le flux TestFlight signe l'appli sans iCloud et le lien familial s'y éteint proprement.
 
@@ -153,18 +178,20 @@ depuis ce dossier.
 | `Shared/` | Le cœur, sans interface : famille, parcours, révisions, Ramadan, fusion entre appareils, abonnement |
 | `Tests/` | Les essais du cœur |
 | `AyahDuo/` | L'appli SwiftUI ; `Content/quran.json` est généré |
-| `tools/` | `content.py` (contenu), `icon.py` (icône), `setup.py` et `iap.py` (App Store Connect) |
-| `store/` | `FICHE-APP-STORE.md` : la fiche App Store à créer, textes anglais et français |
+| `tools/` | `content.py` (contenu), `voice.py` (consignes parlées), `sounds.py` (bruitages), `icon.py` (icône), `setup.py`, `iap.py` et `store.py` (App Store Connect), `screens.py` (images de la fiche) |
+| `store/` | `FICHE-APP-STORE.md` : la fiche App Store, textes anglais et français ; `ICLOUD-POUR-MUSE.md` : iCloud à mettre en place chez Apple |
 | `site/` | Assistance et confidentialité, anglais et français ; en ligne sur https://ayahduo.netlify.app (projet Netlify « ayahduo ») |
 
 ## Ce qui reste à décider ou à faire avant de soumettre
 
 - Le nom définitif, et la vérification auprès d'Apple au moment de créer la fiche.
-- La relecture religieuse (point 3 des « Sources » ci-dessus). Les confirmations écrites des sources ne bloquent
-  plus : Hamza a décidé le 2 janvier 2027 de lancer sans les attendre.
+- Les confirmations écrites des sources et la relecture religieuse ne bloquent plus : Hamza a décidé le 2 janvier
+  2027 de lancer sans attendre les premières, et de lancer tel quel, translittération comprise, sans la seconde.
+  Elles restent à faire après le lancement (`SOURCES.md`).
+- Le lien familial reste dans la première version (décision de Hamza, 2 janvier 2027) : iCloud est à mettre en
+  place chez Apple (`store/ICLOUD-POUR-MUSE.md`), puis un build avec iCloud et un essai sur deux appareils.
 - « Conçu pour les enfants » (catégorie Enfants) : l'appli en respecte les règles (pas de pub, pas de mesure
   d'audience, porte parentale), mais l'audio vient d'un serveur tiers qui voit l'adresse IP de l'appareil, et ce
   choix ne se retire plus. À trancher une fois la question de l'audio réglée.
-- Un essai sur de vrais appareils : micro, lien entre deux appareils, achat en bac à sable.
-- Des consignes enregistrées par une vraie voix (`Content/prompts/<langue>/<nom>.m4a`) remplaceraient la voix de
-  synthèse ; l'appli les prend d'elle-même si elles sont là.
+- Un essai sur de vrais appareils, par Hamza, avant l'envoi à Apple : micro, voix et bruitages, lien entre deux
+  appareils, achat en bac à sable.

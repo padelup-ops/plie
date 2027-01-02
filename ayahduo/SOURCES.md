@@ -16,6 +16,17 @@ Règle de l'appli : rien n'est généré ni réécrit. Chaque texte est recopié
 | Police de l'interface | Nunito (les auteurs du projet Nunito), quatre dessins fixes tirés de la fonte variable | SIL Open Font License 1.1 (`AyahDuo/Fonts/Nunito-OFL.txt`), sans nom réservé | **Utilisable.** |
 | Police des titres | Fredoka (les auteurs du projet Fredoka), un dessin fixe tiré de la fonte variable | SIL Open Font License 1.1 (`AyahDuo/Fonts/Fredoka-OFL.txt`), sans nom réservé | **Utilisable.** |
 
+### La voix des consignes et les bruitages
+
+| Contenu | Source | Droits |
+|---|---|---|
+| Consignes parlées (« Écoute bien », « À toi ! », « Bravo ! » : dix phrases, anglais et français) | Voix de synthèse « Jessica » d'ElevenLabs, modèle Multilingual v2, enregistrée une fois avec `tools/voice.py` | Usage commercial permis par le forfait payant du compte ElevenLabs de l'éditeur (forfait « Starter » le 2 janvier 2027). À garder payant tant que ces fichiers sont dans l'appli, ou vérifier les conditions avant de changer de forfait. |
+| Bruitages | Synthétisés par `tools/sounds.py` | À nous : aucun enregistrement, aucun son sous licence. |
+
+Cette voix ne dit que des consignes de jeu. **Elle ne récite jamais le Coran et n'en lit aucune traduction** : la
+règle du brief (« aucun contenu généré sur la religion ») tient. Si l'on veut un jour faire lire à voix haute une
+traduction ou une bonne action, ce sera par une personne, pas par une voix de synthèse.
+
 ## Ce qui n'est PAS embarqué : les récitations
 
 Aucune récitation existante ne peut être incluse dans une appli payante sans l'accord écrit du détenteur des droits :
@@ -72,6 +83,9 @@ source continuent d'être respectés tels qu'ils sont écrits plus haut.
    commandé.
 
 ## Relecture par une personne compétente (exigée par le brief avant lancement)
+
+**Décision de Hamza, 2 janvier 2027 : l'appli est lancée telle quelle, translittération comprise, sans attendre
+cette relecture.** Elle reste à faire après le lancement ; ce qui suit est la liste de ce qu'il faudra faire relire.
 
 - la translittération (non relue à la source) ;
 - les deux traductions, lues à hauteur d'enfant de 5 à 10 ans : elles sont fidèles, pas simplifiées, et l'appli ne les

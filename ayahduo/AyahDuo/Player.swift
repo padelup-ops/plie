@@ -1,14 +1,17 @@
 import AVFoundation
 import SwiftUI
 
-// Le son : la récitation d'un verset, un mot seul, l'enregistrement de l'enfant, et les consignes dites à voix haute
-// pour que l'enfant n'ait rien à lire. Les récitations viennent telles quelles de leur source (Recitations.swift,
-// SOURCES.md) ; la voix de synthèse ne dit que des consignes (« Écoute bien », « À toi ! »), jamais le Coran.
+// Le son : la récitation d'un verset, un mot seul, l'enregistrement de l'enfant, les consignes dites à voix haute
+// pour que l'enfant n'ait rien à lire, et les bruitages. Les récitations viennent telles quelles de leur source
+// (Recitations.swift, SOURCES.md) ; la voix enregistrée ne dit que des consignes (« Écoute bien », « À toi ! »),
+// jamais le Coran.
 
 @Observable
 final class Sound: NSObject, AVAudioPlayerDelegate {
     /// Ce qui joue en ce moment (le nom donné par l'écran), ou rien.
     private(set) var playing: String?
+    /// Une récitation ou un enregistrement se fait entendre : aucun bruitage ne joue par-dessus.
+    static private(set) var reciting = false
     @ObservationIgnored private var player: AVAudioPlayer?
     @ObservationIgnored private var done: CheckedContinuation<Bool, Never>?
 
@@ -40,10 +43,17 @@ final class Sound: NSObject, AVAudioPlayerDelegate {
         stop()
         // Pendant les captures d'écran, rien ne joue.
         guard !Feel.silent, let url, let p = try? AVAudioPlayer(contentsOf: url) else { return false }
+        // Un bruitage finit d'abord : rien ne se mêle à une récitation.
+        if Fx.busy {
+            await Fx.quiet()
+            if Task.isCancelled { return false }
+            stop()
+        }
         Self.listenMode()
         p.delegate = self
         player = p
         playing = tag
+        Sound.reciting = true
         return await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in
             done = c
             if !p.play() { finish(false) }
@@ -58,6 +68,7 @@ final class Sound: NSObject, AVAudioPlayerDelegate {
     private func finish(_ ok: Bool) {
         player = nil
         playing = nil
+        Sound.reciting = false
         let c = done
         done = nil
         c?.resume(returning: ok)
@@ -185,7 +196,50 @@ enum Prompt: String, CaseIterable {
     }
 }
 
-/// La voix des consignes : un fichier enregistré s'il existe (Content/prompts/<langue>), sinon la voix de l'iPhone.
+/// Les bruitages : un appui, une étape franchie, l'étoile, la lanterne. Ils sont faits par tools/sounds.py (un tambour
+/// sur cadre, des mains, des souffles, des étincelles : aucune mélodie) et rangés dans Content/sounds. Aucun ne joue
+/// pendant une récitation. Le parent peut les couper.
+enum Fx: String, CaseIterable {
+    case tap, step, mic, star, lantern, again, cheer, badge
+
+    static var enabled = true
+    private static var players: [Fx: AVAudioPlayer] = [:]
+
+    /// Charge les bruitages, pour qu'ils partent sans retard.
+    static func prepare() {
+        for fx in allCases where players[fx] == nil {
+            guard let url = Bundle.main.url(forResource: fx.rawValue, withExtension: "wav", subdirectory: "Content/sounds"),
+                  let p = try? AVAudioPlayer(contentsOf: url) else { continue }
+            p.prepareToPlay()
+            players[fx] = p
+        }
+    }
+
+    /// Un bruitage se fait entendre en ce moment.
+    static var busy: Bool { players.values.contains { $0.isPlaying } }
+
+    /// Attend la fin des bruitages en cours : une récitation ou une consigne ne part jamais par-dessus.
+    @MainActor
+    static func quiet() async {
+        var waited = 0.0
+        while busy, waited < 3 {
+            try? await Task.sleep(for: .milliseconds(40))
+            waited += 0.04
+        }
+    }
+
+    /// Joue le bruitage, sauf par-dessus une récitation. Pendant les captures d'écran, rien ne joue.
+    func play() {
+        guard Fx.enabled, !Feel.silent, !Sound.reciting else { return }
+        if Fx.players[self] == nil { Fx.prepare() }
+        guard let p = Fx.players[self] else { return }
+        p.currentTime = 0
+        p.play()
+    }
+}
+
+/// La voix des consignes : une voix enregistrée une fois pour toutes (tools/voice.py, Content/prompts/<langue>).
+/// S'il manquait un fichier, la voix de l'iPhone le dirait : tools/voice.py --check veille à ce qu'il n'en manque pas.
 final class Voice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate {
     static let shared = Voice()
     /// Le parent peut couper les consignes parlées.
@@ -204,6 +258,12 @@ final class Voice: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate 
     func say(_ prompt: Prompt) async {
         stop()
         guard enabled, !Feel.silent else { return }
+        // Un bruitage finit d'abord : la voix vient après lui.
+        if Fx.busy {
+            await Fx.quiet()
+            if Task.isCancelled { return }
+            stop()
+        }
         Sound.listenMode()
         if let url = Bundle.main.url(forResource: prompt.rawValue, withExtension: "m4a", subdirectory: "Content/prompts/\(Lang.app.rawValue)"),
            let p = try? AVAudioPlayer(contentsOf: url) {

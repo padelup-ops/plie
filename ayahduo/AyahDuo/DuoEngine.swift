@@ -160,7 +160,8 @@ final class FamilyEngine {
             try await publish(cloud, force: !family.members.contains { $0.device == me })
             await exchange(cloud, current.seat, family.clips)
             fault = nil
-            await listen(cloud, current.host)
+            // Les changements arrivent par ma base privée si la zone y est (même compte iCloud que l'hôte).
+            await listen(cloud, current.host || current.seat.mine)
         } catch {
             let found = DuoFault(error)
             if found == .gone { end() } else { fault = found }

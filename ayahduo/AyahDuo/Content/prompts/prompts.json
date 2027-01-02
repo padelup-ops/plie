@@ -1,0 +1,120 @@
+{
+ "lines": {
+  "en": {
+   "again": {
+    "seconds": 1.65,
+    "seed": 37,
+    "text": "Let's try once more, together."
+   },
+   "bravo": {
+    "seconds": 0.71,
+    "seed": 11,
+    "text": "Well done!"
+   },
+   "lantern": {
+    "seconds": 1.17,
+    "seed": 23,
+    "text": "Your lantern is lit!"
+   },
+   "listen": {
+    "seconds": 1.04,
+    "seed": 37,
+    "text": "Listen carefully."
+   },
+   "parent": {
+    "seconds": 1.16,
+    "seed": 11,
+    "text": "Now show a grown-up!"
+   },
+   "record": {
+    "seconds": 1.59,
+    "seed": 37,
+    "text": "Press the microphone and recite."
+   },
+   "review": {
+    "seconds": 1.34,
+    "seed": 11,
+    "text": "Let's recite it all together."
+   },
+   "tomorrow": {
+    "seconds": 0.96,
+    "seed": 23,
+    "text": "See you tomorrow!"
+   },
+   "turn": {
+    "seconds": 0.68,
+    "seed": 37,
+    "text": "Your turn!"
+   },
+   "words": {
+    "seconds": 1.04,
+    "seed": 23,
+    "text": "Repeat each word."
+   }
+  },
+  "fr": {
+   "again": {
+    "seconds": 1.2,
+    "seed": 23,
+    "text": "On réessaie ensemble."
+   },
+   "bravo": {
+    "seconds": 0.59,
+    "seed": 37,
+    "text": "Bravo !"
+   },
+   "lantern": {
+    "seconds": 1.16,
+    "seed": 37,
+    "text": "Ta lanterne est allumée !"
+   },
+   "listen": {
+    "seconds": 0.77,
+    "seed": 37,
+    "text": "Écoute bien."
+   },
+   "parent": {
+    "seconds": 1.49,
+    "seed": 11,
+    "text": "Maintenant, montre à un parent !"
+   },
+   "record": {
+    "seconds": 1.71,
+    "seed": 23,
+    "text": "Appuie sur le micro et récite."
+   },
+   "review": {
+    "seconds": 1.3,
+    "seed": 37,
+    "text": "On récite tout ensemble."
+   },
+   "tomorrow": {
+    "seconds": 0.64,
+    "seed": 11,
+    "text": "À demain !"
+   },
+   "turn": {
+    "seconds": 0.6,
+    "seed": 37,
+    "text": "À toi !"
+   },
+   "words": {
+    "seconds": 1.14,
+    "seed": 37,
+    "text": "Répète chaque mot."
+   }
+  }
+ },
+ "voice": {
+  "id": "cgSgspJ2msm6clMCkdW9",
+  "model": "eleven_multilingual_v2",
+  "name": "Jessica",
+  "settings": {
+   "similarity_boost": 0.8,
+   "speed": 0.92,
+   "stability": 0.5,
+   "style": 0.25,
+   "use_speaker_boost": true
+  }
+ }
+}

@@ -369,6 +369,7 @@ struct PendingRow: View {
                     Button {
                         sound.stop()
                         Feel.success()
+                        Fx.star.play()
                         store.update { $0.star(clip.id, Clock.now) }
                         if store.state.has(.reports) { Tapes.keep(clip) } else { Tapes.drop(clip) }
                     } label: {
@@ -408,6 +409,7 @@ struct CheerSection: View {
                     ForEach(Cheer.kinds.indices, id: \.self) { i in
                         Button {
                             Feel.success()
+                            Fx.cheer.play()
                             store.update { $0.cheer(kind: i, from: $0.companion, to: child.id, Clock.now) }
                         } label: {
                             // Un bouton blanc, cerné, sur son chant.
@@ -536,7 +538,11 @@ struct SettingsSection: View {
                     }
                     Toggle(isOn: Binding(get: { store.state.sounds }, set: { on in store.update { $0.sounds = on } })) {
                         SettingLabel(title: tr("Spoken instructions", "Consignes à voix haute"),
-                                     detail: tr("The device's voice says “Listen”, “Your turn”. It never recites the Quran.", "La voix de l'appareil dit « Écoute », « À toi ». Elle ne récite jamais le Coran."))
+                                     detail: tr("A recorded voice says “Listen”, “Your turn”. It never recites the Quran.", "Une voix enregistrée dit « Écoute », « À toi ». Elle ne récite jamais le Coran."))
+                    }
+                    Toggle(isOn: Binding(get: { store.state.effects }, set: { on in store.update { $0.effects = on } })) {
+                        SettingLabel(title: tr("Sound effects", "Bruitages"),
+                                     detail: tr("A drum, claps and sparks when a step is done. No melody.", "Tambour, mains et étincelles quand une étape est réussie. Aucune mélodie."))
                     }
                     Toggle(isOn: reminderOn) {
                         SettingLabel(title: tr("Daily reminder", "Rappel quotidien"), detail: tr("A notification on this device.", "Une notification sur cet appareil."))

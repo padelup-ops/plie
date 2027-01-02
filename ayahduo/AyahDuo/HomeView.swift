@@ -185,6 +185,7 @@ struct CheerCards: View {
                 Spacer(minLength: 0)
                 IconTile(icon: "heart.fill", label: tr("Thank you", "Merci"), size: 44, glaze: .coral) {
                     Feel.success()
+                    Fx.cheer.play()
                     withAnimation(.smooth) { store.update { $0.sawCheers(fresh.map(\.id)) } }
                 }
             }
@@ -203,6 +204,7 @@ struct TodayCards: View {
 
     private func start(_ portion: Portion, review: Bool = false, lantern: Int? = nil) {
         Feel.press()
+        Fx.tap.play()
         nav.lesson = LessonPlan(child: child.id, portion: portion, review: review, lantern: lantern)
     }
 

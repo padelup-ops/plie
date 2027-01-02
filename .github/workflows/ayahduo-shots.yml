@@ -193,6 +193,17 @@ jobs:
           { grep -E "error:" "$RUNNER_TEMP/appareil.log" | sed "s#$PWD/##" | sort -u | cut -c1-400 | head -100;
             grep -E "BUILD (SUCCEEDED|FAILED)" "$RUNNER_TEMP/appareil.log"; } > shots/appareil.txt || true
           grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/appareil.log"
+      - name: Vérifier la voix et les bruitages
+        # Chaque consigne a son enregistrement au bon texte, chaque bruitage son fichier, et tout est dans l'appli.
+        run: |
+          set -o pipefail
+          python3 ayahduo/tools/voice.py --check | tee shots/sons.txt
+          python3 ayahduo/tools/sounds.py --check | tee -a shots/sons.txt
+          APP=$(find build-appareil -name "AyahDuo.app" | head -1)
+          for f in Content/prompts/en/listen.m4a Content/prompts/fr/bravo.m4a Content/sounds/star.wav; do
+            test -f "$APP/$f" || { echo "ÉCHEC   $f manque dans l'appli construite" | tee -a shots/sons.txt; exit 1; }
+          done
+          echo "DANS L'APPLI $(find "$APP/Content/prompts" -name '*.m4a' | wc -l | tr -d ' ') consignes, $(find "$APP/Content/sounds" -name '*.wav' | wc -l | tr -d ' ') bruitages" | tee -a shots/sons.txt
       - name: Vérifier les essais du cœur
         if: always()
         run: |

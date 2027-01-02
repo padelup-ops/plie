@@ -285,6 +285,7 @@ struct LanternSheet: View {
                 } else {
                     Button {
                         Feel.press()
+                        Fx.tap.play()
                         nav.lanternDay = nil
                         nav.lesson = LessonPlan(child: child.id, portion: item.portion, review: item.review, lantern: day)
                     } label: {
