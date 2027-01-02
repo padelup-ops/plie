@@ -135,44 +135,37 @@ Rosaceでできること
     },
 }
 
-# « Nouveautés de cette version », affiché sur l'App Store à partir de la 1.1.
+# « Nouveautés de cette version », affiché sur l'App Store. À réécrire à chaque version.
 NEWS = {
-    "fr-FR": "Rosace devient gratuite.\n\n"
-             "• L'agenda, les tâches et les notes sont gratuits, sans limite.\n"
-             "• Le Pass Rosace, un achat unique, ajoute le scan, le calendrier de l'iPhone, les images jointes et les échéances.\n"
-             "• Gaucher ? Réglages › Mode gaucher : le bouton +, la rosace et la navigation passent à gauche, iPhone Duo ouvert compris.\n"
-             "• Des bruitages discrets pour la rosace, le pavé et les tâches cochées. Réglages › Sons les coupe.\n"
-             "• Vous aviez payé l'app au téléchargement ? Vous gardez tout, sans rien faire.",
-    "en-US": "Rosace is now free.\n\n"
-             "• The calendar, to-dos and notes are free, with no limit.\n"
-             "• The Rosace Pass, a one-time purchase, adds scanning, the iPhone calendar, attached images and deadlines.\n"
-             "• Left-handed? Settings > Left-handed mode moves the + button, the wheel and the navigation to the left, on an open iPhone Duo too.\n"
-             "• Subtle sounds for the wheel, the trackpad and checked to-dos. Settings > Sounds turns them off.\n"
-             "• Paid for the app when you downloaded it? You keep everything, nothing to do.",
-    "ja": "Rosaceが無料になりました。\n\n"
-          "• 予定・ToDo・メモは無料で、制限なく使えます。\n"
-          "• 一度だけの購入「Rosace パス」で、スキャン・iPhoneのカレンダー・画像の添付・期限の管理が使えるようになります。\n"
-          "• 左利きの方へ：設定 › 左手モード で、＋ボタン・ホイール・ナビゲーションが左側に移ります（開いたiPhone Duoでも）。\n"
-          "• ホイール・仮想パッド・ToDoの完了に、控えめな効果音がつきました（設定 › サウンド でオフにできます）。\n"
-          "• 有料だったときに購入された方は、そのまますべての機能をお使いいただけます。",
+    "fr-FR": "• iPhone Duo ouvert et tenu à la verticale : la barre de navigation reste affichée, à côté de la page. Une idée venue de vous, merci !\n"
+             "• iPad : glisser depuis le bouton + ne rétrécit plus la fenêtre.\n"
+             "• Réglages › Revoir la présentation fonctionne aussi sur iPhone et iPad.",
+    "en-US": "• iPhone Duo, open and held upright: the toolbar now stays visible, next to the page. Your idea, thank you!\n"
+             "• iPad: sliding from the + button no longer resizes the window.\n"
+             "• Settings > Watch the introduction again now works on iPhone and iPad too.",
+    "ja": "• iPhone Duoを開いて縦に持ったときも、ナビゲーションバーがページの横に表示されるようになりました。ご意見ありがとうございました。\n"
+          "• iPad：＋ボタンからのスライドで、ウインドウが小さくなることがなくなりました。\n"
+          "• 設定 › はじめの紹介をもう一度見る が、iPhoneとiPadでも動くようになりました。",
 }
 
 # Ce que les testeurs TestFlight lisent sous « À tester ».
 BETA_NOTES = {
-    "fr-FR": "Nouveau : l'app est gratuite, et le Pass Rosace (Réglages, tout en haut) débloque le scan, le calendrier de "
-             "l'iPhone, les images et les échéances. Sur TestFlight, l'achat n'est pas débité.\n\n"
+    "fr-FR": "Nouveau : sur iPhone Duo ouvert et tenu à la verticale, la barre de navigation reste à côté de la page. "
+             "Le Pass Rosace (Réglages, tout en haut) débloque le scan, le calendrier de l'iPhone, les images et les échéances ; "
+             "sur TestFlight, l'achat n'est pas débité.\n\n"
              "À essayer : le bouton rond (un appui : la rosace ; deux appuis : le pavé virtuel) ; sur iPhone Duo, "
              "le calendrier fermé puis ouvert (liste et détail) ; depuis la liste, « Itinéraire », « Lien » et "
              "l'image du billet ; la saisie rapide (« dentiste demain 15h ») ; le scan d'un document ; "
              "Réglages › Calendrier de l'iPhone ; Réglages › Mode gaucher. "
              "Réglages › Charger les exemples remplit l'appli d'une semaine de famille.",
-    "en-US": "New: the app is free, and the Rosace Pass (top of Settings) unlocks scanning, the iPhone calendar, images and "
-             "deadlines. On TestFlight the purchase is not charged.\n\n"
+    "en-US": "New: on iPhone Duo, open and held upright, the toolbar stays next to the page. The Rosace Pass (top of Settings) "
+             "unlocks scanning, the iPhone calendar, images and deadlines; on TestFlight the purchase is not charged.\n\n"
              "Please try: the round button (one press: the wheel; two presses: the virtual trackpad); on iPhone Duo, "
              "the calendar closed then open (list and details); from the list, Route, Link and the ticket image; "
              "quick input (\"dentist tomorrow 3pm\"); scanning a document; Settings > iPhone calendar; Settings > Left-handed mode. Settings > Load samples fills the app "
              "with a family week.",
-    "ja": "新機能：アプリが無料になり、Rosace パス（設定のいちばん上）でスキャン・iPhoneのカレンダー・画像・期限が使えます。"
+    "ja": "新機能：iPhone Duoを開いて縦に持ったときも、ナビゲーションバーがページの横に表示されます。"
+          "Rosace パス（設定のいちばん上）でスキャン・iPhoneのカレンダー・画像・期限が使えます。"
           "TestFlightでは購入しても請求されません。\n\n"
           "お試しください：丸いボタン（1回押すとホイール、2回押すと仮想パッド）、iPhone Duoを閉じた状態と開いた状態の"
           "カレンダー（一覧と詳細）、一覧からの「経路確認」「リンク」とチケット画像、クイック入力（「明日15時 歯医者」）、"
