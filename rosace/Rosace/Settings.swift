@@ -115,8 +115,8 @@ struct SettingsScreen: View {
 
                     SectionTitle(text: L("Affichage")).padding(.top, 8)
                     block {
-                        line(L("Bouton rond à gauche")) {
-                            Switch(L("Bouton rond à gauche"), on: store.settings.fabLeft) {
+                        line(L("Mode gaucher")) {
+                            Switch(L("Mode gaucher"), on: store.settings.fabLeft) {
                                 store.settings.fabLeft.toggle()
                                 store.touch()
                             }
@@ -134,6 +134,10 @@ struct SettingsScreen: View {
                         divider
                         action("play.circle", L("Revoir la présentation")) { ui.intro = true }
                     }
+                    Text(L("En mode gaucher, le bouton +, la rosace et la navigation passent à gauche."))
+                        .font(Theme.font(12.5))
+                        .foregroundStyle(Theme.ink3)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     SectionTitle(text: L("Rappels")).padding(.top, 8)
                     block {

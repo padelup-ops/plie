@@ -198,7 +198,7 @@ struct PadPanel: View {
         let width = min(260 * unit, screen.size.width - 16)
         VStack(spacing: 8) {
             // La croix est posée à côté de la poignée, pas dedans : fermer ne dépend pas du geste qui déplace le pavé.
-            ZStack(alignment: .trailing) {
+            ZStack(alignment: screen.lefty ? .leading : .trailing) {
                 Capsule().fill(Theme.ink3).frame(width: 36, height: 5)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .contentShape(Rectangle())
@@ -217,8 +217,10 @@ struct PadPanel: View {
             .frame(height: 26)
 
             HStack(spacing: 8) {
+                // La bande qui fait défiler est au bord, du côté du pouce.
+                if screen.lefty { scrollStrip }
                 touchArea
-                scrollStrip
+                if !screen.lefty { scrollStrip }
             }
             .frame(height: 128 * unit)
 

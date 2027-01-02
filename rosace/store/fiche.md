@@ -217,7 +217,7 @@ Rosace needs no account and has no server: everything is stored on the device.
 
 To see the app with content: on first launch tap "Try with samples" on the home screen (or Settings > Load samples). This loads a fictional family week; nothing is downloaded.
 
-The round button at the bottom: one press opens the wheel (create an event, a to-do or a note, switch screens). A second press opens the virtual trackpad: a small pad that moves a pointer so the top of the screen can be reached with one hand. The pointer only triggers the app's own buttons.
+The round button at the bottom: one press opens the wheel (create an event, a to-do or a note, switch screens). A second press opens the virtual trackpad: a small pad that moves a pointer so the top of the screen can be reached with one hand. The pointer only triggers the app's own buttons. Settings > Left-handed mode moves the button, the wheel and the navigation to the left.
 
 On iPhone Duo: closed, the calendar uses the whole cover display around the camera; open, the list is on the left and the details on the right.
 

@@ -549,13 +549,7 @@ final class ParcoursTests: XCTestCase {
         for (sector, proof) in places {
             guard touch(app.buttons["Ouvrir la rosace"], "le bouton rond") else { return }
             sleep(1)
-            // La colonne du grand écran porte des noms semblables : on prend celui qui est dans la rosace, autour de son moyeu.
-            let hub = app.buttons["Fermer"].firstMatch.frame
-            let found = app.buttons.matching(identifier: sector).allElementsBoundByIndex
-                .map { ($0, hypot($0.frame.midX - hub.midX, $0.frame.midY - hub.midY)) }
-                .filter { $0.1 < 175 }
-                .min { $0.1 < $1.1 }?.0
-            guard let found else { XCTFail("secteur absent : " + sector); picture("secteur-absent"); app.buttons["Fermer"].firstMatch.tap(); continue }
+            guard let found = self.sector(sector) else { XCTFail("secteur absent : " + sector); picture("secteur-absent"); app.buttons["Fermer"].firstMatch.tap(); continue }
             found.tap()
             sleep(1)
             XCTAssertTrue(starts(proof).exists, "« \(sector) » doit mener à son écran (\(proof))")
@@ -563,6 +557,91 @@ final class ParcoursTests: XCTestCase {
         }
         let close = app.buttons["Fermer"].firstMatch
         if close.exists { close.tap() }
+    }
+
+    /// Un secteur de la rosace ouverte, par son nom. La colonne du grand écran porte des noms semblables : on prend celui
+    /// qui est autour du moyeu.
+    private func sector(_ name: String) -> XCUIElement? {
+        let hub = app.buttons["Fermer"].firstMatch.frame
+        return app.buttons.matching(identifier: name).allElementsBoundByIndex
+            .map { ($0, hypot($0.frame.midX - hub.midX, $0.frame.midY - hub.midY)) }
+            .filter { $0.1 < 175 }
+            .min { $0.1 < $1.1 }?.0
+    }
+
+    /// Le mode gaucher : le bouton rond, la rosace, la navigation et le + des pages passent à gauche, et tout y répond.
+    func testModeGaucher() {
+        open("reglages")
+        let window = app.windows.firstMatch.frame
+        let round = app.buttons["Ouvrir la rosace"]
+        guard round.waitForExistence(timeout: 10) else { XCTFail("le bouton rond doit être là"); return }
+        XCTAssertGreaterThan(round.frame.midX, window.maxX - 90, "le bouton rond est d'abord à droite")
+        guard touch(app.switches["Mode gaucher"].firstMatch, "Mode gaucher") else { return }
+        sleep(1)
+        picture("gaucher-1-reglages")
+        XCTAssertLessThan(round.frame.midX, 60, "le bouton rond doit passer à gauche")
+
+        // La rosace s'ouvre du même côté, tout entière à l'écran.
+        round.tap()
+        sleep(1)
+        picture("gaucher-2-rosace")
+        let hub = app.buttons["Fermer"].firstMatch.frame
+        XCTAssertLessThan(hub.midX, window.midX, "la rosace doit s'ouvrir à gauche")
+        for name in ["Rendez-vous", "Tâche", "Note", "Liste", "Semaine", "Mois"] {
+            guard let frame = sector(name)?.frame else { XCTFail("secteur absent : " + name); continue }
+            XCTAssertGreaterThanOrEqual(frame.minX, 0, "« \(name) » dépasse à gauche")
+        }
+        guard let week = sector("Semaine"), let month = sector("Mois") else { return }
+        let aim = CGVector(dx: week.frame.midX - round.frame.midX, dy: week.frame.midY - round.frame.midY)
+        month.tap()
+        sleep(1)
+        XCTAssertTrue(app.buttons["Choisir le mois"].exists, "« Mois » doit mener au calendrier")
+        picture("gaucher-3-mois")
+
+        // Le même geste d'un trait : le doigt part du bouton, et relâche sur « Semaine ».
+        let from = round.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        from.press(forDuration: 0.1, thenDragTo: from.withOffset(aim), withVelocity: .slow, thenHoldForDuration: 0.3)
+        sleep(1)
+        XCTAssertFalse(app.buttons["Fermer"].exists, "relâcher sur un secteur doit refermer la rosace")
+        picture("gaucher-4-semaine")
+
+        // Le + de la page, devant le titre ; puis le détail, à droite de la liste sur un grand écran.
+        let add = app.buttons["Nouveau rendez-vous"].firstMatch
+        XCTAssertLessThan(add.frame.midX, app.buttons["Choisir le mois"].frame.minX, "le + doit être devant le mois")
+        touch(add, "le + de la page")
+        sleep(1)
+        let save = app.buttons["Enregistrer"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5), "le + doit ouvrir un rendez-vous")
+        XCTAssertLessThanOrEqual(save.frame.maxX, window.maxX)
+        if wide { XCTAssertGreaterThan(app.buttons["Annuler"].frame.minX, window.width * 0.5, "le détail est à droite") }
+        picture("gaucher-5-nouveau")
+        hideKeyboard()
+        touch(app.buttons["Annuler"], "Annuler")
+        sleep(1)
+
+        // Sur un grand écran, la colonne de navigation est à gauche.
+        if wide {
+            let home = app.buttons["Accueil"].firstMatch
+            XCTAssertLessThan(home.frame.midX, 60, "la navigation doit être à gauche")
+            touch(home, "Accueil")
+            sleep(1)
+            XCTAssertTrue(app.buttons["Taille du texte"].exists, "« Accueil » doit mener à l'accueil")
+            picture("gaucher-6-accueil")
+        }
+
+        // Le pavé : la bande qui fait défiler est au bord gauche.
+        touch(round, "le bouton rond")
+        sleep(1)
+        app.buttons["Pavé virtuel"].tap()
+        sleep(1)
+        picture("gaucher-7-pave")
+        let pad = app.descendants(matching: .any)["Pavé tactile"].firstMatch
+        let strip = app.descendants(matching: .any)["Faire défiler"].firstMatch
+        XCTAssertTrue(pad.waitForExistence(timeout: 10), "le second appui doit ouvrir le pavé")
+        XCTAssertLessThan(strip.frame.midX, pad.frame.midX, "la bande doit être à gauche du pavé")
+        app.buttons["Fermer le pavé"].tap()
+        XCTAssertTrue(gone(pad, 5), "le pavé doit se fermer")
+        XCTAssertLessThan(round.frame.midX, 60, "le bouton rond revient à gauche")
     }
 
     /// Le pavé de dates mène au jour tapé, dans la liste comme dans le mois.
@@ -789,13 +868,28 @@ final class ParcoursTests: XCTestCase {
     /// Un vrai premier lancement : présentation, carnet vide, un rendez-vous, puis l'appli quittée et rouverte.
     func testPremierLancementEtMemoire() {
         open(nil)
-        let skip = app.buttons["Passer"]
-        if skip.waitForExistence(timeout: 6) { skip.tap() }
+        // On suit la présentation, et l'on dit que l'on est gaucher : l'appli s'en souvient.
+        let next = app.buttons["Continuer"], left = app.buttons["Main gauche"], round = app.buttons["Ouvrir la rosace"]
+        let first = app.buttons["Passer"].waitForExistence(timeout: 6)
+        if first {
+            next.tap()
+            sleep(1)
+            next.tap()
+            sleep(3)
+            picture("vrai-0-main-droite")
+            touch(left, "Main gauche")
+            sleep(3)
+            picture("vrai-0-main-gauche")
+            next.tap()
+            sleep(1)
+            touch(app.buttons["C’est parti"], "C’est parti")
+        }
         sleep(2)
         let empty = app.buttons["Commencer vide"]
         if empty.exists { empty.tap() }
         sleep(1)
         picture("vrai-1-accueil")
+        XCTAssertLessThan(round.frame.midX, 60, "le bouton rond doit être du côté choisi")
         guard touch(app.buttons["Ouvrir la rosace"], "le bouton rond") else { return }
         sleep(1)
         touch(app.buttons["Tâche"].firstMatch, "Tâche")
@@ -810,6 +904,7 @@ final class ParcoursTests: XCTestCase {
         sleep(2)
         XCTAssertFalse(app.buttons["Passer"].exists, "la présentation ne revient pas")
         XCTAssertTrue(has("Tâche d'essai").exists || has("Tâche d’essai").exists, "la tâche doit être encore là")
+        XCTAssertLessThan(round.frame.midX, 60, "le mode gaucher doit être gardé")
         picture("vrai-2-rouvert")
     }
 }

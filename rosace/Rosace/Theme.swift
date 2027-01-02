@@ -95,10 +95,14 @@ struct ScreenInfo: Equatable {
     var duo = false
     /// La hauteur de la fenêtre entière (celle de `size` diminue quand le clavier est sorti).
     var windowHeight: CGFloat = 852
+    /// Mode gaucher : le bouton rond, la rosace et la navigation sont à gauche.
+    var lefty = false
 
     /// Assez large pour deux volets et la colonne de navigation (iPhone Duo ouvert, iPad).
     var wide: Bool { size.width >= 700 && windowHeight >= 480 }
     var railWidth: CGFloat { wide ? 84 : 0 }
+    /// Où commence la page : après la colonne de navigation quand elle est à gauche.
+    var pageX: CGFloat { lefty ? railWidth : 0 }
 
     /// L'appareil photo, s'il est dans le coin en haut à droite : l'en-tête se glisse à sa gauche.
     var cornerCamera: CGRect? {
@@ -122,9 +126,10 @@ struct ScreenInfo: Equatable {
     var bottomPad: CGFloat { max(bottom, 12) }
 
     /// Le centre du bouton rond : dans le coin du pouce, ou au pied de la colonne de navigation.
-    func fabCenter(left: Bool) -> CGPoint {
-        if wide { return CGPoint(x: size.width - railWidth / 2, y: max(size.height, windowHeight) - max(foot - 8, 18) - 25) }
-        return CGPoint(x: left ? 34 : size.width - 34, y: size.height - max(bottom, 16) - 25)
+    var fabCenter: CGPoint {
+        let edge = wide ? railWidth / 2 : 34
+        let y = wide ? max(size.height, windowHeight) - max(foot - 8, 18) - 25 : size.height - max(bottom, 16) - 25
+        return CGPoint(x: lefty ? edge : size.width - edge, y: y)
     }
 
     /// Marge à garder sous une liste pour que le bouton rond ne cache rien.

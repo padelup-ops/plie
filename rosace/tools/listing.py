@@ -140,14 +140,17 @@ NEWS = {
     "fr-FR": "Rosace devient gratuite.\n\n"
              "• L'agenda, les tâches et les notes sont gratuits, sans limite.\n"
              "• Le Pass Rosace, un achat unique, ajoute le scan, le calendrier de l'iPhone, les images jointes et les échéances.\n"
+             "• Gaucher ? Réglages › Mode gaucher : le bouton +, la rosace et la navigation passent à gauche, iPhone Duo ouvert compris.\n"
              "• Vous aviez payé l'app au téléchargement ? Vous gardez tout, sans rien faire.",
     "en-US": "Rosace is now free.\n\n"
              "• The calendar, to-dos and notes are free, with no limit.\n"
              "• The Rosace Pass, a one-time purchase, adds scanning, the iPhone calendar, attached images and deadlines.\n"
+             "• Left-handed? Settings > Left-handed mode moves the + button, the wheel and the navigation to the left, on an open iPhone Duo too.\n"
              "• Paid for the app when you downloaded it? You keep everything, nothing to do.",
     "ja": "Rosaceが無料になりました。\n\n"
           "• 予定・ToDo・メモは無料で、制限なく使えます。\n"
           "• 一度だけの購入「Rosace パス」で、スキャン・iPhoneのカレンダー・画像の添付・期限の管理が使えるようになります。\n"
+          "• 左利きの方へ：設定 › 左手モード で、＋ボタン・ホイール・ナビゲーションが左側に移ります（開いたiPhone Duoでも）。\n"
           "• 有料だったときに購入された方は、そのまますべての機能をお使いいただけます。",
 }
 
@@ -158,19 +161,19 @@ BETA_NOTES = {
              "À essayer : le bouton rond (un appui : la rosace ; deux appuis : le pavé virtuel) ; sur iPhone Duo, "
              "le calendrier fermé puis ouvert (liste et détail) ; depuis la liste, « Itinéraire », « Lien » et "
              "l'image du billet ; la saisie rapide (« dentiste demain 15h ») ; le scan d'un document ; "
-             "Réglages › Calendrier de l'iPhone. "
+             "Réglages › Calendrier de l'iPhone ; Réglages › Mode gaucher. "
              "Réglages › Charger les exemples remplit l'appli d'une semaine de famille.",
     "en-US": "New: the app is free, and the Rosace Pass (top of Settings) unlocks scanning, the iPhone calendar, images and "
              "deadlines. On TestFlight the purchase is not charged.\n\n"
              "Please try: the round button (one press: the wheel; two presses: the virtual trackpad); on iPhone Duo, "
              "the calendar closed then open (list and details); from the list, Route, Link and the ticket image; "
-             "quick input (\"dentist tomorrow 3pm\"); scanning a document; Settings > iPhone calendar. Settings > Load samples fills the app "
+             "quick input (\"dentist tomorrow 3pm\"); scanning a document; Settings > iPhone calendar; Settings > Left-handed mode. Settings > Load samples fills the app "
              "with a family week.",
     "ja": "新機能：アプリが無料になり、Rosace パス（設定のいちばん上）でスキャン・iPhoneのカレンダー・画像・期限が使えます。"
           "TestFlightでは購入しても請求されません。\n\n"
           "お試しください：丸いボタン（1回押すとホイール、2回押すと仮想パッド）、iPhone Duoを閉じた状態と開いた状態の"
           "カレンダー（一覧と詳細）、一覧からの「経路確認」「リンク」とチケット画像、クイック入力（「明日15時 歯医者」）、"
-          "書類のスキャン、設定 › iPhoneのカレンダー。設定 › サンプルを読み込む で、家族の一週間が入ります。",
+          "書類のスキャン、設定 › iPhoneのカレンダー、設定 › 左手モード。設定 › サンプルを読み込む で、家族の一週間が入ります。",
 }
 
 # Notes pour l'équipe de vérification d'Apple (celles de store/fiche.md).
@@ -180,7 +183,7 @@ In-app purchase: the app is free (calendar, to-dos, notes). One non-consumable, 
 
 To see the app with content: on first launch tap "Try with samples" on the home screen (or Settings > Load samples). This loads a fictional family week; nothing is downloaded.
 
-The round button at the bottom: one press opens the wheel (create an event, a to-do or a note, switch screens). A second press opens the virtual trackpad: a small pad that moves a pointer so the top of the screen can be reached with one hand. The pointer only triggers the app's own buttons.
+The round button at the bottom: one press opens the wheel (create an event, a to-do or a note, switch screens). A second press opens the virtual trackpad: a small pad that moves a pointer so the top of the screen can be reached with one hand. The pointer only triggers the app's own buttons. Settings > Left-handed mode moves the button, the wheel and the navigation to the left.
 
 On iPhone Duo: closed, the calendar uses the whole cover display around the camera; open, the list is on the left and the details on the right.
 
@@ -199,6 +202,7 @@ No ads, no analytics, no data collected."""
 OURS = {
     "7380cb4147ad2b94", "a6ef60b8b49c9d71", "3c9d519fdd288da0", "e84d36e77eb97630",  # sans le calendrier de l'iPhone
     "092ecfd98c27e43b", "d3a00c681e50f9b4", "033f789c96322205", "23f241428ac6973a",  # 1.0, payante, sans le Pass
+    "671867b1604bba9a",  # notes de la 1.1, sans le mode gaucher
 }
 
 

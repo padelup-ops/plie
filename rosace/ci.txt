@@ -11,10 +11,10 @@
 # essais : seulement ces essais du tour (testTrajet testSelection…). Vide : tous.
 devices=duo iphone ipad
 langs=fr
-closed=
-open=
-iphone=liste pass+gratuit
-ipad=accueil+en reglages+en detail+ja mois+ja
+closed=mois+gauche roue+gauche accueil+gauche intro-2-260+gauche intro-2-260
+open=mois+gauche roue+gauche detail+gauche intro-2-260+gauche+en
+iphone=liste+gauche roue+gauche intro-2-260+gauche intro-2-260+ja
+ipad=detail+gauche roue+gauche+en
 fold=
 film=
 films=

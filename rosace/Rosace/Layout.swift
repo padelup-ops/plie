@@ -2,7 +2,8 @@ import SwiftUI
 import UIKit
 
 // La mise en page. Écran étroit (iPhone Duo fermé, iPhone) : une page à la fois, le bouton rond dans le coin du
-// pouce. Écran large (iPhone Duo ouvert, iPad) : la page à gauche, le détail à droite, la navigation en colonne.
+// pouce. Écran large (iPhone Duo ouvert, iPad) : la page à gauche, le détail à droite, la navigation en colonne,
+// au bord droit, ou au bord gauche pour un gaucher.
 // On plie et on déplie pendant que l'appli tourne : c'est donc la même page qui s'élargit ou se resserre (Pages),
 // jamais deux mises en page que l'on échange. Sinon l'ancienne peut rester affichée, et ce que l'on saisissait se perd.
 
@@ -26,7 +27,7 @@ struct RootView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let info = RootView.measure(geo)
+            let info = RootView.measure(geo, lefty: store.settings.fabLeft)
             ZStack(alignment: .topLeading) {
                 Theme.bg
                 Pages()
@@ -58,8 +59,9 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in ui.wake(store) }
     }
 
-    static func measure(_ geo: GeometryProxy) -> ScreenInfo {
+    static func measure(_ geo: GeometryProxy, lefty: Bool) -> ScreenInfo {
         var info = ScreenInfo()
+        info.lefty = lefty
         info.size = geo.size
         let window = PadScroll.window
         info.windowHeight = Launch.size?.height ?? max(geo.size.height, window?.bounds.height ?? 0)
@@ -110,7 +112,8 @@ struct Pages: View {
         let covered = ui.popup != nil || ui.viewer != nil || ui.wheel
         ZStack(alignment: .topLeading) {
             // Écran étroit : le détail couvre la page.
-            ScreenHost().frame(width: left).accessibilityHidden(covered || (!wide && ui.draft != nil))
+            ScreenHost().frame(width: left).offset(x: screen.pageX)
+                .accessibilityHidden(covered || (!wide && ui.draft != nil))
             if wide {
                 Aside(left: left, right: right).accessibilityHidden(covered).transition(.identity)
             }
@@ -122,7 +125,7 @@ struct Pages: View {
                     .background(Theme.group.padTarget(tap: {}))
                     .environment(\.padLayer, wide ? 0 : 10)
                     .frame(width: right)
-                    .offset(x: wide ? left + 1 : 0)
+                    .offset(x: wide ? screen.pageX + left + 1 : 0)
                     .accessibilityHidden(covered)
                     .transition(wide ? .identity : .move(edge: .bottom))
                     .zIndex(1)
@@ -133,22 +136,29 @@ struct Pages: View {
     }
 }
 
-/// Ce que l'écran large ajoute à droite de la page : un filet, le volet et la navigation.
+/// Ce que l'écran large ajoute autour de la page : un filet, le volet de droite et la navigation, du côté du pouce.
 struct Aside: View {
     let left: CGFloat
     let right: CGFloat
     @Environment(\.screen) private var screen
 
     var body: some View {
-        HStack(alignment: .top, spacing: 0) {
-            Rectangle().fill(Theme.line).frame(width: 1)
-            DetailPane().frame(width: right)
+        ZStack(alignment: .topLeading) {
+            HStack(alignment: .top, spacing: 0) {
+                Rectangle().fill(Theme.line).frame(width: 1)
+                DetailPane().frame(width: right)
+            }
+            .offset(x: screen.pageX + left)
             // Le clavier passe devant la colonne ; elle ne se tasse pas au-dessus de lui.
-            Rail().frame(width: screen.railWidth, height: screen.windowHeight, alignment: .top)
+            Rail()
+                .frame(width: screen.railWidth, height: screen.windowHeight, alignment: .top)
+                // À gauche, elle touche la page, qui a le même fond : un filet les sépare.
+                .overlay(alignment: .trailing) { Rectangle().fill(Theme.line).frame(width: screen.lefty ? 1 : 0) }
+                .offset(x: screen.lefty ? 0 : left + 1 + right)
         }
         .frame(height: screen.size.height, alignment: .top)
         // Si le système tarde à retirer cette partie quand on referme, elle est déjà hors de l'écran.
-        .offset(x: screen.wide ? left : 10_000)
+        .offset(x: screen.wide ? 0 : 10_000)
     }
 }
 
@@ -296,7 +306,8 @@ struct Overlays: View {
     }
 }
 
-/// L'en-tête des pages : le titre à gauche, quelques boutons à droite, à côté de l'appareil photo s'il y en a un.
+/// L'en-tête des pages : le titre à gauche, le bouton à droite, à côté de l'appareil photo s'il y en a un.
+/// Pour un gaucher, le bouton passe tout à gauche, devant le titre.
 struct ScreenHeader<Trailing: View>: View {
     let title: String
     let trailing: () -> Trailing
@@ -308,17 +319,19 @@ struct ScreenHeader<Trailing: View>: View {
     }
 
     var body: some View {
-        HStack(spacing: 10) {
+        let first = screen.lefty && Trailing.self != EmptyView.self
+        HStack(spacing: first ? 6 : 10) {
+            if first { trailing() }
             Text(title)
                 .font(Theme.font(22, .bold))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Spacer(minLength: 8)
-            trailing()
+            if !first { trailing() }
         }
         .frame(height: 44)
-        .padding(.leading, 18)
+        .padding(.leading, first ? 11 : 18)
         .padding(.trailing, screen.headerTrailing)
         .padding(.top, screen.headerTop)
     }

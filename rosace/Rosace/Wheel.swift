@@ -57,16 +57,15 @@ struct SectorShape: Shape {
 
 struct WheelLayer: View {
     @Environment(UI.self) private var ui
-    @Environment(Store.self) private var store
     @Environment(\.screen) private var screen
 
     var body: some View {
         let inner = WheelMenu.inner
         let outer = WheelMenu.outer(screen: ui.screen, mode: ui.calMode)
-        let geo = WheelGeometry.place(in: screen.size, bottomInset: screen.bottom, mirrored: store.settings.fabLeft,
+        let geo = WheelGeometry.place(in: screen.size, bottomInset: screen.bottom, mirrored: screen.lefty,
                                       outerCount: outer.count)
         let hot: WheelHit = ui.wheelDrag.map { geo.hit($0, loose: true) } ?? WheelHit.outside
-        let fab = screen.fabCenter(left: store.settings.fabLeft)
+        let fab = screen.fabCenter
         let anchor = UnitPoint(x: fab.x / max(1, screen.size.width), y: fab.y / max(1, screen.size.height))
 
         ZStack(alignment: .topLeading) {
@@ -197,13 +196,12 @@ private struct WheelPetals: View {
 /// Le bouton rond. Un appui : la rosace. Un second appui : le pavé virtuel. Glisser : choisir sans lever le doigt.
 struct FloatingButton: View {
     @Environment(UI.self) private var ui
-    @Environment(Store.self) private var store
     @Environment(\.screen) private var screen
     @State private var pressed = false
     @GestureState private var touching = false
 
     var body: some View {
-        let center = screen.fabCenter(left: store.settings.fabLeft)
+        let center = screen.fabCenter
         Circle()
             .fill(Theme.accent)
             .overlay(Circle().fill(Color.black.opacity(ui.wheel ? 0.22 : 0)))
@@ -257,7 +255,7 @@ struct FloatingButton: View {
     /// Fin d'un geste glissé : le secteur sous le doigt est lancé ; ailleurs, la rosace reste ouverte.
     private func release(at point: CGPoint) {
         let outer = WheelMenu.outer(screen: ui.screen, mode: ui.calMode)
-        let geo = WheelGeometry.place(in: screen.size, bottomInset: screen.bottom, mirrored: store.settings.fabLeft,
+        let geo = WheelGeometry.place(in: screen.size, bottomInset: screen.bottom, mirrored: screen.lefty,
                                       outerCount: outer.count)
         let hit = geo.hit(point, loose: true)
         ui.wheelDrag = nil

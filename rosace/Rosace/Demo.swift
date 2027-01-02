@@ -90,7 +90,7 @@ enum Demo {
 
     private static func closed() async {
         let size = Launch.lastInfo.size
-        let fab = Launch.lastInfo.fabCenter(left: false)
+        let fab = Launch.lastInfo.fabCenter
 
         // 1. Glisser depuis le bouton rond, passer sur les secteurs, relâcher sur « Liste ».
         await go(to: fab, 0.7)

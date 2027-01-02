@@ -35,6 +35,8 @@ struct IntroView: View {
     @State private var leaving = false
 
     static let count = 4
+    /// La scène où la rosace s'ouvre.
+    static let wheelScene = 2
 
     var body: some View {
         // Assez large : le décor à gauche, les mots à droite (de part et d'autre du pli). Sinon l'un au-dessus de l'autre.
@@ -61,7 +63,7 @@ struct IntroView: View {
         .frame(width: screen.size.width, height: screen.size.height)
         // À la fin, la page prend la couleur du bouton rond et se referme dedans : l'appli est dessous.
         .overlay(Theme.accent.opacity(leaving && !calm ? 1 : 0).animation(.easeIn(duration: 0.34).delay(0.14), value: leaving))
-        .clipShape(FoldShape(closing: leaving && !calm ? 1 : 0, target: screen.fabCenter(left: store.settings.fabLeft)))
+        .clipShape(FoldShape(closing: leaving && !calm ? 1 : 0, target: screen.fabCenter))
         .opacity(leaving && calm ? 0 : 1)
         .allowsHitTesting(!leaving)
         .gesture(DragGesture(minimumDistance: 30).onEnded { value in
@@ -78,7 +80,7 @@ struct IntroView: View {
     private var stage: some View {
         GeometryReader { geo in
             TimelineView(.animation(paused: calm || Launch.introPose != nil)) { line in
-                IntroStage(times: times(line.date), size: geo.size, duo: screen.duo, still: calm)
+                IntroStage(times: times(line.date), size: geo.size, duo: screen.duo, lefty: screen.lefty, still: calm)
             }
             .id(calm ? scene : 0)
             .transition(.opacity)
@@ -123,6 +125,7 @@ struct IntroView: View {
                         .font(Theme.font(15.5))
                         .foregroundStyle(Theme.ink2)
                         .lineSpacing(2)
+                    if index == IntroView.wheelScene { hands.padding(.top, 6) }
                 }
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -131,10 +134,21 @@ struct IntroView: View {
                 // L'ancien titre s'efface d'abord, le nouveau monte ensuite : jamais deux textes l'un sur l'autre.
                 .animation(index == scene ? .easeOut(duration: 0.34).delay(0.13) : .easeIn(duration: 0.13), value: scene)
                 .accessibilityHidden(index != scene)
+                .allowsHitTesting(index == scene)
             }
         }
         .frame(maxWidth: 360)
         .padding(.horizontal, 24)
+    }
+
+    /// De quelle main on tient le téléphone : le bouton rond passe aussitôt de ce côté, dans le décor comme dans l'appli.
+    private var hands: some View {
+        Segmented(options: [(true, L("Main gauche")), (false, L("Main droite"))], selected: store.settings.fabLeft) { left in
+            store.settings.fabLeft = left
+            store.touch()
+            // Le bouton réapparaît de l'autre côté et le doigt recommence ; le téléphone, lui, reste en place.
+            if scene == IntroView.wheelScene { entered[scene] = Date().addingTimeInterval(-0.62) }
+        }
     }
 
     private func foot(_ side: Bool) -> some View {
@@ -238,6 +252,8 @@ struct IntroStage: View {
     let times: [Double]
     let size: CGSize
     let duo: Bool
+    /// Mode gaucher : le bouton et la rosace du décor sont à gauche.
+    let lefty: Bool
     /// Animations réduites : une image fixe par scène.
     let still: Bool
 
@@ -526,8 +542,9 @@ struct IntroStage: View {
     private var wheelGeometry: WheelGeometry {
         let scale: CGFloat = 0.68
         let radius = 164 * scale
-        return WheelGeometry(center: CGPoint(x: IntroStage.pageWidth - radius - 16, y: IntroStage.phoneHeight - radius - 12),
-                             scale: scale, outerCount: 9)
+        let x = lefty ? radius + 16 : IntroStage.pageWidth - radius - 16
+        return WheelGeometry(center: CGPoint(x: x, y: IntroStage.phoneHeight - radius - 12),
+                             scale: scale, outerCount: 9, mirrored: lefty)
     }
 
     /// Le bouton rond, dans l'ouverture de la rosace, comme dans l'appli.
@@ -539,13 +556,14 @@ struct IntroStage: View {
     private var touch: CGPoint {
         let time = beat.time
         let target = wheelGeometry.innerLabel(beat.round % IntroStage.added.count)
+        let side: CGFloat = lefty ? -1 : 1
         if time < 1.0 {
-            let far = CGPoint(x: button.x + 26, y: button.y + 74)
+            let far = CGPoint(x: button.x + 26 * side, y: button.y + 74)
             return Ease.mix(far, button, Ease.out(Ease.part(time, 0, 0.42)))
         }
         let p = Ease.inOut(Ease.part(time, 1.0, 0.75))
         let flat = Ease.mix(button, target, p)
-        return CGPoint(x: flat.x + CGFloat(16 * sin(p * .pi)), y: flat.y - CGFloat(20 * sin(p * .pi)))
+        return CGPoint(x: flat.x + side * CGFloat(16 * sin(p * .pi)), y: flat.y - CGFloat(20 * sin(p * .pi)))
     }
 
     private var hot: WheelHit {

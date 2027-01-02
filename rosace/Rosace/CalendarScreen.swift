@@ -29,7 +29,9 @@ struct CalendarHeader: View {
     var body: some View {
         VStack(spacing: 9) {
             // Le mois, aujourd'hui, avant, après, ajouter : à gauche de l'appareil photo quand il y en a un.
+            // Pour un gaucher, ajouter vient en premier, tout à gauche.
             HStack(spacing: 6) {
+                if screen.lefty { add }
                 Tap({ ui.popup = .monthPicker }) {
                     HStack(spacing: 5) {
                         Text(title)
@@ -64,14 +66,10 @@ struct CalendarHeader: View {
                         .frame(width: 38, height: 40)
                 }
                 .accessibilityLabel(L("Période suivante"))
-                HeaderButton(icon: "plus", label: L("Nouveau rendez-vous"), filled: true) {
-                    // Le jour montré à droite, sinon la semaine ou le mois que l'on regarde.
-                    let here = ui.calMode == .week ? Cal.startOfWeek(ui.anchor) == Cal.startOfWeek(Cal.today) : Cal.sameMonth(ui.anchor, Cal.today)
-                    ui.create(.event, day: (screen.wide ? ui.paneDay : nil) ?? (here ? nil : ui.anchor))
-                }
+                if !screen.lefty { add }
             }
             .frame(height: 44)
-            .padding(.leading, 18)
+            .padding(.leading, screen.lefty ? 11 : 18)
             .padding(.trailing, screen.headerTrailing)
             .padding(.top, screen.headerTop)
 
@@ -128,6 +126,14 @@ struct CalendarHeader: View {
             return Fmt.shortDate(first) + " – " + Fmt.shortDate(Cal.addDays(first, 6))
         }
         return Fmt.month(ui.anchor)
+    }
+
+    private var add: some View {
+        HeaderButton(icon: "plus", label: L("Nouveau rendez-vous"), filled: true) {
+            // Le jour montré à droite, sinon la semaine ou le mois que l'on regarde.
+            let here = ui.calMode == .week ? Cal.startOfWeek(ui.anchor) == Cal.startOfWeek(Cal.today) : Cal.sameMonth(ui.anchor, Cal.today)
+            ui.create(.event, day: (screen.wide ? ui.paneDay : nil) ?? (here ? nil : ui.anchor))
+        }
     }
 
     private var birthdays: some View {
@@ -640,7 +646,6 @@ struct SelectionBar: View {
         let count = ui.selection.count
         // Tout ce qui est choisi est déjà fait : le bouton remet à faire.
         let undo = count > 0 && ui.selection.allSatisfy { store.isDone($0) }
-        let leading = !screen.wide && store.settings.fabLeft
         HStack(spacing: 6) {
             Text(LF("%d sélectionné(s)", count))
                 .font(Theme.font(13, .semibold))
@@ -670,7 +675,7 @@ struct SelectionBar: View {
         .padding(.horizontal, 16)
         .padding(.top, 8)
         .padding(.bottom, screen.wide ? max(screen.bottom, 10) : max(screen.bottom, 10))
-        .padding(leading ? .leading : .trailing, screen.wide ? 0 : 64)
+        .padding(screen.lefty ? .leading : .trailing, screen.wide ? 0 : 64)
         .background(Theme.card.shadow(color: .black.opacity(0.08), radius: 6, y: -2))
     }
 
