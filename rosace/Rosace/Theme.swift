@@ -98,6 +98,10 @@ struct ScreenInfo: Equatable {
     /// Mode gaucher : le bouton rond, la rosace et la navigation sont à gauche.
     var lefty = false
 
+    /// Sur l'iPad, le coin de la fenêtre se tire pour la rétrécir : le bouton rond se tient plus haut, sinon glisser depuis lui
+    /// vers un secteur rétrécissait la fenêtre.
+    static let lift: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? 64 : 0
+
     /// Assez large pour deux volets et la colonne de navigation (iPhone Duo ouvert, iPad).
     var wide: Bool { size.width >= 700 && windowHeight >= 480 }
     var railWidth: CGFloat { wide ? 84 : 0 }
@@ -129,11 +133,16 @@ struct ScreenInfo: Equatable {
     var fabCenter: CGPoint {
         let edge = wide ? railWidth / 2 : 34
         let y = wide ? max(size.height, windowHeight) - max(foot - 8, 18) - 25 : size.height - max(bottom, 16) - 25
-        return CGPoint(x: lefty ? edge : size.width - edge, y: y)
+        return CGPoint(x: lefty ? edge : size.width - edge, y: y - ScreenInfo.lift)
+    }
+
+    /// La rosace, à côté du bouton rond. Le dessin et le doigt qui relâche se servent de la même.
+    func wheel(outer: Int) -> WheelGeometry {
+        WheelGeometry.place(in: size, bottomInset: bottom + ScreenInfo.lift, mirrored: lefty, outerCount: outer)
     }
 
     /// Marge à garder sous une liste pour que le bouton rond ne cache rien.
-    var listBottom: CGFloat { wide ? max(bottom, 16) + 8 : max(bottom, 16) + 76 }
+    var listBottom: CGFloat { wide ? max(bottom, 16) + 8 : max(bottom, 16) + 76 + ScreenInfo.lift }
 
     /// Les deux écrans de l'iPhone Duo sont presque carrés ; un iPhone classique est bien plus allongé.
     static func looksLikeDuo(_ size: CGSize) -> Bool {

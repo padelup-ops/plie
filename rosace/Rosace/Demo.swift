@@ -224,7 +224,7 @@ enum Demo {
     private static func slide(from fab: CGPoint, through stops: [WheelAction], named name: String) async {
         let info = Launch.lastInfo
         let outer = WheelMenu.outer(screen: ui.screen, mode: ui.calMode)
-        let geo = WheelGeometry.place(in: info.size, bottomInset: info.bottom, mirrored: false, outerCount: outer.count)
+        let geo = info.wheel(outer: outer.count)
         var path: [CGPoint] = [fab]
         for stop in stops {
             if let i = WheelMenu.inner.firstIndex(where: { $0.action == stop }) { path.append(geo.innerLabel(i)) }

@@ -26,14 +26,17 @@ struct RootView: View {
     @State private var hideStatusBar = false
 
     var body: some View {
+        // Lus ici, et non dans la mesure de l'écran : elle n'est pas toujours refaite quand ils changent. Sur iPhone et iPad,
+        // « Revoir la présentation » ne montrait rien.
+        let intro = ui.intro, lefty = store.settings.fabLeft
         GeometryReader { geo in
-            let info = RootView.measure(geo, lefty: store.settings.fabLeft)
+            let info = RootView.measure(geo, lefty: lefty)
             ZStack(alignment: .topLeading) {
                 Theme.bg
                 Pages()
                 if info.duo { DuoClock() }
                 Overlays()
-                if ui.intro {
+                if intro {
                     IntroView().environment(\.padLayer, 40)
                 }
             }
@@ -225,7 +228,7 @@ struct Rail: View {
             Spacer(minLength: 0)
             item("gearshape", L("Réglages"), on: ui.screen == .settings) { ui.go(.settings) }
             item("magnifyingglass", L("Saisie"), on: ui.screen == .input) { ui.go(.input) }
-            Color.clear.frame(height: max(screen.foot - 8, 18) + 58)
+            Color.clear.frame(height: max(screen.foot - 8, 18) + 58 + ScreenInfo.lift)
         }
         .padding(.top, screen.duo ? 48 : max(screen.top, 16) + 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
