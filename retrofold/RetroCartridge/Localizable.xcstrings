@@ -421,6 +421,16 @@
         }
       }
     },
+    "3DS GRAPHICS: BACK TO SOFTWARE (FAST DID NOT START)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GRAPHISMES 3DS : RETOUR AU LOGICIEL (RAPIDE N'A PAS DÉMARRÉ)"
+          }
+        }
+      }
+    },
     "3DS PAK": {
       "localizations": {
         "fr": {

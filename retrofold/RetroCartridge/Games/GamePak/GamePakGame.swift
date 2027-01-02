@@ -387,6 +387,10 @@ final class GamePakGame: PixelGameProtocol {
             return
         }
         GamePakLog.write("started \(entry.system.rawValue) \(entry.title) fps \(1 / m.frameTime) rate \(m.sampleRate)")
+        if RetroCoreMachine.gpuGaveUp {
+            RetroCoreMachine.gpuGaveUp = false
+            toast = (String(localized: "3DS GRAPHICS: BACK TO SOFTWARE (FAST DID NOT START)"), Date().addingTimeInterval(5))
+        }
         machine = m
         if let save = try? Data(contentsOf: RomLibrary.batteryURL(entry)) { m.loadBattery(save) }
         // Pick up exactly where the player left off.

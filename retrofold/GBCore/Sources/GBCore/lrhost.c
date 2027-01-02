@@ -58,6 +58,7 @@ static struct {
     // Hardware rendering (lrvulkan.c): off for this core once it has failed, and the sign of a game the core
     // could not start in its context_reset (it then sends empty frames).
     bool hw_off, hw_nogame;
+    unsigned messages;  // what the core asked to show on screen so far (a game it can't open is one)
 } lr;
 
 const char *lr_error(void) { return lr.error; }
@@ -236,6 +237,12 @@ static bool environment(unsigned cmd, void *data) {
             v->value = value;
             return true;
         }
+        case RETRO_ENVIRONMENT_SET_MESSAGE: {
+            const struct retro_message *m = data;
+            lr.messages++;
+            if (m && m->msg) fprintf(stderr, "lrhost: the core says: %s\n", m->msg);
+            return true;
+        }
         case RETRO_ENVIRONMENT_SET_PERFORMANCE_LEVEL:
         case RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS:
         case RETRO_ENVIRONMENT_SET_CONTROLLER_INFO:
@@ -388,9 +395,18 @@ static int start_game(void) {
     struct retro_game_info game = { .path = lr.rom_path, .data = lr.rom_map, .size = lr.rom_map ? lr.rom_size : 0 };
     lr.hw_nogame = false;
     if (!lr.load_game(&game)) return -3;
-    if (lrvk_requested() && !lrvk_start()) {
+    if (!lrvk_requested()) return 0;
+    unsigned before = lr.messages;
+    if (!lrvk_start()) {
         lr.unload_game();
         return -4;
+    }
+    // A core that draws with Vulkan opens the game while its renderer starts, and a game it can't open (one made
+    // for another model of the console) only shows as a message for the screen: the game is refused all the same.
+    if (lr.messages != before) {
+        lrvk_stop();
+        lr.unload_game();
+        return -3;
     }
     return 0;
 }

@@ -682,25 +682,44 @@ jobs:
             sleep 4
             xcrun simctl io "$UDID" screenshot --display=primary --mask=black "out/3ds-$N-$NAME-landscape.png" > /dev/null 2>&1
             perl -e 'alarm shift; exec @ARGV' 90 xcrun devicectl device orientation set --device "$UDID" portrait > /dev/null 2>&1
-            echo "===== 3DS $NAME (puce graphique : Vulkan par MoltenVK)" | tee -a out/3ds.txt
+            # Dans le simulateur la 3DS est dessinée en logiciel (son Metal refuse ce que demande le rendu Vulkan du cœur).
+            echo "===== 3DS $NAME" | tee -a out/3ds.txt
             cat "$DATA/Documents/gamepak-log.txt" 2>/dev/null | tee -a out/3ds.txt
             grep -a "lrvk\|lrhost" "out/3ds-$N-console.txt" | head -20 | tee -a out/3ds.txt
-            kill $LP 2>/dev/null
-            # Le même jeu dessiné en logiciel (réglage « 3DS GRAPHICS : SOFTWARE »), pour comparer l'image et la vitesse.
-            xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
-            rm -f "$DATA/Documents/gamepak-log.txt"
-            xcrun simctl launch --console-pty "$UDID" "$BID" -AppleLanguages "(en)" -shot 3dspak -gamePak.n3dsGPU NO -gamepakROM "$DATA/Documents/$NAME" \
-              > "out/3ds-$N-logiciel-console.txt" 2>&1 &
-            LP=$!
-            sleep 45
-            xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "out/3ds-$N-$NAME-logiciel-45s.png" > /dev/null 2>&1
-            echo "===== 3DS $NAME (en logiciel)" | tee -a out/3ds.txt
-            cat "$DATA/Documents/gamepak-log.txt" 2>/dev/null | tee -a out/3ds.txt
-            grep -a "lrvk\|lrhost" "out/3ds-$N-logiciel-console.txt" | head -20 | tee -a out/3ds.txt
             kill $LP 2>/dev/null
             xcrun simctl spawn "$UDID" log show --last 2m --predicate 'process == "RetroCartridge"' --style compact 2>/dev/null \
               | grep -iE "crash|fatal|error|GAMEPAK|dlopen|azahar|citra" | tail -30 >> out/3ds.txt
           done
+          # Le filet de sécurité : un démarrage avec la puce graphique qui n'arrive à aucune image (ici le simulateur
+          # arrête l'app), puis le démarrage suivant, qui doit repasser seul en logiciel et le dire.
+          if [ -f roms3ds/ftpd.3dsx ]; then
+            xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
+            rm -f "$DATA/Documents/gamepak-log.txt"
+            xcrun simctl launch --console-pty "$UDID" "$BID" -AppleLanguages "(en)" -shot 3dspak -n3dsGPUInSimulator YES -gamepakROM "$DATA/Documents/ftpd.3dsx" \
+              > out/3ds-filet-1-console.txt 2>&1 &
+            LP=$!
+            sleep 25
+            kill $LP 2>/dev/null
+            echo "===== 3DS filet, 1er démarrage (puce graphique dans le simulateur : l'app doit s'arrêter)" | tee -a out/3ds.txt
+            cat "$DATA/Documents/gamepak-log.txt" 2>/dev/null | tee -a out/3ds.txt
+            pgrep -fl "RetroCartridge.app/RetroCartridge" | tee -a out/3ds.txt || echo "app arrêtée" | tee -a out/3ds.txt
+            xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
+            rm -f "$DATA/Documents/gamepak-log.txt"
+            xcrun simctl launch --console-pty "$UDID" "$BID" -AppleLanguages "(en)" -shot 3dspak -n3dsGPUInSimulator YES -gamepakROM "$DATA/Documents/ftpd.3dsx" \
+              > out/3ds-filet-2-console.txt 2>&1 &
+            LP=$!
+            sleep 7
+            xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/3ds-filet-2-7s.png > /dev/null 2>&1
+            sleep 40
+            xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/3ds-filet-2-47s.png > /dev/null 2>&1
+            echo "===== 3DS filet, 2e démarrage (doit repasser en logiciel et jouer)" | tee -a out/3ds.txt
+            cat "$DATA/Documents/gamepak-log.txt" 2>/dev/null | tee -a out/3ds.txt
+            echo "réglage gamePak.n3dsGPU : $(xcrun simctl spawn "$UDID" defaults read "$BID" gamePak.n3dsGPU 2>&1 | tail -1) ; en attente : $(xcrun simctl spawn "$UDID" defaults read "$BID" gamePak.n3dsGPUPending 2>&1 | tail -1)" | tee -a out/3ds.txt
+            kill $LP 2>/dev/null
+            xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
+            xcrun simctl spawn "$UDID" defaults delete "$BID" gamePak.n3dsGPU > /dev/null 2>&1
+            xcrun simctl spawn "$UDID" defaults delete "$BID" gamePak.n3dsGPUPending > /dev/null 2>&1
+          fi
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i retro >> out/3ds.txt
           true
       - name: Switch Pak (mise à jour et DLC, faux fichiers chiffrés)

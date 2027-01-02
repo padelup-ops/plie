@@ -203,6 +203,12 @@ final class RetroCoreMachine: GamePakMachine {
 
     /// Why the last start failed, for the library screen.
     nonisolated(unsafe) static var lastError: String?
+    /// The 3DS went back to software by itself (the start before, with the graphics chip, never got to a picture):
+    /// the game says so once.
+    nonisolated(unsafe) static var gpuGaveUp = false
+    /// This game started with the graphics chip, and no picture of it has come yet.
+    private var gpuTrial = false
+    private var runs = 0
 
     init?(system: PakSystem, rom: URL, saveDir: URL) {
         guard let name = system.coreName else { return nil }
@@ -222,15 +228,25 @@ final class RetroCoreMachine: GamePakMachine {
         // The 3DS is emulated as the original model first (2 CPU cores, 268 MHz: much lighter than the New 3DS's
         // 4 cores at 804 MHz); a game made only for the New 3DS is opened again as one.
         var models = system == .n3ds ? ["Old 3DS", "New 3DS"] : [""]
+        var gpu = system == .n3ds && GamePakSettings.n3dsGPU
+        #if targetEnvironment(simulator)
+        // The simulator's Metal stops the app on what the core's Vulkan renderer asks of it: software there
+        // (« -n3dsGPUInSimulator YES » tries all the same: the test of the start that fails, then goes to software).
+        gpu = gpu && UserDefaults.standard.bool(forKey: "n3dsGPUInSimulator")
+        #endif
+        if gpu, GamePakSettings.n3dsGPUPending {
+            // The start before, with the graphics chip, never got to a picture: software from now on (the player
+            // can choose FAST again in the settings).
+            GamePakSettings.n3dsGPU = false
+            Self.gpuGaveUp = true
+            gpu = false
+            GamePakLog.write("3DS: the start with the graphics chip never got to a picture; back to software")
+        }
+        GamePakSettings.n3dsGPUPending = gpu
         while true {
             let model = models.removeFirst()
             lr_clear_options()
             if system == .n3ds {
-                let gpu = GamePakSettings.n3dsGPU
-                #if targetEnvironment(simulator)
-                setenv("MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS", "0", 1)
-                setenv("MVK_SUPPORTS_EXT_DYN_STATE", "0", 1)
-                #endif
                 for (key, value) in [("citra_graphics_api", gpu ? "Vulkan" : "Software"), ("citra_use_fastinterp", "enabled"),
                                      ("citra_use_hw_shader", gpu ? "enabled" : "disabled"), ("citra_resolution_factor", "1"),
                                      ("citra_shaders_accurate_mul", "disabled"), ("citra_audio_emulation", "hle"),
@@ -253,13 +269,19 @@ final class RetroCoreMachine: GamePakMachine {
             }
             guard lr_open(fw.path, sys.path, saveDir.path) == 0 else {
                 Self.lastError = String(cString: lr_error())
+                GamePakSettings.n3dsGPUPending = false
                 return nil
             }
             if lr_load(rom.path) == 0 { break }
             Self.lastError = String(cString: lr_error())
             lr_close()
-            if models.isEmpty { return nil }
+            if models.isEmpty {
+                // A game the core refuses is no fault of the graphics chip.
+                GamePakSettings.n3dsGPUPending = false
+                return nil
+            }
         }
+        gpuTrial = gpu
         Self.currentToken = token
         openFlag = true
         hasTouch = system == .nds || system == .n3ds
@@ -272,7 +294,17 @@ final class RetroCoreMachine: GamePakMachine {
 
     deinit { close() }
 
-    func runFrame() { if open { lr_run_frame() } }
+    func runFrame() {
+        guard open else { return }
+        lr_run_frame()
+        guard gpuTrial else { return }
+        runs += 1
+        // The graphics chip's pictures arrive (or the host went to software by itself): the start is a good one.
+        if lr_hw_frames() >= 30 || lr_hw_device().pointee == 0 {
+            gpuTrial = false
+            GamePakSettings.n3dsGPUPending = false
+        }
+    }
 
     func makeImage() -> CGImage? {
         guard open else { return nil }
@@ -353,6 +385,9 @@ final class RetroCoreMachine: GamePakMachine {
 
     func close() {
         if open {
+            // Left before thirty pictures: a good start all the same, unless none came at all.
+            if gpuTrial, runs == 0 || lr_hw_frames() > 0 { GamePakSettings.n3dsGPUPending = false }
+            gpuTrial = false
             lr_close()
             Self.currentToken = 0
         }

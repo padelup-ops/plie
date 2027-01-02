@@ -230,6 +230,14 @@ enum GamePakSettings {
         set { defaults.set(newValue, forKey: "gamePak.n3dsGPU") }
     }
 
+    /// Set while a 3DS game starts with the graphics chip, cleared once its pictures arrive. Still set at the next
+    /// start, that start never got to a picture (RetroFold closed, or the screen stayed black): the 3DS then goes
+    /// back to software by itself.
+    static var n3dsGPUPending: Bool {
+        get { defaults.bool(forKey: "gamePak.n3dsGPUPending") }
+        set { defaults.set(newValue, forKey: "gamePak.n3dsGPUPending") }
+    }
+
     /// How solid the on-screen buttons are, in percent: 0 (invisible, still there under the finger) to 100, in
     /// steps of 10. A value kept from before the steps of 10 (45) goes to the nearest one.
     static var padOpacity: Int {
