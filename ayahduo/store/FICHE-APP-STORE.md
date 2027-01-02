@@ -208,8 +208,9 @@ l'abonnement, et rien d'autre.
 
 ## 8. Les captures d'écran
 
-Elles sortent de la compilation de l'appli, sur la branche `ci-ayahduo-shots` du dépôt `padelup-ops/plie` (dossier
-`shots/`). Ce sont les écrans de la vraie appli, avec la famille d'exemple : ne rien retoucher dedans. Les mettre
+Elles sortent de la compilation de l'appli, sur la branche `ci-ayahduo-shots` du dépôt `padelup-ops/plie` (les
+fichiers sont à la racine de la branche ; `origine.txt` dit de quel commit vient le jeu de chaque appareil). Ce sont
+les écrans de la vraie appli, avec la famille d'exemple : ne rien retoucher dedans. Les mettre
 dans cet ordre, avec ce titre au-dessus de chacune :
 
 | Ordre | Capture | Titre anglais | Titre français |
@@ -223,12 +224,13 @@ dans cet ordre, avec ce titre au-dessus de chacune :
 | 7 | `sourate` | The text is always free | Le texte est toujours gratuit |
 | 8 | `parent` | A parent area, behind a lock | Un espace parent, sous verrou |
 
-Trois jeux de captures, parce que l'appli tourne sur les trois :
+Quatre jeux de captures, parce que l'appli tourne sur les quatre :
 
 | Appareil | Fichiers | À mettre dans |
 |---|---|---|
 | iPhone | `NN-nom.png` (anglais), `NN-nom_fr.png` (français) | iPhone 6,9 pouces : obligatoire |
 | iPad 13 pouces | `ipad-NN-nom.png` | iPad 13 pouces : obligatoire, l'appli est aussi une appli iPad |
+| iPad 11 pouces | `ipad11-NN-nom.png` | rien : Apple reprend les captures du 13 pouces. Ce jeu (huit écrans) sert de contrôle, pas à la fiche |
 | iPhone Duo ouvert | `duo-ouvert-NN-nom.png` | iPhone Duo, si App Store Connect propose l'emplacement : sinon ne rien mettre |
 
 Sur l'iPad et l'iPhone Duo, les captures n'existent qu'en anglais pour l'instant : la fiche française reprend alors
