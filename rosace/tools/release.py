@@ -28,7 +28,7 @@ import jwt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from listing import BETA_NOTES, CATEGORIES, LIMITS, LOCALES, NEWS, REVIEW, outdated, with_pass  # noqa: E402
+from listing import BETA_NOTES, CATEGORIES, LIMITS, LOCALES, REVIEW, news as news_text, our_news, outdated, with_pass  # noqa: E402
 
 API = "https://api.appstoreconnect.apple.com"
 BUNDLE = "com.padelup.rosace"
@@ -256,6 +256,15 @@ if not version and NEXT and all(v["attributes"].get("versionString") != NEXT for
         sys.exit(1)
     time.sleep(10)
     version = r["data"]
+elif version and NEXT and version["attributes"].get("versionString") != NEXT \
+        and all(v["attributes"].get("versionString") != NEXT for v in all_versions):
+    # Une version retirée de la vérification, jamais mise en vente : la suivante prend sa place sur la fiche.
+    r = step(f"version {version['attributes'].get('versionString')} remplacée par la {NEXT}", call("PATCH", f"/v1/appStoreVersions/{version['id']}", {
+        "data": {"type": "appStoreVersions", "id": version["id"], "attributes": {"versionString": NEXT}}}))
+    if "error" in r:
+        sys.exit(1)
+    time.sleep(6)
+    version = r["data"]
 # Une mise à jour porte des « nouveautés » ; une toute première version, non.
 UPDATE = any(v["attributes"].get("appStoreState") in ("READY_FOR_SALE", "READY_FOR_DISTRIBUTION") for v in all_versions)
 if not version:
@@ -335,6 +344,7 @@ have_v = {l["attributes"]["locale"]: l for l in get_all(f"/v1/appStoreVersions/{
 sold = next((v for v in all_versions if v["attributes"].get("appStoreState") in ("READY_FOR_SALE", "READY_FOR_DISTRIBUTION")), None)
 SOLD_NEWS = {l["attributes"]["locale"]: (l["attributes"].get("whatsNew") or "").strip() for l in
              get_all(f"/v1/appStoreVersions/{sold['id']}/appStoreVersionLocalizations?limit=50")} if sold else {}
+SOLD_VERSION = sold["attributes"].get("versionString") if sold else None
 main_loc = app_attrs.get("primaryLocale") or "fr-FR"
 FIELDS_V = (("description", "description", "description"), ("keywords", "keywords", "mots-clés"),
             ("promotionalText", "promo", "texte promotionnel"))
@@ -377,8 +387,11 @@ for loc in sorted(set(have_i) | set(have_v)):
                 attrs_v[key] = m[mine]
         news = (have_v[loc]["attributes"].get("whatsNew") or "").strip()
         # En ouvrant une version, Apple recopie aussi les « nouveautés » de la précédente : celles-là sont à remplacer.
-        if UPDATE and (not news or news == SOLD_NEWS.get(loc)):
-            attrs_v["whatsNew"] = NEWS.get(loc) or next(v for k, v in NEWS.items() if k[:2] == loc[:2])
+        # Un texte d'ici, même écrit pour une version retirée, suit la version.
+        home = next(k for k, v in LOCALES.items() if v is m)
+        fresh = news_text(home, SOLD_VERSION)
+        if UPDATE and news != fresh and (not news or news == SOLD_NEWS.get(loc) or our_news(news, home)):
+            attrs_v["whatsNew"] = fresh
         elif UPDATE:
             kept.append("nouveautés")
         if attrs_v:

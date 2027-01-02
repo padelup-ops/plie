@@ -6,7 +6,7 @@ pour créer ou changer d'écran), un second appui ouvre un **pavé virtuel** don
 l'écran.
 
 - Identifiant : `com.padelup.rosace` · gratuite, avec un achat unique (Pass Rosace, 1,99 €), sans compte, sans serveur : tout reste sur l'appareil.
-- Langues : français, anglais, japonais.
+- Langues : français, anglais, allemand, japonais.
 - Site : https://rosace-app.netlify.app. L'accueil fait essayer l'app sur un iPhone Duo en 3D (`site/demo/README.md`) ;
   `/fr/`, `/en/` et `/ja/` sont l'assistance et la confidentialité, dont les adresses figurent sur la fiche App Store.
 

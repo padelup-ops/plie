@@ -1,4 +1,4 @@
-"""La fiche App Store de Rosace, en français, en anglais et en japonais.
+"""La fiche App Store de Rosace, en français, en anglais, en allemand et en japonais.
 
 Ces textes sont ceux de `store/fiche.md`. Les outils de mise en vente complètent les champs restés vides, et
 remplacent une ancienne version de ces mêmes textes (voir OURS). Ce qui a été saisi à la main n'est jamais remplacé.
@@ -49,8 +49,8 @@ CE QUE ROSACE SAIT FAIRE
 • Scan : photographiez un billet ou un mot de l'école, Rosace garde l'image et repère la date et l'heure.
 • Tags de couleur pour chaque membre de la famille, et filtre par tag.
 • Calendrier de l'iPhone : vos rendez-vous existants s'affichent dans Rosace et suivent leurs changements. Rosace les lit, sans jamais les modifier.
-• Répétitions, rappels, anniversaires, jours fériés (France, États-Unis, Japon).
-• Français, anglais et japonais.
+• Répétitions, rappels, anniversaires, jours fériés (France, Allemagne, États-Unis, Japon).
+• Français, anglais, allemand et japonais.
 
 GRATUITE, AVEC UN PASS SI VOUS VOULEZ PLUS
 L'agenda, les tâches et les notes sont gratuits, sans limite. Le Pass Rosace ajoute le scan, le calendrier de l'iPhone, les images jointes et les échéances. Un seul achat, pour toujours : pas d'abonnement.
@@ -87,14 +87,53 @@ WHAT ROSACE DOES
 • Scan: take a picture of a ticket or a note from school, Rosace keeps the image and spots the date and time.
 • Colour tags for each family member, and a tag filter.
 • iPhone calendar: your existing events show up in Rosace and stay up to date. Rosace reads them and never edits them.
-• Repeats, reminders, birthdays, public holidays (France, United States, Japan).
-• English, French and Japanese.
+• Repeats, reminders, birthdays, public holidays (Germany, France, United States, Japan).
+• English, German, French and Japanese.
 
 FREE, WITH A PASS IF YOU WANT MORE
 The calendar, to-dos and notes are free, with no limit. The Rosace Pass adds scanning, the iPhone calendar, attached images and deadlines. One purchase, yours for good: no subscription.
 
 EVERYTHING STAYS ON THE DEVICE
 No account, no server, no ads. Your data never leaves your iPhone; a backup exports and imports as a single file.""",
+    },
+    "de-DE": {
+        "name": "Rosace – Kalender & Aufgaben",
+        "subtitle": "Termine, Notizen, Tickets",
+        "promo": "Der Kalender für das iPhone Duo: Vollbild auch zugeklappt, alles unter dem Daumen mit Rad und "
+                 "virtuellem Trackpad, aufgeklappt Liste und Details nebeneinander.",
+        "keywords": "planer,todo,familie,memo,route,erinnerung,faltbar,duo,scan,frist,vertrag,agenda,feiertage,woche",
+        "description": """Rosace vereint deine Termine, Aufgaben, Notizen, Wegzeiten und Tickets an einem Ort. Die App wurde für das iPhone Duo entworfen und läuft auch auf anderen iPhones und auf dem iPad.
+
+ZUGEKLAPPT: DER GANZE BILDSCHIRM
+Der Kalender füllt das Außendisplay bis an den Rand der Kamera. Monat, Woche, Liste oder nach Label: ein ganzer Monat auf einen Blick.
+
+MIT EINER HAND
+Der runde Button bleibt unter dem Daumen. Ein Tipp öffnet das Rad: zwei Ringe, um einen Termin, eine Aufgabe oder eine Notiz anzulegen und den Bildschirm zu wechseln. Ein zweiter Tipp öffnet das virtuelle Trackpad: Ein kleines Feld unten bewegt einen Zeiger bis ganz nach oben, ohne umzugreifen.
+
+AUFGEKLAPPT: LISTE UND DETAILS
+Klappst du das iPhone Duo auf, bleibt die Liste links und die Details erscheinen rechts. Termin auswählen, lesen, ändern, ohne Hin und Her.
+
+EIN TIPP AUS DER LISTE
+Die Route zum Ort, die Buchungsseite, das Ticket oder der Plan als Bild: Jeder Termin hält bereit, was du brauchst, ohne dass du ihn öffnen musst.
+
+WAS ROSACE KANN
+• Termine mit Ort, Abfahrts- und Ankunftszeit, Liste zum Mitnehmen, Link und Bildern.
+• Vorläufige Termine: Sie warten auf der Startseite, ein Tipp bestätigt sie.
+• Aufgaben zum Abhaken, mit oder ohne Datum, und freie Notizen.
+• Fristen und Verträge: ein Abo kündigen, einen Ausweis verlängern, mit Erinnerung am Vortag.
+• Schnelleingabe: Aus „Zahnarzt morgen 15 Uhr“ wird ein Termin.
+• Scan: Fotografiere ein Ticket oder einen Zettel aus der Schule. Rosace behält das Bild und erkennt Datum und Uhrzeit.
+• Farbige Labels für jedes Familienmitglied, mit Filter.
+• iPhone-Kalender: Deine vorhandenen Termine erscheinen in Rosace und bleiben aktuell. Rosace liest sie nur und ändert sie nie.
+• Mehrere ganztägige Termine an einem Tag: in einer Zeile gruppiert, alle einzeln oder versteckt.
+• Wiederholungen, Erinnerungen, Geburtstage, Feiertage (bundesweite in Deutschland, dazu Frankreich, USA, Japan).
+• Deutsch, Englisch, Französisch und Japanisch.
+
+GRATIS, MIT EINEM PASS FÜR ALLE, DIE MEHR WOLLEN
+Kalender, Aufgaben und Notizen sind gratis, ohne Limit. Der Rosace Pass ergänzt das Scannen, den iPhone-Kalender, angehängte Bilder und Fristen. Ein einziger Kauf, für immer: kein Abo.
+
+ALLES BLEIBT AUF DEM GERÄT
+Kein Account, kein Server, keine Werbung. Deine Daten verlassen dein iPhone nicht; ein Backup lässt sich als einzelne Datei exportieren und importieren.""",
     },
     "ja": {
         "name": "Rosace – 予定・ToDo・メモ",
@@ -124,8 +163,8 @@ Rosaceでできること
 • スキャン：チケットや学校のおたよりを撮ると、画像を保存し日時を読み取ります。
 • 家族それぞれの色つきタグと、タグでの絞り込み。
 • iPhoneのカレンダー：登録済みの予定をRosaceに表示し、変更にも追従。読み取るだけで、書き換えることはありません。
-• 繰り返し、通知、誕生日、祝日（日本・フランス・アメリカ）。
-• 日本語・英語・フランス語。
+• 繰り返し、通知、誕生日、祝日（日本・ドイツ・フランス・アメリカ）。
+• 日本語・英語・ドイツ語・フランス語。
 
 無料で使えて、必要ならパスを
 予定・ToDo・メモは無料で、制限なく使えます。Rosace パスを購入すると、スキャン・iPhoneのカレンダー・画像の添付・期限の管理が使えるようになります。一度の購入でずっと使え、サブスクリプションではありません。
@@ -137,6 +176,30 @@ Rosaceでできること
 
 # « Nouveautés de cette version », affiché sur l'App Store. À réécrire à chaque version.
 NEWS = {
+    "fr-FR": "• Rosace parle allemand : toute l'appli, la saisie rapide (« Zahnarzt morgen 15 Uhr ») et les jours fériés d'Allemagne.\n"
+             "• Plusieurs rendez-vous « toute la journée » le même jour tiennent sur une seule ligne : on la touche pour les voir. "
+             "Réglages › Calendrier permet aussi de les montrer tous ou de les masquer.\n"
+             "• Cocher une tâche pendant que son détail est ouvert n'est plus annulé par « Enregistrer ».\n"
+             "Ces idées viennent de vous, merci !",
+    "en-US": "• Rosace now speaks German: the whole app, quick input (\"Zahnarzt morgen 15 Uhr\") and German public holidays.\n"
+             "• Several all-day events on the same day now share a single line: tap it to see them. "
+             "Settings > Calendar also lets you show them all or hide them.\n"
+             "• Checking off a to-do while its details are open is no longer undone by Save.\n"
+             "These ideas came from you, thank you!",
+    "de-DE": "• Rosace gibt es jetzt auf Deutsch: die ganze App, die Schnelleingabe („Zahnarzt morgen 15 Uhr“) und die deutschen Feiertage.\n"
+             "• Mehrere ganztägige Termine am selben Tag stehen jetzt in einer einzigen Zeile: antippen, um sie zu sehen. "
+             "Unter Einstellungen › Kalender kannst du auch alle anzeigen oder sie verstecken.\n"
+             "• Eine Aufgabe, die du bei geöffneten Details abhakst, bleibt nach „Sichern“ erledigt.\n"
+             "Diese Ideen kamen von euch, danke!",
+    "ja": "• ドイツ語に対応しました。アプリ全体、クイック入力、ドイツの祝日が使えます。\n"
+          "• 同じ日に終日の予定が複数あるときは、1行にまとめて表示します。タップすると中身が見えます。"
+          "設定 › カレンダー で、すべて表示・非表示も選べます。\n"
+          "• 詳細を開いたままToDoを完了にしても、「保存」で元に戻らなくなりました。\n"
+          "ご意見をくださった皆さん、ありがとうございました。",
+}
+
+# Les nouveautés de la 1.2. Si Apple ne l'a jamais mise en vente, elles suivent celles d'au-dessus (voir `news`).
+NEWS_BEFORE = {
     "fr-FR": "• Appui long sur un rendez-vous, une tâche ou une note : modifier, cocher, reporter, dupliquer, masquer ou supprimer.\n"
              "• iPhone Duo ouvert et iPad : glissez la poignée entre la liste et le détail pour choisir leur largeur.\n"
              "• iPhone Duo ouvert et tenu à la verticale : la barre de navigation reste affichée, à côté de la page. Une idée venue de vous, merci !\n"
@@ -147,16 +210,35 @@ NEWS = {
              "• iPhone Duo, open and held upright: the toolbar now stays visible, next to the page. Your idea, thank you!\n"
              "• iPad: sliding from the + button no longer resizes the window.\n"
              "• Settings > Watch the introduction again now works on iPhone and iPad too.",
+    "de-DE": "• Termin, Aufgabe oder Notiz lange drücken: bearbeiten, abhaken, verschieben, duplizieren, ausblenden oder löschen.\n"
+             "• iPhone Duo aufgeklappt und iPad: Zieh am Griff zwischen Liste und Details, um ihre Breite zu wählen.\n"
+             "• iPhone Duo aufgeklappt und hochkant: Die Navigationsleiste bleibt jetzt neben der Seite sichtbar.\n"
+             "• iPad: Streichen vom Plus-Button aus verkleinert das Fenster nicht mehr.\n"
+             "• Einstellungen › Einführung noch einmal ansehen funktioniert jetzt auch auf iPhone und iPad.",
     "ja": "• 予定・ToDo・メモを長押しすると、編集・完了・延期・複製・非表示・削除ができます。\n"
           "• 開いたiPhone DuoとiPad：一覧と詳細の間のつまみをドラッグして、幅を自由に変えられます。\n"
           "• iPhone Duoを開いて縦に持ったときも、ナビゲーションバーがページの横に表示されるようになりました。ご意見ありがとうございました。\n"
           "• iPad：＋ボタンからのスライドで、ウインドウが小さくなることがなくなりました。\n"
           "• 設定 › はじめの紹介をもう一度見る が、iPhoneとiPadでも動くようになりました。",
 }
+BEFORE = "1.2"                                         # la version dont parle NEWS_BEFORE
+
+
+def news(code, sold):
+    """Le texte des nouveautés d'une langue. `sold` : le numéro de la version en vente."""
+    now, older = NEWS.get(code), NEWS_BEFORE.get(code)
+    return now if sold == BEFORE or not older else now + "\n" + older
+
+
+def our_news(text, code):
+    """L'un de nos textes de nouveautés, même d'une version précédente : on peut le remplacer."""
+    mine = {NEWS.get(code), NEWS_BEFORE.get(code), news(code, None)}
+    return text.strip().replace("\r\n", "\n") in {(m or "").strip() for m in mine}
+
 
 # Ce que les testeurs TestFlight lisent sous « À tester ».
 BETA_NOTES = {
-    "fr-FR": "Nouveau : sur iPhone Duo ouvert et tenu à la verticale, la barre de navigation reste à côté de la page. "
+    "fr-FR": "Nouveau : Rosace en allemand, et les rendez-vous « toute la journée » réunis sur une ligne (Réglages › Calendrier). "
              "Le Pass Rosace (Réglages, tout en haut) débloque le scan, le calendrier de l'iPhone, les images et les échéances ; "
              "sur TestFlight, l'achat n'est pas débité.\n\n"
              "À essayer : le bouton rond (un appui : la rosace ; deux appuis : le pavé virtuel) ; sur iPhone Duo, "
@@ -164,13 +246,20 @@ BETA_NOTES = {
              "l'image du billet ; la saisie rapide (« dentiste demain 15h ») ; le scan d'un document ; "
              "Réglages › Calendrier de l'iPhone ; Réglages › Mode gaucher. "
              "Réglages › Charger les exemples remplit l'appli d'une semaine de famille.",
-    "en-US": "New: on iPhone Duo, open and held upright, the toolbar stays next to the page. The Rosace Pass (top of Settings) "
+    "en-US": "New: Rosace in German, and all-day events grouped on one line (Settings > Calendar). The Rosace Pass (top of Settings) "
              "unlocks scanning, the iPhone calendar, images and deadlines; on TestFlight the purchase is not charged.\n\n"
              "Please try: the round button (one press: the wheel; two presses: the virtual trackpad); on iPhone Duo, "
              "the calendar closed then open (list and details); from the list, Route, Link and the ticket image; "
              "quick input (\"dentist tomorrow 3pm\"); scanning a document; Settings > iPhone calendar; Settings > Left-handed mode. Settings > Load samples fills the app "
              "with a family week.",
-    "ja": "新機能：iPhone Duoを開いて縦に持ったときも、ナビゲーションバーがページの横に表示されます。"
+    "de-DE": "Neu: Rosace auf Deutsch, und ganztägige Termine in einer Zeile gruppiert (Einstellungen › Kalender). "
+             "Der Rosace Pass (ganz oben in den Einstellungen) schaltet Scan, iPhone-Kalender, Bilder und Fristen frei; "
+             "in TestFlight wird der Kauf nicht berechnet.\n\n"
+             "Bitte ausprobieren: den runden Button (ein Tipp: das Rad; zwei Tipps: das virtuelle Trackpad); auf dem iPhone Duo "
+             "den Kalender zugeklappt und aufgeklappt (Liste und Details); aus der Liste Route, Link und Ticketbild; "
+             "die Schnelleingabe („Zahnarzt morgen 15 Uhr“); einen Scan; Einstellungen › iPhone-Kalender; Einstellungen › "
+             "Linkshändermodus. Einstellungen › Beispiele laden füllt die App mit einer Familienwoche.",
+    "ja": "新機能：ドイツ語に対応し、終日の予定を1行にまとめて表示します（設定 › カレンダー）。"
           "Rosace パス（設定のいちばん上）でスキャン・iPhoneのカレンダー・画像・期限が使えます。"
           "TestFlightでは購入しても請求されません。\n\n"
           "お試しください：丸いボタン（1回押すとホイール、2回押すと仮想パッド）、iPhone Duoを閉じた状態と開いた状態の"
@@ -204,6 +293,7 @@ No ads, no analytics, no data collected."""
 OURS = {
     "7380cb4147ad2b94", "a6ef60b8b49c9d71", "3c9d519fdd288da0", "e84d36e77eb97630",  # sans le calendrier de l'iPhone
     "092ecfd98c27e43b", "d3a00c681e50f9b4", "033f789c96322205", "23f241428ac6973a",  # 1.0, payante, sans le Pass
+    "3e1820d7fef632c7", "2771ba635cd57c58", "c51d79304ce4d54c",  # 1.2, sans l'allemand
     "671867b1604bba9a",  # notes de la 1.1, sans le mode gaucher
 }
 
@@ -219,7 +309,7 @@ def outdated(current, wanted):
 
 # Le début du paragraphe qui dit ce que le Pass ajoute. Une description écrite à la main le reçoit à la fin, et reste intacte :
 # Apple demande que la fiche annonce ce qui s'achète dans l'app.
-PASS_TITLE = {"fr-FR": "GRATUITE, AVEC UN PASS", "en-US": "FREE, WITH A PASS", "ja": "無料で使えて、必要ならパスを"}
+PASS_TITLE = {"fr-FR": "GRATUITE, AVEC UN PASS", "en-US": "FREE, WITH A PASS", "de-DE": "GRATIS, MIT EINEM PASS", "ja": "無料で使えて、必要ならパスを"}
 
 
 def with_pass(current, code):
@@ -245,14 +335,14 @@ def check():
             assert word.lower() not in (m["name"] + " " + m["subtitle"]).lower(), (code, "déjà dans le nom", word)
     for code, text in BETA_NOTES.items():
         assert code in LOCALES and len(text) <= 4000, (code, "à tester")
-    for code, text in NEWS.items():
-        assert code in LOCALES and len(text) <= 4000, (code, "nouveautés")
+    for code in LOCALES:
+        assert len(news(code, None)) <= 4000, (code, "nouveautés")
     assert len(REVIEW) <= 4000, len(REVIEW)
 
 
 def tables():
     """Les tableaux et descriptions de la fiche, pour store/fiche.md."""
-    names = {"fr-FR": "français", "en-US": "anglais (États-Unis)", "ja": "japonais"}
+    names = {"fr-FR": "français", "en-US": "anglais (États-Unis)", "de-DE": "allemand", "ja": "japonais"}
     out = []
     for code, m in LOCALES.items():
         out.append(f"### Textes : {names[code]}\n")

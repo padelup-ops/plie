@@ -20,6 +20,7 @@ on:
       - "rosace/store/release.json"
       - "rosace/store/fr/**"
       - "rosace/store/en/**"
+      - "rosace/store/de/**"
       - "rosace/store/ja/**"
       - ".github/workflows/rosace-fiche.yml"
   workflow_dispatch:

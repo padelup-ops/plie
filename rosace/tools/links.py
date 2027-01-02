@@ -2,7 +2,7 @@
 
 N'écrit que là où le champ est vide : une adresse déjà saisie à la main est gardée telle quelle.
 La confidentialité se règle dans les informations de l'app, l'assistance dans la version en préparation,
-chacune par langue (français : pages /fr/, japonais : pages /ja/, autres langues : pages /en/).
+chacune par langue (français : pages /fr/, allemand : pages /de/, japonais : pages /ja/, autres langues : pages /en/).
 Les pages sont celles de rosace/site, publiées sur Netlify (projet rosace-app). Rien n'est soumis.
 Tant que la fiche n'existe pas, il n'y a rien à faire : l'outil le dit et s'arrête sans erreur.
 (Repris de savegif/tools/links.py.)
@@ -42,7 +42,7 @@ def call(method, path, body=None):
 
 def pages(locale):
     """Les deux pages d'une langue : (confidentialité, assistance)."""
-    lang = locale.lower()[:2] if locale.lower()[:2] in ("fr", "ja") else "en"
+    lang = locale.lower()[:2] if locale.lower()[:2] in ("fr", "de", "ja") else "en"
     return "%s/%s/privacy.html" % (BASE, lang), "%s/%s/" % (BASE, lang)
 
 

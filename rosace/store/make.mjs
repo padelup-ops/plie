@@ -19,7 +19,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const here = p => fileURLToPath(new URL(p, import.meta.url));
 const source = process.argv[2];
 if (!source) { console.error('Indique le dossier des captures.'); process.exit(1); }
-const LANGS = (process.env.STORE_LANG || 'fr,en,ja').split(',');
+const LANGS = (process.env.STORE_LANG || 'fr,en,de,ja').split(',');
 const SETS = (process.env.STORE_SET || 'phone,duo,ipad').split(',');
 
 const INK = '#17204a', SUB = '#5c6480', BLUE = '#3661e3';
@@ -31,61 +31,75 @@ const PHONE = [
   { name: 'accueil', shot: 'accueil',
     fr: [['Votre journée,', 'd’un coup d’œil.'], 'Rendez-vous, tâches et notes au même endroit.'],
     en: [['Your day', 'at a glance.'], 'Events, to-dos and notes in one place.'],
+    de: [['Dein Tag', 'auf einen Blick.'], 'Termine, Aufgaben und Notizen an einem Ort.'],
     ja: [['今日の予定が、', 'ひと目で。'], '予定・ToDo・メモをひとつに。'] },
   { name: 'rosace', shot: 'roue',
     fr: [['Tout part', 'du bouton rond.'], 'Créer, changer d’écran : une rosace, une main.'],
     en: [['It all starts', 'with the round button.'], 'Create and switch screens with one thumb.'],
+    de: [['Alles beginnt', 'beim runden Button.'], 'Anlegen und wechseln, mit einem Daumen.'],
     ja: [['すべては', '丸ボタンから。'], 'ホイールで作成も画面切り替えも、片手で。'] },
   { name: 'mois', shot: 'mois',
     fr: [['Le mois entier,', 'bien lisible.'], 'Une couleur par tag.'],
     en: [['The whole month,', 'easy to read.'], 'One colour per tag.'],
+    de: [['Der ganze Monat,', 'gut lesbar.'], 'Eine Farbe pro Label.'],
     ja: [['ひと月まるごと、', '見やすく。'], 'タグごとに色分け。'] },
   { name: 'liste', shot: 'liste',
     fr: [['Itinéraire, lien, billet :', 'un seul geste.'], 'Sans ouvrir le rendez-vous.'],
     en: [['Route, link, ticket:', 'one tap.'], 'Without opening the event.'],
+    de: [['Route, Link, Ticket:', 'ein Tipp genügt.'], 'Ohne den Termin zu öffnen.'],
     ja: [['経路もチケットも、', 'ワンタップ。'], '予定を開かずに。'] },
   { name: 'detail', shot: 'detail',
     fr: [['Tout le rendez-vous', 'sur une page.'], 'Lieu, trajet, rappel, répétition, images.'],
     en: [['The whole event', 'on one page.'], 'Place, travel time, reminder, repeat, images.'],
+    de: [['Der ganze Termin', 'auf einer Seite.'], 'Ort, Anreise, Erinnerung, Wiederholung, Bilder.'],
     ja: [['予定のすべてを、', '1ページに。'], '場所、移動時間、通知、繰り返し、画像。'] }
 ];
 const DUO = [
   { name: 'ferme',
     fr: [['Plein écran,', 'même fermé.'], 'Le calendrier va jusqu’au bord de l’appareil photo.'],
     en: [['Full screen,', 'even when closed.'], 'The calendar runs right up to the camera.'],
+    de: [['Vollbild,', 'auch zugeklappt.'], 'Der Kalender reicht bis an den Rand der Kamera.'],
     ja: [['閉じたままでも、', '全画面。'], 'カレンダーがカメラのきわまで広がります。'] },
   { name: 'pouce',
     fr: [['Tout l’écran,', 'd’un seul pouce.'], 'Le bouton rond ouvre la rosace, puis le pavé virtuel.'],
     en: [['The whole screen,', 'with one thumb.'], 'The round button opens the wheel, then the virtual pad.'],
+    de: [['Der ganze Bildschirm,', 'mit einem Daumen.'], 'Der runde Button öffnet das Rad, dann das Trackpad.'],
     ja: [['上のほうも、', '親指だけで。'], '丸ボタンからホイール、そして仮想パッド。'],
     notes: { fr: [['La rosace', 'Créer, changer d’écran.'], ['Le pavé virtuel', 'Le pointeur va où le pouce ne va pas.']],
              en: [['The wheel', 'Create, switch screens.'], ['The virtual pad', 'The pointer goes where your thumb can’t.']],
+             de: [['Das Rad', 'Anlegen, Bildschirm wechseln.'], ['Das virtuelle Trackpad', 'Der Zeiger kommt hin, wo der Daumen nicht hinkommt.']],
              ja: [['ホイール', '作成も、画面の切り替えも。'], ['仮想パッド', '親指が届かない場所へポインタが。']] } },
   { name: 'ouvert',
     fr: [['Ouvert : la liste', 'et le détail côte à côte.'], 'Touchez un rendez-vous, il s’ouvre à droite.'],
     en: [['Open: list and details,', 'side by side.'], 'Tap an event, it opens on the right.'],
+    de: [['Aufgeklappt: Liste', 'und Details im Blick.'], 'Termin antippen, rechts geht er auf.'],
     ja: [['開いたら、', '一覧と詳細を並べて。'], '予定をタップすると、右に開きます。'] },
   { name: 'liste',
     fr: [['Itinéraire, lien, billet :', 'un geste depuis la liste.'], 'Chaque rendez-vous garde ce qu’il faut à portée de doigt.'],
     en: [['Route, link, ticket:', 'one tap from the list.'], 'Every event keeps what you need within reach.'],
+    de: [['Route, Link, Ticket:', 'ein Tipp in der Liste.'], 'Jeder Termin hält bereit, was du brauchst.'],
     ja: [['経路もチケットも、', '一覧からワンタップ。'], '必要なものは、いつも指の届くところに。'] }
 ];
 const IPAD = [
   { name: 'detail', shot: 'detail',
     fr: [['La journée à gauche,', 'le détail à droite.'], 'Touchez un rendez-vous, il s’ouvre à côté.'],
     en: [['Your day on the left,', 'details on the right.'], 'Tap an event, it opens alongside.'],
+    de: [['Links dein Tag,', 'rechts die Details.'], 'Termin antippen, daneben geht er auf.'],
     ja: [['左に一日、', '右に詳細。'], '予定をタップすると、となりに開きます。'] },
   { name: 'mois', shot: 'jour',
     fr: [['Le mois entier,', 'bien lisible.'], 'Touchez un jour pour voir tout ce qu’il contient.'],
     en: [['The whole month,', 'easy to read.'], 'Tap a day to see everything in it.'],
+    de: [['Der ganze Monat,', 'gut lesbar.'], 'Tag antippen und alles sehen, was ansteht.'],
     ja: [['ひと月まるごと、', '見やすく。'], '日付をタップすると、その日の予定がすべて見えます。'] },
   { name: 'rosace', shot: 'roue',
     fr: [['Tout part', 'du bouton rond.'], 'Créer, changer d’écran : tout est dans la rosace.'],
     en: [['It all starts', 'with the round button.'], 'Create and switch screens from one wheel.'],
+    de: [['Alles beginnt', 'beim runden Button.'], 'Anlegen und wechseln: alles steckt im Rad.'],
     ja: [['すべては', '丸ボタンから。'], '作成も画面の切り替えも、ホイールひとつで。'] },
   { name: 'liste', shot: 'liste',
     fr: [['Itinéraire, lien, billet :', 'un seul geste.'], 'Sans ouvrir le rendez-vous.'],
     en: [['Route, link, ticket:', 'one tap.'], 'Without opening the event.'],
+    de: [['Route, Link, Ticket:', 'ein Tipp genügt.'], 'Ohne den Termin zu öffnen.'],
     ja: [['経路もチケットも、', 'ワンタップ。'], '予定を開かずに。'] }
 ];
 

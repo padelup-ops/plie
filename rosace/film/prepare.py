@@ -1,6 +1,7 @@
 """Prépare les captures du film de Rosace à partir de celles du flux « Rosace - captures » (branche ci-rosace-tour).
 
     python film/prepare.py <dossier des captures>        → film/shots/<langue>/*.png et film/shots/geo.js
+    python film/prepare.py <dossier des captures> de     → seulement les positions de cette langue, ajoutées à geo.js (pour les affiches)
 
 Les captures sont réduites aux deux tiers (2 pixels par point), et les positions dont le film a besoin sont
 mesurées dans l'image même : elles changent avec la langue (largeur des boutons, en-tête sur une ou deux lignes).
@@ -136,8 +137,12 @@ def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     source = pathlib.Path(sys.argv[1])
+    only = sys.argv[2:]
     every = {}
-    for lang in LANGS:
+    if only:
+        text = (HERE / "shots" / "geo.js").read_text(encoding="utf-8")
+        every = json.loads(text[text.index("{"): text.rindex("}") + 1])
+    for lang in only or LANGS:
         shots = {name: find(source, "ferme", lang, route) for name, route in CLOSED.items()}
         shots.update({name: find(source, "ouvert", lang, route) for name, route in OPEN.items()})
         geo = measure(shots)
@@ -147,8 +152,9 @@ def main():
         clean.paste(shots["mois"].crop((x, y, x + w, y + h)), (x, y))
         shots["pave"] = clean
         out = HERE / "shots" / lang
-        out.mkdir(parents=True, exist_ok=True)
-        for name, image in shots.items():
+        if not only:
+            out.mkdir(parents=True, exist_ok=True)
+        for name, image in shots.items() if not only else ():
             size = (image.width * OUT // PX, image.height * OUT // PX)
             image.resize(size, Image.LANCZOS).save(out / f"{name}.png", optimize=True)
         every[lang] = geo
