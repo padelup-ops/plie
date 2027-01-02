@@ -12,12 +12,12 @@
 devices=duo iphone ipad
 langs=fr
 closed=
-open=mois
-iphone=
-ipad=
+open=
+iphone=liste pass+gratuit
+ipad=accueil+en reglages+en detail+ja mois+ja
 fold=
 film=
 films=
-gestes=non
+gestes=
 parcours=duo-ouvert duo-ferme iphone ipad
-essais=testAppuiLong testAppuiLongAuPave testLargeurDesVolets testPaveVirtuel
+essais=
