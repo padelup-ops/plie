@@ -108,6 +108,8 @@ Servir le dossier `Web` (`python3 -m http.server` dedans) et ouvrir la page. Par
 - `?speed=3` : le temps du jeu trois fois plus vite.
 
 Les mêmes existent en arguments de lancement de l'app : `-fold 105`, `-shot combat`, `-intro 2`, `-check 150`, `-orient tourne`.
+Pour les captures sur un Mac sans carte graphique, `?still=7` (`-still 7`) : après sept secondes la page garde son image et ne
+dessine plus ; l'app pose alors un fichier témoin dans ses caches, que `tools/shots.sh` attend avant de capturer.
 
 ## Compiler et envoyer
 

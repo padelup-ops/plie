@@ -373,6 +373,7 @@ const Q = new URLSearchParams(location.search);
 if (window.FoldNavyLaunch) for (const k in window.FoldNavyLaunch) Q.set(k, String(window.FoldNavyLaunch[k]));   // launch arguments of the app
 const DEMO = Q.has('shot');
 const FILM = Q.has('film');        // the film: nothing moves by itself, each image is asked for (see ../film)
+const STILL = parseFloat(Q.get('still')) || 0;      // screenshots on a machine without a graphics card: after that many seconds the image is kept, nothing is drawn any more
 if (Q.has('safe')) Q.get('safe').split(',').forEach((v, i) => document.documentElement.style.setProperty(['--sat', '--sar', '--sab', '--sal'][i], (parseFloat(v) || 0) + 'px'));   // the margins of a real screen, to try in a browser
 let random = Math.random, reseed = () => {};      // the game's own chance: three.js draws from Math.random when it paints, and must not shift it
 if (DEMO || Q.has('seed')) {       // repeatable screenshots
@@ -3265,11 +3266,18 @@ function start() {
     if (FILM) { shake *= Math.exp(-dt * 7); cover.frame(dt, draw); }
     else if (fold.on) { updateEye(dt); renderFold(); } else renderClassic(dt);
   }
+  const began = last;
+  let drawn = 0, played = 0;
   function frame(now) {
+    const waited = (now - began) / 1000;
+    // a screenshot: once the moves have ended (and the model of the phone is there, when it shows) the picture is kept, and the app is told
+    if (STILL && drawn > 3 && played > STILL && (!cover.on || cover.ready || waited > STILL * 4)) { window.__dn.still = true; tell({ type: 'still' }); return; }
     requestAnimationFrame(frame);
-    const dt = Math.min(0.05, (now - last) / 1000) * window.__dn.speed;
-    last = now;
-    step(dt);
+    drawn++;
+    // there the images come slowly, one a second or less: the time of the game follows the clock all the same
+    const real = Math.min(STILL ? 1 : 0.05, (now - last) / 1000);
+    last = now; played += real;
+    step(real * window.__dn.speed);
   }
   if (FILM) {        // the film asks for each image itself, and plays the game through `act`
     window.__dn.film = {

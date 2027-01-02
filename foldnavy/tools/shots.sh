@@ -20,14 +20,18 @@ BID=com.padelup.duonavy
 OUT=shots
 STATE="${RUNNER_TEMP:-/tmp}/foldnavy-shots"
 DEVICES="${IN_DEVICES:-duo iphone ipad}"
-ROUTES="${IN_ROUTES:-pose combat fin pass menu duel}"
+# Sans demande précise, la série est courte : ce Mac n'a pas de carte graphique, et chaque capture y prend une minute ou
+# plus. Les positions du jeu sont les mêmes dans un navigateur ; ici, on vérifie surtout que l'app les montre bien.
+FOLDED="${IN_ROUTES:-pose menu duel}"
+FLAT="${IN_ROUTES:-combat pass}"
 LIMIT=${SHOTS_LIMIT:-2100}   # secondes depuis le premier appel : au-delà, plus de nouvelle capture
 mkdir -p "$OUT" "$STATE"
 [ -f "$STATE/t0" ] || date +%s > "$STATE/t0"
 
 elapsed() { echo $(( $(date +%s) - $(cat "$STATE/t0") )); }
 late() { [ "$(elapsed)" -gt "$LIMIT" ]; }
-note() { echo "$(date -u +%H:%M:%S) $(elapsed) s : $*" | tee -a "$OUT/simulateur.txt"; }
+load() { sysctl -n vm.loadavg 2>/dev/null | awk '{print int($2)}'; }   # la charge du Mac sur la dernière minute
+note() { echo "$(date -u +%H:%M:%S) $(elapsed) s, charge $(load) : $*" | tee -a "$OUT/simulateur.txt"; }
 # Une commande avec un délai (macOS n'a pas « timeout ») : passé ce délai, elle est arrêtée et rend 142.
 lim() { local s=$1; shift; perl -e 'alarm shift; exec @ARGV or exit 127' "$s" "$@"; }
 wanted() { case " $DEVICES " in *" $1 "*) return 0 ;; esac; return 1; }
@@ -45,7 +49,8 @@ machine() {  # l'état du Mac : si tout ralentit ou se fige, on veut savoir pour
     uptime
     vm_stat 2>/dev/null | sed -n '2,5p;/Swapouts/p' | tr -s ' '
     df -h / 2>/dev/null | tail -1
-    ps -Ao %cpu,%mem,etime,comm -r 2>/dev/null | head -7 | cut -c1-130
+    ps -Ao %cpu,%mem,etime,comm -r 2>/dev/null | head -11 | awk '{ n = split($4, a, "/"); print $1, $2, $3, a[n] }'
+    echo "processus : $(ps -A 2>/dev/null | wc -l | tr -d ' ')"
   } >> "$OUT/machine.txt" 2>&1
 }
 
@@ -86,7 +91,7 @@ watch() {
     done ) < /dev/null > "$STATE/watch.log" 2>&1 &
   echo $! > "$STATE/watch.pid"
   disown
-  note "boîte noire lancée ; appareils=$DEVICES ; positions=$ROUTES"
+  note "boîte noire lancée ; appareils=$DEVICES ; plié=$FOLDED ; à plat=$FLAT"
 }
 
 publish() {
@@ -147,8 +152,17 @@ PY
   lim 180 xcrun simctl install "$id" "$app" || { note "$kind : installation impossible ($?)"; return 1; }
   lim 30 xcrun simctl privacy "$id" grant camera "$BID" 2>/dev/null || true
   echo "$id" > "$STATE/$kind.udid"; echo 0 > "$STATE/$kind.n"
+  # Le dossier de l'app dans le simulateur : elle y pose un fichier témoin quand son image est prête (voir show).
+  lim 60 xcrun simctl get_app_container "$id" "$BID" data > "$STATE/$kind.box" 2>/dev/null || true
   note "$kind : app installée"
   if [ "$kind" = duo ]; then hinge open; fi
+  settle
+}
+
+settle() {  # juste après son démarrage, le simulateur sature le Mac et tout prend des minutes : on le laisse souffler
+  local i=0
+  while [ "$(load)" -ge 30 ] && [ $i -lt 24 ]; do i=$((i+1)); sleep 10; done
+  note "le Mac a soufflé $((i*10)) s"
 }
 
 hinge() {  # open ou close : la charnière du simulateur (outil libre duo-hinge, récupéré au moment du job, jamais copié ici)
@@ -158,11 +172,21 @@ hinge() {  # open ou close : la charnière du simulateur (outil libre duo-hinge,
   sleep 3
 }
 
-show() {  # appareil, secondes d'attente, puis les arguments de lancement : relance l'app et lui laisse le temps de se dessiner
-  local id; id=$(udid "$1"); local wait=$2; shift 2
+show() {  # appareil, secondes d'attente au plus, puis les arguments de lancement : relance l'app et attend son image
+  local kind=$1 id box mark t=0; id=$(udid "$1"); local wait=$2; shift 2
+  box=$(cat "$STATE/$kind.box" 2>/dev/null); mark="$box/Library/Caches/foldnavy-still.txt"
   lim 40 xcrun simctl terminate "$id" "$BID" > /dev/null 2>&1 || true
-  lim 90 xcrun simctl launch "$id" "$BID" "$@" > /dev/null 2>&1 || note "  lancement : rend $?"
-  sleep "$wait"
+  [ -n "$box" ] && rm -f "$mark"
+  # -still : après 7 secondes la page garde son image et ne dessine plus, et l'app pose le fichier témoin. Sans carte
+  # graphique, un jeu qui tourne sans arrêt occupe tout le Mac, et la capture elle-même n'aboutit plus.
+  lim 90 xcrun simctl launch "$id" "$BID" -still 7 "$@" > /dev/null 2>&1 || note "  lancement : rend $?"
+  if [ -n "$box" ]; then
+    while [ ! -f "$mark" ] && [ $t -lt "$wait" ]; do sleep 3; t=$((t+3)); done
+    [ -f "$mark" ] && note "  image prête après $t s" || note "  pas de signal de l'app après $t s"
+    sleep 2
+  else
+    sleep 14
+  fi
 }
 
 shoot() {  # appareil, écran (dedans ou dehors), nom du fichier sans extension, « tourne » pour redresser l'image
@@ -203,9 +227,9 @@ folded() {
   # puis la capture est redressée ici.
   ready duo "plié" || return 0
   local r
-  for r in $ROUTES; do
+  for r in $FOLDED; do
     late && break
-    show duo 10 -AppleLanguages "(fr)" -orient tourne -fold 105 -shot "$r"
+    show duo 150 -AppleLanguages "(fr)" -orient tourne -fold 105 -shot "$r"
     shoot duo dedans "duo-$(count duo)-$r-plie" tourne
   done
 }
@@ -213,15 +237,15 @@ folded() {
 checks() {
   # La vérification de la pliure. D'abord telle que l'app la vit : aucun angle imposé, c'est la charnière du simulateur
   # (déplié, à plat) qui est lue ; l'écran doit demander de relever la moitié du haut. Puis avec un angle imposé
-  # (-check) : trop ouvert, pas assez, bon.
+  # (-check) : 105 degrés, le bon ; à la demande, trop ouvert (150) ou pas assez (60).
   ready duo "pliure" || return 0
   local c
-  for c in reelle 150 60 105; do
+  for c in ${IN_CHECKS:-reelle 105}; do
     late && break
     if [ "$c" = reelle ]; then
-      show duo 12 -AppleLanguages "(fr)" -orient tourne
+      show duo 150 -AppleLanguages "(fr)" -orient tourne
     else
-      show duo 12 -AppleLanguages "(fr)" -orient tourne -check "$c"
+      show duo 150 -AppleLanguages "(fr)" -orient tourne -check "$c"
     fi
     shoot duo dedans "duo-$(count duo)-pliure-$c" tourne
   done
@@ -231,17 +255,17 @@ outer() {
   ready duo "accueil" || return 0
   local p
   # L'accueil de l'écran extérieur, montré d'abord sur l'écran de dedans : le modèle 3D doit s'y charger.
-  show duo 14 -AppleLanguages "(fr)" -intro 3
+  show duo 150 -AppleLanguages "(fr)" -intro 3
   shoot duo dedans "duo-$(count duo)-accueil"
   # Puis le téléphone fermé : l'app doit montrer d'elle-même l'accueil sur l'écran extérieur.
   hinge close
-  late || { show duo 12 -AppleLanguages "(fr)"; shoot duo dehors "ferme-00-sans-argument"; }
-  for p in 0 1 2 3 4; do
+  late || { show duo 150 -AppleLanguages "(fr)"; shoot duo dehors "ferme-00-sans-argument"; }
+  for p in ${IN_INTROS:-0 3 4}; do
     late && break
-    show duo 12 -AppleLanguages "(fr)" -intro "$p"
+    show duo 150 -AppleLanguages "(fr)" -intro "$p"
     shoot duo dehors "ferme-0$((p+1))-accueil-$p"
   done
-  late || { show duo 12 -AppleLanguages "(en)" -intro 3; shoot duo dehors "ferme-07-accueil-3-en"; }
+  late || { show duo 150 -AppleLanguages "(en)" -intro 3; shoot duo dehors "ferme-07-accueil-3-en"; }
   hinge open
 }
 
@@ -252,12 +276,12 @@ flat() {
   if [ "$kind" = duo ]; then
     hinge open   # au cas où la phase d'avant se serait arrêtée téléphone fermé
   else
-    show "$kind" 14 -AppleLanguages "(fr)" -intro 3
+    show "$kind" 150 -AppleLanguages "(fr)" -intro 3
     shoot "$kind" dedans "$kind-$(count "$kind")-accueil"
   fi
-  for r in $ROUTES; do
+  for r in $FLAT; do
     late && { note "$kind : temps imparti dépassé, captures incomplètes"; break; }
-    show "$kind" 10 -AppleLanguages "(fr)" -shot "$r"
+    show "$kind" 150 -AppleLanguages "(fr)" -shot "$r"
     shoot "$kind" dedans "$kind-$(count "$kind")-$r"
   done
 }

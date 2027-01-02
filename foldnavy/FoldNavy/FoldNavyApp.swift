@@ -44,6 +44,9 @@ enum Launch {
     static let intro: Int? = UserDefaults.standard.string(forKey: "intro").flatMap { Int($0) }
     /// `-check 150` : la vérification de la pliure, comme si la charnière était à cet angle (le simulateur ne se plie pas à moitié).
     static let check: Double? = UserDefaults.standard.string(forKey: "check").flatMap { Double($0) }
+    /// `-still 7` : pour les captures sur un Mac sans carte graphique. Après ce nombre de secondes la page garde son image,
+    /// ne dessine plus, et l'app pose un fichier témoin dans ses caches (`foldnavy-still.txt`) que le script de capture attend.
+    static let still: Double? = UserDefaults.standard.string(forKey: "still").flatMap { Double($0) }
     /// `-orient tourne` : l'app se dessine elle-même tournée d'un quart de tour. Le simulateur d'iPhone Duo reste couché,
     /// pliure verticale ; on obtient ainsi l'écran tel qu'il est quand l'appareil est posé, pliure horizontale.
     static let selfTurned = UserDefaults.standard.string(forKey: "orient") == "tourne"

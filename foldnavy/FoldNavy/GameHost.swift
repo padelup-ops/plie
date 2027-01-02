@@ -10,7 +10,8 @@ import simd
 /// n'est pas celui d'un téléphone à demi plié, elle montre comment le plier au lieu de la bataille.
 /// Depuis la page (messages « foldnavy ») : `ready` quand elle est prête, `stage` pour dire ce qu'elle montre (l'accueil,
 /// la vérification de la pliure ou le jeu), `haptic` pour une vibration, `pass` pour acheter ou restaurer le Pass,
-/// `online` pour le jeu à deux (voir `Online`), dont les nouvelles repartent vers la page par `FoldNavy.online(…)`.
+/// `online` pour le jeu à deux (voir `Online`), dont les nouvelles repartent vers la page par `FoldNavy.online(…)`,
+/// `still` quand, pour une capture (`-still`), elle a figé son image.
 @MainActor
 final class GameHost: NSObject, ObservableObject, WKScriptMessageHandler, WKNavigationDelegate {
     let webView: WKWebView
@@ -42,6 +43,7 @@ final class GameHost: NSObject, ObservableObject, WKScriptMessageHandler, WKNavi
         if let fold = Launch.fold { launch["fold"] = fold }
         if let intro = Launch.intro { launch["intro"] = intro }
         if let check = Launch.check { launch["check"] = check }
+        if let still = Launch.still { launch["still"] = still }
         if let data = try? JSONSerialization.data(withJSONObject: launch), let json = String(data: data, encoding: .utf8) {
             config.userContentController.addUserScript(WKUserScript(source: "window.FoldNavyLaunch = \(json);", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
@@ -168,6 +170,11 @@ final class GameHost: NSObject, ObservableObject, WKScriptMessageHandler, WKNavi
         case "stage":
             stage = body["name"] as? String
             updateTracking()
+        case "still":
+            // Captures : la page dit que son image est prête et figée. Le script de capture attend ce fichier.
+            if let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first {
+                try? "ok".write(to: caches.appendingPathComponent("foldnavy-still.txt"), atomically: true, encoding: .utf8)
+            }
         case "haptic":
             if let kind = body["kind"] as? String { Haptics.play(kind) }
         case "pass":

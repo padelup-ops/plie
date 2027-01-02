@@ -21,9 +21,9 @@ on:
         required: false
         default: "duo iphone ipad"
       routes:
-        description: "Positions à capturer (pose combat fin pass menu duel)"
+        description: "Positions à capturer, parmi pose combat fin pass menu duel (vide : la série courte)"
         required: false
-        default: "pose combat fin pass menu duel"
+        default: ""
 
 concurrency:
   group: foldnavy-shots-${{ github.ref }}
