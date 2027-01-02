@@ -394,6 +394,23 @@ do {
     phone.unlink()
     check(phone.duo == nil && phone.kids.count == 1 && phone.isStarred(p, "yanis"), "le lien rompu, la famille et la progression restent")
 
+    // Un nom qui arrive d'un autre appareil est raccourci comme ceux tapés ici : pas de message caché dans un prénom.
+    var host = family(plus: true)
+    host.duo = DuoLink(host: true, seat: DuoSeat(zone: "z", owner: "o"), invite: "", since: at(2027, 2, 1))
+    var loud = Snapshot()
+    loud.device = "autre"
+    loud.companion = "Un très long texte qui n'est pas un prénom"
+    var note = Cheer()
+    note.id = "c1"
+    note.from = loud.companion
+    note.device = "autre"
+    note.to = "yanis"
+    note.at = at(2027, 2, 1)
+    loud.cheers = [note]
+    check(host.met(loud) && (host.duo?.members["autre"] ?? "").count == Child.nameLimit, "le nom d'un autre appareil est raccourci")
+    host.absorb(loud, at(2027, 2, 1, 18, 1))
+    check(host.cheers.first?.from.count == Child.nameLimit && !host.met(loud), "l'encouragement reçu porte un nom raccourci, et l'appareil est déjà connu")
+
     // Une copie lue par une version plus ancienne ou plus récente.
     let text = phone.snapshot(at(2027, 2, 2)).text ?? ""
     check(Snapshot(text: text)?.signature == phone.snapshot(at(2027, 2, 9)).signature, "la copie fait l'aller-retour ; l'heure d'envoi ne change pas sa signature")

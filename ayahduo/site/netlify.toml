@@ -1,0 +1,5 @@
+# Site d'AyahDuo : assistance et confidentialité, en anglais (/en/) et en français (/fr/).
+# Pages statiques, à publier telles quelles. Pas encore en ligne : l'adresse choisie ira dans la fiche App Store
+# (store/FICHE-APP-STORE.md, « URL d'assistance » et « URL de confidentialité »).
+[build]
+  publish = "."
