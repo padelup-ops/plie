@@ -2,6 +2,7 @@ import SwiftUI
 
 // La porte des parents : avant tout achat, tout lien vers l'extérieur et tout réglage, une question qu'un jeune
 // enfant ne sait pas résoudre. Rien n'est retenu : la porte se referme dès qu'on quitte l'espace parent.
+// Elle est déjà du côté du parent : un plâtre clair, un cadenas sur une étoile cobalt, des touches en carreaux.
 
 struct ParentGate: View {
     var reason: String
@@ -36,44 +37,45 @@ struct ParentGate: View {
     }
 
     var body: some View {
+        // La question s'écrit telle quelle : des chiffres, jamais mis en forme par la langue de l'appareil.
+        let question = String(a) + " × " + String(b) + " = " + (typed.isEmpty ? "?" : typed)
         ZStack {
-            Look.paper.ignoresSafeArea()
-            VStack(spacing: 18) {
+            Look.plaster.ignoresSafeArea()
+            VStack(spacing: 16) {
                 HStack {
-                    RoundIcon(icon: "xmark", label: tr("Close", "Fermer"), size: 46, color: Look.card, ink: Look.grey, action: cancel)
+                    IconTile(icon: "xmark", label: tr("Close", "Fermer"), size: 46, action: cancel)
                     Spacer()
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "lock.fill")
-                    .font(.system(size: 30, weight: .bold))
+                    .font(.system(size: 32, weight: .bold))
                     .foregroundStyle(.white)
-                    .frame(width: 76, height: 76)
-                    .background(Circle().fill(Look.dusk))
-                Text(reason).font(Look.font(22, .heavy)).foregroundStyle(Look.ink).multilineTextAlignment(.center)
-                Text(tr("To continue, answer this:", "Pour continuer, répondez :")).font(Look.font(16, .medium)).foregroundStyle(Look.grey)
-                Text("\(a) × \(b) = \(typed.isEmpty ? "?" : typed)")
-                    .font(Look.font(40, .heavy))
+                    .frame(width: 92, height: 92)
+                    .background(Khatam().fill(Look.cobalt))
+                    .accessibilityHidden(true)
+                Text(reason).font(Look.display(24)).foregroundStyle(Look.ink).multilineTextAlignment(.center)
+                Text(tr("To continue, answer this:", "Pour continuer, répondez :")).font(Look.font(16, .medium)).foregroundStyle(Look.ash)
+                Text(question)
+                    .font(Look.display(40))
                     .monospacedDigit()
-                    .foregroundStyle(wrong ? Look.rose : Look.ink)
+                    .foregroundStyle(wrong ? Look.brick : Look.ink)
                     .accessibilityLabel(tr("\(a) times \(b)", "\(a) fois \(b)"))
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
+                    .padding(.bottom, 4)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 10) {
                     ForEach(["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"], id: \.self) { key in
                         if key.isEmpty {
-                            Color.clear.frame(height: 62)
+                            Color.clear.frame(height: 70)
                         } else {
                             Button {
                                 press(key)
                             } label: {
-                                Group {
-                                    if key == "⌫" { Image(systemName: "delete.left.fill") } else { Text(key) }
+                                if key == "⌫" {
+                                    Image(systemName: "delete.left.fill").font(.system(size: 22, weight: .bold))
+                                } else {
+                                    Text(key).font(Look.display(26))
                                 }
-                                .font(Look.font(26, .bold))
-                                .foregroundStyle(Look.ink)
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 62)
-                                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Look.card).shadow(color: Look.ink.opacity(0.06), radius: 5, y: 2))
                             }
-                            .buttonStyle(Press())
+                            .buttonStyle(Tile(glaze: .white, height: 64))
                             .accessibilityLabel(key == "⌫" ? tr("Delete", "Effacer") : key)
                         }
                     }
@@ -81,7 +83,8 @@ struct ParentGate: View {
                 .frame(maxWidth: 320)
                 Spacer(minLength: 0)
             }
-            .padding(18)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
         }
     }
 }

@@ -56,7 +56,7 @@ targets:
         LSApplicationCategoryType: public.app-category.education
         CADisableMinimumFrameDurationOnPhone: true
         # La police du texte arabe (Amiri Quran, licence OFL), livrée dans l'appli.
-        UIAppFonts: [AmiriQuran-Regular.ttf]
+        UIAppFonts: [AmiriQuran-Regular.ttf, BricolageGrotesque-TextRegular.ttf, BricolageGrotesque-TextMedium.ttf, BricolageGrotesque-TextSemiBold.ttf, BricolageGrotesque-TextBold.ttf, BricolageGrotesque-Display.ttf]
         # Le micro ne sert que lorsque l'enfant enregistre sa récitation ; l'enregistrement reste sur l'appareil.
         NSMicrophoneUsageDescription: The microphone records your child's recitation so that a parent can listen to it. The recording stays on this device and in your family's iCloud.
         # Le lien entre deux appareils passe par iCloud (CloudKit) : le conteneur, l'ouverture des liens de famille, et

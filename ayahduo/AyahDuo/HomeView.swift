@@ -1,7 +1,8 @@
 import SwiftUI
 
-// L'accueil de l'enfant : ce qu'on fait aujourd'hui, en un gros bouton, puis le parcours.
-// Un jour sans pratique ne change rien ici : aucun compteur ne retombe, aucun reproche ne s'affiche.
+// L'accueil de l'enfant. En haut, sur le champ cobalt, la planche du jour : ce qu'on apprend aujourd'hui, et un gros
+// carreau pour commencer. En dessous, sur une feuille de plâtre, sa mosaïque : un petit carreau par verset, émaillé
+// quand il est su. Un jour sans pratique ne change rien ici : aucun compteur ne retombe, aucun reproche ne s'affiche.
 
 struct HomeView: View {
     @Environment(FamilyStore.self) private var store
@@ -9,27 +10,39 @@ struct HomeView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 18) {
-                if let child = store.child {
-                    HomeHeader(child: child)
-                    CheerCards(child: child)
-                    TodayCards(child: child)
-                    WaitingChip(child: child)
-                    Card {
+            if let child = store.child {
+                VStack(spacing: 0) {
+                    VStack(spacing: 18) {
+                        HomeHeader(child: child)
+                        CheerCards(child: child)
+                        TodayCards(child: child)
+                        WaitingChip(child: child)
                         HStack {
-                            Text(tr("This week", "Cette semaine")).font(Look.font(16, .bold)).foregroundStyle(Look.grey)
+                            Text(tr("This week", "Cette semaine")).font(Look.font(15, .semibold)).foregroundStyle(Color.white.opacity(0.8))
                             Spacer()
-                            WeekDots(days: store.week(child.id), color: Look.tint(child.tint), size: 18)
+                            WeekDots(days: store.week(child.id), color: .white, size: 22, off: Color.white.opacity(0.45))
                         }
+                        .padding(.horizontal, 2)
                     }
+                    .padding(.horizontal, 24)
+                    .padding(.top, 8)
+                    .padding(.bottom, 26)
                     PathList(child: child)
+                        .padding(.horizontal, 24)
+                        .padding(.top, 22)
+                        .padding(.bottom, 24)
+                        .background(UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30, style: .continuous).fill(Look.plaster))
                 }
             }
-            .padding(.horizontal, 18)
-            .padding(.top, 8)
-            .padding(.bottom, 24)
         }
-        .paper()
+        // Le champ derrière le haut de l'écran, le plâtre derrière le bas : la feuille ne laisse rien voir en fin de course.
+        .background {
+            VStack(spacing: 0) {
+                Zellige(glaze: .field)
+                Look.plaster.frame(height: 90)
+            }
+            .ignoresSafeArea()
+        }
     }
 }
 
@@ -42,16 +55,16 @@ struct HomeHeader: View {
     private var label: some View {
         HStack(spacing: 12) {
             EmblemView(emblem: child.emblem, tint: child.tint, size: 56)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(child.name).font(Look.font(26, .heavy)).foregroundStyle(Look.ink).lineLimit(1).minimumScaleFactor(0.6)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 7) {
+                    Text(child.name).font(Look.display(30)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
                     if store.state.kids.count > 1 {
-                        Image(systemName: "chevron.down").font(.system(size: 14, weight: .heavy)).foregroundStyle(Look.grey)
+                        Image(systemName: "chevron.down").font(.system(size: 13, weight: .heavy)).foregroundStyle(Color.white.opacity(0.7))
                     }
                 }
-                HStack(spacing: 5) {
-                    Image(systemName: "star.fill").font(.system(size: 14, weight: .bold)).foregroundStyle(Look.gold)
-                    Text("\(store.state.track(child.id).stars)").font(Look.font(16, .bold)).foregroundStyle(Look.grey)
+                HStack(spacing: 6) {
+                    Image(systemName: "star.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(Look.saffron)
+                    Text(String(store.state.track(child.id).stars)).font(Look.font(15, .bold)).foregroundStyle(Color.white.opacity(0.85))
                 }
             }
         }
@@ -81,20 +94,21 @@ struct HomeHeader: View {
                 nav.parent = .home
             } label: {
                 HStack(spacing: 6) {
-                    Image(systemName: "lock.fill").font(.system(size: 14, weight: .bold))
-                    Text(tr("Parents", "Parents")).font(Look.font(15, .bold))
+                    Image(systemName: "lock.fill").font(.system(size: 12, weight: .bold))
+                    Text(tr("Parents", "Parents")).font(Look.font(14, .bold))
                 }
-                .foregroundStyle(Look.grey)
-                .padding(.horizontal, 14)
-                .frame(height: 44)
-                .background(Capsule().fill(Look.card).shadow(color: Look.ink.opacity(0.06), radius: 6, y: 2))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 13)
+                .frame(height: 40)
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.white.opacity(0.45), lineWidth: 1.5))
+                .contentShape(Rectangle())
             }
             .buttonStyle(Press())
         }
     }
 }
 
-/// Les encouragements arrivés pour cet enfant.
+/// Les encouragements arrivés pour cet enfant : un carreau safran, posé en haut.
 struct CheerCards: View {
     @Environment(FamilyStore.self) private var store
     var child: Child
@@ -102,26 +116,28 @@ struct CheerCards: View {
     var body: some View {
         let fresh = store.state.freshCheers(to: child.id, Clock.now)
         if let cheer = fresh.last {
-            Card(color: Look.gold.opacity(0.18)) {
-                HStack(spacing: 12) {
-                    Image(systemName: cheer.icon)
-                        .font(.system(size: 22, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 48, height: 48)
-                        .background(Circle().fill(Look.gold))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(cheer.text).font(Look.font(19, .heavy)).foregroundStyle(Look.ink)
-                        if !cheer.from.isEmpty {
-                            Text(tr("From \(cheer.from)", "De la part de \(cheer.from)")).font(Look.font(14, .semibold)).foregroundStyle(Look.grey)
-                        }
-                    }
-                    Spacer(minLength: 0)
-                    RoundIcon(icon: "heart.fill", label: tr("Thank you", "Merci"), size: 46, color: Look.card, ink: Look.rose) {
-                        Feel.success()
-                        withAnimation(.smooth) { store.update { $0.sawCheers(fresh.map(\.id)) } }
+            HStack(spacing: 12) {
+                Image(systemName: cheer.icon)
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(Look.ink)
+                    .frame(width: 46, height: 46)
+                    .background(Khatam().fill(Color.white))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(cheer.text).font(Look.font(19, .heavy)).foregroundStyle(Look.ink)
+                    if !cheer.from.isEmpty {
+                        Text(tr("From \(cheer.from)", "De la part de \(cheer.from)")).font(Look.font(14, .semibold)).foregroundStyle(Look.ink.opacity(0.7))
                     }
                 }
+                Spacer(minLength: 0)
+                IconTile(icon: "heart.fill", label: tr("Thank you", "Merci"), size: 44, glaze: .white) {
+                    Feel.success()
+                    withAnimation(.smooth) { store.update { $0.sawCheers(fresh.map(\.id)) } }
+                }
             }
+            .padding(12)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Look.saffron))
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Look.saffronDeep).offset(y: 5))
+            .padding(.bottom, 5)
         }
     }
 }
@@ -143,9 +159,9 @@ struct TodayCards: View {
         let left = store.state.timeLeft(child.id, now)
         if left == 0 {
             // Le temps de séance du jour est passé : c'est le parent qui décide d'en ajouter.
-            PlainCard(icon: "moon.zzz.fill", tint: Look.dusk, title: tr("That's all for today", "C'est tout pour aujourd'hui"),
+            PlainCard(icon: "moon.zzz.fill", glaze: Look.cobalt, title: tr("That's all for today", "C'est tout pour aujourd'hui"),
                       text: tr("You practised well. See you tomorrow!", "Tu as bien travaillé. À demain !"),
-                      button: tr("Ask a parent for more time", "Demander plus de temps à un parent"), quiet: true) {
+                      button: tr("Ask a parent for more time", "Demander plus de temps à un parent")) {
                 nav.parent = .time
             }
         } else {
@@ -180,19 +196,19 @@ struct TodayCards: View {
             SurahCard(surah: s, eyebrow: tr("Review", "Révision"), detail: tr("Recite the whole surah", "Réciter toute la sourate"),
                       button: tr("Recite", "Réciter")) { start(Journey.whole(s), review: true) }
         case .locked(let s):
-            PlainCard(icon: "map.fill", tint: Look.teal, title: tr("The path continues", "Le parcours continue"),
+            PlainCard(icon: "map.fill", glaze: Look.cobalt, title: tr("The path continues", "Le parcours continue"),
                       text: tr("\(store.name(s)) and the next surahs are guided with \(Brand.family). Their text stays free in Read.",
                                "\(store.name(s)) et les sourates suivantes sont guidées avec \(Brand.family). Leur texte reste gratuit dans Lire."),
-                      button: tr("Ask a parent", "Demander à un parent"), quiet: true) { nav.parent = .paywall }
+                      button: tr("Ask a parent", "Demander à un parent")) { nav.parent = .paywall }
         case .rest:
-            PlainCard(icon: "checkmark.seal.fill", tint: Look.teal, title: tr("Well done! Today is done", "Bravo ! C'est fait pour aujourd'hui"),
-                      text: rest(today), button: more(child).map { _ in tr("A little more?", "Encore un peu ?") }, quiet: true) {
+            PlainCard(icon: "checkmark", glaze: Look.emerald, title: tr("Well done! Today is done", "Bravo ! C'est fait pour aujourd'hui"),
+                      text: rest(today), button: more(child).map { _ in tr("A little more?", "Encore un peu ?") }) {
                 if let next = more(child) { begin(next) }
             }
         case .finished:
-            PlainCard(icon: "moon.stars.fill", tint: Look.gold, title: tr("You know the whole path!", "Tu connais tout le parcours !"),
+            PlainCard(icon: "star.fill", glaze: Look.saffron, title: tr("You know the whole path!", "Tu connais tout le parcours !"),
                       text: tr("Keep them alive: read and recite them whenever you like.", "Garde-les vivantes : lis-les et récite-les quand tu veux."),
-                      button: tr("Read", "Lire"), quiet: true) { nav.tab = .read }
+                      button: tr("Read", "Lire")) { nav.tab = .read }
         case .lantern, .lanternLocked:
             EmptyView()
         }
@@ -230,7 +246,11 @@ struct TodayCards: View {
     }
 }
 
-/// La carte d'une sourate à apprendre ou à réviser : son nom, en grand, et un gros bouton.
+/// L'encre adoucie, pour les petites lignes écrites sur la planche.
+private let softSoot = Color(hex: 0x7B6552)
+
+/// La planche du jour : le nom de la sourate à apprendre ou à réviser, et le carreau pour commencer, à cheval sur
+/// son bord.
 struct SurahCard: View {
     @Environment(FamilyStore.self) private var store
     var surah: Int
@@ -241,65 +261,66 @@ struct SurahCard: View {
 
     var body: some View {
         let s = store.surah(surah)
-        Card(padding: 20) {
-            VStack(spacing: 14) {
-                Text(eyebrow.uppercased()).font(Look.font(13, .heavy)).kerning(1).foregroundStyle(Look.tealDeep)
-                Text(s?.ar ?? "")
-                    .font(Look.arabic(40))
-                    .foregroundStyle(Look.ink)
-                    .padding(.vertical, 6)
-                    .accessibilityHidden(true)
-                VStack(spacing: 3) {
-                    Text(s?.name ?? "").font(Look.font(26, .heavy)).foregroundStyle(Look.ink)
-                    Text(detail).font(Look.font(16, .semibold)).foregroundStyle(Look.grey)
+        VStack(spacing: -40) {
+            Lawh {
+                VStack(spacing: 6) {
+                    Text(eyebrow.uppercased()).font(Look.font(12, .bold)).tracking(1.6).foregroundStyle(Look.woodDeep)
+                    Text(s?.ar ?? "")
+                        .font(Look.arabic(60))
+                        .foregroundStyle(Look.soot)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                        .padding(.vertical, 2)
+                        .accessibilityHidden(true)
+                    Text(s?.name ?? "").font(Look.display(32)).foregroundStyle(Look.soot).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(detail).font(Look.font(16, .medium)).foregroundStyle(softSoot)
                 }
-                Button(action: action) {
-                    HStack(spacing: 10) {
-                        Image(systemName: "play.fill")
-                        Text(button)
-                    }
-                }
-                .buttonStyle(Chunky(color: Look.teal, deep: Look.tealDeep))
+                .frame(maxWidth: .infinity)
+                .padding(.top, 6)
+                .padding(.bottom, 36)
             }
-            .frame(maxWidth: .infinity)
+            Button(action: action) {
+                HStack(spacing: 10) {
+                    Image(systemName: "play.fill").font(.system(size: 16, weight: .bold))
+                    Text(button)
+                }
+            }
+            .buttonStyle(Tile(glaze: .saffron))
+            .padding(.horizontal, 34)
         }
     }
 }
 
-/// Une carte simple : une image, deux phrases, un bouton.
+/// Une planche sans verset : une image, deux phrases, et de quoi demander la suite.
 struct PlainCard: View {
     var icon: String
-    var tint: Color
+    var glaze: Color
     var title: String
     var text: String
     var button: String?
-    var quiet = false
     var action: () -> Void
 
     var body: some View {
-        Card(padding: 20) {
-            VStack(spacing: 12) {
+        Lawh {
+            VStack(spacing: 10) {
                 Image(systemName: icon)
-                    .font(.system(size: 34, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 76, height: 76)
-                    .background(Circle().fill(tint))
-                Text(title).font(Look.font(22, .heavy)).foregroundStyle(Look.ink).multilineTextAlignment(.center)
-                Text(text).font(Look.font(16, .medium)).foregroundStyle(Look.grey).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    .font(.system(size: 26, weight: .heavy))
+                    .foregroundStyle(glaze == Look.saffron ? Look.ink : Color.white)
+                    .frame(width: 72, height: 72)
+                    .background(Khatam().fill(glaze))
+                Text(title).font(Look.display(24)).foregroundStyle(Look.soot).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                Text(text).font(Look.font(16, .medium)).foregroundStyle(softSoot).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 if let button {
-                    if quiet {
-                        Button(button, action: action).buttonStyle(Quiet(color: Look.tealDeep))
-                    } else {
-                        Button(button, action: action).buttonStyle(Chunky())
-                    }
+                    Button(button, action: action).buttonStyle(Quiet(color: Look.cobalt))
                 }
             }
             .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
         }
     }
 }
 
-/// La lanterne du jour, sur son ciel de nuit.
+/// La lanterne du jour, suspendue dans sa nuit.
 struct LanternCard: View {
     var day: Int
     var locked: Bool
@@ -307,27 +328,35 @@ struct LanternCard: View {
     var action: () -> Void
 
     var body: some View {
-        VStack(spacing: 12) {
-            Text(tr("RAMADAN · DAY \(day)", "RAMADAN · JOUR \(day)")).font(Look.font(13, .heavy)).kerning(1).foregroundStyle(Look.gold)
-            LanternView(lit: false, number: day, today: !locked, locked: locked)
-                .frame(height: 130)
-            Text(locked ? tr("Today's lantern", "La lanterne du jour") : tr("Light today's lantern", "Allume la lanterne du jour"))
-                .font(Look.font(23, .heavy)).foregroundStyle(.white).multilineTextAlignment(.center)
-            Text(text).font(Look.font(16, .semibold)).foregroundStyle(Color.white.opacity(0.75)).multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+        VStack(spacing: -34) {
+            VStack(spacing: 10) {
+                // La ficelle qui la tient.
+                Rectangle().fill(Color.white.opacity(0.28)).frame(width: 1.6, height: 26)
+                LanternView(lit: false, number: day, today: !locked, locked: locked)
+                    .frame(height: 124)
+                    .padding(.top, -10)
+                Text(tr("RAMADAN · DAY \(day)", "RAMADAN · JOUR \(day)")).font(Look.font(12, .bold)).tracking(1.6).foregroundStyle(Look.saffron)
+                Text(locked ? tr("Today's lantern", "La lanterne du jour") : tr("Light today's lantern", "Allume la lanterne du jour"))
+                    .font(Look.display(25)).foregroundStyle(.white).multilineTextAlignment(.center)
+                Text(text).font(Look.font(16, .medium)).foregroundStyle(Color.white.opacity(0.78)).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 56)
+            .frame(maxWidth: .infinity)
+            .background(NightSky(moon: false))
+            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Look.cobaltDeep).offset(y: 8))
+            .padding(.bottom, 8)
             Button(action: action) {
                 HStack(spacing: 10) {
-                    Image(systemName: locked ? "lock.fill" : "flame.fill")
+                    Image(systemName: locked ? "lock.fill" : "flame.fill").font(.system(size: 16, weight: .bold))
                     Text(locked ? tr("Ask a parent", "Demander à un parent") : tr("Start", "Commencer"))
                 }
-                .foregroundStyle(Look.nightDeep)
             }
-            .buttonStyle(Chunky(color: Look.gold, deep: Look.goldDeep))
+            .buttonStyle(Tile(glaze: .saffron))
+            .padding(.horizontal, 34)
         }
-        .padding(20)
-        .frame(maxWidth: .infinity)
-        .background(NightSky(moon: true).clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous)))
-        .shadow(color: Look.ink.opacity(0.15), radius: 10, y: 4)
     }
 }
 
@@ -346,32 +375,33 @@ struct WaitingChip: View {
             } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "ear.fill")
-                        .font(.system(size: 18, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 42, height: 42)
-                        .background(Circle().fill(Look.ember))
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(Look.ink)
+                        .frame(width: 40, height: 40)
+                        .background(Khatam().fill(Look.saffron))
                     Text(count(waiting, "recitation is waiting for a parent", "récitation attend un parent", ens: "recitations are waiting for a parent", frs: "récitations attendent un parent"))
-                        .font(Look.font(16, .bold)).foregroundStyle(Look.ink).multilineTextAlignment(.leading)
+                        .font(Look.font(16, .bold)).foregroundStyle(.white).multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.system(size: 14, weight: .heavy)).foregroundStyle(Look.faint)
+                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .heavy)).foregroundStyle(Color.white.opacity(0.6))
                 }
-                .padding(14)
-                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.ember.opacity(0.14)))
+                .padding(12)
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(0.14)))
             }
             .buttonStyle(Press())
         }
     }
 }
 
-/// Le parcours : les sourates, dans l'ordre où on les apprend.
+/// La mosaïque : les sourates, dans l'ordre où on les apprend.
 struct PathList: View {
     @Environment(FamilyStore.self) private var store
     @Environment(Nav.self) private var nav
     var child: Child
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionTitle(text: tr("My path", "Mon parcours"))
+        VStack(alignment: .leading, spacing: 0) {
+            SectionTitle(text: tr("My mosaic", "Ma mosaïque"))
+                .padding(.bottom, 6)
             ForEach(Journey.path, id: \.self) { id in
                 if let surah = store.surah(id) {
                     Button {
@@ -379,10 +409,10 @@ struct PathList: View {
                         nav.reading = id
                         nav.tab = .read
                     } label: {
-                        PathRow(surah: surah, stage: store.state.stage(id, child.id), progress: store.state.progress(id, child.id),
-                                stars: store.state.stars(id, child.id), tint: Look.tint(child.tint))
+                        PathRow(surah: surah, stage: store.state.stage(id, child.id), stars: store.state.stars(id, child.id))
                     }
                     .buttonStyle(Press())
+                    Hairline()
                 }
             }
         }
@@ -392,29 +422,27 @@ struct PathList: View {
 struct PathRow: View {
     var surah: Surah
     var stage: Stage
-    var progress: Double
     var stars: Int
-    var tint: Color
 
+    /// L'étoile de la sourate : safran quand elle est sue, cobalt quand on y est, en creux quand elle attend.
     private var badge: some View {
         ZStack {
             switch stage {
             case .starred:
-                Circle().fill(Look.gold)
-                Image(systemName: "star.fill").font(.system(size: 20, weight: .bold)).foregroundStyle(.white)
+                Khatam().fill(Look.saffron)
+                Image(systemName: "star.fill").font(.system(size: 17, weight: .bold)).foregroundStyle(Look.ink)
             case .done:
-                Circle().fill(Look.teal)
-                Image(systemName: "checkmark").font(.system(size: 19, weight: .heavy)).foregroundStyle(.white)
+                Khatam().fill(Look.emerald)
+                Image(systemName: "checkmark").font(.system(size: 16, weight: .heavy)).foregroundStyle(.white)
             case .started:
-                Circle().stroke(Look.hair, lineWidth: 5)
-                Circle().trim(from: 0, to: max(0.04, progress)).stroke(tint, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90))
-                Image(systemName: "play.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(tint)
+                Khatam().fill(Look.cobalt)
+                Image(systemName: "play.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
             case .open:
-                Circle().stroke(Look.faint, lineWidth: 3)
-                Image(systemName: "play.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(Look.faint)
+                Khatam().stroke(Look.cobalt, lineWidth: 1.8).padding(1)
+                Image(systemName: "play.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(Look.cobalt)
             case .locked:
-                Circle().fill(Look.hair)
-                Image(systemName: "lock.fill").font(.system(size: 16, weight: .bold)).foregroundStyle(Look.grey)
+                Khatam().fill(Look.biscuit)
+                Image(systemName: "lock.fill").font(.system(size: 14, weight: .bold)).foregroundStyle(Look.ash)
             }
         }
         .frame(width: 46, height: 46)
@@ -423,22 +451,17 @@ struct PathRow: View {
     var body: some View {
         HStack(spacing: 14) {
             badge
-            VStack(alignment: .leading, spacing: 2) {
-                Text(surah.name).font(Look.font(18, .bold)).foregroundStyle(Look.ink).lineLimit(1).minimumScaleFactor(0.7)
-                HStack(spacing: 6) {
-                    Text(surah.title(Lang.app)).font(Look.font(14, .medium)).foregroundStyle(Look.grey).lineLimit(1).minimumScaleFactor(0.7)
-                    if stars > 0 {
-                        Image(systemName: "star.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(Look.gold)
-                        Text("\(stars)/\(surah.verses.count)").font(Look.font(13, .bold)).foregroundStyle(Look.grey)
-                    }
-                }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(surah.name).font(Look.font(19, .heavy)).foregroundStyle(Look.ink).lineLimit(1).minimumScaleFactor(0.7)
+                Text(surah.title(Lang.app)).font(Look.font(14, .medium)).foregroundStyle(Look.ash).lineLimit(1).minimumScaleFactor(0.7)
+                MosaicStrip(total: surah.verses.count, got: stars, seed: surah.id, size: surah.verses.count > 12 ? 9 : 12)
+                    .padding(.top, 3)
             }
             Spacer(minLength: 6)
-            Text(surah.ar).font(Look.arabic(22)).foregroundStyle(Look.ink.opacity(0.85)).lineLimit(1).accessibilityHidden(true)
+            Text(surah.ar).font(Look.arabic(24)).foregroundStyle(Look.ink).lineLimit(1).accessibilityHidden(true)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.card).shadow(color: Look.ink.opacity(0.04), radius: 6, y: 2))
+        .padding(.vertical, 12)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 }

@@ -42,6 +42,19 @@ Ce qu'il n'y a pas, par choix : pub, mesure d'audience, compte, classement, mess
 religieux généré. Les voix de synthèse de l'appareil ne disent que des consignes (« Écoute », « À toi »), jamais le
 Coran.
 
+## L'allure
+
+Deux mondes, pour qu'on sache toujours qui tient l'appareil. Celui de l'enfant est un champ cobalt semé de zellige
+(étoiles à huit branches et croix), où l'on apprend sur une planche de bois, la louha des écoles coraniques : le
+verset s'y écrit à l'encre, et chaque verset su émaille un petit carreau de sa mosaïque. Celui du parent est un
+plâtre clair et calme, où l'on lit et où l'on règle. Le safran, la lumière des lanternes, est la couleur de ce qu'on
+touche pour avancer ; pendant le Ramadan, les lanternes pendent à des guirlandes sur la nuit.
+
+Tout est dessiné dans le code (`AyahDuo/Theme.swift`, `LanternView.swift`) : aucune image importée, aucun visage,
+aucun personnage. Les lettres sont Bricolage Grotesque pour l'interface et Amiri Quran pour l'arabe, toutes deux
+sous licence SIL Open Font, embarquées dans `AyahDuo/Fonts/`. L'icône (`tools/icon.py`) reprend la porte en arc, le
+zellige et la lanterne.
+
 ## Les sources (à lire avant tout lancement)
 
 Tout est dans [`SOURCES.md`](SOURCES.md) : d'où vient chaque texte, sous quelle licence, ce qu'il faut créditer, et

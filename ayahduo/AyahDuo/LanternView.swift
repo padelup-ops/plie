@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 // La lanterne du Ramadan (un fanous), dessinée à la main : éteinte, elle attend ; allumée, elle brille et ne s'éteint
-// plus. Et le ciel de nuit derrière elle : un dégradé, des étoiles fixes, un croissant de lune.
+// plus. Et le ciel de nuit derrière elle : le zellige de la nuit, quelques étoiles fixes, un croissant de lune.
 
 /// Le contour d'une lanterne : un anneau, un chapeau, un corps de verre, un pied.
 struct LanternParts {
@@ -81,43 +81,47 @@ struct LanternView: View {
     var body: some View {
         GeometryReader { geo in
             let parts = LanternParts(rect: CGRect(origin: .zero, size: geo.size))
-            let metal = lit ? Look.goldDeep : (onNight ? Color.white.opacity(0.30) : Look.faint)
+            let metal = lit ? Look.saffronDeep : (today ? Look.saffron : (onNight ? Look.nightGlass : Look.faint))
+            let stroke = max(1.5, geo.size.width * 0.045)
             ZStack {
                 if lit {
                     // Le halo.
                     Circle()
-                        .fill(RadialGradient(colors: [Look.gold.opacity(0.55), Look.gold.opacity(0)], center: .center, startRadius: 0, endRadius: geo.size.width * 0.75))
+                        .fill(RadialGradient(colors: [Look.saffron.opacity(0.5), Look.saffron.opacity(0)], center: .center, startRadius: 0, endRadius: geo.size.width * 0.75))
                         .frame(width: geo.size.width * 1.5, height: geo.size.width * 1.5)
                         .position(x: geo.size.width / 2, y: geo.size.height * 0.58)
                         .scaleEffect(breathe ? 1.06 : 0.96)
                 }
                 parts.ring.stroke(metal, lineWidth: max(1.5, geo.size.width * 0.05))
                 parts.cap.fill(metal)
-                parts.glass.fill(
-                    lit ? LinearGradient(colors: [Color(red: 1, green: 0.93, blue: 0.62), Look.gold, Look.ember], startPoint: .top, endPoint: .bottom)
-                        : LinearGradient(colors: [onNight ? Color.white.opacity(0.10) : Look.hair, onNight ? Color.white.opacity(0.05) : Look.hair.opacity(0.7)], startPoint: .top, endPoint: .bottom)
-                )
-                if lit {
-                    parts.flame.fill(Color.white.opacity(0.85))
+                parts.glass.fill(lit ? Look.glow : (onNight ? Look.nightLift : Look.biscuit))
+                parts.ribs.stroke(lit ? Color(hex: 0xE79A14) : metal.opacity(0.7), lineWidth: max(1, geo.size.width * 0.035))
+                if !lit {
+                    parts.glass.stroke(metal, lineWidth: stroke)
                 }
-                parts.ribs.stroke(metal.opacity(lit ? 0.75 : 1), lineWidth: max(1, geo.size.width * 0.03))
-                parts.glass.stroke(metal, lineWidth: max(1.5, geo.size.width * 0.045))
                 parts.base.fill(metal)
                 if today && !lit {
-                    parts.glass.stroke(Look.gold, lineWidth: max(2, geo.size.width * 0.06))
-                        .opacity(breathe ? 1 : 0.35)
+                    parts.glass.stroke(Look.saffron, lineWidth: max(2, geo.size.width * 0.06))
+                        .opacity(breathe ? 1 : 0.45)
                 }
                 if locked && !lit {
                     Image(systemName: "lock.fill")
                         .font(.system(size: geo.size.width * 0.24, weight: .bold))
-                        .foregroundStyle(onNight ? Color.white.opacity(0.55) : Look.grey)
+                        .foregroundStyle(onNight ? Color(hex: 0x8391D6) : Look.ash)
                         .position(x: geo.size.width / 2, y: geo.size.height * 0.58)
                 } else if let number {
-                    Text("\(number)")
-                        .font(Look.font(geo.size.width * 0.30, .heavy))
-                        .foregroundStyle(lit ? Look.ink.opacity(0.78) : (onNight ? Color.white.opacity(0.6) : Look.grey))
+                    // Le numéro du jour, sur le cœur clair de la flamme.
+                    Circle()
+                        .fill(lit ? Color(hex: 0xFFF6D8) : (onNight ? Look.nightLift : Look.biscuit))
+                        .frame(width: geo.size.width * 0.50, height: geo.size.width * 0.50)
+                        .position(x: geo.size.width / 2, y: geo.size.height * 0.585)
+                    Text(String(number))
+                        .font(Look.display(geo.size.width * 0.31))
+                        .foregroundStyle(lit ? Color(hex: 0x7A4300) : (today ? Look.saffron : (onNight ? Color(hex: 0x8391D6) : Look.ash)))
                         .minimumScaleFactor(0.5)
                         .position(x: geo.size.width / 2, y: geo.size.height * 0.585)
+                } else if lit {
+                    parts.flame.fill(Color(hex: 0xFFF6D8))
                 }
             }
         }
@@ -130,7 +134,7 @@ struct LanternView: View {
     }
 }
 
-/// Le ciel de nuit : un dégradé, des étoiles toujours aux mêmes places, un croissant.
+/// Le ciel de nuit : le zellige sombre, des étoiles toujours aux mêmes places, un croissant en haut à droite.
 struct NightSky: View {
     var moon = true
 
@@ -143,25 +147,24 @@ struct NightSky: View {
             seed ^= seed << 17
             return Double(seed % 10_000) / 10_000
         }
-        return (0..<70).map { _ in (next(), next(), 0.6 + next() * 1.4, 0.35 + next() * 0.65) }
+        return (0..<46).map { _ in (next(), next(), 0.6 + next() * 1.1, 0.35 + next() * 0.55) }
     }()
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Look.nightDeep, Look.night, Look.dusk], startPoint: .top, endPoint: .bottom)
+            Zellige(glaze: .night)
             Canvas { context, size in
                 for star in Self.stars {
-                    let rect = CGRect(x: star.x * size.width, y: star.y * size.height * 0.85, width: star.r * 2, height: star.r * 2)
+                    let rect = CGRect(x: star.x * size.width, y: star.y * size.height * 0.9, width: star.r * 2, height: star.r * 2)
                     context.fill(Path(ellipseIn: rect), with: .color(.white.opacity(star.a)))
                 }
             }
             if moon {
                 GeometryReader { geo in
                     Crescent()
-                        .fill(Color(red: 1, green: 0.95, blue: 0.78))
-                        .frame(width: 54, height: 54)
-                        .shadow(color: Look.gold.opacity(0.6), radius: 14)
-                        .position(x: geo.size.width - 58, y: 74)
+                        .fill(Color(hex: 0xFFF1C4))
+                        .frame(width: 50, height: 50)
+                        .position(x: geo.size.width - 54, y: 88)
                 }
             }
         }
@@ -182,15 +185,15 @@ struct Crescent: Shape {
 /// Des étoiles qui jaillissent quand le parent donne l'étoile ou qu'une lanterne s'allume.
 struct StarBurst: View {
     var running: Bool
-    var color: Color = Look.gold
+    var color: Color = Look.saffron
 
     var body: some View {
         ZStack {
             ForEach(0..<10, id: \.self) { i in
                 let angle = Double(i) / 10 * 2 * Double.pi
-                Image(systemName: i % 2 == 0 ? "star.fill" : "sparkle")
-                    .font(.system(size: i % 2 == 0 ? 22 : 16, weight: .bold))
-                    .foregroundStyle(color)
+                Khatam()
+                    .fill(i % 3 == 0 ? Color.white : color)
+                    .frame(width: i % 2 == 0 ? 22 : 14, height: i % 2 == 0 ? 22 : 14)
                     .offset(x: running ? cos(angle) * 120 : 0, y: running ? sin(angle) * 120 : 0)
                     .scaleEffect(running ? 1 : 0.2)
                     .opacity(running ? 0 : 1)

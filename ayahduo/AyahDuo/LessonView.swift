@@ -3,6 +3,9 @@ import SwiftUI
 // La séance, en quatre temps : écouter le verset, le répéter mot à mot, s'enregistrer, puis un parent écoute et
 // donne l'étoile. Aucune correction automatique : le parent est le juge. « Encore une fois » ne retire rien, le
 // morceau revient simplement. Tout se fait sans lire : une voix dit la consigne, les boutons sont des images.
+//
+// L'enfant apprend sur le champ cobalt : le verset est écrit sur la planche de bois (la louha), la translittération
+// et le sens sont dessous, pour le parent. Quand vient le tour du parent, l'écran passe au plâtre clair.
 
 struct LessonView: View {
     enum Outcome: Equatable {
@@ -43,10 +46,12 @@ struct LessonView: View {
     private var verses: [Verse] { store.library.verses(plan.portion) }
     private var verse: Verse? { verses.indices.contains(index) ? verses[index] : verses.first }
     private var night: Bool { step == .done && plan.lantern != nil && outcome != .again }
+    /// Le tour du parent se passe sur le plâtre clair ; tout le reste, sur le champ de l'enfant.
+    private var onPlaster: Bool { step == .parent }
 
     var body: some View {
         ZStack {
-            if night { NightSky(moon: true).ignoresSafeArea() } else { Look.paper.ignoresSafeArea() }
+            backdrop
             VStack(spacing: 0) {
                 topBar
                 if offline { offlineNote }
@@ -72,58 +77,50 @@ struct LessonView: View {
         }
         .animation(.smooth(duration: 0.35), value: step)
         .animation(.smooth(duration: 0.25), value: index)
+        // L'heure en haut de l'écran : blanche sur le champ et sur la nuit, sombre sur le plâtre du parent.
+        .preferredColorScheme(onPlaster ? .light : .dark)
+    }
+
+    /// Le fond : le champ cobalt de l'enfant, la nuit quand une lanterne vient de s'allumer, le plâtre du parent.
+    @ViewBuilder
+    private var backdrop: some View {
+        if onPlaster {
+            Look.plaster.ignoresSafeArea()
+        } else if night {
+            NightSky(moon: false)
+        } else {
+            Zellige(glaze: .field).ignoresSafeArea()
+        }
     }
 
     // MARK: Le haut de l'écran
 
-    private var progress: Double {
-        let n = Double(max(1, verses.count)), total = 2 * n + 2
+    /// Où l'on en est : écouter, mot à mot, réciter, le parent. Une révision n'a pas de mot à mot.
+    private var stage: (at: Int, of: Int) {
+        let at: Int
         switch step {
-        case .listen: return Double(index) * 2 / total
-        case .words: return (Double(index) * 2 + 1) / total
-        case .recall: return 0.12
-        case .record: return plan.review ? 0.5 : 2 * n / total
-        case .parent: return plan.review ? 0.8 : (2 * n + 1) / total
-        case .done: return 1
+        case .listen, .recall: at = 0
+        case .words: at = 1
+        case .record: at = plan.review ? 1 : 2
+        case .parent: at = plan.review ? 2 : 3
+        case .done: at = plan.review ? 3 : 4
         }
+        return (at, plan.review ? 3 : 4)
     }
 
     private var topBar: some View {
-        HStack(spacing: 14) {
-            RoundIcon(icon: "xmark", label: tr("Close", "Fermer"), size: 46, color: night ? Color.white.opacity(0.14) : Look.card, ink: night ? .white : Look.grey) {
+        HStack(spacing: 0) {
+            IconTile(icon: "xmark", label: tr("Close", "Fermer"), size: 46, glaze: onPlaster ? .white : .ghost) {
                 nav.lesson = nil
             }
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(night ? Color.white.opacity(0.18) : Look.hair)
-                    Capsule().fill(Look.gold).frame(width: max(16, geo.size.width * progress))
-                }
-            }
-            .frame(height: 14)
-            .animation(.smooth(duration: 0.4), value: progress)
-            .accessibilityHidden(true)
-            stepIcon
+            StepStars(at: stage.at, count: stage.of, onPlaster: onPlaster)
+                .padding(.horizontal, 30)
+            // Un vide de la largeur du bouton : les étoiles restent au milieu.
+            Color.clear.frame(width: 46, height: 46)
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, 20)
         .padding(.top, 10)
-        .padding(.bottom, 8)
-    }
-
-    private var stepIcon: some View {
-        let icon: String
-        switch step {
-        case .listen, .recall: icon = "ear.fill"
-        case .words: icon = "text.word.spacing"
-        case .record: icon = "mic.fill"
-        case .parent: icon = "heart.fill"
-        case .done: icon = "star.fill"
-        }
-        return Image(systemName: icon)
-            .font(.system(size: 18, weight: .bold))
-            .foregroundStyle(.white)
-            .frame(width: 46, height: 46)
-            .background(Circle().fill(step == .parent ? Look.gold : Look.teal))
-            .accessibilityHidden(true)
+        .padding(.bottom, 6)
     }
 
     private var offlineNote: some View {
@@ -133,11 +130,12 @@ struct LessonView: View {
                 .font(Look.font(13, .semibold))
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .foregroundStyle(Look.ink)
+        .foregroundStyle(Color.white)
         .padding(10)
-        .frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Look.ember.opacity(0.18)))
-        .padding(.horizontal, 18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Look.brick))
+        .padding(.horizontal, 20)
+        .padding(.top, 4)
     }
 
     @ViewBuilder
@@ -152,43 +150,100 @@ struct LessonView: View {
         }
     }
 
-    // MARK: Écouter
+    // MARK: Les pièces communes aux temps de la séance
 
-    private func header(_ text: String) -> some View {
-        Text(text)
-            .font(Look.font(22, .heavy))
-            .foregroundStyle(Look.ink)
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 18)
-            .padding(.top, 6)
+    /// Le titre du temps où l'on est, à gauche ; à droite, en petit, le verset où l'on en est.
+    private func header(_ text: String, note: String? = nil) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(text)
+                .font(Look.display(30))
+                .foregroundStyle(onPlaster ? Look.ink : Color.white)
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
+            Spacer(minLength: 0)
+            if let note {
+                Text(note).font(Look.font(15, .semibold)).foregroundStyle(Color.white.opacity(0.75)).lineLimit(1)
+            }
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 12)
+        .padding(.bottom, 4)
     }
+
+    /// « Verset 1 sur 3 », quand le morceau en compte plusieurs.
+    private var verseNote: String? {
+        guard verses.count > 1 else { return nil }
+        let at = index + 1, of = verses.count
+        return tr("Verse \(at) of \(of)", "Verset \(at) sur \(of)")
+    }
+
+    /// La taille des lettres sur la planche : un verset long s'écrit plus petit.
+    private func boardSize(_ verse: Verse) -> CGFloat {
+        let n = verse.words.count
+        return n > 14 ? 30 : n > 7 ? 38 : 48
+    }
+
+    /// Sous la planche, pour le parent : la translittération, puis le sens.
+    private func gloss(_ verse: Verse) -> some View {
+        VStack(spacing: 8) {
+            Text(verse.tl).font(Look.font(19, .bold)).foregroundStyle(Color.white)
+            Text(verse.meaning(Lang.app)).font(Look.font(17, .regular)).foregroundStyle(Color.white.opacity(0.8))
+            if let note = verse.note(Lang.app) {
+                Text(note).font(Look.font(12, .regular)).foregroundStyle(Color.white.opacity(0.6))
+            }
+        }
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity)
+    }
+
+    /// Le bas de l'écran : un petit carreau pour réécouter, un grand pour avancer.
+    private func footer<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        HStack(spacing: 14) { content() }
+            .padding(.horizontal, 24)
+            .padding(.top, 8)
+            .padding(.bottom, 14)
+    }
+
+    // MARK: Écouter
 
     private var listenStep: some View {
         VStack(spacing: 0) {
-            header(tr("Listen", "Écoute"))
+            header(tr("Listen", "Écoute"), note: verseNote)
             ScrollView {
-                VStack(spacing: 16) {
-                    if index == 0, plan.portion.from == 1, let opening = surah?.basmala {
-                        BasmalaLine(text: opening) { Task { await playVerse(1, 1) } }
-                    }
+                VStack(spacing: 20) {
                     if let verse {
-                        VerseCard(verse: verse, playing: sound.playing == "v\(verse.n)") { run += 1 }
+                        Lawh {
+                            VStack(spacing: 6) {
+                                BoardTop(number: verse.n, playing: sound.playing == "v\(verse.n)")
+                                Spacer(minLength: 0)
+                                if index == 0, plan.portion.from == 1, let opening = surah?.basmala {
+                                    BasmalaLine(text: opening, color: Look.soot.opacity(0.5)) { Task { await playVerse(1, 1) } }
+                                }
+                                ArabicText(text: verse.ar, size: boardSize(verse), color: Look.soot)
+                                Spacer(minLength: 0)
+                            }
+                            .frame(minHeight: 270)
+                        }
+                        .contentShape(Rectangle())
+                        .onTapGesture { run += 1 }
+                        gloss(verse)
                     }
                 }
-                .padding(18)
+                .padding(.horizontal, 24)
+                .padding(.top, 10)
+                .padding(.bottom, 18)
             }
-            HStack(spacing: 16) {
-                RoundIcon(icon: "speaker.wave.2.fill", label: tr("Listen again", "Réécouter"), size: 68, color: Look.card, ink: Look.tealDeep) { run += 1 }
+            footer {
+                IconTile(icon: "speaker.wave.2.fill", label: tr("Listen again", "Réécouter"), size: 66, glaze: .ghost) { run += 1 }
                 Button(action: next) {
                     HStack(spacing: 10) {
                         Text(tr("Next", "Suivant"))
-                        Image(systemName: "arrow.right")
+                        Image(systemName: "arrow.right").font(.system(size: 18, weight: .heavy))
                     }
                 }
-                .buttonStyle(Chunky())
+                .buttonStyle(Tile(glaze: .saffron))
             }
-            .padding(.horizontal, 18)
-            .padding(.bottom, 14)
         }
     }
 
@@ -196,47 +251,66 @@ struct LessonView: View {
 
     private var wordsStep: some View {
         VStack(spacing: 0) {
-            header(tr("Repeat each word", "Répète chaque mot"))
+            header(tr("Repeat each word", "Répète chaque mot"), note: verseNote)
             ScrollView {
-                VStack(spacing: 18) {
+                VStack(spacing: 20) {
                     if let verse {
-                        Flow(spacing: 10, rightToLeft: true) {
-                            ForEach(Array(verse.words.enumerated()), id: \.offset) { i, text in
-                                Button {
-                                    Feel.tick()
-                                    Task { await playWord(verse.n, i, alone: true) }
-                                } label: {
-                                    Text(text)
-                                        .font(Look.arabic(verse.words.count > 12 ? 28 : 36))
-                                        .foregroundStyle(Look.ink)
-                                        .padding(.horizontal, 14)
-                                        .padding(.vertical, 12)
-                                        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(word == i ? Look.gold.opacity(0.45) : Look.card)
-                                            .shadow(color: Look.ink.opacity(0.06), radius: 5, y: 2))
-                                        .scaleEffect(word == i ? 1.08 : 1)
-                                        .animation(.spring(duration: 0.25), value: word)
+                        Lawh {
+                            VStack(spacing: 6) {
+                                BoardTop(number: verse.n, playing: word != nil)
+                                Spacer(minLength: 0)
+                                Flow(spacing: 4, rightToLeft: true) {
+                                    ForEach(Array(verse.words.enumerated()), id: \.offset) { i, text in
+                                        Button {
+                                            Feel.tick()
+                                            Task { await playWord(verse.n, i, alone: true) }
+                                        } label: {
+                                            // Le mot qui se fait entendre est posé sur un trait de safran.
+                                            Text(text)
+                                                .font(Look.arabic(verse.words.count > 12 ? 30 : verse.words.count > 6 ? 38 : 46))
+                                                .foregroundStyle(Look.soot)
+                                                .padding(.horizontal, 10)
+                                                .padding(.vertical, 4)
+                                                .background(
+                                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                                        .fill(word == i ? Look.saffron : Color.clear)
+                                                        .rotationEffect(.degrees(word == i ? -1.5 : 0))
+                                                )
+                                                .scaleEffect(word == i ? 1.06 : 1)
+                                                .animation(.spring(duration: 0.25), value: word)
+                                        }
+                                        .buttonStyle(Press())
+                                        .accessibilityLabel(tr("Word \(i + 1)", "Mot \(i + 1)"))
+                                    }
                                 }
-                                .buttonStyle(Press())
-                                .accessibilityLabel(tr("Word \(i + 1)", "Mot \(i + 1)"))
+                                Spacer(minLength: 0)
                             }
+                            .frame(minHeight: 270)
                         }
-                        Text(verse.tl).font(Look.font(17, .semibold)).foregroundStyle(Look.grey).multilineTextAlignment(.center)
+                        VStack(spacing: 8) {
+                            Text(verse.tl).font(Look.font(19, .bold)).foregroundStyle(Color.white)
+                            Text(tr("Touch a word to hear it again.", "Touche un mot pour le réentendre."))
+                                .font(Look.font(16, .regular)).foregroundStyle(Color.white.opacity(0.75))
+                        }
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity)
                     }
                 }
-                .padding(18)
+                .padding(.horizontal, 24)
+                .padding(.top, 10)
+                .padding(.bottom, 18)
             }
-            HStack(spacing: 16) {
-                RoundIcon(icon: "arrow.counterclockwise", label: tr("Again", "Recommencer"), size: 68, color: Look.card, ink: Look.tealDeep) { run += 1 }
+            footer {
+                IconTile(icon: "arrow.counterclockwise", label: tr("Again", "Recommencer"), size: 66, glaze: .ghost) { run += 1 }
                 Button(action: next) {
                     HStack(spacing: 10) {
                         Text(tr("Next", "Suivant"))
-                        Image(systemName: "arrow.right")
+                        Image(systemName: "arrow.right").font(.system(size: 18, weight: .heavy))
                     }
                 }
-                .buttonStyle(Chunky())
+                .buttonStyle(Tile(glaze: .saffron))
             }
-            .padding(.horizontal, 18)
-            .padding(.bottom, 14)
         }
     }
 
@@ -247,38 +321,42 @@ struct LessonView: View {
             header(surah?.name ?? "")
             ScrollViewReader { proxy in
                 ScrollView {
-                    VStack(spacing: 12) {
-                        if let opening = surah?.basmala {
-                            BasmalaLine(text: opening) { Task { await playVerse(1, 1) } }
-                        }
-                        ForEach(verses) { verse in
-                            VerseCard(verse: verse, playing: reciting == verse.n, compact: true) {
-                                Task { await playVerse(plan.portion.surah, verse.n) }
+                    Lawh(padding: 10) {
+                        VStack(spacing: 2) {
+                            if let opening = surah?.basmala {
+                                BasmalaLine(text: opening, color: Look.soot.opacity(0.5)) { Task { await playVerse(1, 1) } }
                             }
-                            .id(verse.n)
+                            ForEach(verses) { verse in
+                                BoardVerse(verse: verse, lit: reciting == verse.n)
+                                    .contentShape(Rectangle())
+                                    .onTapGesture { Task { await playVerse(plan.portion.surah, verse.n) } }
+                                    .accessibilityElement(children: .combine)
+                                    .accessibilityAddTraits(.isButton)
+                                    .id(verse.n)
+                            }
                         }
                     }
-                    .padding(18)
+                    .padding(.horizontal, 24)
+                    .padding(.top, 10)
+                    .padding(.bottom, 18)
                 }
                 .onChange(of: reciting) { _, n in
                     if let n { withAnimation { proxy.scrollTo(n, anchor: .center) } }
                 }
             }
-            HStack(spacing: 16) {
-                RoundIcon(icon: reciting == nil ? "speaker.wave.2.fill" : "stop.fill", label: tr("Listen to the whole surah", "Écouter toute la sourate"),
-                          size: 68, color: Look.card, ink: Look.tealDeep) {
+            footer {
+                IconTile(icon: reciting == nil ? "speaker.wave.2.fill" : "stop.fill", label: tr("Listen to the whole surah", "Écouter toute la sourate"),
+                         size: 66, glaze: .ghost) {
                     if reciting == nil { run += 1 } else { sound.stop() }
                 }
                 Button(action: next) {
                     HStack(spacing: 10) {
-                        Image(systemName: "mic.fill")
+                        Image(systemName: "mic.fill").font(.system(size: 18, weight: .bold))
                         Text(tr("I'm ready", "Je suis prêt"))
                     }
                 }
-                .buttonStyle(Chunky())
+                .buttonStyle(Tile(glaze: .saffron))
             }
-            .padding(.horizontal, 18)
-            .padding(.bottom, 14)
         }
     }
 
@@ -288,7 +366,7 @@ struct LessonView: View {
         VStack(spacing: 0) {
             header(tr("Your turn to recite", "À toi de réciter"))
             ScrollView {
-                VStack(spacing: 12) {
+                VStack(spacing: 2) {
                     HStack {
                         Spacer()
                         Button {
@@ -296,23 +374,34 @@ struct LessonView: View {
                         } label: {
                             Label(hidden ? tr("Show the text", "Montrer le texte") : tr("By heart", "Par cœur"), systemImage: hidden ? "eye.fill" : "eye.slash.fill")
                         }
-                        .buttonStyle(Quiet(color: Look.tealDeep))
+                        .buttonStyle(Quiet(color: Color.white))
                     }
-                    if hidden {
-                        Image(systemName: "heart.text.square.fill").font(.system(size: 80)).foregroundStyle(Look.hair).padding(.vertical, 40)
-                    } else {
-                        if plan.portion.from == 1, let opening = surah?.basmala {
-                            Text(opening).font(Look.arabic(24)).foregroundStyle(Look.grey).padding(.vertical, 4)
-                        }
-                        ForEach(verses) { verse in
-                            VerseCard(verse: verse, playing: false, compact: true, plain: true) {}
+                    Lawh(padding: 10) {
+                        if hidden {
+                            // Par cœur : la planche est lavée, il n'y reste qu'une étoile en creux.
+                            Khatam()
+                                .stroke(Look.woodDeep.opacity(0.28), lineWidth: 2)
+                                .frame(width: 64, height: 64)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 190)
+                                .accessibilityHidden(true)
+                        } else {
+                            VStack(spacing: 2) {
+                                if plan.portion.from == 1, let opening = surah?.basmala {
+                                    ArabicText(text: opening, size: 22, color: Look.soot.opacity(0.5))
+                                }
+                                ForEach(verses) { verse in
+                                    BoardVerse(verse: verse, lit: false, plain: true)
+                                }
+                            }
                         }
                     }
                 }
-                .padding(18)
+                .padding(.horizontal, 24)
+                .padding(.bottom, 12)
             }
             recordControls
-                .padding(.horizontal, 18)
+                .padding(.horizontal, 24)
                 .padding(.bottom, 14)
         }
     }
@@ -323,19 +412,19 @@ struct LessonView: View {
             VStack(spacing: 12) {
                 Text(tr("The microphone is off for \(Brand.name). Recite out loud to your parent. (A parent can turn it on in the Settings app.)",
                         "Le micro est coupé pour \(Brand.name). Récite à voix haute devant ton parent. (Un parent peut l'activer dans l'appli Réglages.)"))
-                    .font(Look.font(14, .medium)).foregroundStyle(Look.grey).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                Button(tr("I recited", "J'ai récité")) { confirmLive() }.buttonStyle(Chunky())
+                    .font(Look.font(14, .medium)).foregroundStyle(Color.white.opacity(0.8)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                Button(tr("I recited", "J'ai récité")) { confirmLive() }.buttonStyle(Tile(glaze: .saffron))
             }
         } else if recorder.recording {
-            VStack(spacing: 10) {
-                Text(Say.clock(recorder.seconds)).font(Look.font(22, .heavy)).monospacedDigit().foregroundStyle(Look.rose)
+            VStack(spacing: 6) {
+                Text(Say.clock(recorder.seconds)).font(Look.font(22, .heavy)).monospacedDigit().foregroundStyle(Color.white)
                 Button {
                     finishTake(recorder.stop())
                 } label: {
                     ZStack {
-                        Circle().fill(Look.rose.opacity(0.22)).frame(width: 150, height: 150).scaleEffect(0.75 + 0.25 * recorder.level)
-                        Circle().fill(Look.rose).frame(width: 104, height: 104)
-                        RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.white).frame(width: 34, height: 34)
+                        Circle().fill(Color.white.opacity(0.16)).frame(width: 150, height: 150).scaleEffect(0.75 + 0.25 * recorder.level)
+                        Circle().fill(Look.brick).frame(width: 104, height: 104)
+                        RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.white).frame(width: 34, height: 34)
                     }
                     .frame(height: 150)
                     .animation(.linear(duration: 0.08), value: recorder.level)
@@ -345,38 +434,40 @@ struct LessonView: View {
             }
         } else if let take, taken {
             VStack(spacing: 12) {
-                HStack(spacing: 16) {
-                    RoundIcon(icon: sound.playing == "take" ? "stop.fill" : "play.fill", label: tr("Listen to yourself", "Te réécouter"), size: 68, color: Look.card, ink: Look.tealDeep) {
+                HStack(spacing: 14) {
+                    IconTile(icon: sound.playing == "take" ? "stop.fill" : "play.fill", label: tr("Listen to yourself", "Te réécouter"), size: 66, glaze: .ghost) {
                         if sound.playing == "take" { sound.stop() } else { Task { await sound.play(Tapes.url(take), tag: "take") } }
                     }
-                    RoundIcon(icon: "arrow.counterclockwise", label: tr("Record again", "Recommencer"), size: 68, color: Look.card, ink: Look.rose) { retake() }
-                    Text(Say.clock(take.seconds)).font(Look.font(18, .bold)).monospacedDigit().foregroundStyle(Look.grey)
+                    IconTile(icon: "arrow.counterclockwise", label: tr("Record again", "Recommencer"), size: 66, glaze: .ghost) { retake() }
+                    Text(Say.clock(take.seconds)).font(Look.font(18, .bold)).monospacedDigit().foregroundStyle(Color.white.opacity(0.85))
                     Spacer(minLength: 0)
                 }
                 Button {
                     confirm(take)
                 } label: {
                     HStack(spacing: 10) {
-                        Image(systemName: "checkmark")
+                        Image(systemName: "checkmark").font(.system(size: 18, weight: .heavy))
                         Text(tr("That's the one!", "C'est la bonne !"))
                     }
                 }
-                .buttonStyle(Chunky())
+                .buttonStyle(Tile(glaze: .saffron))
             }
         } else {
-            VStack(spacing: 8) {
+            VStack(spacing: 6) {
                 Button(action: record) {
                     ZStack {
-                        Circle().fill(Look.rose.opacity(0.18)).frame(width: 136, height: 136)
-                        Circle().fill(Look.rose).frame(width: 104, height: 104)
-                        Image(systemName: "mic.fill").font(.system(size: 42, weight: .bold)).foregroundStyle(.white)
+                        Circle().fill(Color.white.opacity(0.14)).frame(width: 132, height: 132)
+                        // L'épaisseur du bouton, comme celle d'un carreau.
+                        Circle().fill(Color(hex: 0x8F2D1B)).frame(width: 104, height: 104).offset(y: 6)
+                        Circle().fill(Look.brick).frame(width: 104, height: 104)
+                        Image(systemName: "mic.fill").font(.system(size: 42, weight: .bold)).foregroundStyle(Color.white)
                     }
                 }
                 .buttonStyle(Press())
                 .accessibilityLabel(tr("Record", "Enregistrer"))
-                Text(tr("Press, then recite", "Appuie, puis récite")).font(Look.font(16, .bold)).foregroundStyle(Look.grey)
+                Text(tr("Press, then recite", "Appuie, puis récite")).font(Look.font(17, .bold)).foregroundStyle(Color.white)
                 Button(tr("Recite without recording", "Réciter sans s'enregistrer")) { confirmLive() }
-                    .buttonStyle(Quiet())
+                    .buttonStyle(Quiet(color: Color.white.opacity(0.75)))
             }
         }
     }
@@ -387,50 +478,58 @@ struct LessonView: View {
         VStack(spacing: 0) {
             header(tr("Now a grown-up listens", "Au tour du parent d'écouter"))
             ScrollView {
-                VStack(spacing: 16) {
-                    CompanionBadge(size: 84)
-                    Text(store.label(plan.portion)).font(Look.font(19, .bold)).foregroundStyle(Look.ink)
-                    if let clip, Tapes.has(clip) || Launch.shot != nil {
-                        Button {
-                            if sound.playing == "clip" { sound.stop() } else { Task { await sound.play(Tapes.url(clip), tag: "clip") } }
-                        } label: {
-                            HStack(spacing: 10) {
-                                Image(systemName: sound.playing == "clip" ? "stop.fill" : "play.fill")
-                                Text(tr("Listen", "Écouter") + " · " + Say.clock(clip.seconds))
+                VStack(alignment: .leading, spacing: 16) {
+                    Card {
+                        VStack(alignment: .leading, spacing: 14) {
+                            HStack(spacing: 14) {
+                                CompanionBadge(size: 52)
+                                Text(store.label(plan.portion)).font(Look.font(20, .heavy)).foregroundStyle(Look.ink).lineLimit(2).minimumScaleFactor(0.7)
+                            }
+                            if let clip, Tapes.has(clip) || Launch.shot != nil {
+                                Button {
+                                    if sound.playing == "clip" { sound.stop() } else { Task { await sound.play(Tapes.url(clip), tag: "clip") } }
+                                } label: {
+                                    HStack(spacing: 10) {
+                                        Image(systemName: sound.playing == "clip" ? "stop.fill" : "play.fill").font(.system(size: 16, weight: .bold))
+                                        Text(tr("Listen", "Écouter") + " · " + Say.clock(clip.seconds))
+                                    }
+                                }
+                                .buttonStyle(Tile(glaze: .ink, height: 58))
+                            } else {
+                                Text(tr("Recited out loud, without a recording.", "Récité à voix haute, sans enregistrement."))
+                                    .font(Look.font(15, .medium)).foregroundStyle(Look.ash)
                             }
                         }
-                        .buttonStyle(Chunky(color: Look.dusk, deep: Look.night, height: 58))
-                    } else {
-                        Text(tr("Recited out loud, without a recording.", "Récité à voix haute, sans enregistrement."))
-                            .font(Look.font(15, .medium)).foregroundStyle(Look.grey)
                     }
                     Text(tr("You are the judge. A star says “well recited”. “Once more” loses nothing: the verses simply come back.",
                             "Vous êtes le juge. L'étoile dit « bien récité ». « Encore une fois » ne retire rien : les versets reviennent simplement."))
-                        .font(Look.font(14, .medium)).foregroundStyle(Look.grey).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                        .font(Look.font(15, .medium)).foregroundStyle(Look.ash).fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 4)
                 }
-                .padding(18)
+                .padding(.horizontal, 20)
+                .padding(.top, 12)
+                .padding(.bottom, 18)
             }
-            VStack(spacing: 10) {
+            VStack(spacing: 8) {
                 if store.state.settings.gateStar {
                     Button {
                         asking = true
                     } label: {
                         HStack(spacing: 10) {
-                            Image(systemName: "star.fill")
+                            Image(systemName: "star.fill").font(.system(size: 18, weight: .bold))
                             Text(tr("Give the star", "Donner l'étoile"))
                         }
-                        .foregroundStyle(Look.nightDeep)
                     }
-                    .buttonStyle(Chunky(color: Look.gold, deep: Look.goldDeep))
+                    .buttonStyle(Tile(glaze: .saffron))
                 } else {
                     HoldButton(title: tr("Hold to give the star", "Maintenir pour donner l'étoile"), icon: "star.fill") { give(.star) }
                 }
                 HStack(spacing: 10) {
-                    Button(tr("Once more", "Encore une fois")) { give(.again) }.buttonStyle(Quiet(color: Look.tealDeep))
+                    Button(tr("Once more", "Encore une fois")) { give(.again) }.buttonStyle(Quiet(color: Look.cobalt))
                     Button(tr("Later", "Plus tard")) { give(.later) }.buttonStyle(Quiet())
                 }
             }
-            .padding(.horizontal, 18)
+            .padding(.horizontal, 20)
             .padding(.bottom, 14)
         }
     }
@@ -443,73 +542,90 @@ struct LessonView: View {
                 VStack(spacing: 18) {
                     if let day = plan.lantern, outcome != .again {
                         ZStack {
-                            StarBurst(running: litNow, color: Look.gold).frame(width: 260, height: 260)
+                            StarBurst(running: litNow, color: Look.saffron).frame(width: 260, height: 260)
                             LanternView(lit: litNow, number: day).frame(height: 190)
                         }
-                        .padding(.top, 10)
-                        Text(tr("Lantern \(day) is lit!", "La lanterne \(day) est allumée !")).font(Look.font(28, .heavy)).foregroundStyle(.white).multilineTextAlignment(.center)
-                        if outcome == .star { starLine(onNight: true) } else { laterLine(onNight: true) }
-                        VStack(spacing: 8) {
-                            Label(tr("Today's good deed", "La bonne action du jour"), systemImage: "hands.sparkles.fill")
-                                .font(Look.font(14, .heavy)).foregroundStyle(Look.goldDeep)
-                            Text(Ramadan.deed(day)).font(Look.font(19, .bold)).foregroundStyle(Look.ink).multilineTextAlignment(.center)
-                                .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 6)
+                        Text(tr("Lantern \(day) is lit!", "La lanterne \(day) est allumée !")).font(Look.display(32)).foregroundStyle(Color.white).multilineTextAlignment(.center)
+                        if outcome == .star { starLine } else { laterLine }
+                        Card {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Eyebrow(text: tr("Today's good deed", "La bonne action du jour"), color: Look.saffronDeep)
+                                Text(Ramadan.deed(day)).font(Look.font(19, .bold)).foregroundStyle(Look.ink)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                         }
-                        .padding(18)
-                        .frame(maxWidth: .infinity)
-                        .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Look.paper))
                     } else if outcome == .again {
-                        Image(systemName: "arrow.triangle.2.circlepath")
-                            .font(.system(size: 46, weight: .bold)).foregroundStyle(.white)
-                            .frame(width: 110, height: 110).background(Circle().fill(Look.teal)).padding(.top, 30)
-                        Text(tr("Once more, together", "Encore une fois, ensemble")).font(Look.font(28, .heavy)).foregroundStyle(Look.ink).multilineTextAlignment(.center)
-                        Text(tr("That's how we learn. Listen again, then recite.", "C'est comme ça qu'on apprend. On réécoute, puis on récite."))
-                            .font(Look.font(17, .medium)).foregroundStyle(Look.grey).multilineTextAlignment(.center)
+                        againNote
                     } else {
                         ZStack {
-                            StarBurst(running: litNow, color: Look.gold).frame(width: 260, height: 260)
+                            StarBurst(running: litNow, color: Look.saffron).frame(width: 260, height: 260)
                             Image(systemName: outcome == .star ? "star.fill" : "checkmark.seal.fill")
                                 .font(.system(size: 110, weight: .bold))
-                                .foregroundStyle(outcome == .star ? Look.gold : Look.teal)
+                                .foregroundStyle(outcome == .star ? Look.saffron : Color.white)
                                 .scaleEffect(litNow ? 1 : 0.4)
                         }
-                        .padding(.top, 10)
-                        Text(tr("Well done!", "Bravo !")).font(Look.font(34, .heavy)).foregroundStyle(Look.ink)
-                        if outcome == .star { starLine(onNight: false) } else { laterLine(onNight: false) }
+                        .padding(.top, 6)
+                        Text(tr("Well done!", "Bravo !")).font(Look.display(40)).foregroundStyle(Color.white)
+                        if outcome == .star { starLine } else { laterLine }
+                        // La frise de la sourate : un carreau de plus est émaillé pour chaque verset su.
+                        if outcome == .star, let total = surah?.verses.count, total > 0 {
+                            MosaicStrip(total: total, got: store.state.stars(plan.portion.surah, plan.child), seed: plan.portion.surah,
+                                        size: total > 14 ? 10 : 14, onField: true)
+                                .padding(.top, 6)
+                        }
                     }
                 }
-                .padding(22)
+                .padding(.horizontal, 24)
+                .padding(.vertical, 18)
                 .frame(maxWidth: .infinity)
             }
-            VStack(spacing: 10) {
+            VStack(spacing: 8) {
                 if outcome == .again {
-                    Button(tr("Try again now", "Réessayer maintenant")) { restart() }.buttonStyle(Chunky())
-                    Button(tr("Later", "Plus tard")) { nav.lesson = nil }.buttonStyle(Quiet())
+                    Button(tr("Try again now", "Réessayer maintenant")) { restart() }.buttonStyle(Tile(glaze: .saffron))
+                    Button(tr("Later", "Plus tard")) { nav.lesson = nil }.buttonStyle(Quiet(color: Color.white.opacity(0.75)))
                 } else {
-                    Button(tr("Done", "Terminé")) { nav.lesson = nil }
-                        .buttonStyle(Chunky(color: night ? Look.gold : Look.teal, deep: night ? Look.goldDeep : Look.tealDeep))
+                    Button(tr("Done", "Terminé")) { nav.lesson = nil }.buttonStyle(Tile(glaze: .saffron))
                 }
             }
-            .padding(.horizontal, 18)
+            .padding(.horizontal, 24)
             .padding(.bottom, 14)
         }
     }
 
-    private func starLine(onNight: Bool) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: "star.fill").foregroundStyle(Look.gold)
-            Text(count(plan.portion.count, "star", "étoile") + " · " + store.label(plan.portion))
+    /// « Encore une fois » : rien n'est perdu, on réécoute et on récite de nouveau.
+    private var againNote: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Image(systemName: "arrow.triangle.2.circlepath")
+                .font(.system(size: 44, weight: .bold))
+                .foregroundStyle(Look.ink)
+                .frame(width: 120, height: 120)
+                .background(Khatam().fill(Look.saffron))
+                .padding(.top, 24)
+                .accessibilityHidden(true)
+            Text(tr("Once more, together", "Encore une fois, ensemble")).font(Look.display(34)).foregroundStyle(Color.white)
+            Text(tr("That's how we learn. Listen again, then recite.", "C'est comme ça qu'on apprend. On réécoute, puis on récite."))
+                .font(Look.font(18, .medium)).foregroundStyle(Color.white.opacity(0.8))
         }
-        .font(Look.font(18, .bold))
-        .foregroundStyle(onNight ? Color.white.opacity(0.85) : Look.grey)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var starLine: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "star.fill").font(.system(size: 16, weight: .bold)).foregroundStyle(Look.saffron)
+            Text(count(plan.portion.count, "star", "étoile") + " · " + store.label(plan.portion))
+                .font(Look.font(18, .bold))
+                .foregroundStyle(Color.white.opacity(0.85))
+        }
         .multilineTextAlignment(.center)
     }
 
-    private func laterLine(onNight: Bool) -> some View {
+    private var laterLine: some View {
         Text(clip == nil || outcome == nil ? tr("See you tomorrow!", "À demain !")
              : tr("It's saved. A parent will listen later and give the star.", "C'est enregistré. Un parent écoutera plus tard et donnera l'étoile."))
             .font(Look.font(17, .semibold))
-            .foregroundStyle(onNight ? Color.white.opacity(0.85) : Look.grey)
+            .foregroundStyle(Color.white.opacity(0.85))
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -771,53 +887,71 @@ struct LessonView: View {
 
 // MARK: - Les morceaux de l'écran
 
-/// Un verset : son numéro, le texte arabe, la translittération pour le parent, le sens.
-struct VerseCard: View {
-    var verse: Verse
+/// Le numéro d'un verset, dans une étoile au trait.
+private struct VerseMark: View {
+    var number: Int
+    var color: Color = Look.woodDeep
+    var size: CGFloat = 34
+
+    var body: some View {
+        Text(String(number))
+            .font(Look.display(size * 0.41))
+            .foregroundStyle(color)
+            .frame(width: size, height: size)
+            .background(Khatam().stroke(color, lineWidth: 1.6).padding(1))
+    }
+}
+
+/// Le haut d'une planche : le numéro du verset à gauche, le haut-parleur à droite.
+private struct BoardTop: View {
+    var number: Int
     var playing: Bool
-    var compact = false
-    /// Sans bouton d'écoute (pendant l'enregistrement).
+
+    var body: some View {
+        HStack {
+            VerseMark(number: number)
+            Spacer()
+            Image(systemName: playing ? "speaker.wave.3.fill" : "speaker.wave.2.fill")
+                .font(.system(size: 18, weight: .bold))
+                .foregroundStyle(playing ? Look.saffronDeep : Look.woodDeep)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+/// Un verset parmi d'autres sur la planche : son numéro, le texte, et pour le parent la translittération et le sens.
+/// Celui qui se fait entendre est posé sur du safran.
+private struct BoardVerse: View {
+    var verse: Verse
+    var lit: Bool
+    /// Le texte seul (pendant l'enregistrement).
     var plain = false
-    var play: () -> Void
 
     private var size: CGFloat {
         let n = verse.words.count
-        if compact { return n > 12 ? 24 : 28 }
-        return n > 14 ? 28 : n > 7 ? 34 : 42
+        return n > 12 ? 24 : n > 6 ? 28 : 32
     }
 
     var body: some View {
-        VStack(spacing: compact ? 8 : 14) {
-            HStack {
-                Text("\(verse.n)")
-                    .font(Look.font(14, .heavy))
-                    .foregroundStyle(Look.tealDeep)
-                    .frame(width: 30, height: 30)
-                    .background(Circle().fill(Look.teal.opacity(0.16)))
-                Spacer()
-                if !plain {
-                    Image(systemName: playing ? "speaker.wave.3.fill" : "speaker.wave.2")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(playing ? Look.goldDeep : Look.faint)
-                }
+        VStack(spacing: 4) {
+            HStack(alignment: .top, spacing: 6) {
+                VerseMark(number: verse.n, size: 28)
+                ArabicText(text: verse.ar, size: size, color: Look.soot)
+                // Un vide de la largeur du numéro : le texte reste au milieu de la planche.
+                Color.clear.frame(width: 28, height: 28)
             }
-            ArabicText(text: verse.ar, size: size)
             if !plain {
-                Text(verse.tl).font(Look.font(compact ? 14 : 16, .semibold)).foregroundStyle(Look.grey).multilineTextAlignment(.center)
-                Text(verse.meaning(Lang.app)).font(Look.font(compact ? 14 : 16, .medium)).foregroundStyle(Look.ink.opacity(0.8)).multilineTextAlignment(.center)
+                Text(verse.tl).font(Look.font(14, .semibold)).foregroundStyle(Look.woodDeep).multilineTextAlignment(.center)
+                Text(verse.meaning(Lang.app)).font(Look.font(14, .regular)).foregroundStyle(Look.soot.opacity(0.7)).multilineTextAlignment(.center)
                 if let note = verse.note(Lang.app) {
-                    Text(note).font(Look.font(12, .regular)).foregroundStyle(Look.grey).multilineTextAlignment(.center)
+                    Text(note).font(Look.font(12, .regular)).foregroundStyle(Look.soot.opacity(0.55)).multilineTextAlignment(.center)
                 }
             }
         }
-        .padding(compact ? 14 : 20)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(8)
         .frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(playing ? Look.gold.opacity(0.16) : Look.card)
-            .shadow(color: Look.ink.opacity(0.06), radius: 10, y: 4))
-        .contentShape(Rectangle())
-        .onTapGesture { if !plain { play() } }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(plain ? [] : .isButton)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(lit ? Look.saffron.opacity(0.45) : Color.clear))
     }
 }
 
@@ -833,6 +967,7 @@ struct ArabicText: View {
             .foregroundStyle(color)
             .multilineTextAlignment(.center)
             .lineSpacing(size * 0.45)
+            .minimumScaleFactor(0.6)
             .padding(.vertical, size * 0.18)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity)
@@ -843,18 +978,20 @@ struct ArabicText: View {
 /// La basmala, au-dessus du premier verset : on l'entend en appuyant.
 struct BasmalaLine: View {
     var text: String
+    var color: Color = Look.ash
     var play: () -> Void
 
     var body: some View {
         Button(action: play) {
-            ArabicText(text: text, size: 26, color: Look.grey)
+            ArabicText(text: text, size: 24, color: color)
         }
         .buttonStyle(Press())
         .accessibilityLabel("Basmala")
     }
 }
 
-/// Un bouton qu'il faut tenir : l'étoile ne part pas d'un doigt d'enfant qui effleure l'écran.
+/// Un carreau qu'il faut tenir : l'étoile ne part pas d'un doigt d'enfant qui effleure l'écran. Il se remplit pendant
+/// qu'on le tient.
 struct HoldButton: View {
     var title: String
     var icon: String
@@ -865,23 +1002,25 @@ struct HoldButton: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: icon)
-            Text(title).lineLimit(1).minimumScaleFactor(0.6)
+            Image(systemName: icon).font(.system(size: 18, weight: .bold))
+            Text(title).font(Look.font(20, .heavy)).lineLimit(1).minimumScaleFactor(0.6)
         }
-        .font(Look.font(20, .bold))
-        .foregroundStyle(Look.nightDeep)
+        .foregroundStyle(Look.ink)
         .padding(.horizontal, 18)
         .frame(maxWidth: .infinity)
-        .frame(height: 64)
+        .frame(height: 62)
         .background(
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    Look.gold
-                    Look.goldDeep.opacity(0.55).frame(width: geo.size.width * fill)
+                    Look.saffron
+                    Look.saffronDeep.opacity(0.55).frame(width: geo.size.width * fill)
                 }
             }
         )
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        // L'épaisseur du carreau.
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Look.saffronDeep).offset(y: 6))
+        .padding(.bottom, 6)
         .contentShape(Rectangle())
         .onLongPressGesture(minimumDuration: seconds, maximumDistance: 80) {
             Feel.success()

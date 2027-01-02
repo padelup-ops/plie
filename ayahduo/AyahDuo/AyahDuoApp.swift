@@ -145,7 +145,8 @@ enum Launch {
         let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("sonde.txt")
         let before = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
         let s = store.state
-        let fonts = UIFont.fontNames(forFamilyName: "Amiri Quran").joined(separator: ",")
+        let faces = ["AmiriQuran-Regular", "BricolageGrotesque-TextRegular", "BricolageGrotesque-TextMedium", "BricolageGrotesque-TextSemiBold", "BricolageGrotesque-TextBold", "BricolageGrotesque-Display"]
+        let fonts = faces.map { UIFont(name: $0, size: 12) == nil ? "MANQUE " + $0 : "ok" }.joined(separator: ",")
         let line = "\(shot) : \(store.library.surahs.count) sourates, police [\(fonts)], \(s.kids.count) enfant(s), onglet \(nav.tab.rawValue), "
             + "séance \(nav.lesson?.id ?? "aucune"), parent \(nav.parent?.rawValue ?? "fermé"), lien \(s.duo == nil ? "non" : "\(s.duo?.members.count ?? 0) appareil(s)"), "
             + "scène \(sceneSeen ? "branchée" : "absente")"
@@ -378,6 +379,11 @@ struct RootView: View {
     @Environment(Nav.self) private var nav
     @Environment(\.scenePhase) private var phase
 
+    /// L'écran du moment est-il sur le champ cobalt ou sur la nuit (et non sur le plâtre) ?
+    private var onField: Bool {
+        store.state.onboarded ? nav.tab != .read : nav.onboarding == 0
+    }
+
     var body: some View {
         @Bindable var nav = nav
         Group {
@@ -388,13 +394,13 @@ struct RootView: View {
                 OnboardingView().id(store.state.lang).transition(.opacity)
             }
         }
-        .background(Look.paper.ignoresSafeArea())
+        .background(Look.plaster.ignoresSafeArea())
         .animation(.smooth(duration: 0.4), value: store.state.onboarded)
         .fullScreenCover(item: $nav.lesson) { plan in
             LessonView(plan: plan).environment(\.colorScheme, .light)
         }
         .fullScreenCover(item: $nav.parent) { page in
-            ParentArea(start: page).environment(\.colorScheme, .light)
+            ParentArea(start: page).environment(\.colorScheme, .light).preferredColorScheme(.light)
         }
         // Ce qui arrive d'un autre appareil de la famille (une étoile, un encouragement) s'annonce en haut de l'écran.
         .overlay(alignment: .top) {
@@ -446,7 +452,10 @@ struct RootView: View {
                 nav.onboarding = 0
             }
         }
-        .preferredColorScheme(.light)
+        // Les pièces de l'appli ont leurs propres couleurs, toujours claires. Seule l'heure en haut de l'écran suit le
+        // fond : blanche sur le champ cobalt et sur la nuit, sombre sur le plâtre.
+        .environment(\.colorScheme, .light)
+        .preferredColorScheme(onField ? .dark : .light)
         .environment(\.locale, Locale(identifier: store.state.lang == .fr ? "fr_FR" : "en_US"))
     }
 }
@@ -480,23 +489,30 @@ struct TabBar: View {
 
     var body: some View {
         let night = nav.tab == .ramadan
-        HStack(spacing: 8) {
+        HStack(spacing: 0) {
             ForEach(Tab.allCases, id: \.self) { tab in
                 let on = nav.tab == tab, look = item(tab)
+                let quiet = night ? Color.white.opacity(0.6) : Look.ash
                 Button {
                     Feel.press(0.5)
                     if tab == .read, nav.tab == .read { nav.reading = nil }
                     nav.lanternDay = nil
                     nav.tab = tab
                 } label: {
-                    VStack(spacing: 4) {
-                        Image(systemName: look.icon).font(.system(size: 24, weight: .bold))
-                        Text(look.text).font(Look.font(13, .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                    VStack(spacing: 3) {
+                        // L'onglet où l'on est : son image posée sur une étoile safran.
+                        Image(systemName: look.icon)
+                            .font(.system(size: 21, weight: .bold))
+                            .foregroundStyle(on ? Look.ink : quiet)
+                            .frame(width: 46, height: 46)
+                            .background { if on { Khatam().fill(Look.saffron) } }
+                        Text(look.text)
+                            .font(Look.font(12, .bold))
+                            .foregroundStyle(on ? (night ? Color.white : Look.ink) : quiet)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                     }
-                    .foregroundStyle(on ? (night ? Look.nightDeep : .white) : (night ? Color.white.opacity(0.7) : Look.grey))
                     .frame(maxWidth: .infinity)
-                    .frame(height: 60)
-                    .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(on ? (night ? Look.gold : Look.teal) : Color.clear))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(Press())
@@ -504,10 +520,11 @@ struct TabBar: View {
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 20)
         .padding(.top, 8)
-        .padding(.bottom, 6)
-        .background((night ? Look.nightDeep : Look.card).shadow(color: Look.ink.opacity(0.08), radius: 10, y: -3).ignoresSafeArea(edges: .bottom))
+        .padding(.bottom, 2)
+        .background((night ? Look.night : Look.plaster).ignoresSafeArea(edges: .bottom))
+        .overlay(alignment: .top) { Hairline(color: night ? Color.white.opacity(0.12) : Look.line) }
     }
 }
 
@@ -522,20 +539,21 @@ struct NewsBanner: View {
         Button(action: close) {
             HStack(spacing: 12) {
                 Image(systemName: look.icon)
-                    .font(.system(size: 20, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 44, height: 44)
-                    .background(Circle().fill(Look.gold))
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(Look.ink)
+                    .frame(width: 46, height: 46)
+                    .background(Khatam().fill(Look.saffron))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(look.title).font(Look.font(17, .bold)).foregroundStyle(Look.ink)
-                    Text(look.detail).font(Look.font(14, .medium)).foregroundStyle(Look.grey)
+                    Text(look.title).font(Look.font(17, .heavy)).foregroundStyle(Look.ink)
+                    Text(look.detail).font(Look.font(14, .medium)).foregroundStyle(Look.ash)
                 }
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 Spacer(minLength: 0)
             }
             .padding(12)
-            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Look.card).shadow(color: Look.ink.opacity(0.18), radius: 14, y: 6))
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Look.white))
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Look.ink.opacity(0.28)).offset(y: 5))
         }
         .buttonStyle(Press())
     }
