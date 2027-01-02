@@ -58,3 +58,23 @@ Swapouts: 94296.
 7.8 0.1 00:10 (mlhostd)
 7.6 0.2 00:15 (HealthCycleTrack)
 processus : 807
+--- 18:23:23 882 s
+18:23  up 19 mins, 1 user, load averages: 535.76 553.40 366.15
+Pages free: 8364.
+Pages active: 122337.
+Pages inactive: 105323.
+Pages speculative: 17736.
+Swapouts: 119860.
+/dev/disk2s1s1   190Gi    13Gi    35Gi    27%    484k  367M    0%   /
+%CPU %MEM ELAPSED COMM
+52.9 1.4 00:09 iOS
+19.3 0.4 14:32 iOS
+18.2 0.1 18:28 storagekitd
+11.5 0.0 14:30 diagnosticd
+11.1 0.4 14:18 iOS
+9.5 0.4 17:10 provjobd830419981
+6.1 0.1 18:32 diskarbitrationd
+5.9 4.9 00:11 iOS
+5.6 4.9 00:11 iOS
+4.6 0.2 18:36 launchd
+processus : 829

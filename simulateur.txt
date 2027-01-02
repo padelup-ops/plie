@@ -3,3 +3,10 @@
 18:12:41 245 s, charge 508 : duo : démarré (2 lignes, dernière : Device already booted, nothing to do.)
 18:16:06 445 s, charge 626 : duo : app installée
 18:16:37 476 s, charge 539 : charnière open : 180.0
+18:21:31 770 s, charge 672 :   image prête après 21 s
+18:21:35 774 s, charge 661 :   duo-01-pose-plie
+18:22:00 799 s, charge 692 : le Mac a soufflé 240 s
+18:22:32 831 s, charge 708 :   image prête après 15 s
+18:22:34 833 s, charge 708 :   duo-02-menu-plie
+18:22:57 856 s, charge 623 :   image prête après 15 s
+18:22:59 858 s, charge 623 :   duo-03-duel-plie
