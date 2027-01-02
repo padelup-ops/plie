@@ -184,10 +184,12 @@ struct DuoView: View {
             TimelineView(.periodic(from: .now, by: 1)) { _ in
                 let now = Clock.now
                 VStack(alignment: .leading, spacing: 12) {
+                    // Les deux fiches ont la même hauteur, même quand une dernière nouvelle tient sur deux lignes.
                     HStack(alignment: .top, spacing: 10) {
                         if let mine = store.state.card(now) { side("You", mine, now) }
                         side(partner.displayName, partner, now)
                     }
+                    .fixedSize(horizontal: false, vertical: true)
                     if let last = partner.lastNudge, now.timeIntervalSince(last) < 86_400, now >= last {
                         HStack(spacing: 10) {
                             Image(systemName: "hand.wave.fill").font(.system(size: 15, weight: .medium))
@@ -233,14 +235,14 @@ struct DuoView: View {
                 .font(.system(size: 14, weight: .medium)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
                 .padding(.top, 7)
             Text(card.goalName).font(.system(size: 14)).foregroundStyle(Look.grey).lineLimit(1)
-            HStack(spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Image(systemName: off ? "exclamationmark.circle" : "checkmark.circle.fill")
-                Text(headline).lineLimit(1).minimumScaleFactor(0.7)
+                Text(headline).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             }
             .font(.system(size: 14, weight: .medium))
             .padding(.top, 14)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(18)
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Look.hair, lineWidth: 1))
         .accessibilityElement(children: .combine)
