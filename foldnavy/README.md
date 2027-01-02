@@ -162,7 +162,9 @@ dessine plus ; l'app pose alors un fichier témoin dans ses caches, que `tools/s
 
 La fiche App Store se complète et s'envoie par `.github/workflows/foldnavy-fiche.yml` : voir `store/fiche.md`.
 `site/` porte les pages d'assistance et de confidentialité (Netlify, projet `foldnavy`), `store/` les affiches et le
-plan de sortie (`release.json`), `tools/listing.py` les textes.
+plan de sortie (`release.json`), `tools/listing.py` les textes. La bêta externe (25 testeurs choisis, lien public
+TestFlight limité) s'ouvre par le même workflow, `beta` à 1 (`tools/beta.py`) ; `store/reddit-beta.md` porte le
+message pour recruter les testeurs.
 
 ## Le film
 

@@ -1,7 +1,8 @@
 # FoldNavy : le message Reddit pour recruter des bêta-testeurs
 
-À publier avec le film (`film/out/foldnavy-en-x-reddit.mp4`, 27 s) en pièce jointe. Remplacer `[LIEN TESTFLIGHT]`
-par le lien public TestFlight. Les passages entre crochets sont à adapter ou à retirer.
+À publier avec le film (`film/out/foldnavy-en-x-reddit.mp4`, 27 s) en pièce jointe. Le lien TestFlight n'est pas dans
+le message : les volontaires écrivent en message privé, et on leur envoie le lien public. Les passages entre crochets
+sont à adapter ou à retirer.
 
 ## Version anglaise (la principale)
 
@@ -44,13 +45,14 @@ What I'd like to know:
    mode screen.
 5. Anything that looks broken. Please tell me which device you have.
 
-TestFlight: [LIEN TESTFLIGHT]
+I'm taking 25 testers. Want in? Send me a DM with the device you have, and I'll reply with the TestFlight link to
+the ones I pick.
 
 The game is free with three battles, then a one-time unlock ($1.99, no subscription). On TestFlight the purchase
 costs nothing, so please try "Unlock" and "Restore purchases" too: that's the part I can't test alone.
 
-The easiest way to report something is a screenshot in TestFlight ("Send Beta Feedback"), or a comment here. I read
-and answer everything.
+The easiest way to report something is a screenshot in TestFlight ("Send Beta Feedback"), or a DM. I read and
+answer everything.
 
 [The music and sound effects were generated with ElevenLabs. Everything you see is drawn by the game itself.]
 
@@ -80,16 +82,18 @@ Ce que j'aimerais savoir : la vérification de la pliure accepte-t-elle votre an
 bougez la tête ? Arrivez-vous à placer vos navires sans explication ? Trouvez-vous un adversaire en ligne ? Le son
 et la musique sont-ils au bon niveau ?
 
-TestFlight : [LIEN TESTFLIGHT]
+Je prends 25 testeurs. Envie d'essayer ? Envoyez-moi un message privé en me disant quel appareil vous avez : je
+réponds avec le lien TestFlight à ceux que je retiens.
 
 Le jeu est gratuit avec trois batailles, puis un achat unique (1,99 €, sans abonnement). Sur TestFlight l'achat ne
 coûte rien : essayez aussi « Débloquer » et « Restaurer mes achats ».
 
-Un commentaire ici ou une capture envoyée depuis TestFlight, et je réponds. Merci !
+Pour me dire ce qui ne va pas : une capture envoyée depuis TestFlight ou un message privé. Je réponds à tout. Merci !
 
 ## Version très courte : demander qui veut tester avant la sortie
 
-Sans lien : les volontaires répondent, on leur envoie l'invitation TestFlight ensuite. Avec le film en pièce jointe.
+Sans lien dans le message : les volontaires écrivent en message privé, on leur répond avec le lien TestFlight. Avec le
+film en pièce jointe.
 
 **Titre** : Would anyone like to test my Battleship game for the half-folded iPhone Duo before it launches?
 
@@ -98,11 +102,11 @@ Sans lien : les volontaires répondent, on leur envoie l'invitation TestFlight e
 I made FoldNavy: fold the iPhone Duo halfway, the enemy's board stands up, your sea lies flat, and the ships,
 missiles and explosions look like they float above the hinge. The video is a real game.
 
-It comes out soon. Before that, I'd like a few people to try it: solo, two players on one phone, or online. No
+It comes out soon. Before that, I'd like 25 people to try it: solo, two players on one phone, or online. No
 foldable needed, it also runs on any iPhone or iPad with iOS 17 or later.
 
-Interested? Leave a comment or message me and I'll send you a TestFlight invite. All I ask in return: tell me what
-felt wrong.
+Interested? Send me a DM with the device you have. I'll pick 25 testers and reply with the TestFlight link. All I ask
+in return: tell me what felt wrong.
 
 **En français**
 
@@ -111,18 +115,18 @@ Titre : Qui veut tester ma bataille navale pour iPhone Duo à moitié plié avan
 J'ai fait FoldNavy : on plie l'iPhone Duo à moitié, le plateau de l'ennemi se dresse, votre mer reste à plat, et les
 navires, les missiles et les explosions semblent flotter au-dessus de la charnière. La vidéo montre une vraie partie.
 
-Le jeu sort bientôt. Avant, j'aimerais que quelques personnes l'essaient : en solo, à deux sur le même téléphone, ou
-en ligne. Pas besoin d'iPhone pliable, il tourne aussi sur n'importe quel iPhone ou iPad sous iOS 17 ou plus.
+Le jeu sort bientôt. Avant, j'aimerais que 25 personnes l'essaient : en solo, à deux sur le même téléphone, ou en
+ligne. Pas besoin d'iPhone pliable, il tourne aussi sur n'importe quel iPhone ou iPad sous iOS 17 ou plus.
 
-Ça vous tente ? Laissez un commentaire ou écrivez-moi, je vous envoie une invitation TestFlight. En échange, une
-seule chose : dites-moi ce qui vous a gêné.
+Ça vous tente ? Envoyez-moi un message privé en me disant quel appareil vous avez. Je choisis 25 testeurs et je leur
+réponds avec le lien TestFlight. En échange, une seule chose : dites-moi ce qui vous a gêné.
 
 ## Avant de publier
 
-- Pour la version très courte, une invitation par e-mail suffit (groupe de testeurs externes, sans lien public).
-- Le lien public TestFlight n'existe pas encore : il faut un groupe de testeurs **externes** dans App Store Connect
-  (TestFlight), y ajouter le build, puis activer le lien public. Apple vérifie le premier build d'un groupe externe
-  avant d'ouvrir le lien.
+- Le lien à envoyer en message privé est le lien public du groupe de testeurs externes « FoldNavy bêta » (créé par
+  `tools/beta.py`, lancé par le workflow de la fiche avec `beta` à 1 ; le lien est dans `beta.txt`, branche
+  `ci-foldnavy-fiche`). Il ne s'ouvre aux testeurs qu'une fois le build accepté par la vérification bêta d'Apple, et
+  il est limité à 25 places : au-delà, TestFlight refuse les nouveaux venus.
 - Chaque communauté a ses règles sur l'autopromotion et sur les contenus faits avec une IA : les lire avant de
   publier, et garder la phrase sur ElevenLabs là où c'est demandé.
 - Répondre aux premiers commentaires dans l'heure : c'est ce qui fait vivre ce genre de message.

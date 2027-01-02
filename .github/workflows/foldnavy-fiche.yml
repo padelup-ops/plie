@@ -4,8 +4,10 @@
 # coordonnées, build et sortie (release.py).
 # Rien de ce qui a été saisi à la main n'est remplacé. L'envoi à Apple ne part que si foldnavy/store/release.json
 # dit "submit": true, ou si le flux est lancé à la main avec submit à 1.
-# Rapport : branche ci-foldnavy-fiche (iap.txt, links.txt, captures.txt, gamecenter.txt, release.txt). Il ne contient
-# ni nom de personne, ni adresse, ni téléphone.
+# Lancé à la main avec beta à 1, il ne touche pas à la fiche : il ouvre la bêta externe sur TestFlight (beta.py :
+# groupe de testeurs externes, lien public limité, envoi du build à la vérification bêta d'Apple), puis lit l'état.
+# Rapport : branche ci-foldnavy-fiche (iap.txt, links.txt, captures.txt, gamecenter.txt, release.txt, beta.txt). Il ne
+# contient ni nom de personne, ni adresse, ni téléphone, ni le lien public de la bêta.
 name: FoldNavy - fiche
 
 on:
@@ -17,6 +19,7 @@ on:
       - "foldnavy/tools/captures.py"
       - "foldnavy/tools/release.py"
       - "foldnavy/tools/listing.py"
+      - "foldnavy/tools/beta.py"
       - "foldnavy/store/release.json"
       - "foldnavy/store/iap-review.png"
       - "foldnavy/store/fr/**"
@@ -40,6 +43,10 @@ on:
         description: "1 = seulement lire où en sont la fiche, la vérification et les builds (rien n'est modifié)"
         required: false
         default: ""
+      beta:
+        description: "1 = ouvrir la bêta externe sur TestFlight avec ce build (la fiche n'est pas touchée)"
+        required: false
+        default: ""
 
 concurrency:
   group: foldnavy-fiche
@@ -60,6 +67,7 @@ jobs:
       SUBMIT: ${{ inputs.submit }}
       WITHDRAW: ${{ inputs.withdraw }}
       STATUS: ${{ inputs.status }}
+      BETA: ${{ inputs.beta }}
     steps:
       - uses: actions/checkout@v5
       - name: Compléter la fiche
@@ -68,6 +76,11 @@ jobs:
           python3 -m pip install --quiet pyjwt cryptography
           python3 foldnavy/tools/listing.py
           result=0
+          if [ "$BETA" = "1" ]; then
+            python3 foldnavy/tools/beta.py 2>&1 | tee beta.txt || result=1
+            STATUS=1 python3 foldnavy/tools/release.py 2>&1 | tee release.txt || result=1
+            exit $result
+          fi
           if [ "$STATUS" != "1" ] && [ "$WITHDRAW" != "1" ]; then
             python3 foldnavy/tools/iap.py 2>&1 | tee iap.txt || result=1
             python3 foldnavy/tools/links.py 2>&1 | tee links.txt || result=1
@@ -85,7 +98,12 @@ jobs:
           git init -q -b ci-foldnavy-fiche
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          for f in iap.txt links.txt captures.txt gamecenter.txt release.txt; do cp "$GITHUB_WORKSPACE/$f" "$f" 2>/dev/null || true; done
+          for f in iap.txt links.txt captures.txt gamecenter.txt release.txt beta.txt; do cp "$GITHUB_WORKSPACE/$f" "$f" 2>/dev/null || true; done
+          # le dernier rapport de la bêta reste lisible après une mise à jour ordinaire de la fiche
+          if [ ! -s beta.txt ]; then
+            git -C "$GITHUB_WORKSPACE" fetch -q --depth 1 origin ci-foldnavy-fiche 2>/dev/null \
+              && git -C "$GITHUB_WORKSPACE" show FETCH_HEAD:beta.txt > beta.txt 2>/dev/null || rm -f beta.txt
+          fi
           echo "commit ${{ github.sha }} - $(date -u)" > run.txt
           git add -A
           git commit -qm "Rapport de la fiche FoldNavy"

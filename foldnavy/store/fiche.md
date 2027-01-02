@@ -49,6 +49,25 @@ Flux « FoldNavy - fiche », lancé à la main :
 - `submit` à 1 : envoie la version, le Pass et le classement à la vérification d'Apple, si rien ne manque ;
 - `withdraw` à 1 : retire la demande de la vérification ;
 - `status` à 1 : lit seulement où en sont la fiche, la vérification, les builds et l'achat ;
-- `build` : le numéro du build à publier (vide : le plus récent qui soit prêt).
+- `build` : le numéro du build à publier (vide : le plus récent qui soit prêt) ;
+- `beta` à 1 : ouvre la bêta externe sur TestFlight avec ce build, sans toucher à la fiche (voir plus bas).
 
 Le rapport est sur la branche `ci-foldnavy-fiche`.
+
+## 5. La bêta externe
+
+`tools/beta.py` (flux « FoldNavy - fiche », `beta` à 1, `build` au numéro voulu) crée le groupe de testeurs externes
+« FoldNavy bêta », lui donne un lien public limité à 25 places (`BETA_LIMIT`), y ajoute le build, complète les
+informations de test (description, pages, coordonnées reprises de la fiche) et envoie le build à la vérification bêta
+d'Apple. Relancé plus tard, il dit seulement où en est la bêta (`beta.txt`).
+
+Le lien public n'est pas dans le rapport, qui est public : il se lit dans App Store Connect, TestFlight, groupe
+« FoldNavy bêta », et s'envoie en message privé aux personnes choisies (`store/reddit-beta.md`). Il ne s'ouvre aux
+testeurs qu'une fois le build accepté par Apple.
+
+L'adresse pour les retours, que les testeurs voient dans TestFlight, n'est jamais inventée : l'outil garde celle de
+l'app, sinon reprend celle qu'une autre app du compte montre déjà à ses testeurs, sinon s'arrête et demande de la
+saisir (TestFlight, Informations de test).
+
+Tant que la bêta court, `store/release.json` garde `"release": "manual"` : une version approuvée par Apple attend
+qu'on appuie sur « Publier ».
