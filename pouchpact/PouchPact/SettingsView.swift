@@ -9,6 +9,7 @@ struct SettingsView: View {
     @AppStorage("sounds") private var sounds = true
     @State private var restarting = false
     @State private var erasing = false
+    @State private var privacy = false
 
     private func setting<T>(_ key: WritableKeyPath<PactState, T>) -> Binding<T> {
         Binding(get: { store.state[keyPath: key] }, set: { new in store.update { $0[keyPath: key] = new } })
@@ -37,6 +38,10 @@ struct SettingsView: View {
                     Button("Erase everything", role: .destructive) { erasing = true }
                 } header: { Text("Data") } footer: { Text("\(Brand.storage) \(Brand.privacy)") }
                 Section {
+                    Button("Privacy") { privacy = true }
+                    if let terms = PaywallView.terms { Link("Terms of Use", destination: terms) }
+                }
+                Section {
                     LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")
                 } footer: {
                     Text(Brand.disclaimer + " If you have questions about nicotine or your health, talk to a healthcare professional.")
@@ -48,6 +53,9 @@ struct SettingsView: View {
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .sheet(isPresented: $privacy) {
+                PrivacyView().presentationDragIndicator(.visible).environment(\.colorScheme, .light)
+            }
             .alert("Restart your pact from today?", isPresented: $restarting) {
                 Button("Restart", role: .destructive) {
                     store.update { $0.begin(Clock.now) }

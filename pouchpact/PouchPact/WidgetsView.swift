@@ -7,7 +7,15 @@ struct WidgetsView: View {
     @Environment(PactStore.self) private var store
     @Environment(\.dismiss) private var dismiss
 
-    private var entry: PactEntry { PactEntry(date: Clock.now, state: store.state) }
+    @State private var paywall = false
+
+    /// L'aperçu montre les widgets tels qu'ils sont une fois débloqués.
+    private var entry: PactEntry {
+        var shown = store.state
+        shown.plus = true
+        return PactEntry(date: Clock.now, state: shown)
+    }
+    private var open: Bool { store.state.has(.moreWidgets) }
 
     var body: some View {
         ScrollView {
@@ -22,6 +30,12 @@ struct WidgetsView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 8)
 
+                if !open {
+                    GreyRow(title: "\(Brand.name)+", detail: "Wide and Lock Screen widgets") { paywall = true }
+                        .padding(.top, 20)
+                    Text("The small Home Screen widget is free.")
+                        .font(.system(size: 14)).foregroundStyle(Look.grey).padding(.top, 10)
+                }
                 Text("Home Screen").font(.system(size: 15, weight: .medium)).foregroundStyle(Look.grey).padding(.top, 26)
                 VStack(spacing: 14) {
                     home(.systemSmall, width: 158)
@@ -68,6 +82,7 @@ struct WidgetsView: View {
         .scrollIndicators(.hidden)
         .background(Look.paper)
         .foregroundStyle(Look.ink)
+        .sheet(isPresented: $paywall) { Sheets(sheet: .plus) }
     }
 
     private func home(_ family: WidgetFamily, width: CGFloat) -> some View {

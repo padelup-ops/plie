@@ -98,8 +98,8 @@ struct PactState: Codable, Equatable {
     var name = ""
     /// Le duo en cours : la place dans iCloud et la dernière fiche du partenaire. nil en solo. Voir Duo.swift.
     var duo: DuoLink?
-    /// Maquette de l'abonnement : aucun achat, seulement un aperçu.
-    var premiumPreview = false
+    /// PouchPact+ est actif. Posé par l'appli d'après l'App Store (Shop.swift) ; gardé ici pour que les widgets le sachent.
+    var plus = false
 
     init() {}
 
@@ -123,7 +123,7 @@ struct PactState: Codable, Equatable {
         name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
         // Un duo illisible (une version future) ne doit pas empêcher d'ouvrir le reste : on repart en solo.
         duo = (try? c.decodeIfPresent(DuoLink.self, forKey: .duo)) ?? nil
-        premiumPreview = try c.decodeIfPresent(Bool.self, forKey: .premiumPreview) ?? false
+        plus = try c.decodeIfPresent(Bool.self, forKey: .plus) ?? false
         if weekly.count != Self.planWeeks { weekly = Self.suggestedPlan(for: pouchesPerDay) }
     }
 }

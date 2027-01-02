@@ -32,7 +32,7 @@ le nom de travail.
 | Pacte : semaine, chiffres, plan de réduction sur 4 semaines modifiable | `PouchPact/PactView.swift` |
 | Objectif (et objectif suivant une fois atteint) | `PouchPact/GoalView.swift` |
 | Duo **en temps réel** par iCloud : lien d'invitation, série et argent de chacun en direct, encouragement | `PouchPact/DuoView.swift`, `DuoEngine.swift`, `DuoCloud.swift`, `Shared/Duo.swift` |
-| Abonnement **en maquette** : 9,99 $/mois, 39,99 $/an, essai 7 jours, rien n'est facturé | `PouchPact/PaywallView.swift` |
+| Abonnement PouchPact+ par l'App Store (StoreKit 2) : 9,99 $/mois, 39,99 $/an, essai gratuit de 3 jours, restauration | `PouchPact/Shop.swift`, `PaywallView.swift`, `Shared/Plus.swift`, `tools/iap.py` |
 | Widgets écran d'accueil (petit, moyen) et écran verrouillé (rond, rectangle, ligne) | `PouchPactWidget/`, `Shared/WidgetViews.swift` |
 
 Le cœur ne dépend que de Foundation et s'essaie sans iPhone :
@@ -48,15 +48,45 @@ Le cœur ne dépend que de Foundation et s'essaie sans iPhone :
 
 ```sh
 cd pouchpact
-swiftc -O -swift-version 5 -o /tmp/essais Shared/Pact.swift Shared/Duo.swift PouchPact/Physics.swift PouchPact/Scene.swift Tests/main.swift && /tmp/essais
+swiftc -O -swift-version 5 -o /tmp/essais Shared/Pact.swift Shared/Duo.swift Shared/Plus.swift PouchPact/Physics.swift PouchPact/Scene.swift Tests/main.swift && /tmp/essais
 node tools/apercu.mjs scene.json image.png     # aperçu du shader sans Mac (Chromium)
 python3 tools/icon.py                          # régénère l'icône
 ```
+
+## PouchPact+ (l'abonnement)
+
+Deux abonnements à renouvellement automatique dans un même groupe, vendus par l'App Store (StoreKit 2) :
+`<identifiant>.premium.yearly` (39,99 $ par an) et `<identifiant>.premium.monthly` (9,99 $ par mois), chacun avec un
+essai gratuit de 3 jours. L'appli n'écrit aucun prix : le prix, la monnaie et la durée de l'essai affichés viennent de
+l'App Store, pour la personne qui regarde (l'essai disparaît pour qui l'a déjà pris).
+
+**Gratuit** : le compteur, l'argent en direct, l'objectif, le plan de base sur 4 semaines ou l'arrêt net, le SOS envie,
+l'écart honnête, le petit widget de l'écran d'accueil, et rejoindre le duo d'un partenaire.
+
+**Avec PouchPact+** (`Shared/Plus.swift`, une ligne par porte ; l'ajouter à `Perk.free` la rend gratuite partout) :
+
+| Porte | Ce qui est fermé sans l'abonnement |
+| --- | --- |
+| `duoInvite` | créer un lien d'invitation (rejoindre reste gratuit) |
+| `customPlan` | régler soi-même chaque semaine du plan |
+| `nextGoal` | lancer un nouvel objectif quand le précédent est atteint |
+| `fullStats` | la deuxième ligne de chiffres et les 4 dernières semaines jour par jour |
+| `moreWidgets` | les widgets de l'écran verrouillé et le grand widget de l'écran d'accueil |
+
+L'écran d'abonnement (`PaywallView.swift`) dit ce qui sera facturé, quand cela se renouvelle et comment l'arrêter
+(Réglages › nom › Abonnements), et porte « Restore purchases », les conditions d'utilisation (celles d'Apple) et la
+confidentialité. Une fois abonné, il montre la formule, la date de renouvellement et « Manage or cancel subscription ».
+
+Créer les produits sur App Store Connect : **Actions › PouchPact - abonnements › Run workflow › mode `apply`**
+(`tools/iap.py`). Un push ne fait que lire (mode `check`) ; le rapport est dans la branche `ci-pouchpact-iap`. Relancer
+ne casse rien : ce qui existe est gardé, un prix ou un essai déjà posé et différent est signalé, pas remplacé.
+La capture que la vérification d'Apple demande pour chaque abonnement est `store/iap-review.png` (l'écran d'abonnement).
 
 ## Le duo par iCloud
 
 Pas de serveur, pas de compte à créer : le duo se sert du compte iCloud déjà présent sur l'iPhone (CloudKit).
 
+- Inviter demande PouchPact+ ; rejoindre est gratuit.
 - **Inviter** : l'hôte crée une zone dans sa base iCloud *privée* et la partage par un lien (`CKShare`, ouvert à qui a
   le lien). Il envoie ce lien à une personne.
 - **Rejoindre** : le partenaire touche le lien (l'appli s'ouvre) ou le colle dans l'écran du duo. La zone apparaît
@@ -99,7 +129,8 @@ Sur le simulateur il n'y a ni droits iCloud ni compte : les captures d'écran ut
 
 ## Étapes suivantes (hors prototype)
 
-- StoreKit 2 pour l'abonnement (produits, essai, restauration, conditions).
+- Abonnement : l'essayer sur TestFlight (achat bac à sable), puis la page de confidentialité en ligne et la fiche
+  App Store avant la soumission.
 - Duo : l'essayer à deux sur de vrais iPhone (rien de CloudKit ne tourne sur le simulateur), puis le partenaire
   dans un widget, plusieurs duos pour l'abonnement.
 - Rappels (notifications locales), partage de l'historique, objectifs enchaînés, widgets premium.

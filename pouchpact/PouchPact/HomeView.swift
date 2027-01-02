@@ -314,7 +314,7 @@ struct LogMenu: View {
 
 /// Ce qui s'ouvre par-dessus.
 enum Sheet: String, Identifiable {
-    case pact, goal, duo, plus, widgets, settings
+    case pact, goal, duo, plus, widgets, settings, privacy
     var id: String { rawValue }
 }
 
@@ -329,6 +329,7 @@ struct Sheets: View {
             case .plus: PaywallView()
             case .widgets: WidgetsView()
             case .settings: SettingsView()
+            case .privacy: PrivacyView()
             }
         }
         .presentationDragIndicator(.visible)

@@ -37,6 +37,36 @@ struct PactWidgetView: View {
 
     var body: some View {
         if let s = entry.state {
+            if family != .systemSmall, !s.has(.moreWidgets) {
+                locked
+            } else {
+                faces(s)
+            }
+        } else {
+            empty
+        }
+    }
+
+    /// Un widget de PouchPact+ posé sans l'abonnement : il dit pourquoi il est vide.
+    private var locked: some View {
+        Group {
+            if family == .accessoryInline {
+                Text("\(Brand.name)+ widget")
+            } else if family == .accessoryCircular {
+                ZStack { AccessoryWidgetBackground(); Image(systemName: "lock.fill").font(.system(size: 18, weight: .semibold)) }
+                    .accessibilityLabel("\(Brand.name)+ widget, locked")
+            } else {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("\(Brand.name)+").font(.system(size: 15, weight: .semibold))
+                    Text("Open the app to unlock this widget.").font(.system(size: 13)).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    @ViewBuilder private func faces(_ s: PactState) -> some View {
+        Group {
             switch family {
             case .systemMedium: medium(s)
             case .accessoryCircular: circular(s)
@@ -44,8 +74,6 @@ struct PactWidgetView: View {
             case .accessoryInline: Text("\(PactFormat.money(s.saved(entry.date))) saved · \(percent(s))%")
             default: small(s)
             }
-        } else {
-            empty
         }
     }
 

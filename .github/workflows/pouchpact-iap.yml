@@ -1,0 +1,55 @@
+# POUCHPACT : les deux abonnements de PouchPact+ sur App Store Connect (groupe, textes, prix, pays, essai gratuit,
+# capture pour la vérification). Voir pouchpact/tools/iap.py.
+#
+# Un push ne fait que lire et dire ce qui manque (mode check). Créer ce qui manque se demande à la main :
+# Actions > PouchPact - abonnements > Run workflow > mode apply. Rien n'est jamais soumis à Apple d'ici.
+name: PouchPact - abonnements
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check = lire seulement ; apply = créer ce qui manque"
+        type: choice
+        options: [check, apply]
+        default: check
+      trial:
+        description: "Essai gratuit : THREE_DAYS, ONE_WEEK, TWO_WEEKS, ONE_MONTH ou NONE"
+        default: THREE_DAYS
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "pouchpact/tools/iap.py"
+      - ".github/workflows/pouchpact-iap.yml"
+concurrency:
+  group: pouchpact-iap
+  cancel-in-progress: false
+jobs:
+  iap:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      MODE: ${{ inputs.mode || 'check' }}
+      TRIAL: ${{ inputs.trial || 'THREE_DAYS' }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Abonnements
+        run: |
+          python3 -m pip install --quiet pyjwt cryptography
+          python3 pouchpact/tools/iap.py 2>&1 | tee iap.txt
+      # Le rapport ne contient ni clé ni coordonnée : seulement les identifiants des produits et leur état.
+      - name: Publier le rapport dans la branche ci-pouchpact-iap
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/r" && cp iap.txt "$RUNNER_TEMP/r/" 2>/dev/null || echo "pas de rapport" > "$RUNNER_TEMP/r/iap.txt"
+          cd "$RUNNER_TEMP/r"
+          git init -q -b ci-pouchpact-iap
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Rapport abonnements PouchPact"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-pouchpact-iap

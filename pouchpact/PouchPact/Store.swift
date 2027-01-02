@@ -56,7 +56,10 @@ final class PactStore {
 
     /// Tout effacer : l'appli repart de l'accueil.
     func startOver() {
+        // L'abonnement appartient au compte Apple, pas au pacte : il survit à l'effacement.
+        let plus = state.plus
         state = PactState()
+        state.plus = plus
         undoUntil = nil
         guard persists else { return }
         PactVault.erase()

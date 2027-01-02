@@ -1,7 +1,7 @@
 import Foundation
 
 // Les essais du cœur de PouchPact : se compilent avec Shared/Pact.swift, sans Xcode.
-//   swiftc -o essais Shared/Pact.swift Tests/main.swift && ./essais
+//   swiftc -o essais Shared/Pact.swift Shared/Duo.swift Shared/Plus.swift PouchPact/Physics.swift PouchPact/Scene.swift Tests/main.swift && ./essais
 // Une journée se rejoue à la main : tout calcul reçoit l'heure et le calendrier.
 
 var failures = 0, checks = 0
@@ -440,7 +440,7 @@ do {
     var s = pact(.taper)
     s.log(2, at(2027, 1, 5, 10))
     s.beatCraving(at(2027, 1, 5, 11))
-    s.name = "Hamza"
+    s.name = "Sam"
     s.duo = DuoLink(role: .guest, seat: DuoSeat(zone: "pact-1", owner: "_host"), invite: DuoInvite.prefix + "0a1B2c3D4e5F6g7H", since: at(2027, 1, 5, 9), me: "moi")
     let mirror = s.card(at(2027, 1, 5, 12))
     s.duo?.partner = mirror
@@ -459,7 +459,7 @@ do {
 /// Un pacte lié à un partenaire : moi (« moi ») et lui (« lui »).
 func duoPact(_ role: DuoRole, _ mode: QuitMode = .coldTurkey) -> PactState {
     var s = pact(mode)
-    s.name = "  Hamza  "
+    s.name = "  Sam  "
     s.duo = DuoLink(role: role, seat: DuoSeat(zone: "pact-1", owner: role == .host ? "__defaultOwner__" : "_host"),
                     invite: DuoInvite.prefix + "0a1B2c3D4e5F6g7H8i9J", since: at(2027, 1, 4, 9), me: "moi")
     return s
@@ -485,7 +485,7 @@ do {
     s.beatCraving(at(2027, 1, 5, 18))
     let now = at(2027, 1, 6, 8)
     let c = s.card(now, cal)!
-    check(c.id == "moi" && c.name == "Hamza", "l'identifiant du duo et le prénom sans espaces")
+    check(c.id == "moi" && c.name == "Sam", "l'identifiant du duo et le prénom sans espaces")
     near(c.saved, s.saved(now), "le même argent que sur mon écran")
     near(c.perDay, 3.20, "ce qui s'ajoute par jour")
     check(c.used == 1 && c.usedToday == 0 && c.limitToday == 0, "les sachets : un en tout, aucun aujourd'hui")
@@ -666,8 +666,8 @@ do {
 
 // Un duo illisible n'empêche pas d'ouvrir le pacte.
 do {
-    let broken = try JSONDecoder().decode(PactState.self, from: Data(#"{"onboarded":true,"name":"Hamza","duo":{"role":"juge"}}"#.utf8))
-    check(broken.onboarded && broken.name == "Hamza" && broken.duo == nil, "le pacte s'ouvre en solo")
+    let broken = try JSONDecoder().decode(PactState.self, from: Data(#"{"onboarded":true,"name":"Sam","duo":{"role":"juge"}}"#.utf8))
+    check(broken.onboarded && broken.name == "Sam" && broken.duo == nil, "le pacte s'ouvre en solo")
 }
 
 // MARK: L'affichage
@@ -684,6 +684,27 @@ do {
     check(PactFormat.clock(59) == "00:00:59", "horloge sans jour")
     check(PactFormat.span(86_400) == "1 day" && PactFormat.span(3 * 86_400) == "3 days", "jours en mots")
     check(PactFormat.span(5 * 3600) == "5 h" && PactFormat.span(125) == "2 min", "heures et minutes en mots")
+}
+
+// MARK: PouchPact+
+
+do {
+    var s = pact()
+    check(!s.plus, "pas d'abonnement au départ")
+    check(Perk.allCases.allSatisfy { !s.has($0) || Perk.free.contains($0) }, "sans abonnement, seules les portes gratuites sont ouvertes")
+    s.plus = true
+    check(Perk.allCases.allSatisfy { s.has($0) }, "avec l'abonnement, toutes les portes sont ouvertes")
+    check(Set(Perk.sold).isDisjoint(with: Perk.free) && Perk.sold.count + Perk.free.count == Perk.allCases.count, "l'écran d'abonnement annonce exactement ce qui est fermé")
+    check(Perk.allCases.allSatisfy { !$0.title.isEmpty && !$0.icon.isEmpty }, "chaque porte a son texte")
+    check(!Perk.allCases.contains { $0.title.lowercased().contains("zyn") || $0.title.lowercased().contains("cure") || $0.title.lowercased().contains("guarantee") }, "aucune marque ni promesse dans les textes de l'abonnement")
+    // L'abonnement fait l'aller-retour avec le pacte : les widgets le lisent là.
+    let back = try JSONDecoder().decode(PactState.self, from: JSONEncoder().encode(s))
+    check(back.plus && back == s, "l'abonnement est gardé avec le pacte")
+    // Des données de l'ancienne maquette (premiumPreview) s'ouvrent sans donner l'abonnement.
+    let old = try JSONDecoder().decode(PactState.self, from: Data(#"{"onboarded":true,"premiumPreview":true}"#.utf8))
+    check(old.onboarded && !old.plus, "l'aperçu de la maquette ne vaut pas un abonnement")
+} catch {
+    check(false, "l'abonnement : \(error)")
 }
 
 print(failures == 0 ? "ESSAIS  ok (\(checks) vérifications)" : "ESSAIS  \(failures) échec(s) sur \(checks)")

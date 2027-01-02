@@ -5,6 +5,7 @@ import SwiftUI
 
 struct PactView: View {
     @Environment(PactStore.self) private var store
+    @Environment(Shop.self) private var shop
     @State private var inner: Sheet?
 
     private var now: Date { Clock.now }
@@ -29,7 +30,7 @@ struct PactView: View {
                     GreyRow(title: "Goal", detail: "\(s.goalName) · \(PactFormat.dollars(s.goalAmount))") { inner = .goal }
                     GreyRow(title: "Duo", detail: duoDetail(s)) { inner = .duo }
                     GreyRow(title: "Widgets", detail: "Home and Lock Screen") { inner = .widgets }
-                    GreyRow(title: "\(Brand.name)+", detail: s.premiumPreview ? "Preview on" : "7 days free") { inner = .plus }
+                    GreyRow(title: "\(Brand.name)+", detail: plusDetail(s)) { inner = .plus }
                 }
                 .padding(.top, 30)
                 Text("\(Brand.disclaimer) \(Brand.storage) \(Brand.privacy)")
@@ -47,6 +48,12 @@ struct PactView: View {
         .background(Look.paper)
         .foregroundStyle(Look.ink)
         .sheet(item: $inner) { Sheets(sheet: $0) }
+    }
+
+    /// « Active », ou l'essai que l'App Store offre à cette personne.
+    private func plusDetail(_ s: PactState) -> String {
+        if s.plus { return "Active" }
+        return shop.offers.compactMap(\.trial).first.map { "\($0) free" } ?? "See plans"
     }
 
     private func duoDetail(_ s: PactState) -> String {
@@ -95,11 +102,61 @@ struct PactView: View {
                 tile(PactFormat.money(s.saved(now)), "saved so far")
                 tile(PactFormat.grouped(s.avoided(now)), "pouches skipped")
             }
-            HStack(spacing: 10) {
-                tile(PactFormat.span(s.bestPouchFreeSeconds(now)), "longest pouch-free")
-                tile("\(s.cravingsBeaten)", "cravings beaten")
+            if s.has(.fullStats) {
+                HStack(spacing: 10) {
+                    tile(PactFormat.span(s.bestPouchFreeSeconds(now)), "longest pouch-free")
+                    tile("\(s.cravingsBeaten)", "cravings beaten")
+                }
+                month(s).padding(.top, 16)
+            } else {
+                locked("Full stats and your last 4 weeks", "Longest streak, cravings beaten and every day of the last month.")
             }
         }
+    }
+
+    /// Une porte de PouchPact+ : ce qu'il y a derrière, et un toucher pour voir l'abonnement.
+    private func locked(_ title: String, _ detail: String) -> some View {
+        Button { inner = .plus } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 8) {
+                        Text(title).font(.system(size: 17, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
+                        PouchBadge(text: "\(Brand.name)+").scaleEffect(0.82, anchor: .leading).fixedSize()
+                    }
+                    Text(detail).font(.system(size: 14)).foregroundStyle(Look.grey)
+                        .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Color(white: 0.7))
+            }
+            .foregroundStyle(Look.ink)
+            .padding(.horizontal, 18).padding(.vertical, 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Look.hair, lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        }
+        .buttonStyle(Press())
+    }
+
+    /// Les quatre dernières semaines, jour par jour, de la plus ancienne à la plus récente.
+    private func month(_ s: PactState) -> some View {
+        let lines = s.history(now, days: 28)
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: now)
+        return VStack(alignment: .leading, spacing: 10) {
+            Text("Last 4 weeks").font(.system(size: 15, weight: .medium)).foregroundStyle(Look.grey)
+            ForEach(0..<4, id: \.self) { row in
+                HStack(spacing: 0) {
+                    ForEach(0..<7, id: \.self) { column in
+                        let day = cal.date(byAdding: .day, value: row * 7 + column - 27, to: today) ?? now
+                        DayDot(line: lines.first { cal.isDate($0.day, inSameDayAs: day) }, size: 30)
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Your last 4 weeks: \(lines.filter(\.onPlan).count) days on plan out of \(lines.count)")
     }
 
     private func tile(_ value: String, _ label: String) -> some View {
@@ -193,6 +250,11 @@ struct PactView: View {
     }
 
     private func change(_ i: Int, _ by: Int) {
+        // Le plan de base est gratuit ; régler soi-même chaque semaine fait partie de PouchPact+.
+        guard store.state.has(.customPlan) else {
+            inner = .plus
+            return
+        }
         Feel.press(0.4)
         withAnimation(.smooth(duration: 0.2)) {
             store.update {
@@ -205,6 +267,8 @@ struct PactView: View {
     private func planFoot(_ s: PactState) -> String {
         guard let quit = s.quitDay() else { return "" }
         if s.planWeek(now) == nil { return "The four weeks are done: zero pouches a day from here." }
-        return "Pouch-free from \(quit.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())). Use − and + to adjust any week still ahead; a later week is never higher than the one before."
+        let day = "Pouch-free from \(quit.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))."
+        guard s.has(.customPlan) else { return "\(day) This is the standard plan for your habit. Setting each week yourself is part of \(Brand.name)+." }
+        return "\(day) Use − and + to adjust any week still ahead; a later week is never higher than the one before."
     }
 }

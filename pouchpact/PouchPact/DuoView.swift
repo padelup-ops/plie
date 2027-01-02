@@ -12,6 +12,7 @@ struct DuoView: View {
     @State private var entry = ""
     @State private var copied = false
     @State private var leaving = false
+    @State private var paywall = false
     @FocusState private var typing: Bool
 
     var body: some View {
@@ -46,6 +47,7 @@ struct DuoView: View {
         .foregroundStyle(Look.ink)
         .onAppear { duo.watch(true) }
         .onDisappear { duo.watch(false) }
+        .sheet(isPresented: $paywall) { Sheets(sheet: .plus) }
         .confirmationDialog(hosting ? "Cancel this invite?" : "Leave this duo?", isPresented: $leaving, titleVisibility: .visible) {
             Button(hosting ? "Cancel invite" : "Leave duo", role: .destructive) {
                 withAnimation(.smooth(duration: 0.3)) { duo.leave() }
@@ -76,14 +78,20 @@ struct DuoView: View {
         VStack(alignment: .leading, spacing: 12) {
             trouble
             nameRow
+            // Inviter fait partie de PouchPact+ ; rejoindre le duo d'un partenaire reste gratuit.
+            let open = store.state.has(.duoInvite)
             box {
-                Text("Invite your partner").font(.system(size: 17, weight: .medium))
-                Text("Create a private link and send it to one person. Opening it on their iPhone links you both.")
+                HStack(spacing: 8) {
+                    Text("Invite your partner").font(.system(size: 17, weight: .medium))
+                    if !open { PouchBadge(text: "\(Brand.name)+").scaleEffect(0.82, anchor: .leading) }
+                }
+                Text(open ? "Create a private link and send it to one person. Opening it on their iPhone links you both."
+                          : "Inviting a partner is part of \(Brand.name)+. The person you invite joins for free.")
                     .font(.system(size: 15)).foregroundStyle(Look.grey)
                     .fixedSize(horizontal: false, vertical: true)
-                Button(duo.busy ? "One moment…" : "Create invite link") {
+                Button(duo.busy ? "One moment…" : open ? "Create invite link" : "See \(Brand.name)+") {
                     typing = false
-                    duo.invite()
+                    if open { duo.invite() } else { paywall = true }
                 }
                 .buttonStyle(BlackCapsule(height: 50))
                 .disabled(duo.busy)
@@ -91,7 +99,7 @@ struct DuoView: View {
             }
             box {
                 Text("Got an invite?").font(.system(size: 17, weight: .medium))
-                Text("Tap the link your partner sent you, or paste it here.")
+                Text("Tap the link your partner sent you, or paste it here. Joining is free.")
                     .font(.system(size: 15)).foregroundStyle(Look.grey)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 10) {

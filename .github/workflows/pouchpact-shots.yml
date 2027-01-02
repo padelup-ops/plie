@@ -38,7 +38,7 @@ jobs:
         run: |
           mkdir -p shots
           cd pouchpact
-          if xcrun swiftc -O -o "$RUNNER_TEMP/essais" -swift-version 5 Shared/Pact.swift Shared/Duo.swift PouchPact/Physics.swift PouchPact/Scene.swift \
+          if xcrun swiftc -O -o "$RUNNER_TEMP/essais" -swift-version 5 Shared/Pact.swift Shared/Duo.swift Shared/Plus.swift PouchPact/Physics.swift PouchPact/Scene.swift \
                Tests/main.swift 2> ../shots/essais-compilation.txt; then
             "$RUNNER_TEMP/essais" > ../shots/essais.txt 2>&1 || echo "ÉCHEC des essais : $?" >> ../shots/essais.txt
             tail -5 ../shots/essais.txt

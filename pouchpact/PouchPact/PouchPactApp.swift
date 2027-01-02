@@ -67,6 +67,8 @@ enum Launch {
     /// Le duo : iCloud sur un iPhone, un partenaire d'exemple pour les captures.
     static let duo = DuoEngine(store: store, demo: shot != nil)
     private static var demo: DemoDuo? { duo.cloud as? DemoDuo }
+    /// L'abonnement : l'App Store sur un iPhone, des formules d'exemple pour les captures.
+    static let shop = Shop(store: store, demo: shot != nil)
     /// Le délégué de scène a bien été branché par le système (dit dans la sonde des captures).
     static var sceneSeen = false
     static var sheet: Sheet?
@@ -137,6 +139,12 @@ enum Launch {
         case "sos": store.replace(Demo.state(now)); sos = true
         case "sos-fin": store.replace(Demo.state(now)); sos = true; sosDone = true
         case "pacte": store.replace(Demo.state(now)); sheet = .pact
+        // Sans l'abonnement : les portes de PouchPact+ se voient.
+        case "pacte-gratuit": store.replace(Demo.state(now, taper: true, plus: false)); sheet = .pact
+        case "duo-gratuit": store.replace(Demo.state(now, plus: false)); sheet = .duo
+        case "plus": store.replace(Demo.state(now, plus: false)); shop.pose(active: false); sheet = .plus
+        case "plus-actif": store.replace(Demo.state(now)); shop.pose(active: true); sheet = .plus
+        case "confidentialite": store.replace(Demo.state(now)); sheet = .privacy
         case "pacte-plan": store.replace(Demo.state(now, taper: true)); sheet = .pact
         case "objectif": store.replace(Demo.state(now)); sheet = .goal
         case "duo": store.replace(Demo.state(now)); sheet = .duo
@@ -190,8 +198,9 @@ enum Demo {
         return c
     }
 
-    static func state(_ now: Date, days: Double = 12.42, taper: Bool = false, duo: Duo? = nil) -> PactState {
+    static func state(_ now: Date, days: Double = 12.42, taper: Bool = false, duo: Duo? = nil, plus: Bool = true) -> PactState {
         var s = PactState()
+        s.plus = plus
         s.pouchesPerDay = 8
         s.canPrice = 5.5
         s.pouchesPerCan = 15
@@ -238,6 +247,7 @@ struct RootView: View {
     @Environment(PactStore.self) private var store
     @Environment(Stage.self) private var stage
     @Environment(DuoEngine.self) private var duo
+    @Environment(Shop.self) private var shop
     @Environment(\.scenePhase) private var phase
     @State private var sheet: Sheet? = Launch.sheet
     @State private var sos = Launch.sos
@@ -284,6 +294,8 @@ struct RootView: View {
             if new == .active {
                 stage.wake()
                 duo.wake()
+                // L'abonnement a pu changer ailleurs (autre appareil, réglages de l'iPhone).
+                Task { await shop.start() }
                 if Launch.shot == nil { tilt.start { stage.lean($0) } }
             } else {
                 tilt.stop()
@@ -325,7 +337,7 @@ struct PouchPactApp: App {
     init() { Launch.start() }
     var body: some Scene {
         WindowGroup {
-            RootView().environment(Launch.store).environment(Launch.stage).environment(Launch.duo)
+            RootView().environment(Launch.store).environment(Launch.stage).environment(Launch.duo).environment(Launch.shop)
         }
     }
 }

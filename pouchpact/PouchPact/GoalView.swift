@@ -8,12 +8,15 @@ struct GoalView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var amount = 400.0
+    @State private var paywall = false
     @FocusState private var typing: Bool
 
     private var now: Date { Clock.now }
     private var reached: Bool { store.state.goalProgress(now) >= 1 }
     private var valid: Bool { !name.trimmingCharacters(in: .whitespaces).isEmpty && amount >= 1 }
     private var changed: Bool { name != store.state.goalName || amount != store.state.goalAmount }
+    /// L'objectif est atteint et en lancer un autre demande PouchPact+ (changer un objectif en cours reste gratuit).
+    private var gated: Bool { reached && !store.state.has(.nextGoal) }
 
     var body: some View {
         let s = store.state
@@ -65,11 +68,21 @@ struct GoalView: View {
                 }
                 .padding(.top, 10)
 
-                Button(reached ? "Start this goal" : "Save goal") { save() }
-                    .buttonStyle(BlackCapsule(width: 240))
-                    .disabled(!valid || (!changed && !reached))
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 28)
+                Button(gated ? "Start it with \(Brand.name)+" : reached ? "Start this goal" : "Save goal") {
+                    if gated { paywall = true } else { save() }
+                }
+                .buttonStyle(BlackCapsule(width: 260))
+                .disabled(!gated && (!valid || (!changed && !reached)))
+                .frame(maxWidth: .infinity)
+                .padding(.top, 28)
+                if gated {
+                    Text("Starting a new goal after a finished one is part of \(Brand.name)+. Your savings keep counting either way.")
+                        .font(.system(size: 14)).foregroundStyle(Look.grey)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 12)
+                }
                 Text("The date is arithmetic from your own numbers, if you stick to your plan. It is not a promise.")
                     .font(.system(size: 13)).foregroundStyle(Look.faint)
                     .fixedSize(horizontal: false, vertical: true)
@@ -87,6 +100,7 @@ struct GoalView: View {
         .scrollDismissesKeyboard(.interactively)
         .background(Look.paper)
         .foregroundStyle(Look.ink)
+        .sheet(isPresented: $paywall) { Sheets(sheet: .plus) }
         .onAppear {
             name = reached ? "" : store.state.goalName
             amount = store.state.goalAmount

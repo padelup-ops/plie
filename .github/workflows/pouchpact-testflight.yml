@@ -61,7 +61,7 @@ jobs:
         run: |
           set -o pipefail
           cd pouchpact
-          xcrun swiftc -O -o "$RUNNER_TEMP/essais" -swift-version 5 Shared/Pact.swift Shared/Duo.swift PouchPact/Physics.swift PouchPact/Scene.swift Tests/main.swift
+          xcrun swiftc -O -o "$RUNNER_TEMP/essais" -swift-version 5 Shared/Pact.swift Shared/Duo.swift Shared/Plus.swift PouchPact/Physics.swift PouchPact/Scene.swift Tests/main.swift
           "$RUNNER_TEMP/essais" | tail -3 | tee ../essais.txt
           grep -q "ESSAIS  ok" ../essais.txt
 
