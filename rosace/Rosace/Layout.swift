@@ -82,7 +82,6 @@ struct RootView: View {
     }
 }
 
-/// L'heure, en petit dans le coin : sur l'iPhone Duo l'appli prend tout l'écran, barre d'état comprise.
 /// La présentation, quand on la montre. Elle a sa propre vue : posée directement dans la mesure de l'écran, elle n'y était pas
 /// ajoutée après coup, et « Revoir la présentation » ne montrait rien sur iPhone et iPad.
 private struct IntroLayer: View {
@@ -97,6 +96,7 @@ private struct IntroLayer: View {
     }
 }
 
+/// L'heure, en petit dans le coin : sur l'iPhone Duo l'appli prend tout l'écran, barre d'état comprise.
 private struct DuoClock: View {
     var body: some View {
         TimelineView(.periodic(from: Date(), by: 20)) { _ in
