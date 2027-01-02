@@ -24,6 +24,13 @@ enum Launch {
     /// Essai automatique (`-essai nom`) : mêmes exemples et même date, mais l'appli se comporte comme en vrai (clavier,
     /// demandes du système).
     static let trial: String? = argument("-essai")
+    /// Sonde des essais (provisoire) : ce qui est arrivé à la présentation.
+    static var traces: [String] = []
+    static func trace(_ what: String) {
+        guard trial != nil else { return }
+        traces.append(String(format: "%.2f ", ProcessInfo.processInfo.systemUptime.truncatingRemainder(dividingBy: 1000)) + what)
+        try? traces.joined(separator: " ; ").write(toFile: "/tmp/rosace-gestes/traces.txt", atomically: true, encoding: .utf8)
+    }
 
     /// Le temps laissé pour le second toucher qui confirme un effacement. Un essai automatique met parfois dix secondes
     /// entre deux touchers : il a plus de temps.

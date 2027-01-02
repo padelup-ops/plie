@@ -29,8 +29,10 @@ struct RootView: View {
         // Lus ici, et non dans la mesure de l'écran : elle n'est pas toujours refaite quand ils changent. Sur iPhone et iPad,
         // « Revoir la présentation » ne montrait rien.
         let intro = ui.intro, lefty = store.settings.fabLeft
+        let _ = Launch.trace("racine \(intro)")
         GeometryReader { geo in
             let info = RootView.measure(geo, lefty: lefty)
+            let _ = Launch.trace("mesure \(intro)")
             ZStack(alignment: .topLeading) {
                 Theme.bg
                 Pages()

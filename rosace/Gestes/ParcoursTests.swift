@@ -723,8 +723,13 @@ final class ParcoursTests: XCTestCase {
 
     /// Dans la présentation, « Main gauche » et « Main droite » répondent au premier toucher, où que l'on en soit du dessin.
     func testMainDansLaPresentation() {
+        func traces() { print("NOTE \(kind) traces : " + ((try? String(contentsOfFile: "/tmp/rosace-gestes/traces.txt", encoding: .utf8)) ?? "aucune")) }
         open("reglages")
+        traces()
         guard touch(app.buttons["Revoir la présentation"], "Revoir la présentation") else { return }
+        usleep(700_000)
+        traces()
+        picture("main-0-debut")
         let next = app.buttons["Continuer"]
         if !next.waitForExistence(timeout: 8) {
             picture("main-0-absente")
@@ -733,6 +738,11 @@ final class ParcoursTests: XCTestCase {
             touch(app.buttons["Revoir la présentation"], "Revoir la présentation, encore")
             sleep(2)
             picture("main-0-encore")
+            traces()
+            touch(app.buttons["Gérer les tags"], "Gérer les tags")
+            sleep(2)
+            picture("main-0-tags")
+            traces()
             guard next.exists else { dump("présentation toujours absente"); return }
         }
         sleep(1)
