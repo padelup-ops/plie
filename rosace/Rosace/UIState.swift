@@ -56,6 +56,8 @@ final class UI {
     @ObservationIgnored private var afterPass: (() -> Void)?
     /// Change pour demander au détail de s'enregistrer.
     var saveToken = 0
+    /// Pas de volet à côté de la page : le détail la couvre.
+    @ObservationIgnored var onePage = false
     /// Écran large : la part de la liste pendant que l'on glisse la poignée (sinon, Settings.paneShare).
     var paneShare: Double?
     /// Écran large : le jour montré dans le volet de droite.
@@ -242,6 +244,11 @@ final class UI {
     // MARK: Aller quelque part
 
     func go(_ target: Screen) {
+        // Le détail couvre la page : on le quitte d'abord, sinon la nouvelle s'ouvrirait derrière lui.
+        if onePage, draft != nil {
+            leave { [self] in go(target) }
+            return
+        }
         screen = target
         selecting = false
         selection = []
@@ -360,7 +367,7 @@ final class UI {
         case .scan: go(.scan)
         case .input: go(.input)
         case .today:
-            if screen != .calendar { go(.calendar) }
+            if screen != .calendar || (onePage && draft != nil) { go(.calendar) }
             goToday()
         case .list: showCalendar(.list)
         case .week: showCalendar(.week)

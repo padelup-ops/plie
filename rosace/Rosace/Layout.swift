@@ -47,6 +47,7 @@ struct RootView: View {
             .onChange(of: info, initial: true) { _, new in
                 hideStatusBar = new.duo
                 ui.keepOnScreen(new.size)
+                ui.onePage = !new.wide
                 Launch.probe(new, safeArea: geo.safeAreaInsets)
             }
         }
@@ -120,7 +121,7 @@ struct Pages: View {
         let wide = screen.wide
         let usable = screen.size.width - screen.railWidth
         let left = wide ? Pages.split(usable, share: ui.paneShare ?? store.settings.paneShare) : usable
-        let right = wide ? max(0, usable - left - 1) : screen.size.width
+        let right = wide ? max(0, usable - left - 1) : usable          // une seule page : le détail la couvre, la colonne reste
         // VoiceOver ne doit plus rien trouver derrière une fenêtre, une image en grand ou la rosace. La consigne est donnée
         // une seule fois à chaque partie : un « pas caché » posé à l'intérieur l'emporterait sur un « caché » posé autour.
         let covered = ui.popup != nil || ui.viewer != nil || ui.wheel
@@ -132,7 +133,7 @@ struct Pages: View {
                 Aside(left: left, right: right).accessibilityHidden(covered).transition(.identity)
             }
             if screen.rail {
-                RailColumn().accessibilityHidden(covered || (!wide && ui.draft != nil)).transition(.identity)
+                RailColumn().accessibilityHidden(covered).transition(.identity)
             }
             // Le détail ouvert : dans le volet de droite, ou par-dessus la page. C'est la même vue dans les deux cas,
             // pour que plier le téléphone n'efface pas ce que l'on est en train d'écrire.
@@ -142,7 +143,7 @@ struct Pages: View {
                     .background(Theme.group.padTarget(tap: {}))
                     .environment(\.padLayer, wide ? 0 : 10)
                     .frame(width: right)
-                    .offset(x: wide ? screen.pageX + left + 1 : 0)
+                    .offset(x: wide ? screen.pageX + left + 1 : screen.pageX)
                     .accessibilityHidden(covered)
                     .transition(wide ? .identity : .move(edge: .bottom))
                     .zIndex(1)
@@ -365,7 +366,7 @@ struct Overlays: View {
 
     private var showsButton: Bool {
         if ui.pad || ui.viewer != nil || ui.popup != nil { return false }
-        return screen.wide || ui.draft == nil
+        return screen.rail || ui.draft == nil
     }
 
     var body: some View {

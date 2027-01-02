@@ -567,15 +567,29 @@ final class ParcoursTests: XCTestCase {
                 }
             }
             picture("barre-accueil" + (hand.isEmpty ? "" : "-gauche"))
-            // Le détail couvre tout ; en le quittant, la barre est de nouveau là.
+            // Le détail s'ouvre à côté de la barre, qui mène toujours ailleurs.
             touch(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Aquarium")).firstMatch, "un rendez-vous")
             sleep(1)
-            XCTAssertTrue(app.buttons["Enregistrer"].exists, "le détail doit s'ouvrir")
-            XCTAssertNil(entry("Calendrier"), "la barre ne doit plus répondre derrière le détail")
+            let save = app.buttons["Enregistrer"]
+            XCTAssertTrue(save.exists, "le détail doit s'ouvrir")
+            XCTAssertTrue(hand.isEmpty ? save.frame.maxX <= 585 : app.buttons["Annuler"].frame.minX >= 84, "le détail ne doit pas passer sous la barre")
             picture("barre-detail" + (hand.isEmpty ? "" : "-gauche"))
-            touch(app.buttons["Annuler"], "Annuler")
+            entry("Calendrier")?.tap()
             sleep(1)
-            XCTAssertNotNil(entry("Calendrier"), "la barre doit revenir")
+            XCTAssertTrue(gone(save, 4), "changer de page doit refermer le détail")
+            XCTAssertTrue(starts("Choisir le mois").exists, "« Calendrier » doit mener au calendrier, détail ouvert compris")
+            // Avec des changements, la question est posée avant de partir.
+            entry("Accueil")?.tap()
+            sleep(1)
+            touch(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Aquarium")).firstMatch, "un rendez-vous")
+            sleep(1)
+            if touch(field("Titre"), "le titre") {
+                app.typeText(" ter\n")
+                entry("Boîte")?.tap()
+                sleep(1)
+                XCTAssertTrue(has("Garder vos changements").exists, "les changements ne doivent pas se perdre")
+                picture("barre-question" + (hand.isEmpty ? "" : "-gauche"))
+            }
             app.terminate()
         }
     }

@@ -20,4 +20,5 @@ film=
 films=
 gestes=non
 parcours=duo-ouvert duo-ferme iphone ipad
-essais=testAppuiLong testAppuiLongAuPave testLargeurDesVolets testSelection testPaveVirtuel testDefiler
+essais=testAppuiLong testAppuiLongAuPave testLargeurDesVolets testSelection testPaveVirtuel testChangementsNonEnregistres
+essais-ipad=testBarreDuoTenuDroit testAppuiLong testAppuiLongAuPave testLargeurDesVolets testDuoOuvertTenuDroit
