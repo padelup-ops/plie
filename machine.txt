@@ -158,3 +158,23 @@ Swapouts: 119860.
 4.0 0.1 00:00 mdworker_shared
 3.9 0.1 00:00 mdworker_shared
 processus : 862
+--- 18:39:02 1821 s
+18:39  up 34 mins, 1 user, load averages: 309.78 361.59 355.51
+Pages free: 4382.
+Pages active: 87731.
+Pages inactive: 87712.
+Pages speculative: 396.
+Swapouts: 119860.
+/dev/disk2s1s1   190Gi    13Gi    34Gi    28%    484k  354M    0%   /
+%CPU %MEM ELAPSED COMM
+30.0 0.5 11:06 SimMetalHost
+25.6 0.3 10:59 iOS
+21.4 3.7 00:11 iOS
+18.8 0.7 11:07 SimRenderServer
+17.7 2.8 00:10 iOS
+16.0 0.0 30:11 diagnosticd
+16.0 1.4 11:03 iOS
+13.5 0.7 10:56 iOS
+10.0 5.1 00:19 FoldNavy
+9.7 0.3 32:51 provjobd830419981
+processus : 868

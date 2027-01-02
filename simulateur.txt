@@ -37,3 +37,7 @@
 18:27:55 1154 s, charge 286 : iphone : runtime=com.apple.CoreSimulator.SimRuntime.iOS-27-2 device=com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro-Max
 18:30:42 1321 s, charge 385 : iphone : démarré (2 lignes, dernière : Device already booted, nothing to do.)
 18:33:40 1500 s, charge 446 : iphone : app installée
+18:37:46 1745 s, charge 375 : le Mac a soufflé 240 s
+18:38:12 1771 s, charge 353 :   iphone-01-accueil
+18:38:33 1792 s, charge 326 :   iphone-02-combat
+18:39:00 1819 s, charge 309 :   iphone-03-pass

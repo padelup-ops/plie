@@ -24,3 +24,11 @@ Detected file type from extension: PNG
 Wrote screenshot to: /Users/runner/work/_temp/foldnavy-shots/capture.png
 Detected file type from extension: PNG
 Wrote screenshot to: /Users/runner/work/_temp/foldnavy-shots/capture.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 41F23AFA-697A-4BF1-A4C1-C2684DA87E77 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/_temp/foldnavy-shots/capture.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 41F23AFA-697A-4BF1-A4C1-C2684DA87E77 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/_temp/foldnavy-shots/capture.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 41F23AFA-697A-4BF1-A4C1-C2684DA87E77 (screenID: 1, name: LCD)
