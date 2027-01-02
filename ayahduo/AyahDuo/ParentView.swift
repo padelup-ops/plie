@@ -16,6 +16,8 @@ struct ParentArea: View {
     var body: some View {
         if open || nav.gateOpen {
             ParentView(start: start)
+                .rightPage { ParentArt() }
+                .background(Look.snow.ignoresSafeArea())
         } else {
             ParentGate(reason: tr("This area is for parents", "Cet espace est pour les parents")) {
                 withAnimation(.smooth(duration: 0.25)) { open = true }
@@ -23,6 +25,27 @@ struct ParentArea: View {
                 nav.parent = nil
             }
         }
+    }
+}
+
+/// iPhone Duo ouvert : la page de gauche de l'espace parent. La grande lanterne, celle du parent, dit où l'on est.
+private struct ParentArt: View {
+    var body: some View {
+        VStack(spacing: 8) {
+            Speech(tail: .bottom) {
+                VStack(spacing: 4) {
+                    Text(tr("The parents' corner", "Le coin des parents"))
+                        .font(Look.font(19, .heavy)).foregroundStyle(Look.ink)
+                    Text(tr("Behind the lock: purchases, links and settings.", "Sous verrou : achats, liens et réglages."))
+                        .font(Look.font(14, .medium)).foregroundStyle(Look.ash)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Mascot(hue: .sky).frame(width: 170)
+        }
+        .padding(.horizontal, 32)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -130,6 +153,7 @@ struct ParentView: View {
     @Environment(FamilyStore.self) private var store
     @Environment(FamilyEngine.self) private var duo
     @Environment(Nav.self) private var nav
+    @Environment(\.screen) private var screen
     var start: ParentPage
 
     @State private var path: [Route]
@@ -183,7 +207,14 @@ struct ParentView: View {
             }
         }
         .tint(Look.sky)
-        .sheet(isPresented: $paywall) { PaywallView().environment(\.colorScheme, .light) }
+        // L'abonnement : une feuille. Sur l'iPhone Duo ouvert une feuille tomberait sur la pliure : il prend tout
+        // l'écran, une page de chaque côté.
+        .sheet(isPresented: Binding(get: { paywall && !screen.split }, set: { if !$0 { paywall = false } })) {
+            PaywallView().environment(\.colorScheme, .light)
+        }
+        .fullScreenCover(isPresented: Binding(get: { paywall && screen.split }, set: { if !$0 { paywall = false } })) {
+            PaywallView().stage().environment(\.colorScheme, .light)
+        }
         .confirmationDialog(tr("Erase everything on this device?", "Tout effacer sur cet appareil ?"), isPresented: $erasing, titleVisibility: .visible) {
             Button(tr("Erase children, progress and recordings", "Effacer les enfants, la progression et les enregistrements"), role: .destructive) {
                 duo.leave()

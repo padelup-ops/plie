@@ -18,7 +18,7 @@ struct HomeView: View {
                     Pages {
                         VStack(spacing: 0) {
                             HomeHeader(child: child)
-                                .padding(.horizontal, 18)
+                                .padding(.horizontal, 12)
                                 .padding(.top, 10)
                                 .padding(.bottom, 12)
                             ScrollView {

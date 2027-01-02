@@ -16,8 +16,9 @@ struct RamadanView: View {
         let phase = Ramadan.phase(season, now)
         let off = store.state.settings.ramadanOff
         ZStack(alignment: .bottom) {
-            // Sur l'iPhone Duo fermé, l'appareil photo occupe le coin du croissant : le croissant se retire.
-            NightSky(moon: screen.cameraGap == 0).ignoresSafeArea()
+            // Le croissant se retire quand son coin est pris : par l'appareil photo de l'iPhone Duo fermé, ou par les
+            // trente lanternes sur un écran large.
+            NightSky(moon: screen.cameraGap == 0 && !screen.wide).ignoresSafeArea()
             if screen.wide {
                 // Écran large : le titre, les badges et la lanterne regardée à gauche ; les trente lanternes à droite.
                 Pages(line: Look.nightLine) {

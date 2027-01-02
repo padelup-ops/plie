@@ -217,6 +217,8 @@ struct OnboardingView: View {
                 .padding(.bottom, 14)
         }
         .column()
+        // iPhone Duo ouvert : les deux lanternes restent sur la page de gauche, comme à l'accueil ; l'étape est à droite.
+        .rightPage { Duo(pose: .wave, glow: true, size: min(250, screen.size.height * 0.4)) }
     }
 
     private var who: some View {

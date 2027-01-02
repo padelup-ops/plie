@@ -23,7 +23,7 @@ concurrency:
 jobs:
   shots:
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 90
     permissions:
       contents: write
     steps:
@@ -124,7 +124,7 @@ jobs:
               N=0
               for R in "$@"; do
                 N=$((N+1))
-                if [ $(( $(date +%s) - BEGAN )) -gt 2300 ]; then note "arrêté à $PRE$R, trop long"; break; fi
+                if [ $(( $(date +%s) - BEGAN )) -gt 3300 ]; then note "arrêté à $PRE$R, trop long"; break; fi
                 WAS=$(lines)
                 # Si l'écran n'est pas en place après 15 secondes (l'appli d'avant pas encore fermée), on relance une fois.
                 for TRY in 1 2; do
@@ -141,7 +141,7 @@ jobs:
             if [ "$KIND" = duo ]; then
               # Plier et déplier le simulateur (outil libre duo-hinge, récupéré au moment du job, jamais copié dans le dépôt)
               [ -d "$RUNNER_TEMP/hinge" ] || git clone -q --depth 1 https://github.com/BugenZhao/duo-hinge-skill "$RUNNER_TEMP/hinge" || true
-              hinge() { DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" "$1" 2>&1 | tail -3 >> shots/simulateur.txt || true; sleep 4; }
+              hinge() { DUO_HINGE_DEVICE=$UDID LIMIT 60 "$RUNNER_TEMP/hinge/scripts/duo-hinge" "$1" 2>&1 | tail -3 >> shots/simulateur.txt || true; sleep 4; }
               LIMIT 60 xcrun simctl io "$UDID" enumerate > shots/ecrans-duo.txt 2>&1 || true
               hinge close
               run duo-ferme- ferme $(conf closed)

@@ -13,6 +13,7 @@ struct PaywallView: View {
     @Environment(Shop.self) private var shop
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @Environment(\.screen) private var screen
     @State private var plan = Shop.Plan.yearly
     @State private var managing = false
 
@@ -20,54 +21,42 @@ struct PaywallView: View {
 
     var body: some View {
         let active = store.state.plus
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                header(active: active)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(active ? tr("Thank you. Everything below is open for your family.", "Merci. Tout ce qui suit est ouvert pour votre famille.")
-                                : tr("Al-Fatiha, three short surahs, side-by-side duo and the first 7 lanterns stay free. Family adds:",
-                                     "Al-Fatiha, trois sourates courtes, le duo côte à côte et les 7 premières lanternes restent gratuits. Famille ajoute :"))
-                        .font(Look.font(15, .medium)).foregroundStyle(Look.ash)
-                        .lineSpacing(2)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    // Ce que Famille ajoute : une coche verte par avantage.
-                    VStack(alignment: .leading, spacing: 11) {
-                        ForEach(Array(Perk.sold.enumerated()), id: \.offset) { _, perk in
-                            HStack(alignment: .top, spacing: 12) {
-                                Image(systemName: "checkmark")
-                                    .font(.system(size: 12, weight: .heavy))
-                                    .foregroundStyle(.white)
-                                    .frame(width: 26, height: 26)
-                                    .background(Circle().fill(Look.green))
-                                    .accessibilityHidden(true)
-                                Text(perk.title)
-                                    .font(Look.font(16, .bold)).foregroundStyle(Look.ink)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                    .padding(.top, 2)
-                            }
+        Group {
+            if screen.split {
+                // iPhone Duo ouvert : ce que Famille ajoute sur la page de gauche, les formules sur celle de droite.
+                HStack(spacing: 0) {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 0) {
+                            header(active: active)
+                            pitch(active: active)
+                                .padding(.horizontal, 22)
+                                .padding(.top, 20)
+                                .padding(.bottom, 30)
                         }
                     }
-                    .padding(.top, 16)
-
-                    if active { subscribed } else { plans }
-
-                    if let message = shop.message {
-                        Text(message)
-                            .font(Look.font(15, .semibold)).foregroundStyle(Look.ink)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(14)
-                            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Look.goldSoft))
-                            .padding(.top, 16)
+                    .frame(maxWidth: .infinity)
+                    ScrollView {
+                        offer(active: active)
+                            .padding(.horizontal, 22)
+                            .padding(.top, 14)
+                            .padding(.bottom, 30)
                     }
-
-                    footer.padding(.top, 20)
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(.horizontal, 22)
-                .padding(.top, 20)
-                .padding(.bottom, 30)
-                .column(620)
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        header(active: active)
+                        VStack(alignment: .leading, spacing: 0) {
+                            pitch(active: active)
+                            offer(active: active)
+                        }
+                        .padding(.horizontal, 22)
+                        .padding(.top, 20)
+                        .padding(.bottom, 30)
+                        .column(620)
+                    }
+                }
             }
         }
         .scrollIndicators(.hidden)
@@ -75,6 +64,56 @@ struct PaywallView: View {
         .task { if shop.offers.isEmpty { await shop.load() } }
         .onDisappear { shop.message = nil }
         .manageSubscriptionsSheet(isPresented: $managing)
+    }
+
+    /// Ce qui reste gratuit, puis ce que Famille ajoute : une coche verte par avantage.
+    private func pitch(active: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(active ? tr("Thank you. Everything below is open for your family.", "Merci. Tout ce qui suit est ouvert pour votre famille.")
+                        : tr("Al-Fatiha, three short surahs, side-by-side duo and the first 7 lanterns stay free. Family adds:",
+                             "Al-Fatiha, trois sourates courtes, le duo côte à côte et les 7 premières lanternes restent gratuits. Famille ajoute :"))
+                .font(Look.font(15, .medium)).foregroundStyle(Look.ash)
+                .lineSpacing(2)
+                .fixedSize(horizontal: false, vertical: true)
+
+            VStack(alignment: .leading, spacing: 11) {
+                ForEach(Array(Perk.sold.enumerated()), id: \.offset) { _, perk in
+                    HStack(alignment: .top, spacing: 12) {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 12, weight: .heavy))
+                            .foregroundStyle(.white)
+                            .frame(width: 26, height: 26)
+                            .background(Circle().fill(Look.green))
+                            .accessibilityHidden(true)
+                        Text(perk.title)
+                            .font(Look.font(16, .bold)).foregroundStyle(Look.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 2)
+                    }
+                }
+            }
+            .padding(.top, 16)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Les formules (ou l'abonnement en cours), ce que répond l'App Store, puis les petites lignes.
+    private func offer(active: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if active { subscribed } else { plans }
+
+            if let message = shop.message {
+                Text(message)
+                    .font(Look.font(15, .semibold)).foregroundStyle(Look.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(14)
+                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Look.goldSoft))
+                    .padding(.top, 16)
+            }
+
+            footer.padding(.top, 20)
+        }
     }
 
     /// Le nom de la formule, « Famille » en or.
@@ -106,9 +145,11 @@ struct PaywallView: View {
         .clipped()
         // La nuit continue au-dessus : derrière l'heure, et quand on tire la page vers le bas.
         .background(alignment: .top) { Look.night.frame(height: 600).offset(y: -600) }
-        .overlay(alignment: .topTrailing) {
+        // De quoi fermer : en haut à droite ; sur l'iPhone Duo ouvert, en haut à gauche, loin de la pliure.
+        .overlay(alignment: screen.split ? .topLeading : .topTrailing) {
             IconTile(icon: "xmark", label: tr("Close", "Fermer"), size: 40, glaze: .ghost) { dismiss() }
                 .padding(.top, 4)
+                .padding(.leading, screen.split ? 12 : 0)
                 .besideCamera(12)
         }
     }

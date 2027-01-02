@@ -21,6 +21,8 @@ struct Screen: Equatable {
     var book: Bool { wide && size.width > size.height }
     /// Peu de hauteur (iPhone Duo, petits iPhone) : les images se font plus petites.
     var short: Bool { size.height < 720 }
+    /// L'iPhone Duo ouvert : une pliure au milieu, rien ne doit se toucher dessus.
+    var split: Bool { duo && book }
 
     /// La colonne des onglets, à gauche d'un écran large.
     var rail: CGFloat { wide ? 92 : 0 }
@@ -117,14 +119,32 @@ private struct Measured: ViewModifier {
 
 /// Le cadre d'un écran entier (l'appli, la séance, l'espace parent). Sur l'iPhone Duo il va jusqu'en haut de l'écran :
 /// l'heure du système se retire et la première rangée se range à côté de l'appareil photo.
+/// Fermé et tenu droit, l'iPhone Duo réserve sinon toute la colonne sous l'appareil photo (84 points sur 466) :
+/// l'appli la reprend, seule la première rangée s'écarte.
 private struct StageFrame: ViewModifier {
     @Environment(\.screen) private var screen
 
     func body(content: Content) -> some View {
+        let edges: Edge.Set = !screen.duo ? [] : (screen.cameraGap > 0 ? [.top, .trailing] : .top)
         content
             .safeAreaPadding(.top, screen.lift)
-            .ignoresSafeArea(.container, edges: screen.duo ? .top : [])
+            .ignoresSafeArea(.container, edges: edges)
             .statusBarHidden(screen.duo)
+    }
+}
+
+/// Une colonne de lecture (le premier lancement, l'espace parent). Sur l'iPhone Duo ouvert elle ne peut pas rester
+/// au milieu, à cheval sur la pliure : elle prend la page de droite, et celle de gauche porte une image.
+/// La colonne garde sa place dans l'arbre des vues : plier ou déplier ne lui fait rien perdre.
+private struct RightPage<Art: View>: ViewModifier {
+    @Environment(\.screen) private var screen
+    var art: Art
+
+    func body(content: Content) -> some View {
+        HStack(spacing: 0) {
+            if screen.split { art.frame(maxWidth: .infinity, maxHeight: .infinity) }
+            content.frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
     }
 }
 
@@ -142,6 +162,8 @@ extension View {
     func measured() -> some View { modifier(Measured()) }
     func stage() -> some View { modifier(StageFrame()) }
     func besideCamera(_ own: CGFloat = 0) -> some View { modifier(BesideCamera(own: own)) }
+
+    func rightPage<Art: View>(@ViewBuilder art: () -> Art) -> some View { modifier(RightPage(art: art())) }
 
     /// Une colonne de lecture : sur un écran large elle ne s'étire pas, elle reste au milieu.
     func column(_ width: CGFloat = 600) -> some View {

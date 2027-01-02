@@ -4,7 +4,7 @@
 # compiler (le plus rapide). « +fr » : le même écran en français.
 # closed / open : les écrans capturés sur l'iPhone Duo fermé, puis ouvert. ipad : sur un iPad 13 pouces.
 # fold : les écrans où l'on plie puis déplie l'iPhone Duo pendant que l'appli tourne.
-devices=iphone duo ipad
+devices=ipad duo
 iphone=bienvenue onb-parent onb-enfant onb-fin accueil accueil-repos accueil-gratuit lecon-ecoute lecon-mots lecon-micro lecon-parent lecon-bravo lecon-encore revision ramadan-avant ramadan ramadan-accueil ramadan-jour ramadan-bravo ramadan-gratuit aid lire sourate fatiha porte parent rapport parent-ramadan enfants sources confidentialite famille famille-invite famille-liee famille-gratuit plus plus-actif bravo accueil+fr lecon-ecoute+fr lecon-mots+fr lecon-micro+fr lecon-parent+fr lecon-bravo+fr ramadan+fr ramadan-jour+fr ramadan-bravo+fr sourate+fr parent+fr plus+fr
 closed=bienvenue onb-enfant accueil lecon-ecoute lecon-mots lecon-micro lecon-parent lecon-bravo revision ramadan ramadan-jour ramadan-bravo lire sourate porte parent plus accueil+fr
 open=bienvenue onb-enfant accueil lecon-ecoute lecon-mots lecon-micro lecon-parent lecon-bravo revision ramadan ramadan-jour ramadan-bravo sourate porte parent plus accueil+fr
