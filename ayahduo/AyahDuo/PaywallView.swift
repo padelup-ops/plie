@@ -259,17 +259,27 @@ struct PaywallView: View {
     private var footer: some View {
         let restore = link(tr("Restore purchases", "Restaurer les achats")) { Task { await shop.restore() } }.disabled(shop.working)
         let conditions = link(tr("Terms of use", "Conditions d'utilisation")) { if let url = Self.terms { openURL(url) } }
+        let policy = link(tr("Privacy policy", "Confidentialité")) { if let url = URL(string: Brand.policy) { openURL(url) } }
         return VStack(alignment: .leading, spacing: 8) {
             Text(Brand.freeText).font(Look.font(12, .medium)).foregroundStyle(Look.mute).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
-            // Côte à côte s'ils tiennent, sinon l'un sous l'autre.
+            // Côte à côte s'ils tiennent, sinon sur deux lignes, sinon l'un sous l'autre.
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 18) {
                     restore
                     conditions
+                    policy
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    restore
+                    HStack(spacing: 18) {
+                        conditions
+                        policy
+                    }
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     restore
                     conditions
+                    policy
                 }
             }
             Text(Brand.privacy).font(Look.font(12, .medium)).foregroundStyle(Look.mute).fixedSize(horizontal: false, vertical: true)

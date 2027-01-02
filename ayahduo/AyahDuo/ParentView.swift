@@ -1049,6 +1049,19 @@ struct PrivacyPage: View {
                     }
                 }
             }
+            // La politique complète, en ligne. Comme tout lien vers l'extérieur, il est derrière la porte parentale.
+            if let url = URL(string: Brand.policy) {
+                Link(destination: url) {
+                    HStack(spacing: 6) {
+                        Text(tr("Read the full policy online", "Lire la politique complète en ligne"))
+                        Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .heavy))
+                    }
+                    .font(Look.font(15, .bold))
+                    .foregroundStyle(Look.sky)
+                    .padding(.vertical, 6)
+                    .contentShape(Rectangle())
+                }
+            }
         }
     }
 }

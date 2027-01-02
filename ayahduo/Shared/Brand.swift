@@ -18,6 +18,10 @@ enum Brand {
         tr("Progress and recordings stay on this device. If you link a second device, they sync through your family's own iCloud, which \(name) cannot read.",
            "La progression et les enregistrements restent sur cet appareil. Si vous reliez un deuxième appareil, ils passent par l'iCloud de votre famille, que \(name) ne peut pas lire.")
     }
+    /// La politique de confidentialité en ligne (le site de l'appli, ayahduo/site), dans la langue de l'appli.
+    static var policy: String {
+        tr("https://ayahduo.netlify.app/en/privacy.html", "https://ayahduo.netlify.app/fr/privacy.html")
+    }
     /// Le texte du Coran n'est jamais payant.
     static var freeText: String {
         tr("The text of the Quran is always free in \(name). The subscription pays for the guided path, the family link, the Ramadan calendar and the parent reports.",

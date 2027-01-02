@@ -10,6 +10,6 @@ devices=iphone ipad duo
 iphone=bienvenue onb-parent onb-enfant onb-fin accueil accueil-repos accueil-gratuit lecon-ecoute lecon-mots lecon-micro lecon-parent lecon-bravo lecon-encore revision ramadan-avant ramadan ramadan-accueil ramadan-jour ramadan-bravo ramadan-gratuit aid lire sourate fatiha porte parent rapport parent-ramadan enfants sources confidentialite famille famille-invite famille-liee famille-gratuit plus plus-actif bravo accueil+fr lecon-ecoute+fr lecon-mots+fr lecon-micro+fr lecon-parent+fr lecon-bravo+fr ramadan+fr ramadan-jour+fr ramadan-bravo+fr sourate+fr parent+fr plus+fr
 closed=bienvenue onb-enfant accueil lecon-ecoute lecon-mots lecon-micro lecon-parent lecon-bravo revision ramadan ramadan-jour ramadan-bravo lire sourate porte parent enfants plus accueil+fr
 open=bienvenue onb-enfant accueil lecon-ecoute lecon-mots lecon-micro lecon-parent lecon-bravo revision ramadan ramadan-jour ramadan-bravo sourate porte parent enfants plus accueil+fr
-ipad=bienvenue onb-enfant accueil lecon-ecoute lecon-mots lecon-micro lecon-parent lecon-bravo ramadan ramadan-jour ramadan-bravo sourate porte parent rapport plus
+ipad=bienvenue onb-enfant accueil lecon-ecoute lecon-mots lecon-micro lecon-parent lecon-bravo ramadan ramadan-jour ramadan-bravo sourate porte parent rapport plus confidentialite
 ipad11=accueil accueil+fr ramadan sourate lecon-mots lecon-bravo porte parent
 fold=accueil lecon-mots

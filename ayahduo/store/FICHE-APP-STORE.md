@@ -44,8 +44,11 @@ Ensuite, sur la fiche :
   raison de plus de ne rien soumettre.
 - Chiffrement : rien à déclarer (l'appli déclare déjà qu'elle n'utilise pas de chiffrement non exempté).
 - Copyright : **À DÉCIDER PAR HAMZA** (« © 2027 » suivi du nom de l'éditeur tel qu'il figure sur le compte Apple).
-- URL d'assistance et URL de la politique de confidentialité : **À FOURNIR PAR HAMZA**. Les pages sont écrites dans
-  `ayahduo/site/` mais pas encore en ligne. Ne pas mettre d'adresse provisoire.
+- URL d'assistance : `https://ayahduo.netlify.app/en/` (fiche anglaise), `https://ayahduo.netlify.app/fr/` (fiche
+  française).
+- URL de la politique de confidentialité : `https://ayahduo.netlify.app/en/privacy.html` (fiche anglaise),
+  `https://ayahduo.netlify.app/fr/privacy.html` (fiche française). Le site est en ligne depuis le 2 janvier 2027
+  (sources dans `ayahduo/site/`). Si le nom définitif change, l'adresse changera avec lui : le signaler.
 
 ## 4. Confidentialité de l'app (étiquette Apple)
 
@@ -267,5 +270,5 @@ Content sources and licences are listed in the app: Parents > Sources.
 2. Le nom finalement enregistré, et s'il a fallu le nom long.
 3. La confirmation que les deux identifiants de produit sont exactement ceux du §6.
 4. La liste de tout ce qu'App Store Connect a refusé ou laissé en « Métadonnées manquantes ».
-5. La liste des champs laissés vides parce qu'ils sont à décider par Hamza : nom définitif, copyright, deux URL,
+5. La liste des champs laissés vides parce qu'ils sont à décider par Hamza : nom définitif, copyright,
    « Conçu pour les enfants », partage familial.
