@@ -75,8 +75,9 @@ Le texte du Coran n'est jamais payant : le paiement porte sur le parcours guidé
 L'écran d'achat ne s'ouvre que depuis l'espace parent. L'achat est vérifié sur l'appareil (StoreKit 2) ; un appareil
 relié à la famille profite de l'abonnement vu chez un autre appareil, tant qu'il a été confirmé dans les 3 jours.
 
-Les deux produits se créent avec le flux **AyahDuo - abonnements** (`tools/iap.py`), à la main : mode `check` pour
-lire, `apply` pour créer. Il lui faut la fiche de l'appli. Le partage familial d'Apple reste désactivé : une fois
+Les deux produits se créent avec le flux **AyahDuo - abonnements** (`tools/iap.py`) : un envoi qui touche l'outil ne
+fait que lire la fiche et dire ce qui manque (mode `check`, rapport dans la branche `ci-ayahduo-iap`) ; créer ce qui
+manque se lance à la main, en mode `apply`. Le partage familial d'Apple reste désactivé : une fois
 activé, il ne se retire plus.
 
 ## Le lien familial par iCloud
@@ -105,7 +106,7 @@ Tant que ce n'est pas fait, le flux TestFlight signe l'appli sans iCloud et le l
   Apple.
 - **AyahDuo - TestFlight** (`ayahduo-testflight.yml`) : à la main seulement. Crée l'identifiant sur le compte
   développeur la première fois, signe et envoie sur TestFlight si la fiche existe. Ne soumet rien à la validation.
-- **AyahDuo - abonnements** (`ayahduo-iap.yml`) : à la main seulement.
+- **AyahDuo - abonnements** (`ayahduo-iap.yml`) : lecture seule à l'envoi, création à la main seulement.
 
 Les essais du cœur, sans interface : `swiftc -swift-version 5 -o essais Shared/*.swift Tests/main.swift && ./essais`
 depuis ce dossier.

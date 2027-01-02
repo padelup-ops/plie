@@ -1,8 +1,8 @@
 # AYAHDUO : les deux abonnements d'AyahDuo Famille sur App Store Connect (groupe, textes, prix, pays, essai gratuit,
 # capture pour la vérification). Voir ayahduo/tools/iap.py.
 #
-# Ne se lance qu'à la main : Actions > AyahDuo - abonnements > Run workflow. Le mode check lit et dit ce qui manque ;
-# le mode apply crée ce qui manque. Rien n'est jamais soumis à Apple d'ici.
+# Un push ne fait que lire et dire ce qui manque (mode check). Créer ce qui manque se demande à la main :
+# Actions > AyahDuo - abonnements > Run workflow > mode apply. Rien n'est jamais soumis à Apple d'ici.
 name: AyahDuo - abonnements
 on:
   workflow_dispatch:
@@ -15,6 +15,11 @@ on:
       trial:
         description: "Essai gratuit : THREE_DAYS, ONE_WEEK, TWO_WEEKS, ONE_MONTH ou NONE"
         default: ONE_WEEK
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "ayahduo/tools/iap.py"
+      - ".github/workflows/ayahduo-iap.yml"
 concurrency:
   group: ayahduo-iap
   cancel-in-progress: false

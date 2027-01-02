@@ -17,6 +17,12 @@
 name: AyahDuo - TestFlight
 
 on:
+  # Un envoi qui touche ce fichier ne compile rien et n'envoie rien (le travail ci-dessous est sauté) : il sert
+  # seulement à ce que le flux puisse être lancé à la main depuis une branche claude/**.
+  push:
+    branches: ["claude/**"]
+    paths:
+      - ".github/workflows/ayahduo-testflight.yml"
   workflow_dispatch:
 
 concurrency:
@@ -25,6 +31,8 @@ concurrency:
 
 jobs:
   build:
+    # Seulement lancé à la main : jamais sur un simple envoi, pas même sur main.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: xcode-27
     timeout-minutes: 45
     permissions:
