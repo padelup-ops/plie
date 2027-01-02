@@ -1,0 +1,40 @@
+accueil : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance aucune, parent fermé, lien non, scène branchée, écran 466 x 678 duo appareil photo 399,29
+bienvenue : 23 sourates, police [ok,ok,ok,ok,ok,ok], 0 enfant(s), onglet home, séance aucune, parent fermé, lien non, scène branchée, écran 466 x 678 duo appareil photo 399,29
+onb-enfant : 23 sourates, police [ok,ok,ok,ok,ok,ok], 0 enfant(s), onglet home, séance aucune, parent fermé, lien non, scène branchée, écran 466 x 678 duo appareil photo 399,29
+accueil : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance aucune, parent fermé, lien non, scène branchée, écran 466 x 678 duo appareil photo 399,29
+lecon-ecoute : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance demo-yanis|113:1-3|false|0, parent fermé, lien non, scène branchée, écran 466 x 678 duo appareil photo 399,29
+lecon-mots : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance demo-yanis|113:1-3|false|0, parent fermé, lien non, scène branchée, écran 466 x 678 duo appareil photo 399,29
+lecon-micro : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance demo-yanis|113:1-3|false|0, parent fermé, lien non, scène branchée, écran 466 x 678 duo appareil photo 399,29
+lecon-parent : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance demo-yanis|113:1-3|false|0, parent fermé, lien non, scène branchée, écran 466 x 678 duo appareil photo 399,29
+lecon-bravo : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance demo-yanis|113:1-3|false|0, parent fermé, lien non, scène branchée, écran 466 x 678 duo appareil photo 399,29
+revision : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance demo-yanis|112:1-4|true|0, parent fermé, lien non, scène branchée, écran 466 x 678 duo appareil photo 399,29
+ramadan : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet ramadan, séance aucune, parent fermé, lien non, scène branchée, écran 466 x 678 duo appareil photo 399,29
+ramadan-jour : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet ramadan, séance aucune, parent fermé, lien non, scène branchée, écran 466 x 678 duo appareil photo 399,29
+ramadan-bravo : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet ramadan, séance demo-yanis|106:1-4|false|12, parent fermé, lien non, scène branchée, écran 466 x 678 duo appareil photo 399,29
+lire : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet read, séance aucune, parent fermé, lien non, scène branchée, écran 466 x 678 duo appareil photo 399,29
+sourate : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet read, séance aucune, parent fermé, lien non, scène branchée, écran 466 x 678 duo appareil photo 399,29
+porte : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance aucune, parent home, lien non, scène branchée, écran 466 x 678 duo appareil photo 399,29
+parent : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance aucune, parent home, lien non, scène branchée, écran 466 x 678 duo appareil photo 399,29
+enfants : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance aucune, parent home, lien non, scène branchée, écran 466 x 678 duo appareil photo 399,29
+plus : 23 sourates, police [ok,ok,ok,ok,ok,ok], 1 enfant(s), onglet home, séance aucune, parent home, lien non, scène branchée, écran 466 x 678 duo appareil photo 399,29
+accueil+fr : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance aucune, parent fermé, lien non, scène branchée, écran 466 x 678 duo appareil photo 399,29
+bienvenue : 23 sourates, police [ok,ok,ok,ok,ok,ok], 0 enfant(s), onglet home, séance aucune, parent fermé, lien non, scène branchée, écran 951 x 669 duo large livre
+onb-enfant : 23 sourates, police [ok,ok,ok,ok,ok,ok], 0 enfant(s), onglet home, séance aucune, parent fermé, lien non, scène branchée, écran 951 x 669 duo large livre
+accueil : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance aucune, parent fermé, lien non, scène branchée, écran 951 x 669 duo large livre
+lecon-ecoute : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance demo-yanis|113:1-3|false|0, parent fermé, lien non, scène branchée, écran 951 x 669 duo large livre
+lecon-mots : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance demo-yanis|113:1-3|false|0, parent fermé, lien non, scène branchée, écran 951 x 669 duo large livre
+lecon-micro : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance demo-yanis|113:1-3|false|0, parent fermé, lien non, scène branchée, écran 951 x 669 duo large livre
+lecon-parent : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance demo-yanis|113:1-3|false|0, parent fermé, lien non, scène branchée, écran 951 x 669 duo large livre
+lecon-bravo : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance demo-yanis|113:1-3|false|0, parent fermé, lien non, scène branchée, écran 951 x 669 duo large livre
+revision : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance demo-yanis|112:1-4|true|0, parent fermé, lien non, scène branchée, écran 951 x 669 duo large livre
+ramadan : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet ramadan, séance aucune, parent fermé, lien non, scène branchée, écran 951 x 669 duo large livre
+ramadan-jour : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet ramadan, séance aucune, parent fermé, lien non, scène branchée, écran 951 x 669 duo large livre
+ramadan-bravo : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet ramadan, séance demo-yanis|106:1-4|false|12, parent fermé, lien non, scène branchée, écran 951 x 669 duo large livre
+sourate : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet read, séance aucune, parent fermé, lien non, scène branchée, écran 951 x 669 duo large livre
+porte : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance aucune, parent home, lien non, scène branchée, écran 951 x 669 duo large livre
+parent : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance aucune, parent home, lien non, scène branchée, écran 951 x 669 duo large livre
+enfants : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance aucune, parent home, lien non, scène branchée, écran 951 x 669 duo large livre
+plus : 23 sourates, police [ok,ok,ok,ok,ok,ok], 1 enfant(s), onglet home, séance aucune, parent home, lien non, scène branchée, écran 951 x 669 duo large livre
+accueil+fr : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance aucune, parent fermé, lien non, scène branchée, écran 951 x 669 duo large livre
+accueil : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance aucune, parent fermé, lien non, scène branchée, écran 951 x 669 duo large livre
+lecon-mots : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance demo-yanis|113:1-3|false|0, parent fermé, lien non, scène branchée, écran 951 x 669 duo large livre

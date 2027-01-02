@@ -1,0 +1,4 @@
+appli=com.padelup.ayahduo ; appareils=ipad
+ipad : runtime=com.apple.CoreSimulator.SimRuntime.iOS-27-2 device=com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M4-16GB
+18:04:59 ipad : démarré
+18:15:15 ipad : terminé

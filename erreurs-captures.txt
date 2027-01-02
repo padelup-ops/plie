@@ -1,0 +1,75 @@
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1B4D56EE-0F56-44F7-A736-0C31AA5AE664 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-01-bienvenue.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1B4D56EE-0F56-44F7-A736-0C31AA5AE664 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-02-onb-enfant.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1B4D56EE-0F56-44F7-A736-0C31AA5AE664 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-03-accueil.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1B4D56EE-0F56-44F7-A736-0C31AA5AE664 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-04-lecon-ecoute.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1B4D56EE-0F56-44F7-A736-0C31AA5AE664 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-05-lecon-mots.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1B4D56EE-0F56-44F7-A736-0C31AA5AE664 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-06-lecon-micro.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1B4D56EE-0F56-44F7-A736-0C31AA5AE664 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-07-lecon-parent.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1B4D56EE-0F56-44F7-A736-0C31AA5AE664 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-08-lecon-bravo.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1B4D56EE-0F56-44F7-A736-0C31AA5AE664 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-09-ramadan.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1B4D56EE-0F56-44F7-A736-0C31AA5AE664 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-10-ramadan-jour.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1B4D56EE-0F56-44F7-A736-0C31AA5AE664 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-11-ramadan-bravo.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1B4D56EE-0F56-44F7-A736-0C31AA5AE664 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-12-sourate.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1B4D56EE-0F56-44F7-A736-0C31AA5AE664 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-13-porte.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1B4D56EE-0F56-44F7-A736-0C31AA5AE664 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-14-parent.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1B4D56EE-0F56-44F7-A736-0C31AA5AE664 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-15-rapport.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1B4D56EE-0F56-44F7-A736-0C31AA5AE664 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-16-plus.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1B4D56EE-0F56-44F7-A736-0C31AA5AE664 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-17-confidentialite.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1B4D56EE-0F56-44F7-A736-0C31AA5AE664 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-18-accueil_fr.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1B4D56EE-0F56-44F7-A736-0C31AA5AE664 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-19-lecon-mots_fr.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1B4D56EE-0F56-44F7-A736-0C31AA5AE664 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-20-lecon-micro_fr.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1B4D56EE-0F56-44F7-A736-0C31AA5AE664 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-21-lecon-parent_fr.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1B4D56EE-0F56-44F7-A736-0C31AA5AE664 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-22-ramadan_fr.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1B4D56EE-0F56-44F7-A736-0C31AA5AE664 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-23-ramadan-bravo_fr.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1B4D56EE-0F56-44F7-A736-0C31AA5AE664 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-24-sourate_fr.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1B4D56EE-0F56-44F7-A736-0C31AA5AE664 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-25-parent_fr.png

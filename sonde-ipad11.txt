@@ -1,0 +1,9 @@
+accueil : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance aucune, parent fermé, lien non, scène branchée, écran 834 x 1194 large
+accueil : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance aucune, parent fermé, lien non, scène branchée, écran 834 x 1194 large
+accueil+fr : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance aucune, parent fermé, lien non, scène branchée, écran 834 x 1194 large
+ramadan : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet ramadan, séance aucune, parent fermé, lien non, scène branchée, écran 834 x 1194 large
+sourate : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet read, séance aucune, parent fermé, lien non, scène branchée, écran 834 x 1194 large
+lecon-mots : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance demo-yanis|113:1-3|false|0, parent fermé, lien non, scène branchée, écran 834 x 1194 large
+lecon-bravo : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance demo-yanis|113:1-3|false|0, parent fermé, lien non, scène branchée, écran 834 x 1194 large
+porte : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance aucune, parent home, lien non, scène branchée, écran 834 x 1194 large
+parent : 23 sourates, police [ok,ok,ok,ok,ok,ok], 2 enfant(s), onglet home, séance aucune, parent home, lien non, scène branchée, écran 834 x 1194 large
