@@ -117,7 +117,7 @@ private struct Measured: ViewModifier {
 
 /// Le cadre d'un écran entier (l'appli, la séance, l'espace parent). Sur l'iPhone Duo il va jusqu'en haut de l'écran :
 /// l'heure du système se retire et la première rangée se range à côté de l'appareil photo.
-private struct Stage: ViewModifier {
+private struct StageFrame: ViewModifier {
     @Environment(\.screen) private var screen
 
     func body(content: Content) -> some View {
@@ -140,7 +140,7 @@ private struct BesideCamera: ViewModifier {
 
 extension View {
     func measured() -> some View { modifier(Measured()) }
-    func stage() -> some View { modifier(Stage()) }
+    func stage() -> some View { modifier(StageFrame()) }
     func besideCamera(_ own: CGFloat = 0) -> some View { modifier(BesideCamera(own: own)) }
 
     /// Une colonne de lecture : sur un écran large elle ne s'étire pas, elle reste au milieu.
