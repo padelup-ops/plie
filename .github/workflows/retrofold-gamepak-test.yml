@@ -171,11 +171,13 @@ jobs:
             sleep $(( ${{ inputs.wait }} > 8 ? ${{ inputs.wait }} - 8 : 4 ))
             for D in primary primary-1; do xcrun simctl io "$UDID" screenshot --display=$D --mask=black "out/$(printf %02d $N)-$NAME-$D.png" > /dev/null 2>&1 || true; done
             # Tenu en paysage (comme sur la photo de l'utilisateur) : la DS doit occuper tout l'écran
+            T1=$(date +%s)
             perl -e 'alarm shift; exec @ARGV' 90 xcrun devicectl device orientation set --device "$UDID" landscapeLeft > /dev/null 2>&1 || true
+            echo "      $NAME : prises faites à $(( $(date +%s) - T0 )) s, mise en paysage à $(( $(date +%s) - T1 )) s" >> out/journal.txt
             sleep 4
             xcrun simctl io "$UDID" screenshot --display=primary --mask=black "out/$(printf %02d $N)-$NAME-landscape.png" > /dev/null 2>&1 || true
             perl -e 'alarm shift; exec @ARGV' 90 xcrun devicectl device orientation set --device "$UDID" portrait > /dev/null 2>&1 || true
-            echo "===== $NAME" | tee -a out/journal.txt
+            echo "===== $NAME (essai en $(( $(date +%s) - T0 )) s)" | tee -a out/journal.txt
             cat "$DATA/Documents/gamepak-log.txt" 2>/dev/null | tee -a out/journal.txt || echo "(pas de journal)" | tee -a out/journal.txt
             kill $LP 2>/dev/null || true
             xcrun simctl spawn "$UDID" log show --last 1m --predicate 'process == "RetroCartridge"' --style compact 2>/dev/null \
@@ -190,6 +192,8 @@ jobs:
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i retro | tee out/crashs.txt || true
           for f in ~/Library/Logs/DiagnosticReports/*Retro*; do [ -f "$f" ] && head -120 "$f" > "out/crash-$(basename "$f").txt"; done 2>/dev/null || true
       - name: Switch Pak (bibliothèque, sans clés ni jeu)
+        # Bornée : si la machine traîne, le journal des jeux doit quand même être publié.
+        timeout-minutes: 25
         if: always() && inputs.ipad != 'seul' && inputs.plie != 'seul' && inputs.plie != 'ouvert' && inputs.plie != 'lot' && inputs.libre != 'seul' && inputs.tranches != 'seul' && inputs.tranches != 'lent' && !startsWith(inputs.tranches, 'apercu')
         run: |
           set +e
