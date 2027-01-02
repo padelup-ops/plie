@@ -164,7 +164,6 @@ enum Launch {
                 demo?.partner = card
                 Task { @MainActor in await duo.refresh() }
             }
-        case "plus": store.replace(Demo.state(now)); sheet = .plus
         case "widgets": store.replace(Demo.state(now)); sheet = .widgets
         case "reglages": store.replace(Demo.state(now)); sheet = .settings
         default: store.replace(Demo.state(now))

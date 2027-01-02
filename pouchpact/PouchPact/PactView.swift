@@ -109,7 +109,7 @@ struct PactView: View {
                 }
                 month(s).padding(.top, 16)
             } else {
-                locked("Full stats and your last 4 weeks", "Longest streak, cravings beaten and every day of the last month.")
+                locked("Full stats", "Longest streak, cravings beaten and every day of your last 4 weeks.")
             }
         }
     }
@@ -120,7 +120,7 @@ struct PactView: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 8) {
-                        Text(title).font(.system(size: 17, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(title).font(.system(size: 17, weight: .medium)).fixedSize()
                         PouchBadge(text: Brand.plusShort).scaleEffect(0.82, anchor: .leading).fixedSize()
                     }
                     Text(detail).font(.system(size: 14)).foregroundStyle(Look.grey)

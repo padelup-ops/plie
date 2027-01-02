@@ -35,11 +35,11 @@ enum Perk: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .duoInvite: return "Invite a partner to a duo pact. They join free."
-        case .customPlan: return "Custom taper plan: set every week yourself"
-        case .nextGoal: return "Goal after goal: start a new one each time you fill the pouch"
-        case .fullStats: return "Full stats and your last 4 weeks, day by day"
-        case .moreWidgets: return "Lock Screen widgets and the wide Home Screen widget"
+        case .duoInvite: return "Invite a partner. They join free."
+        case .customPlan: return "Custom taper plan, week by week"
+        case .nextGoal: return "Start a new goal after each one"
+        case .fullStats: return "Full stats and your last 4 weeks"
+        case .moreWidgets: return "Lock Screen and wide Home widgets"
         }
     }
 }
