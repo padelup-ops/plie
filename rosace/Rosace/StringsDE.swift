@@ -254,7 +254,7 @@ let TEXTS_DE: [String: String] = [
     "Pour aujourd’hui": "Heute fällig",
     "Pour demain": "Morgen fällig",
     "Dépassé de %d j": "%d T. überfällig",
-    "Dans %d j": "In %d Tagen",
+    "Dans %d j": "Noch %d T.",
     "Voir les images": "Bilder ansehen",
     "Marquer comme à faire": "Als offen markieren",
     "Provisoire": "Vorläufig",
