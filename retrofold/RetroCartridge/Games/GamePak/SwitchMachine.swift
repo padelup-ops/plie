@@ -735,7 +735,7 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
         setenv("TEXEL_SWITCH_RES_SCALE", GamePakSettings.switchResScale, 1)
         setenv("TEXEL_SWITCH_VSYNC", GamePakSettings.switchVSync ? "1" : "0", 1)
         setenv("TEXEL_SWITCH_PLAYER_NAME", "Player", 1)
-        // The engine's own warnings and errors go to one file; each game's log quotes what was written during it.
+        // The engine's own warnings and errors go to one file, which each game's log quotes.
         setenv("TEXEL_LOG_FILE", SwitchLog.engineLog.path, 1)
         unsetenv("TEXEL_SWITCH_LANGUAGE")
         unsetenv("TEXEL_SWITCH_CONTROLLER")
@@ -1042,7 +1042,6 @@ enum SwitchLog {
     nonisolated(unsafe) private static var faultOffset = 0
     nonisolated(unsafe) private static var lowestMemory = Int.max
     nonisolated(unsafe) private static var lastPictures = 0
-    nonisolated(unsafe) private static var engineOffset = 0
     nonisolated(unsafe) private static var engineLogCleared = false
     nonisolated(unsafe) private static var lastCPU: (instructions: UInt64, busy: UInt64, at: Date)?
     nonisolated(unsafe) private static var speed = ""
@@ -1064,10 +1063,12 @@ enum SwitchLog {
 
     private static func megabytes(_ bytes: Int) -> String { "\(bytes / 1_048_576) MB" }
 
-    /// On the queue: what the engine logged during this game (its latest lines).
+    /// On the queue: the engine's log. The engine rewrites the whole file as it goes: each message once, with the
+    /// time it first came (since the first game of this launch started) and how many times it came.
     private static func engineLines() -> String {
-        guard let log = try? Data(contentsOf: engineLog), log.count > engineOffset else { return "" }
-        return "\n--- Engine log (latest lines)\n" + String(decoding: log.dropFirst(engineOffset).suffix(8000), as: UTF8.self) + "\n"
+        guard let log = try? Data(contentsOf: engineLog), !log.isEmpty else { return "" }
+        return "\n--- Engine log (since RetroFold was opened; the latest messages)\n"
+            + String(decoding: log.suffix(8000), as: UTF8.self) + "\n"
     }
 
     /// A game starts: its file is made (or started again), named after the game.
@@ -1098,13 +1099,12 @@ enum SwitchLog {
             head = "\(version) · \(system) · \(memory) of memory\nGame: \(title) (\(name))\nStarted: \(now)\n"
             started = now
             faultOffset = ((try? fm.attributesOfItem(atPath: faultReport.path)[.size]) as? Int) ?? 0
-            // The engine opens its log at the first game of a launch: the file of earlier launches goes then.
+            // The engine starts its log at the first game of a launch: the file of earlier launches goes then.
             try? fm.createDirectory(at: engineLog.deletingLastPathComponent(), withIntermediateDirectories: true)
             if !engineLogCleared {
                 engineLogCleared = true
                 try? fm.removeItem(at: engineLog)
             }
-            engineOffset = ((try? fm.attributesOfItem(atPath: engineLog.path)[.size]) as? Int) ?? 0
             lastCPU = nil
             speed = ""
             lowestMemory = Int.max
