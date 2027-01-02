@@ -216,8 +216,9 @@ final class RetroCoreMachine: GamePakMachine {
         try? FileManager.default.createDirectory(at: saveDir, withIntermediateDirectories: true)
         Self.lastToken += 1
         token = Self.lastToken
-        // The 3DS core (Azahar): drawn in software (the host has no Vulkan), the CPU interpreted (no JIT on iOS),
-        // the two screens stacked, the touch screen under the finger.
+        // The 3DS core (Azahar): drawn by the graphics chip (Vulkan through MoltenVK; the host copies each picture
+        // back) unless the player chose software, the CPU interpreted (no JIT on iOS), the two screens stacked,
+        // the touch screen under the finger. Without a working Vulkan the host starts the game again in software.
         // The 3DS is emulated as the original model first (2 CPU cores, 268 MHz: much lighter than the New 3DS's
         // 4 cores at 804 MHz); a game made only for the New 3DS is opened again as one.
         var models = system == .n3ds ? ["Old 3DS", "New 3DS"] : [""]
@@ -225,8 +226,13 @@ final class RetroCoreMachine: GamePakMachine {
             let model = models.removeFirst()
             lr_clear_options()
             if system == .n3ds {
-                for (key, value) in [("citra_graphics_api", "Software"), ("citra_use_fastinterp", "enabled"),
-                                     ("citra_use_hw_shader", "disabled"), ("citra_resolution_factor", "1"),
+                let gpu = GamePakSettings.n3dsGPU
+                #if targetEnvironment(simulator)
+                setenv("MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS", "0", 1)
+                setenv("MVK_SUPPORTS_EXT_DYN_STATE", "0", 1)
+                #endif
+                for (key, value) in [("citra_graphics_api", gpu ? "Vulkan" : "Software"), ("citra_use_fastinterp", "enabled"),
+                                     ("citra_use_hw_shader", gpu ? "enabled" : "disabled"), ("citra_resolution_factor", "1"),
                                      ("citra_shaders_accurate_mul", "disabled"), ("citra_audio_emulation", "hle"),
                                      ("citra_is_new_3ds", model),
                                      ("citra_cpu_clock_percentage", String(GamePakSettings.n3dsClock)),
@@ -235,6 +241,15 @@ final class RetroCoreMachine: GamePakMachine {
                                      ("citra_analog_function", "c_stick")] {
                     lr_set_option(key, value)
                 }
+                lr_set_hw_fallback("citra_graphics_api", "Software")
+                lr_set_hw_fallback("citra_use_hw_shader", "disabled")
+                if gpu {
+                    lr_set_vulkan_driver((Bundle.main.privateFrameworksPath ?? "") + "/MoltenVK.framework/MoltenVK")
+                } else {
+                    lr_set_vulkan_driver(nil)
+                }
+            } else {
+                lr_set_vulkan_driver(nil)
             }
             guard lr_open(fw.path, sys.path, saveDir.path) == 0 else {
                 Self.lastError = String(cString: lr_error())

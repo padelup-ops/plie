@@ -60,6 +60,10 @@ final class SwitchEngine: @unchecked Sendable {
     let firmwareVersion: (@convention(c) (UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafeMutablePointer<UInt8>, Int32) -> Int32)?
     /// A game update's version (« 1.2.0 »), the same way: the data folder, MoltenVK's path, then the update's file.
     let updateVersion: (@convention(c) (UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafeMutablePointer<UInt8>, Int32) -> Int32)?
+    /// The interpreter's counters since the engine was loaded (engines built before them lack them): the game's
+    /// instructions run so far, and the nanoseconds its threads have spent running them.
+    let cpuInstructions: (@convention(c) () -> UInt64)?
+    let cpuBusy: (@convention(c) () -> UInt64)?
 
     private init() throws {
         guard let image = dlopen(Self.path, RTLD_NOW | RTLD_LOCAL) else { throw CocoaError(.executableLoad) }
@@ -84,6 +88,8 @@ final class SwitchEngine: @unchecked Sendable {
         motion = optional("texel_switch_motion")
         firmwareVersion = optional("texel_switch_firmware_version")
         updateVersion = optional("texel_switch_update_version")
+        cpuInstructions = optional("texel_switch_cpu_insns")
+        cpuBusy = optional("texel_switch_cpu_busy_ns")
     }
 }
 
@@ -729,6 +735,8 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
         setenv("TEXEL_SWITCH_RES_SCALE", GamePakSettings.switchResScale, 1)
         setenv("TEXEL_SWITCH_VSYNC", GamePakSettings.switchVSync ? "1" : "0", 1)
         setenv("TEXEL_SWITCH_PLAYER_NAME", "Player", 1)
+        // The engine's own warnings and errors go to one file; each game's log quotes what was written during it.
+        setenv("TEXEL_LOG_FILE", SwitchLog.engineLog.path, 1)
         unsetenv("TEXEL_SWITCH_LANGUAGE")
         unsetenv("TEXEL_SWITCH_CONTROLLER")
         engine.volume?(GamePakSettings.gameSound ? 1 : 0)
@@ -785,7 +793,7 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
         let now = Date()
         if now >= nextLog {
             nextLog = now.addingTimeInterval(5)
-            SwitchLog.running(pictures: frames.distinct)
+            SwitchLog.running(pictures: frames.distinct, instructions: engine.cpuInstructions?() ?? 0, busy: engine.cpuBusy?() ?? 0)
         }
     }
 
@@ -1034,6 +1042,10 @@ enum SwitchLog {
     nonisolated(unsafe) private static var faultOffset = 0
     nonisolated(unsafe) private static var lowestMemory = Int.max
     nonisolated(unsafe) private static var lastPictures = 0
+    nonisolated(unsafe) private static var engineOffset = 0
+    nonisolated(unsafe) private static var engineLogCleared = false
+    nonisolated(unsafe) private static var lastCPU: (instructions: UInt64, busy: UInt64, at: Date)?
+    nonisolated(unsafe) private static var speed = ""
 
     static var folder: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Switch Logs", isDirectory: true)
@@ -1044,7 +1056,19 @@ enum SwitchLog {
             .appendingPathComponent("Application Support/Switch/Logs/a64-fault.txt")
     }
 
+    /// Where the engine writes its warnings and errors (TEXEL_LOG_FILE), for every game of this launch.
+    static var engineLog: URL {
+        FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Application Support/Switch/Logs/engine-log.txt")
+    }
+
     private static func megabytes(_ bytes: Int) -> String { "\(bytes / 1_048_576) MB" }
+
+    /// On the queue: what the engine logged during this game (its latest lines).
+    private static func engineLines() -> String {
+        guard let log = try? Data(contentsOf: engineLog), log.count > engineOffset else { return "" }
+        return "\n--- Engine log (latest lines)\n" + String(decoding: log.dropFirst(engineOffset).suffix(8000), as: UTF8.self) + "\n"
+    }
 
     /// A game starts: its file is made (or started again), named after the game.
     static func begin(title: String, file name: String) {
@@ -1074,6 +1098,15 @@ enum SwitchLog {
             head = "\(version) · \(system) · \(memory) of memory\nGame: \(title) (\(name))\nStarted: \(now)\n"
             started = now
             faultOffset = ((try? fm.attributesOfItem(atPath: faultReport.path)[.size]) as? Int) ?? 0
+            // The engine opens its log at the first game of a launch: the file of earlier launches goes then.
+            try? fm.createDirectory(at: engineLog.deletingLastPathComponent(), withIntermediateDirectories: true)
+            if !engineLogCleared {
+                engineLogCleared = true
+                try? fm.removeItem(at: engineLog)
+            }
+            engineOffset = ((try? fm.attributesOfItem(atPath: engineLog.path)[.size]) as? Int) ?? 0
+            lastCPU = nil
+            speed = ""
             lowestMemory = Int.max
             lastPictures = 0
             write("State: starting.\n")
@@ -1082,17 +1115,27 @@ enum SwitchLog {
 
     /// Every few seconds while the game runs. If the file still says « running » once the game is gone, nothing
     /// got the time to write its end: iOS closed RetroFold (nearly always for the memory the game took).
-    static func running(pictures: Int) {
+    static func running(pictures: Int, instructions: UInt64 = 0, busy: UInt64 = 0) {
         let left = Int(os_proc_available_memory())
         let now = Date()
         queue.async {
             lowestMemory = min(lowestMemory, left)
             lastPictures = pictures
+            // How fast the game's own code runs: the interpreter's counters since the last note.
+            if instructions > 0 {
+                if let last = lastCPU, instructions >= last.instructions, busy >= last.busy {
+                    let seconds = max(now.timeIntervalSince(last.at), 0.001)
+                    let millions = Double(instructions - last.instructions) / seconds / 1_000_000
+                    let cores = Double(busy - last.busy) / 1_000_000_000 / seconds
+                    speed = String(format: "Game code: %.0f million instructions a second, on %.1f processor cores.\n", millions, cores)
+                }
+                lastCPU = (instructions, busy, now)
+            }
             write("State: running for \(Int(now.timeIntervalSince(started))) s. Pictures shown: \(pictures). "
-                  + "Memory left: \(megabytes(left)) (lowest \(megabytes(lowestMemory))).\n"
+                  + "Memory left: \(megabytes(left)) (lowest \(megabytes(lowestMemory))).\n" + speed
                   + "If this file still says « running » after the game closed by itself, iOS closed RetroFold "
-                  + "(usually for memory). If the game stays on a black screen, « pictures shown » tells whether "
-                  + "it was still drawing.\n")
+                  + "(usually for memory). If the game stays on a black screen or on « loading », « pictures shown » "
+                  + "and « game code » tell whether it was still drawing and still running.\n" + engineLines())
         }
     }
 
@@ -1109,7 +1152,7 @@ enum SwitchLog {
             if let report = try? Data(contentsOf: faultReport), report.count > faultOffset {
                 text += "\n--- CPU report\n" + String(decoding: report.dropFirst(faultOffset).suffix(16000), as: UTF8.self) + "\n"
             }
-            write(text)
+            write(text + speed + engineLines())
             file = nil
         }
     }
@@ -1125,7 +1168,7 @@ enum SwitchLog {
             if let report = try? Data(contentsOf: faultReport), report.count > faultOffset {
                 text += "\n--- CPU report\n" + String(decoding: report.dropFirst(faultOffset).suffix(16000), as: UTF8.self) + "\n"
             }
-            write(text)
+            write(text + speed + engineLines())
             file = nil
         }
     }

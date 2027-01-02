@@ -681,8 +681,21 @@ jobs:
             sleep 4
             xcrun simctl io "$UDID" screenshot --display=primary --mask=black "out/3ds-$N-$NAME-landscape.png" > /dev/null 2>&1
             perl -e 'alarm shift; exec @ARGV' 90 xcrun devicectl device orientation set --device "$UDID" portrait > /dev/null 2>&1
-            echo "===== 3DS $NAME" | tee -a out/3ds.txt
+            echo "===== 3DS $NAME (puce graphique : Vulkan par MoltenVK)" | tee -a out/3ds.txt
             cat "$DATA/Documents/gamepak-log.txt" 2>/dev/null | tee -a out/3ds.txt
+            grep -a "lrvk\|lrhost" "out/3ds-$N-console.txt" | head -20 | tee -a out/3ds.txt
+            kill $LP 2>/dev/null
+            # Le même jeu dessiné en logiciel (réglage « 3DS GRAPHICS : SOFTWARE »), pour comparer l'image et la vitesse.
+            xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
+            rm -f "$DATA/Documents/gamepak-log.txt"
+            xcrun simctl launch --console-pty "$UDID" "$BID" -AppleLanguages "(en)" -shot 3dspak -gamePak.n3dsGPU NO -gamepakROM "$DATA/Documents/$NAME" \
+              > "out/3ds-$N-logiciel-console.txt" 2>&1 &
+            LP=$!
+            sleep 45
+            xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "out/3ds-$N-$NAME-logiciel-45s.png" > /dev/null 2>&1
+            echo "===== 3DS $NAME (en logiciel)" | tee -a out/3ds.txt
+            cat "$DATA/Documents/gamepak-log.txt" 2>/dev/null | tee -a out/3ds.txt
+            grep -a "lrvk\|lrhost" "out/3ds-$N-logiciel-console.txt" | head -20 | tee -a out/3ds.txt
             kill $LP 2>/dev/null
             xcrun simctl spawn "$UDID" log show --last 2m --predicate 'process == "RetroCartridge"' --style compact 2>/dev/null \
               | grep -iE "crash|fatal|error|GAMEPAK|dlopen|azahar|citra" | tail -30 >> out/3ds.txt

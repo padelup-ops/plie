@@ -69,6 +69,15 @@ int lr_set_cheats(const char *codes);
 /// Les options voulues pour le prochain cœur : à vider puis donner avant lr_open (valeur ou libellé, sans casse).
 void lr_clear_options(void);
 void lr_set_option(const char *key, const char *value);
+/// Rendu matériel (Vulkan, pour la 3DS) : le chemin du pilote (le binaire du framework MoltenVK), ou NULL pour s'en
+/// passer. À donner avant lr_open. Sans pilote qui marche, le cœur est relancé avec les options de repli.
+void lr_set_vulkan_driver(const char *path);
+/// La valeur que prend une option quand le rendu matériel n'est pas possible (après lr_clear_options, avant lr_open).
+void lr_set_hw_fallback(const char *key, const char *value);
+/// Le nom du processeur graphique quand le cœur dessine avec Vulkan, sinon une chaîne vide ; et le nombre d'images
+/// recopiées depuis le début du jeu.
+const char *lr_hw_device(void);
+unsigned long long lr_hw_frames(void);
 size_t lr_sram_size(void);
 uint8_t *lr_sram(void);
 size_t lr_state_size(void);

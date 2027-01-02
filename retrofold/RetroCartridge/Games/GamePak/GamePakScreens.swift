@@ -541,7 +541,7 @@ struct GamePakLibraryMenu<Mark: View>: View {
             // the cartridges from here (the grid has its eject button beside this menu).
             if GamePakSettings.libraryList {
                 Section {
-                    Button("Eject", systemImage: "eject.fill") { appState.ejectCartridge() }
+                    Button("Eject Cartridge", systemImage: "eject.fill") { appState.ejectCartridge() }
                 }
             }
         } label: {

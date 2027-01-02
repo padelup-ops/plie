@@ -223,6 +223,13 @@ enum GamePakSettings {
         set { defaults.set(newValue, forKey: "gamePak.n3dsClock") }
     }
 
+    /// The 3DS is drawn by the graphics chip (Vulkan through MoltenVK), many times faster than in software.
+    /// Off keeps the software renderer, for a game the graphics chip draws wrong.
+    static var n3dsGPU: Bool {
+        get { defaults.object(forKey: "gamePak.n3dsGPU") == nil ? true : defaults.bool(forKey: "gamePak.n3dsGPU") }
+        set { defaults.set(newValue, forKey: "gamePak.n3dsGPU") }
+    }
+
     /// How solid the on-screen buttons are, in percent: 0 (invisible, still there under the finger) to 100, in
     /// steps of 10. A value kept from before the steps of 10 (45) goes to the nearest one.
     static var padOpacity: Int {

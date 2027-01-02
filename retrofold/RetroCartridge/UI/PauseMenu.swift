@@ -55,6 +55,7 @@ enum PauseMenuItem: Int, CaseIterable, Sendable {
     case vsync
     case resolution
     case cpuClock
+    case graphics3DS
     case stickLayout
     case coverPicture
     case back
@@ -98,6 +99,7 @@ enum PauseMenuItem: Int, CaseIterable, Sendable {
         case .vsync: return String(localized: "VSYNC", comment: "Settings: Switch game held to 60 Hz or not")
         case .resolution: return String(localized: "RESOLUTION", comment: "Settings: Switch rendering resolution")
         case .cpuClock: return String(localized: "3DS CPU SPEED", comment: "Settings: emulated 3DS processor speed")
+        case .graphics3DS: return String(localized: "3DS GRAPHICS", comment: "Settings: 3DS drawn by the graphics chip (fast) or in software")
         case .stickLayout: return String(localized: "STICK & D-PAD", comment: "Settings: Switch on-screen left stick above or below the D-Pad")
         case .coverPicture: return String(localized: "OUTER SCREEN", comment: "Settings: where a Switch game's picture sits on the Duo's outer display")
         case .player1: return SwitchPlayers.title(0)

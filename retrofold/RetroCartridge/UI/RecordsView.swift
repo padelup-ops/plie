@@ -365,6 +365,10 @@ struct AppSettingsView: View {
                     }
                 }
                 section("3DS") {
+                    row(String(localized: "3DS GRAPHICS"), GamePakSettings.n3dsGPU ? String(localized: "FAST") : String(localized: "SOFTWARE"),
+                        note: String(localized: "FAST draws with the graphics chip. SOFTWARE is much slower: only for a game that looks wrong")) {
+                        GamePakSettings.n3dsGPU.toggle()
+                    }
                     row(String(localized: "3DS CPU SPEED"), "\(GamePakSettings.n3dsClock)%") {
                         let all = [50, 75, 100]
                         let i = all.firstIndex(of: GamePakSettings.n3dsClock) ?? 2

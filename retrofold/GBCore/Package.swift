@@ -22,6 +22,9 @@ let package = Package(
                 .define("GB_VERSION", to: "\"1.0\""),
                 .define("GB_COPYRIGHT_YEAR", to: "\"2026\""),
                 .headerSearchPath("Core"),
+                // L'hôte Vulkan de la 3DS (lrvulkan.c) : libretro_vulkan.h et les en-têtes Vulkan de Khronos (vk/).
+                .headerSearchPath("."),
+                .headerSearchPath("vk"),
             ]
         ),
     ],

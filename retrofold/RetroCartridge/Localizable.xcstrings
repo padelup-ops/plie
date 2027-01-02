@@ -411,6 +411,16 @@
         }
       }
     },
+    "3DS GRAPHICS": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GRAPHISMES 3DS"
+          }
+        }
+      }
+    },
     "3DS PAK": {
       "localizations": {
         "fr": {
@@ -1675,6 +1685,16 @@
         }
       }
     },
+    "Eject Cartridge": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Éjecter la cartouche"
+          }
+        }
+      }
+    },
     "Ejects the cartridge.": {
       "localizations": {
         "fr": {
@@ -1745,6 +1765,16 @@
         }
       }
     },
+    "FAST": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RAPIDE"
+          }
+        }
+      }
+    },
     "FAST FORWARD": {
       "comment": "Settings row",
       "localizations": {
@@ -1752,6 +1782,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "AVANCE RAPIDE"
+          }
+        }
+      }
+    },
+    "FAST draws with the graphics chip. SOFTWARE is much slower: only for a game that looks wrong": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RAPIDE dessine avec la puce graphique. LOGICIEL est bien plus lent : seulement pour un jeu mal affiché"
           }
         }
       }
@@ -4173,6 +4213,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "LISSÉS"
+          }
+        }
+      }
+    },
+    "SOFTWARE": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LOGICIEL"
           }
         }
       }

@@ -2,6 +2,7 @@
 // ses fonctions retro_* sont prises avec dlsym, donc deux cœurs ne se gênent pas. Un seul cœur tourne à la fois.
 #include "gbcore.h"
 #include "libretro.h"
+#include "lrvulkan.h"
 #include <dlfcn.h>
 #include <fcntl.h>
 #include <stdarg.h>
@@ -53,6 +54,10 @@ static struct {
     char error[256];
     void *rom_map;
     size_t rom_size;
+    char rom_path[1024];
+    // Hardware rendering (lrvulkan.c): off for this core once it has failed, and the sign of a game the core
+    // could not start in its context_reset (it then sends empty frames).
+    bool hw_off, hw_nogame;
 } lr;
 
 const char *lr_error(void) { return lr.error; }
@@ -71,6 +76,9 @@ static struct {
 static int lr_def_count;
 static struct { char key[64]; char want[64]; } lr_wants[32];
 static int lr_want_count;
+// The value an option takes when hardware rendering isn't available (lr_set_hw_fallback).
+static struct { char key[64]; char want[64]; } lr_fallbacks[4];
+static int lr_fallback_count;
 
 static void def_add(const char *key, const char *value, const char *label) {
     if (!key || !value) return;
@@ -108,21 +116,35 @@ static void def_add_legacy(const char *key, const char *spec) {
 }
 
 static const char *option_value(const char *key) {
-    for (int w = 0; w < lr_want_count; w++) {
-        if (strcmp(lr_wants[w].key, key) != 0) continue;
-        for (int i = 0; i < lr_def_count; i++) {
-            if (strcmp(lr_defs[i].key, key) != 0) continue;
-            for (int n = 0; n < lr_defs[i].count; n++)
-                if (strcasecmp(lr_defs[i].values[n], lr_wants[w].want) == 0) return lr_defs[i].values[n];
-            for (int n = 0; n < lr_defs[i].count; n++)
-                if (strcasecmp(lr_defs[i].labels[n], lr_wants[w].want) == 0) return lr_defs[i].values[n];
-        }
-        return NULL;  // not a value this core knows: its default
+    const char *want = NULL;
+    if (lr.hw_off)
+        for (int f = 0; f < lr_fallback_count && !want; f++)
+            if (strcmp(lr_fallbacks[f].key, key) == 0) want = lr_fallbacks[f].want;
+    for (int w = 0; w < lr_want_count && !want; w++)
+        if (strcmp(lr_wants[w].key, key) == 0) want = lr_wants[w].want;
+    if (!want) return NULL;
+    for (int i = 0; i < lr_def_count; i++) {
+        if (strcmp(lr_defs[i].key, key) != 0) continue;
+        for (int n = 0; n < lr_defs[i].count; n++)
+            if (strcasecmp(lr_defs[i].values[n], want) == 0) return lr_defs[i].values[n];
+        for (int n = 0; n < lr_defs[i].count; n++)
+            if (strcasecmp(lr_defs[i].labels[n], want) == 0) return lr_defs[i].values[n];
     }
-    return NULL;
+    return NULL;  // not a value this core knows: its default
 }
 
-void lr_clear_options(void) { lr_want_count = 0; }
+void lr_clear_options(void) { lr_want_count = 0; lr_fallback_count = 0; }
+
+void lr_set_hw_fallback(const char *key, const char *value) {
+    if (lr_fallback_count == 4) return;
+    snprintf(lr_fallbacks[lr_fallback_count].key, 64, "%s", key);
+    snprintf(lr_fallbacks[lr_fallback_count].want, 64, "%s", value);
+    lr_fallback_count++;
+}
+
+void lr_set_vulkan_driver(const char *path) { lrvk_set_driver(path); }
+const char *lr_hw_device(void) { return lrvk_device_name(); }
+unsigned long long lr_hw_frames(void) { return lrvk_frames(); }
 
 void lr_set_option(const char *key, const char *value) {
     for (int w = 0; w < lr_want_count; w++)
@@ -142,6 +164,10 @@ static void lr_log(enum retro_log_level level, const char *fmt, ...) {
 }
 
 static bool environment(unsigned cmd, void *data) {
+    if (!lr.hw_off) {
+        int hw = lrvk_environment(cmd, data);
+        if (hw >= 0) return hw != 0;
+    }
     switch (cmd) {
         case RETRO_ENVIRONMENT_SET_PIXEL_FORMAT: {
             int f = *(const enum retro_pixel_format *)data;
@@ -233,7 +259,18 @@ static void ensure_capacity(int w, int h) {
 }
 
 static void video(const void *data, unsigned w, unsigned h, size_t pitch) {
-    if (!data || data == RETRO_HW_FRAME_BUFFER_VALID || w == 0 || h == 0) return;
+    if (data == RETRO_HW_FRAME_BUFFER_VALID) {
+        // The core drew with Vulkan into its own image: copy it here.
+        if (!lrvk_alive() || w == 0 || h == 0) return;
+        ensure_capacity((int)w, (int)h);
+        if (lr.pixels && lrvk_read(w, h, lr.pixels)) {
+            lr.width = (int)w;
+            lr.height = (int)h;
+        }
+        return;
+    }
+    if (!data && w == 0 && h == 0 && lrvk_alive() && lrvk_frames() == 0) lr.hw_nogame = true;
+    if (!data || w == 0 || h == 0) return;
     ensure_capacity((int)w, (int)h);
     if (!lr.pixels) return;
     for (unsigned y = 0; y < h; y++) {
@@ -305,6 +342,16 @@ static int16_t input_state(unsigned port, unsigned device, unsigned index, unsig
     return 0;
 }
 
+static void connect_core(void) {
+    lr.set_environment(environment);
+    lr.init();
+    lr.set_video_refresh(video);
+    lr.set_audio_sample(audio_sample);
+    lr.set_audio_sample_batch(audio_batch);
+    lr.set_input_poll(input_poll);
+    lr.set_input_state(input_state);
+}
+
 #define SYM(field, name) do { *(void **)&lr.field = dlsym(lr.lib, name); if (!lr.field) { snprintf(lr.error, sizeof lr.error, "missing %s", name); dlclose(lr.lib); lr.lib = NULL; return -2; } } while (0)
 
 int lr_open(const char *core_path, const char *system_dir, const char *save_dir) {
@@ -330,21 +377,38 @@ int lr_open(const char *core_path, const char *system_dir, const char *save_dir)
     snprintf(lr.system_dir, sizeof lr.system_dir, "%s", system_dir);
     snprintf(lr.save_dir, sizeof lr.save_dir, "%s", save_dir);
     lr.format = RETRO_PIXEL_FORMAT_0RGB1555;
-    lr.set_environment(environment);
-    lr.init();
-    lr.set_video_refresh(video);
-    lr.set_audio_sample(audio_sample);
-    lr.set_audio_sample_batch(audio_batch);
-    lr.set_input_poll(input_poll);
-    lr.set_input_state(input_state);
+    lr.hw_off = lr.hw_nogame = false;
+    connect_core();
     return 0;
+}
+
+/// The game, then the Vulkan context when the core asked for one (a core that draws with Vulkan only starts
+/// the game once it has the context). 0, -3 (the core refused the game) or -4 (no context).
+static int start_game(void) {
+    struct retro_game_info game = { .path = lr.rom_path, .data = lr.rom_map, .size = lr.rom_map ? lr.rom_size : 0 };
+    lr.hw_nogame = false;
+    if (!lr.load_game(&game)) return -3;
+    if (lrvk_requested() && !lrvk_start()) {
+        lr.unload_game();
+        return -4;
+    }
+    return 0;
+}
+
+/// Starts the core again with hardware rendering off (its options then take their fallback values).
+static void restart_without_hw(void) {
+    lr.deinit();
+    lrvk_destroy();
+    lr.hw_off = true;
+    lr_def_count = 0;
+    connect_core();
 }
 
 int lr_load(const char *rom_path) {
     if (!lr.lib) return -1;
     struct retro_system_info sys = {0};
     lr.get_system_info(&sys);
-    struct retro_game_info game = { .path = rom_path };
+    snprintf(lr.rom_path, sizeof lr.rom_path, "%s", rom_path);
     if (!sys.need_fullpath) {
         int fd = open(rom_path, O_RDONLY);
         if (fd < 0) { snprintf(lr.error, sizeof lr.error, "can't open the game"); return -1; }
@@ -354,10 +418,15 @@ int lr_load(const char *rom_path) {
         lr.rom_map = mmap(NULL, lr.rom_size, PROT_READ, MAP_PRIVATE, fd, 0);
         close(fd);
         if (lr.rom_map == MAP_FAILED) { lr.rom_map = NULL; snprintf(lr.error, sizeof lr.error, "can't read the game"); return -1; }
-        game.data = lr.rom_map;
-        game.size = lr.rom_size;
     }
-    if (!lr.load_game(&game)) { snprintf(lr.error, sizeof lr.error, "the core refused the game"); return -3; }
+    int started = start_game();
+    if (started != 0 && !lr.hw_off && lr_fallback_count > 0 && (started == -4 || lrvk_error()[0])) {
+        // No Vulkan here (no driver, or the context could not be made): once more, drawn in software.
+        fprintf(stderr, "lrhost: hardware rendering is off for this game: %s\n", lrvk_error());
+        restart_without_hw();
+        started = start_game();
+    }
+    if (started != 0) { snprintf(lr.error, sizeof lr.error, "the core refused the game"); return -3; }
     lr.loaded = true;
     lr.set_controller_port_device(0, RETRO_DEVICE_JOYPAD);
     struct retro_system_av_info av = {0};
@@ -370,8 +439,12 @@ int lr_load(const char *rom_path) {
 
 void lr_close(void) {
     if (!lr.lib) return;
-    if (lr.loaded) lr.unload_game();
+    // A core that draws with Vulkan lets go of its renderer before its game (as in RetroArch); the device and
+    // the instance go once the core is done.
+    if (lr.loaded) { lrvk_stop(); lr.unload_game(); }
     lr.deinit();
+    lrvk_destroy();
+    lr.hw_off = lr.hw_nogame = false;
     dlclose(lr.lib);
     lr.lib = NULL;
     lr.loaded = false;
@@ -391,7 +464,19 @@ void lr_close(void) {
 double lr_fps(void) { return lr.fps; }
 double lr_sample_rate(void) { return lr.rate; }
 double lr_aspect(void) { return lr.aspect; }
-void lr_run_frame(void) { if (lr.loaded) lr.run(); }
+void lr_run_frame(void) {
+    if (!lr.loaded) return;
+    lr.run();
+    if (lr.hw_nogame && !lr.hw_off && lr_fallback_count > 0) {
+        // The core could not start the game with its Vulkan renderer: once more, drawn in software.
+        fprintf(stderr, "lrhost: the game did not start with hardware rendering; starting it in software\n");
+        lrvk_stop();
+        lr.unload_game();
+        restart_without_hw();
+        lr.loaded = start_game() == 0;
+    }
+    lr.hw_nogame = false;
+}
 
 const uint32_t *lr_pixels(int *width, int *height) {
     *width = lr.width;

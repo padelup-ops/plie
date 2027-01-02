@@ -665,8 +665,14 @@ enum ShotMode {
                 if UserDefaults.standard.string(forKey: "switchSaveImport") != nil {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 9) {
                         SwitchLog.begin(title: "Test: Game/1", file: "0123abcd.xci")
-                        SwitchLog.running(pictures: 42)
-                        SwitchLog.end(result: -1, message: "[32-bit game] test stop")
+                        SwitchLog.running(pictures: 40, instructions: 1_000_000_000, busy: 2_000_000_000)
+                        // Une seconde après : une ligne dans le journal du moteur, puis les compteurs du processeur
+                        // (500 millions d'instructions de plus), que le journal du jeu doit reprendre.
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                            try? "00:00:01 |W| test engine warning (x3)\n".write(to: SwitchLog.engineLog, atomically: true, encoding: .utf8)
+                            SwitchLog.running(pictures: 42, instructions: 1_500_000_000, busy: 2_800_000_000)
+                            SwitchLog.end(result: -1, message: "[32-bit game] test stop")
+                        }
                     }
                 }
                 // « -gamepakNext chemin » : au bout de 10 s, retour à la bibliothèque (le cœur se ferme et l'état

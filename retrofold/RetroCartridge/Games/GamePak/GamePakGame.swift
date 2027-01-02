@@ -86,6 +86,7 @@ final class GamePakGame: PixelGameProtocol {
     private var pendingSelect: Date?
     private var padMenuHeld = Set<PakButton>()
     private var loggedFrame = false
+    private var loggedSpeed = false
     /// Frames per second, measured about once a second (the Switch counts its own pictures).
     private(set) var fps = 0
     private var fpsMark: (frames: Int, at: Date) = (0, .distantPast)
@@ -146,8 +147,6 @@ final class GamePakGame: PixelGameProtocol {
     init(type: GameType = .gamePak) {
         gameType = type
         palette = type == .switchPak ? .switchPak : type == .threeDSPak ? .threeDSPak : .gamePak
-        // A cartridge opens on its grid of games (the list is a choice for the time it stays in).
-        GamePakSettings.libraryList = false
         reloadLibrary()
         // The first time, the Switch Pak opens on its guide.
         if type == .switchPak && !SwitchPakGuide.seen { guidePage = 0 }
@@ -511,7 +510,12 @@ final class GamePakGame: PixelGameProtocol {
         }
         if !loggedFrame, frameCount > 180 {
             loggedFrame = true
-            GamePakLog.write("after 3 s: picture \(image?.width ?? 0)x\(image?.height ?? 0)")
+            let chip = String(cString: lr_hw_device())
+            GamePakLog.write("after 3 s: picture \(image?.width ?? 0)x\(image?.height ?? 0), \(chip.isEmpty ? "drawn in software" : "drawn by \(chip)")")
+        }
+        if !loggedSpeed, frameCount > 900 {
+            loggedSpeed = true
+            GamePakLog.write("after 900 frames: \(fps) fps, \(lr_hw_frames()) pictures from the graphics chip")
         }
         if Date().timeIntervalSince(lastSave) > 20 { persist() }
     }
@@ -566,7 +570,7 @@ final class GamePakGame: PixelGameProtocol {
         // The engine's own settings, used when the game starts.
         var engine: [PauseMenuItem] = []
         if current?.system == .ns { engine += [.vsync, .resolution] }
-        if current?.system == .n3ds { engine.append(.cpuClock) }
+        if current?.system == .n3ds { engine += [.graphics3DS, .cpuClock] }
         more.insert(contentsOf: engine, at: 0)
         return [
             PauseMenuSection(title: String(localized: "DISPLAY", comment: "Settings section"), items: display),
@@ -619,6 +623,7 @@ final class GamePakGame: PixelGameProtocol {
             .vsync: "< \(GamePakSettings.switchVSync ? on : off) >",
             .resolution: "< \(Int((Double(GamePakSettings.switchResScale) ?? 1) * 720))P >",
             .cpuClock: "< \(GamePakSettings.n3dsClock)% >",
+            .graphics3DS: "< \(GamePakSettings.n3dsGPU ? String(localized: "FAST", comment: "3DS graphics drawn by the graphics chip") : String(localized: "SOFTWARE", comment: "3DS graphics drawn in software")) >",
             .cheats: pro ?? (cheats.isEmpty ? String(localized: "ADD")
                 : String(localized: "\(cheats.filter(\.enabled).count)/\(cheats.count) ON", comment: "Cheats switched on out of all")),
         ]
@@ -695,6 +700,9 @@ final class GamePakGame: PixelGameProtocol {
             let all = GamePakSettings.switchResScales
             let i = all.firstIndex(of: GamePakSettings.switchResScale) ?? all.count - 1
             GamePakSettings.switchResScale = all[(i + (confirm ? 1 : step) + all.count) % all.count]
+            nextStartToast()
+        case .graphics3DS:
+            GamePakSettings.n3dsGPU.toggle()
             nextStartToast()
         case .cpuClock:
             let all = [50, 75, 100]
