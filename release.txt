@@ -1,0 +1,12 @@
+FICHE   6853209364 | langue principale fr-FR
+       demande de vérification WAITING_FOR_REVIEW
+ok     demande retirée de la vérification
+       demande de vérification COMPLETE
+       demande de vérification COMPLETE
+       demande de vérification COMPLETE
+       demande de vérification COMPLETE
+       demande de vérification COMPLETE
+       demande de vérification COMPLETE
+VERSION 1.3 WAITING_FOR_REVIEW
+VERSION 1.1 READY_FOR_SALE
+VERSION 1.0 READY_FOR_SALE
