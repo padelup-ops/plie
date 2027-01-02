@@ -3,5 +3,5 @@
   "build": "",
   "submit": false,
   "withdraw": false,
-  "release": "manual"
+  "release": "auto"
 }

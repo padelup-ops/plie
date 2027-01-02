@@ -83,5 +83,7 @@ L'adresse pour les retours, que les testeurs voient dans TestFlight, n'est jamai
 l'app, sinon reprend celle qu'une autre app du compte montre déjà à ses testeurs, sinon s'arrête et demande de la
 saisir (TestFlight, Informations de test).
 
-Tant que la bêta court, `store/release.json` garde `"release": "manual"` : une version approuvée par Apple attend
-qu'on appuie sur « Publier ».
+`store/release.json` dit quand la version sort : `"release": "auto"` (dès l'accord d'Apple, le choix en place) ou
+`"manual"` (elle attend qu'on appuie sur « Publier »). Le réglage s'applique aussi à une version déjà partie à la
+vérification ; et si Apple l'a approuvée en sortie manuelle alors que le plan dit `"auto"`, le flux demande sa mise
+en vente.

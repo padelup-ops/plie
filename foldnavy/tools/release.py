@@ -197,7 +197,33 @@ if not version:
           [(v["attributes"].get("versionString"), v["attributes"].get("appStoreState")) for v in all_versions])
     for sub in call("GET", f"/v1/reviewSubmissions?filter[app]={app_id}&limit=5").get("data", []):
         print("       demande de vérification :", sub["attributes"].get("state"))
-    sys.exit(0)
+    # Une version partie chez Apple garde un réglage qu'on peut encore changer : quand elle sort. Et si le plan dit
+    # « dès l'accord d'Apple » alors qu'elle a été approuvée en sortie manuelle, c'est ici qu'elle est mise en vente.
+    plan = "dès l'accord d'Apple" if RELEASE_TYPE == "AFTER_APPROVAL" else "à la main après l'accord d'Apple"
+    for v in all_versions:
+        a, vid = v["attributes"], v["id"]
+        state = a.get("appStoreState")
+        if state not in ("WAITING_FOR_REVIEW", "IN_REVIEW", "PENDING_DEVELOPER_RELEASE"):
+            continue
+        if a.get("releaseType") == RELEASE_TYPE:
+            print(f"ok     version {a.get('versionString')} : sortie déjà réglée {plan}")
+        else:
+            r = call("PATCH", f"/v1/appStoreVersions/{vid}", {"data": {
+                "type": "appStoreVersions", "id": vid, "attributes": {"releaseType": RELEASE_TYPE}}})
+            if "error" in r:
+                print(f"       version {a.get('versionString')} : Apple ne laisse pas changer le réglage de sortie dans l'état "
+                      f"{state} (HTTP {r['error']} {r['detail']})")
+            else:
+                print(f"ok     version {a.get('versionString')} : sortie {plan}")
+        if state == "PENDING_DEVELOPER_RELEASE" and RELEASE_TYPE == "AFTER_APPROVAL":
+            step(f"version {a.get('versionString')} approuvée par Apple : mise en vente demandée",
+                 call("POST", "/v1/appStoreVersionReleaseRequests", {"data": {
+                     "type": "appStoreVersionReleaseRequests",
+                     "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}}))
+    time.sleep(5)
+    for v in versions():
+        print("VERSION", v["attributes"].get("versionString"), v["attributes"].get("appStoreState"), "| sortie", v["attributes"].get("releaseType"))
+    sys.exit(1 if problems else 0)
 vid = version["id"]
 print("VERSION", version["attributes"].get("versionString"), version["attributes"].get("appStoreState"))
 
