@@ -39,8 +39,12 @@ Face à face (`listing.stale_notes`). Un texte réécrit à la main est gardé.
 | Page | Réponse |
 | --- | --- |
 | Confidentialité de l'app | « Non, nous ne collectons pas de données », puis **Publier** |
-| Conformité de l'app, Chine continentale : Security Assessment | Le jeu n'a ni messagerie, ni contenu publié par les joueurs, ni réseau social |
-| Conformité de l'app, Chine continentale : AI-Generated Content | Le jeu ne génère rien par IA pour le joueur. Sa musique et ses bruitages, eux, ont été créés avec un outil d'IA (ElevenLabs) : répondre selon ce que la question demande exactement |
+| Apps, FoldNavy, Général, **Conformité de l'app** (App Compliance), « AI-Generated or Synthetic Content », Modifier | Apple demande si l'app offre un service de génération par IA en Chine continentale (chatbot, génération d'image ou de vidéo, modification de voix ou de visage). Le jeu n'en offre aucun. |
+| Même page, « Security Assessment », Modifier | Apple demande si l'app a des fonctions soumises à une évaluation de sécurité en Chine continentale (exemples donnés : diffuser du contenu généré par IA, messagerie chiffrée de bout en bout). Le jeu n'a ni messagerie ni contenu publié par les joueurs. À savoir avant de répondre : sa musique et ses bruitages ont été créés avec un outil d'IA (ElevenLabs). |
+
+Ces deux déclarations ne peuvent être faites que par le titulaire du compte ou un administrateur (aide d'Apple,
+« View China mainland compliance information »). Répondre « Non » ne demande aucun document ; « Oui » demande des
+numéros d'enregistrement et des pièces chinoises.
 
 Le jeu en ligne passe par Game Center : ce qu'Apple y reçoit n'est pas une collecte de notre part.
 
@@ -65,6 +69,10 @@ Le rapport est sur la branche `ci-foldnavy-fiche`.
 « FoldNavy bêta », lui donne un lien public limité à 25 places (`BETA_LIMIT`), y ajoute le build, complète les
 informations de test (description, pages, coordonnées reprises de la fiche) et envoie le build à la vérification bêta
 d'Apple. Relancé plus tard, il dit seulement où en est la bêta (`beta.txt`).
+
+Apple ne vérifie qu'un build d'une version à la fois : un build envoyé pendant qu'un autre attend est ajouté au
+groupe mais pas à la vérification, et le flux finit en échec pour le dire. Il suffit de le relancer une fois la
+première vérification finie.
 
 Le lien public n'est pas dans le rapport, qui est public : il se lit dans App Store Connect, TestFlight, groupe
 « FoldNavy bêta », et s'envoie en message privé aux personnes choisies (`store/reddit-beta.md`). Il ne s'ouvre aux

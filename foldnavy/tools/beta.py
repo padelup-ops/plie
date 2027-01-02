@@ -8,9 +8,9 @@ lien public limité à LIMIT places, y ajoute le build et l'envoie à la vérifi
 Rien de ce qui a été saisi à la main n'est remplacé. Peut être relancé sans risque : chaque étape regarde d'abord ce
 qui existe. Relancé après l'accord d'Apple, il dit simplement où en est la bêta.
 
-Apple ne vérifie qu'un build à la fois. Si un build plus ancien attend encore son tour (pas encore examiné), il cède
-la place : il est retiré du groupe, et le nouveau est envoyé. Si Apple refuse quand même, l'ancien est remis dans le
-groupe, rien n'est perdu, et il suffit de relancer une fois sa vérification finie.
+Apple ne vérifie qu'un build d'une même version à la fois, et retirer du groupe celui qui attend ne libère pas la
+place (essayé). Si un autre build est encore à la vérification, celui-ci est ajouté au groupe, l'outil le dit et
+s'arrête : il suffit de le relancer une fois cette vérification finie.
 
 Le rapport est public. Il ne contient donc ni nom, ni adresse, ni téléphone, ni le lien public lui-même : ce lien
 donne une place de testeur à qui l'ouvre, et les places sont réservées aux personnes choisies. Il se lit dans
@@ -265,10 +265,6 @@ def send():
         "type": "betaAppReviewSubmissions", "relationships": {"build": {"data": {"type": "builds", "id": bid}}}}})
 
 
-def in_group(method, build_id):
-    return call(method, f"/v1/betaGroups/{gid}/relationships/builds", {"data": [{"type": "builds", "id": build_id}]})
-
-
 waiting = ""        # pourquoi ce build n'est pas encore à la vérification, s'il ne l'est pas
 state = review_state()
 if state:
@@ -277,31 +273,10 @@ else:
     sent = send()
     if "error" in sent:
         print(f"       envoi à la vérification bêta refusé : HTTP {sent['error']} {sent['detail']}")
-        older = []
         for b in call("GET", f"/v1/betaGroups/{gid}/builds?limit=50").get("data", []):
-            v = b["attributes"].get("version") or ""
-            if b["id"] != bid and v.isdigit() and str(number).isdigit() and int(v) < int(number):
-                st = review_state(b["id"])
-                print(f"       build {v} du groupe : vérification bêta {st or 'pas envoyée'}")
-                if st == "WAITING_FOR_REVIEW":
-                    older.append((b["id"], v))
-        for old_id, v in older:
-            step(f"build {v} retiré du groupe : il attendait encore son tour, le build {number} prend sa place",
-                 in_group("DELETE", old_id))
-        if older and not problems:
-            for attempt in range(6):        # le temps qu'Apple enregistre le retrait
-                time.sleep(20)
-                sent = send()
-                if "error" not in sent:
-                    break
-        if "error" in sent:
-            if older:
-                print(f"       toujours refusé : HTTP {sent['error']} {sent['detail']}")
-                for old_id, v in older:
-                    step(f"build {v} remis dans le groupe", in_group("POST", old_id), tolerate=("already", "ALREADY", "DUPLICATE"))
-            waiting = "un autre build est encore à la vérification bêta d'Apple, qui n'en prend qu'un à la fois"
-        else:
-            print("ok     build envoyé à la vérification bêta d'Apple")
+            if b["id"] != bid:
+                print(f"       build {b['attributes'].get('version')} du groupe : vérification bêta {review_state(b['id']) or 'pas envoyée'}")
+        waiting = "un autre build de la version est encore à la vérification bêta d'Apple, qui n'en prend qu'un à la fois"
     else:
         print("ok     build envoyé à la vérification bêta d'Apple")
     state = review_state()
