@@ -10,14 +10,14 @@
 # parcours : le tour complet de l'appli (Gestes/ParcoursTests.swift) sur duo-ouvert, duo-ferme, iphone, ipad. Vide : aucun.
 # essais : seulement ces essais du tour (testTrajet testSelection…). Vide : tous. essais-duo-ouvert, essais-ipad… : pour cet écran seulement.
 devices=duo iphone ipad
-langs=de
-closed=mois roue pave liste image vide mois-vide intro-0-400 intro-1-400 intro-2-400 intro-3-400
-open=accueil detail jour intro-0-400 intro-1-400 intro-2-400 intro-3-400
-iphone=accueil roue mois liste detail intro-0-400 intro-1-400 intro-2-400 intro-3-400
-ipad=detail jour roue liste
+langs=fr
+closed=mois+de roue+de pave+de liste+de image+de vide+de mois-vide+de intro-2-400+de intro-3-400+de
+open=accueil+de detail+de jour+de
+iphone=accueil+de roue+de mois+de liste+de detail+de intro-3-400+de liste pass+gratuit
+ipad=detail+de jour+de roue+de liste+de accueil+en reglages+en detail+ja mois+ja
 fold=
 film=
 films=
 gestes=
 parcours=duo-ouvert duo-ferme iphone ipad
-essais=testTouteLaJournee testCocherDetailOuvert testEnAllemand
+essais=

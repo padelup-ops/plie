@@ -992,22 +992,22 @@ final class ParcoursTests: XCTestCase {
     /// Un jour avec plusieurs rendez-vous « toute la journée » : une seule ligne, que l'on ouvre et que l'on referme.
     func testTouteLaJournee() {
         open("liste+plein")
-        let group = starts("3 toute la journée"), first = line("Vacances scolaires"), third = line("salon du livre")
+        let group = starts("4 toute la journée"), first = line("Vacances scolaires"), third = line("salon du livre")
         guard group.waitForExistence(timeout: 6) else { XCTFail("la ligne qui réunit est absente"); dump("liste pleine"); return }
         XCTAssertTrue(group.label.contains("Vacances scolaires"), "elle dit ce qu'elle réunit : " + group.label)
         picture("journee-1-liste")
         audit("liste pleine")
-        touch(group, "3 toute la journée")
+        touch(group, "4 toute la journée")
         sleep(1)
         let rows = names([.button]).filter { $0.label.contains("Vacances scolaires") || $0.label.contains("télétravail") || $0.label.contains("salon du livre") }
-        XCTAssertEqual(rows.count, 3, "une ligne chacun : \(rows.map(\.label))")
+        XCTAssertEqual(rows.count, 3, "les trois ajoutés ont chacun leur ligne : \(rows.map(\.label))")
         picture("journee-2-liste-ouverte")
         touch(third, "le troisième")
         XCTAssertTrue(app.buttons["Enregistrer"].waitForExistence(timeout: 5), "chaque ligne ouvre son détail")
         picture("journee-3-detail")
         touch(app.buttons["Annuler"], "Annuler")
         sleep(1)
-        touch(group, "3 toute la journée, ouverte")
+        touch(group, "4 toute la journée, ouverte")
         sleep(1)
         XCTAssertTrue(group.label.contains("Vacances scolaires") && names([.button]).filter { $0.label.contains("salon du livre") }.count == 1, "elle se referme")
         // Pour choisir des lignes, on les voit toutes.
