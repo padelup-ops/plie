@@ -325,7 +325,10 @@ for wanted in SUBS:
 
     # La capture que la vérification d'Apple demande pour chaque achat (l'écran de l'abonnement).
     shot = call("GET", f"/v1/subscriptions/{sid}/appStoreReviewScreenshot")
-    if ((shot.get("data") or {}).get("attributes", {}).get("assetDeliveryState") or {}).get("state") in ("COMPLETE", "UPLOAD_COMPLETE"):
+    sent = (shot.get("data") or {}).get("attributes", {})
+    # La même image que celle du dépôt ? Sinon l'écran a changé depuis : elle est renvoyée.
+    same = not SCREENSHOT.exists() or sent.get("sourceFileChecksum") in (None, hashlib.md5(SCREENSHOT.read_bytes()).hexdigest())
+    if (sent.get("assetDeliveryState") or {}).get("state") in ("COMPLETE", "UPLOAD_COMPLETE") and same:
         print("ok      capture pour la vérification déjà envoyée")
     elif not SCREENSHOT.exists():
         print("manque  capture pour la vérification :", SCREENSHOT.relative_to(HERE.parent))
