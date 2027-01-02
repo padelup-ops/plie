@@ -1125,11 +1125,15 @@ enum ClapetVault {
 
     /// Une baisse voulue (remise à zéro, correction du compteur) : le prochain enregistrement l'accepte telle quelle.
     static var allowDecreaseOnce = false
+    /// Foldly+ est vraiment fini (remboursé, abonnement terminé) : le prochain enregistrement le retire du coffre.
+    static var dropPlusOnce = false
 
     static func save(_ stats: ClapetStats) {
         var stats = stats
         let allow = allowDecreaseOnce
         allowDecreaseOnce = false
+        let dropPlus = dropPlusOnce
+        dropPlusOnce = false
         // Jamais de chiffres perdus : si ce qu'on enregistre a moins que ce qui est déjà gardé (des chiffres chargés
         // vides avant le premier déverrouillage, après un redémarrage), on fusionne au lieu d'écraser.
         let (current, locked) = stored()
@@ -1139,6 +1143,7 @@ enum ClapetVault {
             return
         }
         if !allow, let current, stats.isBehind(current) { stats = current.merged(with: stats) }
+        if dropPlus { stats.plus = false }
         guard let data = try? JSONEncoder().encode(stats) else { return }
         UserDefaults.standard.set(data, forKey: "clapet.stats")
         if write(data, group: group) != errSecSuccess && group != nil {

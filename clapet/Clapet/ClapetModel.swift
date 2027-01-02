@@ -306,6 +306,8 @@ final class ClapetModel {
     func setPlus(_ on: Bool) {
         guard stats.plus != on else { return }
         stats.plus = on
+        // Le coffre garde d'habitude Foldly+ quoi qu'il arrive : ici, la fin est sûre.
+        if !on { ClapetVault.dropPlusOnce = true }
         flush()
     }
 

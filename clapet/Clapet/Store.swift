@@ -1,5 +1,6 @@
 import StoreKit
 import Observation
+import UIKit
 
 /// Foldly+ : à vie (un achat, une fois pour toutes) ou pour 1 an (abonnement qui se renouvelle).
 /// Les deux débloquent exactement la même chose.
@@ -37,7 +38,10 @@ final class ClapetStore {
     /// A acheté la 1.0, quand Foldly était payante : garde tout, sans repayer.
     private(set) var earlyBuyer = UserDefaults.standard.bool(forKey: "earlyBuyer")
 
-    var hasPlus: Bool { DuoFolds.paidApp || owned || ownedYear || earlyBuyer || (isTestBuild && simulatePlus) || Demo.plus }
+    /// Foldly+ acheté la dernière fois qu'on a su : valable dès le lancement, avant la réponse de l'App Store.
+    private(set) var memory = PlusMemory()
+
+    var hasPlus: Bool { DuoFolds.paidApp || owned || ownedYear || memory.active || earlyBuyer || (isTestBuild && simulatePlus) || Demo.plus }
 
     /// Appelé quand `hasPlus` change (pour prévenir les widgets).
     @ObservationIgnored var onChange: ((Bool) -> Void)?
@@ -45,6 +49,7 @@ final class ClapetStore {
     @ObservationIgnored private var intentsTask: Task<Void, Never>?
 
     init() {
+        recall()
         updatesTask = Task { @MainActor [weak self] in
             for await update in Transaction.updates {
                 if case .verified(let transaction) = update {
@@ -73,6 +78,22 @@ final class ClapetStore {
         }
     }
 
+    /// Relit ce qu'on savait de Foldly+. L'achat simulé d'une version de test n'est pas un achat.
+    /// Aussi à chaque vérification : lancée par l'automatisation avant le premier déverrouillage, l'app ne pouvait
+    /// encore rien relire.
+    private func recall() {
+        guard !memory.active, !simulatePlus, !Demo.seeded else { return }
+        let d = UserDefaults.standard
+        // Réglage absent (réglages pas encore lisibles) : le coffre partagé le sait aussi.
+        let known = d.object(forKey: "plusActive") == nil ? ClapetVault.load().plus : d.bool(forKey: "plusActive")
+        if known { memory = PlusMemory.load(known: true) }
+    }
+
+    /// App à l'écran et iPhone déverrouillé : sinon StoreKit peut répondre « aucun achat » à tort.
+    @MainActor static var canJudge: Bool {
+        UIApplication.shared.isProtectedDataAvailable && UIApplication.shared.applicationState == .active
+    }
+
     func setSimulatePlus(_ on: Bool) {
         simulatePlus = on
         UserDefaults.standard.set(on, forKey: "tester.simulatePlus")
@@ -97,6 +118,7 @@ final class ClapetStore {
 
     @MainActor
     func refresh() async {
+        recall()
         var has = false
         var year = false
         var ends: Date?
@@ -109,11 +131,31 @@ final class ClapetStore {
                 ends = transaction.expirationDate
             }
         }
+        // Aucun achat en cours : on ne retire Foldly+ que sur une preuve (voir PlusMemory).
+        let answer: PlusAnswer = has || year ? .owned : await lastAnswer()
+        memory.note(answer, sure: Self.canJudge)
+        memory.save()
         owned = has
         ownedYear = year
         yearEnds = year ? ends : nil
         await checkEarlyBuyer()
         onChange?(hasPlus)
+        // L'achat simulé ne sert que dans une version de test : une fois sur l'App Store, on l'oublie.
+        if !isTestBuild, simulatePlus, Self.canJudge {
+            simulatePlus = false
+            UserDefaults.standard.removeObject(forKey: "tester.simulatePlus")
+        }
+    }
+
+    /// Ce que dit la dernière transaction de chaque offre, quand aucune n'est en cours.
+    @MainActor
+    private func lastAnswer() async -> PlusAnswer {
+        var life: Transaction?
+        var year: Transaction?
+        if case .verified(let t)? = await Transaction.latest(for: Self.plusID) { life = t }
+        if case .verified(let t)? = await Transaction.latest(for: Self.yearID) { year = t }
+        return PlusMemory.answer(lifetimeRevoked: life.map { $0.revocationDate != nil },
+                                 yearRevoked: year.map { $0.revocationDate != nil }, yearEnds: year?.expirationDate)
     }
 
     /// Le premier téléchargement de l'app (son numéro de build) dit si la personne a payé la 1.0.

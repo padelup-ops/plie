@@ -481,5 +481,44 @@ do {
     check("fermeture ratée", day == 60 && gone == 0, "jour 2 \(day) min, après 73 h \(gone) min (attendu 60 et 0)")
 }
 
+// Foldly+ gardé en mémoire : un « aucun achat » passager ne le retire pas, une preuve ou 7 jours sans rien, oui.
+do {
+    let t0 = at(0), day = 86_400.0
+    func run(_ steps: [(PlusAnswer, Double, Bool)], start: Bool = true) -> [Bool] {
+        var m = PlusMemory(active: start)
+        return steps.map { m.note($0.0, sure: $0.2, now: t0.addingTimeInterval($0.1 * day)); return m.active }
+    }
+    let passing = run([(.nothing, 0, true), (.nothing, 6.9, true), (.owned, 7, true), (.nothing, 13, true), (.nothing, 19, true)])
+    let gone = run([(.nothing, 0, true), (.nothing, 7, true)])
+    let refunded = run([(.ended, 0, false), (.ended, 0, true)])
+    let hidden = run([(.nothing, 0, false), (.nothing, 30, false), (.nothing, 31, true)])
+    let free = run([(.nothing, 0, true), (.owned, 1, false)], start: false)
+    check("Foldly+ en mémoire", passing == [true, true, true, true, true] && gone == [true, false] && refunded == [true, false]
+            && hidden == [true, true, true] && free == [false, true],
+          "passager \(passing), 7 jours \(gone), remboursé \(refunded), app cachée \(hidden), gratuit \(free)")
+
+    let past = t0.addingTimeInterval(-3 * day), justNow = t0.addingTimeInterval(-day)
+    let a = [PlusMemory.answer(lifetimeRevoked: false, yearRevoked: nil, yearEnds: nil, now: t0),
+             PlusMemory.answer(lifetimeRevoked: true, yearRevoked: nil, yearEnds: nil, now: t0),
+             PlusMemory.answer(lifetimeRevoked: nil, yearRevoked: nil, yearEnds: nil, now: t0),
+             PlusMemory.answer(lifetimeRevoked: nil, yearRevoked: false, yearEnds: past, now: t0),
+             PlusMemory.answer(lifetimeRevoked: true, yearRevoked: false, yearEnds: justNow, now: t0),
+             PlusMemory.answer(lifetimeRevoked: nil, yearRevoked: true, yearEnds: justNow, now: t0)]
+    check("dernière transaction", a == [.owned, .ended, .nothing, .ended, .nothing, .ended], "\(a)")
+
+    let suite = "plus-test"
+    let d = UserDefaults(suiteName: suite)!
+    d.removePersistentDomain(forName: suite)
+    var m = PlusMemory(active: true)
+    m.note(.nothing, sure: true, now: t0)
+    m.save(d)
+    let kept = PlusMemory.load(known: true, d) == m
+    m.note(.owned, sure: true, now: t0)
+    m.save(d)
+    let cleared = PlusMemory.load(known: true, d).nothingSince == nil
+    d.removePersistentDomain(forName: suite)
+    check("Foldly+ d'un lancement à l'autre", kept && cleared, "attente gardée \(kept), effacée à l'achat retrouvé \(cleared)")
+}
+
 print("RESULT stats \(failed == 0 ? "yes" : "no") (\(failed) raté)")
 exit(failed == 0 ? 0 : 1)
