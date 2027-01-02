@@ -122,6 +122,12 @@ dessine plus ; l'app pose alors un fichier témoin dans ses caches, que `tools/s
 - `.github/workflows/foldnavy-testflight.yml` : signe et envoie sur TestFlight, sur `main` ou lancé à la main. Il
   prépare aussi Game Center sur App Store Connect et vérifie que l'app signée en porte l'autorisation.
 
+## Mettre en vente
+
+La fiche App Store se complète et s'envoie par `.github/workflows/foldnavy-fiche.yml` : voir `store/fiche.md`.
+`site/` porte les pages d'assistance et de confidentialité (Netlify, projet `foldnavy`), `store/` les affiches et le
+plan de sortie (`release.json`), `tools/listing.py` les textes.
+
 ## Le film
 
 `film/build.sh` rend le film de 26 secondes (1080 × 1350, 60 images par seconde, en anglais) avec Cinetic Studio :

@@ -1,0 +1,5 @@
+# Site de FoldNavy : assistance et confidentialité, en français (/fr/) et en anglais (/en/).
+# Pages statiques, publiées telles quelles sur Netlify (projet « foldnavy »), sans étape de construction.
+# Ces adresses sont celles de la fiche App Store (foldnavy/tools/links.py).
+[build]
+  publish = "."
