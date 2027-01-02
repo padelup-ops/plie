@@ -39,7 +39,8 @@ struct WholeDayRow: View {
     var body: some View {
         let open = ui.openDays.contains(Cal.key(day))
         let active = !open && occs.contains { ui.draft?.id == $0.item.id }
-        let count = LF("%d toute la journée", occs.count)
+        // Un seul n'est réuni que dans la journée ouverte, quand on les masque ailleurs.
+        let count = occs.count == 1 ? L("Toute la journée") : LF("%d toute la journée", occs.count)
         let titles = occs.map { ItemText.title($0.item) }.joined(separator: ", ")
         Tap({
             Haptic.tick()
