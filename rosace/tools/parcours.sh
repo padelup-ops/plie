@@ -68,7 +68,7 @@ follow() {
   rm -rf "$BOX"; mkdir -p "$BOX"
   while sleep 120; do
     { date -u; uptime; } > "$BOX/direct.txt"
-    cp shots/tour-* "$BOX"/ 2>/dev/null
+    cp shots/tour-* shots/essai-calendrier-*.txt "$BOX"/ 2>/dev/null
     grep -E "^ +t =|^Test Case|^NOTE|error:" "$RUNNER_TEMP/tour-$POSE.log" 2>/dev/null | cut -c1-400 | tail -n 3000 > "$BOX/direct-$POSE.txt"
     for F in "$OUT"/*.png; do
       J="$BOX/$(basename "${F%.png}").jpg"
