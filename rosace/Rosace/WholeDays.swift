@@ -85,7 +85,7 @@ struct WholeDayRow: View {
     /// Le trait de gauche prend les couleurs de ce qu'il réunit.
     private var bar: some View {
         let colors = occs.prefix(5).map { occ in
-            store.tags(of: occ.item).first.map { Theme.tagColor($0.color) } ?? Theme.kindColor(occ.item.kind)
+            store.tint(occ.item) ?? Theme.kindColor(occ.item.kind)
         }
         return VStack(spacing: 0) {
             ForEach(Array(colors.enumerated()), id: \.offset) { _, color in Rectangle().fill(color) }

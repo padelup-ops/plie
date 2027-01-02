@@ -99,7 +99,7 @@ struct EditorView: View {
     @Environment(Store.self) private var store
     @Environment(\.screen) private var screen
 
-    enum Panel { case kind, tags, emoji, startDay, startTime, endDay, endTime, repeatRule, until, reminder, depart, arrive }
+    enum Panel { case kind, tags, emoji, color, startDay, startTime, endDay, endTime, repeatRule, until, reminder, depart, arrive }
     enum Field { case title, place, tag, line, link, amount, note }
 
     static let emojis = ["🎂", "🎉", "🎁", "🏥", "💉", "🦷", "🏫", "✏️", "📚", "⚽️", "🏊", "🎹", "🛒", "🍽", "☕️", "✈️",
@@ -255,7 +255,7 @@ struct EditorView: View {
         HStack(alignment: .firstTextBaseline, spacing: 7) {
             Image(systemName: link.gone ? "calendar.badge.exclamationmark" : "calendar").font(.system(size: 13, weight: .semibold))
             Text(link.gone ? L("Ce rendez-vous n’est plus dans le calendrier de l’iPhone.")
-                 : L("Repris du calendrier de l’iPhone, que Rosace ne modifie jamais. Ce que vous ajoutez ici y reste."))
+                 : L("Repris du calendrier de l’iPhone, où ce rendez-vous n’est jamais modifié. Ce que vous changez ici reste dans Rosace."))
                 .font(Theme.font(12.5))
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -277,6 +277,9 @@ struct EditorView: View {
                 divider
                 tagChips
             }
+            divider
+            colorRow
+            if panel == .color { fold(colorChooser) }
             if item.kind == .event || item.kind == .todo {
                 divider
                 placeRow
@@ -405,6 +408,53 @@ struct EditorView: View {
                 .submitLabel(.done))
         }
         .padding(.vertical, 12)
+    }
+
+    /// La couleur de ce seul élément. « Auto » : celle de son tag, ou de son type.
+    private var colorRow: some View {
+        Tap({ toggle(.color) }) {
+            row(L("Couleur")) {
+                if item.color == nil { Text(L("Auto")).font(Theme.font(14)).foregroundStyle(Theme.ink2) }
+                Circle().fill(store.tint(item) ?? Theme.kindColor(item.kind)).frame(width: 20, height: 20)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Theme.ink3)
+            }
+        }
+        .accessibilityLabel(L("Couleur") + ", " + (item.color.map { Theme.tagColorNames[$0 % Theme.tagColorNames.count] } ?? L("Auto")))
+    }
+
+    private var colorChooser: some View {
+        Flow(spacing: 4) {
+            let picked = item.color
+            Tap({ pick(nil) }) {
+                Text(L("Auto"))
+                    .font(Theme.font(13, .semibold))
+                    .foregroundStyle(picked == nil ? Theme.accent : Theme.ink2)
+                    .padding(.horizontal, 12)
+                    .frame(height: 32)
+                    .background(Capsule().fill(picked == nil ? Theme.accentSoft : Theme.group))
+                    .frame(height: 40)
+            }
+            .accessibilityAddTraits(picked == nil ? .isSelected : [])
+            ForEach(Array(Theme.tagColorNames.enumerated()), id: \.offset) { rank, name in
+                Tap({ pick(rank) }) {
+                    Circle()
+                        .fill(Theme.tagColor(rank))
+                        .frame(width: 27, height: 27)
+                        .padding(3.5)
+                        .overlay { if picked == rank { Circle().strokeBorder(Theme.tagColor(rank), lineWidth: 2) } }
+                        .frame(width: 40, height: 40)
+                }
+                .accessibilityLabel(name)
+                .accessibilityAddTraits(picked == rank ? .isSelected : [])
+            }
+        }
+    }
+
+    private func pick(_ color: Int?) {
+        Haptic.tick()
+        item.color = color
     }
 
     private var emojiChooser: some View {

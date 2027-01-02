@@ -60,7 +60,7 @@ jobs:
         run: |
           mkdir -p shots
           cd rosace/Rosace
-          if xcrun swiftc -O -o "$RUNNER_TEMP/essais" Model.swift Dates.swift Planner.swift Parser.swift Store.swift PhoneImport.swift Samples.swift \
+          if xcrun swiftc -O -o "$RUNNER_TEMP/essais" Model.swift Dates.swift Planner.swift Parser.swift Store.swift PhoneImport.swift PhoneCopy.swift Samples.swift \
                Strings.swift StringsDE.swift WheelGeometry.swift ../Tests/main.swift 2> ../../shots/essais-compilation.txt; then
             "$RUNNER_TEMP/essais" > ../../shots/essais.txt 2>&1 || echo "ÉCHEC des essais : $?" >> ../../shots/essais.txt
             tail -5 ../../shots/essais.txt
@@ -188,7 +188,12 @@ jobs:
             xcrun simctl privacy "$UDID" grant calendar "$BID" 2>> shots/erreurs-captures.txt || true
             xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
             xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -shot essai-calendrier > /dev/null 2>&1 || true
-            sleep 14
+            # L'essai dure une vingtaine de secondes : on attend sa dernière ligne.
+            HOME_APP=$(xcrun simctl get_app_container "$UDID" "$BID" data 2>/dev/null) || HOME_APP=""
+            for _ in $(seq 1 45); do
+              grep -q "^FIN" "$HOME_APP/Documents/essai-calendrier.txt" 2>/dev/null && break
+              sleep 2
+            done
             [ "$KIND" = duo ] && shoot "shots/essai-calendrier-$KIND" ferme || shoot "shots/essai-calendrier-$KIND" ""
             if [ "$KIND" = duo ]; then
               # Plier et déplier le simulateur (outil libre duo-hinge, récupéré au moment du job, jamais copié dans le dépôt)

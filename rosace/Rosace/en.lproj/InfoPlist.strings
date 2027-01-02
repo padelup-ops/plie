@@ -1,4 +1,4 @@
 "CFBundleDisplayName" = "Rosace";
 "NSCameraUsageDescription" = "The camera scans a ticket or a document so you can attach it to an event. No image is sent anywhere.";
 "NSLocationWhenInUseUsageDescription" = "To notify you when you arrive at an event’s place, if you asked for it. Your location is neither stored nor sent.";
-"NSCalendarsFullAccessUsageDescription" = "To show your events in Rosace. Your calendar is only read, never changed, and nothing is sent anywhere.";
+"NSCalendarsFullAccessUsageDescription" = "To show your events in Rosace and, if you ask for it, copy Rosace’s events to a separate calendar. Your other calendars are never changed, and nothing is sent to us.";

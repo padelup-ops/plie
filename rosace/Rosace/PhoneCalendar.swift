@@ -2,7 +2,8 @@ import EventKit
 import Observation
 import UIKit
 
-// La lecture du calendrier de l'iPhone (EventKit). Rosace ne fait que lire : rien n'y est jamais écrit.
+// La lecture du calendrier de l'iPhone (EventKit). Rien n'est écrit ici ; la copie des rendez-vous de Rosace vers un
+// calendrier à part, si on la demande, est dans PhoneWriter.swift.
 // Une fois allumé, il est relu à chaque retour dans l'app et dès qu'il change. Ce qui est lu est rangé dans le
 // carnet par PhoneImport.swift.
 
@@ -15,12 +16,15 @@ final class PhoneCalendar {
     private(set) var access = PhoneCalendar.currentAccess
     private(set) var calendars: [PhoneCalendarInfo] = []
 
-    @ObservationIgnored private let source = EKEventStore()
-    @ObservationIgnored private let queue = DispatchQueue(label: "rosace.calendrier", qos: .userInitiated)
-    @ObservationIgnored private weak var store: Store?
+    @ObservationIgnored let source = EKEventStore()
+    @ObservationIgnored let queue = DispatchQueue(label: "rosace.calendrier", qos: .userInitiated)
+    @ObservationIgnored weak var store: Store?
     @ObservationIgnored private var pending: DispatchWorkItem?
     /// Faux pour les captures : de faux calendriers sont affichés, rien n'est lu.
-    @ObservationIgnored private var live = true
+    @ObservationIgnored private(set) var live = true
+    /// Ce que Rosace a copié dans le calendrier (PhoneWriter.swift). Lu et changé sur `queue` seulement.
+    @ObservationIgnored lazy var copies = PhoneCopies.load()
+    @ObservationIgnored var copyPending: DispatchWorkItem?
 
     static var currentAccess: Access {
         switch EKEventStore.authorizationStatus(for: .event) {
@@ -38,22 +42,33 @@ final class PhoneCalendar {
         let center = NotificationCenter.default
         // L'app écoute aussi longtemps qu'elle tourne : pas besoin de garder de quoi arrêter.
         _ = center.addObserver(forName: .EKEventStoreChanged, object: source, queue: .main) { [weak self] _ in self?.readSoon() }
-        _ = center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.readSoon(0.1) }
+        _ = center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.readSoon(0.1)
+            self?.copySoon(0.4)
+        }
+        _ = center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.copyBeforeLeaving() }
     }
 
     /// Demande l'accès si besoin, puis affiche le calendrier. `done` reçoit faux si l'accès est refusé.
     func turnOn(_ done: @escaping (Bool) -> Void) {
+        ask { [weak self] granted in
+            if granted, let self, let store = self.store {
+                store.settings.phoneOn = true
+                store.settings.welcomed = true
+                store.touch()
+                self.read()
+            }
+            done(granted)
+        }
+    }
+
+    /// La question du système, posée une seule fois ; ensuite, sa réponse.
+    func ask(_ done: @escaping (Bool) -> Void) {
         source.requestFullAccessToEvents { [weak self] granted, _ in
             DispatchQueue.main.async {
-                guard let self, let store = self.store else { return }
+                guard let self, self.store != nil else { return }
                 self.access = PhoneCalendar.currentAccess
-                if granted {
-                    self.source.reset()
-                    store.settings.phoneOn = true
-                    store.settings.welcomed = true
-                    store.touch()
-                    self.read()
-                }
+                if granted { self.source.reset() }
                 done(granted)
             }
         }
@@ -88,20 +103,31 @@ final class PhoneCalendar {
         let from = Cal.addDays(Cal.today, -31), to = Cal.addDays(Cal.today, 366)
         let choices = store.settings.phoneChoices, clock = Cal.calendar, untitled = L("Sans titre")
         queue.async { [weak self, source] in
-            let all = source.calendars(for: .event)
-            let infos = all.map(PhoneCalendar.info).sorted { ($0.account, $0.title) < ($1.account, $1.title) }
+            guard let self else { return }
+            let all = source.calendars(for: .event), copies = self.copies
+            var infos = all.map(PhoneCalendar.info).sorted { ($0.account, $0.title) < ($1.account, $1.title) }
             let shown = Set(infos.filter { choices[$0.id] ?? $0.standard }.map(\.id))
             let chosen = all.filter { shown.contains($0.calendarIdentifier) }
             // Une liste vide voudrait dire « tous les calendriers » : on ne demande alors rien.
-            let found = chosen.isEmpty ? [] : source.events(matching: source.predicateForEvents(withStart: from, end: to, calendars: chosen))
+            var found = chosen.isEmpty ? [] : source.events(matching: source.predicateForEvents(withStart: from, end: to, calendars: chosen))
+            if !copies.calendar.isEmpty {
+                // Nos propres copies ne reviennent pas. Le calendrier « Rosace » ne se montre que s'il contient autre chose.
+                found.removeAll {
+                    $0.calendar?.calendarIdentifier == copies.calendar
+                        && copies.owns(event: $0.eventIdentifier ?? "", title: $0.title ?? "", start: $0.startDate, clock: clock)
+                }
+                if choices[copies.calendar] == nil, !found.contains(where: { $0.calendar?.calendarIdentifier == copies.calendar }) {
+                    infos.removeAll { $0.id == copies.calendar }
+                }
+            }
             let events = found.compactMap { PhoneCalendar.event($0, clock, untitled) }
-            let owner = self
+            let seen = infos
             DispatchQueue.main.async {
-                guard let self = owner, let store = self.store else { return }
-                self.calendars = infos
+                guard let store = self.store else { return }
+                self.calendars = seen
                 // Un calendrier a été coché ou décoché pendant la lecture : elle ne vaut plus rien, on recommence.
                 guard store.settings.phoneChoices == choices else { self.readSoon(0.1); return }
-                store.mergePhone(events, calendars: infos, from: from, to: to)
+                store.mergePhone(events, calendars: seen, from: from, to: to)
                 done?()
             }
         }
@@ -160,6 +186,7 @@ final class PhoneCalendar {
         live = false
         access = .granted
         store.settings.phoneOn = true
+        store.settings.phoneCopy = true
         calendars = [PhoneCalendarInfo(id: "1", title: L("Famille|calendrier"), account: "iCloud", color: 1),
                      PhoneCalendarInfo(id: "2", title: L("Travail|calendrier"), account: "iCloud", color: 2),
                      PhoneCalendarInfo(id: "3", title: L("Jours fériés"), account: L("Abonnements|calendrier"), color: 0, standard: false)]
@@ -213,7 +240,7 @@ final class PhoneCalendar {
                     let moved = store.items.filter { $0.title == "Essai dentiste" }
                     check(moved.count == 1 && moved.first?.start == Cal.addMinutes(Cal.today, 18 * 60), "l'heure changée est suivie")
                     check(!store.items.contains { $0.title == "Essai voyage" }, "le rendez-vous supprimé s'en va")
-                    note("FIN    \(store.items.count) rendez-vous dans Rosace")
+                    self.rehearseCopy(store, check) { note("FIN    \(store.items.count) rendez-vous dans Rosace") }
                 }
             }
         }

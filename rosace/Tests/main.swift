@@ -1,7 +1,7 @@
 import Foundation
 
 // Essais du cœur de Rosace (dates, répétitions, saisie rapide, jours fériés), sans interface.
-// Sur Linux ou macOS : swiftc Rosace/{Model,Dates,Planner,Parser,Store,PhoneImport,Samples,Strings,StringsDE,WheelGeometry}.swift Tests/main.swift -o /tmp/rosace-tests && /tmp/rosace-tests
+// Sur Linux ou macOS : swiftc Rosace/{Model,Dates,Planner,Parser,Store,PhoneImport,PhoneCopy,Samples,Strings,StringsDE,WheelGeometry}.swift Tests/main.swift -o /tmp/rosace-tests && /tmp/rosace-tests
 
 /// Les bruitages restent dans l'appli (Sound.swift) : ici, le magasin n'a besoin que de leur interrupteur.
 enum Sound { static var on = true }
@@ -476,7 +476,130 @@ do {
     eq(PhonePalette.nearest(0.4, 0.8, 0.2), 4, "vert")
     eq(PhonePalette.nearest(1, 0.8, 0), 5, "jaune")
     eq(PhonePalette.nearest(0.5, 0.5, 0.52), 6, "gris")
-    eq(PhonePalette.nearest(1, 0.2, 0.25), 1, "rouge")
+    eq(PhonePalette.nearest(1, 0.2, 0.25), 8, "rouge")
+    eq(PhonePalette.nearest(1, 0.18, 0.55), 9, "rose")
+    eq(PhonePalette.nearest(0.35, 0.78, 0.98), 10, "bleu ciel")
+}
+
+// --- La copie vers le calendrier de l'iPhone ---
+do {
+    let spoken = Lang.current
+    Lang.current = .fr
+    defer { Lang.current = spoken }
+    let today = Cal.startOfDay(now)
+    func item(_ title: String, _ day: Date, _ from: Int, _ to: Int, _ edit: (inout Item) -> Void = { _ in }) -> Item {
+        var item = Item(kind: .event, title: title, start: Cal.at(day, from), end: Cal.at(day, to))
+        edit(&item)
+        return item
+    }
+    /// Les jours où la copie tombe, calculés comme le ferait l'app Calendrier (RFC 5545), sans passer par Planner.
+    func days(_ copy: PhoneCopy, until: Date) -> [Int] {
+        guard let beat = copy.beat else { return [Cal.key(copy.start)] }
+        let first = Cal.startOfDay(copy.start), p = Cal.parts(first)
+        var out: [Date] = [], turn = 0
+        while turn < 5000 {
+            var day: Date?
+            switch beat.every {
+            case .daily: day = Cal.addDays(first, turn * beat.interval)
+            case .weekly: day = Cal.addDays(first, 7 * turn * beat.interval)
+            case .monthly:
+                let month = Cal.addMonths(Cal.date(p.y, p.m, 1), turn * beat.interval), q = Cal.parts(month)
+                let length = Cal.daysBetween(month, Cal.addMonths(month, 1))
+                let wanted = beat.days.isEmpty ? [p.d] : beat.days.map { $0 < 0 ? length + 1 + $0 : $0 }
+                let real = wanted.filter { $0 <= length }
+                day = (beat.positions == [-1] ? real.last : real.first).map { Cal.date(q.y, q.m, $0) }
+            default: day = Cal.parts(Cal.date(p.y + turn, p.m, p.d)).d == p.d ? Cal.date(p.y + turn, p.m, p.d) : nil
+            }
+            turn += 1
+            guard let day else { continue }
+            if let count = beat.count, out.count >= count { break }
+            if day > until { break }
+            out.append(day)
+        }
+        return out.filter { day in !copy.skips.contains(day) }.map { Cal.key($0) }
+    }
+    func same(_ item: Item, _ what: String, years: Int = 3, line: Int = #line) {
+        let until = Cal.addDays(Cal.startOfDay(item.start!), years * 366)
+        let mine = Planner.starts(of: item, from: Cal.startOfDay(item.start!), to: until).map { Cal.key($0) }
+        guard let copy = PhoneCopy(item) else { eq([Int](), mine, what + " : pas de copie", line: line); return }
+        eq(days(copy, until: until), mine, what, line: line)
+        check(copy.end >= copy.start, what + " : la fin après le début", line: line)
+    }
+
+    let plain = item("Dentiste", today, 15 * 60, 16 * 60) { $0.emoji = "🦷"; $0.note = "Carte"; $0.link = "doc.fr"; $0.place = Place(name: "Lille", lat: 50.6, lon: 3) }
+    let copy = PhoneCopy(plain)
+    eq(copy?.title, "🦷 Dentiste", "titre avec son emoji")
+    eq(copy?.start, plain.start, "même début")
+    eq(copy?.end, plain.end, "même fin")
+    check(copy?.place?.lat == 50.6 && copy?.note == "Carte" && copy?.link == "doc.fr" && copy?.beat == nil, "lieu, note et lien")
+    eq(PhoneCopy(item("Cinéma", today, 20 * 60, 22 * 60) { $0.tentative = true })?.title, "Cinéma (à confirmer)", "provisoire")
+    eq(PhoneCopy(item("", today, 20 * 60, 22 * 60))?.title, "Sans titre", "sans titre")
+    eq(PhoneCopy(item("Court", today, 600, 600) { $0.end = nil })?.end, Cal.at(today, 600), "sans fin : une heure précise")
+    // Ce qui n'est pas copié.
+    check(PhoneCopy(Item(kind: .todo, title: "Pain", start: now)) == nil, "une tâche n'est pas copiée")
+    check(PhoneCopy(Item(kind: .memo, title: "Idée")) == nil, "une note non plus")
+    check(PhoneCopy(Item(kind: .event, title: "Un jour")) == nil, "ni un rendez-vous sans date")
+    check(PhoneCopy(item("Surprise", today, 600, 660) { $0.hidden = true }) == nil, "ni ce qui est masqué")
+    check(PhoneCopy(item("À classer", today, 600, 660) { $0.inbox = true }) == nil, "ni ce qui attend dans la boîte")
+    check(PhoneCopy(Item(phone: PhoneEvent(key: "a", calendar: "F", title: "Repris", start: now, end: now), tag: nil)) == nil, "ni ce qui vient du calendrier")
+    // Journées entières : du premier au dernier jour compris.
+    let trip = Item(kind: .event, title: "Voyage", start: today, end: Cal.addDays(today, 2), allDay: true)
+    eq(PhoneCopy(trip)?.start, today, "voyage : premier jour")
+    eq(PhoneCopy(trip).map { Cal.key($0.end) }, Cal.key(Cal.addDays(today, 2)), "voyage : dernier jour")
+    eq(PhoneCopy(Item(kind: .event, title: "Férié", start: today, allDay: true)).map { Cal.key($0.end) }, Cal.key(today), "un seul jour")
+    // Répétitions : les mêmes jours que dans Rosace.
+    for rule in Repeat.allCases where rule != .none {
+        same(item("R", today, 600, 660) { $0.repeatRule = rule }, "répétition \(rule)")
+        same(item("R", today, 600, 660) { $0.repeatRule = rule; $0.repeatUntil = Cal.addDays(today, 800) }, "répétition \(rule), avec une fin")
+    }
+    for day in 28...31 {
+        same(item("Loyer", Cal.date(2027, 1, day), 600, 660) { $0.repeatRule = .monthly }, "le \(day) de chaque mois")
+        same(item("Loyer", Cal.date(2027, 1, day), 600, 660) { $0.repeatRule = .monthly; $0.skipDays = [20270100 + day] }, "le \(day), premier mois sauté")
+    }
+    same(item("Né un 29", Cal.date(2028, 2, 29), 600, 660) { $0.repeatRule = .yearly }, "né un 29 février", years: 9)
+    let lesson = item("Piano", today, 17 * 60, 18 * 60) { $0.repeatRule = .weekly; $0.skipDays = [20270104, 20270106, 20270118] }
+    eq(PhoneCopy(lesson)?.skips, [Cal.date(2027, 1, 4), Cal.date(2027, 1, 18)], "les jours sautés, sans ceux où rien n'a lieu")
+    same(lesson, "piano, deux jours sautés")
+    same(item("Piano", today, 600, 660) { $0.repeatRule = .weekly; $0.skipDays = [20261228, 20270104, 20270118]; $0.repeatUntil = Cal.date(2027, 2, 15) }, "les deux premiers sautés, avec une fin")
+    check(PhoneCopy(item("Piano", today, 600, 660) { $0.repeatRule = .daily; $0.skipDays = [20261228, 20261229]; $0.repeatUntil = Cal.date(2026, 12, 29) }) == nil, "tous sautés : rien")
+    eq(PhoneCopy(item("Nuit", today, 22 * 60, 26 * 60) { $0.repeatRule = .daily }).map { $0.end.timeIntervalSince($0.start) }, 4 * 3600, "de 22 h à 2 h")
+
+    // Ce qui change d'une fois à l'autre.
+    var copies = PhoneCopies()
+    let a = plain.id.uuidString, b = lesson.id.uuidString
+    var wanted = PhoneCopy.all([plain, lesson, Item(kind: .todo, title: "Pain", start: now)])
+    eq(copies.plan(wanted), PhoneCopies.Plan(add: [a, b].sorted()), "première fois : tout est à ajouter")
+    for (key, copy) in wanted { copies.marks[key] = PhoneCopies.Mark(event: "ev-" + key, copy: copy) }
+    check(copies.plan(wanted).isEmpty, "rien n'a changé")
+    let saved = try! JSONDecoder().decode(PhoneCopies.self, from: JSONEncoder().encode(copies))
+    check(saved == copies && saved.plan(wanted).isEmpty, "rien n'a changé non plus après avoir fermé l'appli")
+    var moved = plain
+    moved.start = Cal.at(today, 18 * 60); moved.end = Cal.at(today, 19 * 60)
+    wanted = PhoneCopy.all([moved])
+    eq(copies.plan(wanted), PhoneCopies.Plan(remove: [b], change: [a]), "un changé, un supprimé")
+    eq(copies.plan([:]).remove.count, 2, "éteint : tout est à retirer")
+    var tinted = plain
+    tinted.color = 3; tinted.images = ["x.jpg"]; tinted.modified = Date()
+    check(!copies.plan(PhoneCopy.all([tinted, lesson])).change.contains(a), "une couleur ou une image ne change rien là-bas")
+    // Nos copies ne reviennent pas dans Rosace.
+    check(copies.owns(event: "ev-" + a, title: "Autre", start: now), "reconnue à son identifiant")
+    check(copies.owns(event: "nouveau", title: "🦷 Dentiste", start: plain.start!), "reconnue à son titre et à son heure")
+    check(copies.owns(event: "nouveau", title: "Piano", start: Cal.at(Cal.addDays(today, 21), 17 * 60)), "une séance reconnue aussi")
+    check(!copies.owns(event: "nouveau", title: "Piano", start: Cal.at(today, 9 * 60)), "un autre piano, à 9 h, n'est pas à nous")
+    check(!copies.owns(event: "nouveau", title: "🦷 Dentiste", start: now), "un autre dentiste non plus")
+}
+
+// --- Couleur et page d'ouverture ---
+do {
+    var item = Item(kind: .event, title: "Piano")
+    check(try! JSONDecoder().decode(Item.self, from: JSONEncoder().encode(item)).color == nil, "sans couleur : celle du tag")
+    item.color = 10
+    eq(try! JSONDecoder().decode(Item.self, from: JSONEncoder().encode(item)).color, 10, "la couleur est gardée")
+    var settings = Settings()
+    eq(try! JSONDecoder().decode(Settings.self, from: Data("{}".utf8)).opening, "home", "ancienne sauvegarde : l'accueil")
+    settings.opening = "month"; settings.phoneCopy = true
+    let back = try! JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(settings))
+    check(back.opening == "month" && back.phoneCopy, "les nouveaux réglages sont gardés")
 }
 
 // --- Rosace ---

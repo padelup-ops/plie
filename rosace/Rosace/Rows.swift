@@ -202,7 +202,7 @@ struct ItemRow: View {
     var body: some View {
         let item = occ.item
         let tags = store.tags(of: item)
-        let tint = tags.first.map { Theme.tagColor($0.color) } ?? Theme.kindColor(item.kind)
+        let tint = store.tint(item) ?? Theme.kindColor(item.kind)
         let active = ui.draft?.id == item.id
         let picked = ui.selection.contains(occ.pick)
         let due = item.kind == .todo || item.kind == .deadline ? ItemText.due(occ.day, done: occ.done) : nil
@@ -219,7 +219,7 @@ struct ItemRow: View {
             }
             if item.kind == .todo {
                 Tap({ ui.toggleDone(occ.id, done: occ.done) { store.setDone(occ, !occ.done) } }) {
-                    CheckCircle(done: done).frame(width: 30, height: 40)
+                    CheckCircle(done: done, color: item.ownTint ?? Theme.orange).frame(width: 30, height: 40)
                 }
                 .accessibilityLabel(occ.done ? L("Marquer comme à faire") : L("Marquer comme fait"))
             }
@@ -330,7 +330,7 @@ struct TimelineRow: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.leading, 12)
                     .overlay(alignment: .leading) {
-                        RoundedRectangle(cornerRadius: 2).fill(Theme.accent).frame(width: 4).padding(.vertical, 2)
+                        RoundedRectangle(cornerRadius: 2).fill(item.ownTint ?? Theme.accent).frame(width: 4).padding(.vertical, 2)
                     }
                 }
             }
@@ -358,7 +358,7 @@ struct TodoRow: View {
         let active = ui.draft?.id == item.id
         HStack(alignment: .center, spacing: 6) {
             Tap({ ui.toggleDone(item.id.uuidString, done: finished) { store.setDone(item.id, !finished) } }) {
-                CheckCircle(done: done).frame(width: 34, height: 40)
+                CheckCircle(done: done, color: item.ownTint ?? Theme.orange).frame(width: 34, height: 40)
             }
             .accessibilityLabel(finished ? L("Marquer comme à faire") : L("Marquer comme fait"))
             Tap({ ui.open(item, day: when.map { Cal.startOfDay($0) }) }, hold: { ui.popup = .actions(ItemRef(item, day: when.map { Cal.startOfDay($0) })) }) {

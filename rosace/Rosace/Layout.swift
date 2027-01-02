@@ -51,6 +51,7 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
             ui.finishNow()
             store.flush()
+            if ui.left == nil { ui.left = Date() }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in ui.wake(store) }
         // Un tag disparu ne doit plus filtrer : sinon toutes les listes seraient vides, sans rien qui l'explique.

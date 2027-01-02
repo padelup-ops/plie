@@ -98,6 +98,8 @@ struct Item: Identifiable, Codable, Hashable {
     /// Échéance ou contrat : le montant, en texte libre.
     var amount = ""
     var birthday = false
+    /// La couleur choisie, un rang dans la palette des tags. Nil : celle de son tag, ou de son type.
+    var color: Int?
     /// Nil : créé dans Rosace. Sinon, repris du calendrier de l'iPhone.
     var phone: PhoneLink?
     var created = Clock.now
@@ -117,7 +119,7 @@ struct Item: Identifiable, Codable, Hashable {
     enum CodingKeys: String, CodingKey {
         case id, kind, title, emoji, tagIDs, start, end, allDay, place, arrivalAlert, travel, link, images, note
         case belongings, tentative, done, doneDays, skipDays, hidden, inbox, repeatRule, repeatUntil, reminder, amount
-        case birthday, phone, created, modified
+        case birthday, color, phone, created, modified
         case startDay, endDay, untilDay
     }
 
@@ -151,6 +153,7 @@ struct Item: Identifiable, Codable, Hashable {
         try c.encodeIfPresent(reminder, forKey: .reminder)
         try c.encode(amount, forKey: .amount)
         try c.encode(birthday, forKey: .birthday)
+        try c.encodeIfPresent(color, forKey: .color)
         try c.encodeIfPresent(phone, forKey: .phone)
         try c.encode(created, forKey: .created)
         try c.encode(modified, forKey: .modified)
@@ -196,6 +199,7 @@ struct Item: Identifiable, Codable, Hashable {
         reminder = o(.reminder)
         amount = v(.amount, "")
         birthday = v(.birthday, false)
+        color = o(.color)
         phone = o(.phone)
         created = v(.created, Clock.now)
         modified = v(.modified, Clock.now)
@@ -319,6 +323,8 @@ struct Settings: Codable, Equatable {
     var paneShare = 0.0
     /// Les rendez-vous « toute la journée » : group (réunis dès qu'il y en a plusieurs), all (un par un) ou hide (masqués).
     var wholeDays = "group"
+    /// La page sur laquelle Rosace s'ouvre : home (l'accueil), month, week ou list.
+    var opening = "home"
     /// La présentation du premier lancement a été vue.
     var introSeen = false
     /// Le calendrier de l'iPhone est affiché dans Rosace.
@@ -329,11 +335,14 @@ struct Settings: Codable, Equatable {
     var phoneTags: [String: UUID] = [:]
     /// Les rendez-vous du calendrier retirés de Rosace : ils n'y reviennent pas.
     var phoneIgnored: [String] = []
+    /// Les rendez-vous de Rosace sont copiés dans le calendrier de l'iPhone (PhoneCopy.swift).
+    var phoneCopy = false
 
     init() {}
 
     enum CodingKeys: String, CodingKey {
-        case language, firstWeekday, holidays, fabLeft, bigText, sounds, paneShare, wholeDays, welcomed, introSeen, phoneOn, phoneChoices, phoneTags, phoneIgnored
+        case language, firstWeekday, holidays, fabLeft, bigText, sounds, paneShare, wholeDays, opening, welcomed, introSeen
+        case phoneOn, phoneChoices, phoneTags, phoneIgnored, phoneCopy
     }
 
     init(from decoder: Decoder) throws {
@@ -346,12 +355,14 @@ struct Settings: Codable, Equatable {
         sounds = ((try? c.decodeIfPresent(Bool.self, forKey: .sounds)) ?? nil) ?? true
         paneShare = ((try? c.decodeIfPresent(Double.self, forKey: .paneShare)) ?? nil) ?? 0
         wholeDays = ((try? c.decodeIfPresent(String.self, forKey: .wholeDays)) ?? nil) ?? "group"
+        opening = ((try? c.decodeIfPresent(String.self, forKey: .opening)) ?? nil) ?? "home"
         welcomed = ((try? c.decodeIfPresent(Bool.self, forKey: .welcomed)) ?? nil) ?? false
         introSeen = ((try? c.decodeIfPresent(Bool.self, forKey: .introSeen)) ?? nil) ?? false
         phoneOn = ((try? c.decodeIfPresent(Bool.self, forKey: .phoneOn)) ?? nil) ?? false
         phoneChoices = ((try? c.decodeIfPresent([String: Bool].self, forKey: .phoneChoices)) ?? nil) ?? [:]
         phoneTags = ((try? c.decodeIfPresent([String: UUID].self, forKey: .phoneTags)) ?? nil) ?? [:]
         phoneIgnored = ((try? c.decodeIfPresent([String].self, forKey: .phoneIgnored)) ?? nil) ?? []
+        phoneCopy = ((try? c.decodeIfPresent(Bool.self, forKey: .phoneCopy)) ?? nil) ?? false
     }
 }
 

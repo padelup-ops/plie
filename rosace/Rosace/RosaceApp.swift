@@ -67,11 +67,15 @@ enum Launch {
             if trial == nil { DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) { writeAreas(shot) } }
         } else {
             store.load()
-            store.onChange = { Notify.sync(store.items) }
+            store.onChange = {
+                Notify.sync(store.items)
+                PhoneCalendar.shared.copySoon()
+            }
             Notify.sync(store.items)
             PhoneCalendar.shared.watch(store)
             Task { await Pass.shared.start() }
             ui.intro = !store.settings.introSeen
+            ui.showOpening(store.settings)
         }
         Theme.scale = store.settings.bigText ? 1.14 : 1
         ui.anchor = Cal.today

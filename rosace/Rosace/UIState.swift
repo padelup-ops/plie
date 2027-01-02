@@ -68,6 +68,8 @@ final class UI {
     var popup: Popup?
     var viewer: Viewer?
     var toast: String?
+    /// Quand on a quitté l'appli.
+    @ObservationIgnored var left: Date?
     /// La présentation du premier lancement (Intro.swift).
     var intro = false
 
@@ -233,6 +235,10 @@ final class UI {
     /// L'appli revient au premier plan, minuit est passé, ou l'on a changé de fuseau.
     func wake(_ store: Store) {
         guard Clock.fixed == nil else { return }
+        defer {
+            reopen(store.settings)
+            left = nil
+        }
         NSTimeZone.resetSystemTimeZone()
         let moved = Cal.calendar.timeZone.identifier != TimeZone.current.identifier
         let wasToday = Cal.sameDay(anchor, lastDay)
@@ -246,6 +252,27 @@ final class UI {
         lastDay = Cal.today
         lookToken += 1
         store.onChange?()
+    }
+
+    /// La page choisie dans Réglages › Calendrier › « Ouvrir sur ».
+    func showOpening(_ settings: Settings) {
+        switch settings.opening {
+        case "month": screen = .calendar; calMode = .month
+        case "week": screen = .calendar; calMode = .week
+        case "list": screen = .calendar; calMode = .list
+        default: screen = .home
+        }
+    }
+
+    /// Une demi-heure sans ouvrir Rosace : elle se rouvre sur la page choisie. Sans choix (l'accueil), elle reste où elle
+    /// était, et rien ne bouge si l'on était en train de faire quelque chose.
+    private func reopen(_ settings: Settings) {
+        guard let left, Date().timeIntervalSince(left) > 1800, settings.opening != "home", draft == nil, popup == nil,
+              viewer == nil, !selecting, !wheel, !pad, !intro else { return }
+        showOpening(settings)
+        anchor = Cal.today
+        paneDay = nil
+        todayToken += 1
     }
 
     // MARK: Aller quelque part

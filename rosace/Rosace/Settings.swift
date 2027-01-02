@@ -34,6 +34,24 @@ enum PhoneAsk {
     }
 }
 
+/// Copier les rendez-vous de Rosace dans le calendrier de l'iPhone : même accès, même Pass que l'affichage.
+enum PhoneCopyAsk {
+    static func run(_ ui: UI) {
+        if !Pass.shared.owned { ui.need(.phone) { run(ui) }; return }
+        let refused = PhoneCalendar.currentAccess == .denied
+        PhoneCalendar.shared.startCopying { done in
+            if done {
+                ui.say(L("Vos rendez-vous sont dans Calendrier"))
+            } else if PhoneCalendar.currentAccess == .granted {
+                ui.say(L("Copie impossible : aucun calendrier n’accepte d’ajout"))
+            } else {
+                ui.say(L("Accès au calendrier refusé"))
+                if refused, let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            }
+        }
+    }
+}
+
 struct SettingsScreen: View {
     @Environment(UI.self) private var ui
     @Environment(Store.self) private var store
@@ -100,10 +118,20 @@ struct SettingsScreen: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         .padding(.vertical, 10)
+                        divider
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(L("Ouvrir Rosace sur")).font(Theme.font(15)).foregroundStyle(Theme.ink)
+                            Segmented(options: [("home", L("Accueil")), ("month", L("Mois")), ("week", L("Semaine")), ("list", L("Liste"))],
+                                      selected: store.settings.opening, stretch: true) { value in
+                                store.settings.opening = value
+                                store.touch()
+                            }
+                        }
+                        .padding(.vertical, 10)
                     }
 
                     SectionTitle(text: L("Calendrier de l’iPhone")).padding(.top, 8)
-                    if !store.settings.phoneOn { PassHint(extra: .phone) }
+                    if !store.settings.phoneOn && !store.settings.phoneCopy { PassHint(extra: .phone) }
                     block {
                         line(L("Afficher mes rendez-vous")) {
                             Switch(L("Afficher mes rendez-vous"), on: store.settings.phoneOn) {
@@ -122,7 +150,23 @@ struct SettingsScreen: View {
                             }
                         }
                     }
-                    Text(L("Rosace lit ces calendriers et suit leurs changements, sans jamais les modifier. Les alertes restent celles de l’app Calendrier."))
+                    Text(L("Rosace lit ces calendriers et suit leurs changements, sans les modifier. Les alertes restent celles de l’app Calendrier."))
+                        .font(Theme.font(12.5))
+                        .foregroundStyle(Theme.ink3)
+                        .fixedSize(horizontal: false, vertical: true)
+                    block {
+                        line(L("Copier mes rendez-vous dans Calendrier")) {
+                            Switch(L("Copier mes rendez-vous dans Calendrier"), on: store.settings.phoneCopy) {
+                                if store.settings.phoneCopy { phone.stopCopying() } else { PhoneCopyAsk.run(ui) }
+                            }
+                        }
+                        if store.settings.phoneCopy, phone.access != .granted {
+                            divider
+                            action("lock.open", L("Autoriser l’accès au calendrier")) { PhoneCopyAsk.run(ui) }
+                        }
+                    }
+                    .padding(.top, 4)
+                    Text(L("Les rendez-vous créés dans Rosace vont dans un calendrier à part, nommé « Rosace », et suivent vos changements. Modifiez-les ici : ce que vous changez dans l’app Calendrier ne revient pas."))
                         .font(Theme.font(12.5))
                         .foregroundStyle(Theme.ink3)
                         .fixedSize(horizontal: false, vertical: true)

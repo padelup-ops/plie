@@ -32,7 +32,7 @@ enum Extra: String, CaseIterable, Identifiable {
     var detail: String {
         switch self {
         case .scan: return L("La date et l’heure sont repérées toutes seules")
-        case .phone: return L("Vos rendez-vous existants, affichés dans Rosace")
+        case .phone: return L("Vos rendez-vous existants ici, ceux de Rosace dans Calendrier")
         case .images: return L("Ouverts d’un toucher depuis la liste")
         case .deadlines: return L("Avec un rappel la veille")
         }

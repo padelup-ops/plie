@@ -440,8 +440,7 @@ struct DayCell: View {
     }
 
     private func color(of item: Item) -> Color {
-        if let tag = store.tags(of: item).first { return Theme.tagColor(tag.color) }
-        return item.kind == .todo ? Theme.orange : Theme.accent
+        store.tint(item) ?? (item.kind == .todo ? Theme.orange : Theme.accent)
     }
 
     @ViewBuilder private var pictures: some View {
@@ -572,7 +571,7 @@ struct WeekRow: View {
                         .foregroundStyle(Theme.ink2)
                 }
                 Spacer(minLength: 0)
-                if occ.item.kind == .todo { CheckCircle(done: occ.done, size: 17) }
+                if occ.item.kind == .todo { CheckCircle(done: occ.done, color: occ.item.ownTint ?? Theme.orange, size: 17) }
             }
             .opacity(occ.done ? 0.55 : 1)
         }
@@ -580,8 +579,7 @@ struct WeekRow: View {
     }
 
     private func tint(_ item: Item) -> Color {
-        if let tag = store.tags(of: item).first { return Theme.tagColor(tag.color) }
-        return Theme.kindColor(item.kind)
+        store.tint(item) ?? Theme.kindColor(item.kind)
     }
 }
 

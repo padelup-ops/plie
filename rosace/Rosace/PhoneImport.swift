@@ -4,7 +4,8 @@ import Foundation
 // Foundation ici, ce fichier se teste aussi sur Linux ; la lecture elle-même est dans PhoneCalendar.swift.
 //
 // Les règles :
-// - Rosace lit le calendrier, et ne le modifie jamais.
+// - Rosace lit les calendriers de l'iPhone et ne les modifie jamais. Ce qu'elle y copie, si on le lui demande, va dans
+//   un calendrier à part (PhoneCopy.swift), et n'est pas repris ici.
 // - Ce qui change dans le calendrier change dans Rosace ; ce que l'on a ajouté dans Rosace (images, trajet, liste,
 //   tags, titre retouché…) reste, tant que le calendrier n'a pas changé la même chose.
 // - Un rendez-vous retiré de Rosace n'y revient pas à la lecture suivante.
@@ -41,7 +42,8 @@ struct PhoneCalendarInfo: Identifiable, Hashable {
 
 enum PhonePalette {
     /// Les teintes des tags (Theme.tagColors), dans le même ordre.
-    static let hex = [0x775C86, 0x9C596A, 0x3661E3, 0x3E8C86, 0x5A8F4E, 0xB5852F, 0x5D6B82, 0xC96A4B]
+    static let hex = [0x775C86, 0x9C596A, 0x3661E3, 0x3E8C86, 0x5A8F4E, 0xB5852F, 0x5D6B82, 0xC96A4B,
+                      0xC2453D, 0xB8508A, 0x2F7FB0, 0x8A6244]
 
     /// Le tag dont la teinte ressemble le plus à une couleur (composantes de 0 à 1).
     static func nearest(_ r: Double, _ g: Double, _ b: Double) -> Int {
@@ -188,6 +190,7 @@ extension Store {
     /// Le carnet repart de zéro : on oublie aussi le lien avec le calendrier de l'iPhone.
     func forgetPhone() {
         settings.phoneOn = false
+        settings.phoneCopy = false
         settings.phoneIgnored = []
         settings.phoneTags = [:]
     }

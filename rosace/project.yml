@@ -40,7 +40,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         LSApplicationCategoryType: public.app-category.productivity
         NSCameraUsageDescription: L'appareil photo sert à scanner un billet ou un document pour le joindre à un rendez-vous. Aucune image n'est envoyée.
-        NSCalendarsFullAccessUsageDescription: Pour afficher vos rendez-vous dans Rosace. Le calendrier est seulement lu, jamais modifié, et rien n'est envoyé.
+        NSCalendarsFullAccessUsageDescription: Pour afficher vos rendez-vous dans Rosace et, si vous le demandez, copier ceux de Rosace dans un calendrier à part. Vos autres calendriers ne sont jamais modifiés, et rien ne nous est envoyé.
         NSLocationWhenInUseUsageDescription: Pour vous prévenir à l'arrivée sur le lieu d'un rendez-vous, si vous l'avez demandé. Votre position n'est ni enregistrée ni envoyée.
     settings:
       base:

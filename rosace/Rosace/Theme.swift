@@ -42,8 +42,14 @@ enum Theme {
     static let tagColors: [Color] = [
         Color.dyn(0x775C86, 0x9A7EAB), Color.dyn(0x9C596A, 0xC27A8B), Color.dyn(0x3661E3, 0x5F86F7),
         Color.dyn(0x3E8C86, 0x58ADA6), Color.dyn(0x5A8F4E, 0x7BB36E), Color.dyn(0xB5852F, 0xD6A64E),
-        Color.dyn(0x5D6B82, 0x8795AD), Color.dyn(0xC96A4B, 0xE48B6C),
+        Color.dyn(0x5D6B82, 0x8795AD), Color.dyn(0xC96A4B, 0xE48B6C), Color.dyn(0xC2453D, 0xE8736B),
+        Color.dyn(0xB8508A, 0xDB7BB0), Color.dyn(0x2F7FB0, 0x5CA9D8), Color.dyn(0x8A6244, 0xB58B69),
     ]
+    /// Leurs noms, dans le même ordre : pour VoiceOver.
+    static var tagColorNames: [String] {
+        [L("Violet"), L("Bordeaux"), L("Bleu"), L("Turquoise"), L("Vert"), L("Ocre"),
+         L("Gris"), L("Orange"), L("Rouge"), L("Rose"), L("Bleu ciel"), L("Marron")]
+    }
 
     static func tagColor(_ index: Int) -> Color { tagColors[((index % tagColors.count) + tagColors.count) % tagColors.count] }
 
@@ -212,6 +218,16 @@ enum Haptic {
     static func bump() { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
     static func tick() { UISelectionFeedbackGenerator().selectionChanged() }
     static func done() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+}
+
+extension Item {
+    /// La couleur choisie pour cet élément, si on lui en a donné une.
+    var ownTint: Color? { color.map { Theme.tagColor($0) } }
+}
+
+extension Store {
+    /// La couleur d'un élément : celle qu'on lui a choisie, sinon celle de son premier tag. Nil : celle de son type.
+    func tint(_ item: Item) -> Color? { item.ownTint ?? tags(of: item).first.map { Theme.tagColor($0.color) } }
 }
 
 /// Un sélecteur à segments : fond gris, segment choisi en blanc.
