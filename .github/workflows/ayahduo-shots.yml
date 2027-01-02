@@ -125,12 +125,16 @@ jobs:
               for R in "$@"; do
                 N=$((N+1))
                 if [ $(( $(date +%s) - BEGAN )) -gt 3300 ]; then note "arrêté à $PRE$R, trop long"; break; fi
+                # Un simulateur lent n'a pas toujours donné le dossier de l'appli du premier coup : on le redemande.
+                [ -n "$DATA" ] || DATA=$(LIMIT 30 xcrun simctl get_app_container "$UDID" "$BID" data 2>/dev/null) || DATA=""
                 WAS=$(lines)
                 # Si l'écran n'est pas en place après 15 secondes (l'appli d'avant pas encore fermée), on relance une fois.
                 for TRY in 1 2; do
                   LIMIT 30 xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
                   sleep 1
                   LIMIT 60 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" -AppleLocale en_US -shot "$R" > /dev/null 2>&1 || true
+                  # Sans le dossier de l'appli, rien ne dit quand l'écran est en place : on attend, sans relancer.
+                  if [ -z "$DATA" ]; then sleep 8; note "$PRE$R : sans sonde, capturé après 8 s"; break; fi
                   for _ in $(seq 1 15); do [ "$(lines)" -gt "$WAS" ] && break 2; sleep 1; done
                   note "$PRE$R : pas prêt après 15 s (essai $TRY)"
                 done

@@ -105,6 +105,7 @@ struct ParentPageFrame<Content: View>: View {
             .padding(.bottom, 24)
             .column(680)
         }
+        .fullWidth()
         .backdrop(Look.snow)
         .toolbar(.hidden, for: .navigationBar)
     }
@@ -192,6 +193,7 @@ struct ParentView: View {
                 .padding(.bottom, 24)
                 .column(680)
             }
+            .fullWidth()
             .backdrop(Look.snow)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Route.self) { route in

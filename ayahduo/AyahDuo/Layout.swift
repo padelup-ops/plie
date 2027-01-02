@@ -23,6 +23,24 @@ struct Screen: Equatable {
     var short: Bool { size.height < 720 }
     /// L'iPhone Duo ouvert : une pliure au milieu, rien ne doit se toucher dessus.
     var split: Bool { duo && book }
+    /// L'iPhone Duo dont on connaît la forme (fermé et tenu droit, ou ouvert) : le système y réserve à droite la
+    /// colonne de l'appareil photo, 84 points, que l'appli reprend.
+    var reclaim: Bool { duo && (cameraGap > 0 || split) }
+
+    /// Sur un iPad, les écrans d'une seule colonne (le premier lancement, la séance, la question posée au parent)
+    /// sont dessinés pour un écran de 760 points de petit côté, puis agrandis d'un bloc : sur un grand iPad tout y
+    /// est plus grand, les textes comme les boutons.
+    var zoom: CGFloat {
+        guard !duo, UIDevice.current.userInterfaceIdiom == .pad else { return 1 }
+        return min(1.4, max(1, min(size.width, size.height) / 760))
+    }
+
+    /// L'écran tel que le voit ce qui est agrandi `zoom` fois.
+    func seen(at zoom: CGFloat) -> Screen {
+        var screen = self
+        screen.size = CGSize(width: size.width / zoom, height: size.height / zoom)
+        return screen
+    }
 
     /// La colonne des onglets, à gauche d'un écran large.
     var rail: CGFloat { wide ? 92 : 0 }
@@ -125,11 +143,42 @@ private struct StageFrame: ViewModifier {
     @Environment(\.screen) private var screen
 
     func body(content: Content) -> some View {
-        let edges: Edge.Set = !screen.duo ? [] : (screen.cameraGap > 0 ? [.top, .trailing] : .top)
+        let edges: Edge.Set = !screen.duo ? [] : (screen.reclaim ? [.top, .trailing] : .top)
         content
             .safeAreaPadding(.top, screen.lift)
             .ignoresSafeArea(.container, edges: edges)
             .statusBarHidden(screen.duo)
+    }
+}
+
+/// Une page dans une pile de navigation (l'espace parent). Le système y redonne à chaque page la colonne qu'il
+/// réserve sous l'appareil photo de l'iPhone Duo : la page la reprend, comme le reste de l'appli.
+private struct FullWidth: ViewModifier {
+    @Environment(\.screen) private var screen
+
+    func body(content: Content) -> some View {
+        content.ignoresSafeArea(.container, edges: screen.reclaim ? .trailing : [])
+    }
+}
+
+/// Le contenu d'un écran d'une seule colonne, agrandi sur un iPad (voir `Screen.zoom`). Le fond de l'écran reste
+/// dehors : il va jusqu'aux bords. Sur un iPhone, rien ne change.
+private struct Zoomed: ViewModifier {
+    @Environment(\.screen) private var screen
+
+    func body(content: Content) -> some View {
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            let zoom = screen.zoom
+            GeometryReader { geo in
+                content
+                    .environment(\.screen, screen.seen(at: zoom))
+                    .frame(width: geo.size.width / zoom, height: geo.size.height / zoom)
+                    .scaleEffect(zoom)
+                    .frame(width: geo.size.width, height: geo.size.height)
+            }
+        } else {
+            content
+        }
     }
 }
 
@@ -191,6 +240,8 @@ extension View {
     func besideCamera(_ own: CGFloat = 0) -> some View { modifier(BesideCamera(own: own)) }
 
     func rightPage<Art: View>(@ViewBuilder art: () -> Art) -> some View { modifier(RightPage(art: art())) }
+    func fullWidth() -> some View { modifier(FullWidth()) }
+    func zoomed() -> some View { modifier(Zoomed()) }
 
     /// Une feuille par-dessus l'écran ; sur l'iPhone Duo, un écran entier (voir `Panel`).
     func panel<Sheet: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> Sheet) -> some View {

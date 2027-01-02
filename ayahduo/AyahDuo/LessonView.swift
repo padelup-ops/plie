@@ -62,6 +62,8 @@ struct LessonView: View {
                 if offline { offlineNote }
                 content
             }
+            // Sur un iPad, la séance est agrandie d'un bloc ; le fond, lui, va jusqu'aux bords.
+            .zoomed()
             if asking {
                 ParentGate(reason: tr("A grown-up gives the star", "C'est un adulte qui donne l'étoile")) {
                     asking = false

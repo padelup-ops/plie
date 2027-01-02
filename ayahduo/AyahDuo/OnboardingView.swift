@@ -31,13 +31,17 @@ struct OnboardingView: View {
     var body: some View {
         ZStack {
             Look.white.ignoresSafeArea()
-            switch step {
-            case 0: welcome
-            case 1: who
-            case 2: child
-            case 9: join
-            default: how
+            Group {
+                switch step {
+                case 0: welcome
+                case 1: who
+                case 2: child
+                case 9: join
+                default: how
+                }
             }
+            // Sur un iPad, les étapes sont agrandies d'un bloc.
+            .zoomed()
         }
         .onChange(of: duo.arrivals, initial: true) { _, _ in
             // Un lien de famille ouvert depuis Messages : le parent dit qui il est, puis choisit de rejoindre.
