@@ -140,6 +140,6 @@ struct SOSView: View {
     private func summary(_ s: PactState) -> String {
         let n = max(s.cravingsBeaten, 1)
         let count = n == 1 ? "That's your first one." : "That's \(n) cravings you've outlasted."
-        return "\(count) \(PactFormat.money(s.pricePerPouch)) stays in your purse."
+        return "\(count) \(PactFormat.money(s.pricePerPouch)) stays in your pouch."
     }
 }

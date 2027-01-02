@@ -10,7 +10,10 @@ enum Brand {
     /// La mention obligatoire, en entier et en court.
     static let disclaimer = "\(name) is a self-tracking tool. It does not give medical advice and does not replace a doctor."
     static let shortDisclaimer = "Self-tracking tool. Not medical advice."
-    static let privacy = "Your tracking stays on this iPhone. No account, nothing collected."
-    /// Le duo, lui, passe par iCloud : entre les deux partenaires seulement.
-    static let duoPrivacy = "Duo syncs through iCloud, between you and your partner only. No new account, and nothing is collected by \(name)."
+    /// Vrai dans tous les cas, avec ou sans duo : l'éditeur ne reçoit rien.
+    static let privacy = "No account. Nothing is collected by \(name)."
+    /// Où vivent les données : sur l'iPhone, et dans iCloud entre les deux partenaires si un duo est lancé.
+    static let storage = "Your tracking stays on this iPhone. If you start a duo, a summary of your pact syncs with your partner through iCloud."
+    /// Ce que le partenaire voit, dit sur l'écran du duo.
+    static let duoPrivacy = "Duo shares a summary of your pact with your partner through iCloud: first name, streak, savings, goal, today's count, cravings beaten and slips. No new account, and nothing is collected by \(name)."
 }

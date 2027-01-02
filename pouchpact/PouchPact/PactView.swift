@@ -15,9 +15,9 @@ struct PactView: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Day \(Int(s.elapsedDays(now)) + 1)")
-                            .font(.system(size: 28, weight: .semibold)).tracking(-0.7)
+                        Text("My pact").font(.system(size: 28, weight: .semibold)).tracking(-0.7)
                         Text(started(s)).font(.system(size: 15)).foregroundStyle(Look.grey)
+                            .lineLimit(1).minimumScaleFactor(0.75)
                     }
                     Spacer()
                     RoundButton(icon: "gearshape", label: "Settings", size: 44) { inner = .settings }
@@ -32,7 +32,7 @@ struct PactView: View {
                     GreyRow(title: "\(Brand.name)+", detail: s.premiumPreview ? "Preview on" : "7 days free") { inner = .plus }
                 }
                 .padding(.top, 30)
-                Text("\(Brand.disclaimer) \(Brand.privacy)")
+                Text("\(Brand.disclaimer) \(Brand.storage) \(Brand.privacy)")
                     .font(.system(size: 13)).foregroundStyle(Look.faint)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 22)
@@ -56,7 +56,7 @@ struct PactView: View {
 
     private func started(_ s: PactState) -> String {
         guard let start = s.start else { return "" }
-        return "Started \(start.formatted(.dateTime.month(.abbreviated).day())) · \(s.daysOnPlan(now)) days on plan"
+        return "Day \(Int(s.elapsedDays(now)) + 1) · started \(start.formatted(.dateTime.month(.abbreviated).day())) · \(s.daysOnPlan(now)) days on plan"
     }
 
     // MARK: La semaine

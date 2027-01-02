@@ -111,25 +111,21 @@ struct HomeView: View {
     // MARK: Les textes
 
     private func texts(_ geo: Geo) -> some View {
-        TimelineView(.periodic(from: .now, by: 0.1)) { _ in
+        TimelineView(.periodic(from: .now, by: 0.25)) { _ in
             let now = Clock.now, s = store.state
-            let saved = s.saved(now)
+            let saved = PactFormat.money(s.saved(now))
             ZStack(alignment: .topLeading) {
-                // L'argent mis de côté : les trois petits chiffres bougent sous les yeux.
-                HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    Text(PactFormat.money(saved))
-                        .font(.system(size: 58, weight: .semibold)).tracking(-1.8)
-                        .foregroundStyle(Look.ink)
-                    Text(PactFormat.micro(saved))
-                        .font(.system(size: 22, weight: .medium))
-                        .foregroundStyle(Color(white: 0.72))
-                }
-                .monospacedDigit()
-                .lineLimit(1).minimumScaleFactor(0.5)
-                .frame(width: geo.textWidth)
-                .position(geo.money)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(PactFormat.money(saved)) saved")
+                // L'argent mis de côté, au cent près : chaque cent gagné fait rouler le dernier chiffre (et tomber une pièce).
+                Text(saved)
+                    .font(.system(size: 58, weight: .semibold)).tracking(-1.8)
+                    .foregroundStyle(Look.ink)
+                    .monospacedDigit()
+                    .contentTransition(.numericText(countsDown: false))
+                    .animation(.smooth(duration: 0.45), value: saved)
+                    .lineLimit(1).minimumScaleFactor(0.5)
+                    .frame(width: geo.textWidth)
+                    .position(geo.money)
+                    .accessibilityLabel("\(saved) saved")
 
                 Text(status(s, now))
                     .font(.system(size: 17)).foregroundStyle(Look.grey).monospacedDigit()
@@ -167,7 +163,7 @@ struct HomeView: View {
 
     private var spoken: String {
         let s = store.state, now = Clock.now
-        return "Your purse. \(PactFormat.money(s.goalSaved(now))) toward \(s.goalName), \(Int(s.goalProgress(now) * 100)) percent."
+        return "Your money pouch. \(PactFormat.money(s.goalSaved(now))) toward \(s.goalName), \(Int(s.goalProgress(now) * 100)) percent."
     }
 
     // MARK: Les boutons
@@ -208,8 +204,9 @@ struct HomeView: View {
                 .contentShape(Circle())
             }
             .buttonStyle(Press())
-            .accessibilityLabel("Your pact: plan, history and stats")
+            .accessibilityLabel("My pact: plan, history and stats")
             .position(geo.ring)
+            caption("My pact").position(x: geo.ring.x, y: geo.caption)
 
             Button("Craving SOS") {
                 Feel.press(0.8)
@@ -220,11 +217,28 @@ struct HomeView: View {
             .position(geo.action)
 
             // Un toucher : un sachet, annulable quelques secondes. Un appui long : plusieurs d'un coup.
-            RoundButton(icon: undoable ? "arrow.uturn.backward" : "plus", label: undoable ? "Undo" : "Log a pouch") { side() }
+            RoundButton(icon: undoable ? "arrow.uturn.backward" : "plus", label: logLabel) { side() }
                 .simultaneousGesture(LongPressGesture(minimumDuration: 0.45).onEnded { _ in hold() })
                 .accessibilityHint(undoable ? "" : "Touch and hold to log several")
                 .position(geo.plus)
+            caption(logLabel).position(x: geo.plus.x, y: geo.caption)
         }
+    }
+
+    /// Ce que fait le bouton « + », en clair : en arrêt net un sachet est un écart, pendant la réduction il compte dans le plan.
+    private var logLabel: String {
+        if undoable { return "Undo" }
+        return store.state.planWeek(Clock.now) == nil ? "Log a slip" : "Log a pouch"
+    }
+
+    /// Le libellé sous un bouton rond : personne ne doit deviner ce qu'il fait.
+    private func caption(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 12, weight: .medium)).foregroundStyle(Look.grey)
+            .lineLimit(1).fixedSize()
+            .contentTransition(.opacity)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     private func side() {
@@ -291,7 +305,7 @@ struct LogMenu: View {
     private func line(_ n: Int) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(n == 1 ? "1 pouch" : "\(n) pouches").font(.system(size: 17, weight: .medium)).foregroundStyle(Look.ink)
-            Text("\(PactFormat.money(Double(n) * price)) out of your purse").font(.system(size: 14)).foregroundStyle(Look.grey)
+            Text("\(PactFormat.money(Double(n) * price)) off your savings").font(.system(size: 14)).foregroundStyle(Look.grey)
         }
         .frame(minWidth: 190, minHeight: 54, alignment: .leading)
         .contentShape(Rectangle())

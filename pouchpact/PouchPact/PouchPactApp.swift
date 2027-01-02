@@ -53,10 +53,16 @@ enum Launch {
     static let stage = Stage()
 
     /// Capture demandée au lancement (`-shot nom`) : l'exemple chargé, rien n'est enregistré.
+    /// Seulement dans la version de mise au point (celle du simulateur, pour les captures) : la version envoyée à
+    /// Apple et aux utilisateurs ne peut jamais afficher de données d'exemple.
     static let shot: String? = {
+        #if DEBUG
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: "-shot"), i + 1 < args.count else { return nil }
         return args[i + 1]
+        #else
+        return nil
+        #endif
     }()
     /// Le duo : iCloud sur un iPhone, un partenaire d'exemple pour les captures.
     static let duo = DuoEngine(store: store, demo: shot != nil)

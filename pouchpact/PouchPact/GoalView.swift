@@ -94,7 +94,7 @@ struct GoalView: View {
     }
 
     private func progress(_ s: PactState) -> String {
-        if reached { return "You filled the purse for \(s.goalName). Pick what comes next: the purse starts empty again, your total savings keep counting." }
+        if reached { return "You filled the pouch for \(s.goalName). Pick what comes next: the pouch starts empty again, your total savings keep counting." }
         let line = "\(PactFormat.money(s.goalSaved(now))) of \(PactFormat.dollars(s.goalAmount)) for \(s.goalName)."
         guard let date = s.goalDate(now) else { return line }
         return line + " On track for \(date.formatted(.dateTime.month(.abbreviated).day()))."

@@ -35,7 +35,7 @@ struct SettingsView: View {
                 Section {
                     Button("Restart my pact from today") { restarting = true }
                     Button("Erase everything", role: .destructive) { erasing = true }
-                } header: { Text("Data") } footer: { Text(Brand.privacy) }
+                } header: { Text("Data") } footer: { Text("\(Brand.storage) \(Brand.privacy)") }
                 Section {
                     LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")
                 } footer: {

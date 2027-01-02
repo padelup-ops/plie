@@ -196,7 +196,7 @@ enum DuoNews: Equatable {
     var detail: String {
         switch self {
         case .joined: return "You now see each other's streak and savings."
-        case .nudged: return "Keep going. Your purse is filling up."
+        case .nudged: return "Keep going. Your pouch is filling up."
         case .slipped: return "A nudge might help right now."
         case .beatCraving: return "One more craving down."
         case .left: return "Your invite link still works for a new partner."

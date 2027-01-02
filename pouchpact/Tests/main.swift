@@ -679,8 +679,6 @@ do {
     check(PactFormat.money(1284.5) == "$1,284.50", "séparateur de milliers")
     check(PactFormat.money(1_234_567.891) == "$1,234,567.89", "millions")
     check(PactFormat.dollars(1168) == "$1,168" && PactFormat.dollars(400) == "$400", "dollars ronds")
-    check(PactFormat.micro(12.345678) == "567", "les chiffres qui bougent")
-    check(PactFormat.micro(0) == "000", "micro à zéro")
     let long: TimeInterval = 273_128
     check(PactFormat.clock(long) == "3d 03:52:08", "horloge avec jours")
     check(PactFormat.clock(59) == "00:00:59", "horloge sans jour")

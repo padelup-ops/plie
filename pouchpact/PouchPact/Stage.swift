@@ -6,18 +6,20 @@ import SwiftUI
 /// Où se pose chaque chose sur l'écran.
 struct Geo: Equatable {
     var size = CGSize(width: 402, height: 874)
-    var purse = CGRect(x: 20, y: 131, width: 362, height: 351)
+    var purse = CGRect(x: 20, y: 123, width: 362, height: 351)
     /// Le compteur, l'objectif, l'état du jour et la mention, du haut vers le bas.
-    var money = CGPoint(x: 201, y: 571)
-    var goal = CGPoint(x: 201, y: 623)
-    var status = CGPoint(x: 201, y: 652)
-    var hint = CGPoint(x: 201, y: 680)
+    var money = CGPoint(x: 201, y: 558)
+    var goal = CGPoint(x: 201, y: 610)
+    var status = CGPoint(x: 201, y: 639)
+    var hint = CGPoint(x: 201, y: 667)
     var textWidth = 354.0
     /// L'anneau de la semaine, le bouton SOS et le bouton « + ».
-    var ring = CGPoint(x: 62, y: 796)
-    var action = CGPoint(x: 201, y: 796)
-    var plus = CGPoint(x: 340, y: 796)
+    var ring = CGPoint(x: 62, y: 776)
+    var action = CGPoint(x: 201, y: 776)
+    var plus = CGPoint(x: 340, y: 776)
     var actionWidth = 186.0
+    /// La ligne des libellés, sous les deux boutons ronds.
+    var caption = 821.0
 
     init() {}
 
@@ -25,7 +27,9 @@ struct Geo: Equatable {
         self.size = size
         let W = Double(size.width), H = Double(size.height)
         let head = max(top, 14), foot = max(bottom, 14)
-        let bar = H - foot - 12 - 32
+        // Les boutons remontent de 20 points pour laisser la place à leur libellé.
+        let bar = H - foot - 12 - 32 - 20
+        caption = bar + 32 + 13
         let texts = 176.0
         let room = bar - 32 - 18 - head - 10 - texts
         let w = min(W - 40, 400, max(220, room / 0.97))

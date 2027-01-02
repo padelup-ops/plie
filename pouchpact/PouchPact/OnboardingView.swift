@@ -148,7 +148,7 @@ struct OnboardingView: View {
             PurseStill(cents: 18_743, top: 20, full: 22, width: min(Double(width) - 170, 200))
                 .padding(.top, -8)
             title("Quit pouches.\nWatch the money pile up.",
-                  "Every pouch you skip drops real money into your purse, toward something you actually want.")
+                  "Every pouch you skip drops real money into this one, toward something you actually want.")
             VStack(alignment: .leading, spacing: 13) {
                 point("dollarsign.circle", "Your savings, counted live to the cent")
                 point("wind", "A 60-second SOS when a craving hits")
@@ -235,7 +235,7 @@ struct OnboardingView: View {
 
     private var goal: some View {
         VStack(spacing: 10) {
-            title("What are you saving for?", "Your purse fills up toward it. Pick something you really want.")
+            title("What are you saving for?", "Your pouch fills up toward it. Pick something you really want.")
                 .padding(.bottom, 14)
             ForEach(GoalPreset.all) { g in
                 ChoiceCard(chosen: !custom && draft.goalName == g.name && draft.goalAmount == g.amount) {
@@ -292,7 +292,7 @@ struct OnboardingView: View {
 
     private var mode: some View {
         VStack(spacing: 10) {
-            title("How do you want to quit?", "Both work with the purse. You can switch at any time.")
+            title("How do you want to quit?", "Both fill your pouch. You can switch at any time.")
                 .padding(.bottom, 14)
             ChoiceCard(chosen: draft.mode == .coldTurkey) { pick(.coldTurkey) } content: {
                 VStack(alignment: .leading, spacing: 5) {
@@ -304,7 +304,7 @@ struct OnboardingView: View {
             ChoiceCard(chosen: draft.mode == .taper) { pick(.taper) } content: {
                 VStack(alignment: .leading, spacing: 5) {
                     Text("4-week taper").font(.system(size: 20, weight: .semibold)).tracking(-0.3)
-                    Text("Step down week by week, then zero. Every pouch under your old habit still fills the purse.")
+                    Text("Step down week by week, then zero. Every one you skip along the way still fills your pouch.")
                         .font(.system(size: 15)).foregroundStyle(Look.grey).fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 6) {
                         ForEach(Array(PactState.suggestedPlan(for: draft.pouchesPerDay).enumerated()), id: \.offset) { i, n in

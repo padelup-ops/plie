@@ -400,12 +400,6 @@ enum PactFormat {
         "$" + grouped(Int(max(0, value).rounded()))
     }
 
-    /// Les trois chiffres après les cents : ceux qui bougent sous les yeux.
-    static func micro(_ value: Double) -> String {
-        let v = max(0, value) * 100 + 1e-6
-        return String(format: "%03d", min(999, Int(((v - v.rounded(.down)) * 1000).rounded(.down))))
-    }
-
     static func grouped(_ n: Int) -> String {
         var out = "", digits = String(abs(n))
         while digits.count > 3 {
