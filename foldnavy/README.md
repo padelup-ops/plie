@@ -16,8 +16,15 @@ fumée, explosions) semble flotter au-dessus de la pliure.
   joueur, un navire laissé debout y pointerait vers ses yeux et déborderait de la grille.
 - La flèche ronde recommence une partie (deux touches de suite). La partie en cours est enregistrée.
 - Les navires sont des hologrammes : du verre lumineux aux arêtes claires, qui flotte au-dessus de son ombre et de sa
-  flaque de lumière. Une escadrille tourne autour du porte-avions. Les faisceaux qui les portent partent des deux
-  coins de la pliure et ne clignotent pas.
+  flaque de lumière. Une escadrille tourne autour du porte-avions. Quatre projecteurs, aux quatre coins de la mer
+  bleue, s'allument tant qu'un hologramme flotte : chacun jette vers la coque un éventail de rayons en pointillés,
+  qui suit le navire sans clignoter, et l'ombre du navire sur la mer est tramée comme une image projetée.
+- Les bacs de côté sont creusés plus bas que la mer, leurs parois s'assombrissent vers le fond. Chaque flotte y garde
+  ses missiles en tas (corps blanc, ogive à sa couleur, bague, ailerons, tuyère) : ce sont eux qui partent au tir.
+  Les navires qui attendent y sont posés à la main, jamais tout à fait droits, chacun sur son ombre ; ce sont des
+  maquettes larges, coque à la couleur de la flotte et superstructures blanches.
+- La mer est une houle : plusieurs trains de vagues de longueurs différentes, les longues plus rapides que les
+  courtes, éclairés par la lampe. L'écume naît sur les crêtes, reste où elle est et se défait en dentelle.
 - « Règles du jeu », dans l'écran des modes, rappelle tout en cinq lignes : placer, tirer, rejouer quand on touche,
   couler, gagner ; la flotte (5, 4, 3, 3, 2 cases, les navires peuvent se toucher) ; les délais du jeu en ligne.
 
