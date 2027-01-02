@@ -69,7 +69,7 @@ final class UI {
     var viewer: Viewer?
     var toast: String?
     /// Quand on a quitté l'appli.
-    @ObservationIgnored var left: Date?
+    @ObservationIgnored var awaySince: Date?
     /// La présentation du premier lancement (Intro.swift).
     var intro = false
 
@@ -237,7 +237,7 @@ final class UI {
         guard Clock.fixed == nil else { return }
         defer {
             reopen(store.settings)
-            left = nil
+            awaySince = nil
         }
         NSTimeZone.resetSystemTimeZone()
         let moved = Cal.calendar.timeZone.identifier != TimeZone.current.identifier
@@ -267,7 +267,7 @@ final class UI {
     /// Une demi-heure sans ouvrir Rosace : elle se rouvre sur la page choisie. Sans choix (l'accueil), elle reste où elle
     /// était, et rien ne bouge si l'on était en train de faire quelque chose.
     private func reopen(_ settings: Settings) {
-        guard let left, Date().timeIntervalSince(left) > 1800, settings.opening != "home", draft == nil, popup == nil,
+        guard let awaySince, Date().timeIntervalSince(awaySince) > 1800, settings.opening != "home", draft == nil, popup == nil,
               viewer == nil, !selecting, !wheel, !pad, !intro else { return }
         showOpening(settings)
         anchor = Cal.today
