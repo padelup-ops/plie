@@ -531,11 +531,51 @@ final class ParcoursTests: XCTestCase {
     /// Le Duo ouvert tenu droit (669 x 951) : son simulateur ne se tourne pas, on dessine donc l'appli à cette taille sur l'iPad.
     func testDuoOuvertTenuDroit() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
-        for name in ["accueil", "mois", "liste", "detail", "echeances", "reglages", "saisie", "jour", "roue"] {
+        for name in ["accueil", "mois", "liste", "detail", "echeances", "reglages", "saisie", "jour", "roue", "mois+gauche", "accueil+gauche+nuit"] {
             open(name, ["-taille", "669x951"])
             sleep(2)
-            picture("duo-droit-" + name)
+            picture("duo-droit-" + name.replacingOccurrences(of: "+", with: "-"))
             XCTAssertEqual(app.state, .runningForeground, name)
+        }
+    }
+
+    /// La barre de navigation, sur l'iPhone Duo ouvert tenu droit : au bord de l'écran, chaque entrée mène à sa page, et le détail
+    /// s'ouvre par-dessus puis la rend.
+    func testBarreDuoTenuDroit() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
+        for hand in ["", "+gauche"] {
+            open("accueil" + hand, ["-taille", "669x951"])
+            let bar: ClosedRange<CGFloat> = hand.isEmpty ? 585...669 : 0...84
+            func entry(_ name: String) -> XCUIElement? {
+                app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).allElementsBoundByIndex
+                    .first { bar.contains($0.frame.midX) && $0.frame.width <= 84 }
+            }
+            let round = app.buttons["Ouvrir la rosace"].firstMatch
+            XCTAssertTrue(bar.contains(round.frame.midX), "le bouton rond doit être au pied de la barre")
+            for (name, proof) in [("Boîte", "Saisie rapide"), ("Calendrier", "Choisir le mois"), ("Tâches", "Nouvelle tâche"), ("Notes", "Nouvelle note"),
+                                  ("Scan", "Scanner un document"), ("Échéances", "Nouvelle échéance"), ("Accueil", "Taille du texte")] {
+                guard let button = entry(name) else { XCTFail("absent de la barre : " + name + hand); continue }
+                XCTAssertGreaterThanOrEqual(button.frame.height, 44, name)
+                XCTAssertLessThan(button.frame.maxY, round.frame.minY, name + " ne doit pas toucher le bouton rond")
+                button.tap()
+                sleep(1)
+                let shown = starts(proof)
+                XCTAssertTrue(shown.exists, "« \(name) » doit mener à son écran (\(proof))" + hand)
+                if shown.exists {
+                    XCTAssertTrue(hand.isEmpty ? shown.frame.maxX <= 585 : shown.frame.minX >= 84, proof + " ne doit pas passer sous la barre" + hand)
+                }
+            }
+            picture("barre-accueil" + (hand.isEmpty ? "" : "-gauche"))
+            // Le détail couvre tout ; en le quittant, la barre est de nouveau là.
+            touch(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Aquarium")).firstMatch, "un rendez-vous")
+            sleep(1)
+            XCTAssertTrue(app.buttons["Enregistrer"].exists, "le détail doit s'ouvrir")
+            XCTAssertNil(entry("Calendrier"), "la barre ne doit plus répondre derrière le détail")
+            picture("barre-detail" + (hand.isEmpty ? "" : "-gauche"))
+            touch(app.buttons["Annuler"], "Annuler")
+            sleep(1)
+            XCTAssertNotNil(entry("Calendrier"), "la barre doit revenir")
+            app.terminate()
         }
     }
 

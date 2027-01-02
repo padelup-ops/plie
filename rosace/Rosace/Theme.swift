@@ -100,11 +100,13 @@ struct ScreenInfo: Equatable {
 
     /// Sur l'iPad, le coin de la fenêtre se tire pour la rétrécir : le bouton rond se tient plus haut, sinon glisser depuis lui
     /// vers un secteur rétrécissait la fenêtre.
-    static let lift: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? 64 : 0
+    static let lift: CGFloat = UIDevice.current.userInterfaceIdiom == .pad && Launch.size == nil ? 64 : 0
 
     /// Assez large pour deux volets et la colonne de navigation (iPhone Duo ouvert, iPad).
     var wide: Bool { size.width >= 700 && windowHeight >= 480 }
-    var railWidth: CGFloat { wide ? 84 : 0 }
+    /// La colonne de navigation : à côté des deux volets, ou d'une seule page quand l'iPhone Duo ouvert est tenu droit.
+    var rail: Bool { wide || (size.width >= 600 && windowHeight >= 700) }
+    var railWidth: CGFloat { rail ? 84 : 0 }
     /// Où commence la page : après la colonne de navigation quand elle est à gauche.
     var pageX: CGFloat { lefty ? railWidth : 0 }
 
@@ -131,8 +133,8 @@ struct ScreenInfo: Equatable {
 
     /// Le centre du bouton rond : dans le coin du pouce, ou au pied de la colonne de navigation.
     var fabCenter: CGPoint {
-        let edge = wide ? railWidth / 2 : 34
-        let y = wide ? max(size.height, windowHeight) - max(foot - 8, 18) - 25 : size.height - max(bottom, 16) - 25
+        let edge = rail ? railWidth / 2 : 34
+        let y = rail ? max(size.height, windowHeight) - max(foot - 8, 18) - 25 : size.height - max(bottom, 16) - 25
         return CGPoint(x: lefty ? edge : size.width - edge, y: y - ScreenInfo.lift)
     }
 
@@ -142,12 +144,12 @@ struct ScreenInfo: Equatable {
     }
 
     /// Marge à garder sous une liste pour que le bouton rond ne cache rien.
-    var listBottom: CGFloat { wide ? max(bottom, 16) + 8 : max(bottom, 16) + 76 + ScreenInfo.lift }
+    var listBottom: CGFloat { rail ? max(bottom, 16) + 8 : max(bottom, 16) + 76 + ScreenInfo.lift }
 
     /// Les deux écrans de l'iPhone Duo sont presque carrés ; un iPhone classique est bien plus allongé.
     static func looksLikeDuo(_ size: CGSize) -> Bool {
         let short = min(size.width, size.height), long = max(size.width, size.height)
-        guard short > 0, UIDevice.current.userInterfaceIdiom == .phone else { return false }
+        guard short > 0, UIDevice.current.userInterfaceIdiom == .phone || Launch.size != nil else { return false }
         return short >= 430 && long / short < 1.75
     }
 }

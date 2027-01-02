@@ -3,7 +3,7 @@ import UIKit
 
 // La mise en page. Écran étroit (iPhone Duo fermé, iPhone) : une page à la fois, le bouton rond dans le coin du
 // pouce. Écran large (iPhone Duo ouvert, iPad) : la page à gauche, le détail à droite, la navigation en colonne,
-// au bord droit, ou au bord gauche pour un gaucher.
+// au bord droit, ou au bord gauche pour un gaucher. Entre les deux (iPhone Duo ouvert tenu droit) : une page et la colonne.
 // On plie et on déplie pendant que l'appli tourne : c'est donc la même page qui s'élargit ou se resserre (Pages),
 // jamais deux mises en page que l'on échange. Sinon l'ancienne peut rester affichée, et ce que l'on saisissait se perd.
 
@@ -108,7 +108,7 @@ struct Pages: View {
     var body: some View {
         let wide = screen.wide
         let usable = screen.size.width - screen.railWidth
-        let left = wide ? (usable * 0.606).rounded() : screen.size.width
+        let left = wide ? (usable * 0.606).rounded() : usable
         let right = wide ? max(0, usable - left - 1) : screen.size.width
         // VoiceOver ne doit plus rien trouver derrière une fenêtre, une image en grand ou la rosace. La consigne est donnée
         // une seule fois à chaque partie : un « pas caché » posé à l'intérieur l'emporterait sur un « caché » posé autour.
@@ -119,6 +119,9 @@ struct Pages: View {
                 .accessibilityHidden(covered || (!wide && ui.draft != nil))
             if wide {
                 Aside(left: left, right: right).accessibilityHidden(covered).transition(.identity)
+            }
+            if screen.rail {
+                RailColumn().accessibilityHidden(covered || (!wide && ui.draft != nil)).transition(.identity)
             }
             // Le détail ouvert : dans le volet de droite, ou par-dessus la page. C'est la même vue dans les deux cas,
             // pour que plier le téléphone n'efface pas ce que l'on est en train d'écrire.
@@ -135,33 +138,41 @@ struct Pages: View {
             }
         }
         .animation(.easeOut(duration: 0.22), value: ui.draft != nil)
-        .transaction(value: wide) { $0.animation = nil }      // plier n'est pas une animation de l'appli : tout de suite en place
+        .transaction(value: [wide, screen.rail]) { $0.animation = nil }      // plier n'est pas une animation de l'appli : tout de suite en place
     }
 }
 
-/// Ce que l'écran large ajoute autour de la page : un filet, le volet de droite et la navigation, du côté du pouce.
+/// Ce que l'écran large ajoute à droite de la page : un filet et le volet du détail.
 struct Aside: View {
     let left: CGFloat
     let right: CGFloat
     @Environment(\.screen) private var screen
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            HStack(alignment: .top, spacing: 0) {
-                Rectangle().fill(Theme.line).frame(width: 1)
-                DetailPane().frame(width: right)
-            }
-            .offset(x: screen.pageX + left)
-            // Le clavier passe devant la colonne ; elle ne se tasse pas au-dessus de lui.
-            Rail()
-                .frame(width: screen.railWidth, height: screen.windowHeight, alignment: .top)
-                // À gauche, elle touche la page, qui a le même fond : un filet les sépare.
-                .overlay(alignment: .trailing) { Rectangle().fill(Theme.line).frame(width: screen.lefty ? 1 : 0) }
-                .offset(x: screen.lefty ? 0 : left + 1 + right)
+        HStack(alignment: .top, spacing: 0) {
+            Rectangle().fill(Theme.line).frame(width: 1)
+            DetailPane().frame(width: right)
         }
         .frame(height: screen.size.height, alignment: .top)
         // Si le système tarde à retirer cette partie quand on referme, elle est déjà hors de l'écran.
-        .offset(x: screen.wide ? 0 : 10_000)
+        .offset(x: screen.wide ? screen.pageX + left : 10_000)
+    }
+}
+
+/// La navigation, au bord de l'écran, du côté du pouce.
+struct RailColumn: View {
+    @Environment(\.screen) private var screen
+
+    var body: some View {
+        // Le clavier passe devant la colonne ; elle ne se tasse pas au-dessus de lui.
+        Rail()
+            .frame(width: 84, height: screen.windowHeight, alignment: .top)
+            // Là où elle touche la page, qui a le même fond, un filet les sépare.
+            .overlay(alignment: screen.lefty ? .trailing : .leading) {
+                Rectangle().fill(Theme.line).frame(width: screen.lefty || !screen.wide ? 1 : 0)
+            }
+            .frame(height: screen.size.height, alignment: .top)
+            .offset(x: screen.rail ? (screen.lefty ? 0 : screen.size.width - 84) : 10_000)
     }
 }
 
@@ -204,11 +215,16 @@ struct DetailPane: View {
     }
 }
 
-/// La colonne de navigation de l'écran large.
+/// Ce que contient la colonne de navigation.
 struct Rail: View {
     @Environment(UI.self) private var ui
     @Environment(Store.self) private var store
     @Environment(\.screen) private var screen
+
+    private var head: CGFloat { screen.duo ? 48 : max(screen.top, 16) + 8 }
+    private var base: CGFloat { max(screen.foot - 8, 18) + 58 + ScreenInfo.lift }
+    /// Fenêtre d'iPad très basse : les icônes seules, plutôt que des lignes qui passent sous le bouton rond.
+    private var tight: Bool { screen.windowHeight - head - base < 440 }
 
     var body: some View {
         VStack(spacing: 3) {
@@ -228,9 +244,9 @@ struct Rail: View {
             Spacer(minLength: 0)
             item("gearshape", L("Réglages"), on: ui.screen == .settings) { ui.go(.settings) }
             item("magnifyingglass", L("Saisie"), on: ui.screen == .input) { ui.go(.input) }
-            Color.clear.frame(height: max(screen.foot - 8, 18) + 58 + ScreenInfo.lift)
+            Color.clear.frame(height: base)
         }
-        .padding(.top, screen.duo ? 48 : max(screen.top, 16) + 8)
+        .padding(.top, head)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.bg)
     }
@@ -252,15 +268,19 @@ struct Rail: View {
                                 .offset(x: 9, y: -4)
                         }
                     }
-                Text(label)
-                    .font(Theme.font(9.5, on ? .semibold : .regular))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                if !tight {
+                    Text(label)
+                        .font(Theme.font(9.5, on ? .semibold : .regular))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
             }
             .foregroundStyle(on ? Theme.accent : Theme.ink3)
             .frame(maxWidth: .infinity)
-            .frame(height: 45)
+            .frame(height: tight ? 32 : 45)
         }
+        .accessibilityLabel(badge > 0 ? "\(label), \(badge)" : label)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 

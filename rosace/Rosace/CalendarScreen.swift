@@ -241,7 +241,7 @@ struct MonthView: View {
             }
         }
         .padding(.horizontal, 16)
-        .padding(.bottom, screen.wide ? max(screen.bottom, 14) : max(screen.bottom + 10, 12))
+        .padding(.bottom, screen.rail ? max(screen.bottom, 14) : max(screen.bottom + 10, 12))
         .onAppear { if position == nil { position = Double(here) } }
         .onDisappear { MonthView.sliding = false }
         .onChange(of: here) { old, new in arrive(from: old, to: new) }
@@ -674,8 +674,8 @@ struct SelectionBar: View {
         .opacity(count == 0 ? 0.45 : 1)
         .padding(.horizontal, 16)
         .padding(.top, 8)
-        .padding(.bottom, screen.wide ? max(screen.bottom, 10) : max(screen.bottom, 10))
-        .padding(screen.lefty ? .leading : .trailing, screen.wide ? 0 : 64)
+        .padding(.bottom, max(screen.bottom, 10))
+        .padding(screen.lefty ? .leading : .trailing, screen.rail ? 0 : 64)
         .background(Theme.card.shadow(color: .black.opacity(0.08), radius: 6, y: -2))
     }
 
