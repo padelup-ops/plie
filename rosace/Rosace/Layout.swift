@@ -26,21 +26,14 @@ struct RootView: View {
     @State private var hideStatusBar = false
 
     var body: some View {
-        // Lus ici, et non dans la mesure de l'écran : elle n'est pas toujours refaite quand ils changent. Sur iPhone et iPad,
-        // « Revoir la présentation » ne montrait rien.
-        let intro = ui.intro, lefty = store.settings.fabLeft
-        let _ = Launch.trace("racine \(intro)")
         GeometryReader { geo in
-            let info = RootView.measure(geo, lefty: lefty)
-            let _ = Launch.trace("mesure \(intro)")
+            let info = RootView.measure(geo, lefty: store.settings.fabLeft)
             ZStack(alignment: .topLeading) {
                 Theme.bg
                 Pages()
                 if info.duo { DuoClock() }
                 Overlays()
-                if intro {
-                    IntroView().environment(\.padLayer, 40)
-                }
+                IntroLayer()
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
             .environment(\.screen, info)
@@ -90,6 +83,20 @@ struct RootView: View {
 }
 
 /// L'heure, en petit dans le coin : sur l'iPhone Duo l'appli prend tout l'écran, barre d'état comprise.
+/// La présentation, quand on la montre. Elle a sa propre vue : posée directement dans la mesure de l'écran, elle n'y était pas
+/// ajoutée après coup, et « Revoir la présentation » ne montrait rien sur iPhone et iPad.
+private struct IntroLayer: View {
+    @Environment(UI.self) private var ui
+    @Environment(\.screen) private var screen
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            if ui.intro { IntroView().environment(\.padLayer, 40) }
+        }
+        .frame(width: screen.size.width, height: screen.size.height, alignment: .topLeading)
+    }
+}
+
 private struct DuoClock: View {
     var body: some View {
         TimelineView(.periodic(from: Date(), by: 20)) { _ in

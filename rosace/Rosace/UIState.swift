@@ -67,7 +67,7 @@ final class UI {
     var viewer: Viewer?
     var toast: String?
     /// La présentation du premier lancement (Intro.swift).
-    var intro = false { didSet { Launch.trace("présentation \(oldValue) vers \(intro)") } }
+    var intro = false
 
     /// Les tâches que l'on vient de cocher : la coche se dessine, le titre se barre, puis la ligne s'en va. Ce qui
     /// reste à enregistrer est gardé ici, et fait tout de suite si l'on quitte l'appli entre-temps.

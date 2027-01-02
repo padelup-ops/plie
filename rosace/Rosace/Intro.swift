@@ -78,8 +78,7 @@ struct IntroView: View {
             if value.translation.width < -50, scene < IntroView.count - 1 { next() }
         })
         .accessibilityAddTraits(.isModal)
-        .onAppear { entered[0] = Date(); Launch.trace("décor là") }
-        .onDisappear { Launch.trace("décor parti") }
+        .onAppear { entered[0] = Date() }
         .task(id: [scene, turns]) { await feel() }
         .task { await playFilm() }
     }
@@ -218,7 +217,6 @@ struct IntroView: View {
     }
 
     private func finish() {
-        Launch.trace("fin demandée")
         guard !leaving else { return }
         Haptic.tap()
         store.settings.introSeen = true
