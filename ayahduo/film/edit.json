@@ -1,0 +1,20 @@
+[
+ {"frame": 0, "kind": "copy", "label": "La phrase monte ; dessous, la petite lanterne arrive seule, éteinte, les yeux fermés", "line": "Cinq minutes par jour", "role": "accroche", "readable": 36, "read_until": 200, "carry": "la petite lanterne"},
+ {"frame": 90, "kind": "action", "label": "La grande lanterne arrive d'un bond par la droite et se pose à côté d'elle", "feature": "Le duo", "readable": 118},
+ {"frame": 120, "kind": "copy", "label": "La petite s'allume et ouvre les yeux ; la phrase se termine dans la couleur de la lumière", "line": "à deux.", "role": "accroche", "readable": 146, "read_until": 192, "carry": "les deux lanternes"},
+ {"frame": 204, "kind": "brand", "label": "L'accroche s'en va ; le nom s'écrit lettre à lettre à sa place, au-dessus des deux lanternes, qui sautent de joie", "line": "AyahDuo", "role": "nom", "readable": 240, "read_until": 282, "carry": "les deux lanternes"},
+ {"frame": 294, "kind": "copy", "label": "Les lanternes vont se poser en bas à gauche ; le téléphone monte avec le chemin des sourates", "line": "Un chemin de sourates courtes.", "role": "fonction", "readable": 354, "read_until": 462, "carry": "les deux lanternes"},
+ {"frame": 444, "kind": "action", "label": "Appui sur « Commencer », sur le nœud du moment", "feature": "Le chemin", "readable": 452},
+ {"frame": 480, "kind": "copy", "label": "L'écran « Écoute » pousse le chemin", "line": "Écoute.", "role": "fonction", "readable": 506, "read_until": 584, "carry": "les deux lanternes"},
+ {"frame": 600, "kind": "copy", "label": "L'écran « Mot à mot » ; appui sur « Suivant »", "line": "Répète, mot à mot.", "role": "fonction", "readable": 626, "read_until": 704, "carry": "les deux lanternes"},
+ {"frame": 720, "kind": "copy", "label": "L'écran « Récite » ; appui sur le micro, des anneaux s'ouvrent autour de lui", "line": "Récite.", "role": "fonction", "readable": 746, "read_until": 824, "carry": "les deux lanternes"},
+ {"frame": 840, "kind": "copy", "label": "L'écran du parent ; appui sur « Donner l'étoile »", "line": "Le parent donne l’étoile.", "role": "preuve", "readable": 866, "read_until": 944, "carry": "les deux lanternes"},
+ {"frame": 960, "kind": "action", "label": "L'écran « Bravo » : les confettis partent du téléphone, les lanternes sautent de joie", "feature": "L'étoile", "readable": 970},
+ {"frame": 972, "kind": "copy", "label": "La phrase est de la couleur de l'étoile", "line": "Une étoile de plus.", "role": "preuve", "readable": 986, "read_until": 1046, "carry": "l'étoile"},
+ {"frame": 1050, "kind": "effect", "label": "L'étoile sort du téléphone et grandit ; la nuit part d'elle et gagne toute l'image", "readable": 1100, "carry": "l'étoile"},
+ {"frame": 1140, "kind": "copy", "label": "L'écran du Ramadan : le chemin des trente lanternes, onze allumées", "line": "Pendant le Ramadan, une lanterne par jour.", "role": "fonction", "readable": 1194, "read_until": 1424, "carry": "les deux lanternes"},
+ {"frame": 1230, "kind": "action", "label": "Appui sur la lanterne du jour : sa feuille monte, avec le passage et la bonne action", "feature": "Le Ramadan", "readable": 1250},
+ {"frame": 1320, "kind": "action", "label": "Appui sur « Allumer cette lanterne » : elle s'allume, les deux lanternes fêtent", "feature": "La lanterne du jour", "readable": 1370},
+ {"frame": 1434, "kind": "effect", "label": "Le téléphone s'en va par le bas ; les deux lanternes sautent au centre", "readable": 1460, "carry": "les deux lanternes"},
+ {"frame": 1470, "kind": "brand", "label": "Le nom sous les deux lanternes allumées, puis la signature et la promesse ; l'image ne bouge plus", "line": "AyahDuo", "role": "nom", "readable": 1506, "read_until": 1710, "carry": "les deux lanternes"}
+]

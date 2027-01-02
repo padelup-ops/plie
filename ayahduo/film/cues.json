@@ -1,0 +1,17 @@
+[
+ {"frame": 120, "action": "la grande lanterne se pose, la petite s'allume"},
+ {"frame": 210, "action": "le nom"},
+ {"frame": 300, "action": "première mesure, le téléphone monte"},
+ {"frame": 450, "action": "appui sur Commencer"},
+ {"frame": 480, "action": "l'écran Écoute"},
+ {"frame": 600, "action": "l'écran Mot à mot"},
+ {"frame": 690, "action": "appui sur Suivant"},
+ {"frame": 750, "action": "appui sur le micro"},
+ {"frame": 930, "action": "appui sur Donner l'étoile"},
+ {"frame": 960, "action": "Bravo, les confettis"},
+ {"frame": 1110, "action": "la nuit part de l'étoile"},
+ {"frame": 1230, "action": "appui sur la lanterne du jour"},
+ {"frame": 1320, "action": "appui sur Allumer cette lanterne"},
+ {"frame": 1350, "action": "la lanterne est allumée"},
+ {"frame": 1470, "action": "le nom"}
+]

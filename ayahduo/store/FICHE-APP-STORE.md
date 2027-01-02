@@ -208,9 +208,9 @@ l'abonnement, et rien d'autre.
 
 ## 8. Les captures d'écran
 
-Elles n'existent pas encore : elles sortiront de la compilation de l'appli, sur la branche `ci-ayahduo-shots` du
-dépôt `padelup-ops/plie`. Laisser l'emplacement vide en attendant. Quand elles seront là, les mettre dans cet ordre,
-avec ce titre au-dessus de chacune :
+Elles sortent de la compilation de l'appli, sur la branche `ci-ayahduo-shots` du dépôt `padelup-ops/plie` (dossier
+`shots/`). Ce sont les écrans de la vraie appli, avec la famille d'exemple : ne rien retoucher dedans. Les mettre
+dans cet ordre, avec ce titre au-dessus de chacune :
 
 | Ordre | Capture | Titre anglais | Titre français |
 |---|---|---|---|
@@ -223,8 +223,21 @@ avec ce titre au-dessus de chacune :
 | 7 | `sourate` | The text is always free | Le texte est toujours gratuit |
 | 8 | `parent` | A parent area, behind a lock | Un espace parent, sous verrou |
 
-Les captures françaises portent le même nom suivi de `_fr`. Fond des titres : bleu nuit `#0A0E24`, texte blanc,
-accent doré `#F6B93B`. Aucun visage, aucun personnage.
+Trois jeux de captures, parce que l'appli tourne sur les trois :
+
+| Appareil | Fichiers | À mettre dans |
+|---|---|---|
+| iPhone | `NN-nom.png` (anglais), `NN-nom_fr.png` (français) | iPhone 6,9 pouces : obligatoire |
+| iPad 13 pouces | `ipad-NN-nom.png` | iPad 13 pouces : obligatoire, l'appli est aussi une appli iPad |
+| iPhone Duo ouvert | `duo-ouvert-NN-nom.png` | iPhone Duo, si App Store Connect propose l'emplacement : sinon ne rien mettre |
+
+Sur l'iPad et l'iPhone Duo, les captures n'existent qu'en anglais pour l'instant : la fiche française reprend alors
+celles de la langue principale, c'est ce que fait Apple quand un emplacement est vide. Ne pas étirer une capture
+d'iPhone pour remplir un emplacement d'iPad.
+
+Fond des titres : blanc `#FFFFFF`, texte bleu encre `#1B2250`, accent doré `#FFC629` ; pour les deux captures du
+Ramadan, fond bleu nuit `#141A4A` et texte blanc. Police des titres : Fredoka SemiBold (celle de l'appli, licence
+OFL). Aucun visage humain, aucun personnage ajouté : les deux lanternes de l'appli suffisent.
 
 ## 9. Notes pour la validation Apple (à coller dans « Notes », sans soumettre)
 
