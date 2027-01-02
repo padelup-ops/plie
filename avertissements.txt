@@ -1,0 +1,2 @@
+625:/Users/runner/work/plie/plie/foldnavy/FoldNavy/Online.swift:72:40: warning: capture of 'self' with non-Sendable type 'Online?' in a '@Sendable' closure [#SendableClosureCaptures]
+745:/Users/runner/work/plie/plie/foldnavy/FoldNavy/Online.swift:72:40: warning: capture of 'self' with non-Sendable type 'Online?' in a '@Sendable' closure [#SendableClosureCaptures]
