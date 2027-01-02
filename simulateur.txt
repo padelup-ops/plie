@@ -35,3 +35,5 @@
 18:27:36 1135 s, charge 282 :   duo-08-pass
 18:27:54 1153 s, charge 286 : duo : simulateur éteint et supprimé
 18:27:55 1154 s, charge 286 : iphone : runtime=com.apple.CoreSimulator.SimRuntime.iOS-27-2 device=com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro-Max
+18:30:42 1321 s, charge 385 : iphone : démarré (2 lignes, dernière : Device already booted, nothing to do.)
+18:33:40 1500 s, charge 446 : iphone : app installée
