@@ -1,0 +1,27 @@
+MODE apply | essai ONE_WEEK | année 39.99 $ | mois 6.99 $
+APP     6855352312 | AyahDuo
+ok      groupe d'abonnements AyahDuo Family
+ok      nom du groupe en-US
+ok      nom du groupe fr-FR
+
+== com.padelup.ayahduo.family.yearly
+ok      abonnement déjà là | MISSING_METADATA
+ok      textes en-US
+ok      textes fr-FR
+ok      pays de vente déjà choisis
+ok      prix déjà posé : 39.99 $ 
+ok      essai gratuit ONE_WEEK déjà en place dans 175 pays
+ok      capture pour la vérification envoyée  
+ÉTAT    com.padelup.ayahduo.family.yearly | READY_TO_SUBMIT
+
+== com.padelup.ayahduo.family.monthly
+ok      abonnement déjà là | MISSING_METADATA
+ok      textes en-US
+ok      textes fr-FR
+ok      pays de vente déjà choisis
+ok      prix déjà posé : 6.99 $ 
+ok      essai gratuit ONE_WEEK déjà en place dans 175 pays
+ok      capture pour la vérification envoyée  
+ÉTAT    com.padelup.ayahduo.family.monthly | READY_TO_SUBMIT
+
+BILAN   tout est en place
