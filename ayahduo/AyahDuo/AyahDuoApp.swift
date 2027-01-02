@@ -8,7 +8,12 @@ import UIKit
 // deuxième appareil.
 
 final class AppDelegate: NSObject, UIApplicationDelegate {
-    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask { .portrait }
+    // Un iPhone classique reste droit. L'iPhone Duo et l'iPad suivent l'appareil.
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        if UIDevice.current.userInterfaceIdiom == .pad { return .all }
+        guard let size = window?.bounds.size, size.width > 0 else { return .allButUpsideDown }
+        return Screen.looksLikeDuo(size) ? .all : .portrait
+    }
 
     /// La scène a son délégué : c'est lui que l'iPhone prévient quand un lien de famille est ouvert.
     func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession,
@@ -124,6 +129,8 @@ enum Launch {
     static let shop = Shop(store: store, demo: shot != nil)
     /// Le délégué de scène a bien été branché par le système (dit dans la sonde des captures).
     static var sceneSeen = false
+    /// L'écran tel qu'il vient d'être mesuré (dit dans la sonde des captures).
+    static var screen = Screen()
 
     static func start() {
         if let shot {
@@ -149,7 +156,9 @@ enum Launch {
         let fonts = faces.map { UIFont(name: $0, size: 12) == nil ? "MANQUE " + $0 : "ok" }.joined(separator: ",")
         let line = "\(shot) : \(store.library.surahs.count) sourates, police [\(fonts)], \(s.kids.count) enfant(s), onglet \(nav.tab.rawValue), "
             + "séance \(nav.lesson?.id ?? "aucune"), parent \(nav.parent?.rawValue ?? "fermé"), lien \(s.duo == nil ? "non" : "\(s.duo?.members.count ?? 0) appareil(s)"), "
-            + "scène \(sceneSeen ? "branchée" : "absente")"
+            + "scène \(sceneSeen ? "branchée" : "absente"), écran \(Int(screen.size.width)) x \(Int(screen.size.height))"
+            + (screen.duo ? " duo" : "") + (screen.wide ? " large" : "") + (screen.book ? " livre" : "")
+            + (screen.camera.map { " appareil photo \(Int($0.minX)),\(Int($0.minY))" } ?? "")
         try? (before + line + "\n").write(to: url, atomically: true, encoding: .utf8)
     }
 
@@ -387,18 +396,18 @@ struct RootView: View {
         Group {
             // La langue change : les écrans se redessinent dans la nouvelle langue.
             if store.state.onboarded {
-                MainView().id(store.state.lang).transition(.opacity)
+                MainView().stage().id(store.state.lang).transition(.opacity)
             } else {
-                OnboardingView().id(store.state.lang).transition(.opacity)
+                OnboardingView().stage().id(store.state.lang).transition(.opacity)
             }
         }
         .background(Look.white.ignoresSafeArea())
         .animation(.smooth(duration: 0.4), value: store.state.onboarded)
         .fullScreenCover(item: $nav.lesson) { plan in
-            LessonView(plan: plan).environment(\.colorScheme, .light)
+            LessonView(plan: plan).stage().environment(\.colorScheme, .light)
         }
         .fullScreenCover(item: $nav.parent) { page in
-            ParentArea(start: page).environment(\.colorScheme, .light).preferredColorScheme(.light)
+            ParentArea(start: page).stage().environment(\.colorScheme, .light).preferredColorScheme(.light)
         }
         // Ce qui arrive d'un autre appareil de la famille (une étoile, un encouragement) s'annonce en haut de l'écran.
         .overlay(alignment: .top) {
@@ -455,12 +464,15 @@ struct RootView: View {
         .environment(\.colorScheme, .light)
         .preferredColorScheme(onNight ? .dark : .light)
         .environment(\.locale, Locale(identifier: store.state.lang == .fr ? "fr_FR" : "en_US"))
+        // L'écran est mesuré ici, une fois, pour tout ce qui s'affiche (la séance et l'espace parent compris).
+        .measured()
     }
 }
 
-/// Les trois écrans de l'enfant, et leur barre en bas.
+/// Les trois écrans de l'enfant et leurs onglets : en bas d'un écran étroit, en colonne à gauche d'un écran large.
 struct MainView: View {
     @Environment(Nav.self) private var nav
+    @Environment(\.screen) private var screen
 
     var body: some View {
         Group {
@@ -470,12 +482,14 @@ struct MainView: View {
             case .read: ReaderView()
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { TabBar() }
+        .safeAreaInset(edge: .bottom, spacing: 0) { if !screen.wide { TabBar() } }
+        .safeAreaInset(edge: .leading, spacing: 0) { if screen.wide { TabBar() } }
     }
 }
 
 struct TabBar: View {
     @Environment(Nav.self) private var nav
+    @Environment(\.screen) private var screen
 
     private func item(_ tab: Tab) -> (icon: String, text: String) {
         switch tab {
@@ -487,7 +501,10 @@ struct TabBar: View {
 
     var body: some View {
         let night = nav.tab == .ramadan
-        HStack(spacing: 0) {
+        // Écran large : les onglets l'un sous l'autre, dans une colonne.
+        let rail = screen.wide
+        let layout = rail ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 0))
+        layout {
             ForEach(Tab.allCases, id: \.self) { tab in
                 let on = nav.tab == tab, look = item(tab)
                 let quiet = night ? Look.nightMute : Look.mute
@@ -504,14 +521,14 @@ struct TabBar: View {
                         Text(look.text.uppercased()).font(Look.caps(11)).tracking(0.6).lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .foregroundStyle(on ? lit : quiet)
-                    .frame(width: 96, height: 54)
+                    .frame(width: rail ? 76 : 96, height: rail ? 62 : 54)
                     .background {
                         if on {
                             RoundedRectangle(cornerRadius: 14, style: .continuous).fill(night ? Look.nightLift : Look.skySoft)
                             RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(night ? Look.gold : Color(hex: 0x8CCBFF), lineWidth: 2)
                         }
                     }
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: rail ? nil : .infinity)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(Press())
@@ -519,11 +536,16 @@ struct TabBar: View {
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.top, 10)
+        .padding(.horizontal, rail ? 8 : 14)
+        .padding(.top, rail ? 14 : 10)
         .padding(.bottom, 2)
-        .background((night ? Look.night : Look.white).ignoresSafeArea(edges: .bottom))
-        .overlay(alignment: .top) { Hairline(color: night ? Look.nightLine : Look.line) }
+        .frame(maxHeight: rail ? .infinity : nil, alignment: .top)
+        .background((night ? Look.night : Look.white).ignoresSafeArea(edges: rail ? [.leading, .top, .bottom] : .bottom))
+        .overlay(alignment: rail ? .trailing : .top) {
+            Rectangle().fill(night ? Look.nightLine : Look.line)
+                .frame(width: rail ? 2 : nil, height: rail ? nil : 2)
+                .ignoresSafeArea(edges: rail ? [.top, .bottom] : [])
+        }
     }
 }
 

@@ -1,4 +1,12 @@
 # Ce que fait le flux « AyahDuo - captures » à chaque envoi sur une branche claude/**.
-# iphone : les écrans capturés (voir pose() dans AyahDuoApp.swift), ou rien pour ne faire que compiler (le plus rapide).
-# « +fr » : le même écran en français.
+# devices : iphone, duo, ipad (séparés par un espace). Sans la ligne : iphone seulement.
+# iphone : les écrans capturés sur un iPhone classique (voir pose() dans AyahDuoApp.swift), ou rien pour ne faire que
+# compiler (le plus rapide). « +fr » : le même écran en français.
+# closed / open : les écrans capturés sur l'iPhone Duo fermé, puis ouvert. ipad : sur un iPad 13 pouces.
+# fold : les écrans où l'on plie puis déplie l'iPhone Duo pendant que l'appli tourne.
+devices=iphone duo ipad
 iphone=bienvenue onb-parent onb-enfant onb-fin accueil accueil-repos accueil-gratuit lecon-ecoute lecon-mots lecon-micro lecon-parent lecon-bravo lecon-encore revision ramadan-avant ramadan ramadan-accueil ramadan-jour ramadan-bravo ramadan-gratuit aid lire sourate fatiha porte parent rapport parent-ramadan enfants sources confidentialite famille famille-invite famille-liee famille-gratuit plus plus-actif bravo accueil+fr lecon-mots+fr ramadan+fr sourate+fr parent+fr plus+fr
+closed=bienvenue onb-enfant accueil lecon-ecoute lecon-mots lecon-micro lecon-parent lecon-bravo revision ramadan ramadan-jour ramadan-bravo lire sourate porte parent plus accueil+fr
+open=bienvenue onb-enfant accueil lecon-ecoute lecon-mots lecon-micro lecon-parent lecon-bravo revision ramadan ramadan-jour ramadan-bravo sourate porte parent plus accueil+fr
+ipad=bienvenue onb-enfant accueil lecon-ecoute lecon-mots lecon-parent lecon-bravo ramadan ramadan-jour sourate porte parent rapport plus
+fold=accueil lecon-mots

@@ -15,13 +15,30 @@ struct ReaderView: View {
     @Environment(FamilyStore.self) private var store
     @Environment(Nav.self) private var nav
 
+    @Environment(\.screen) private var screen
+
     var body: some View {
-        if let id = nav.reading, let surah = store.surah(id) {
+        if screen.wide {
+            // Écran large : la liste reste à gauche, la sourate choisie (la première, sinon) se lit à droite.
+            let open = nav.reading.flatMap { store.surah($0) } ?? store.library.surahs.first
+            Pages {
+                list(selected: open?.id)
+            } right: {
+                if let open { SurahPage(surah: open).id(open.id) }
+            }
+            .backdrop()
+        } else if let id = nav.reading, let surah = store.surah(id) {
             SurahPage(surah: surah).id(id)
         } else {
+            list(selected: nil).column().backdrop()
+        }
+    }
+
+    /// Toutes les sourates ; sur un écran large, celle qui est ouverte à côté est posée sur un fond bleu pâle.
+    private func list(selected: Int?) -> some View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(tr("Read", "Lire")).font(Look.display(32)).foregroundStyle(Look.ink)
+                    Text(tr("Read", "Lire")).font(Look.display(32)).foregroundStyle(Look.ink).besideCamera()
                     Text(tr("Every surah here is free to read and to listen to, always.", "Chaque sourate se lit et s'écoute ici gratuitement, toujours."))
                         .font(Look.font(15, .medium)).foregroundStyle(Look.ash)
                         .fixedSize(horizontal: false, vertical: true)
@@ -53,6 +70,9 @@ struct ReaderView: View {
                                 Text(surah.ar).font(Look.arabic(24)).foregroundStyle(Look.ink).lineLimit(1).accessibilityHidden(true)
                             }
                             .padding(.vertical, 9)
+                            .padding(.horizontal, 8)
+                            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(selected == surah.id ? Look.skySoft : Color.clear))
+                            .padding(.horizontal, -8)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(Press())
@@ -63,8 +83,6 @@ struct ReaderView: View {
                 .padding(.top, 14)
                 .padding(.bottom, 24)
             }
-            .backdrop()
-        }
     }
 }
 
@@ -74,6 +92,7 @@ struct SurahPage: View {
     @Environment(Sound.self) private var sound
     var surah: Surah
 
+    @Environment(\.screen) private var screen
     @State private var playing: Task<Void, Never>?
     @State private var current: Int?
     @State private var offline = false
@@ -157,9 +176,11 @@ struct SurahPage: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
-                IconTile(icon: "chevron.left", label: tr("Back", "Retour"), size: 46) {
-                    stop()
-                    nav.reading = nil
+                if !screen.wide {
+                    IconTile(icon: "chevron.left", label: tr("Back", "Retour"), size: 46) {
+                        stop()
+                        nav.reading = nil
+                    }
                 }
                 Spacer(minLength: 6)
                 // Pendant l'écoute, la page suit le verset : de quoi arrêter reste toujours sous la main.
@@ -167,7 +188,8 @@ struct SurahPage: View {
                     IconTile(icon: "stop.fill", label: tr("Stop", "Arrêter"), size: 46, glaze: .sky) { stop() }
                 }
             }
-            .padding(.horizontal, 20)
+            .besideCamera(20)
+            .padding(.leading, 20)
             .padding(.top, 8)
             .padding(.bottom, 8)
             if offline {
@@ -197,6 +219,7 @@ struct SurahPage: View {
                     }
                     .padding(.horizontal, 20)
                     .padding(.bottom, 24)
+                    .column(640)
                 }
                 .onChange(of: current) { _, n in
                     if let n { withAnimation { proxy.scrollTo(n, anchor: .center) } }

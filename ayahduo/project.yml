@@ -18,7 +18,8 @@ settings:
     MARKETING_VERSION: "0.1"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
-    TARGETED_DEVICE_FAMILY: "1"
+    # iPhone (l'iPhone Duo compris) et iPad.
+    TARGETED_DEVICE_FAMILY: "1,2"
     LOCALIZATION_PREFERS_STRING_CATALOGS: NO
 targets:
   AyahDuo:
@@ -48,8 +49,8 @@ targets:
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UIUserInterfaceStyle: Light
-        # L'iPhone est gardé droit par le code (AppDelegate). App Store Connect refuse un envoi qui ne déclare que le
-        # portrait (« iPad multitasking »), même pour une appli réservée à l'iPhone : on déclare donc tout ici.
+        # Toutes les orientations sont déclarées (l'iPhone Duo ouvert et l'iPad en ont besoin) ; un iPhone classique
+        # est gardé droit par le code (AppDelegate).
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         ITSAppUsesNonExemptEncryption: false
@@ -71,4 +72,6 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_ENTITLEMENTS: AyahDuo/AyahDuo.entitlements
+        # L'appareil photo de l'iPhone Duo fermé, annoncé par le système (Layout.swift) : demande Xcode 27.1.
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DUO_SDK"
     scheme: {}

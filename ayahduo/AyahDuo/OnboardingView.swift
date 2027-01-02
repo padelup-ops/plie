@@ -11,6 +11,7 @@ struct OnboardingView: View {
     @Environment(FamilyEngine.self) private var duo
     @Environment(Nav.self) private var nav
 
+    @Environment(\.screen) private var screen
     @State private var companion = ""
     @State private var name = ""
     @State private var age = 7
@@ -78,56 +79,95 @@ struct OnboardingView: View {
         .buttonStyle(Press())
     }
 
+    /// Le nom de l'appli et sa promesse.
+    private var welcomeWords: some View {
+        VStack(spacing: 0) {
+            Text(Brand.name)
+                .font(Look.display(44))
+                .foregroundStyle(Look.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            Text(tr("A parent and a child memorize the short surahs together, five minutes a day.",
+                    "Un parent et son enfant mémorisent ensemble les sourates courtes, cinq minutes par jour."))
+                .font(Look.font(18, .bold))
+                .foregroundStyle(Look.ash)
+                .multilineTextAlignment(.center)
+                .lineSpacing(2)
+                .minimumScaleFactor(0.8)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 6)
+                .padding(.horizontal, 16)
+        }
+    }
+
+    /// Pour qui est cette partie, et les deux façons de commencer.
+    private var welcomeButtons: some View {
+        VStack(spacing: 0) {
+            Text(tr("This part is for the parent.", "Cette partie est pour le parent."))
+                .font(Look.caps(12))
+                .textCase(.uppercase)
+                .tracking(0.9)
+                .foregroundStyle(Look.goldDeep)
+                .padding(.bottom, 12)
+            Button(tr("Get started", "Commencer")) {
+                joining = false
+                go(1)
+            }
+            .buttonStyle(Tile(glaze: .gold))
+            Button(tr("I have a family link", "J'ai un lien de famille")) {
+                joining = true
+                go(1)
+            }
+            .buttonStyle(Quiet())
+            .frame(maxWidth: .infinity)
+        }
+    }
+
     private var welcome: some View {
         GeometryReader { geo in
-            // Sur un petit écran, les lanternes rapetissent pour laisser la place aux mots.
-            let size = min(170, max(104, geo.size.height * 0.26))
-            VStack(spacing: 0) {
-                HStack {
-                    Spacer()
+            if screen.book {
+                // Livre ouvert : les deux lanternes sur la page de gauche, les mots et les boutons sur celle de droite.
+                HStack(spacing: 0) {
+                    Duo(pose: .wave, glow: true, size: min(250, geo.size.height * 0.4))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    VStack(spacing: 0) {
+                        Spacer(minLength: 10)
+                        welcomeWords
+                        Spacer(minLength: 12)
+                        welcomeButtons
+                        Spacer(minLength: 10)
+                    }
+                    .padding(.horizontal, 28)
+                    .frame(maxWidth: 480)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .overlay(alignment: .topTrailing) {
                     language
+                        .padding(.top, 8)
+                        .padding(.trailing, 20)
                 }
-                .padding(.top, 8)
-                Spacer(minLength: 10)
-                Duo(pose: .wave, glow: true, size: size)
-                Text(Brand.name)
-                    .font(Look.display(44))
-                    .foregroundStyle(Look.ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .padding(.top, 22)
-                Text(tr("A parent and a child memorize the short surahs together, five minutes a day.",
-                        "Un parent et son enfant mémorisent ensemble les sourates courtes, cinq minutes par jour."))
-                    .font(Look.font(18, .bold))
-                    .foregroundStyle(Look.ash)
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(2)
-                    .minimumScaleFactor(0.8)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 6)
-                    .padding(.horizontal, 16)
-                Spacer(minLength: 12)
-                Text(tr("This part is for the parent.", "Cette partie est pour le parent."))
-                    .font(Look.caps(12))
-                    .textCase(.uppercase)
-                    .tracking(0.9)
-                    .foregroundStyle(Look.goldDeep)
-                    .padding(.bottom, 12)
-                Button(tr("Get started", "Commencer")) {
-                    joining = false
-                    go(1)
+            } else {
+                // Sur un petit écran, les lanternes rapetissent pour laisser la place aux mots.
+                let size = min(170, max(104, geo.size.height * 0.26))
+                VStack(spacing: 0) {
+                    HStack {
+                        Spacer()
+                        language
+                    }
+                    .besideCamera()
+                    .padding(.top, 8)
+                    Spacer(minLength: 10)
+                    Duo(pose: .wave, glow: true, size: size)
+                    welcomeWords
+                        .padding(.top, 22)
+                    Spacer(minLength: 12)
+                    welcomeButtons
                 }
-                .buttonStyle(Tile(glaze: .gold))
-                Button(tr("I have a family link", "J'ai un lien de famille")) {
-                    joining = true
-                    go(1)
-                }
-                .buttonStyle(Quiet())
-                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 6)
+                .frame(maxWidth: 560)
+                .frame(width: geo.size.width, height: geo.size.height)
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 6)
-            .frame(width: geo.size.width, height: geo.size.height)
         }
     }
 
@@ -142,8 +182,8 @@ struct OnboardingView: View {
                 IconTile(icon: "chevron.left", label: tr("Back", "Retour"), size: 40, glaze: .ghost) { go(back) }
                 ProgressTrack(value: at)
             }
+            .besideCamera(20)
             .padding(.leading, 10)
-            .padding(.trailing, 20)
             .padding(.top, 8)
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
@@ -176,6 +216,7 @@ struct OnboardingView: View {
                 .padding(.horizontal, 20)
                 .padding(.bottom, 14)
         }
+        .column()
     }
 
     private var who: some View {

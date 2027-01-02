@@ -67,10 +67,10 @@ struct PaywallView: View {
                 .padding(.horizontal, 22)
                 .padding(.top, 20)
                 .padding(.bottom, 30)
+                .column(620)
             }
         }
         .scrollIndicators(.hidden)
-        .ignoresSafeArea(edges: .top)
         .backdrop()
         .task { if shop.offers.isEmpty { await shop.load() } }
         .onDisappear { shop.message = nil }
@@ -90,7 +90,7 @@ struct PaywallView: View {
     /// Le haut de nuit : les deux lanternes en fête, le nom de la formule, et de quoi fermer. Il défile avec la page.
     private func header(active: Bool) -> some View {
         VStack(spacing: 10) {
-            Duo(pose: .cheer, eyes: .happy, glow: true, size: 112)
+            Duo(pose: .cheer, eyes: .happy, glow: true, onNight: true, size: 112)
             Text(title)
                 .font(Look.display(28))
                 .lineLimit(1)
@@ -99,17 +99,17 @@ struct PaywallView: View {
             if active { Pill(icon: "checkmark", text: tr("Active", "Actif"), color: Look.green, ink: .white) }
         }
         .padding(.horizontal, 22)
-        .padding(.top, 46)
+        .padding(.top, 30)
         .padding(.bottom, 24)
         .frame(maxWidth: .infinity)
         .background { NightSky(moon: false) }
         .clipped()
-        // Quand on tire la page vers le bas, la nuit continue au-dessus.
-        .background(alignment: .top) { Look.night.frame(height: 500).offset(y: -500) }
+        // La nuit continue au-dessus : derrière l'heure, et quand on tire la page vers le bas.
+        .background(alignment: .top) { Look.night.frame(height: 600).offset(y: -600) }
         .overlay(alignment: .topTrailing) {
             IconTile(icon: "xmark", label: tr("Close", "Fermer"), size: 40, glaze: .ghost) { dismiss() }
-                .padding(.top, 14)
-                .padding(.trailing, 12)
+                .padding(.top, 4)
+                .besideCamera(12)
         }
     }
 

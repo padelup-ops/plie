@@ -9,6 +9,7 @@ struct ParentGate: View {
     var pass: () -> Void
     var cancel: () -> Void
 
+    @Environment(\.screen) private var screen
     @State private var a = Launch.shot == nil ? Int.random(in: 12...19) : 14
     @State private var b = Launch.shot == nil ? Int.random(in: 6...9) : 7
     @State private var typed = ""
@@ -39,6 +40,8 @@ struct ParentGate: View {
     var body: some View {
         // La question s'écrit telle quelle : des chiffres, jamais mis en forme par la langue de l'appareil.
         let question = String(a) + " × " + String(b) + " = " + (typed.isEmpty ? "?" : typed)
+        // Écran étroit : la lanterne, puis le calcul et les touches. Livre ouvert : une page chacun.
+        let pages = screen.book ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 14))
         ZStack {
             Look.white.ignoresSafeArea()
             VStack(spacing: 14) {
@@ -47,6 +50,7 @@ struct ParentGate: View {
                     Spacer()
                 }
                 Spacer(minLength: 0)
+                pages {
                 // La grande lanterne dit pourquoi la porte est là, et ce qu'il faut faire.
                 HStack(alignment: .bottom, spacing: 6) {
                     Mascot(hue: .sky).frame(width: 96)
@@ -61,6 +65,8 @@ struct ParentGate: View {
                     .padding(.bottom, 26)
                 }
                 .frame(maxWidth: 340)
+                .frame(maxWidth: screen.book ? .infinity : nil)
+                VStack(spacing: 14) {
                 Text(question)
                     .font(Look.display(40))
                     .monospacedDigit()
@@ -87,6 +93,9 @@ struct ParentGate: View {
                     }
                 }
                 .frame(maxWidth: 320)
+                }
+                .frame(maxWidth: screen.book ? .infinity : nil)
+                }
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 20)

@@ -18,6 +18,7 @@ struct LessonView: View {
     @Environment(Sound.self) private var sound
     @Environment(Recorder.self) private var recorder
     @Environment(Recitations.self) private var recitations
+    @Environment(\.screen) private var screen
 
     let plan: LessonPlan
 
@@ -117,10 +118,13 @@ struct LessonView: View {
             }
             ProgressTrack(value: Double(stage.at) / Double(stage.of))
         }
+        .besideCamera(20)
         .padding(.leading, 12)
-        .padding(.trailing, 20)
         .padding(.top, 8)
         .padding(.bottom, 4)
+        // Sur un grand écran debout, la barre reste au-dessus de la colonne, pas d'un bord à l'autre.
+        .frame(maxWidth: screen.book ? .infinity : 640)
+        .frame(maxWidth: .infinity)
     }
 
     private var offlineNote: some View {
@@ -136,6 +140,7 @@ struct LessonView: View {
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Look.coral))
         .padding(.horizontal, 20)
         .padding(.top, 4)
+        .column()
     }
 
     @ViewBuilder
@@ -177,18 +182,34 @@ struct LessonView: View {
         return tr("Verse \(at) of \(of)", "Verset \(at) sur \(of)")
     }
 
-    /// La petite lanterne dit la consigne, dans sa bulle.
+    /// La petite lanterne dit la consigne, dans sa bulle. En livre ouvert elle a une page pour elle : elle est grande,
+    /// sa bulle au-dessus d'elle.
+    @ViewBuilder
     private func guide(_ text: String) -> some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            Mascot(hue: .sky).frame(width: 74)
-            Speech {
-                Text(text)
-                    .font(Look.font(16, .bold))
-                    .foregroundStyle(Look.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+        if screen.book {
+            VStack(spacing: 6) {
+                Speech(tail: .bottom) {
+                    Text(text)
+                        .font(Look.font(19, .bold))
+                        .foregroundStyle(Look.ink)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Mascot(hue: .sky, pose: .wave).frame(width: screen.short ? 150 : 200)
             }
-            .padding(.bottom, 20)
+            .frame(maxWidth: .infinity)
+        } else {
+            HStack(alignment: .bottom, spacing: 8) {
+                Mascot(hue: .sky).frame(width: 74)
+                Speech {
+                    Text(text)
+                        .font(Look.font(16, .bold))
+                        .foregroundStyle(Look.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.bottom, 20)
+            }
         }
     }
 
@@ -230,33 +251,29 @@ struct LessonView: View {
     // MARK: Écouter
 
     private var listenStep: some View {
-        VStack(spacing: 0) {
+        Spread {
             header(tr("Listen", "Écoute"), note: verseNote)
-            ScrollView {
-                VStack(spacing: 16) {
-                    guide(Prompt.listen.text)
-                    if let verse {
-                        Board {
-                            VStack(spacing: 6) {
-                                BoardTop(number: verse.n, playing: sound.playing == "v\(verse.n)")
-                                Spacer(minLength: 0)
-                                if index == 0, plan.portion.from == 1, let opening = surah?.basmala {
-                                    BasmalaLine(text: opening, color: Look.ash) { Task { await playVerse(1, 1) } }
-                                }
-                                ArabicText(text: verse.ar, size: boardSize(verse), color: Look.ink)
-                                Spacer(minLength: 0)
-                            }
-                            .frame(minHeight: 190)
+        } lead: {
+            guide(Prompt.listen.text)
+        } main: {
+            if let verse {
+                Board {
+                    VStack(spacing: 6) {
+                        BoardTop(number: verse.n, playing: sound.playing == "v\(verse.n)")
+                        Spacer(minLength: 0)
+                        if index == 0, plan.portion.from == 1, let opening = surah?.basmala {
+                            BasmalaLine(text: opening, color: Look.ash) { Task { await playVerse(1, 1) } }
                         }
-                        .contentShape(Rectangle())
-                        .onTapGesture { run += 1 }
-                        gloss(verse)
+                        ArabicText(text: verse.ar, size: boardSize(verse), color: Look.ink)
+                        Spacer(minLength: 0)
                     }
+                    .frame(minHeight: 190)
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 10)
-                .padding(.bottom, 18)
+                .contentShape(Rectangle())
+                .onTapGesture { run += 1 }
+                gloss(verse)
             }
+        } foot: {
             footer {
                 IconTile(icon: "speaker.wave.2.fill", label: tr("Listen again", "Réécouter"), size: 60, glaze: .sky) { run += 1 }
                 Button(action: next) {
@@ -273,33 +290,29 @@ struct LessonView: View {
     // MARK: Mot à mot
 
     private var wordsStep: some View {
-        VStack(spacing: 0) {
+        Spread {
             header(tr("Repeat each word", "Répète chaque mot"), note: verseNote)
-            ScrollView {
-                VStack(spacing: 16) {
-                    guide(tr("Touch a word to hear it again.", "Touche un mot pour le réentendre."))
-                    if let verse {
-                        // Chaque mot sur sa tuile ; celui qui se fait entendre s'allume en or.
-                        Flow(spacing: 8, rightToLeft: true) {
-                            ForEach(Array(verse.words.enumerated()), id: \.offset) { i, text in
-                                Button {
-                                    Feel.tick()
-                                    Task { await playWord(verse.n, i, alone: true) }
-                                } label: {
-                                    WordTile(text: text, size: wordSize(verse), on: word == i, said: (word ?? -1) > i)
-                                }
-                                .buttonStyle(Press())
-                                .accessibilityLabel(tr("Word \(i + 1)", "Mot \(i + 1)"))
-                            }
+        } lead: {
+            guide(tr("Touch a word to hear it again.", "Touche un mot pour le réentendre."))
+        } main: {
+            if let verse {
+                // Chaque mot sur sa tuile ; celui qui se fait entendre s'allume en or.
+                Flow(spacing: 8, rightToLeft: true) {
+                    ForEach(Array(verse.words.enumerated()), id: \.offset) { i, text in
+                        Button {
+                            Feel.tick()
+                            Task { await playWord(verse.n, i, alone: true) }
+                        } label: {
+                            WordTile(text: text, size: wordSize(verse), on: word == i, said: (word ?? -1) > i)
                         }
-                        .padding(.vertical, 4)
-                        gloss(verse)
+                        .buttonStyle(Press())
+                        .accessibilityLabel(tr("Word \(i + 1)", "Mot \(i + 1)"))
                     }
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 10)
-                .padding(.bottom, 18)
+                .padding(.vertical, 4)
+                gloss(verse)
             }
+        } foot: {
             footer {
                 IconTile(icon: "arrow.counterclockwise", label: tr("Again", "Recommencer"), size: 60, glaze: .sky) { run += 1 }
                 Button(action: next) {
@@ -316,48 +329,44 @@ struct LessonView: View {
     // MARK: Réviser : la sourate entière
 
     private var recallStep: some View {
-        VStack(spacing: 0) {
-            header(surah?.name ?? "")
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(spacing: 16) {
-                        guide(Prompt.review.text)
-                        Board(padding: 10) {
-                            VStack(spacing: 2) {
-                                if let opening = surah?.basmala {
-                                    BasmalaLine(text: opening, color: Look.ash) { Task { await playVerse(1, 1) } }
-                                }
-                                ForEach(verses) { verse in
-                                    BoardVerse(verse: verse, lit: reciting == verse.n)
-                                        .contentShape(Rectangle())
-                                        .onTapGesture { Task { await playVerse(plan.portion.surah, verse.n) } }
-                                        .accessibilityElement(children: .combine)
-                                        .accessibilityAddTraits(.isButton)
-                                        .id(verse.n)
-                                }
-                            }
+        ScrollViewReader { proxy in
+            Spread {
+                header(surah?.name ?? "")
+            } lead: {
+                guide(Prompt.review.text)
+            } main: {
+                Board(padding: 10) {
+                    VStack(spacing: 2) {
+                        if let opening = surah?.basmala {
+                            BasmalaLine(text: opening, color: Look.ash) { Task { await playVerse(1, 1) } }
+                        }
+                        ForEach(verses) { verse in
+                            BoardVerse(verse: verse, lit: reciting == verse.n)
+                                .contentShape(Rectangle())
+                                .onTapGesture { Task { await playVerse(plan.portion.surah, verse.n) } }
+                                .accessibilityElement(children: .combine)
+                                .accessibilityAddTraits(.isButton)
+                                .id(verse.n)
                         }
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 10)
-                    .padding(.bottom, 18)
                 }
-                .onChange(of: reciting) { _, n in
-                    if let n { withAnimation { proxy.scrollTo(n, anchor: .center) } }
+            } foot: {
+                footer {
+                    IconTile(icon: reciting == nil ? "speaker.wave.2.fill" : "stop.fill", label: tr("Listen to the whole surah", "Écouter toute la sourate"),
+                             size: 60, glaze: .sky) {
+                        if reciting == nil { run += 1 } else { sound.stop() }
+                    }
+                    Button(action: next) {
+                        HStack(spacing: 10) {
+                            Image(systemName: "mic.fill").font(.system(size: 17, weight: .bold))
+                            Text(tr("I'm ready", "Je suis prêt"))
+                        }
+                    }
+                    .buttonStyle(Tile(glaze: .gold))
                 }
             }
-            footer {
-                IconTile(icon: reciting == nil ? "speaker.wave.2.fill" : "stop.fill", label: tr("Listen to the whole surah", "Écouter toute la sourate"),
-                         size: 60, glaze: .sky) {
-                    if reciting == nil { run += 1 } else { sound.stop() }
-                }
-                Button(action: next) {
-                    HStack(spacing: 10) {
-                        Image(systemName: "mic.fill").font(.system(size: 17, weight: .bold))
-                        Text(tr("I'm ready", "Je suis prêt"))
-                    }
-                }
-                .buttonStyle(Tile(glaze: .gold))
+            .onChange(of: reciting) { _, n in
+                if let n { withAnimation { proxy.scrollTo(n, anchor: .center) } }
             }
         }
     }
@@ -365,47 +374,48 @@ struct LessonView: View {
     // MARK: S'enregistrer
 
     private var recordStep: some View {
-        VStack(spacing: 0) {
+        Spread(spacing: 0) {
             header(tr("Your turn to recite", "À toi de réciter"))
-            ScrollView {
-                VStack(spacing: 0) {
-                    HStack {
-                        Spacer()
-                        Button {
-                            hidden.toggle()
-                        } label: {
-                            HStack(spacing: 6) {
-                                Image(systemName: hidden ? "eye.fill" : "eye.slash.fill").font(.system(size: 14, weight: .heavy))
-                                Text(hidden ? tr("Show the text", "Montrer le texte") : tr("By heart", "Par cœur"))
-                            }
-                        }
-                        .buttonStyle(Quiet())
-                        .padding(.trailing, -10)
+        } lead: {
+            HStack {
+                Spacer()
+                Button {
+                    hidden.toggle()
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: hidden ? "eye.fill" : "eye.slash.fill").font(.system(size: 14, weight: .heavy))
+                        Text(hidden ? tr("Show the text", "Montrer le texte") : tr("By heart", "Par cœur"))
                     }
-                    Board(padding: 10) {
-                        if hidden {
-                            // Par cœur : le tableau est effacé.
-                            Image(systemName: "eye.slash.fill")
-                                .font(.system(size: 40, weight: .bold))
-                                .foregroundStyle(Look.line)
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 170)
-                                .accessibilityHidden(true)
-                        } else {
-                            VStack(spacing: 2) {
-                                if plan.portion.from == 1, let opening = surah?.basmala {
-                                    ArabicText(text: opening, size: 22, color: Look.ash)
-                                }
-                                ForEach(verses) { verse in
-                                    BoardVerse(verse: verse, lit: false, plain: true)
-                                }
-                            }
+                }
+                .buttonStyle(Quiet())
+                .padding(.trailing, -10)
+            }
+            Board(padding: 10) {
+                if hidden {
+                    // Par cœur : le tableau est effacé.
+                    Image(systemName: "eye.slash.fill")
+                        .font(.system(size: 40, weight: .bold))
+                        .foregroundStyle(Look.line)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 170)
+                        .accessibilityHidden(true)
+                } else {
+                    VStack(spacing: 2) {
+                        if plan.portion.from == 1, let opening = surah?.basmala {
+                            ArabicText(text: opening, size: 22, color: Look.ash)
+                        }
+                        ForEach(verses) { verse in
+                            BoardVerse(verse: verse, lit: false, plain: true)
                         }
                     }
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 12)
             }
+        } main: {
+            // En livre ouvert, la page de droite est celle de l'enfant : sa lanterne l'écoute.
+            if screen.book {
+                Mascot(hue: .coral, eyes: recorder.recording ? .happy : .open).frame(width: screen.short ? 120 : 170)
+            }
+        } foot: {
             recordControls
                 .padding(.horizontal, 20)
                 .padding(.bottom, 14)
@@ -497,45 +507,44 @@ struct LessonView: View {
     // MARK: Le parent
 
     private var parentStep: some View {
-        VStack(spacing: 0) {
+        Spread {
             header(tr("Now a grown-up listens", "Au tour du parent d'écouter"))
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    Card {
-                        VStack(alignment: .leading, spacing: 14) {
-                            HStack(spacing: 12) {
-                                if let learner {
-                                    EmblemView(emblem: learner.emblem, tint: learner.tint, size: 48)
-                                } else {
-                                    CompanionBadge(size: 48)
-                                }
-                                Text(store.label(plan.portion)).font(Look.font(19, .heavy)).foregroundStyle(Look.ink).lineLimit(2).minimumScaleFactor(0.7)
-                            }
-                            if let clip, Tapes.has(clip) || Launch.shot != nil {
-                                Button {
-                                    if sound.playing == "clip" { sound.stop() } else { Task { await sound.play(Tapes.url(clip), tag: "clip") } }
-                                } label: {
-                                    HStack(spacing: 10) {
-                                        Image(systemName: sound.playing == "clip" ? "stop.fill" : "play.fill").font(.system(size: 15, weight: .bold))
-                                        Text(tr("Listen", "Écouter") + " · " + Say.clock(clip.seconds))
-                                    }
-                                }
-                                .buttonStyle(Tile(glaze: .sky, height: 52))
-                            } else {
-                                Text(tr("Recited out loud, without a recording.", "Récité à voix haute, sans enregistrement."))
-                                    .font(Look.font(15, .medium)).foregroundStyle(Look.ash)
+        } lead: {
+            Card {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(spacing: 12) {
+                        if let learner {
+                            EmblemView(emblem: learner.emblem, tint: learner.tint, size: 48)
+                        } else {
+                            CompanionBadge(size: 48)
+                        }
+                        Text(store.label(plan.portion)).font(Look.font(19, .heavy)).foregroundStyle(Look.ink).lineLimit(2).minimumScaleFactor(0.7)
+                    }
+                    if let clip, Tapes.has(clip) || Launch.shot != nil {
+                        Button {
+                            if sound.playing == "clip" { sound.stop() } else { Task { await sound.play(Tapes.url(clip), tag: "clip") } }
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: sound.playing == "clip" ? "stop.fill" : "play.fill").font(.system(size: 15, weight: .bold))
+                                Text(tr("Listen", "Écouter") + " · " + Say.clock(clip.seconds))
                             }
                         }
+                        .buttonStyle(Tile(glaze: .sky, height: 52))
+                    } else {
+                        Text(tr("Recited out loud, without a recording.", "Récité à voix haute, sans enregistrement."))
+                            .font(Look.font(15, .medium)).foregroundStyle(Look.ash)
                     }
-                    Text(tr("You are the judge. A star says “well recited”. “Once more” loses nothing: the verses simply come back.",
-                            "Vous êtes le juge. L'étoile dit « bien récité ». « Encore une fois » ne retire rien : les versets reviennent simplement."))
-                        .font(Look.font(15, .medium)).foregroundStyle(Look.ash).fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 4)
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 12)
-                .padding(.bottom, 18)
             }
+        } main: {
+            if screen.book { Duo(size: screen.short ? 110 : 150) }
+            Text(tr("You are the judge. A star says “well recited”. “Once more” loses nothing: the verses simply come back.",
+                    "Vous êtes le juge. L'étoile dit « bien récité ». « Encore une fois » ne retire rien : les versets reviennent simplement."))
+                .font(Look.font(15, .medium)).foregroundStyle(Look.ash).fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(screen.book ? .center : .leading)
+                .frame(maxWidth: .infinity, alignment: screen.book ? .center : .leading)
+                .padding(.horizontal, 4)
+        } foot: {
             VStack(spacing: 4) {
                 if store.state.settings.gateStar {
                     Button {
@@ -563,44 +572,13 @@ struct LessonView: View {
     // MARK: La fin
 
     private var doneStep: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(spacing: 14) {
-                    if let day = plan.lantern, outcome != .again {
-                        ZStack {
-                            StarBurst(running: litNow, color: Look.gold).frame(width: 260, height: 260)
-                            LanternView(lit: litNow, number: day).frame(height: 200)
-                        }
-                        .padding(.top, 10)
-                        Text(tr("Lantern \(day) is lit!", "La lanterne \(day) est allumée !")).font(Look.display(32)).foregroundStyle(Color.white).multilineTextAlignment(.center)
-                        if outcome == .star { starLine } else { laterLine }
-                        VStack(alignment: .leading, spacing: 8) {
-                            Eyebrow(text: tr("Today's good deed", "La bonne action du jour"), color: Look.gold)
-                            Text(Ramadan.deed(day)).font(Look.font(18, .bold)).foregroundStyle(Color.white)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .padding(16)
-                        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Look.nightLift))
-                        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Look.nightLine, lineWidth: 2))
-                        .padding(.top, 6)
-                    } else if outcome == .again {
-                        againNote
-                    } else {
-                        // Les deux lanternes fêtent l'étoile ; sans étoile encore, elles saluent.
-                        Duo(pose: outcome == .star ? .cheer : .wave, eyes: .happy, glow: outcome == .star, size: 158)
-                            .scaleEffect(litNow ? 1 : 0.7, anchor: .bottom)
-                            .padding(.top, 48)
-                            .padding(.bottom, 6)
-                        Text(tr("Well done!", "Bravo !")).font(Look.display(38)).foregroundStyle(outcome == .star ? Look.goldDeep : Look.ink)
-                        if outcome == .star { starLine } else { laterLine }
-                        if outcome == .star { stats.padding(.top, 10) }
-                    }
-                }
-                .padding(.horizontal, 24)
-                .padding(.vertical, 18)
-                .frame(maxWidth: .infinity)
-            }
+        Spread(spacing: 14, inset: 24) {
+            EmptyView()
+        } lead: {
+            doneArt
+        } main: {
+            doneText
+        } foot: {
             VStack(spacing: 4) {
                 if outcome == .again {
                     Button(tr("Try again now", "Réessayer maintenant")) { restart() }.buttonStyle(Tile(glaze: .gold))
@@ -617,9 +595,59 @@ struct LessonView: View {
         }
     }
 
+    /// L'image de la fin : la lanterne du jour qui s'allume, ou les deux lanternes. En livre ouvert, elle a sa page.
+    @ViewBuilder
+    private var doneArt: some View {
+        let top: CGFloat = screen.book ? 0 : (screen.short ? 18 : 48)
+        if let day = plan.lantern, outcome != .again {
+            ZStack {
+                StarBurst(running: litNow, color: Look.gold).frame(width: 260, height: 260)
+                LanternView(lit: litNow, number: day).frame(height: 200)
+            }
+            .padding(.top, screen.book ? 0 : 10)
+        } else if outcome == .again {
+            Duo(pose: .wave, size: 140)
+                .padding(.top, top)
+                .padding(.bottom, 6)
+        } else {
+            // Les deux lanternes fêtent l'étoile ; sans étoile encore, elles saluent.
+            Duo(pose: outcome == .star ? .cheer : .wave, eyes: .happy, glow: outcome == .star, size: 158)
+                .scaleEffect(litNow ? 1 : 0.7, anchor: .bottom)
+                .padding(.top, top)
+                .padding(.bottom, 6)
+        }
+    }
+
+    /// Les mots de la fin, sous l'image (ou sur la page d'en face).
+    @ViewBuilder
+    private var doneText: some View {
+        if let day = plan.lantern, outcome != .again {
+            Text(tr("Lantern \(day) is lit!", "La lanterne \(day) est allumée !")).font(Look.display(32)).foregroundStyle(Color.white).multilineTextAlignment(.center)
+            if outcome == .star { starLine } else { laterLine }
+            VStack(alignment: .leading, spacing: 8) {
+                Eyebrow(text: tr("Today's good deed", "La bonne action du jour"), color: Look.gold)
+                Text(Ramadan.deed(day)).font(Look.font(18, .bold)).foregroundStyle(Color.white)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(16)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Look.nightLift))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Look.nightLine, lineWidth: 2))
+            .padding(.top, 6)
+        } else if outcome == .again {
+            againNote
+        } else {
+            Text(tr("Well done!", "Bravo !")).font(Look.display(38)).foregroundStyle(outcome == .star ? Look.goldDeep : Look.ink)
+            if outcome == .star { starLine } else { laterLine }
+            if outcome == .star { stats.padding(.top, 10) }
+        }
+    }
+
     /// Trois chiffres, une fois l'étoile donnée : les étoiles de l'enfant, où en est la sourate, ses jours de la semaine.
     private var stats: some View {
-        let got = store.state.stars(plan.portion.surah, plan.child), total = surah?.verses.count ?? 0
+        let total = surah?.verses.count ?? 0
+        // Pour une capture d'écran, l'étoile n'est pas écrite : le morceau compte comme il compterait en vrai.
+        let got = min(total, max(store.state.stars(plan.portion.surah, plan.child), Launch.shot != nil ? plan.portion.count : 0))
         return HStack(spacing: 12) {
             StatTile(title: tr("Stars", "Étoiles"), value: String(store.state.track(plan.child).stars), icon: "star.fill", hue: .gold)
             if total > 0 {
@@ -632,9 +660,6 @@ struct LessonView: View {
     /// « Encore une fois » : rien n'est perdu, on réécoute et on récite de nouveau.
     private var againNote: some View {
         VStack(spacing: 12) {
-            Duo(pose: .wave, size: 140)
-                .padding(.top, 48)
-                .padding(.bottom, 6)
             Text(tr("Once more, together", "Encore une fois, ensemble")).font(Look.display(32)).foregroundStyle(Look.ink)
             Text(tr("That's how we learn. Listen again, then recite.", "C'est comme ça qu'on apprend. On réécoute, puis on récite."))
                 .font(Look.font(17, .medium)).foregroundStyle(Look.ash)

@@ -1,0 +1,245 @@
+import SwiftUI
+import UIKit
+
+// La mise en page suit l'écran, pas l'appareil.
+// Écran étroit (iPhone, iPhone Duo fermé) : une colonne, les onglets en bas.
+// Écran large (iPhone Duo ouvert, iPad) : les onglets en colonne à gauche et deux pages côte à côte ; sur l'iPhone
+// Duo ouvert, la séparation des deux pages tombe sur la pliure.
+// On plie et on déplie pendant que l'appli tourne : ce que l'on faisait (la séance, l'enregistrement) est gardé par
+// l'écran lui-même, au-dessus des pages, et ne se perd pas quand elles changent de place.
+
+struct Screen: Equatable {
+    var size = CGSize(width: 393, height: 852)
+    /// L'iPhone Duo, fermé ou ouvert.
+    var duo = false
+    /// L'appareil photo qui mord sur l'écran (iPhone Duo fermé), dans les coordonnées de l'écran.
+    var camera: CGRect?
+
+    /// Assez large pour deux pages et la colonne des onglets (iPhone Duo ouvert, iPad).
+    var wide: Bool { size.width >= 700 && size.height >= 480 }
+    /// Large et couché : un livre ouvert, deux pages de part et d'autre du milieu.
+    var book: Bool { wide && size.width > size.height }
+    /// Peu de hauteur (iPhone Duo, petits iPhone) : les images se font plus petites.
+    var short: Bool { size.height < 720 }
+
+    /// La colonne des onglets, à gauche d'un écran large.
+    var rail: CGFloat { wide ? 92 : 0 }
+
+    /// La page de gauche d'un écran large ; sur l'iPhone Duo, elle s'arrête à la pliure.
+    var leftPage: CGFloat {
+        guard wide else { return 0 }
+        if duo { return size.width / 2 - rail }
+        return min(440, (size.width - rail) * 0.42)
+    }
+
+    /// Sur l'iPhone Duo l'appli prend tout l'écran : la première rangée commence ici, à la hauteur de l'appareil photo.
+    var lift: CGFloat { duo ? 18 : 0 }
+
+    /// La place à laisser à droite de la première rangée, quand l'appareil photo est dans le coin en haut à droite.
+    var cameraGap: CGFloat {
+        guard let c = camera, c.minY < 90, c.midX > size.width * 0.6, c.minX > 200 else { return 0 }
+        return max(0, size.width - c.minX + 6)
+    }
+
+    /// Les deux écrans de l'iPhone Duo sont presque carrés (466 × 678 fermé, 951 × 669 ouvert) ; un iPhone classique
+    /// est bien plus allongé.
+    static func looksLikeDuo(_ size: CGSize) -> Bool {
+        let short = min(size.width, size.height), long = max(size.width, size.height)
+        guard short > 0, UIDevice.current.userInterfaceIdiom == .phone else { return false }
+        return short >= 430 && long / short < 1.75
+    }
+
+    /// Avant la première mesure : la taille de l'écran de l'appareil.
+    static func first() -> Screen {
+        var screen = Screen()
+        let size = UIScreen.main.bounds.size
+        if size.width > 0 {
+            screen.size = size
+            screen.duo = looksLikeDuo(size)
+        }
+        return screen
+    }
+
+    static func measure(_ geo: GeometryProxy) -> Screen {
+        var screen = Screen()
+        screen.size = geo.size
+        screen.duo = looksLikeDuo(geo.size)
+        guard screen.duo else { return screen }
+        screen.camera = Fold.camera(geo)
+        // iPhone Duo fermé, tenu droit : si le système ne dit rien, l'appareil photo est dans le coin en haut à droite.
+        if screen.camera == nil, geo.size.width < 560, geo.size.height > geo.size.width {
+            screen.camera = CGRect(x: geo.size.width - 64, y: 28, width: 38, height: 38)
+        }
+        return screen
+    }
+}
+
+enum Fold {
+    /// L'appareil photo qui mord sur l'écran, tel que le système l'annonce.
+    static func camera(_ geo: GeometryProxy) -> CGRect? {
+        #if DUO_SDK
+        if #available(iOS 27.1, *) {
+            let frames = geo.reservedRegions(kind: .occlusion).filter(\.isActive).map(\.frame)
+            return frames.first { $0.width > 4 && $0.height > 4 }
+        }
+        #endif
+        return nil
+    }
+}
+
+private struct ScreenKey: EnvironmentKey { static let defaultValue = Screen() }
+
+extension EnvironmentValues {
+    var screen: Screen {
+        get { self[ScreenKey.self] }
+        set { self[ScreenKey.self] = newValue }
+    }
+}
+
+/// Mesure l'écran entier, marges comprises, et le donne à tout ce qui est dessous (les écrans présentés aussi).
+private struct Measured: ViewModifier {
+    @State private var screen = Screen.first()
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.screen, screen)
+            .background {
+                GeometryReader { geo in
+                    Color.clear.onChange(of: Screen.measure(geo), initial: true) { _, new in
+                        screen = new
+                        Launch.screen = new
+                    }
+                }
+                .ignoresSafeArea()
+            }
+    }
+}
+
+/// Le cadre d'un écran entier (l'appli, la séance, l'espace parent). Sur l'iPhone Duo il va jusqu'en haut de l'écran :
+/// l'heure du système se retire et la première rangée se range à côté de l'appareil photo.
+private struct Stage: ViewModifier {
+    @Environment(\.screen) private var screen
+
+    func body(content: Content) -> some View {
+        content
+            .safeAreaPadding(.top, screen.lift)
+            .ignoresSafeArea(.container, edges: screen.duo ? .top : [])
+            .statusBarHidden(screen.duo)
+    }
+}
+
+/// La première rangée d'un écran : elle laisse sa place à l'appareil photo de l'iPhone Duo fermé.
+private struct BesideCamera: ViewModifier {
+    @Environment(\.screen) private var screen
+    var own: CGFloat
+
+    func body(content: Content) -> some View {
+        content.padding(.trailing, max(own, screen.cameraGap))
+    }
+}
+
+extension View {
+    func measured() -> some View { modifier(Measured()) }
+    func stage() -> some View { modifier(Stage()) }
+    func besideCamera(_ own: CGFloat = 0) -> some View { modifier(BesideCamera(own: own)) }
+
+    /// Une colonne de lecture : sur un écran large elle ne s'étire pas, elle reste au milieu.
+    func column(_ width: CGFloat = 600) -> some View {
+        frame(maxWidth: width).frame(maxWidth: .infinity)
+    }
+}
+
+/// Deux pages côte à côte sur un écran large. Celle de gauche a sa largeur (jusqu'à la pliure sur l'iPhone Duo),
+/// celle de droite prend le reste. Un trait les sépare, sauf sur l'iPhone Duo où la pliure s'en charge.
+struct Pages<Left: View, Right: View>: View {
+    @Environment(\.screen) private var screen
+    var line: Color
+    var left: Left
+    var right: Right
+
+    init(line: Color = Look.line, @ViewBuilder left: () -> Left, @ViewBuilder right: () -> Right) {
+        self.line = line
+        self.left = left()
+        self.right = right()
+    }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            left.frame(width: screen.leftPage).frame(maxHeight: .infinity, alignment: .top)
+            if !screen.duo { Rectangle().fill(line).frame(width: 2).ignoresSafeArea() }
+            right.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+    }
+}
+
+/// Un temps d'écran en quatre morceaux : son titre, ce qui l'annonce (la lanterne et sa consigne), ce qui se lit, et
+/// ses boutons.
+/// Écran étroit : l'un sous l'autre ; le milieu défile, les boutons restent en bas.
+/// Livre ouvert (iPhone Duo ouvert, iPad couché) : le titre et l'annonce sur la page de gauche, la lecture et les
+/// boutons sur celle de droite. Rien ne se touche sur la pliure.
+struct Spread<Head: View, Lead: View, Main: View, Foot: View>: View {
+    @Environment(\.screen) private var screen
+    var spacing: CGFloat
+    var inset: CGFloat
+    var head: Head
+    var lead: Lead
+    var main: Main
+    var foot: Foot
+
+    init(spacing: CGFloat = 16, inset: CGFloat = 20, @ViewBuilder head: () -> Head, @ViewBuilder lead: () -> Lead,
+         @ViewBuilder main: () -> Main, @ViewBuilder foot: () -> Foot) {
+        self.spacing = spacing
+        self.inset = inset
+        self.head = head()
+        self.lead = lead()
+        self.main = main()
+        self.foot = foot()
+    }
+
+    var body: some View {
+        if screen.book {
+            HStack(spacing: 0) {
+                VStack(spacing: 0) {
+                    head.frame(maxWidth: 520)
+                    page { lead }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                VStack(spacing: 0) {
+                    page { main }
+                    foot.frame(maxWidth: 520)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        } else {
+            VStack(spacing: 0) {
+                head
+                ScrollView {
+                    VStack(spacing: spacing) {
+                        lead
+                        main
+                    }
+                    .padding(.horizontal, inset)
+                    .padding(.top, 10)
+                    .padding(.bottom, 18)
+                    .frame(maxWidth: .infinity)
+                }
+                foot
+            }
+            .column()
+        }
+    }
+
+    /// Une page du livre : ce qu'elle porte est au milieu de la page, et défile s'il est plus haut qu'elle.
+    private func page<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        let inner = content()
+        return GeometryReader { geo in
+            ScrollView {
+                VStack(spacing: spacing) { inner }
+                    .padding(.horizontal, inset)
+                    .padding(.vertical, 12)
+                    .frame(maxWidth: 520)
+                    .frame(maxWidth: .infinity, minHeight: geo.size.height)
+            }
+        }
+    }
+}

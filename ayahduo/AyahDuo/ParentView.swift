@@ -51,6 +51,7 @@ struct ParentHeader: View {
                     .buttonStyle(Quiet())
                     .padding(.trailing, -14)
             }
+            .besideCamera()
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 6)
         } else {
@@ -79,6 +80,7 @@ struct ParentPageFrame<Content: View>: View {
             .padding(.horizontal, 20)
             .padding(.top, 8)
             .padding(.bottom, 24)
+            .column(680)
         }
         .backdrop(Look.snow)
         .toolbar(.hidden, for: .navigationBar)
@@ -165,6 +167,7 @@ struct ParentView: View {
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
                 .padding(.bottom, 24)
+                .column(680)
             }
             .backdrop(Look.snow)
             .toolbar(.hidden, for: .navigationBar)
@@ -645,6 +648,7 @@ struct ChildEditor: View {
             .padding(.horizontal, 20)
             .padding(.top, 20)
             .padding(.bottom, 12)
+            .column(680)
             ScrollView {
                 VStack(spacing: 18) {
                     ChildForm(name: $name, age: $age, emblem: $emblem, tint: $tint)
@@ -665,6 +669,7 @@ struct ChildEditor: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
+                .column(680)
             }
             Button(tr("Save", "Enregistrer")) {
                 let now = Clock.now
@@ -679,6 +684,7 @@ struct ChildEditor: View {
             .disabled(FamilyState.clean(name).isEmpty)
             .padding(.horizontal, 20)
             .padding(.bottom, 14)
+            .column(680)
         }
         .backdrop(Look.snow)
         .onAppear {

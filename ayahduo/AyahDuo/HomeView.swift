@@ -8,26 +8,79 @@ import UIKit
 
 struct HomeView: View {
     @Environment(FamilyStore.self) private var store
+    @Environment(\.screen) private var screen
 
     var body: some View {
-        VStack(spacing: 0) {
+        Group {
             if let child = store.child {
-                HomeHeader(child: child)
-                    .padding(.horizontal, 18)
-                    .padding(.top, 6)
-                    .padding(.bottom, 10)
-                VStack(spacing: 10) {
-                    CheerCards(child: child)
-                    TodayCards(child: child)
-                    WaitingChip(child: child)
+                if screen.wide {
+                    // Écran large : aujourd'hui et la semaine sur la page de gauche, le chemin sur celle de droite.
+                    Pages {
+                        VStack(spacing: 0) {
+                            HomeHeader(child: child)
+                                .padding(.horizontal, 18)
+                                .padding(.top, 10)
+                                .padding(.bottom, 12)
+                            ScrollView {
+                                VStack(spacing: 12) {
+                                    CheerCards(child: child)
+                                    TodayCards(child: child)
+                                    WaitingChip(child: child)
+                                    WeekCard(child: child)
+                                }
+                                .padding(.horizontal, 16)
+                                .padding(.bottom, 16)
+                            }
+                        }
+                    } right: {
+                        JourneyPath(child: child)
+                    }
+                } else {
+                    VStack(spacing: 0) {
+                        HomeHeader(child: child)
+                            .besideCamera(18)
+                            .padding(.leading, 18)
+                            .padding(.top, 6)
+                            .padding(.bottom, 10)
+                        VStack(spacing: 10) {
+                            CheerCards(child: child)
+                            TodayCards(child: child)
+                            WaitingChip(child: child)
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 6)
+                        .column()
+                        JourneyPath(child: child)
+                    }
                 }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 6)
-                JourneyPath(child: child)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .backdrop()
+    }
+}
+
+/// Sur un écran large, sous la carte du jour : la semaine de l'enfant et ce qu'il sait déjà. Les jours s'ajoutent,
+/// ils ne se perdent pas ; un jour vide reste simplement vide.
+private struct WeekCard: View {
+    @Environment(FamilyStore.self) private var store
+    var child: Child
+
+    var body: some View {
+        let track = store.state.track(child.id)
+        // Les sourates sues : toutes leurs étoiles sont là.
+        let known = Journey.path.filter { store.state.stage($0, child.id) == .starred }.count
+        Card {
+            VStack(alignment: .leading, spacing: 12) {
+                Eyebrow(text: tr("This week", "Cette semaine"))
+                WeekDots(days: store.week(child.id), color: Look.coral, size: 24)
+                HStack(spacing: 10) {
+                    StatTile(title: tr("Stars", "Étoiles"), value: String(track.stars), icon: "star.fill", hue: .gold)
+                    StatTile(title: tr("Surahs", "Sourates"), value: String(known), icon: "checkmark", hue: .mint)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 }
 
@@ -601,11 +654,13 @@ private struct PathStep: View {
         .offset(x: dx)
         .frame(maxWidth: .infinity)
         .frame(height: 92)
+        // La bulle du nœud du moment a sa place au-dessus de lui.
+        .padding(.top, live ? 40 : 0)
         .overlay(alignment: dx > 0 ? .leading : .trailing) {
             if companions {
                 Duo(pose: asleep ? .idle : .wave, eyes: asleep ? .sleep : .open, size: 76)
                     .padding(.horizontal, 30)
-                    .offset(y: -6)
+                    .offset(y: live ? 14 : -6)
                     .allowsHitTesting(false)
             }
         }

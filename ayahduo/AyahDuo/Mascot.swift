@@ -134,8 +134,9 @@ struct Mascot: View {
                 GeometryReader { geo in
                     let u = geo.size.width / 200
                     ZStack {
-                        Circle().fill(Look.gold.opacity(0.16)).frame(width: 256 * u, height: 256 * u)
-                        Circle().fill(Look.gold.opacity(0.16)).frame(width: 196 * u, height: 196 * u)
+                        // De l'or pâle sur le blanc ; sur la nuit, deux ronds de nuit plus claire (l'or y vire au brun).
+                        Circle().fill(onNight ? Look.nightLift : Look.gold.opacity(0.16)).frame(width: 256 * u, height: 256 * u)
+                        Circle().fill(onNight ? Color(hex: 0x2A3585) : Look.gold.opacity(0.16)).frame(width: 196 * u, height: 196 * u)
                     }
                     .position(x: 100 * u, y: 150 * u)
                 }
@@ -150,13 +151,15 @@ struct Duo: View {
     var pose: Mascot.Pose = .idle
     var eyes: Mascot.Eyes = .open
     var glow = false
+    /// Sur la nuit (sinon sur le blanc).
+    var onNight = false
     /// La largeur de la grande.
     var size: CGFloat = 150
 
     var body: some View {
         HStack(alignment: .bottom, spacing: -size * 0.09) {
-            Mascot(hue: .sky, pose: pose, eyes: eyes, glow: glow).frame(width: size)
-            Mascot(hue: .coral, pose: pose == .wave ? .idle : pose, eyes: eyes).frame(width: size * 0.62)
+            Mascot(hue: .sky, pose: pose, eyes: eyes, glow: glow, onNight: onNight).frame(width: size)
+            Mascot(hue: .coral, pose: pose == .wave ? .idle : pose, eyes: eyes, onNight: onNight).frame(width: size * 0.62)
         }
         .accessibilityHidden(true)
     }

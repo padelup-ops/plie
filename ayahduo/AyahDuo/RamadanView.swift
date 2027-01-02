@@ -8,44 +8,89 @@ import SwiftUI
 struct RamadanView: View {
     @Environment(FamilyStore.self) private var store
     @Environment(Nav.self) private var nav
+    @Environment(\.screen) private var screen
 
     var body: some View {
         let now = Clock.now
         let season = Ramadan.season(store.state.settings, now)
         let phase = Ramadan.phase(season, now)
+        let off = store.state.settings.ramadanOff
         ZStack(alignment: .bottom) {
-            NightSky(moon: true).ignoresSafeArea()
-            ScrollView {
-                VStack(spacing: 22) {
-                    RamadanTitle(season: season, phase: phase)
-                        .padding(.horizontal, 24)
-                    if store.state.settings.ramadanOff {
-                        Text(tr("The Ramadan calendar is switched off. A parent can switch it back on.", "Le calendrier du Ramadan est éteint. Un parent peut le rallumer."))
-                            .font(Look.font(16, .semibold)).foregroundStyle(Color.white.opacity(0.8))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 24)
-                            .padding(.top, 20)
-                    } else if let child = store.child {
-                        LanternGrid(season: season, phase: phase, child: child)
-                        BadgeRow(season: season, child: child)
-                            .padding(.horizontal, 20)
-                        Text(tr("A parent can adjust the dates to the moon sighting.", "Un parent peut ajuster les dates selon l'observation de la lune."))
-                            .font(Look.font(13, .medium)).foregroundStyle(Color.white.opacity(0.55))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 24)
+            // Sur l'iPhone Duo fermé, l'appareil photo occupe le coin du croissant : le croissant se retire.
+            NightSky(moon: screen.cameraGap == 0).ignoresSafeArea()
+            if screen.wide {
+                // Écran large : le titre, les badges et la lanterne regardée à gauche ; les trente lanternes à droite.
+                Pages(line: Look.nightLine) {
+                    ScrollView {
+                        VStack(spacing: 18) {
+                            RamadanTitle(season: season, phase: phase)
+                                .padding(.horizontal, 6)
+                            if off {
+                                offNote
+                            } else if let child = store.child {
+                                if let day = nav.lanternDay {
+                                    LanternSheet(day: day, season: season, child: child)
+                                        .transition(.opacity)
+                                }
+                                BadgeRow(season: season, child: child)
+                                datesNote
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 14)
+                        .padding(.bottom, 24)
+                    }
+                } right: {
+                    if !off, let child = store.child {
+                        ScrollView {
+                            LanternGrid(season: season, phase: phase, child: child)
+                                .padding(.vertical, 28)
+                        }
                     }
                 }
-                .padding(.top, 14)
-                .padding(.bottom, nav.lanternDay == nil ? 24 : 300)
-            }
-            if let day = nav.lanternDay, let child = store.child, !store.state.settings.ramadanOff {
-                LanternSheet(day: day, season: season, child: child)
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 8)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            } else {
+                ScrollView {
+                    VStack(spacing: 22) {
+                        RamadanTitle(season: season, phase: phase)
+                            .padding(.horizontal, 24)
+                        if off {
+                            offNote
+                                .padding(.horizontal, 24)
+                                .padding(.top, 20)
+                        } else if let child = store.child {
+                            LanternGrid(season: season, phase: phase, child: child)
+                            BadgeRow(season: season, child: child)
+                                .padding(.horizontal, 20)
+                            datesNote
+                                .padding(.horizontal, 24)
+                        }
+                    }
+                    .padding(.top, 14)
+                    .padding(.bottom, nav.lanternDay == nil ? 24 : 300)
+                    .column()
+                }
+                if let day = nav.lanternDay, let child = store.child, !off {
+                    LanternSheet(day: day, season: season, child: child)
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 8)
+                        .column()
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
             }
         }
         .animation(.smooth(duration: 0.3), value: nav.lanternDay)
+    }
+
+    private var offNote: some View {
+        Text(tr("The Ramadan calendar is switched off. A parent can switch it back on.", "Le calendrier du Ramadan est éteint. Un parent peut le rallumer."))
+            .font(Look.font(16, .semibold)).foregroundStyle(Color.white.opacity(0.8))
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var datesNote: some View {
+        Text(tr("A parent can adjust the dates to the moon sighting.", "Un parent peut ajuster les dates selon l'observation de la lune."))
+            .font(Look.font(13, .medium)).foregroundStyle(Color.white.opacity(0.55))
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -111,6 +156,8 @@ struct LanternGrid: View {
             }
         }
         .padding(.horizontal, 14)
+        .frame(maxWidth: 400)
+        .frame(maxWidth: .infinity)
     }
 
     /// Une lanterne et le bout de chemin qui mène à la suivante.
