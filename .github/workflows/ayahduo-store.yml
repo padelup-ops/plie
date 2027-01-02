@@ -1,12 +1,22 @@
-# AYAHDUO : l'état de la fiche App Store (textes, captures, build, classification, prix, abonnements) et ce qui manque
-# avant de pouvoir la soumettre. Voir ayahduo/tools/store.py. Lecture seule : rien n'est changé ni soumis d'ici.
+# AYAHDUO : l'état de la fiche App Store (textes, captures, build, classification, prix, abonnements), ce qui manque
+# avant de pouvoir la soumettre, et de quoi compléter ce qui peut l'être. Voir ayahduo/tools/store.py.
+#
+# Un push ne fait que lire et dire ce qui manque (mode check). Compléter se demande à la main :
+# Actions > AyahDuo - fiche > Run workflow > mode apply. Rien n'est jamais soumis à Apple d'ici.
 name: AyahDuo - fiche
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "check = lire seulement ; apply = compléter ce qui manque"
+        type: choice
+        options: [check, apply]
+        default: check
   push:
     branches: ["claude/**"]
     paths:
       - "ayahduo/tools/store.py"
+      - "ayahduo/tools/screens.py"
       - ".github/workflows/ayahduo-store.yml"
 concurrency:
   group: ayahduo-store
@@ -20,12 +30,20 @@ jobs:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      MODE: ${{ inputs.mode || 'check' }}
     steps:
       - uses: actions/checkout@v5
-      - name: État de la fiche
+      # Les images de la fiche sont les vraies captures de l'appli (branche ci-ayahduo-shots), sous leur titre.
+      - name: Images de la fiche
         run: |
-          python3 -m pip install --quiet pyjwt cryptography
-          python3 ayahduo/tools/store.py 2>&1 | tee fiche.txt
+          python3 -m pip install --quiet pyjwt cryptography pillow
+          git fetch -q --depth 1 origin ci-ayahduo-shots
+          mkdir -p "$RUNNER_TEMP/captures" "$RUNNER_TEMP/images"
+          git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/captures"
+          cat "$RUNNER_TEMP/captures/origine.txt" 2>/dev/null | sed 's/^/CAPTURES /' | tee fiche.txt
+          python3 ayahduo/tools/screens.py "$RUNNER_TEMP/captures" "$RUNNER_TEMP/images" 2>&1 | tee -a fiche.txt
+      - name: Fiche
+        run: IMAGES="$RUNNER_TEMP/images" python3 ayahduo/tools/store.py 2>&1 | tee -a fiche.txt
       # Le rapport ne contient ni clé ni coordonnée : pour le contact de la vérification, seulement « rempli » ou « vide ».
       - name: Publier le rapport dans la branche ci-ayahduo-store
         if: always()
@@ -34,7 +52,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/r" && cp fiche.txt "$RUNNER_TEMP/r/" 2>/dev/null || echo "pas de rapport" > "$RUNNER_TEMP/r/fiche.txt"
           cd "$RUNNER_TEMP/r"
-          echo "commit ${{ github.sha }} - $(date -u)" > commit.txt
+          echo "commit ${{ github.sha }} - mode ${MODE} - $(date -u)" > commit.txt
           git init -q -b ci-ayahduo-store
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
