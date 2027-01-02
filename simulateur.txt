@@ -1,0 +1,5 @@
+appli=com.padelup.pouchpact ; écrans=bienvenue onb-sachets onb-prix onb-objectif onb-mode vide accueil billet@40 billet@70 ecart@45 annuler plan menu plein sos sos-fin pacte pacte-gratuit pacte-plan objectif duo duo-gratuit duo-invite duo-lie duo-nudge plus plus-actif confidentialite widgets reglages
+runtime=com.apple.CoreSimulator.SimRuntime.iOS-27-2 device=com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro
+04:27:20 démarré
+04:32:01 onb-objectif : pas prêt après 15 s (essai 1)
+04:45:03 terminé
